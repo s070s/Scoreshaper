@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Building;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Close Gaps: the rests from the first selected beat to the last selected beat of each voice are deleted, and the music after them moves earlier, so
+/// Close gaps: the rests from the first selected beat to the last selected beat of each voice are deleted, and the music after them moves earlier, so
 /// the passage gets shorter. The music after the selection goes on moving up to the next empty bar or the end of the song; the bars are laid out
 /// again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces) and the space that opens at the end is filled with
 /// rests. Each voice is changed on its own. Refused: a voice with a tuplet or a grace note in the changed range, a tie that reaches out of it, and a

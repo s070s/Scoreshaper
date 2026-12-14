@@ -8,16 +8,16 @@ public static class PatternKinds
     /// <summary>Notes and rests (a melodic or a drum pattern), see <see cref="PatternNotes"/>.</summary>
     public const string Notes = "notes";
 
-    /// <summary>The settings of the Chord to Arpeggio tool.</summary>
+    /// <summary>The settings of the Chord to arpeggio tool.</summary>
     public const string Arpeggio = "arpeggio";
 
-    /// <summary>The settings of the Chord to Strum tool.</summary>
+    /// <summary>The settings of the Chord to strum tool.</summary>
     public const string Strum = "strum";
 
-    /// <summary>The settings of the Random Pattern tool.</summary>
+    /// <summary>The settings of the Random pattern tool.</summary>
     public const string Random = "random";
 
-    /// <summary>The settings of the Euclidean Pattern tool.</summary>
+    /// <summary>The settings of the Euclidean pattern tool.</summary>
     public const string Euclid = "euclid";
 
     /// <summary>The settings of the Ostinato tool.</summary>

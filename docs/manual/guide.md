@@ -302,7 +302,7 @@ Nothing changes in a song file until you save.
   into it and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos
   it and **...** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
   track list the eye shows or hides a track's **faint notes** in the roll; a click on the name makes it the active track, as in the strip.
-- A note outside the pitch range of its track is drawn **red** (see **Pitch Range** under **Score tools**).
+- A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
 - **Fretboard** (**Ctrl+9**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
@@ -401,7 +401,7 @@ sound changes.
   among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead; the **Tuning** score tool asks the same question.
 - **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major/minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
-  **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into Bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
+  **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
 Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
@@ -422,11 +422,11 @@ The **score tools** change many notes at once: move them to another scale, make 
 arpeggios, fill bars with a pattern and more. They are in the **Tools** menu of the menu bar (after **Check**) and in the
 right-click menu under **Tools**. Both list the tools in the same groups, with the key beside each tool; the groups hold score tools only,
 and the tools of the piano roll are together in one submenu, **Tools** → **Piano roll**, with their own groups inside. Where a score tool and a
-roll tool do nearly the same job (**Mirror Pitches** and **Flip upside down**, **Retrograde** and **Reverse order**, **Chord Builder** and
-**Stamp: build chord**, **To Trill** and **Trill**, **Convert to Tremolo** and **Tremolo picking**, **Apply Swing** and **Groove and swing**,
-**Bend and Vibrato** and **Vibrato settings**, **Pitch Bend Ramp** and **Ramp note**), the key list names the twin in its words. A tool that has
+roll tool do nearly the same job (**Mirror pitches** and **Flip upside down**, **Retrograde** and **Reverse order**, **Chord builder** and
+**Stamp: build chord**, **To trill** and **Trill**, **Convert to tremolo** and **Tremolo picking**, **Apply swing** and **Groove and swing**,
+**Bend and vibrato** and **Vibrato settings**, **Pitch bend ramp** and **Ramp note**), the key list names the twin in its words. A tool that has
 settings ends in "..." and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
-tools, selected music. The tools that only need a song are the ones that select, **Pattern Library**, **Tuning**, **Pitch
+tools, selected music. The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
 
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.5.0-tools-menu.png)
@@ -442,13 +442,13 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   named and the tool does not run.
 - While the dialog is open the music shows what OK would do, a quarter of a second after each change of a setting. **Cancel**
   puts the music back as it was. Turn this off with **Show the change in the music** in the dialog. Saving, renaming, moving
-  or deleting a saved item, and **New Part**, happen only on OK. Numbers have **-** and **+** buttons, notes are chosen as a
+  or deleting a saved item, and **New part**, happen only on OK. Numbers have **-** and **+** buttons, notes are chosen as a
   note and an octave, and the dialog opens at the right side of the Editor with **OK** and **Cancel** always in view.
 - The dialog opens with the settings you used last time. They are kept in `tool-settings.json` (see below).
-- Where a tool uses chance (**Humanize**, **Randomize**, **Random Pattern**, **Polymeter**, random **Chord to Arpeggio**), the
+- Where a tool uses chance (**Humanize**, **Randomize**, **Random pattern**, **Polymeter**, random **Chord to arpeggio**), the
   row **Random pattern number** has a **New random** button. **New random** puts a new number in the box. The same number on the same notes always gives the
   same result, so you can come back to a result you liked.
-- **Repeat Last Tool** (**Ctrl+6**) runs the tool you used last again, with the same settings, on the notes selected now, and
+- **Repeat last tool** (**Ctrl+6**) runs the tool you used last again, with the same settings, on the notes selected now, and
   without a dialog. It is off, with a tooltip, until a tool has run. A tool you cancelled or that was refused does not count.
 - Every tool is **one undo step**: **Ctrl+Z** takes the whole change back. The tools that only select have no undo step.
 - A tool that cannot play a note it made (no string and fret for it, a length that cannot be written) skips that beat,
@@ -466,7 +466,7 @@ drag and every select tool do with the selection you have:
 - **Add** joins the new notes to it.
 - **Subtract** takes the new notes out of it.
 
-So you can select every note above C5 with **Select by Pitch**, switch to **Subtract**, and take out the notes of bar 3 by
+So you can select every note above C5 with **Select by pitch**, switch to **Subtract**, and take out the notes of bar 3 by
 dragging over them.
 
 #### Selection
@@ -475,32 +475,32 @@ These tools change the selection, not the song.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Invert Selection | **Ctrl+I** | Selects the notes that are not selected and unselects the others. |
-| Select by Pitch... | **Ctrl+Shift+P** | Selects the notes above, below or between pitches. |
-| Select by Criteria... | **Ctrl+Shift+H** | Selects notes that match all the criteria you set. |
-| Select Odd/Even Beats... | **Ctrl+Shift+O** | Selects the notes on odd or even beats. |
-| Select with Offset... | **Ctrl+Shift+K** | Selects odd, even or every Nth beat after an offset. **Ctrl+Shift+L** opens it set to **Every Nth** with **Offset** 0, to select every second, third ... beat. |
+| Invert selection | **Ctrl+I** | Selects the notes that are not selected and unselects the others. |
+| Select by pitch... | **Ctrl+Shift+P** | Selects the notes above, below or between pitches. |
+| Select by criteria... | **Ctrl+Shift+H** | Selects notes that match all the criteria you set. |
+| Select odd/even beats... | **Ctrl+Shift+O** | Selects the notes on odd or even beats. |
+| Select with offset... | **Ctrl+Shift+K** | Selects odd, even or every Nth beat after an offset. **Ctrl+Shift+L** opens it set to **Every Nth** with **Offset** 0, to select every second, third ... beat. |
 
-**Invert Selection** works inside the selected range, or the active track when nothing is selected. Doing it twice gives back
+**Invert selection** works inside the selected range, or the active track when nothing is selected. Doing it twice gives back
 the first selection. When every note of the range is selected already, the selection stays and a sentence says there is nothing to invert.
 
-**Select by Pitch** has **Select notes** (**Above**, **Below** or **Between**), **Reference pitch** (a note name such as C4;
+**Select by pitch** has **Select notes** (**Above**, **Below** or **Between**), **Reference pitch** (a note name such as C4;
 middle C is C4), **Take the reference from the selected note** (the earliest selected note in time; a chord gives its highest note; then **Reference pitch** is hidden), **Second pitch** (for **Between** only), **Include the reference pitches**
 and **Look in** (**Active track** or **Selection**).
 
-**Select by Criteria** has one row for each thing to test, and a row left on "Any", "Not used" or its full range tests nothing, so
+**Select by criteria** has one row for each thing to test, and a row left on "Any", "Not used" or its full range tests nothing, so
 the defaults select all. Notes must match every row you changed. **Select** (**Notes** or **Rests**), **Note name** (without an
 octave: every octave), **Octave**, **Lowest pitch** and **Highest pitch**, **Lowest velocity** and **Highest velocity**,
 **Step from the note before** with **Smallest step** and **Largest step in semitones**, **Shortest length** and **Longest length**
 (named lengths, **Sixty-fourth** to **Whole**), **Technique** (one at a time), **Keyswitch** (**Has one**, **Has none** or **This note** with **Keyswitch note**)
 and **Look in**.
 
-**Select Odd/Even Beats** and **Select with Offset** pick points of a grid. **Grid** is **Beat**,
+**Select odd/even beats** and **Select with offset** pick points of a grid. **Grid** is **Beat**,
 **Eighth**, **Sixteenth** or an eighth or sixteenth triplet, and **Select** is **Notes** or **Rests**. A beat means the time
-signature's note: a quarter in 4/4, an eighth in 6/8. In **Select Odd/Even Beats** (**Pick**: **Odd** or **Even**) the grid is
-counted from each bar start; a note that is off the grid is never picked. In **Select with Offset** with **Pick** on **Every Nth** you choose **Every** (every
+signature's note: a quarter in 4/4, an eighth in 6/8. In **Select odd/even beats** (**Pick**: **Odd** or **Even**) the grid is
+counted from each bar start; a note that is off the grid is never picked. In **Select with offset** with **Pick** on **Every Nth** you choose **Every** (every
 2nd, 3rd ...) and with **Offset** 0 the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
-takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with Offset** has **Pick**
+takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with offset** has **Pick**
 (**Odd**, **Even** or **Every Nth**, with **Every**), **Offset** and **Offset in** (grid steps, beats, eighths, sixteenths or
 triplets), counted from the start of the selection. An offset longer than the selection is refused. With nothing selected these
 tools look at the active track.
@@ -509,9 +509,9 @@ tools look at the active track.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Remap to Scale... | **Ctrl+Shift+M** | Moves the notes from one scale to another, step by step. |
-| Remap Pitches... | **Ctrl+Shift+R** | Changes pitches by a table of rules. |
-| Transpose Diatonically... | **Ctrl+Shift+T** | Moves the notes up or down the steps of a scale. |
+| Remap to scale... | **Ctrl+Shift+M** | Moves the notes from one scale to another, step by step. |
+| Remap pitches... | **Ctrl+Shift+R** | Changes pitches by a table of rules. |
+| Transpose diatonically... | **Ctrl+Shift+T** | Moves the notes up or down the steps of a scale. |
 | Transpose... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
 
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
@@ -524,12 +524,12 @@ notes you want. They start as the major scale. The row shows only while **Custom
 A dialog shows only the rows its other settings use: for example **Envelope attack** and **release** only for the shape
 **Envelope**, **Fret** only for **Chosen fret**, and the amounts of **Randomize** only when their check box is on.
 
-- **Remap to Scale**: **From scale**, **From root note** (and **From custom notes**), **To scale**, **To root note** (and **To
+- **Remap to scale**: **From scale**, **From root note** (and **From custom notes**), **To scale**, **To root note** (and **To
   custom notes**), **Notes outside the scale** (**Nearest** moves them to the nearest scale note, **Keep** leaves them) and
   **Match notes by**. **Step by step**: the fourth note of the old scale becomes the fourth note of the new one. Example: major to
   natural minor lowers the third, sixth and seventh. **Nearest note**: each note moves to the closest note of the new scale (a tie
   goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
-- **Remap Pitches**: the dialog lists each note found in the selection once, under **Notes** (`D2 becomes`, then a note and an octave);
+- **Remap pitches**: the dialog lists each note found in the selection once, under **Notes** (`D2 becomes`, then a note and an octave);
   change the ones that should change. A saved table of rules from 2.1 still loads: its rules for every octave or for
   intervals are named under the rows and kept. With only drum notes selected the rows are drums (**Snare becomes**, then a
   drum of the kit) and the hits change drum; a drum the track's kit lacks is named and left as it was. With pitched notes and drum hits selected together, the dialog shows both kinds of rows and OK changes both in one undo step. The rules are written as text, separated by commas: `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a
@@ -537,7 +537,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** keeps a table for next time: pick or type a name, then
   **Load** (puts its rules in **Rules**), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. A note that lands on a note of the
   same pitch goes to another string, or to voice 2.
-- **Transpose Diatonically**: **Scale steps (negative = down)**, **Scale**, **Root note**, **Custom notes** and **Notes outside
+- **Transpose diatonically**: **Scale steps (negative = down)**, **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E.
 - **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
   otherwise it takes a free string.
@@ -548,30 +548,30 @@ These tools turn a melody round. A chord moves as one unit.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Mirror Pitches... | **Ctrl+Shift+I** | Mirrors the notes around a pitch. |
-| Reverse Pitch Only | **Ctrl+Shift+Y** | Plays the pitches backwards, rhythm kept. |
+| Mirror pitches... | **Ctrl+Shift+I** | Mirrors the notes around a pitch. |
+| Reverse pitch only | **Ctrl+Shift+Y** | Plays the pitches backwards, rhythm kept. |
 | Retrograde | **Ctrl+Shift+G** | Plays the music backwards. |
-| Retrograde Inversion... | **Ctrl+Shift+U** | Mirrors the notes and plays them backwards. |
-| Rotate Pitches... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
+| Retrograde inversion... | **Ctrl+Shift+U** | Mirrors the notes and plays them backwards. |
+| Rotate pitches... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
 
-- **Mirror Pitches** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note**, the earliest in time, a chord giving its highest note, or **Typed
+- **Mirror pitches** and **Retrograde inversion** (the same settings): **Mirror around** (**First selected note**, the earliest in time, a chord giving its highest note, or **Typed
   pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale**,
   **Root note**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
-- **Reverse Pitch Only** and **Retrograde** have no dialog. Pitch Only writes the same pitches in reverse order
+- **Reverse pitch only** and **Retrograde** have no dialog. Pitch Only writes the same pitches in reverse order
   on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. **Retrograde** reverses time:
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
   bar line is cut into tied pieces. **Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped**; the
   message says so.
-- **Rotate Pitches**: **Places (negative = back)**. Places 1 moves the last pitch to the front; the rhythm stays.
+- **Rotate pitches**: **Places (negative = back)**. Places 1 moves the last pitch to the front; the rhythm stays.
 
 #### Harmony
 
 | Tool | Key | What it does |
 |---|---|---|
-| Chord Builder... | **Ctrl+Shift+W** | Rebuilds the selected beats as one chord. |
+| Chord builder... | **Ctrl+Shift+W** | Rebuilds the selected beats as one chord. |
 | Harmonize... | **Ctrl+Shift+X** | Adds a harmony note or chord to each note. |
 
-- **Chord Builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
+- **Chord builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash
   chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** (hidden for **Guitar shape**) and **Write
   above the beat** (**Chord name**, **Roman numeral** in the song key (counted from the first note of a minor key in a minor song, so Am is i in A minor), or **No label**). A beat that is tied, a track without strings and a
@@ -586,40 +586,40 @@ These tools turn a melody round. A chord moves as one unit.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Chord to Arpeggio... | **Ctrl+Shift+F2** | Plays the chord's notes one after the other. |
-| Chord to Strum... | **Ctrl+Shift+F3** | Strums the chord: brush, rhythm, string order. |
-| To Trill... | **Ctrl+Shift+F4** | Turns notes into trills. |
-| Convert to Tremolo... | **Ctrl+Shift+F5** | Turns notes into tremolo picking. |
+| Chord to arpeggio... | **Ctrl+Shift+F2** | Plays the chord's notes one after the other. |
+| Chord to strum... | **Ctrl+Shift+F3** | Strums the chord: brush, rhythm, string order. |
+| To trill... | **Ctrl+Shift+F4** | Turns notes into trills. |
+| Convert to tremolo... | **Ctrl+Shift+F5** | Turns notes into tremolo picking. |
 | Slides... | **Ctrl+F11** | Adds or removes slides. |
 
-- **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
-  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply Swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
-- **Chord to Strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
+- **Chord to arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
+- **Chord to strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
-- **To Trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
+- **To trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
   (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note (for scale steps)** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
-- **Convert to Tremolo**: **Speed** (**Eighth**, **Sixteenth** or **Thirty-second**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
+- **Convert to tremolo**: **Speed** (**Eighth**, **Sixteenth** or **Thirty-second**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
   **Slide out up** or **Remove slides**). A shift or legato slide needs a note after it on the string.
 
-**Chord to Arpeggio** and **Chord to Strum** also have **Saved patterns** (see **Generate**) to save their settings and use them again.
+**Chord to arpeggio** and **Chord to strum** also have **Saved patterns** (see **Generate**) to save their settings and use them again.
 
 #### Pitch bend
 
 | Tool | Key | What it does |
 |---|---|---|
-| Bend and Vibrato... | **Ctrl+Shift+F7** | Gives notes a bend or vibrato curve. |
-| Pitch Bend Ramp... | **Ctrl+Shift+F8** | Fades the bend from one amount to another. |
+| Bend and vibrato... | **Ctrl+Shift+F7** | Gives notes a bend or vibrato curve. |
+| Pitch bend ramp... | **Ctrl+Shift+F8** | Fades the bend from one amount to another. |
 
-- **Bend and Vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Depth (cents, 100 = a semitone)** (up to 1600; the MIDI file sets the bend range itself), **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
+- **Bend and vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Depth (cents, 100 = a semitone)** (up to 1600; the MIDI file sets the bend range itself), **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
   **Envelope attack** and **release**), **Cycle length** (**Whole note** to **Thirty-second note**), **Repeats (0 = to the end of the note)** and
   **Delay (percent of the note)**. **Saved presets** keeps the settings under a name: **Load** puts a preset's settings in the
   rows (change the depth after it if you like), **Save**, **Rename…** and **Delete** act at once, before OK. A deep bend with a slow cycle is a bend; a small one with a fast cycle is vibrato.
-- **Pitch Bend Ramp**: **Start bend (cents)**, **End bend (cents)**, **Curve** (**Straight**, **Slow start**, **Fast start**) and **Influence
+- **Pitch bend ramp**: **Start bend (cents)**, **End bend (cents)**, **Curve** (**Straight**, **Slow start**, **Fast start**) and **Influence
   percent** (0 leaves the notes as they are, 100 is the pure ramp, between blends). A note that already bends keeps its shape at the new amount.
 
 The pitch and the written rhythm stay as they are. The bend plays in a **MIDI** file and when you drag; see the limits below for a
@@ -631,17 +631,17 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 
 | Tool | Key | What it does |
 |---|---|---|
-| Change Velocity... | **Ctrl+Shift+4** | Makes the notes louder or softer. |
-| Set Velocity... | **Ctrl+Shift+5** | Gives every note one velocity. |
-| Velocity Ramp... | **Ctrl+Shift+6** | Fades from one velocity to another. |
-| Compress/Expand Velocity... | **Ctrl+Shift+7** | Squeezes or widens the differences. |
+| Change velocity... | **Ctrl+Shift+4** | Makes the notes louder or softer. |
+| Set velocity... | **Ctrl+Shift+5** | Gives every note one velocity. |
+| Velocity ramp... | **Ctrl+Shift+6** | Fades from one velocity to another. |
+| Compress/expand velocity... | **Ctrl+Shift+7** | Squeezes or widens the differences. |
 | Humanize... | **Ctrl+Shift+8** | Makes velocity and timing slightly random (the quick version of Randomize). |
 | Randomize... | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
 
-- **Change Velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
-- **Set Velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
-- **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (percent)**, as in **Pitch Bend Ramp**, by the notes' time.
-- **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (percent)**.
+- **Change velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
+- **Set velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
+- **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (percent)**, as in **Pitch bend ramp**, by the notes' time.
+- **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (percent)**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
 - **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks; 960 = one beat)** and
@@ -656,23 +656,23 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Tool | Key | What it does |
 |---|---|---|
 | Quantize... | **Ctrl+Shift+0** | Moves the notes onto a grid. |
-| Apply Swing... | **Ctrl+Shift+1** | Swings the off-beat notes. |
-| Rhythmic Displacement... | **Ctrl+Shift+2** | Shifts the music inside the selection. |
-| Half/Double Time... | **Ctrl+Shift+V** | Doubles or halves the lengths. |
-| Map to Subdivision... | **Shift+F2** | Writes each note as one short note and rests. |
+| Apply swing... | **Ctrl+Shift+1** | Swings the off-beat notes. |
+| Rhythmic displacement... | **Ctrl+Shift+2** | Shifts the music inside the selection. |
+| Half/double time... | **Ctrl+Shift+V** | Doubles or halves the lengths. |
+| Map to subdivision... | **Shift+F2** | Writes each note as one short note and rests. |
 
 - **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (percent)** (100 puts the note exactly on the grid, less moves it part of the
   way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
-- **Apply Swing**: **Swing the off-beat** (**Eighth notes** or **Sixteenth notes**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
+- **Apply swing**: **Swing the off-beat** (**Eighth notes** or **Sixteenth notes**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
   same unit (the amount you set is the amount you hear), so 50 takes the swing away.
-- **Rhythmic Displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
+- **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
   grace notes and a tie out of the range are refused.
-- **Half/Double Time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
+- **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
   the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.
-- **Map to Subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
+- **Map to subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
   becomes rests, so later music stays put. Example: a quarter note with 1/16 becomes a sixteenth and three sixteenth rests. A beat the grid does not fit is left and named.
 
 #### Note length
@@ -681,75 +681,75 @@ These tools change how long a note sounds or is written.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Change Durations... | **Shift+F3** | Sets or scales how long the notes sound. |
-| Remove Overlap | **Shift+F4** | Stops notes from ringing past the next note. |
-| Lengthen into Gaps | **Shift+F5** | Makes each note last until the next note. |
-| Close Gaps | **Ctrl+F12** | Deletes the rests and pulls the music earlier. |
+| Change durations... | **Shift+F3** | Sets or scales how long the notes sound. |
+| Remove overlap | **Shift+F4** | Stops notes from ringing past the next note. |
+| Lengthen into gaps | **Shift+F5** | Makes each note last until the next note. |
+| Close gaps | **Ctrl+F12** | Deletes the rests and pulls the music earlier. |
 | Soloize... | **Shift+F7** | Keeps one note where notes sound together. |
-| Split Notes... | **Shift+F11** | Cuts notes into shorter notes. |
+| Split notes... | **Shift+F11** | Cuts notes into shorter notes. |
 
-- **Change Durations**: **Change by** (**Set to a length** with **Length**, 1/1 to 1/64, or **Scale by percent** with **Percent**) and **Let
+- **Change durations**: **Change by** (**Set to a length** with **Length**, 1/1 to 1/64, or **Scale by percent** with **Percent**) and **Let
   the sound overlap the next note**. This changes how long the note *sounds*; the written note stays. Without the overlap box
   the sound stops at the next note.
-- **Remove Overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let Ring goes off. The same pitch in
+- **Remove overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let ring goes off. The same pitch in
   two voices at once is left and named.
-- **Lengthen into Gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
+- **Lengthen into gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
   rests after it disappear. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused.
-- **Close Gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
+- **Close gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines.
   Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"). One undo takes it back.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
   the others are taken out; a beat that loses all notes becomes a rest. A tied note is never taken out.
-- **Split Notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
+- **Split notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
   again** or **Tied**). A tied note, a tuplet, a grace note and a drum note are skipped and named.
 
 #### Bars and repeats
 
 | Tool | Key | What it does |
 |---|---|---|
-| Arrange into Bars | **Shift+F12** | Lays the music out in the bars again. |
-| Fill with Rests | **Ctrl+4** | Fills the empty end of the bars with rests. |
-| Repeat Selected... | **Ctrl+5** | Puts copies of the selection straight after it. |
-| Repeat Last Tool | **Ctrl+6** | Runs the last tool again on the selection. |
+| Arrange into bars | **Shift+F12** | Lays the music out in the bars again. |
+| Fill with rests | **Ctrl+4** | Fills the empty end of the bars with rests. |
+| Repeat selected... | **Ctrl+5** | Puts copies of the selection straight after it. |
+| Repeat last tool | **Ctrl+6** | Runs the last tool again on the selection. |
 | Bar time signature... | no key | Sets a time signature from a bar on, until the next change. |
 | Bar key signature... | no key | Sets a key signature from a bar on, until the next change. |
 | Insert bars... | no key | Puts empty bars in every track before or after a bar. |
 | Delete bars... | no key | Takes bars out of every track. |
 
-**Arrange into Bars**, **Fill with Rests** and **Repeat Last Tool** have no dialog. The last four are the piano roll's ruler tools:
+**Arrange into bars**, **Fill with rests** and **Repeat last tool** have no dialog. The last four are the piano roll's ruler tools:
 see **The play line, the ruler and loops** in the roll chapter.
 
-- **Arrange into Bars** lays the music of the selected bars out again in the bars as they are now, so bar lines fall where the time
+- **Arrange into bars** lays the music of the selected bars out again in the bars as they are now, so bar lines fall where the time
   signatures say. A note across a new bar line is cut and tied; the order, lengths and rests stay; bars are added after the last
   selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. Tuplets, grace notes and a tie out of the range are refused.
-- **Fill with Rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
+- **Fill with rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
   signature (beats end on beats). Full bars and bars that are too long are left.
-- **Repeat Selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
+- **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
-  and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat Last Tool** is
+  and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
   explained above.
 
 #### Drums and tracks
 
 | Tool | Key | What it does |
 |---|---|---|
-| New Track | **Ctrl+7** | Copies the selection into a new track. |
-| New Part | **Ctrl+8** | Saves the selection as a new song. |
+| New track | **Ctrl+7** | Copies the selection into a new track. |
+| New part | **Ctrl+8** | Saves the selection as a new song. |
 | Fill drum row... | no key | Puts a hit on a drum row every N grid steps. |
 | Flam | no key | Adds or removes a flam on the selected drum hits. |
 | Drum roll... | no key | Adds or removes a roll on the selected drum hits. |
 | Ghost note | no key | Marks the selected notes as ghost notes, or takes the mark away. |
 | Move to track... | no key | Moves the selected notes to another track, same time and pitch. |
 
-**New Track**, **New Part**, **Flam** and **Ghost note** have no dialog. The tools without a key are the piano roll's: see **Drums** and
+**New track**, **New part**, **Flam** and **Ghost note** have no dialog. The tools without a key are the piano roll's: see **Drums** and
 **Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
 
-- **New Track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
+- **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
   sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
   voice and a second staff are refused.
-- **New Part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
+- **New part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
   new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. A song that is already
-  there is never replaced. The song you were working on does not change. The Demo does not save, so **New Part** is refused there.
+  there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there.
 
 #### Generate
 
@@ -759,26 +759,26 @@ is a drum sound (**Drum sound (in a drum track)**). In a string track a hit is a
 
 | Tool | Key | What it does |
 |---|---|---|
-| Pattern Library... | **Ctrl+Shift+F9** | Inserts or saves a pattern. |
-| Random Pattern... | **Ctrl+Shift+F10** | Fills the bars with a random pattern. |
-| Euclidean Pattern... | **Ctrl+Shift+F11** | Fills the bars with a Euclidean rhythm. |
+| Pattern library... | **Ctrl+Shift+F9** | Inserts or saves a pattern. |
+| Random pattern... | **Ctrl+Shift+F10** | Fills the bars with a random pattern. |
+| Euclidean pattern... | **Ctrl+Shift+F11** | Fills the bars with a Euclidean rhythm. |
 | Ostinato... | **Ctrl+Shift+F12** | Repeats a motif, moved to each chord. |
 | Polymeter... | **Ctrl+F2** | Repeats a cycle of steps against the bar lines. |
 | Polyrhythm... | **Ctrl+F3** | Writes two lines against each other with tuplets. |
 | Chord progression... | **Ctrl+F5** | Writes a chord progression from Roman numerals. |
 
-All of them (except the **Pattern Library** itself) have **Saved patterns**: pick or type a name, then **Load**, **Save**,
+All of them (except the **Pattern library** itself) have **Saved patterns**: pick or type a name, then **Load**, **Save**,
 **Rename…** or **Delete**. This keeps your settings under a name in the library; the buttons act at once, before OK.
 
-- **Pattern Library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name** (a list of the saved
+- **Pattern library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name** (a list of the saved
   patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Root note**
   (with **Scale**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
-  with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat Last Tool** never repeats a save, rename, move or delete.
-- **Random Pattern**: **Step length** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
+  with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat last tool** never repeats a save, rename, move or delete.
+- **Random pattern**: **Step length** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
   note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Random pattern number**. It works on string tracks only. A pitch the track cannot play is never chosen.
-- **Euclidean Pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
+- **Euclidean pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
   possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
 - **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern**), **Scale**, **Root note**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
@@ -789,7 +789,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   notes. **Write into** (**Line A only**, **Line B only**, **Both lines: two voices of the track** or **Both lines: line B on a new track**) and the pitches or drum sounds of each line. A line that is not a written note value is written as tuplets
   (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio no tuplet can write is refused.
 - **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale**, **Root note**, **Custom notes**, **Chords per
-  bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord Builder**).
+  bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord builder**).
   The list repeats as the bars need. A held chord that is longer than one written note value (a bar of 5/4) is written as tied notes. A beat is a dotted quarter in 6/8, 9/8 and 12/8.
 
 The **Chords** of these tools are rows, one per chord: the root (a note name, or a Roman numeral such as **IV** or **bVII**
@@ -804,13 +804,13 @@ These tools change the track under the cursor and need only an open song.
 | Tool | Key | What it does |
 |---|---|---|
 | Tuning... | **Ctrl+F7** | Changes the strings and tuning. |
-| Pitch Range... | **Ctrl+F8** | Sets the lowest and highest note of the track. |
+| Pitch range... | **Ctrl+F8** | Sets the lowest and highest note of the track. |
 | Keyswitch... | **Ctrl+F10** | Adds keyswitch notes from a technique map. |
 
 - **Tuning**: **Strings** (**As now**, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
   lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Existing notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
   **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes chosen there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
-- **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
+- **Pitch range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
 - **Keyswitch**: **Action** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: check it and pick its keyswitch note and octave; none checked = the track's map), **Lead time (ticks before
@@ -825,7 +825,7 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 
 - **Velocity** becomes the nearest dynamic (ppp to fff).
 - **Timing shifts** (Humanize, Quantize, Randomize, Swing) are dropped.
-- A **sound length** longer than the written note becomes Let Ring; a shorter one is dropped.
+- A **sound length** longer than the written note becomes Let ring; a shorter one is dropped.
 - A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways. **A curve that only goes down (below the note) is dropped.**
 - A **keyswitch** is dropped. (A technique mark such as palm mute stays.)
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
@@ -1058,64 +1058,64 @@ from the same table the program uses.
 | Key | What it does |
 |---|---|
 | `Ctrl+Q` | Find a tool by its name |
-| `Ctrl+Shift+L` | Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0) |
-| `Ctrl+I` | Invert Selection: select the notes that are not selected |
-| `Ctrl+Shift+P` | Select by Pitch: select the notes above, below or between pitches |
-| `Ctrl+Shift+H` | Select by Criteria: select the notes that match your criteria |
-| `Ctrl+Shift+O` | Select Odd/Even Beats: select the notes on odd or even beats |
-| `Ctrl+Shift+K` | Select with Offset: select odd, even or every Nth beat after an offset |
-| `Ctrl+Shift+M` | Remap to Scale: remap the notes to another scale |
-| `Ctrl+Shift+R` | Remap Pitches: remap the notes' pitches by a table of rules |
-| `Ctrl+Shift+T` | Transpose Diatonically: move the notes up or down the scale |
+| `Ctrl+Shift+L` | Select with offset: select every Nth beat (opens set to Every Nth, Offset 0) |
+| `Ctrl+I` | Invert selection: select the notes that are not selected |
+| `Ctrl+Shift+P` | Select by pitch: select the notes above, below or between pitches |
+| `Ctrl+Shift+H` | Select by criteria: select the notes that match your criteria |
+| `Ctrl+Shift+O` | Select odd/even beats: select the notes on odd or even beats |
+| `Ctrl+Shift+K` | Select with offset: select odd, even or every Nth beat after an offset |
+| `Ctrl+Shift+M` | Remap to scale: remap the notes to another scale |
+| `Ctrl+Shift+R` | Remap pitches: remap the notes' pitches by a table of rules |
+| `Ctrl+Shift+T` | Transpose diatonically: move the notes up or down the scale |
 | `Ctrl+Shift+J` | Transpose: move the notes by semitones and octaves |
-| `Ctrl+Shift+I` | Mirror Pitches: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
-| `Ctrl+Shift+Y` | Reverse Pitch Only: play the selected pitches backwards, rhythm kept |
+| `Ctrl+Shift+I` | Mirror pitches: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
+| `Ctrl+Shift+Y` | Reverse pitch only: play the selected pitches backwards, rhythm kept |
 | `Ctrl+Shift+G` | Retrograde: play the selected music backwards; the piano roll's twin is Reverse order |
-| `Ctrl+Shift+U` | Retrograde Inversion: mirror the notes around a pitch and play them backwards |
-| `Ctrl+Shift+Q` | Rotate Pitches: rotate the pitches over the rhythm |
-| `Ctrl+Shift+W` | Chord Builder: build chords on the selected beats; the piano roll's twin is Stamp: build chord |
+| `Ctrl+Shift+U` | Retrograde inversion: mirror the notes around a pitch and play them backwards |
+| `Ctrl+Shift+Q` | Rotate pitches: rotate the pitches over the rhythm |
+| `Ctrl+Shift+W` | Chord builder: build chords on the selected beats; the piano roll's twin is Stamp: build chord |
 | `Ctrl+Shift+X` | Harmonize: add harmony notes or chords to the selected notes |
-| `Ctrl+Shift+4` | Change Velocity: make the notes louder or softer |
-| `Ctrl+Shift+5` | Set Velocity: give the notes one velocity |
-| `Ctrl+Shift+6` | Velocity Ramp: fade the notes from one velocity to another |
-| `Ctrl+Shift+7` | Compress/Expand Velocity: squeeze or widen the range of the velocities |
+| `Ctrl+Shift+4` | Change velocity: make the notes louder or softer |
+| `Ctrl+Shift+5` | Set velocity: give the notes one velocity |
+| `Ctrl+Shift+6` | Velocity ramp: fade the notes from one velocity to another |
+| `Ctrl+Shift+7` | Compress/expand velocity: squeeze or widen the range of the velocities |
 | `Ctrl+Shift+8` | Humanize: make velocity and timing slightly random (the quick version of Randomize) |
 | `Ctrl+Shift+9` | Randomize: randomize length, velocity, timing or pitch |
-| `Ctrl+Shift+F2` | Chord to Arpeggio: turn the selected chords into arpeggios |
-| `Ctrl+Shift+F3` | Chord to Strum: strum the selected chords: brush, rhythm, string order |
-| `Ctrl+Shift+F4` | To Trill: turn the selected notes into trills; the piano roll's twin is Trill |
-| `Ctrl+Shift+F5` | Convert to Tremolo: turn the selected notes into tremolo picking; the piano roll's twin is Tremolo picking |
+| `Ctrl+Shift+F2` | Chord to arpeggio: turn the selected chords into arpeggios |
+| `Ctrl+Shift+F3` | Chord to strum: strum the selected chords: brush, rhythm, string order |
+| `Ctrl+Shift+F4` | To trill: turn the selected notes into trills; the piano roll's twin is Trill |
+| `Ctrl+Shift+F5` | Convert to tremolo: turn the selected notes into tremolo picking; the piano roll's twin is Tremolo picking |
 | `Ctrl+F11` | Slides: add or remove slides on the selected notes |
 | `Ctrl+Shift+0` | Quantize: move the notes onto a grid |
-| `Ctrl+Shift+1` | Apply Swing: swing the off-beat notes; the piano roll's twin is Groove and swing |
-| `Ctrl+Shift+2` | Rhythmic Displacement: shift the music inside the selection |
-| `Ctrl+Shift+F7` | Bend and Vibrato: bend or vibrato the notes with a pitch-wheel curve; the piano roll's twin is Vibrato settings |
-| `Ctrl+Shift+F8` | Pitch Bend Ramp: fade the bend from one amount to another; the piano roll's twin is Ramp note |
-| `Ctrl+Shift+V` | Half/Double Time: double or halve the lengths of the selection |
-| `Shift+F2` | Map to Subdivision: rewrite each note as one short note followed by rests |
-| `Ctrl+Shift+F9` | Pattern Library: insert or save a pattern from the library |
-| `Ctrl+Shift+F10` | Random Pattern: fill the selected bars with a random pattern |
-| `Ctrl+Shift+F11` | Euclidean Pattern: fill the selected bars with a Euclidean rhythm |
+| `Ctrl+Shift+1` | Apply swing: swing the off-beat notes; the piano roll's twin is Groove and swing |
+| `Ctrl+Shift+2` | Rhythmic displacement: shift the music inside the selection |
+| `Ctrl+Shift+F7` | Bend and vibrato: bend or vibrato the notes with a pitch-wheel curve; the piano roll's twin is Vibrato settings |
+| `Ctrl+Shift+F8` | Pitch bend ramp: fade the bend from one amount to another; the piano roll's twin is Ramp note |
+| `Ctrl+Shift+V` | Half/double time: double or halve the lengths of the selection |
+| `Shift+F2` | Map to subdivision: rewrite each note as one short note followed by rests |
+| `Ctrl+Shift+F9` | Pattern library: insert or save a pattern from the library |
+| `Ctrl+Shift+F10` | Random pattern: fill the selected bars with a random pattern |
+| `Ctrl+Shift+F11` | Euclidean pattern: fill the selected bars with a Euclidean rhythm |
 | `Ctrl+Shift+F12` | Ostinato: repeat a motif over the bars, moved to each chord |
 | `Ctrl+F2` | Polymeter: repeat a cycle of steps against the bar lines |
 | `Ctrl+F3` | Polyrhythm: write two lines against each other with tuplets |
 | `Ctrl+F5` | Chord progression: write a chord progression from Roman numerals |
 | `Ctrl+F7` | Tuning: change the strings and tuning of the track |
-| `Ctrl+F8` | Pitch Range: set the lowest and highest note of the track |
+| `Ctrl+F8` | Pitch range: set the lowest and highest note of the track |
 | `Ctrl+F10` | Keyswitch: add keyswitch notes from a technique map |
-| `Shift+F3` | Change Durations: set or scale how long the notes sound; the piano roll's twin is Fixed length percent |
-| `Shift+F4` | Remove Overlap: stop the notes from ringing past the next note; the piano roll's twin is Shorten overlaps |
-| `Shift+F5` | Lengthen into Gaps: make each note last until the next note; the piano roll's twin is Legato |
-| `Ctrl+F12` | Close Gaps: delete the rests and pull the music earlier |
+| `Shift+F3` | Change durations: set or scale how long the notes sound; the piano roll's twin is Fixed length percent |
+| `Shift+F4` | Remove overlap: stop the notes from ringing past the next note; the piano roll's twin is Shorten overlaps |
+| `Shift+F5` | Lengthen into gaps: make each note last until the next note; the piano roll's twin is Legato |
+| `Ctrl+F12` | Close gaps: delete the rests and pull the music earlier |
 | `Shift+F7` | Soloize: keep one note where notes sound together |
-| `Shift+F11` | Split Notes: cut the notes into shorter notes; the piano roll's twin is Split at grid |
-| `Shift+F12` | Arrange into Bars: lay the music out in the bars again |
-| `Ctrl+4` | Fill with Rests: fill the empty end of the bars with rests |
-| `Ctrl+5` | Repeat Selected: put copies of the selection straight after it; the piano roll's twin is Duplicate after |
-| `Ctrl+6` | Repeat Last Tool: run the last tool again on the selection |
-| `Ctrl+7` | New Track: copy the selection into a new track |
-| `Ctrl+8` | New Part: save the selection as a new song |
-| `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat Selected |
+| `Shift+F11` | Split notes: cut the notes into shorter notes; the piano roll's twin is Split at grid |
+| `Shift+F12` | Arrange into bars: lay the music out in the bars again |
+| `Ctrl+4` | Fill with rests: fill the empty end of the bars with rests |
+| `Ctrl+5` | Repeat selected: put copies of the selection straight after it; the piano roll's twin is Duplicate after |
+| `Ctrl+6` | Repeat last tool: run the last tool again on the selection |
+| `Ctrl+7` | New track: copy the selection into a new track |
+| `Ctrl+8` | New part: save the selection as a new song |
+| `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat selected |
 
 #### In the piano roll (click the roll first)
 
@@ -1144,17 +1144,17 @@ from the same table the program uses.
 | `Q` | Quantize the selected notes with the Quantize settings |
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
-| `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
+| `Shift+G` | Strum settings: open the Chord to strum tool with its settings |
 | `-` | Keyboard piano: play an octave lower (Minus; the number pad minus too) |
 | `=` | Keyboard piano: play an octave higher (Equals; the number pad plus too) |
 | `J` | Join notes: join the selected notes of one pitch into one longer note; the score's twin is Join |
 | `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
-| `K` | Chop notes: slice the selected notes into even parts; the score's twin is Split Notes |
+| `K` | Chop notes: slice the selected notes into even parts; the score's twin is Split notes |
 | `T` | Tap tempo: tap to the beat to set the tempo of the cursor's bar |
 | `Shift+P` | Curve points: show or hide the points of the pitch curves |
-| `R` | Ramp note: add a pitch glide at the start or end of the selected notes; the score's twin is Pitch Bend Ramp |
+| `R` | Ramp note: add a pitch glide at the start or end of the selected notes; the score's twin is Pitch bend ramp |
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
-| `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and Vibrato |
+| `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and vibrato |
 | `Ctrl+A` | Select all the notes of the track |
 | `Ctrl+C` | Copy the selected notes |
 | `Ctrl+X` | Cut the selected notes |
@@ -1222,7 +1222,7 @@ the other way round. Nothing changes in a song file until you save.
 ![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.5.0-roll.png)
 
 - The **tool bar** above the grid has the tools (**Pencil**, **Select**, **Erase**, **Stamp**, **Point**, **Cut** and **Brush**), **Snap**, the
-  **grid step**, **Scale Lock**, the scale choices and **Velocity lane**. The choices of the chosen tool (**Bend up** and **down** of **Point**, the chord, inversion, voicing and bass note of the **Stamp**) are at the end of the bar, so the rest keeps its place. On a drum track **Point**, **Stamp**, **Cut** and **Brush** are off and the **Pencil** is used.
+  **grid step**, **Scale lock**, the scale choices and **Velocity lane**. The choices of the chosen tool (**Bend up** and **down** of **Point**, the chord, inversion, voicing and bass note of the **Stamp**) are at the end of the bar, so the rest keeps its place. On a drum track **Point**, **Stamp**, **Cut** and **Brush** are off and the **Pencil** is used.
 - The **ruler** along the top shows the section names, the bar numbers, the beats, where the tempo, the time signature or a repeat
   changes, and the chord names of the song (see **The ruler**).
 - The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
@@ -1261,7 +1261,7 @@ More ways to work:
   The song does not change.
 - The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
   and **Velocity…**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step; **Velocity…** and **Length…** (a button that can be added) open their window instead, because a new value is nearly always wanted. The
-  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggiate a chord**; the right-click menu line **Arpeggio settings...** opens the window of **Chord to Arpeggio**, like **Strum settings...** for **Strum a chord**. **Side buttons** (**Tools**, **Piano roll view**, or **Find a tool**) has a check box for each
+  **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Arpeggiate a chord**; the right-click menu line **Arpeggio settings...** opens the window of **Chord to arpeggio**, like **Strum settings...** for **Strum a chord**. **Side buttons** (**Tools**, **Piano roll view**, or **Find a tool**) has a check box for each
   button the strip can show (also **Legato**, **Split**, **Length…** and **Remove duplicate notes**); the choice is kept.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - Draw a note after the last bar, and empty bars are added to the song to hold it. The roll scrolls two bars past the end for this; one
@@ -1332,11 +1332,11 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - While a tool's window shows its change in the music, the notes as they were before the change that the tool moved, resized or removed stay
   as faint outlined bars, so you can compare; they go when the window closes.
 
-### Scales and Scale Lock
+### Scales and Scale lock
 
 - The **scale** list lights the rows of a scale: **Off** (none), **Song key**, or one scale of the list (it holds the scales you made
   in **My scales…**). **My scales…** is a line of the roll's right-click menu, and a button of the **Fretboard** pane.
-- **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
+- **Scale lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
@@ -1496,7 +1496,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks.
-- **New Track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
+- **New track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
 ### Guitar and bass
@@ -1546,7 +1546,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve
   of the notes, a vibrato too. **Copy curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
-  **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
+  **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
   turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
   (**Pitch bend**) and **Find a tool**, one undo step each, and greyed out on a drum track. A curve that only goes below the note (a ramp, a slide down) is kept by a **.mid** save; a **.gp** save drops it (**Ramp note** and **Tension curve** make such curves).
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
@@ -1569,12 +1569,12 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
-  Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into Gaps**,
-  **Shorten overlaps** and **Remove Overlap**, **Fixed length percent** and **Change Durations**, **Split at grid** or **Chop notes** and **Split Notes**,
-  **Duplicate after** and **Repeat Selected**, **Join notes** and **Join** (**J** in the score). The roll's tool works on the notes selected in the roll.
-  **Groove and swing** gives the part a swing (50 to 75 percent, 50 = straight, as in **Apply Swing**; the off-beat eighths or sixteenths start later), an accent
+  Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
+  **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,
+  **Duplicate after** and **Repeat selected**, **Join notes** and **Join** (**J** in the score). The roll's tool works on the notes selected in the roll.
+  **Groove and swing** gives the part a swing (50 to 75 percent, 50 = straight, as in **Apply swing**; the off-beat eighths or sixteenths start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
-  It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to Arpeggio** tool has the same
+  It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to arpeggio** tool has the same
   swing setting.
 - **Pitch**: **Set pitch** (an exact pitch), **Flip upside down** (mirrors the pitches around their middle), **Stamp: build chord**,
   **Set fret**, **Add grace note** (a short note a semitone below goes before each selected note, written as a Guitar Pro
@@ -1586,7 +1586,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
-- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New Track**.
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New track**.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
@@ -1602,8 +1602,8 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   and **Loop** (**F4**) on a song without notes loops its first 4 bars.
   While the score shows, these tools say **Show the piano roll first (F3).**; only **Colour notes by**, **Lane shows**, **Written pitch rows** and **Side buttons** are kept and apply when the roll is shown.
 
-The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set Velocity**, **Change Velocity**, **Velocity Ramp**
-and **Compress/Expand Velocity**, and the others under **Score tools**) work on the same selection. The roll's right-click menu has a **Tools** submenu with them.
+The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set velocity**, **Change velocity**, **Velocity ramp**
+and **Compress/expand velocity**, and the others under **Score tools**) work on the same selection. The roll's right-click menu has a **Tools** submenu with them.
 
 ### Copy and paste
 

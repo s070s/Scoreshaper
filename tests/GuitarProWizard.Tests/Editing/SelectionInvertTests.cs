@@ -125,14 +125,14 @@ public class SelectionInvertTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Invert Selection");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Invert selection");
         var noSelection = new EditorMenuState(true, true, true, true, false, false, false, false, true);
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Invert Selection");
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Invert selection");
 
         Assert.Equal("Ctrl+I", barLine.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(barLine, noSelection));
-        Assert.Equal(("Invert Selection", "Ctrl+I"), (line.Label, line.Shortcut));
+        Assert.Equal(("Invert selection", "Ctrl+I"), (line.Label, line.Shortcut));
         Assert.True(line.Run!().Success);
         Assert.Equal(8, screen.Selection.Items.Count);
     }

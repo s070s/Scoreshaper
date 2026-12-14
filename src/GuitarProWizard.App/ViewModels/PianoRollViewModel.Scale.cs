@@ -11,7 +11,7 @@ public sealed record StampChordItem(string Family, string Name);
 
 /// <summary>
 /// The scale, the chord stamp and the chord names of the piano roll (FR-I01 to I03, FR-B16, FR-B20, FR-B32, FR-I12 to I16): the choices are kept in the
-/// settings, the scale is lit by the painter, Scale Lock and the stamp's chord go to <see cref="RollGestures"/> (which hold the rules), and the status line names chords.
+/// settings, the scale is lit by the painter, Scale lock and the stamp's chord go to <see cref="RollGestures"/> (which hold the rules), and the status line names chords.
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
@@ -101,7 +101,7 @@ public sealed partial class PianoRollViewModel
 
     public bool CanUseScale => !IsDrumTrack;
 
-    /// <summary>Scale Lock needs a scale to lock to (BR-GC19: not on drums).</summary>
+    /// <summary>Scale lock needs a scale to lock to (BR-GC19: not on drums).</summary>
     public bool CanLockScale => !IsDrumTrack && editorSettings().RollScaleMode != RollScaleMode.Off;
 
     public bool IsScaleLocked
@@ -157,7 +157,7 @@ public sealed partial class PianoRollViewModel
         return chosen is null ? null : RollScaleView.Of(chosen);
     }
 
-    /// <summary>The scale Scale Lock keeps notes in at a tick: the lit scale there; null when the lock is off, nothing is lit or the staff is a drum staff.</summary>
+    /// <summary>The scale Scale lock keeps notes in at a tick: the lit scale there; null when the lock is off, nothing is lit or the staff is a drum staff.</summary>
     private RollScale? ScaleLockAt(long tick)
     {
         if (!IsScaleLocked || IsDrumTrack || Model is null)
@@ -168,7 +168,7 @@ public sealed partial class PianoRollViewModel
         return CurrentScaleView()?.ScaleAt(Model.Time.BarAt(tick));
     }
 
-    /// <summary>Up and Down (Ctrl: an octave): the selected notes move; with Scale Lock on they go to the next scale note (FR-I03, BR-GL40).</summary>
+    /// <summary>Up and Down (Ctrl: an octave): the selected notes move; with Scale lock on they go to the next scale note (FR-I03, BR-GL40).</summary>
     private RollKeyEdit MoveInPitch(int semitones)
     {
         var selection = SelectedNotes();

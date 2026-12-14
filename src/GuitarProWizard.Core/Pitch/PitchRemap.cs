@@ -49,7 +49,7 @@ public sealed partial class PitchRemap
         }
     }
 
-    /// <summary>The table with no rule: every note stays (what the Remap Pitches dialog starts with, before a row is changed).</summary>
+    /// <summary>The table with no rule: every note stays (what the Remap pitches dialog starts with, before a row is changed).</summary>
     public static PitchRemap Empty { get; } = new([]);
 
     public IReadOnlyList<RemapRule> Rules { get; }

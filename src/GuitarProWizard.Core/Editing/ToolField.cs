@@ -132,7 +132,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField NamedNotes(string key, string label, string defaultText, IReadOnlyList<string> names, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.PairList, defaultText, Choices: names, Check: check);
 
-    /// <summary>The name and note of each pair of a named-notes text ("Palm Mute=C1, Staccato=D1"); a pair without = is left out.</summary>
+    /// <summary>The name and note of each pair of a named-notes text ("Palm mute=C1, Staccato=D1"); a pair without = is left out.</summary>
     public static IReadOnlyList<(string Name, string Note)> NamedNotesOf(string text) =>
         [.. text.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(part => part.Split('=', StringSplitOptions.TrimEntries)).Where(sides => sides.Length == 2).Select(sides => (sides[0], sides[1]))];

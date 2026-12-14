@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Building;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Change Durations tool: the selected notes get one sound length or a percentage of the length they sound now,
+/// The settings and the run of the Change durations tool: the selected notes get one sound length or a percentage of the length they sound now,
 /// stopping at the next note or running past it (<see cref="ChangeDurationCommand"/>).
 /// </summary>
 public static class ChangeDurationTool
@@ -21,7 +21,7 @@ public static class ChangeDurationTool
 
     private static readonly string[] LengthNames = ["1/1", "1/2", .. QuantizeGrid.Names];
 
-    /// <summary>The settings of the Change Durations dialog. Which of the length and the percent counts follows the first choice.</summary>
+    /// <summary>The settings of the Change durations dialog. Which of the length and the percent counts follows the first choice.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ModeKey, "Change by", LengthChoice, LengthChoice, PercentChoice).WithKeys("length", "percent"),

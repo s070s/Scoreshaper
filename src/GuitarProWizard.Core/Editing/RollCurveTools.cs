@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's pitch-curve commands as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat Last Tool and the key list cover them:
+/// The piano roll's pitch-curve commands as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat last tool and the key list cover them:
 /// remove bends, turn a bent note into a plain one, copy and paste a curve, ramp into or out of a note, apply a saved bend preset, the tension curve between two
 /// notes, and vibrato (quick key, settings, delete). Like <see cref="RollNoteTools"/> each works on the selected notes of the active track as the roll edits it
 /// (staff 0, voice 0), is one undo step, and says "Select notes first" with nothing selected. All of them are refused on a drum staff, which has no pitch curve.
@@ -62,7 +62,7 @@ public static class RollCurveTools
     /// <summary>The setting of Copy curve (FR-F15): copy the curve of one note, or paste it onto the selected notes.</summary>
     public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice).WithKeys("copy", "paste")];
 
-    /// <summary>The setting of Bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
+    /// <summary>The setting of Bend preset (FR-F19): the name of a preset saved with the Bend and vibrato tool.</summary>
     public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.LiveChoice(PresetKey, "Preset name", () => BendTool.Store.Names)];
 
     /// <summary>The settings of the vibrato (FR-G03): shape, depth, speed and fade. The defaults are a sine, a quarter tone and 4 swings in a beat.</summary>

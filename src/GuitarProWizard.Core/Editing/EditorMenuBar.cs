@@ -118,7 +118,7 @@ public sealed record EditorMenuState(
 /// </summary>
 public static class EditorMenuBar
 {
-    /// <summary>Key rows that have no line in the bar (Ctrl+Shift+L opens the Select with Offset line).</summary>
+    /// <summary>Key rows that have no line in the bar (Ctrl+Shift+L opens the Select with offset line).</summary>
     public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu, EditorAction.RollSlide, EditorAction.SelectAlternating];
 
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
@@ -402,7 +402,7 @@ public static class EditorMenuBar
     public static string OffReason(MenuBarItem item, EditorMenuState state) =>
         DisabledTip(item, state) is { Length: > 0 } tip ? tip : state.HasSong ? NeedsSelectionReason : NeedsSongReason;
 
-    /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat Last Tool, no lane values copied for Paste lane values); "" for every other line.</summary>
+    /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat last tool, no lane values copied for Paste lane values); "" for every other line.</summary>
     public static string DisabledTip(MenuBarItem item, EditorMenuState state) => item.Action switch
     {
         EditorAction.RepeatLast when state.HasSong && !state.HasLastTool => RepeatLastTool.NoToolYet,

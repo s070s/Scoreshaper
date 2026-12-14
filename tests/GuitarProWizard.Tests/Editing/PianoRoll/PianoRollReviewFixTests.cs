@@ -457,13 +457,13 @@ public class PianoRollReviewFixTests
         Assert.StartsWith("0+720:r 720+960:42", Describe(screen.Score, 0));
     }
 
-    // ----- Every roll operation keeps a Chord to Strum chord one beat with its offsets -----
+    // ----- Every roll operation keeps a Chord to strum chord one beat with its offsets -----
 
     private static readonly int[] MediumStrum = [0, 24, 48, 72, 96, 120];
     private static readonly int[] ChordPitches = [40, 45, 50, 55, 59, 64];
     private const string Chord = "(0.6 0.5 0.4 0.3 0.2 0.1)";
 
-    /// <summary>A song whose chord beats were made a Medium downstroke strum (offsets 0 to 120) by the Chord to Strum command, for the beats named by index.</summary>
+    /// <summary>A song whose chord beats were made a Medium downstroke strum (offsets 0 to 120) by the Chord to strum command, for the beats named by index.</summary>
     private static EditorScreen StrummedSong(string bars, params int[] strummedBeats)
     {
         var screen = Screen(bars);

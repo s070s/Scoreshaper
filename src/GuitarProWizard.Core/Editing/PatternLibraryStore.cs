@@ -7,7 +7,7 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The Pattern Library: the patterns the person saved (<see cref="LibraryPattern"/>), kept as pattern-library.json next to settings.json:
+/// The Pattern library: the patterns the person saved (<see cref="LibraryPattern"/>), kept as pattern-library.json next to settings.json:
 /// <c>{"version":1,"patterns":[{"name":"Rock beat","folder":"Drums","kind":"notes","settings":{},"notes":{...}}]}</c>. It is a file of its own so
 /// that settings.json and every older version reading it stay as they are. A file that cannot be read means no patterns (a pattern that is not
 /// good is left out); one that cannot be written keeps the patterns for this run only. A pattern is found by its kind and name (any letter case);

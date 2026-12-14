@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Ostinato tool: a motif (the first selected bar, or a note pattern of the Pattern Library) is repeated over the selected
+/// The settings and the run of the Ostinato tool: a motif (the first selected bar, or a note pattern of the Pattern library) is repeated over the selected
 /// bars and, in each bar, moved diatonically in the key to the root of that bar's chord (<see cref="OstinatoPattern"/>). The chords come from a typed progression
 /// or the chord names of the song (<see cref="BarChords"/>; a bar without a chord keeps the chord before it, and before the first chord the motif stays as
 /// written). The result goes into the selected bars (their music is replaced) or a new track (<see cref="WritePatternCommand"/>).
@@ -49,7 +49,7 @@ public static class OstinatoTool
 
     /// <summary>
     /// Writes the ostinato over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved
-    /// to the Pattern Library first. A success message names the bars that have no chord and what could not be written.
+    /// to the Pattern library first. A success message names the bars that have no chord and what could not be written.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {

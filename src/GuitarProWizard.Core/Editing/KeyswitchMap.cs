@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// What a sample library wants as a keyswitch: for each playing technique or articulation, the MIDI note that picks its sound (<see cref="Entries"/>, in the
 /// order of <see cref="NoteTechnique"/>), and the lead time (ticks before the note that the keyswitch note starts; a quarter note is 960).
-/// Written as text for the tool dialog and the saved maps: "Palm Mute=C1, Staccato=D1".
+/// Written as text for the tool dialog and the saved maps: "Palm mute=C1, Staccato=D1".
 /// </summary>
 public sealed class KeyswitchMap
 {
@@ -24,8 +24,8 @@ public sealed class KeyswitchMap
         (NoteTechnique.Slide, "Slide"),
         (NoteTechnique.Bend, "Bend"),
         (NoteTechnique.Vibrato, "Vibrato"),
-        (NoteTechnique.PalmMute, "Palm Mute"),
-        (NoteTechnique.LetRing, "Let Ring"),
+        (NoteTechnique.PalmMute, "Palm mute"),
+        (NoteTechnique.LetRing, "Let ring"),
         (NoteTechnique.Staccato, "Staccato"),
         (NoteTechnique.Accent, "Accent"),
         (NoteTechnique.Ghost, "Ghost"),
@@ -43,7 +43,7 @@ public sealed class KeyswitchMap
 
     public int LeadTicks { get; }
 
-    /// <summary>"Palm Mute=C1, Staccato=D1" (the lead time is not part of the text).</summary>
+    /// <summary>"Palm mute=C1, Staccato=D1" (the lead time is not part of the text).</summary>
     public string Text => string.Join(", ", Entries.Select(entry => $"{WordsOf(entry.Technique)}={NoteNames.ToName(entry.Pitch)}"));
 
     /// <summary>The keyswitch note of the first technique in the map that the note has, or null when it has none of them.</summary>
@@ -64,7 +64,7 @@ public sealed class KeyswitchMap
     /// <summary>True when both maps give the same notes and have the same lead time.</summary>
     public bool SameAs(KeyswitchMap? other) => other is not null && other.Text == Text && other.LeadTicks == LeadTicks;
 
-    /// <summary>Reads the text ("Palm Mute=C1, Staccato=D1"; the words in any letter case) with the lead time; the sentence says what is wrong, and an empty text is a map of no techniques.</summary>
+    /// <summary>Reads the text ("Palm mute=C1, Staccato=D1"; the words in any letter case) with the lead time; the sentence says what is wrong, and an empty text is a map of no techniques.</summary>
     public static bool TryParse(string? text, int leadTicks, out KeyswitchMap map, out string error)
     {
         map = new KeyswitchMap([], leadTicks);
@@ -79,7 +79,7 @@ public sealed class KeyswitchMap
             bool isGood = sides.Length == 2 && known.Count > 0 && NoteNames.TryParse(sides[1], out pitch);
             if (!isGood)
             {
-                error = $"\"{part}\": write a technique and a note, for example Palm Mute=C1. Techniques: {string.Join(", ", Techniques.Select(entry => entry.Words))}.";
+                error = $"\"{part}\": write a technique and a note, for example Palm mute=C1. Techniques: {string.Join(", ", Techniques.Select(entry => entry.Words))}.";
                 break;
             }
 

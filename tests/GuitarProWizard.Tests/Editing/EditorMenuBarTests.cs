@@ -33,7 +33,7 @@ public class EditorMenuBarTests
 
         Assert.Equal("Open a song first.", EditorMenuBar.OffReason(line, noSong));
         Assert.Equal("Select some music first.", EditorMenuBar.OffReason(line, OpenSong));
-        Assert.Equal(RepeatLastTool.NoToolYet, EditorMenuBar.OffReason(new MenuBarItem("Repeat Last Tool", EditorAction.RepeatLast), OpenSong with { HasLastTool = false }));
+        Assert.Equal(RepeatLastTool.NoToolYet, EditorMenuBar.OffReason(new MenuBarItem("Repeat last tool", EditorAction.RepeatLast), OpenSong with { HasLastTool = false }));
     }
 
     [Fact]
@@ -280,9 +280,9 @@ public class EditorMenuBarTests
 
     [Theory]
     [InlineData(EditorAction.InvertIntervals, "Flip upside down")]
-    [InlineData(EditorAction.FlipUpsideDown, "Mirror Pitches")]
+    [InlineData(EditorAction.FlipUpsideDown, "Mirror pitches")]
     [InlineData(EditorAction.Trill, "Trill")]
-    [InlineData(EditorAction.RollTrill, "To Trill")]
+    [InlineData(EditorAction.RollTrill, "To trill")]
     [InlineData(EditorAction.Swing, "Groove and swing")]
     [InlineData(EditorAction.BendRamp, "Ramp note")]
     [InlineData(EditorAction.Bend, "Vibrato settings")]

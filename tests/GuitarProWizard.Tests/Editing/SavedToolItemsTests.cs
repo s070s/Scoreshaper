@@ -47,11 +47,11 @@ public sealed class SavedToolItemsTests : IDisposable
 
         Assert.Equal(["Add keyswitches", "Remove keyswitches", "Only set the track's map"], tool.Fields.Single(field => field.Key == "keyswitchAction").Choices);
         Assert.Equal("Check a technique under Map first, then save.", saved.Save("Strings", defaults));
-        Assert.Equal("", saved.Save("Strings", defaults.With("map", "Palm Mute=C1").With("lead", "30")));
+        Assert.Equal("", saved.Save("Strings", defaults.With("map", "Palm mute=C1").With("lead", "30")));
         var (loaded, problem) = saved.Load("strings", defaults);
 
         Assert.Equal("", problem);
-        Assert.Equal("Palm Mute=C1", loaded.Text("map"));
+        Assert.Equal("Palm mute=C1", loaded.Text("map"));
         Assert.Equal("30", loaded.Text("lead"));
         Assert.Equal("", saved.Delete("Strings"));
         Assert.Empty(saved.Names);

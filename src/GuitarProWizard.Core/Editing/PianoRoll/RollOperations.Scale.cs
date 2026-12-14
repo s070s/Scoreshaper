@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 public static partial class RollOperations
 {
     /// <summary>
-    /// Move the selected notes by semitones (a keyboard move). With Scale Lock (<paramref name="scaleLock"/>) one semitone up or down goes to the
+    /// Move the selected notes by semitones (a keyboard move). With Scale lock (<paramref name="scaleLock"/>) one semitone up or down goes to the
     /// next scale note (FR-I03), and a bigger move or a chord out of the scale puts each note on its nearest scale note (GL40). Not on a drum track.
     /// </summary>
     public static RollOperationResult Transpose(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int semitones, RollScale? scaleLock = null)

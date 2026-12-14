@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Chord to Strum tool: an upstroke or downstroke brush with its speed (or none), Let Ring on or off, a strum rhythm such as
+/// The settings and the run of the Chord to strum tool: an upstroke or downstroke brush with its speed (or none), Let ring on or off, a strum rhythm such as
 /// D-DU-UDU written over each chord, and the order of the strings within a strum (<see cref="StrumCommand"/>).
 /// </summary>
 public static class StrumTool
@@ -38,7 +38,7 @@ public static class StrumTool
         ("Off", LetRingChoice.Off),
     ];
 
-    /// <summary>The settings of the Chord to Strum dialog.</summary>
+    /// <summary>The settings of the Chord to strum dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("downstroke", "upstroke", "no-brush", "keep-brush").ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
@@ -59,7 +59,7 @@ public static class StrumTool
 
     /// <summary>
     /// Sets the strum of the selected beats with the dialog settings (or the library pattern they name), as one undo step; the settings can be saved to the
-    /// Pattern Library first. A success message names the beats that were skipped and left.
+    /// Pattern library first. A success message names the beats that were skipped and left.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {

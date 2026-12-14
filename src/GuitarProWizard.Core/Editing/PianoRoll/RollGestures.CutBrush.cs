@@ -180,7 +180,7 @@ public sealed partial class RollGestures
         pathFromY = y;
     }
 
-    /// <summary>The pitch of the row under the pointer, kept inside the roll while the pointer is above or below it (Scale Lock applies).</summary>
+    /// <summary>The pitch of the row under the pointer, kept inside the roll while the pointer is above or below it (Scale lock applies).</summary>
     private int BrushPitchAt(double y) => Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch));
 
     /// <summary>The start of the grid cell the tick is in: the grid line at or before it (counted from the start of its bar).</summary>

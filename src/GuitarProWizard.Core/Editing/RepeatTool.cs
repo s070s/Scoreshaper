@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Repeat Selected tool: how many copies go after the selection (<see cref="RepeatSelectedCommand"/>).</summary>
+/// <summary>The settings and the run of the Repeat selected tool: how many copies go after the selection (<see cref="RepeatSelectedCommand"/>).</summary>
 public static class RepeatTool
 {
     /// <summary>The group of the repeat tools in the Tools menus.</summary>
@@ -8,7 +8,7 @@ public static class RepeatTool
 
     private const string CopiesKey = "copies";
 
-    /// <summary>The settings of the Repeat Selected dialog.</summary>
+    /// <summary>The settings of the Repeat selected dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(CopiesKey, "Copies", 1, 1, RepeatSelectedCommand.MostCopies),

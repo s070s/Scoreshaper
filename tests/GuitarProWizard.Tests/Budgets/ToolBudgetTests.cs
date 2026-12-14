@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace GuitarProWizard.Tests.Budgets;
 
 /// <summary>
-/// Budget (owner 2026-12-11): every Editor score tool, run on the whole 1000-bar song, and its Undo and Redo, take under 1 s. Repeat Selected is accepted at
+/// Budget (owner 2026-12-11): every Editor score tool, run on the whole 1000-bar song, and its Undo and Redo, take under 1 s. Repeat selected is accepted at
 /// about 1.2 s (SS-PERF-TOOLSRUN), so its ceiling is 1.5 s. The tools run the way <see cref="ToolRunner"/> runs them (the dialog answers with the tool's default
 /// settings); nothing is drawn. The tools that have an outside effect or are view commands are left out, as in the Benchmarks <c>baseline</c> command (BaselineTools).
 /// </summary>
@@ -16,7 +16,7 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
 {
     private const double BudgetMilliseconds = 1000;
 
-    // Accepted misses, each with its own ceiling: Repeat Selected runs 1.2 s (real alphaTab work, accepted in SS-PERF-TOOLSRUN).
+    // Accepted misses, each with its own ceiling: Repeat selected runs 1.2 s (real alphaTab work, accepted in SS-PERF-TOOLSRUN).
     private static readonly Dictionary<string, double> AcceptedCeilings = new()
     {
         ["repeat-selected"] = 1500,

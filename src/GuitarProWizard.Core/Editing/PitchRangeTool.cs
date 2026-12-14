@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Pitch Range tool: the lowest and highest note of the cursor's track (<see cref="TrackRanges"/>), or its instrument's
+/// The settings and the run of the Pitch range tool: the lowest and highest note of the cursor's track (<see cref="TrackRanges"/>), or its instrument's
 /// default again. The notes are not changed: those outside the range are drawn red, and an edit that leaves notes outside it warns and lists them. One undo step.
 /// </summary>
 public static class PitchRangeTool
@@ -14,7 +14,7 @@ public static class PitchRangeTool
     private const string SetRange = "Set the range";
     private const string UseDefault = "Use the instrument's default";
 
-    /// <summary>The settings of the Pitch Range dialog.</summary>
+    /// <summary>The settings of the Pitch range dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Range", SetRange, SetRange, UseDefault).WithKeys("set-range", "use-default"),

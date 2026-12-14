@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 public static partial class RollOperations
 {
     /// <summary>
-    /// Snap to scale (FR-I09): each of the given notes that is outside the lit scale goes to its nearest scale note (the same rule as Scale Lock, GL39), as one undo step.
+    /// Snap to scale (FR-I09): each of the given notes that is outside the lit scale goes to its nearest scale note (the same rule as Scale lock, GL39), as one undo step.
     /// A note keeps its string when the new pitch is a fret of it, else the fret choice picks the nearest fret. Notes that are already in the scale are left alone.
     /// Not on a drum track.
     /// </summary>

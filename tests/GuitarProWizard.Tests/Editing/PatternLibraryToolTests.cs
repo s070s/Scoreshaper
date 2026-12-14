@@ -107,7 +107,7 @@ public class PatternLibraryToolTests
             Assert.True(runner.Run(Tool(), screen).Success);
             Assert.Null(store.Find(PatternKinds.Notes, "Mine"));
 
-            // The next opening, in this run or after a restart, starts on Insert; Repeat Last Tool has nothing to repeat.
+            // The next opening, in this run or after a restart, starts on Insert; Repeat last tool has nothing to repeat.
             Assert.Equal("Insert the pattern", settings.Load(Tool()).Text("action"));
             Assert.Equal("Insert the pattern", new ToolSettingsStore(folder.Path).Load(Tool()).Text("action"));
             Assert.False(runner.RepeatLast(screen, EditorTools.Registry).Success);
@@ -211,9 +211,9 @@ public class PatternLibraryToolTests
             var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => chosen);
             var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-            var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Pattern Library...");
+            var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Pattern library...");
             var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-            var line = tools.Children!.Single(group => group.Label == PatternLibraryTool.Group).Children!.Single(item => item.Label == "Pattern Library...");
+            var line = tools.Children!.Single(group => group.Label == PatternLibraryTool.Group).Children!.Single(item => item.Label == "Pattern library...");
 
             Assert.Equal("Ctrl+Shift+F9", barLine.KeyText);
             Assert.Equal(EditorAction.PatternLibrary, EditorKeys.Find("F9", true, true)!.Action);

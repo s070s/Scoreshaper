@@ -22,7 +22,7 @@ public class RepeatLastToolTests
     [Fact]
     public void RepeatLast_IsOffWithATooltipUntilAToolHasRun_AndOnAfterwards()
     {
-        var line = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Repeat Last Tool");
+        var line = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Repeat last tool");
 
         Assert.False(EditorMenuBar.IsEnabled(line, NothingRunYet));
         Assert.Equal(NoToolYet, EditorMenuBar.DisabledTip(line, NothingRunYet));
@@ -65,9 +65,9 @@ public class RepeatLastToolTests
         var screen = Open();
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Repeat Last Tool");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Repeat last tool");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == RepeatTool.Group).Children!.Single(item => item.Label == "Repeat Last Tool");
+        var line = tools.Children!.Single(group => group.Label == RepeatTool.Group).Children!.Single(item => item.Label == "Repeat last tool");
 
         Assert.Equal("Ctrl+6", barLine.KeyText);
         Assert.Equal("Ctrl+6", line.Shortcut);

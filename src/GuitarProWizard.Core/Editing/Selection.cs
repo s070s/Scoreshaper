@@ -54,7 +54,7 @@ public sealed class Selection
     /// <summary>The mode switch of the toolbar: how clicks, drags and every Select tool join the old selection (<see cref="CombineByMode"/>).</summary>
     public SelectionMode Mode { get; set; }
 
-    /// <summary>The last Invert Selection: the notes of its range and what it selected, so inverting that result again gives the first selection back.</summary>
+    /// <summary>The last Invert selection: the notes of its range and what it selected, so inverting that result again gives the first selection back.</summary>
     private sealed record Inversion(List<SelectedItem> Range, List<SelectedItem> Result);
 
     private Inversion? lastInversion;
@@ -199,7 +199,7 @@ public sealed class Selection
     public string CombineByMode(Score score, IReadOnlyList<SelectedItem> found) => Combine(score, found, ModeCombine);
 
     /// <summary>
-    /// Invert Selection: selects every note of the range that is not selected now, and takes the selected ones out. The range is every beat from the first
+    /// Invert selection: selects every note of the range that is not selected now, and takes the selected ones out. The range is every beat from the first
     /// to the last selected beat in time, in the tracks from the first to the last selected one (so notes picked by a filter give back the others between
     /// them); with nothing selected it is the whole of <paramref name="activeTrack"/>. Rests are not selected, they are not notes. Whole-beat items count
     /// as all the notes of the beat. Inverting the result of an inversion again uses the same range, so it gives back the first selection (its notes).

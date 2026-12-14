@@ -23,7 +23,7 @@ public static class RollDrumTools
         ToolField.Number(EveryKey, "Every (grid steps)", DefaultEvery, RollOperations.FewestFillSteps, RollOperations.MostFillSteps),
     ];
 
-    /// <summary>The settings of Drum roll: the speed of the strokes, the same choice as Convert to Tremolo.</summary>
+    /// <summary>The settings of Drum roll: the speed of the strokes, the same choice as Convert to tremolo.</summary>
     public static IReadOnlyList<ToolField> RollFields => TremoloTool.Fields;
 
     /// <summary>Fills the drum row every N grid steps, in the time selection or the whole song, as one undo step; the new hits are the selection afterwards.</summary>

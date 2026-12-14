@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The Repeat Last Tool entry ("Duplicate Operations"): it runs the last tool again with the settings it last ran with, on the selection as it is now,
+/// The Repeat last tool entry ("Duplicate Operations"): it runs the last tool again with the settings it last ran with, on the selection as it is now,
 /// as one undo step. The work is <see cref="ToolRunner.RepeatLast"/>; the runner takes this tool's id and does it, because only the runner knows the last tool.
 /// </summary>
 public static class RepeatLastTool

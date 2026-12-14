@@ -86,8 +86,8 @@ public static class EditorTools
         tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
 
     private static ToolRegistry Build() => new ToolRegistry()
-        // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("invert-selection", "Invert Selection", "Selection",
+        // Invert selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("invert-selection", "Invert selection", "Selection",
             Key(EditorAction.InvertSelection, "I", true, false, "Select the notes that are not selected"),
             (screen, _) =>
             {
@@ -97,8 +97,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Select by Pitch: Select All Above, Below or Between a reference pitch, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("select-by-pitch", "Select by Pitch", "Selection",
+        // Select by pitch: Select All Above, Below or Between a reference pitch, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-by-pitch", "Select by pitch", "Selection",
             Key(EditorAction.SelectByPitch, "P", true, true, "Select the notes above, below or between pitches"),
             (screen, values) =>
             {
@@ -110,8 +110,8 @@ public static class EditorTools
             Fields = PitchSelect.Fields,
             Preview = PitchSelect.Preview,
         })
-        // Select by Criteria: Select All by pitch, octave, interval, length, velocity, technique, keyswitch, rest or note, all of them together, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("select-by-criteria", "Select by Criteria", "Selection",
+        // Select by criteria: Select All by pitch, octave, interval, length, velocity, technique, keyswitch, rest or note, all of them together, in the selection or the active track, in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-by-criteria", "Select by criteria", "Selection",
             Key(EditorAction.SelectByCriteria, "H", true, true, "Select the notes that match your criteria"),
             (screen, values) =>
             {
@@ -124,7 +124,7 @@ public static class EditorTools
             Preview = SelectBy.Preview,
         })
         // Select on Odd/Even Beats: the notes or rests on the odd or even points of a beat or subdivision grid, counted from each bar start, inside the selection (the active track with nothing selected), in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("select-odd-even", "Select Odd/Even Beats", "Selection",
+        .Register(new EditorTool("select-odd-even", "Select odd/even beats", "Selection",
             Key(EditorAction.SelectOddEven, "O", true, true, "Select the notes on odd or even beats"),
             (screen, values) =>
             {
@@ -136,8 +136,8 @@ public static class EditorTools
             Fields = GridSelect.Fields,
             Preview = GridSelect.Preview,
         })
-        // Select with Offset (Ctrl+Shift+L opens it set to Every Nth with Offset 0): Odd, Even or Every Nth point of a grid, starting after an offset (a number of grid steps, beats or one subdivision length) from the start of the selection; an offset longer than the selection is refused. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("select-with-offset", "Select with Offset", "Selection",
+        // Select with offset (Ctrl+Shift+L opens it set to Every Nth with Offset 0): Odd, Even or Every Nth point of a grid, starting after an offset (a number of grid steps, beats or one subdivision length) from the start of the selection; an offset longer than the selection is refused. It changes the selection, not the song, so it has no undo step.
+        .Register(new EditorTool("select-with-offset", "Select with offset", "Selection",
             Key(EditorAction.SelectWithOffset, "K", true, true, "Select odd, even or every Nth beat after an offset"),
             (screen, values) =>
             {
@@ -149,16 +149,16 @@ public static class EditorTools
             Fields = GridSelect.OffsetFields,
             Preview = GridSelect.PreviewOffset,
         })
-        // Remap to Scale: the selected notes move from one scale to another, degree by degree, from their original pitches; a beat where a note has no playable string and fret is skipped and named in the message. One undo step.
-        .Register(new EditorTool("remap-scale", "Remap to Scale", "Pitch",
+        // Remap to scale: the selected notes move from one scale to another, degree by degree, from their original pitches; a beat where a note has no playable string and fret is skipped and named in the message. One undo step.
+        .Register(new EditorTool("remap-scale", "Remap to scale", "Pitch",
             Key(EditorAction.RemapScale, "M", true, true, "Remap the notes to another scale"),
             ScaleRemapTool.Run)
         {
             Fields = ScaleRemapTool.Fields,
             Preview = ScaleRemapTool.Preview,
         })
-        // Remap Pitches: the selected notes get new pitches from a table of rules (pitch class, pitch with octave, interval), all from the original pitches; a note that lands on a same-pitch note stays separate (another string, else voice 2); a beat with no playable place is skipped and named in the message. Tables can be saved and reused. One undo step.
-        .Register(new EditorTool("remap-pitches", "Remap Pitches", "Pitch",
+        // Remap pitches: the selected notes get new pitches from a table of rules (pitch class, pitch with octave, interval), all from the original pitches; a note that lands on a same-pitch note stays separate (another string, else voice 2); a beat with no playable place is skipped and named in the message. Tables can be saved and reused. One undo step.
+        .Register(new EditorTool("remap-pitches", "Remap pitches", "Pitch",
             Key(EditorAction.RemapPitches, "R", true, true, "Remap the notes' pitches by a table of rules"),
             PitchRemapTool.Run)
         {
@@ -168,8 +168,8 @@ public static class EditorTools
             FoundDrums = screen => RemapDrumsCommand.FoundSounds(screen.Score, screen.Selection.Items),
             Preview = PitchRemapTool.Preview,
         })
-        // Transpose Diatonically: the selected notes move by scale steps (two steps are a third) in the song key or a chosen scale; a note outside the scale first moves up or down to a scale note; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("transpose-diatonically", "Transpose Diatonically", "Pitch",
+        // Transpose diatonically: the selected notes move by scale steps (two steps are a third) in the song key or a chosen scale; a note outside the scale first moves up or down to a scale note; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("transpose-diatonically", "Transpose diatonically", "Pitch",
             Key(EditorAction.TransposeDiatonically, "T", true, true, "Move the notes up or down the scale"),
             DiatonicTransposeTool.Run)
         {
@@ -184,40 +184,40 @@ public static class EditorTools
             Fields = TransposeTool.Fields,
             Preview = TransposeTool.Preview,
         })
-        // Mirror Pitches: the selected notes are mirrored around an axis (the first selected note or a typed pitch), by semitones or by scale steps in the song key or a chosen scale; the rhythm stays and a chord inverts note by note; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("invert-intervals", "Mirror Pitches", Melodic.Group,
+        // Mirror pitches: the selected notes are mirrored around an axis (the first selected note or a typed pitch), by semitones or by scale steps in the song key or a chosen scale; the rhythm stays and a chord inverts note by note; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("invert-intervals", "Mirror pitches", Melodic.Group,
             Key(EditorAction.InvertIntervals, "I", true, true, "Mirror the notes around a pitch; the piano roll's twin is Flip upside down"),
             InvertTool.Run)
         {
             Fields = InvertTool.Fields,
             Preview = InvertTool.Preview,
         })
-        // Reverse Pitch Only: the selected pitches are written in the reverse order onto the rhythm that stays (a chord moves as one unit); a beat with no playable place is skipped and named in the message. One undo step, no dialog.
-        .Register(new EditorTool("reverse-pitch-only", "Reverse Pitch Only", Melodic.Group,
+        // Reverse pitch only: the selected pitches are written in the reverse order onto the rhythm that stays (a chord moves as one unit); a beat with no playable place is skipped and named in the message. One undo step, no dialog.
+        .Register(new EditorTool("reverse-pitch-only", "Reverse pitch only", Melodic.Group,
             Key(EditorAction.ReversePitchOnly, "Y", true, true, "Play the selected pitches backwards, rhythm kept"),
             (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))))
         // Retrograde: the selected music is played backwards in time, notes, lengths and rests mirrored; each voice from its first to its last selected beat; bar lines and the range length stay (a beat that would cross a bar line is cut into tied pieces); ties turn round; slides, hammer-ons, pull-offs and bends are dropped and named in the message. One undo step, no dialog.
         .Register(new EditorTool("retrograde", "Retrograde", Melodic.Group,
             Key(EditorAction.Retrograde, "G", true, true, "Play the selected music backwards; the piano roll's twin is Reverse order"),
             (screen, _) => screen.Apply(new RetrogradeCommand(screen.Selection.Items))))
-        // Retrograde Inversion Selection: Mirror Pitches (the same settings) and then Retrograde, in one undo step; a beat with no playable place is skipped and named, as are the dropped effects.
-        .Register(new EditorTool("retrograde-inversion", "Retrograde Inversion", Melodic.Group,
+        // Retrograde inversion Selection: Mirror pitches (the same settings) and then Retrograde, in one undo step; a beat with no playable place is skipped and named, as are the dropped effects.
+        .Register(new EditorTool("retrograde-inversion", "Retrograde inversion", Melodic.Group,
             Key(EditorAction.RetrogradeInversion, "U", true, true, "Mirror the notes around a pitch and play them backwards"),
             InvertTool.RunRetrograde)
         {
             Fields = InvertTool.Fields,
             Preview = InvertTool.Preview,
         })
-        // Rotate Pitches: the selected pitches turn round over the rhythm that stays, by a number of places (1 = the last pitch becomes the first, negative = the other way); a chord moves as one unit; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("rotate", "Rotate Pitches", Melodic.Group,
+        // Rotate pitches: the selected pitches turn round over the rhythm that stays, by a number of places (1 = the last pitch becomes the first, negative = the other way); a chord moves as one unit; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("rotate", "Rotate pitches", Melodic.Group,
             Key(EditorAction.RotatePitches, "Q", true, true, "Rotate the pitches over the rhythm"),
             RotateTool.Run)
         {
             Fields = RotateTool.Fields,
             Preview = RotateTool.Preview,
         })
-        // Chord Builder: every selected beat is rebuilt as the chord of the settings (root, kind, left-out tones, added interval, bass, inversion, voicing), on the track's tuning; the chord name or its Roman numeral in the song key goes above the beat; a beat that cannot play the chord is skipped and named in the message. One undo step.
-        .Register(new EditorTool("chord-builder", "Chord Builder", ChordBuilderTool.Group,
+        // Chord builder: every selected beat is rebuilt as the chord of the settings (root, kind, left-out tones, added interval, bass, inversion, voicing), on the track's tuning; the chord name or its Roman numeral in the song key goes above the beat; a beat that cannot play the chord is skipped and named in the message. One undo step.
+        .Register(new EditorTool("chord-builder", "Chord builder", ChordBuilderTool.Group,
             Key(EditorAction.ChordBuilder, "W", true, true, "Build chords on the selected beats; the piano roll's twin is Stamp: build chord"),
             ChordBuilderTool.Run)
         {
@@ -232,32 +232,32 @@ public static class EditorTools
             Fields = HarmonizeTool.Fields,
             Preview = HarmonizeTool.Preview,
         })
-        // Change Velocity: the selected notes get louder or softer, by points or by a percentage, kept to 1-127; the exact MIDI velocity is written (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
-        .Register(new EditorTool("change-velocity", "Change Velocity", VelocityNotes.Group,
+        // Change velocity: the selected notes get louder or softer, by points or by a percentage, kept to 1-127; the exact MIDI velocity is written (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("change-velocity", "Change velocity", VelocityNotes.Group,
             Key(EditorAction.ChangeVelocity, "4", true, true, "Make the notes louder or softer"),
             ChangeVelocityTool.Run)
         {
             Fields = ChangeVelocityTool.Fields,
             Preview = ChangeVelocityTool.Preview,
         })
-        // Set Velocity: every selected note gets one velocity 1-127, written as the exact MIDI velocity (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
-        .Register(new EditorTool("set-velocity", "Set Velocity", VelocityNotes.Group,
+        // Set velocity: every selected note gets one velocity 1-127, written as the exact MIDI velocity (a Guitar Pro save rounds it to dynamics and warns once). One undo step.
+        .Register(new EditorTool("set-velocity", "Set velocity", VelocityNotes.Group,
             Key(EditorAction.SetVelocity, "5", true, true, "Give the notes one velocity"),
             SetVelocityTool.Run)
         {
             Fields = SetVelocityTool.Fields,
             Preview = SetVelocityTool.Preview,
         })
-        // Velocity Ramp: a crescendo or decrescendo over the selected notes by their time, from a start to an end velocity, straight or curved, blended with the current velocities by an influence percent (0 = unchanged, 100 = the pure ramp); exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
-        .Register(new EditorTool("velocity-ramp", "Velocity Ramp", VelocityNotes.Group,
+        // Velocity ramp: a crescendo or decrescendo over the selected notes by their time, from a start to an end velocity, straight or curved, blended with the current velocities by an influence percent (0 = unchanged, 100 = the pure ramp); exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("velocity-ramp", "Velocity ramp", VelocityNotes.Group,
             Key(EditorAction.RampVelocity, "6", true, true, "Fade the notes from one velocity to another"),
             RampVelocityTool.Run)
         {
             Fields = RampVelocityTool.Fields,
             Preview = RampVelocityTool.Preview,
         })
-        // Compress/Expand Velocity: the selected velocities are squeezed (ratio below 100 percent) or widened (above) around the average of the selection or a chosen velocity, kept to 1-127; exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
-        .Register(new EditorTool("compress-velocity", "Compress/Expand Velocity", VelocityNotes.Group,
+        // Compress/expand velocity: the selected velocities are squeezed (ratio below 100 percent) or widened (above) around the average of the selection or a chosen velocity, kept to 1-127; exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("compress-velocity", "Compress/expand velocity", VelocityNotes.Group,
             Key(EditorAction.CompressVelocity, "7", true, true, "Squeeze or widen the range of the velocities"),
             CompressVelocityTool.Run)
         {
@@ -280,8 +280,8 @@ public static class EditorTools
             Fields = RandomizeTool.Fields,
             Preview = RandomizeTool.Preview,
         })
-        // Chord to Arpeggio: each selected chord becomes one note after the other (up, down, up-down, down-up, random from a seed or a custom order) in the chosen note length, filling exactly the chord's length; a beat that is not a chord is left, one that cannot take it is skipped and listed. One undo step.
-        .Register(new EditorTool("arpeggio", "Chord to Arpeggio", ArpeggioTool.Group,
+        // Chord to arpeggio: each selected chord becomes one note after the other (up, down, up-down, down-up, random from a seed or a custom order) in the chosen note length, filling exactly the chord's length; a beat that is not a chord is left, one that cannot take it is skipped and listed. One undo step.
+        .Register(new EditorTool("arpeggio", "Chord to arpeggio", ArpeggioTool.Group,
             Key(EditorAction.Arpeggio, "F2", true, true, "Turn the selected chords into arpeggios"),
             ArpeggioTool.Run)
         {
@@ -289,8 +289,8 @@ public static class EditorTools
             SavedItems = ArpeggioTool.Saved,
             Preview = ArpeggioTool.Preview,
         })
-        // Chord to Strum: an upstroke or downstroke brush with a speed (Guitar Pro's brush), or none, Let Ring on or off, a strum rhythm (D-DU-UDU) written as repeated chords that fill the chord's length, and the order of the strings within a strum (exact MIDI timing offsets, dropped with one warning in a Guitar Pro save); a beat that is not a chord is left, one that cannot take the rhythm is skipped and listed. One undo step.
-        .Register(new EditorTool("strum", "Chord to Strum", ArpeggioTool.Group,
+        // Chord to strum: an upstroke or downstroke brush with a speed (Guitar Pro's brush), or none, Let ring on or off, a strum rhythm (D-DU-UDU) written as repeated chords that fill the chord's length, and the order of the strings within a strum (exact MIDI timing offsets, dropped with one warning in a Guitar Pro save); a beat that is not a chord is left, one that cannot take the rhythm is skipped and listed. One undo step.
+        .Register(new EditorTool("strum", "Chord to strum", ArpeggioTool.Group,
             Key(EditorAction.Strum, "F3", true, true, "Strum the selected chords: brush, rhythm, string order"),
             StrumTool.Run)
         {
@@ -298,16 +298,16 @@ public static class EditorTools
             SavedItems = StrumTool.Saved,
             Preview = StrumTool.Preview,
         })
-        // To Trill: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen fret, on the note's string) and a speed; the MIDI file plays the two notes one after the other; a beat whose second note has no playable fret is skipped and listed. One undo step.
-        .Register(new EditorTool("trill", "To Trill", ArpeggioTool.Group,
+        // To trill: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen fret, on the note's string) and a speed; the MIDI file plays the two notes one after the other; a beat whose second note has no playable fret is skipped and listed. One undo step.
+        .Register(new EditorTool("trill", "To trill", ArpeggioTool.Group,
             Key(EditorAction.Trill, "F4", true, true, "Turn the selected notes into trills; the piano roll's twin is Trill"),
             TrillTool.Run)
         {
             Fields = TrillTool.Fields,
             Preview = TrillTool.Preview,
         })
-        // Convert to Tremolo: the selected beats get Guitar Pro's tremolo picking mark at an eighth, sixteenth or thirty-second speed; the MIDI file repeats the notes at that speed through the beat; a beat as short as the speed (or needing more than 3 strokes) is skipped and listed. One undo step.
-        .Register(new EditorTool("tremolo", "Convert to Tremolo", ArpeggioTool.Group,
+        // Convert to tremolo: the selected beats get Guitar Pro's tremolo picking mark at an eighth, sixteenth or thirty-second speed; the MIDI file repeats the notes at that speed through the beat; a beat as short as the speed (or needing more than 3 strokes) is skipped and listed. One undo step.
+        .Register(new EditorTool("tremolo", "Convert to tremolo", ArpeggioTool.Group,
             Key(EditorAction.Tremolo, "F5", true, true, "Turn the selected notes into tremolo picking; the piano roll's twin is Tremolo picking"),
             TremoloTool.Run)
         {
@@ -330,24 +330,24 @@ public static class EditorTools
             Fields = QuantizeTool.Fields,
             Preview = QuantizeTool.Preview,
         })
-        // Apply Swing: the off-beat eighths or sixteenths of the selection start later (amount 50-75 percent; 50 = straight) as an added MIDI timing offset, the notation unchanged; a Guitar Pro save gives each swung bar the nearest triplet-feel mark and warns once. Exact in a MIDI save. One undo step.
-        .Register(new EditorTool("swing", "Apply Swing", QuantizeTool.Group,
+        // Apply swing: the off-beat eighths or sixteenths of the selection start later (amount 50-75 percent; 50 = straight) as an added MIDI timing offset, the notation unchanged; a Guitar Pro save gives each swung bar the nearest triplet-feel mark and warns once. Exact in a MIDI save. One undo step.
+        .Register(new EditorTool("swing", "Apply swing", QuantizeTool.Group,
             Key(EditorAction.Swing, "1", true, true, "Swing the off-beat notes; the piano roll's twin is Groove and swing"),
             SwingTool.Run)
         {
             Fields = SwingTool.Fields,
             Preview = SwingTool.Preview,
         })
-        // Rhythmic Displacement: the selected music moves later or earlier by a number of steps (1/4 to 1/64) inside its own range; rests fill the opened start (later) or end (earlier) when the passing music is cut off, or the passing music wraps round to the other side (a note that crosses the edge is split there); music outside the range is untouched; a beat is cut at a bar line into tied pieces; tuplets, grace notes and a tie out of the range are refused. One undo step.
-        .Register(new EditorTool("displace", "Rhythmic Displacement", QuantizeTool.Group,
+        // Rhythmic displacement: the selected music moves later or earlier by a number of steps (1/4 to 1/64) inside its own range; rests fill the opened start (later) or end (earlier) when the passing music is cut off, or the passing music wraps round to the other side (a note that crosses the edge is split there); music outside the range is untouched; a beat is cut at a bar line into tied pieces; tuplets, grace notes and a tie out of the range are refused. One undo step.
+        .Register(new EditorTool("displace", "Rhythmic displacement", QuantizeTool.Group,
             Key(EditorAction.Displace, "2", true, true, "Shift the music inside the selection"),
             DisplaceTool.Run)
         {
             Fields = DisplaceTool.Fields,
             Preview = DisplaceTool.Preview,
         })
-        // Bend and Vibrato: the selected notes get a pitch-wheel curve over their own length (direction up, down or both, bend range, depth in cents, shape sine, triangle, square, saw or envelope, cycle length, repeats, delay), as exact MIDI values: a MIDI save and a drag write the wheel after the bend range, a Guitar Pro save rounds it to the nearest bend or vibrato and warns once. The settings can be saved as a named preset, loaded, loaded with another depth, or renamed. Pitch and rhythm are untouched. One undo step.
-        .Register(new EditorTool("bend-vibrato", "Bend and Vibrato", BendTool.Group,
+        // Bend and vibrato: the selected notes get a pitch-wheel curve over their own length (direction up, down or both, bend range, depth in cents, shape sine, triangle, square, saw or envelope, cycle length, repeats, delay), as exact MIDI values: a MIDI save and a drag write the wheel after the bend range, a Guitar Pro save rounds it to the nearest bend or vibrato and warns once. The settings can be saved as a named preset, loaded, loaded with another depth, or renamed. Pitch and rhythm are untouched. One undo step.
+        .Register(new EditorTool("bend-vibrato", "Bend and vibrato", BendTool.Group,
             Key(EditorAction.Bend, "F7", true, true, "Bend or vibrato the notes with a pitch-wheel curve; the piano roll's twin is Vibrato settings"),
             BendTool.Run)
         {
@@ -355,32 +355,32 @@ public static class EditorTools
             Preview = BendTool.Preview,
             SavedItems = BendTool.Saved,
         })
-        // Pitch Bend Ramp: a bend amount in cents over the selected notes by their time, from a start to an end value, straight or curved, blended with the bends the notes have now by an influence percent (0 = unchanged, 100 = the pure ramp; a note with a curve keeps its shape scaled to the new amount, a note without gets a bend that holds from the middle of the note); exact in MIDI, rounded to bend or vibrato with one warning in Guitar Pro. One undo step.
-        .Register(new EditorTool("bend-ramp", "Pitch Bend Ramp", BendTool.Group,
+        // Pitch bend ramp: a bend amount in cents over the selected notes by their time, from a start to an end value, straight or curved, blended with the bends the notes have now by an influence percent (0 = unchanged, 100 = the pure ramp; a note with a curve keeps its shape scaled to the new amount, a note without gets a bend that holds from the middle of the note); exact in MIDI, rounded to bend or vibrato with one warning in Guitar Pro. One undo step.
+        .Register(new EditorTool("bend-ramp", "Pitch bend ramp", BendTool.Group,
             Key(EditorAction.BendRamp, "F8", true, true, "Fade the bend from one amount to another; the piano roll's twin is Ramp note"),
             BendRampTool.Run)
         {
             Fields = BendRampTool.Fields,
             Preview = BendRampTool.Preview,
         })
-        // Half/Double Time: every selected length doubles (half time) or halves (double time); the music after the selection is pushed later or pulled earlier and the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces, the opened end gets rests); pushed music may only leave the song's end as rests, else the change is refused; a length that cannot be written stays and is named; tuplets, grace notes and a tie out of the changed range are refused. One undo step.
-        .Register(new EditorTool("half-double", "Half/Double Time", QuantizeTool.Group,
+        // Half/double time: every selected length doubles (half time) or halves (double time); the music after the selection is pushed later or pulled earlier and the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces, the opened end gets rests); pushed music may only leave the song's end as rests, else the change is refused; a length that cannot be written stays and is named; tuplets, grace notes and a tie out of the changed range are refused. One undo step.
+        .Register(new EditorTool("half-double", "Half/double time", QuantizeTool.Group,
             Key(EditorAction.HalfDouble, "V", true, true, "Double or halve the lengths of the selection"),
             HalfDoubleTool.Run)
         {
             Fields = HalfDoubleTool.Fields,
             Preview = HalfDoubleTool.Preview,
         })
-        // Map to Subdivision: each selected note or chord keeps its pitches and start and becomes one beat of the chosen grid length (1/4 to 1/64, also triplets); the rest of its old length becomes rests of that length, so bars keep their length and later music stays put; a beat the grid does not fit (as long or longer, no whole number of steps, a tie, a tuplet) is left and listed. One undo step.
-        .Register(new EditorTool("map-subdivision", "Map to Subdivision", QuantizeTool.Group,
+        // Map to subdivision: each selected note or chord keeps its pitches and start and becomes one beat of the chosen grid length (1/4 to 1/64, also triplets); the rest of its old length becomes rests of that length, so bars keep their length and later music stays put; a beat the grid does not fit (as long or longer, no whole number of steps, a tie, a tuplet) is left and listed. One undo step.
+        .Register(new EditorTool("map-subdivision", "Map to subdivision", QuantizeTool.Group,
             Key(EditorAction.MapSubdivision, "F2", false, true, "Rewrite each note as one short note followed by rests"),
             MapSubdivisionTool.Run)
         {
             Fields = MapSubdivisionTool.Fields,
             Preview = MapSubdivisionTool.Preview,
         })
-        // Pattern Library: insert a saved note pattern (melodic or drums) at the selection, written note by note and moved into the song key or a chosen key degree by degree (drum patterns stay as they are; a note the track cannot play is left out and named); save the selected notes as a pattern in a folder; rename, move or delete a pattern; the preview lists the patterns that match the search. ScoreShaper's own patterns can be inserted but not changed. Only an insert changes the song: one undo step.
-        .Register(new EditorTool("pattern-library", "Pattern Library", PatternLibraryTool.Group,
+        // Pattern library: insert a saved note pattern (melodic or drums) at the selection, written note by note and moved into the song key or a chosen key degree by degree (drum patterns stay as they are; a note the track cannot play is left out and named); save the selected notes as a pattern in a folder; rename, move or delete a pattern; the preview lists the patterns that match the search. ScoreShaper's own patterns can be inserted but not changed. Only an insert changes the song: one undo step.
+        .Register(new EditorTool("pattern-library", "Pattern library", PatternLibraryTool.Group,
             Key(EditorAction.PatternLibrary, "F9", true, true, "Insert or save a pattern from the library"),
             PatternLibraryTool.Run)
         {
@@ -391,8 +391,8 @@ public static class EditorTools
             Question = PatternLibraryTool.Question,
             ChangesSong = PatternLibraryTool.ChangesSong,
         })
-        // Random Pattern: a random rhythm (grid, density, longest note) with random pitches (range, scale notes, chord tones of each bar's chord or any note) over the selected bars, from a seed the dialog's Roll button replaces; written into the selected bars (replaced) or a new track, as notes of the library insert (a pitch the track cannot play is never chosen); the settings can be saved to the Pattern Library. One undo step.
-        .Register(new EditorTool("random-pattern", "Random Pattern", RandomPatternTool.Group,
+        // Random pattern: a random rhythm (grid, density, longest note) with random pitches (range, scale notes, chord tones of each bar's chord or any note) over the selected bars, from a seed the dialog's Roll button replaces; written into the selected bars (replaced) or a new track, as notes of the library insert (a pitch the track cannot play is never chosen); the settings can be saved to the Pattern library. One undo step.
+        .Register(new EditorTool("random-pattern", "Random pattern", RandomPatternTool.Group,
             Key(EditorAction.RandomPattern, "F10", true, true, "Fill the selected bars with a random pattern"),
             RandomPatternTool.Run)
         {
@@ -400,8 +400,8 @@ public static class EditorTools
             SavedItems = RandomPatternTool.Saved,
             Preview = RandomPatternTool.Preview,
         })
-        // Euclidean Pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern Library. One undo step.
-        .Register(new EditorTool("euclid-pattern", "Euclidean Pattern", EuclidTool.Group,
+        // Euclidean pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern library. One undo step.
+        .Register(new EditorTool("euclid-pattern", "Euclidean pattern", EuclidTool.Group,
             Key(EditorAction.EuclidPattern, "F11", true, true, "Fill the selected bars with a Euclidean rhythm"),
             EuclidTool.Run)
         {
@@ -409,7 +409,7 @@ public static class EditorTools
             SavedItems = EuclidTool.Saved,
             Preview = EuclidTool.Preview,
         })
-        // Ostinato: a motif (the first selected bar or a note pattern of the Pattern Library) repeats over the selected bars and, in each bar, moves diatonically in the key to the root of that bar's chord (chord names of the song or a typed progression with names or Roman numerals; a bar without a chord takes the chord before it); written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern Library. One undo step.
+        // Ostinato: a motif (the first selected bar or a note pattern of the Pattern library) repeats over the selected bars and, in each bar, moves diatonically in the key to the root of that bar's chord (chord names of the song or a typed progression with names or Roman numerals; a bar without a chord takes the chord before it); written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("ostinato", "Ostinato", OstinatoTool.Group,
             Key(EditorAction.Ostinato, "F12", true, true, "Repeat a motif over the bars, moved to each chord"),
             OstinatoTool.Run)
@@ -418,7 +418,7 @@ public static class EditorTools
             SavedItems = OstinatoTool.Saved,
             Preview = OstinatoTool.Preview,
         })
-        // Polymeter: a cycle of steps (1/4 to 1/32) from a Euclidean rhythm, a seeded random rhythm or the first selected bar repeats over the selected bars without regard to the bar lines, so it shifts against the bar; a hit is a note of one step with a chosen pitch (or drum sound in a drum track), a miss a rest; written into the selected bars (replaced) or, as a second track, a new track that leaves the first; the settings can be saved to the Pattern Library. One undo step.
+        // Polymeter: a cycle of steps (1/4 to 1/32) from a Euclidean rhythm, a seeded random rhythm or the first selected bar repeats over the selected bars without regard to the bar lines, so it shifts against the bar; a hit is a note of one step with a chosen pitch (or drum sound in a drum track), a miss a rest; written into the selected bars (replaced) or, as a second track, a new track that leaves the first; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("polymeter", "Polymeter", PolymeterTool.Group,
             Key(EditorAction.Polymeter, "F2", true, false, "Repeat a cycle of steps against the bar lines"),
             PolymeterTool.Run)
@@ -427,7 +427,7 @@ public static class EditorTools
             SavedItems = PolymeterTool.Saved,
             Preview = PolymeterTool.Preview,
         })
-        // Polyrhythm: two lines divide a beat or a bar evenly, line A into some notes and line B into others (3 against 2); a line whose notes are not a written value is written as tuplet beats (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8), a ratio no tuplet can write is refused and named; one line, or both lines as two voices of the track or with line B on a new track, written into the selected bars (replaced); the settings can be saved to the Pattern Library. One undo step.
+        // Polyrhythm: two lines divide a beat or a bar evenly, line A into some notes and line B into others (3 against 2); a line whose notes are not a written value is written as tuplet beats (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8), a ratio no tuplet can write is refused and named; one line, or both lines as two voices of the track or with line B on a new track, written into the selected bars (replaced); the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("polyrhythm", "Polyrhythm", PolyrhythmTool.Group,
             Key(EditorAction.Polyrhythm, "F3", true, false, "Write two lines against each other with tuplets"),
             PolyrhythmTool.Run)
@@ -436,7 +436,7 @@ public static class EditorTools
             SavedItems = PolyrhythmTool.Saved,
             Preview = PolyrhythmTool.Preview,
         })
-        // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord Builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern Library. One undo step.
+        // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("chord-progression", "Chord progression", ProgressionTool.Group,
             Key(EditorAction.ChordProgression, "F5", true, false, "Write a chord progression from Roman numerals"),
             ProgressionTool.Run)
@@ -456,8 +456,8 @@ public static class EditorTools
             SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,
         })
-        // Pitch Range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
-        .Register(new EditorTool("pitch-range", "Pitch Range", TuningTool.Group,
+        // Pitch range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
+        .Register(new EditorTool("pitch-range", "Pitch range", TuningTool.Group,
             Key(EditorAction.PitchRange, "F8", true, false, "Set the lowest and highest note of the track"),
             PitchRangeTool.Run)
         {
@@ -467,7 +467,7 @@ public static class EditorTools
             StartWith = PitchRangeTool.StartWith,
             Preview = PitchRangeTool.Preview,
         })
-        // Keyswitch: a map from playing techniques to the MIDI notes of a sample library (Palm Mute=C1, Staccato=D1) gives the selected notes of the cursor's track the keyswitch of their technique, with a lead time; a MIDI save and a drag write the keyswitch note just before the note, a Guitar Pro save keeps only the technique marking; keyswitches can be removed, the track's map set alone, and maps saved, renamed and deleted by name. One undo step.
+        // Keyswitch: a map from playing techniques to the MIDI notes of a sample library (Palm mute=C1, Staccato=D1) gives the selected notes of the cursor's track the keyswitch of their technique, with a lead time; a MIDI save and a drag write the keyswitch note just before the note, a Guitar Pro save keeps only the technique marking; keyswitches can be removed, the track's map set alone, and maps saved, renamed and deleted by name. One undo step.
         .Register(new EditorTool("keyswitch", "Keyswitch", KeyswitchTool.Group,
             Key(EditorAction.Keyswitch, "F10", true, false, "Add keyswitch notes from a technique map"),
             KeyswitchTool.Run)
@@ -477,24 +477,24 @@ public static class EditorTools
             SavedItems = KeyswitchTool.Saved,
             Preview = KeyswitchTool.Preview,
         })
-        // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
-        .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
+        // Change durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
+        .Register(new EditorTool("change-durations", "Change durations", NoteLength.Group,
             Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound; the piano roll's twin is Fixed length percent"),
             ChangeDurationTool.Run)
         {
             Fields = ChangeDurationTool.Fields,
             Preview = ChangeDurationTool.Preview,
         })
-        // Remove Overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let Ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
-        .Register(new EditorTool("remove-overlap", "Remove Overlap", NoteLength.Group,
+        // Remove overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
+        .Register(new EditorTool("remove-overlap", "Remove overlap", NoteLength.Group,
             Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note; the piano roll's twin is Shorten overlaps"),
             (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))))
-        // Lengthen into Gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
-        .Register(new EditorTool("lengthen-gaps", "Lengthen into Gaps", NoteLength.Group,
+        // Lengthen into gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("lengthen-gaps", "Lengthen into gaps", NoteLength.Group,
             Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note; the piano roll's twin is Legato"),
             (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))))
-        // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
-        .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
+        // Close gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("close-gaps", "Close gaps", NoteLength.Group,
             Key(EditorAction.CloseGaps, "F12", true, false, "Delete the rests and pull the music earlier"),
             (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))))
         // Soloize: where selected notes of a staff sound together (a note starts before another one has ended, every voice counts, a note lasts as long as it is written) one stays and the others are taken out: the highest, lowest, loudest (MIDI velocity) or first started note (dialog, highest first); a beat that loses all its notes becomes a rest of the same length; a tied note is never taken out. One undo step.
@@ -505,46 +505,46 @@ public static class EditorTools
             Fields = SoloizeTool.Fields,
             Preview = SoloizeTool.Preview,
         })
-        // Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did; the points are the cursor beat start, every beat of the bar or every grid point (1/4 to 1/64) from the bar start; the pieces are new attacks (default) or tied; a beat that cannot be cut (tied note, tuplet, grace note, drums, unwritable length) is skipped and named; the MIDI sound length of a cut note is cleared. One undo step.
-        .Register(new EditorTool("split-notes", "Split Notes", NoteLength.Group,
+        // Split notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did; the points are the cursor beat start, every beat of the bar or every grid point (1/4 to 1/64) from the bar start; the pieces are new attacks (default) or tied; a beat that cannot be cut (tied note, tuplet, grace note, drums, unwritable length) is skipped and named; the MIDI sound length of a cut note is cleared. One undo step.
+        .Register(new EditorTool("split-notes", "Split notes", NoteLength.Group,
             Key(EditorAction.SplitNotes, "F11", false, true, "Cut the notes into shorter notes; the piano roll's twin is Split at grid"),
             SplitNotesTool.Run)
         {
             Fields = SplitNotesTool.Fields,
             Preview = SplitNotesTool.Preview,
         })
-        // Arrange into Bars: the music of the selected bars (each voice of each selected track, from its first beat to its last note) is laid out again in the bars as they are now, so bar lines fall where the time signatures say; a note over a new bar line is cut and tied, the order, the length and the rests between notes stay, bars with the last selected bar's time signature are added after it when the music is longer (in every track); tuplets, grace notes and a tie out of the range are refused. No dialog. One undo step.
-        .Register(new EditorTool("arrange-bars", "Arrange into Bars", BarTools.Group,
+        // Arrange into bars: the music of the selected bars (each voice of each selected track, from its first beat to its last note) is laid out again in the bars as they are now, so bar lines fall where the time signatures say; a note over a new bar line is cut and tied, the order, the length and the rests between notes stay, bars with the last selected bar's time signature are added after it when the music is longer (in every track); tuplets, grace notes and a tie out of the range are refused. No dialog. One undo step.
+        .Register(new EditorTool("arrange-bars", "Arrange into bars", BarTools.Group,
             Key(EditorAction.ArrangeBars, "F12", false, true, "Lay the music out in the bars again"),
             (screen, _) => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items))))
-        // Fill with Rests: the empty end of every selected bar that is shorter than its time signature (each voice of each selected track) is filled with rests grouped by the time signature (beats end on beats, a longer rest starts where a rest of that length would start); full bars, bars that are too long and empty voices are left. No dialog. One undo step.
-        .Register(new EditorTool("fill-rests", "Fill with Rests", BarTools.Group,
+        // Fill with rests: the empty end of every selected bar that is shorter than its time signature (each voice of each selected track) is filled with rests grouped by the time signature (beats end on beats, a longer rest starts where a rest of that length would start); full bars, bars that are too long and empty voices are left. No dialog. One undo step.
+        .Register(new EditorTool("fill-rests", "Fill with rests", BarTools.Group,
             Key(EditorAction.FillRests, "4", true, false, "Fill the empty end of the bars with rests"),
             (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))))
-        // Repeat Selected: 1 to 64 copies of the selected music (each voice of each selected track, from its first to its last selected beat) go straight after it, and the music after the selection moves on by their length, laid out again in the bars (a beat over a bar line is cut and tied); bars are added at the end of the song when needed. Only the selected tracks move. Notes, strings, frets and MIDI values are copied exactly. Tuplets and grace notes from the selection to the song end are refused. One undo step.
-        .Register(new EditorTool("repeat-selected", "Repeat Selected", RepeatTool.Group,
+        // Repeat selected: 1 to 64 copies of the selected music (each voice of each selected track, from its first to its last selected beat) go straight after it, and the music after the selection moves on by their length, laid out again in the bars (a beat over a bar line is cut and tied); bars are added at the end of the song when needed. Only the selected tracks move. Notes, strings, frets and MIDI values are copied exactly. Tuplets and grace notes from the selection to the song end are refused. One undo step.
+        .Register(new EditorTool("repeat-selected", "Repeat selected", RepeatTool.Group,
             Key(EditorAction.RepeatSelected, "5", true, false, "Put copies of the selection straight after it; the piano roll's twin is Duplicate after"),
             RepeatTool.Run)
         {
             Fields = RepeatTool.Fields,
             Preview = RepeatTool.Preview,
         })
-        // Repeat Last Tool (Duplicate Operations): the tool that ran last (not a cancelled or refused one) runs again with the settings it last ran with, on the selection as it is now, with no dialog; one undo step. It is off until a tool has run in this session. The runner does the work (ToolRunner.RepeatLast).
-        .Register(new EditorTool(RepeatLastTool.Id, "Repeat Last Tool", RepeatTool.Group,
+        // Repeat last tool (Duplicate Operations): the tool that ran last (not a cancelled or refused one) runs again with the settings it last ran with, on the selection as it is now, with no dialog; one undo step. It is off until a tool has run in this session. The runner does the work (ToolRunner.RepeatLast).
+        .Register(new EditorTool(RepeatLastTool.Id, "Repeat last tool", RepeatTool.Group,
             Key(EditorAction.RepeatLast, "6", true, false, "Run the last tool again on the selection"),
             RepeatLastTool.Run))
-        // New Track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
-        .Register(new EditorTool("new-track", "New Track", TrackTools.Group,
+        // New track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
+        .Register(new EditorTool("new-track", "New track", TrackTools.Group,
             Key(EditorAction.NewTrack, "7", true, false, "Copy the selection into a new track"),
             TrackTools.RunNewTrack))
-        // New Part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
-        .Register(new EditorTool("new-part", "New Part", TrackTools.Group,
+        // New part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
+        .Register(new EditorTool("new-part", "New part", TrackTools.Group,
             Key(EditorAction.NewPart, "8", true, false, "Save the selection as a new song"),
             TrackTools.RunNewPart))
         // The piano roll's note operations (RollNoteTools): each builds the roll's model of the active track (staff 0, voice 0) for the selected notes and applies one RollChangeCommand, so each is one undo step. With nothing selected they refuse with "Select notes first".
         // Duplicate after: copies of the selected notes right after the selection (the next grid line), the originals kept; refused when the copies would not fit in the song.
         .RegisterRoll(new EditorTool("duplicate-after", "Duplicate after", RollNoteTools.TimingGroup,
-            Key(EditorAction.DuplicateAfter, "D", true, false, "Copy the selected notes right after themselves; the score's twin is Repeat Selected"),
+            Key(EditorAction.DuplicateAfter, "D", true, false, "Copy the selected notes right after themselves; the score's twin is Repeat selected"),
             RollNoteTools.DuplicateAfter)
         {
             Needs = ToolNeeds.Song,
@@ -558,21 +558,21 @@ public static class EditorTools
         })
         // Split notes at the grid: each selected note longer than one grid step is cut at every grid line it crosses.
         .RegisterRoll(new EditorTool("split-at-grid", "Split at grid", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.SplitAtGrid, "Cut the selected notes into pieces of the grid step; the score's twin is Split Notes"),
+            RollNoKey(EditorAction.SplitAtGrid, "Cut the selected notes into pieces of the grid step; the score's twin is Split notes"),
             RollNoteTools.SplitAtGrid)
         {
             Needs = ToolNeeds.Song,
         })
         // Legato: each selected note is stretched to the start of the next note of the voice.
         .RegisterRoll(new EditorTool("legato", "Legato", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.Legato, "Stretch each selected note to the start of the next one; the score's twin is Lengthen into Gaps"),
+            RollNoKey(EditorAction.Legato, "Stretch each selected note to the start of the next one; the score's twin is Lengthen into gaps"),
             RollNoteTools.Legato)
         {
             Needs = ToolNeeds.Song,
         })
         // Shorten overlaps: a selected note that runs into the next note of the same pitch ends where that note starts.
         .RegisterRoll(new EditorTool("shorten-overlaps", "Shorten overlaps", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch; the score's twin is Remove Overlap"),
+            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch; the score's twin is Remove overlap"),
             RollNoteTools.ShortenOverlaps)
         {
             Needs = ToolNeeds.Song,
@@ -597,7 +597,7 @@ public static class EditorTools
         })
         // Stamp: build a chord on a selected note: each selected note becomes the root of the chosen chord (type, inversion, voicing); a note that cannot take it is left and named.
         .RegisterRoll(new EditorTool("build-chord", "Stamp: build chord", RollNoteTools.PitchGroup,
-            RollNoKey(EditorAction.BuildChord, "Turn each selected note into a chord with it as the root; the score's twin is Chord Builder"),
+            RollNoKey(EditorAction.BuildChord, "Turn each selected note into a chord with it as the root; the score's twin is Chord builder"),
             RollNoteTools.BuildChord)
         {
             Needs = ToolNeeds.Song,
@@ -635,7 +635,7 @@ public static class EditorTools
         })
         // Flip upside down: the pitches of the selected notes are mirrored around their middle; not on a drum track.
         .RegisterRoll(new EditorTool("flip-upside-down", "Flip upside down", RollNoteTools.PitchGroup,
-            RollNoKey(EditorAction.FlipUpsideDown, "Mirror the pitches of the selected notes around their middle; the score's twin is Mirror Pitches"),
+            RollNoKey(EditorAction.FlipUpsideDown, "Mirror the pitches of the selected notes around their middle; the score's twin is Mirror pitches"),
             RollEditTools.FlipUpsideDown)
         {
             Needs = ToolNeeds.Song,
@@ -667,7 +667,7 @@ public static class EditorTools
         })
         // Fixed length percent: the selected notes sound a percentage of their written length, from staccato to legato.
         .RegisterRoll(new EditorTool("fixed-length-percent", "Fixed length percent", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.FixedLengthPercent, "Make the selected notes a percentage of their written length; the score's twin is Change Durations"),
+            RollNoKey(EditorAction.FixedLengthPercent, "Make the selected notes a percentage of their written length; the score's twin is Change durations"),
             RollEditTools.SetGate)
         {
             Needs = ToolNeeds.Song,
@@ -754,7 +754,7 @@ public static class EditorTools
         // The piano roll's rhythm and grace-note tools (RollRhythmTools): each is one undo step.
         // Chop notes: each selected note is sliced into 2 to 256 even parts (new attacks); parts shorter than a 64th note are refused. The new parts are the selection afterwards.
         .RegisterRoll(new EditorTool("chop-notes", "Chop notes", RollNoteTools.TimingGroup,
-            RollKey(EditorAction.ChopNotes, "K", "Slice the selected notes into even parts; the score's twin is Split Notes"),
+            RollKey(EditorAction.ChopNotes, "K", "Slice the selected notes into even parts; the score's twin is Split notes"),
             RollRhythmTools.ChopNotes)
         {
             Needs = ToolNeeds.Song,
@@ -763,7 +763,7 @@ public static class EditorTools
         })
         // Groove and swing: swing (0 to 66 percent), an accent on the beat and a laid-back or pushing feel over the selected notes, or the whole track when none is selected; MIDI timing and velocity only (a Guitar Pro save rounds them and warns once).
         .RegisterRoll(new EditorTool("groove-and-swing", "Groove and swing", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.GrooveAndSwing, "Give the part a swing, an accent on the beat and a feel; the score's twin is Apply Swing"),
+            RollNoKey(EditorAction.GrooveAndSwing, "Give the part a swing, an accent on the beat and a feel; the score's twin is Apply swing"),
             RollRhythmTools.GrooveAndSwing)
         {
             Needs = ToolNeeds.Song,
@@ -926,14 +926,14 @@ public static class EditorTools
         })
         // Ramp note: a semitone glide at the start or the end of the selected notes, straight or slow or fast to start; the dialog's choices are kept.
         .RegisterRoll(new EditorTool("ramp-note", "Ramp note", RollNoteTools.CurveGroup,
-            RollKey(EditorAction.RampNote, "R", "Add a pitch glide at the start or end of the selected notes; the score's twin is Pitch Bend Ramp"),
+            RollKey(EditorAction.RampNote, "R", "Add a pitch glide at the start or end of the selected notes; the score's twin is Pitch bend ramp"),
             RollCurveTools.RampNote)
         {
             Needs = ToolNeeds.Song,
             Fields = RollCurveTools.RampFields,
             Preview = RollCurveTools.PreviewRamp,
         })
-        // Bend preset: a preset saved with the Bend and Vibrato tool goes on the selected notes.
+        // Bend preset: a preset saved with the Bend and vibrato tool goes on the selected notes.
         .RegisterRoll(new EditorTool("apply-bend-preset", "Bend preset", RollNoteTools.CurveGroup,
             RollNoKey(EditorAction.ApplyBendPreset, "Give the selected notes a saved bend preset"),
             RollCurveTools.ApplyPreset)
@@ -959,7 +959,7 @@ public static class EditorTools
         })
         // Vibrato settings: shape, depth, speed and fade of a vibrato, which the selected notes get; the choices are kept and the quick key uses them.
         .RegisterRoll(new EditorTool(RollCurveTools.VibratoSettingsId, "Vibrato settings", RollNoteTools.CurveGroup,
-            RollShiftKey(EditorAction.VibratoSettings, "L", "Choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and Vibrato"),
+            RollShiftKey(EditorAction.VibratoSettings, "L", "Choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and vibrato"),
             RollCurveTools.Vibrato)
         {
             Needs = ToolNeeds.Song,
@@ -1005,17 +1005,17 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Tremolo picking: the beats of the selected notes repeat at the chosen speed, or lose it; the Editor's own Convert to Tremolo does the work.
+        // Tremolo picking: the beats of the selected notes repeat at the chosen speed, or lose it; the Editor's own Convert to tremolo does the work.
         .RegisterRoll(new EditorTool("roll-tremolo-picking", "Tremolo picking", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.RollTremoloPicking, "Set tremolo picking on the selected notes, or take it off; the score's twin is Convert to Tremolo"),
+            RollNoKey(EditorAction.RollTremoloPicking, "Set tremolo picking on the selected notes, or take it off; the score's twin is Convert to tremolo"),
             RollMarkTools.TremoloPicking)
         {
             Needs = ToolNeeds.Song,
             Fields = RollMarkTools.TremoloFields,
         })
-        // Trill: the selected notes trill to a second note (a semitone up or down, or a chosen fret) at a speed, or lose the trill; the Editor's own To Trill does the work.
+        // Trill: the selected notes trill to a second note (a semitone up or down, or a chosen fret) at a speed, or lose the trill; the Editor's own To trill does the work.
         .RegisterRoll(new EditorTool("roll-trill", "Trill", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.RollTrill, "Turn the selected notes into trills, or take the trill off; the score's twin is To Trill"),
+            RollNoKey(EditorAction.RollTrill, "Turn the selected notes into trills, or take the trill off; the score's twin is To trill"),
             RollMarkTools.Trill)
         {
             Needs = ToolNeeds.Song,
@@ -1213,9 +1213,9 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
         })
-        // Arpeggio side button (FR-J06): the selected chords become arpeggios at once with the settings Chord to Arpeggio last had; its dialog is the Tools menu's Chord to Arpeggio.
+        // Arpeggio side button (FR-J06): the selected chords become arpeggios at once with the settings Chord to arpeggio last had; its dialog is the Tools menu's Chord to arpeggio.
         .Register(new EditorTool("arpeggio-last", "Arpeggiate a chord", ArpeggioTool.Group,
-            RollNoKey(EditorAction.ArpeggioLast, "Turn the selected chords into arpeggios with the last Chord to Arpeggio settings"),
+            RollNoKey(EditorAction.ArpeggioLast, "Turn the selected chords into arpeggios with the last Chord to arpeggio settings"),
             ArpeggioTool.Run)
         {
             SettingsFromTool = "arpeggio",

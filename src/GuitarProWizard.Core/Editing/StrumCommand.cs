@@ -18,7 +18,7 @@ public enum StrumDirection
     None,
 }
 
-/// <summary>What a strum does to Let Ring.</summary>
+/// <summary>What a strum does to Let ring.</summary>
 public enum LetRingChoice
 {
     Leave,
@@ -27,7 +27,7 @@ public enum LetRingChoice
 }
 
 /// <summary>
-/// What a strum sets on the chord: the direction of the brush, how long the strum takes from its first note to its last (in ticks; a quarter note is 960), Let Ring, and a strum
+/// What a strum sets on the chord: the direction of the brush, how long the strum takes from its first note to its last (in ticks; a quarter note is 960), Let ring, and a strum
 /// rhythm (see <see cref="StrumRhythm"/>; empty = the chord stays one strum). A string order (see <see cref="StrumRhythm.ParseOrder"/>) makes each down or
 /// up strum play its strings in that order instead of the brush: the notes get MIDI timing offsets, evenly spread over that time (a Guitar Pro save drops them with its warning).
 /// A strum without a string order (a brush, or no brush) takes those offsets off again.
@@ -40,7 +40,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
     public const int VerySlowTicks = 480;
 
     /// <summary>
-    /// Sets the beat's brush (or the notes' order) and Let Ring as these settings say. A brush needs a chord; a beat with one note only takes Let Ring.
+    /// Sets the beat's brush (or the notes' order) and Let ring as these settings say. A brush needs a chord; a beat with one note only takes Let ring.
     /// <paramref name="stringCount"/> is the strings of the beat's track (0 for a track without strings, where the string order is not used).
     /// </summary>
     internal void Write(Beat beat, int stringCount)
@@ -96,7 +96,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         }
     }
 
-    /// <summary>Sets Let Ring on the beat and its notes when the settings say on or off.</summary>
+    /// <summary>Sets Let ring on the beat and its notes when the settings say on or off.</summary>
     internal void WriteLetRing(Beat beat)
     {
         if (LetRing == LetRingChoice.Leave)
@@ -198,7 +198,7 @@ public static class StrumRhythm
 
 /// <summary>
 /// Sets the strum of the selected beats: an upstroke or downstroke brush with its speed (Guitar Pro's brush, saved with the song; the MIDI file plays the
-/// notes of the chord one after the other), or no brush, and Let Ring on or off. A beat with one note takes only Let Ring; a rest is left. Nothing is
+/// notes of the chord one after the other), or no brush, and Let ring on or off. A beat with one note takes only Let ring; a rest is left. Nothing is
 /// written when no selected beat changes.
 /// </summary>
 public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSettings settings) : IEditCommand

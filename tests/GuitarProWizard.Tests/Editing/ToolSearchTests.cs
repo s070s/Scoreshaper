@@ -17,14 +17,14 @@ public sealed class ToolSearchTests
     {
         var found = Labels("transpose");
 
-        Assert.Equal(["Transpose Diatonically", "Transpose"], found.Take(2));
+        Assert.Equal(["Transpose diatonically", "Transpose"], found.Take(2));
     }
 
     [Fact]
     public void EveryTypedWord_MustStartAWordOfTheName_InAnyOrderAndCase()
     {
-        Assert.Equal("Select by Pitch", Labels("PITCH sel")[0]);
-        Assert.Equal("Select by Pitch", Labels("select by pitch...")[0]);
+        Assert.Equal("Select by pitch", Labels("PITCH sel")[0]);
+        Assert.Equal("Select by pitch", Labels("select by pitch...")[0]);
     }
 
     [Fact]

@@ -35,7 +35,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     }
 
     /// <summary>
-    /// The beats whose selected notes are replaced by a different number of notes (taken out and put in, as Chord Builder does) instead of
+    /// The beats whose selected notes are replaced by a different number of notes (taken out and put in, as Chord builder does) instead of
     /// getting a new pitch each; a beat that cannot take it is added to <paramref name="skipped"/>. Called after <see cref="Prepare"/>; the new pitch of
     /// such a beat's notes from <see cref="NewPitches"/> must be their own pitch.
     /// </summary>

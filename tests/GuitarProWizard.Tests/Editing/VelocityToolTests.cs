@@ -77,7 +77,7 @@ public class VelocityToolTests
     {
         using var folder = new TempFolder("velocitytool");
         var screen = OpenWithVelocities();
-        var (barLine, line) = Lines(screen, "Change Velocity...", folder.Path);
+        var (barLine, line) = Lines(screen, "Change velocity...", folder.Path);
 
         Assert.Equal("Ctrl+Shift+4", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+4", line.Shortcut);
@@ -115,7 +115,7 @@ public class VelocityToolTests
     {
         using var folder = new TempFolder("velocitytool");
         var screen = OpenWithVelocities();
-        var (barLine, line) = Lines(screen, "Set Velocity...", folder.Path);
+        var (barLine, line) = Lines(screen, "Set velocity...", folder.Path);
 
         Assert.Equal("Ctrl+Shift+5", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+5", line.Shortcut);
@@ -167,7 +167,7 @@ public class VelocityToolTests
     {
         using var folder = new TempFolder("velocitytool");
         var screen = OpenWithVelocities();
-        var (barLine, line) = Lines(screen, "Velocity Ramp...", folder.Path);
+        var (barLine, line) = Lines(screen, "Velocity ramp...", folder.Path);
 
         Assert.Equal("Ctrl+Shift+6", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+6", line.Shortcut);
@@ -207,7 +207,7 @@ public class VelocityToolTests
     {
         using var folder = new TempFolder("velocitytool");
         var screen = OpenWithVelocities();
-        var (barLine, line) = Lines(screen, "Compress/Expand Velocity...", folder.Path);
+        var (barLine, line) = Lines(screen, "Compress/expand velocity...", folder.Path);
 
         Assert.Equal("Ctrl+Shift+7", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+7", line.Shortcut);

@@ -61,7 +61,7 @@ public static class PolymeterTool
 
     /// <summary>
     /// Writes the cycle over the selected bars or into a new track (with the settings of the library pattern they name, when asked), as one undo step; the settings
-    /// can be saved to the Pattern Library first. A success message names what could not be written.
+    /// can be saved to the Pattern library first. A success message names what could not be written.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {

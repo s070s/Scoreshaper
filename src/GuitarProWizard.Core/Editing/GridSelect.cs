@@ -194,7 +194,7 @@ public static class GridSelect
     private const string SixteenthTripletsChoice = "Sixteenth triplets";
     private const int LargestOffset = 64;
 
-    /// <summary>The settings of the Select with Offset dialog.</summary>
+    /// <summary>The settings of the Select with offset dialog.</summary>
     public static IReadOnlyList<ToolField> OffsetFields { get; } =
     [
         ToolField.Choice("pattern", "Pick", OddChoice, OddChoice, EvenChoice, EveryNthChoice).WithKeys("odd", "even", "every-nth"),
@@ -232,14 +232,14 @@ public static class GridSelect
         _ => (2, 0),
     };
 
-    /// <summary>Runs the Select with Offset tool: "" when the selection changed, else the sentence that says why not.</summary>
+    /// <summary>Runs the Select with offset tool: "" when the selection changed, else the sentence that says why not.</summary>
     public static string RunOffset(EditorScreen screen, ToolValues values)
     {
         var (every, first) = PatternOf(values);
         return RunEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), TargetOf(values), every, first, OffsetTicksOf(screen.Score, screen.Selection, values));
     }
 
-    /// <summary>The sentence under the settings of Select with Offset.</summary>
+    /// <summary>The sentence under the settings of Select with offset.</summary>
     public static string PreviewOffset(EditorScreen screen, ToolValues values)
     {
         var target = TargetOf(values);
@@ -255,7 +255,7 @@ public static class GridSelect
 
     private const int LargestEvery = 64;
 
-    /// <summary>The settings Ctrl+Shift+L starts Select with Offset with: Pick Every Nth, Offset 0, which is every Nth point from the start of the selection.</summary>
+    /// <summary>The settings Ctrl+Shift+L starts Select with offset with: Pick Every Nth, Offset 0, which is every Nth point from the start of the selection.</summary>
     public static IReadOnlyList<(string Key, string Text)> EveryNthStart { get; } = [("pattern", EveryNthChoice), ("offset", "0")];
 
     private static string CountSentence(int count, NoteFilterTarget target)

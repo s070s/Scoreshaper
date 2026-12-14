@@ -4,12 +4,12 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The chord stamp (FR-B16, FR-B20, FR-B32) and Scale Lock (FR-I03) parts of the mouse state machine.</summary>
+/// <summary>The chord stamp (FR-B16, FR-B20, FR-B32) and Scale lock (FR-I03) parts of the mouse state machine.</summary>
 public sealed partial class RollGestures
 {
     private bool stampCancelled;
 
-    /// <summary>The chord type the stamp places (FR-B16); the first type of the Chord Builder's list, Major, at the start.</summary>
+    /// <summary>The chord type the stamp places (FR-B16); the first type of the Chord builder's list, Major, at the start.</summary>
     public ChordQuality StampChord { get; set; } = RollChordStamp.DefaultType;
 
     /// <summary>Which tone is lowest in the stamped chord (FR-I15): 0 = the root.</summary>
@@ -72,7 +72,7 @@ public sealed partial class RollGestures
     }
 
     /// <summary>
-    /// The pitch Scale Lock gives a pitch: the nearest scale note; the pitch itself when the lock is off, the staff is a drum staff (GL39) or Ctrl is held
+    /// The pitch Scale lock gives a pitch: the nearest scale note; the pitch itself when the lock is off, the staff is a drum staff (GL39) or Ctrl is held
     /// now (the current keys, not the ones at the press: Ctrl at the press starts a box selection).
     /// </summary>
     private int Locked(int pitch)
@@ -82,7 +82,7 @@ public sealed partial class RollGestures
         return ScaleLock is { } scale && !onDrums && !isFreed ? scale.Nearest(pitch) : pitch;
     }
 
-    /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale Lock is on; a move in time keeps the pitch.</summary>
+    /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale lock is on; a move in time keeps the pitch.</summary>
     private int MovedPitch(RollNote note, int pitchMove)
     {
         if (pitchMove == 0)

@@ -275,7 +275,7 @@ internal sealed class VoiceFlow
 
         if (cutsNotes && beats.Sum(beat => (int)beat.DisplayDuration) != (int)bar.MasterBar.CalculateDuration())
         {
-            return $"{BarName(bar)} does not fill its bar exactly: use Fill with Rests or fix that bar first.";
+            return $"{BarName(bar)} does not fill its bar exactly: use Fill with rests or fix that bar first.";
         }
 
         int firstOfBar = queue.Count;

@@ -112,14 +112,14 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     public int VoiceIndex { get; set; }
 
     /// <summary>
-    /// True on a drum staff (BR-GC13, BR-GC28): hits instead of notes, no chord stamp, no Scale Lock. The hit rows come from <see cref="RollViewport.DrumRows"/>,
+    /// True on a drum staff (BR-GC13, BR-GC28): hits instead of notes, no chord stamp, no Scale lock. The hit rows come from <see cref="RollViewport.DrumRows"/>,
     /// which the App sets on the view together with this flag; without them a drum staff stays read-only.
     /// </summary>
     public bool IsDrumStaff { get; set; }
 
     public bool Snaps { get; set; } = true;
 
-    /// <summary>Scale Lock (FR-I03): the scale that new and moved notes snap to (GL39); null = off. Never used on a drum staff.</summary>
+    /// <summary>Scale lock (FR-I03): the scale that new and moved notes snap to (GL39); null = off. Never used on a drum staff.</summary>
     public RollScale? ScaleLock { get; set; }
 
     /// <summary>The grid step in ticks, counted from the start of each bar.</summary>

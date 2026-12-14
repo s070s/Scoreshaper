@@ -1,13 +1,13 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Half/Double Time tool: whether the selected lengths double or halve (<see cref="HalfDoubleCommand"/>).</summary>
+/// <summary>The settings and the run of the Half/double time tool: whether the selected lengths double or halve (<see cref="HalfDoubleCommand"/>).</summary>
 public static class HalfDoubleTool
 {
     private const string ChangeKey = "change";
     private const string HalfChoice = "Half time (twice as long)";
     private const string DoubleChoice = "Double time (half as long)";
 
-    /// <summary>The settings of the Half/Double Time dialog.</summary>
+    /// <summary>The settings of the Half/double time dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ChangeKey, "Change the selected lengths to", HalfChoice, HalfChoice, DoubleChoice).WithKeys("half-time", "double-time"),

@@ -39,7 +39,7 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The drum sounds the dialog lists as rows of a pair list, by drum name (the drums of the selected notes).</summary>
     public Func<EditorScreen, IReadOnlyList<int>>? FoundDrums { get; init; }
 
-    /// <summary>The settings the dialog opens with in place of the saved ones for the same keys, read from the song (Pitch Range opens with the cursor's track range); null: the saved ones.</summary>
+    /// <summary>The settings the dialog opens with in place of the saved ones for the same keys, read from the song (Pitch range opens with the cursor's track range); null: the saved ones.</summary>
     public Func<EditorScreen, IReadOnlyList<(string Key, string Text)>>? StartWith { get; init; }
 
     /// <summary>The choices of each <see cref="ToolField.SongChoice"/> of the dialog (by the field's key), read from the song when the dialog opens; null: none.</summary>
@@ -67,8 +67,8 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<EditorScreen, ToolValues, Func<string, bool>, EditResult>? RunAsking { get; init; }
 
     /// <summary>
-    /// Whether a run with these settings changes the song (null: it always does). A run that does not (the library actions of the Pattern Library)
-    /// is not recorded as the last tool, so Repeat Last Tool never repeats it.
+    /// Whether a run with these settings changes the song (null: it always does). A run that does not (the library actions of the Pattern library)
+    /// is not recorded as the last tool, so Repeat last tool never repeats it.
     /// </summary>
     public Func<ToolValues, bool>? ChangesSong { get; init; }
 

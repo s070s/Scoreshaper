@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The keyswitch maps the person saved under a name (<see cref="KeyswitchMap"/>), kept as keyswitch-maps.json next to settings.json:
-/// <c>{"version":1,"maps":{"Guitar library":{"map":"Palm Mute=C1, Staccato=D1","lead":11}}}</c>. It is a file of its own so that settings.json and every
+/// <c>{"version":1,"maps":{"Guitar library":{"map":"Palm mute=C1, Staccato=D1","lead":11}}}</c>. It is a file of its own so that settings.json and every
 /// older version reading it stay as they are. A file that cannot be read means no saved maps (a map that does not parse is left out); one that cannot be
 /// written keeps the maps for this run only.
 /// </summary>

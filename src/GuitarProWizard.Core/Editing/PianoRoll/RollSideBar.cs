@@ -17,7 +17,7 @@ public static class RollSideBar
     [
         new("strum", "Strum", "Strum the selected chords with the last Strum settings", EditorAction.RollStrum, RunsRollLine: true),
         new("join", "Join", "Join the selected notes that touch one another into one note", EditorAction.JoinRollNotes, RunsRollLine: false),
-        new("arpeggio", "Arpeggio", "Turn the selected chords into arpeggios with the last Chord to Arpeggio settings", EditorAction.ArpeggioLast, RunsRollLine: false),
+        new("arpeggio", "Arpeggio", "Turn the selected chords into arpeggios with the last Chord to arpeggio settings", EditorAction.ArpeggioLast, RunsRollLine: false),
         new("quantize", "Quantize", "Quantize the selected notes with the last Quantize settings", EditorAction.RollQuantize, RunsRollLine: true),
         new("velocity", "Velocity…", "Set the velocity of the selected notes", EditorAction.SetVelocity, RunsRollLine: false),
         new("legato", "Legato", "Stretch each selected note to the start of the next one", EditorAction.Legato, RunsRollLine: false),

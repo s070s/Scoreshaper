@@ -157,7 +157,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
 
     /// <summary>
-    /// The piano roll's own lines for the Quantize, Chord to Strum and Chord to Arpeggio tools (FR-H06, H07, H09, H10, J01), or null for any other action. A line named
+    /// The piano roll's own lines for the Quantize, Chord to strum and Chord to arpeggio tools (FR-H06, H07, H09, H10, J01), or null for any other action. A line named
     /// "... selected notes" or "Strum a chord" runs the tool at once with its last saved settings; a "settings" line opens the tool's dialog, as does the arpeggio line.
     /// </summary>
     public MenuEntry? RollEntryFor(EditorAction action) => action switch

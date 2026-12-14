@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Pitch Bend Ramp tool: a bend amount from a start to an end value over the selected notes, straight or curved, blended
+/// The settings and the run of the Pitch bend ramp tool: a bend amount from a start to an end value over the selected notes, straight or curved, blended
 /// with the bends the notes have now by an influence percent (<see cref="BendRampCommand"/>). It is the pitch bend twin of <see cref="RampVelocityTool"/>.
 /// </summary>
 public static class BendRampTool
@@ -17,7 +17,7 @@ public static class BendRampTool
     private const int DefaultEnd = 200;
     private const int FullInfluence = 100;
 
-    /// <summary>The settings of the Pitch Bend Ramp dialog.</summary>
+    /// <summary>The settings of the Pitch bend ramp dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(StartKey, "Start bend (cents, 100 = a semitone)", DefaultStart, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),

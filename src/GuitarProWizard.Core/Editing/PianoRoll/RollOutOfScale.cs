@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// <summary>A note outside the scale lit at its bar (FR-I09), the scale it is outside of, and the scale note it would snap to.</summary>
 public sealed record OutOfScaleNote(RollNote Note, RollScale Scale)
 {
-    /// <summary>The scale note nearest to the note; a pitch halfway between two scale notes goes up, as with Scale Lock (GL39).</summary>
+    /// <summary>The scale note nearest to the note; a pitch halfway between two scale notes goes up, as with Scale lock (GL39).</summary>
     public int SnapPitch => Scale.Nearest(Note.Pitch);
 
     /// <summary>"C#4 to D4" for the list: the note's name and the name it gets.</summary>

@@ -131,9 +131,9 @@ public class GridSelectTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("steps", "Even").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select Odd/Even Beats...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select odd/even beats...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Odd/Even Beats...");
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select odd/even beats...");
 
         Assert.Equal("Ctrl+Shift+O", barLine.KeyText);
         Assert.Equal(EditorAction.SelectOddEven, EditorKeys.Find("O", true, true)!.Action);
@@ -253,7 +253,7 @@ public class GridSelectTests
         Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)!.Action);
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.SelectAlternating));
         Assert.Equal("Ctrl+Shift+L", EditorKeys.ShortcutOf(EditorAction.SelectAlternating));
-        Assert.Contains("Ctrl+Shift+L  Select with Offset: select every Nth beat", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+Shift+L  Select with offset: select every Nth beat", EditorKeys.HelpText());
         Assert.DoesNotContain(EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines, item => item.Label.StartsWith("Select Alternating", StringComparison.Ordinal));
         Assert.Equal("Every Nth", started.Text("pattern"));
         Assert.Equal(0, started.Int("offset"));
@@ -333,9 +333,9 @@ public class GridSelectTests
 
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("offset", "15").With("grid", "Eighth"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select with Offset...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select with offset...");
         var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
-            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with Offset...");
+            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with offset...");
 
         Assert.Equal("Ctrl+Shift+K", barLine.KeyText);
         Assert.Equal(EditorAction.SelectWithOffset, EditorKeys.Find("K", true, true)!.Action);

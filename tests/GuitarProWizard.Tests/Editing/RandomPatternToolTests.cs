@@ -172,9 +172,9 @@ public class RandomPatternToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => chosen);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Random Pattern...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Random pattern...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random Pattern...");
+        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random pattern...");
 
         Assert.Equal("Ctrl+Shift+F10", barLine.KeyText);
         Assert.Equal(EditorAction.RandomPattern, EditorKeys.Find("F10", true, true)!.Action);

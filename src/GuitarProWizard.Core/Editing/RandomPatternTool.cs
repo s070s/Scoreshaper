@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Random Pattern tool: a random rhythm (<see cref="RandomRhythm"/>) with random pitches (<see cref="RandomPitches"/>)
+/// The settings and the run of the Random pattern tool: a random rhythm (<see cref="RandomRhythm"/>) with random pitches (<see cref="RandomPitches"/>)
 /// over the selected bars, written into those bars (their music is replaced) or into a new track (<see cref="WritePatternCommand"/>). The seed makes a run
 /// repeatable; the dialog's Roll button picks a new one. A pitch the track cannot play is never chosen; a bar whose chord has no tone in the range uses nothing
 /// and the tool says so.
@@ -13,7 +13,7 @@ public static class RandomPatternTool
     /// <summary>The group of the generator tools in the Tools menus.</summary>
     public const string Group = PatternLibraryTool.Group;
 
-    internal const string ToolName = "Random Pattern";
+    internal const string ToolName = "Random pattern";
 
     private const string LibraryFolder = "Random patterns";
     private const string GridKey = "grid";
@@ -35,7 +35,7 @@ public static class RandomPatternTool
 
     private static readonly string[] SourceChoices = [ScaleNotes, ChordNotes, AnyNotes];
 
-    /// <summary>The settings of the Random Pattern dialog.</summary>
+    /// <summary>The settings of the Random pattern dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
@@ -61,7 +61,7 @@ public static class RandomPatternTool
 
     /// <summary>
     /// Writes a random pattern over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
-    /// saved to the Pattern Library first. A success message names what could not be written.
+    /// saved to the Pattern library first. A success message names what could not be written.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {

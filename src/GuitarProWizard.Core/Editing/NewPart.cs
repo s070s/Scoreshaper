@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Loading;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// New Part from the selection: the selected music becomes a new song file in the songs folder. The new song is a copy of the open song (written and read back,
+/// New part from the selection: the selected music becomes a new song file in the songs folder. The new song is a copy of the open song (written and read back,
 /// so the open song never changes) with only the selected tracks, only the bars from the first to the last selected one, and in those bars only the selected
 /// notes (every other beat is a rest of the same length, so the music stays in time). Ties are not copied: a copied note starts a new sound. Repeat signs
 /// that the cut leaves without their partner are taken off. The file is named after the song ("Title part.gp", "Title part 2.gp" when that exists), so an

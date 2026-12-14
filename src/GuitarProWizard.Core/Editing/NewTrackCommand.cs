@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// New Track from the selection: for each selected track, a new track is added at the end of the song with the same sound, the same strings (tuning and
+/// New track from the selection: for each selected track, a new track is added at the end of the song with the same sound, the same strings (tuning and
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
 /// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a rest of the same length. The other bars are whole-bar rests. Ties are not

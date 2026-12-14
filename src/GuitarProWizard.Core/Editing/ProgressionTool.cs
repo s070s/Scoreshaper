@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The settings and the run of the Chord progression tool: a typed progression (Roman numerals in a key and scale, or chord names; <see cref="ChordProgression"/>)
 /// is written over the selected bars (their music is replaced): <c>perBar</c> chords share each bar equally and repeat from the start of the typed list as the
-/// bars need; each chord fills its time with one held chord, a chord on every beat or on every half beat. The chords use the Chord Builder's voicing and octave,
+/// bars need; each chord fills its time with one held chord, a chord on every beat or on every half beat. The chords use the Chord builder's voicing and octave,
 /// and the chord name (or its Roman numeral) is written above the chord's first beat (<see cref="ProgressionCommand"/>).
 /// </summary>
 public static class ProgressionTool
@@ -57,7 +57,7 @@ public static class ProgressionTool
 
     /// <summary>
     /// Writes the progression over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be saved to
-    /// the Pattern Library first. A success message names the chords that could not be played.
+    /// the Pattern library first. A success message names the chords that could not be played.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {

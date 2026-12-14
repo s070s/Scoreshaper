@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Apply Swing tool: the unit (eighths or sixteenths) and the amount in percent (<see cref="SwingCommand"/>).</summary>
+/// <summary>The settings and the run of the Apply swing tool: the unit (eighths or sixteenths) and the amount in percent (<see cref="SwingCommand"/>).</summary>
 public static class SwingTool
 {
     private const string UnitKey = "unit";

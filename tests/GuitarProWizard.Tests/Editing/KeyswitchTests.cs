@@ -27,9 +27,9 @@ public sealed class KeyswitchTests : IDisposable
     [Fact]
     public void Map_TextRoundTrips_InTheOrderOfTheTechniques_AndEachNoteTakesTheFirstTechniqueItHas()
     {
-        var map = Map("staccato=D1, Palm Mute=c1", 20);
+        var map = Map("staccato=D1, Palm mute=c1", 20);
 
-        Assert.Equal("Palm Mute=C1, Staccato=D1", map.Text);
+        Assert.Equal("Palm mute=C1, Staccato=D1", map.Text);
         Assert.Equal(20, map.LeadTicks);
         Assert.Equal([(NoteTechnique.PalmMute, 24), (NoteTechnique.Staccato, 26)], map.Entries);
         var notes = Open(Techniques).Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => beat.Notes[0]).ToList();
@@ -37,7 +37,7 @@ public sealed class KeyswitchTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Palm Mute", 11, "\"Palm Mute\": write a technique and a note")]
+    [InlineData("Palm mute", 11, "\"Palm mute\": write a technique and a note")]
     [InlineData("Banjo=C1", 11, "\"Banjo=C1\": write a technique and a note")]
     [InlineData("Slide=H9", 11, "\"Slide=H9\": write a technique and a note")]
     [InlineData("Slide=C1, slide=D1", 11, "Slide is in the map twice.")]
@@ -53,11 +53,11 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         var before = EditTestHelper.SavedContent(screen.Score);
-        var map = Map("Palm Mute=C1");
+        var map = Map("Palm mute=C1");
 
         Assert.True(screen.Apply(new SetKeyswitchMapCommand(0, map)).Success);
         Assert.Same(map, KeyswitchMaps.Of(screen.Score.Tracks[0]));
-        Assert.Equal("The track already has this keyswitch map.", screen.Apply(new SetKeyswitchMapCommand(0, Map("Palm Mute=C1"))).Message);
+        Assert.Equal("The track already has this keyswitch map.", screen.Apply(new SetKeyswitchMapCommand(0, Map("Palm mute=C1"))).Message);
 
         Assert.True(screen.Undo().Success);
         Assert.Null(KeyswitchMaps.Of(screen.Score.Tracks[0]));
@@ -73,13 +73,13 @@ public sealed class KeyswitchTests : IDisposable
     public void Store_SavedMapsRoundTripThroughTheFile_RenameAndDeleteKeepTheOthers()
     {
         var store = new KeyswitchMapStore(folder.Path);
-        Assert.Equal("", store.Save("Guitar library", Map("Palm Mute=C1, Staccato=D1", 20)));
+        Assert.Equal("", store.Save("Guitar library", Map("Palm mute=C1, Staccato=D1", 20)));
         Assert.Equal("", store.Save("Other", Map("Slide=E1")));
         Assert.Equal("", store.Save("Third", Map("Bend=F1")));
 
         var reopened = new KeyswitchMapStore(folder.Path);
         Assert.Equal(["Guitar library", "Other", "Third"], reopened.Names);
-        Assert.Equal(("Palm Mute=C1, Staccato=D1", 20), (reopened.Find("GUITAR LIBRARY")!.Text, reopened.Find("Guitar library")!.LeadTicks));
+        Assert.Equal(("Palm mute=C1, Staccato=D1", 20), (reopened.Find("GUITAR LIBRARY")!.Text, reopened.Find("Guitar library")!.LeadTicks));
 
         Assert.Equal("", reopened.Rename("Other", "Slides"));
         Assert.Equal("A map called third is already saved.", reopened.Rename("Slides", "third"));
@@ -103,7 +103,7 @@ public sealed class KeyswitchTests : IDisposable
         var before = EditTestHelper.SavedContent(screen.Score);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
 
-        var result = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1, Staccato=D1", 20)));
+        var result = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm mute=C1, Staccato=D1", 20)));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([24, 26, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
@@ -122,7 +122,7 @@ public sealed class KeyswitchTests : IDisposable
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
         Assert.Equal("No selected note has a keyswitch.", screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, null)).Message);
         Assert.Equal("No selected note has a technique that the map gives a keyswitch.", screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Bend=E1"))).Message);
-        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1"))).Success);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm mute=C1"))).Success);
 
         Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, null)).Success);
 
@@ -156,7 +156,7 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm Mute=C1, Staccato=D1"))).Success);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm mute=C1, Staccato=D1"))).Success);
         string path = Path.Combine(folder.Path, "song.gp");
 
         Assert.Equal("", new SongSaver(isDemo: false).Save(screen.Score, path, null, out string warning));
@@ -179,7 +179,7 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("map", "Palm Mute=C1, Staccato=D1"));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("map", "Palm mute=C1, Staccato=D1"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Keyswitch...");
@@ -208,8 +208,8 @@ public sealed class KeyswitchTests : IDisposable
         Assert.Equal("Action", Tool().Fields[0].Label);
         Assert.StartsWith("Check a technique under Map", Tool().Run(screen, Values("Add keyswitches")).Message);
 
-        Assert.Equal("2 notes get a keyswitch 20 ticks before the note (960 = one beat).", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));
-        Assert.True(Tool().Run(screen, Values("Only set the track's map", "Palm Mute=C1", "20")).Success);
+        Assert.Equal("2 notes get a keyswitch 20 ticks before the note (960 = one beat).", Tool().Preview!(screen, Values("Add keyswitches", "Palm mute=C1, Staccato=D1", "20")));
+        Assert.True(Tool().Run(screen, Values("Only set the track's map", "Palm mute=C1", "20")).Success);
         Assert.Equal(20, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
         Assert.True(Tool().Run(screen, Values("Add keyswitches", lead: "30")).Success);
         Assert.Equal([24, null, null, null], Enumerable.Range(0, 4).Select(beat => KeyswitchOf(screen.Score, beat)));
@@ -248,8 +248,8 @@ public sealed class KeyswitchTests : IDisposable
 
         Assert.True(screen.Selection.IsEmpty);
         Assert.True(EditorTools.IsEnabled(tool, new EditorMenuState(true, false, false, false, false, false, false, false, false)));
-        Assert.True(tool.Run(screen, Values("Only set the track's map", "Palm Mute=C1")).Success);
-        Assert.False(tool.Run(screen, Values("Add keyswitches", "Palm Mute=C1")).Success);
-        Assert.False(tool.Run(screen, Values("Remove keyswitches", "Palm Mute=C1")).Success);
+        Assert.True(tool.Run(screen, Values("Only set the track's map", "Palm mute=C1")).Success);
+        Assert.False(tool.Run(screen, Values("Add keyswitches", "Palm mute=C1")).Success);
+        Assert.False(tool.Run(screen, Values("Remove keyswitches", "Palm mute=C1")).Success);
     }
 }

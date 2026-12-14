@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// What the note-length tools share (Change Durations, Remove Overlap, Lengthen into Gaps, Close Gaps): the group of the Tools menus, a note's
+/// What the note-length tools share (Change durations, Remove overlap, Lengthen into gaps, Close gaps): the group of the Tools menus, a note's
 /// written and sounding length, and the place where the next note of the staff starts. The sound length is the note's exact MIDI value
 /// (<see cref="NotePerformance.LengthTicks"/>, none = the written length); a Guitar Pro save rounds a longer sound to let ring and warns once.
 /// </summary>

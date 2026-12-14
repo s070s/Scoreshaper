@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Lengthen into Gaps (legato): each selected note or chord lasts until the next note of its voice starts. The rests right after it (over bar lines,
+/// Lengthen into gaps (legato): each selected note or chord lasts until the next note of its voice starts. The rests right after it (over bar lines,
 /// up to the next note or the end of the voice) are taken into its length, so notes stay where they are and the rests disappear; a length that is
 /// not one written note value is cut into tied pieces (and at a bar line). Each voice is changed on its own, from its first selected beat. A rest
 /// before a selected note stays, as does the rest after a note that is not selected. Refused: a voice with a tuplet or a grace note in the changed

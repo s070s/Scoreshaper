@@ -150,9 +150,9 @@ public class MelodicTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Reverse Pitch Only");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Reverse pitch only");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Reverse Pitch Only");
+        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Reverse pitch only");
 
         Assert.Equal("Ctrl+Shift+Y", barLine.KeyText);
         Assert.Equal(EditorAction.ReversePitchOnly, EditorKeys.Find("Y", true, true)!.Action);
@@ -384,7 +384,7 @@ public class MelodicTests
         var tool = Tool(EditorAction.RetrogradeInversion);
 
         Assert.Equal(InvertTool.Fields, tool.Fields);
-        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde Inversion...").KeyText);
+        Assert.Equal("Ctrl+Shift+U", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde inversion...").KeyText);
         Assert.Equal(EditorAction.RetrogradeInversion, EditorKeys.Find("U", true, true)!.Action);
 
         // The first selected note (C3) is the axis, so the notes mirror upwards from it, then play backwards.
@@ -437,7 +437,7 @@ public class MelodicTests
         var tool = Tool(EditorAction.RotatePitches);
 
         Assert.Equal(RotateTool.Fields, tool.Fields);
-        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Rotate Pitches...").KeyText);
+        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Rotate pitches...").KeyText);
         Assert.Equal(EditorAction.RotatePitches, EditorKeys.Find("Q", true, true)!.Action);
 
         Assert.True(tool.Run(screen, ToolValues.Defaults(RotateTool.Fields)).Success);

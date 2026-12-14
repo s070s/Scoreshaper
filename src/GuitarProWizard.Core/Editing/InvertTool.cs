@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Mirror Pitches tool: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>).
+/// The settings and the run of the Mirror pitches tool: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>).
 /// The axis is the first selected note (the highest note when that beat is a chord) or a typed pitch. Chromatic mirrors by semitones;
 /// Diatonic mirrors by scale steps, in the song key or a chosen scale, chosen as in <see cref="ScaleRemapTool"/>.
 /// </summary>
@@ -24,7 +24,7 @@ public static class InvertTool
     private const string DiatonicChoice = "Diatonic";
     private const string NoSelectedNote = "Select a note first, or type the axis pitch.";
 
-    /// <summary>The settings of the Mirror Pitches tool dialog.</summary>
+    /// <summary>The settings of the Mirror pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(AxisKey, "Mirror around", FirstNoteChoice, FirstNoteChoice, TypedPitchChoice).WithKeys("first-note", "typed-pitch"),
@@ -43,7 +43,7 @@ public static class InvertTool
         return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scale, outside));
     }
 
-    /// <summary>Retrograde Inversion: inverts the selected notes with the dialog settings, then plays the range backwards, as one undo step.</summary>
+    /// <summary>Retrograde inversion: inverts the selected notes with the dialog settings, then plays the range backwards, as one undo step.</summary>
     public static EditResult RunRetrograde(EditorScreen screen, ToolValues values)
     {
         var (axis, scale, outside) = Read(screen, values);

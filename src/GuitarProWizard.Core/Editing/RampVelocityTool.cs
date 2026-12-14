@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Velocity Ramp tool: a crescendo or decrescendo over the selected notes, from a start to an end velocity,
+/// The settings and the run of the Velocity ramp tool: a crescendo or decrescendo over the selected notes, from a start to an end velocity,
 /// straight or curved, blended with the current velocities by an influence percent (<see cref="RampVelocityCommand"/>).
 /// </summary>
 public static class RampVelocityTool
@@ -17,7 +17,7 @@ public static class RampVelocityTool
     private const int DefaultEnd = 110;
     private const int FullInfluence = 100;
 
-    /// <summary>The settings of the Velocity Ramp dialog.</summary>
+    /// <summary>The settings of the Velocity ramp dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(StartKey, "Start velocity", DefaultStart, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),

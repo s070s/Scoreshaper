@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>Where Split Notes cuts a note.</summary>
+/// <summary>Where Split notes cuts a note.</summary>
 public enum SplitPlace
 {
     /// <summary>At the start of the beat the cursor is on.</summary>
@@ -17,7 +17,7 @@ public enum SplitPlace
 }
 
 /// <summary>
-/// Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did,
+/// Split notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did,
 /// each on its own beat (a new attack, or with <paramref name="isTied"/> the pieces after the first tied to the one before, as a tie written by hand). The split points are the cursor's beat start (<paramref name="cursorTick"/>, the song position in ticks), every beat of the
 /// bar, or every point of a grid of <paramref name="stepTicks"/>, counted from the bar start. A note is cut where it crosses a point, never at its
 /// own start or end. A chord is cut whole. Every piece has the notes' pitch, string and fret; a piece length that is not one written

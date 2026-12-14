@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Remap Pitches on drum notes: a selected drum hit becomes the drum its sound number has in the table's exact rules (Snare 38 > Kick 36 is
+/// Remap pitches on drum notes: a selected drum hit becomes the drum its sound number has in the table's exact rules (Snare 38 > Kick 36 is
 /// D2>C2); rules for every octave and interval rules do not touch drums. A hit whose new drum the track's kit lacks, or that would give its
 /// beat the same drum twice, stays and is named.
 /// </summary>

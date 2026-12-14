@@ -3,13 +3,13 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Remove Overlapping Notes: no selected note rings past the start of the next note of its staff (any voice). A longer sound (the note's MIDI sound
+/// Remove overlapping Notes: no selected note rings past the start of the next note of its staff (any voice). A longer sound (the note's MIDI sound
 /// length above its written length) is cut at the next note's start, never below the written length, and cleared when that leaves the written
-/// length; Let Ring is switched off on the selected notes. Written notation, pitches and rests stay as they are. Choices where the task left room:
+/// length; Let ring is switched off on the selected notes. Written notation, pitches and rests stay as they are. Choices where the task left room:
 /// - Notes of the same pitch in two voices that sound at once cannot be merged into one note without changing the music, so they are left and
 ///   named in the message ("bar 2, bar 3") instead.
 /// - A note tied from another note is left (its origin carries the whole sound).
-/// Nothing is written when no selected note changes. Undo puts every note's earlier values and Let Ring back.
+/// Nothing is written when no selected note changes. Undo puts every note's earlier values and Let ring back.
 /// </summary>
 public sealed class RemoveOverlapCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {

@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Repeat Selected: n copies of the selected music are put straight after it, and the music after the selection moves on by their length. Each voice of
+/// Repeat selected: n copies of the selected music are put straight after it, and the music after the selection moves on by their length. Each voice of
 /// each staff is done on its own, from its first to its last selected beat (the beats between them are copied too, with the same notes, strings, frets and
 /// MIDI values, so no note can be left out). The music from the selection on is laid out again in the bars as they are now, so bar lines fall where the time
 /// signatures say; a beat that crosses a bar line is cut there into tied pieces, and bars with the time signature of the last bar are added at the end of

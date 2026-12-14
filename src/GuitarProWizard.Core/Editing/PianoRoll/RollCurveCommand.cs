@@ -166,7 +166,7 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
 
 /// <summary>
 /// Apply a saved bend preset to the selected notes (FR-F19): each note gets the curve of the preset's settings (<see cref="BendCurve"/>) over its own length,
-/// the same as the Bend and Vibrato tool gives it, but never on a drum hit.
+/// the same as the Bend and vibrato tool gives it, but never on a drum hit.
 /// </summary>
 public sealed class RollBendPresetCommand(IReadOnlyList<SelectedItem> items, BendSettings settings) : RollCurveCommand(items)
 {

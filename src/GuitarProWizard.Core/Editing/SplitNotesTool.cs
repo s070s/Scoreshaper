@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Split Notes tool: where the notes are cut, and whether the pieces are attacked again or tied (<see cref="SplitNotesCommand"/>).</summary>
+/// <summary>The settings and the run of the Split notes tool: where the notes are cut, and whether the pieces are attacked again or tied (<see cref="SplitNotesCommand"/>).</summary>
 public static class SplitNotesTool
 {
     private const string PlaceKey = "place";
@@ -15,7 +15,7 @@ public static class SplitNotesTool
     private const int PlainGridCount = 5;
     private const string CursorProblem = "Place the cursor on a beat first.";
 
-    /// <summary>The settings of the Split Notes dialog.</summary>
+    /// <summary>The settings of the Split notes dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(PlaceKey, "Split at", CursorChoice, CursorChoice, BeatsChoice, GridChoice).WithKeys("cursor", "beats", "grid"),

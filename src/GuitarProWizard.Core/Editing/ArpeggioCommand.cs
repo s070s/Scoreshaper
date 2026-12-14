@@ -48,7 +48,7 @@ public sealed record ArpeggioVelocity(ArpeggioVelocityMode Mode, int Value)
 /// and named. Beat effects other than the notes' own stay on the first note; a brush is taken off.
 /// The velocity (<see cref="ArpeggioVelocity"/>) is the chord's own by default; fixed, every note gets the value; accented, the first note of each pass
 /// through the chord's notes gets the value and the others are <see cref="AccentDrop"/> softer (never below 1).
-/// The swing (<see cref="SwingMarks.Straight"/> = straight to <see cref="SwingMarks.Hardest"/> percent, as in Apply Swing, FR-J03) starts the second note of each pair of notes later, as Apply Swing does: the delay is added to the
+/// The swing (<see cref="SwingMarks.Straight"/> = straight to <see cref="SwingMarks.Hardest"/> percent, as in Apply swing, FR-J03) starts the second note of each pair of notes later, as Apply swing does: the delay is added to the
 /// note's MIDI timing offset, so the notation stays as it is (a Guitar Pro save rounds it and warns once).
 /// </summary>
 public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed, ArpeggioVelocity? velocity = null, int swingAmount = SwingMarks.Straight) : IEditCommand

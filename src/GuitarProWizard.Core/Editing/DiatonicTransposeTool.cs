@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Transpose Diatonically tool: the selected notes move by scale steps (<see cref="DiatonicStep"/>,
+/// The settings and the run of the Transpose diatonically tool: the selected notes move by scale steps (<see cref="DiatonicStep"/>,
 /// <see cref="TransposeDiatonicallyCommand"/>); two steps are a third. The scale and root are chosen as in <see cref="ScaleRemapTool"/>:
 /// a name from the scale table or Custom, and a note name or the song's key.
 /// </summary>
@@ -18,7 +18,7 @@ public static class DiatonicTransposeTool
     private const int DefaultSteps = 2;
     private const int MostSteps = 14;
 
-    /// <summary>The settings of the Transpose Diatonically tool dialog.</summary>
+    /// <summary>The settings of the Transpose diatonically tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(StepsKey, "Scale steps (negative = down)", DefaultSteps, -MostSteps, MostSteps),

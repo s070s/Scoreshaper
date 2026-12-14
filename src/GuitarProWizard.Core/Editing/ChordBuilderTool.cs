@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Chord Builder tool: every selected beat is rebuilt as the chord the settings describe
+/// The settings and the run of the Chord builder tool: every selected beat is rebuilt as the chord the settings describe
 /// (<see cref="ChordBuilderCommand"/>). The root is a note name or the song's key note; the chord name or its Roman numeral in the song key
 /// goes above each beat when asked (the default is the chord name).
 /// </summary>
@@ -46,7 +46,7 @@ public static class ChordBuilderTool
     internal static readonly string[] VoicingKeys = ["guitar-shape", "close", "open", "drop-2", "drop-3"];
     internal static readonly string[] LabelKeys = ["chord-name", "roman-numeral", "none"];
 
-    /// <summary>The settings of the Chord Builder tool dialog.</summary>
+    /// <summary>The settings of the Chord builder tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),

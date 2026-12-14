@@ -4,11 +4,11 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One row of the Remap Pitches dialog: a pitch found in the selection and the pitch it becomes (the same pitch: it stays).</summary>
+/// <summary>One row of the Remap pitches dialog: a pitch found in the selection and the pitch it becomes (the same pitch: it stays).</summary>
 public sealed record RemapRow(int From, int To);
 
 /// <summary>
-/// The Remap Pitches table as rows: one row per exact pitch found in the selection ("D2 becomes G2"), plus the rules the rows do not show
+/// The Remap pitches table as rows: one row per exact pitch found in the selection ("D2 becomes G2"), plus the rules the rows do not show
 /// (rules for a note in every octave, interval rules and rules for pitches not in the selection), which are kept as they are. The rows are
 /// written back as exact-pitch rules (D2>G2) in front of the kept rules, so a table saved in 2.1 still loads and means the same.
 /// </summary>

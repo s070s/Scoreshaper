@@ -19,24 +19,24 @@ public enum RollStampBass
 public sealed record RollChordFamily(string Name, IReadOnlyList<ChordQuality> Types);
 
 /// <summary>
-/// The chord stamp (FR-B16): chord types from the Chord Builder's list, the notes of a chord on a row with an inversion and a voicing
+/// The chord stamp (FR-B16): chord types from the Chord builder's list, the notes of a chord on a row with an inversion and a voicing
 /// (FR-I15, FR-I16), the chord built on selected notes (FR-B22) and a progression with one chord per bar (FR-I18).
-/// On a track with strings every chord is placed by the Chord Builder's own rules, so each note has a string and the hand can play it.
+/// On a track with strings every chord is placed by the Chord builder's own rules, so each note has a string and the hand can play it.
 /// </summary>
 public static class RollChordStamp
 {
     private const int FirstOctaveNumber = -1;
 
-    /// <summary>The power chord (root and fifth): not in the Chord Builder's list, so only the stamp offers it.</summary>
+    /// <summary>The power chord (root and fifth): not in the Chord builder's list, so only the stamp offers it.</summary>
     public static ChordQuality Power { get; } = new("Power", "5", "5", false, [0, 7]);
 
-    /// <summary>The chord types the stamp offers: the Chord Builder's list, in its order.</summary>
+    /// <summary>The chord types the stamp offers: the Chord builder's list, in its order.</summary>
     public static IReadOnlyList<ChordQuality> Types { get; } = ChordQualities.All;
 
     /// <summary>The first chord type of the list (FR-B16): Major.</summary>
     public static ChordQuality DefaultType => Types[0];
 
-    /// <summary>The chord types grouped in families (FR-I14): the Chord Builder's types, and the power chord.</summary>
+    /// <summary>The chord types grouped in families (FR-I14): the Chord builder's types, and the power chord.</summary>
     public static IReadOnlyList<RollChordFamily> Families { get; } =
     [
         new("Triads", Named("Major", "Minor", "Diminished", "Augmented")),
@@ -47,7 +47,7 @@ public static class RollChordStamp
         new("Extended", Named("Dominant 9", "Major 9", "Minor 9", "Dominant 11", "Minor 11", "Dominant 13", "Major 13", "Minor 13")),
     ];
 
-    /// <summary>The types the stamp can name: the Chord Builder's and the power chord.</summary>
+    /// <summary>The types the stamp can name: the Chord builder's and the power chord.</summary>
     internal static IEnumerable<ChordQuality> NameableTypes => [.. Types, Power];
 
     private static List<ChordQuality> Named(params string[] names) => [.. names.Select(name => ChordQualities.Find(name)!)];

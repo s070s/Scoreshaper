@@ -30,7 +30,7 @@ public class TrackToolsTests
         using var folder = new TempFolder("newtracktool");
         var screen = Open();
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => throw new InvalidOperationException("no dialog expected"));
-        var (barLine, line) = Lines(screen, runner, "New Track");
+        var (barLine, line) = Lines(screen, runner, "New track");
 
         Assert.Empty(Tool(EditorAction.NewTrack).Fields);
         Assert.Equal("Ctrl+7", barLine.KeyText);
@@ -55,7 +55,7 @@ public class TrackToolsTests
         var opened = new List<string>();
         screen.PartTarget = new NewPartTarget(() => folder.Path, new SongSaver(isDemo: false), opened.Add);
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => throw new InvalidOperationException("no dialog expected"));
-        var (barLine, line) = Lines(screen, runner, "New Part");
+        var (barLine, line) = Lines(screen, runner, "New part");
 
         Assert.Empty(Tool(EditorAction.NewPart).Fields);
         Assert.Equal("Ctrl+8", barLine.KeyText);

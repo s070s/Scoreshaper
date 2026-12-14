@@ -56,7 +56,7 @@ public class ToolRunnerTests
         Assert.Empty(order.SlotsOf(""));
         var tuning = ToolField.NoteList("tuning", "Tuning", "", 12);
         Assert.Equal("D2 A2 D3", tuning.TextOfSlots(tuning.SlotsOf("D2, A2  D3")));
-        Assert.Equal([("Palm Mute", "C1"), ("Staccato", "D1")], ToolField.NamedNotesOf("Palm Mute=C1; Staccato = D1, broken"));
+        Assert.Equal([("Palm mute", "C1"), ("Staccato", "D1")], ToolField.NamedNotesOf("Palm mute=C1; Staccato = D1, broken"));
     }
 
     [Fact]

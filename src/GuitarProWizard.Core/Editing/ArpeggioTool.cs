@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Chord to Arpeggio tool: each selected chord becomes an arpeggio of one subdivision per note, in a pattern, that fills
+/// The settings and the run of the Chord to arpeggio tool: each selected chord becomes an arpeggio of one subdivision per note, in a pattern, that fills
 /// exactly the chord's length (<see cref="ArpeggioCommand"/>), repeating the pattern as often as the length needs. The seed makes a Random pattern repeatable; the dialog's Roll button picks a new one.
 /// </summary>
 public static class ArpeggioTool
@@ -42,7 +42,7 @@ public static class ArpeggioTool
         ("Sixteenth triplet", ArpeggioSubdivision.SixteenthTriplet),
     ];
 
-    /// <summary>The settings of the Chord to Arpeggio dialog.</summary>
+    /// <summary>The settings of the Chord to arpeggio dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]).WithKeys("up", "down", "up-down", "down-up", "random", "custom"),
@@ -63,7 +63,7 @@ public static class ArpeggioTool
 
     /// <summary>
     /// Turns the selected chords into arpeggios with the dialog settings (or the library pattern they name), as one undo step; the settings can be saved to the
-    /// Pattern Library first. A success message names the beats that were skipped and left.
+    /// Pattern library first. A success message names the beats that were skipped and left.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {

@@ -65,7 +65,7 @@ public sealed class ToolSettingsStore
     }
 
     /// <summary>
-    /// Chord to Arpeggio and Groove and swing used to keep their swing as 0 (straight) to 66 percent; they now use Apply Swing's scale, 50 (straight) to 75.
+    /// Chord to arpeggio and Groove and swing used to keep their swing as 0 (straight) to 66 percent; they now use Apply swing's scale, 50 (straight) to 75.
     /// The old value moves to the new key on the new scale, once: the old key is gone afterwards.
     /// </summary>
     private static void ConvertOldSwing(Dictionary<string, Dictionary<string, string>> read)

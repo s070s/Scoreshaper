@@ -115,7 +115,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The grid step of the piano roll, for the roll's tools that cut or place notes by the grid (Split notes at the grid, Duplicate after, Set length); the roll sets it when its grid step changes.</summary>
     public RollGridStep RollGridChoice { get; set; } = RollChoices.GridStepNamed(null);
 
-    /// <summary>Where New Part saves its song and what happens to it afterwards; the window sets it, null where nothing can be saved (the tool then says so).</summary>
+    /// <summary>Where New part saves its song and what happens to it afterwards; the window sets it, null where nothing can be saved (the tool then says so).</summary>
     public NewPartTarget? PartTarget { get; set; }
 
     /// <summary>Where Export selection MIDI asks for its file and saves; the window sets it, null where nothing can be saved (the tool then says so).</summary>

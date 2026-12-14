@@ -1,12 +1,12 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Map to Subdivision tool: the grid length each selected note is rewritten to (<see cref="MapSubdivisionCommand"/>).</summary>
+/// <summary>The settings and the run of the Map to subdivision tool: the grid length each selected note is rewritten to (<see cref="MapSubdivisionCommand"/>).</summary>
 public static class MapSubdivisionTool
 {
     private const string GridKey = "grid";
     private const string DefaultGrid = "1/16";
 
-    /// <summary>The settings of the Map to Subdivision dialog.</summary>
+    /// <summary>The settings of the Map to subdivision dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names]).WithKeys([.. QuantizeGrid.Keys]),

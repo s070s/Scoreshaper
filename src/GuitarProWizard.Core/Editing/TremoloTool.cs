@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Convert to Tremolo tool: the selected beats get Guitar Pro's tremolo picking mark at the chosen speed
+/// The settings and the run of the Convert to tremolo tool: the selected beats get Guitar Pro's tremolo picking mark at the chosen speed
 /// (<see cref="TremoloCommand"/>).
 /// </summary>
 public static class TremoloTool
@@ -17,7 +17,7 @@ public static class TremoloTool
         ("Thirty-second", Duration.ThirtySecond),
     ];
 
-    /// <summary>The settings of the Convert to Tremolo dialog.</summary>
+    /// <summary>The settings of the Convert to tremolo dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second"),

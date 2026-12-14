@@ -24,7 +24,7 @@ public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, in
 /// What the commands that hand the selected pitches round over the rhythm that stays share: each voice of each staff is a row of units
 /// (a beat with its selected notes, a chord is one unit) and unit n gets the pitches of unit <see cref="SourceUnit"/>. A unit and its
 /// source with the same number of selected notes swap pitch for pitch; with a different number the unit's selected notes are taken out and
-/// the source's pitches put in on free strings (as Chord Builder does), so every pitch moves exactly once. A beat that cannot take them
+/// the source's pitches put in on free strings (as Chord builder does), so every pitch moves exactly once. A beat that cannot take them
 /// (a tied note to take out, no string for a pitch, no strings) is skipped whole and named in the result's message.
 /// </summary>
 public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
@@ -133,7 +133,7 @@ public sealed class RotatePitchesCommand(IReadOnlyList<SelectedItem> items, int 
     protected override int SourceUnit(int index, int count) => (((index - places) % count) + count) % count;
 }
 
-/// <summary>What the melodic tools (Invert, Reverse Pitch Only, and the ones that follow) share.</summary>
+/// <summary>What the melodic tools (Invert, Reverse pitch only, and the ones that follow) share.</summary>
 public static class Melodic
 {
     /// <summary>The group of the melodic tools in the Tools menus.</summary>

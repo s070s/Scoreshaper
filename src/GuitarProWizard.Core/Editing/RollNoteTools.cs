@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's note operations as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat Last Tool and the key list cover them.
+/// The piano roll's note operations as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat last tool and the key list cover them.
 /// Each tool builds the roll's model of the active track (staff 0, voice 0 as the roll edits it) for the selected notes, lets the builder in
 /// <see cref="RollOperations"/> make one <see cref="RollChangeCommand"/> (one undo step) or say why not, and applies it. A selected whole beat stands
 /// for each note of that beat, as in the roll. After a change the changed or new notes are the selection (D-after). A refusal is the builder's sentence

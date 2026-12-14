@@ -816,7 +816,7 @@ public class PianoRollTracksTests
         Assert.Equal(TrackTools.Group, tool.Group);
     }
 
-    // ----- New Track in the roll (FR-S09) -----
+    // ----- New track in the roll (FR-S09) -----
 
     [Fact]
     public void NewTrack_WhileTheRollIsOpen_MakesANewTrackWithTheSelectedNotes_AsOneUndoStep_AndTheCopiesAreTheSelection()

@@ -1,12 +1,12 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Set Velocity tool: every selected note gets one velocity (<see cref="SetVelocityCommand"/>).</summary>
+/// <summary>The settings and the run of the Set velocity tool: every selected note gets one velocity (<see cref="SetVelocityCommand"/>).</summary>
 public static class SetVelocityTool
 {
     private const string VelocityKey = "velocity";
     private const int DefaultVelocity = 100;
 
-    /// <summary>The settings of the Set Velocity dialog.</summary>
+    /// <summary>The settings of the Set velocity dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(VelocityKey, "Velocity", DefaultVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),

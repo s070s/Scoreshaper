@@ -118,7 +118,7 @@ public sealed partial class EditorViewModel
         }
     }
 
-    /// <summary>Ctrl+Shift+L: the Select with Offset dialog, opened with Pick set to Every Nth and Offset 0 (Every, Grid and Select keep their saved values).</summary>
+    /// <summary>Ctrl+Shift+L: the Select with offset dialog, opened with Pick set to Every Nth and Offset 0 (Every, Grid and Select keep their saved values).</summary>
     private void RunSelectEveryNth()
     {
         toolRunner.StartNextRunWith(GridSelect.EveryNthStart);

@@ -447,7 +447,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     /// <summary>
     /// The note menu is the Editor's own lines for a note (Delete, Copy, Cut, Paste, Select all), the roll's note tools (FR-E36) and the Tools submenu;
-    /// the empty menu is Paste, Select all, Remove duplicate notes (the whole track) and Chord progression. Set Velocity, Build chord, Chord progression and Harmonize are the tools of FR-E45, B22 and I18. The roll swaps Copy, Cut, Paste and Select all for its own.
+    /// the empty menu is Paste, Select all, Remove duplicate notes (the whole track) and Chord progression. Set velocity, Build chord, Chord progression and Harmonize are the tools of FR-E45, B22 and I18. The roll swaps Copy, Cut, Paste and Select all for its own.
     /// </summary>
     public IReadOnlyList<MenuEntry> RollMenuEntries(bool onNote)
     {

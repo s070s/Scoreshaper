@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The settings and the run of the Randomize tool: each property (length, velocity, note starts, note ends, pitch) has an on/off switch and
 /// an amount, and the selected notes change inside those amounts (<see cref="RandomizeCommand"/>). The seed makes a run repeatable; the
-/// dialog's Roll button picks a new one. The pitch is chosen in semitones or in scale steps of a scale and root (as in Transpose Diatonically).
+/// dialog's Roll button picks a new one. The pitch is chosen in semitones or in scale steps of a scale and root (as in Transpose diatonically).
 /// </summary>
 public static class RandomizeTool
 {

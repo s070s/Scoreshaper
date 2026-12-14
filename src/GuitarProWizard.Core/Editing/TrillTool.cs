@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the To Trill tool: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen
+/// The settings and the run of the To trill tool: the selected notes get Guitar Pro's trill mark with a second note (a scale step, a semitone or a chosen
 /// fret) and a speed (<see cref="TrillCommand"/>). The scale and root are chosen as in <see cref="DiatonicTransposeTool"/>.
 /// </summary>
 public static class TrillTool
@@ -34,7 +34,7 @@ public static class TrillTool
         ("Sixty-fourth", Duration.SixtyFourth),
     ];
 
-    /// <summary>The settings of the To Trill dialog.</summary>
+    /// <summary>The settings of the To trill dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(SecondKey, "Second note", Seconds[0].Words, [.. Seconds.Select(entry => entry.Words)])

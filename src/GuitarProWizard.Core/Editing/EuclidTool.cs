@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Euclidean Pattern tool: <c>hits</c> hits spread over <c>steps</c> steps of one grid length with a rotation
+/// The settings and the run of the Euclidean pattern tool: <c>hits</c> hits spread over <c>steps</c> steps of one grid length with a rotation
 /// (<see cref="Euclid"/>), repeated from the start of the selected bars to their end. Each hit is a note of one step with the chosen pitch (or the chosen drum
 /// sound in a drum track); each miss is a rest. The pattern goes into the selected bars (their music is replaced) or a new track
 /// (<see cref="WritePatternCommand"/>); a note stops at its bar line.
@@ -11,7 +11,7 @@ public static class EuclidTool
     /// <summary>The group of the generator tools in the Tools menus.</summary>
     public const string Group = PatternLibraryTool.Group;
 
-    internal const string ToolName = "Euclidean Pattern";
+    internal const string ToolName = "Euclidean pattern";
 
     private const string LibraryFolder = "Euclidean patterns";
     private const string HitsKey = "hits";
@@ -41,7 +41,7 @@ public static class EuclidTool
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Euclid, LibraryFolder, Fields, SettingKeys);
 
-    /// <summary>The settings of the Euclidean Pattern dialog.</summary>
+    /// <summary>The settings of the Euclidean pattern dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(HitsKey, "Hits", DefaultHits, 1, MostSteps),
@@ -56,7 +56,7 @@ public static class EuclidTool
 
     /// <summary>
     /// Writes the pattern over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
-    /// saved to the Pattern Library first. A success message names what could not be written.
+    /// saved to the Pattern library first. A success message names what could not be written.
     /// </summary>
     public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
     {

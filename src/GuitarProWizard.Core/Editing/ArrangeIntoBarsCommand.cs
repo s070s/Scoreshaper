@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Building;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Arrange into Bars: the music of the selected bars (from the first to the last selected bar, each voice of each selected track on its own) is laid out
+/// Arrange into bars: the music of the selected bars (from the first to the last selected bar, each voice of each selected track on its own) is laid out
 /// again from its first note to its last in the bars as they are now, so bar lines fall where the time signatures say. A beat that crosses a new bar
 /// line is cut there into tied pieces (a note's pitch, string and fret stay on every piece); the order of the music, its length and every rest between
 /// notes stay. The rests after the last note of a voice are made again to fill the bars. When the music is longer than the bars, empty bars with the time

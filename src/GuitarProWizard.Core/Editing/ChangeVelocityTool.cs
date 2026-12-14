@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Change Velocity tool: the selected notes get louder or softer by a number of points or by a percentage
+/// The settings and the run of the Change velocity tool: the selected notes get louder or softer by a number of points or by a percentage
 /// (<see cref="ChangeVelocityCommand"/>), kept to 1-127.
 /// </summary>
 public static class ChangeVelocityTool
@@ -17,7 +17,7 @@ public static class ChangeVelocityTool
     private const int LeastPercent = 1;
     private const int MostPercent = 400;
 
-    /// <summary>The settings of the Change Velocity dialog: one amount row for each mode, points (negative = softer) or percent (100 = the same).</summary>
+    /// <summary>The settings of the Change velocity dialog: one amount row for each mode, points (negative = softer) or percent (100 = the same).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ModeKey, "Change by", PointsChoice, PointsChoice, PercentChoice).WithKeys("points", "percent"),

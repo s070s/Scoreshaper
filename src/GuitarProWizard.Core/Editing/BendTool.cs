@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Bend and Vibrato tool: the selected notes get a pitch-wheel curve (<see cref="BendCommand"/>) made from a direction, bend
+/// The settings and the run of the Bend and vibrato tool: the selected notes get a pitch-wheel curve (<see cref="BendCommand"/>) made from a direction, bend
 /// range, depth, shape, cycle length, repeats and delay (<see cref="BendCurve"/>). The settings can be saved as a preset under a name
 /// (<see cref="BendPresetStore"/>), loaded again, loaded with the depth of the dialog, or renamed (the notes are not changed by a rename).
 /// </summary>
@@ -72,7 +72,7 @@ public static class BendTool
         (name, newName) => Store.Rename(name, newName),
         name => Store.Delete(name));
 
-    /// <summary>The settings of the Bend and Vibrato dialog.</summary>
+    /// <summary>The settings of the Bend and vibrato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("up", "down", "both"),

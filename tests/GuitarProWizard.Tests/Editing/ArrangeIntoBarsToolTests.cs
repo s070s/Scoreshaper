@@ -39,9 +39,9 @@ public class ArrangeIntoBarsToolTests
         var screen = Open();
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Arrange into Bars");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Arrange into bars");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == BarTools.Group).Children!.Single(item => item.Label == "Arrange into Bars");
+        var line = tools.Children!.Single(group => group.Label == BarTools.Group).Children!.Single(item => item.Label == "Arrange into bars");
 
         Assert.Equal("Shift+F12", barLine.KeyText);
         Assert.Equal("Shift+F12", line.Shortcut);

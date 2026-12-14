@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>What one beat gets: the notes taken out and the notes put in, each on a string and fret. The new notes take their loudness and techniques from <paramref name="SoundFrom"/>, or the beat's dynamics when it is null (a rest).</summary>
 internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add, Note? SoundFrom = null);
 
-/// <summary>What the commands that build chords on beats (Chord Builder, Harmonize) share: the selected beats, the check that a note can go, and the write.</summary>
+/// <summary>What the commands that build chords on beats (Chord builder, Harmonize) share: the selected beats, the check that a note can go, and the write.</summary>
 internal static class ChordWriting
 {
     /// <summary>The selected beats, each once, in the order of the selection; "" or the refusal sentence.</summary>

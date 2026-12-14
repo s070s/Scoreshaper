@@ -6,7 +6,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// What Select by Criteria asks for. Every criterion that is set must hold (AND); one left null (or None) is not applied.
+/// What Select by criteria asks for. Every criterion that is set must hold (AND); one left null (or None) is not applied.
 /// It is a plain-words front of <see cref="NoteFilter"/>, which does the matching (see its notes for pitch, interval, length and velocity).
 /// Choices where the task left room:
 /// - Pitch: <see cref="PitchClass"/> (0 = C ... 11 = B) with no <see cref="Octave"/> is any octave; with an octave it is that one note.
@@ -184,7 +184,7 @@ public static class SelectBy
 
     private static readonly string[] TechniqueChoices = [AnyChoice, .. Techniques.Select(technique => technique.Name)];
 
-    /// <summary>The settings of the Select by Criteria dialog. Each one left at its default asks nothing: the ends of a range, "Any", "Not used".</summary>
+    /// <summary>The settings of the Select by criteria dialog. Each one left at its default asks nothing: the ends of a range, "Any", "Not used".</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),

@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Pattern Library tool (<see cref="PatternLibraryStore"/>): insert a note pattern at the selection, moved into the song key
+/// The settings and the run of the Pattern library tool (<see cref="PatternLibraryStore"/>): insert a note pattern at the selection, moved into the song key
 /// or a chosen key (<see cref="InsertPatternCommand"/>), save the selected notes as a pattern (<see cref="PatternCapture"/>), or rename, move to a folder
 /// or delete a pattern. The dialog's preview lists the patterns that match the search text, so the library can be browsed there. Only an insert changes
 /// the song (one undo step); the other actions change the library file only.
@@ -37,7 +37,7 @@ public static class PatternLibraryTool
         set => store = value;
     }
 
-    /// <summary>The settings of the Pattern Library dialog.</summary>
+    /// <summary>The settings of the Pattern library dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Action", InsertAction, InsertAction, SaveAction, RenameAction, MoveAction, DeleteAction).WithKeys("insert", "save", "rename", "move", "delete"),
@@ -71,7 +71,7 @@ public static class PatternLibraryTool
         return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace") : null;
     }
 
-    /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat Last Tool leaves them out.</summary>
+    /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat last tool leaves them out.</summary>
     public static bool ChangesSong(ToolValues values) => values.Text(ActionKey) == InsertAction;
 
     /// <summary>Does the dialog's action: insert (one undo step), or change the library (no undo step).</summary>

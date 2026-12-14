@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Remap to Scale tool: the selected notes move from one scale to another (<see cref="ScaleRemap"/>,
+/// The settings and the run of the Remap to scale tool: the selected notes move from one scale to another (<see cref="ScaleRemap"/>,
 /// <see cref="RemapScaleCommand"/>). A scale is a name from the scale table, or Custom (a number from 1 to 4095 whose bit n is on when
 /// the note n semitones above the root belongs to the scale: 2741 is the major scale). A root is a note name, or the song's key (the
 /// key the notes suggest, on its minor root when the song is written in that minor key, <see cref="DiatonicStep.SongRoot"/>), which
@@ -35,7 +35,7 @@ public static class ScaleRemapTool
     /// <summary>The fixed keys of <see cref="RootChoices"/> a settings file keeps: the song's key, then the pitch classes counted from C.</summary>
     internal static readonly string[] RootKeys = ["song", .. Enumerable.Range(0, NotesPerOctave).Select(root => $"pitch-class-{root}")];
 
-    /// <summary>The settings of the Remap to Scale tool dialog.</summary>
+    /// <summary>The settings of the Remap to scale tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(SourceScaleKey, "From scale", SongKeyChoice, ScaleNames).NamesAreData(),

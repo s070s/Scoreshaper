@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Remap Pitches on a selection of pitched notes and drum hits together, as one undo step: the pitched notes change as
+/// Remap pitches on a selection of pitched notes and drum hits together, as one undo step: the pitched notes change as
 /// <see cref="RemapPitchesCommand"/> does and the drum hits as <see cref="RemapDrumsCommand"/> does. One message names what either part skipped.
 /// </summary>
 public sealed class RemapMixedCommand(IReadOnlyList<SelectedItem> items, PitchRemap table) : IEditCommand

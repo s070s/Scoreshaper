@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 public readonly record struct RhythmNote(int Start, int Length);
 
 /// <summary>
-/// The rhythm part of the Random Pattern tool: over the given bars, each step of a grid (quarter to thirty-second) starts a note with the chance
+/// The rhythm part of the Random pattern tool: over the given bars, each step of a grid (quarter to thirty-second) starts a note with the chance
 /// "density" (0 = never, 100 = every step), and a note lasts 1 to "longest" steps. A note never crosses a bar line, so the bars fill exactly, and a
 /// length that has no single written value is shortened to one that has. The same seed on the same settings always gives the same rhythm.
 /// </summary>

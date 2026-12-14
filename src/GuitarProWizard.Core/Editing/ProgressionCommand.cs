@@ -8,14 +8,14 @@ public sealed record ProgressionSlot(ChordSpec Spec, string Label, IReadOnlyList
 
 /// <summary>
 /// Writes a chord progression over whole bars, as one undo step: first the rhythm (a note for each beat of every chord, a pattern written through
-/// <see cref="WritePatternCommand"/> over the selected bars, whose music is replaced), then each chord on its beats with the Chord Builder's own placement
+/// <see cref="WritePatternCommand"/> over the selected bars, whose music is replaced), then each chord on its beats with the Chord builder's own placement
 /// (<see cref="ChordBuilderCommand"/>), the chord's label above its first beat. A refused chord build takes everything back.
 /// </summary>
 public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, IReadOnlyList<ProgressionSlot> slots) : IEditCommand
 {
     private readonly List<IEditCommand> applied = [];
 
-    public string Description => "Generate Chord progression";
+    public string Description => "Generate chord progression";
 
     public EditResult Apply(Score score)
     {

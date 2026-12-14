@@ -71,7 +71,7 @@ public static class PitchSelect
     private const string SelectionChoice = "Selection";
     private const string NoSelectedNote = "Select a note first, or type the pitch.";
 
-    /// <summary>The settings of the Select by Pitch tool dialog.</summary>
+    /// <summary>The settings of the Select by pitch tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(KindKey, "Select notes", nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Below), nameof(PitchSelectKind.Between)).WithKeys("above", "below", "between"),

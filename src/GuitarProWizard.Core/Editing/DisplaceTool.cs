@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the run of the Rhythmic Displacement tool: later or earlier, by how many steps of which length, and what happens to the music that passes the edge (<see cref="DisplaceCommand"/>).</summary>
+/// <summary>The settings and the run of the Rhythmic displacement tool: later or earlier, by how many steps of which length, and what happens to the music that passes the edge (<see cref="DisplaceCommand"/>).</summary>
 public static class DisplaceTool
 {
     private const string DirectionKey = "direction";

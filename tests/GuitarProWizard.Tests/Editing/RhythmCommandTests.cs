@@ -306,6 +306,6 @@ public class RhythmCommandTests
     {
         AssertRefused("\\title \"T\" . \\track \"Guitar\" :4 0.6 2.6 3.6 0.6 | \\track \"Bass\" :4 0.6 2.6 3.6 |",
             new SetLengthCommand([Beat(0, 0), new BeatPosition(1, 0, 0, 0, 0)], Duration.Half),
-            "Bar 1 of Bass does not fill its bar exactly: use Fill with Rests or fix that bar first.");
+            "Bar 1 of Bass does not fill its bar exactly: use Fill with rests or fix that bar first.");
     }
 }

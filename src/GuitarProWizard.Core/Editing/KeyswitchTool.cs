@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Keyswitch tool: a map from playing techniques to the MIDI notes a sample library uses as keyswitches (typed as "Palm Mute=C1, Staccato=D1",
+/// The settings and the run of the Keyswitch tool: a map from playing techniques to the MIDI notes a sample library uses as keyswitches (typed as "Palm mute=C1, Staccato=D1",
 /// or a saved map), and the lead time before the note. "Add" gives the selected notes of the cursor's track the keyswitch of their technique and makes the map the track's;
 /// a MIDI save and a drag then write the keyswitch note just before the note, a Guitar Pro save keeps only the technique marking (<see cref="SetKeyswitchesCommand"/>).
 /// The same dialog removes keyswitches, only sets the track's map, and saves, renames and deletes named maps (<see cref="KeyswitchMapStore"/>).

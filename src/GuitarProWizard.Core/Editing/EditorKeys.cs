@@ -416,7 +416,7 @@ public static class EditorKeys
         new("F3", false, false, EditorAction.SwitchPianoRoll, ViewGroup, "Switch between the score and the piano roll"),
         new(NoKey, false, false, EditorAction.SplitPianoRoll, ViewGroup, "Piano roll under the score (split view)"),
         new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
-        new("L", true, true, EditorAction.SelectAlternating, EditorTools.KeyGroup, "Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0)"),
+        new("L", true, true, EditorAction.SelectAlternating, EditorTools.KeyGroup, "Select with offset: select every Nth beat (opens set to Every Nth, Offset 0)"),
         new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
         new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
         new("S", false, false, EditorAction.RollStamp, RollGroup, "Stamp tool: click to place a whole chord", EditorKeyScope.Roll),
@@ -438,7 +438,7 @@ public static class EditorKeys
         new("Q", false, false, EditorAction.RollQuantize, RollGroup, "Quantize the selected notes with the Quantize settings", EditorKeyScope.Roll),
         new("Q", false, true, EditorAction.RollQuantizeSettings, RollGroup, "Quantize settings: open the Quantize tool with its settings", EditorKeyScope.Roll),
         new("G", false, false, EditorAction.RollStrum, RollGroup, "Strum the selected chords with the Strum settings", EditorKeyScope.Roll),
-        new("G", false, true, EditorAction.RollStrumSettings, RollGroup, "Strum settings: open the Chord to Strum tool with its settings", EditorKeyScope.Roll),
+        new("G", false, true, EditorAction.RollStrumSettings, RollGroup, "Strum settings: open the Chord to strum tool with its settings", EditorKeyScope.Roll),
         new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Keyboard piano: play an octave lower (Minus; the number pad minus too)", EditorKeyScope.Roll),
         new("=", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals; the number pad plus too)", EditorKeyScope.Roll),
     ];

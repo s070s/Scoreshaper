@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
-/// <summary>The notes Harmonize, Chord Builder and Remap Pitches (voice 2) add play as loud and as marked as the note they come from (QA-L09-005).</summary>
+/// <summary>The notes Harmonize, Chord builder and Remap pitches (voice 2) add play as loud and as marked as the note they come from (QA-L09-005).</summary>
 public class NewNoteSoundTests
 {
     private const string InC = "\\title \"S\" . :4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 |";

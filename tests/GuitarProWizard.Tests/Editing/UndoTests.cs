@@ -65,7 +65,7 @@ public class UndoTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Gives the first note a sound that runs past the next note, and Let Ring, for the commands that cut it.</summary>
+    /// <summary>Gives the first note a sound that runs past the next note, and Let ring, for the commands that cut it.</summary>
     private static void SetUpLongSound(Score score)
     {
         var note = ScoreFacts.AllNotes(score).First();
@@ -199,14 +199,14 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new InsertPatternCommand(PatternInsertTests.Arpeggio, At(0).Select(position => new SelectedItem(position, null)).ToList(), new ScaleChoice(ScaleTable.All[0], 2))),
         On(NoteCommandTests.Song("0.6.4 2.6.4 3.6.2 | r.1 |"), () => new HalfDoubleCommand([new SelectedItem(Beat(0, 2), null)], true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new MapSubdivisionCommand([Beat(0, 0), Beat(0, 2)], "1/16")),
-        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), false)),
-        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random Pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), true)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), false)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new WritePatternCommand("Random pattern", PatternInsertTests.Arpeggio.Notes!, Beat(1, 0), true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new AddSecondVoiceCommand(Beat(0, 0), 1)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
             new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
         OnThreeTracks(() => new SetPitchRangeCommand(0, new PitchRange(45, 76))),
-        OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm Mute=C1, Staccato=D1", 20))),
-        On(KeyswitchTests.Techniques, () => new SetKeyswitchesCommand(0, At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), KeyswitchTests.Map("Palm Mute=C1, Staccato=D1"))),
+        OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm mute=C1, Staccato=D1", 20))),
+        On(KeyswitchTests.Techniques, () => new SetKeyswitchesCommand(0, At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), KeyswitchTests.Map("Palm mute=C1, Staccato=D1"))),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), false, 480, false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), true, 250, true)),
         On(NoteCommandTests.Song("0.6 r 3.6 5.6 |"), () => new RemoveOverlapCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList()), SetUpLongSound),

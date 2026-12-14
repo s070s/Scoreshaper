@@ -410,7 +410,7 @@ public sealed class EditorSettings
     public int RollScaleRoot { get; set; }
     /// <summary>The chosen scale's name in the scale list.</summary>
     public string RollScaleName { get; set; } = ScaleTable.All[0].Name;
-    /// <summary>Scale Lock: new and moved notes in the roll snap to the lit scale.</summary>
+    /// <summary>Scale lock: new and moved notes in the roll snap to the lit scale.</summary>
     public bool RollScaleLock { get; set; }
     /// <summary>The roll's first key guess has been made (FR-I04): the first song opened without a chosen scale gets the guessed one; after that a song is guessed again only while <see cref="RollScaleFromGuess"/> is set.</summary>
     public bool RollKeyGuessed { get; set; }

@@ -17,7 +17,7 @@ public enum PitchSource
 }
 
 /// <summary>
-/// The pitch part of the Random Pattern tool: the pitches a bar may use (<see cref="Candidates"/>) and a random one of them for each note of a rhythm. The
+/// The pitch part of the Random pattern tool: the pitches a bar may use (<see cref="Candidates"/>) and a random one of them for each note of a rhythm. The
 /// pitches have a random stream of their own (made from the seed), so changing the pitch settings keeps the rhythm of the same seed.
 /// </summary>
 public static class RandomPitches

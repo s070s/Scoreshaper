@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Remap Pitches tool: the selected notes get new pitches from a table of rules (<see cref="PitchRemap"/>,
+/// The settings and the run of the Remap pitches tool: the selected notes get new pitches from a table of rules (<see cref="PitchRemap"/>,
 /// <see cref="RemapPitchesCommand"/>). The rules are typed as text ("D>G, D2>G2, M3>P4") or come from a table saved under a name
 /// (<see cref="RemapTableStore"/>). The table action says what the name is for: nothing, load that table, save the typed rules under it, or
 /// rename it (the notes are not changed by a rename).
@@ -39,7 +39,7 @@ public static class PitchRemapTool
         (name, newName) => Store.Rename(name, newName),
         name => Store.Delete(name));
 
-    /// <summary>The settings of the Remap Pitches tool dialog.</summary>
+    /// <summary>The settings of the Remap pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.PairList(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "", CheckRules),

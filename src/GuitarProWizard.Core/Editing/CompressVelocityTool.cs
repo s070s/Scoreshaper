@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Compress/Expand Velocity tool: the selected velocities are squeezed or widened around the average of the
+/// The settings and the run of the Compress/expand velocity tool: the selected velocities are squeezed or widened around the average of the
 /// selection or a chosen velocity (<see cref="CompressVelocityCommand"/>).
 /// </summary>
 public static class CompressVelocityTool
@@ -15,7 +15,7 @@ public static class CompressVelocityTool
     private const int DefaultRatio = 50;
     private const int MostRatio = 400;
 
-    /// <summary>The settings of the Compress/Expand Velocity dialog. The ratio is a percent: below 100 compresses, above 100 expands.</summary>
+    /// <summary>The settings of the Compress/expand velocity dialog. The ratio is a percent: below 100 compresses, above 100 expands.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice).WithKeys("average", "chosen"),

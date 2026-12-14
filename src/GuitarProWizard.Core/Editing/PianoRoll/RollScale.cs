@@ -5,7 +5,7 @@ using SkiaSharp;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// The scale the roll highlights and Scale Lock keeps notes in (FR-I01, FR-I03): a root note (pitch class 0-11, 0 = C) and one of the scales of
+/// The scale the roll highlights and Scale lock keeps notes in (FR-I01, FR-I03): a root note (pitch class 0-11, 0 = C) and one of the scales of
 /// <see cref="ScaleCatalog"/>. Pitches are MIDI numbers; every answer stays inside 0-127.
 /// </summary>
 public sealed record RollScale(int Root, Scale Scale)

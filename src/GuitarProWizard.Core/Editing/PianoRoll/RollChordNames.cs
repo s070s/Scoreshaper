@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// The name of the chord a set of notes plays (FR-I12, FR-I13): the Chord Builder's chord types and name writing (<see cref="ChordLabel"/>),
+/// The name of the chord a set of notes plays (FR-I12, FR-I13): the Chord builder's chord types and name writing (<see cref="ChordLabel"/>),
 /// found by the notes' pitch classes. The lowest note is the root when it can be, else the name is a slash chord ("C/E").
 /// A key signature with flats spells the names with flats (D-spell).
 /// </summary>

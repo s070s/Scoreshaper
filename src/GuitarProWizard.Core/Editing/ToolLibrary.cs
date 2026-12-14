@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// What a tool with plain-text settings (Chord to Arpeggio, Chord to Strum, and the generators to come) needs to save its settings in the Pattern Library
+/// What a tool with plain-text settings (Chord to arpeggio, Chord to strum, and the generators to come) needs to save its settings in the Pattern library
 /// (<see cref="PatternLibraryTool.Store"/>) under a name and load them again: two dialog fields (<see cref="Fields"/>) and <see cref="Resolve"/>, which a
 /// tool calls with its own kind (<see cref="PatternKinds"/> or its own text), the keys of the settings that make the pattern, and the dialog values.
 /// A saved pattern keeps those settings only (not a seed, not the library fields); loading puts them over the dialog values, skipping a saved value

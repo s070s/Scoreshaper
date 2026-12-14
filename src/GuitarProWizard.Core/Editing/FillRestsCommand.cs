@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Fill with Rests: the empty end of every selected bar that is shorter than its time signature is filled with rests grouped by the time signature
+/// Fill with rests: the empty end of every selected bar that is shorter than its time signature is filled with rests grouped by the time signature
 /// (<see cref="RestGrouping"/>), one voice at a time, in every selected track. Each voice is filled by <see cref="FillBarCommand"/>. A bar that is
 /// already full, a bar that is too long and a voice with no notes or rests are left. Refused: nothing selected, and a selection with no bar that has room.
 /// Undo takes the rests out again, bar by bar.

@@ -57,7 +57,7 @@ public static class ToolSearch
         return queryWords.All(word => everything.Contains(word, StringComparison.Ordinal)) ? FoundElsewhere : null;
     }
 
-    /// <summary>Lower case, no "..." and no spaces at the ends: "Transpose Diatonically..." and "transpose diatonically" are the same.</summary>
+    /// <summary>Lower case, no "..." and no spaces at the ends: "Transpose diatonically..." and "transpose diatonically" are the same.</summary>
     private static string Clean(string text) => text.Replace("...", "", StringComparison.Ordinal).Replace('…', ' ').Trim().ToLowerInvariant();
 
     private static List<string> WordsOf(string text) => [.. text.Split(WordBreaks, StringSplitOptions.RemoveEmptyEntries)];
