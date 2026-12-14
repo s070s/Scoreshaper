@@ -1,4 +1,5 @@
 using System.IO;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
@@ -454,6 +455,10 @@ public sealed partial class EditorViewModel : IPianoRollHost
         {
             EndSound(backToStart: false);
         }
+
+        // A player sends its own all-notes-off only while it owns the sound; the keyboard's live notes and the pedal are let go here.
+        MidiInputHub.ReleaseAll();
+        SoundDevice.StopEverything();
     }
 
     /// <summary>

@@ -12,6 +12,8 @@ public sealed class MidiLiveSound
 {
     private const int SustainController = 64;
     private const int SustainDownValue = 127;
+    private const int AllNotesOffController = 123;
+    private const int ChannelCount = 16;
     private static readonly int[] NoMessages = [];
 
     private readonly object gate = new();
@@ -49,6 +51,16 @@ public sealed class MidiLiveSound
             return messages;
         }
     }
+
+    /// <summary>
+    /// The messages of Stop all sound: all notes off and the sustain pedal up on every channel, whoever started the sound (the song, the preview or a keyboard),
+    /// so nothing keeps ringing.
+    /// </summary>
+    public static int[] StopEverything() =>
+    [
+        .. Enumerable.Range(0, ChannelCount).Select(channel => SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, AllNotesOffController, 0).Packed),
+        .. Enumerable.Range(0, ChannelCount).Select(PedalMessage(0)),
+    ];
 
     private static Func<int, int> PedalMessage(int value) =>
         channel => SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, SustainController, value).Packed;

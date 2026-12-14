@@ -258,6 +258,19 @@ public sealed class MidiInputTests
     private static MidiInputEvent PedalUp => new(MidiInputKind.Sustain, 0, 0, 0, false, "Keys", 0);
 
     [Fact]
+    public void StopEverything_SendsAllNotesOffAndPedalUpOnEveryChannel()
+    {
+        int[] messages = MidiLiveSound.StopEverything();
+
+        Assert.Equal(32, messages.Length);
+        for (int channel = 0; channel < 16; channel++)
+        {
+            Assert.Contains(Pack(0xB0 + channel, 123, 0), messages);
+            Assert.Contains(Pack(0xB0 + channel, 64, 0), messages);
+        }
+    }
+
+    [Fact]
     public void ReleaseAll_AlsoLiftsAPedalThatIsStillDown()
     {
         var sound = new MidiLiveSound();

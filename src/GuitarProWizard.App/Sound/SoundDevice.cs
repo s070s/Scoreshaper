@@ -42,6 +42,20 @@ internal static class SoundDevice
     /// </summary>
     public static void SendLive(int message) => Parts.Value.Output.Send(message);
 
+    /// <summary>Ends every note and lifts the sustain pedal on every channel, also those no player owns (Stop all sound). Nothing is sent while the output is not open: nothing sounds then.</summary>
+    public static void StopEverything()
+    {
+        if (!Parts.IsValueCreated || !Parts.Value.Output.IsOpen)
+        {
+            return;
+        }
+
+        foreach (int message in MidiLiveSound.StopEverything())
+        {
+            Parts.Value.Output.Send(message);
+        }
+    }
+
     /// <summary>The engine started (or changed) playing: the sound thread begins pumping.</summary>
     public static void Started() => Parts.Value.Thread.Wake();
 

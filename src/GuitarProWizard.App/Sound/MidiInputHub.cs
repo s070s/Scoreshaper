@@ -217,6 +217,9 @@ internal static class MidiInputHub
         DeviceLost?.Invoke(sentence);
     }
 
+    /// <summary>Lets go of every key and the sustain pedal the live sound holds (Stop all sound).</summary>
+    public static void ReleaseAll() => ReleaseHeldNotes();
+
     private static void ReleaseHeldNotes()
     {
         Keys.ReleaseAll();
