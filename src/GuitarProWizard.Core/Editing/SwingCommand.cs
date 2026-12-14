@@ -70,7 +70,8 @@ public static class SwingMarks
 /// Apply Swing: the off-beat notes of the unit (the second eighth, or the second sixteenth, of every pair counted from the bar start) start later,
 /// so the pair splits amount : (100 - amount) instead of 50 : 50. The delay is added to the note's MIDI timing offset (50 percent adds nothing); the
 /// notation stays as it is, so pitch, string and rhythm never change and no beat can be skipped. Each bar that got a swung note is marked with the
-/// swing (<see cref="SwingMarks"/>) for the triplet feel a Guitar Pro save carries. Notes in a tuplet or off the pair grid are left alone.
+/// swing (<see cref="SwingMarks"/>) for the triplet feel a Guitar Pro save carries. A second Apply Swing on a bar with a mark of the same unit first takes
+/// that mark's delay off, so the amount set is the amount heard (50 takes the swing away). Notes in a tuplet or off the pair grid are left alone.
 /// Undo puts every note's earlier values and every bar's earlier mark back.
 /// </summary>
 public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int amount) : IEditCommand
@@ -105,7 +106,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         foreach (var note in notes.Where(note => IsOffBeat(note, unitTicks)))
         {
             var now = NotePerformances.Get(note) ?? new NotePerformance();
-            if (changes.Write(note, now with { OffsetTicks = now.OffsetTicks + delay }))
+            if (changes.Write(note, now with { OffsetTicks = now.OffsetTicks - EarlierDelay(note.Beat.Voice.Bar.MasterBar, unitTicks) + delay }))
             {
                 MarkBar(note.Beat.Voice.Bar.MasterBar);
             }
@@ -125,6 +126,14 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
 
     /// <summary>How many ticks the off-beat note of a pair of <paramref name="unitTicks"/> notes starts later at this amount (50 = none).</summary>
     internal static int DelayTicks(int unitTicks, int amount) => unitTicks * 2 * (amount - SwingMarks.Straight) / PercentBase;
+
+    /// <summary>The delay the bar's earlier swing mark of the same unit already put on its off-beat notes, so the new amount replaces it and is not added to it.</summary>
+    private int EarlierDelay(MasterBar bar, int unitTicks)
+    {
+        // A bar marked earlier in this run already holds the new mark: the mark from before the run is the one in the list.
+        var earlier = marks.Any(entry => entry.Bar == bar) ? marks.First(entry => entry.Bar == bar).Before : SwingMarks.Get(bar);
+        return earlier is not null && earlier.Unit == unit ? DelayTicks(unitTicks, earlier.Amount) : 0;
+    }
 
     private static bool IsOffBeat(Note note, int unitTicks)
     {

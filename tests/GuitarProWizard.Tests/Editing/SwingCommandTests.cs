@@ -36,6 +36,30 @@ public class SwingCommandTests
     }
 
     [Fact]
+    public void Swing_ASecondSwingReplacesTheEarlierOne_AndFiftyTakesItAway()
+    {
+        var score = TestSongs.FromAlphaTex(Eighths);
+        Assert.True(Swing(SwingUnit.Eighth, 60).Apply(score).Success);
+
+        Assert.True(Swing(SwingUnit.Eighth, 66).Apply(score).Success);
+        Assert.Equal([0, 153, 0, 153, 0, 153, 0, 153], Offsets(score));
+
+        Assert.True(Swing(SwingUnit.Eighth, 50).Apply(score).Success);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0], Offsets(score));
+    }
+
+    [Fact]
+    public void Swing_ASecondSwingOfTheOtherUnitKeepsTheEarlierDelay()
+    {
+        var score = TestSongs.FromAlphaTex(Sixteenths);
+        Assert.True(Swing(SwingUnit.Eighth, 60, 16).Apply(score).Success);
+
+        Assert.True(Swing(SwingUnit.Sixteenth, 60, 16).Apply(score).Success);
+
+        Assert.Equal([.. Enumerable.Range(0, 16).Select(index => index % 2 == 1 ? 48 : index % 4 == 2 ? 96 : 0)], Offsets(score));
+    }
+
+    [Fact]
     public void Swing_SixteenthsDelayTheSecondOfEveryPair_AndTheNotationAndPitchStay()
     {
         var score = TestSongs.FromAlphaTex(Sixteenths);

@@ -662,7 +662,8 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   way), **Snap note ends too** and **Move written notes off the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
 - **Apply Swing**: **Swing the off-beat** (**Eighths** or **Sixteenths**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
-  triplet feel, 75 is the hardest). The notation stays; the sound is moved.
+  triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
+  same unit (the amount you set is the amount you hear), so 50 takes the swing away.
 - **Rhythmic Displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
   grace notes and a tie out of the range are refused.
