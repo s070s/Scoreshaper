@@ -320,6 +320,30 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void WindowSentences_UseTheWordsOfTheirFields()
+    {
+        var screen = OpenSelected(OneNote);
+        var ramp = Tool(EditorAction.RampNote);
+        var vibrato = Tool(EditorAction.VibratoSettings);
+        var copy = Tool(EditorAction.CopyCurve);
+
+        Assert.StartsWith("1 note get a slow-start glide into the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("shape", "Slow start")), StringComparison.Ordinal);
+        Assert.StartsWith("1 note get a straight glide out of the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("where", "End of the note")), StringComparison.Ordinal);
+        Assert.Equal("1 note get a quarter-tone sine vibrato, 4 swings in a beat.", vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields)));
+        Assert.Equal("The curve of this note is copied.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
+        Assert.Equal("Leave out bends (notes only)", RollMidiExportTool.Fields.Single(field => field.Kind == ToolFieldKind.Toggle).Label);
+    }
+
+    [Fact]
+    public void CopyCurve_WindowSentenceAsksForJustOneNote_WhenSeveralAreSelected()
+    {
+        var screen = OpenSelected(Both, 0, 1);
+        var copy = Tool(EditorAction.CopyCurve);
+
+        Assert.Equal("Select just one note to copy its curve.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
+    }
+
+    [Fact]
     public void Ramp_WindowSentenceSaysAGpSaveDropsAGlideBelowTheNote()
     {
         var tool = Tool(EditorAction.RampNote);

@@ -82,8 +82,8 @@ public class BarCommandTests
     [Fact]
     public void InsertBars_OutsideTheSongOrZeroBarsIsRefused()
     {
-        AssertRefused(TwoBars, new InsertBarsCommand(3, 1), "There is no such bar in this song.");
-        AssertRefused(TwoBars, new InsertBarsCommand(-1, 1), "There is no such bar in this song.");
+        AssertRefused(TwoBars, new InsertBarsCommand(3, 1), "The song has bars 1 to 2.");
+        AssertRefused(TwoBars, new InsertBarsCommand(-1, 1), "The song has bars 1 to 2.");
         AssertRefused(TwoBars, new InsertBarsCommand(1, 0), "Insert at least one bar.");
     }
 
@@ -128,7 +128,7 @@ public class BarCommandTests
     public void DeleteBars_EveryBarOrNoSuchBarIsRefused()
     {
         AssertRefused(TwoBars, new DeleteBarsCommand(0, 1), "A song needs at least one bar.");
-        AssertRefused(TwoBars, new DeleteBarsCommand(5, 5), "There is no such bar in this song.");
+        AssertRefused(TwoBars, new DeleteBarsCommand(5, 5), "The song has bars 1 to 2.");
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public class BarCommandTests
         AssertRefused(TwoBars, new TimeSignatureCommand(1, 3, 3), "A time signature has 1 to 32 beats of a whole, half, quarter, 8th, 16th or 32nd note.");
         AssertRefused(TwoBars, new TimeSignatureCommand(1, 4, 4), "Bar 2 has this time signature already.");
         AssertRefused(TwoBars, TimeSignatureCommand.Remove(0), "The first bar needs a time signature.");
-        AssertRefused(TwoBars, new TimeSignatureCommand(2, 3, 4), "There is no such bar in this song.");
+        AssertRefused(TwoBars, new TimeSignatureCommand(2, 3, 4), "The song has bars 1 to 2.");
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public class BarCommandTests
 
         AssertRefused(FourBars, KeySignatureCommand.Remove(0), "The first bar needs a key signature.");
         AssertRefused(FourBars, KeySignatureCommand.Remove(1), "Bar 2 has this key already.");
-        AssertRefused(FourBars, new KeySignatureCommand(4, new MusicalKey(7, 1)), "There is no such bar in this song.");
+        AssertRefused(FourBars, new KeySignatureCommand(4, new MusicalKey(7, 1)), "The song has bars 1 to 4.");
         AssertRefused(FourBars, new KeySignatureCommand(1, new MusicalKey(0, 8)), "A key has 0 to 7 sharps or flats.");
     }
 
@@ -390,7 +390,7 @@ public class BarCommandTests
         AssertRefused(FourBars, new TempoCommand(1, 9.99), "A tempo goes from 10 to 400 beats per minute.");
         AssertRefused(FourBars, new TempoCommand(1, 400.5), "A tempo goes from 10 to 400 beats per minute.");
         AssertRefused(FourBars, new TempoCommand(1, 100.123), "A tempo has at most 2 decimals.");
-        AssertRefused(FourBars, new TempoCommand(4, 100), "There is no such bar in this song.");
+        AssertRefused(FourBars, new TempoCommand(4, 100), "The song has bars 1 to 4.");
     }
 
     private static Score Repeated(Func<Score, IEditCommand[]> commands)
@@ -439,7 +439,7 @@ public class BarCommandTests
         AssertRefused(FourBars, RepeatCommand.Start(1, true), "A repeat start has no end.");
         AssertRefused(FourBars, RepeatCommand.End(1, 1), "A repeat plays 2 to 99 times.");
         AssertRefused(FourBars, RepeatCommand.End(1, 100), "A repeat plays 2 to 99 times.");
-        AssertRefused(FourBars, RepeatCommand.End(9, 2), "There is no such bar in this song.");
+        AssertRefused(FourBars, RepeatCommand.End(9, 2), "The song has bars 1 to 4.");
 
         var score = Repeated(_ => [RepeatCommand.End(1, 2), RepeatCommand.Start(0, true)]);
         Assert.True(RepeatCommand.End(1, 99).Apply(score).Success);
@@ -470,7 +470,7 @@ public class BarCommandTests
     public void Ending_RefusedWithoutARepeatOrForAPassTheRepeatDoesNotPlay()
     {
         AssertRefused(FourBars, new EndingCommand(1, 1, 1), "The ending at bar 2 needs a repeat end after it.");
-        AssertRefused(FourBars, new EndingCommand(1, 5, 1), "There is no such bar in this song.");
+        AssertRefused(FourBars, new EndingCommand(1, 5, 1), "The song has bars 1 to 4.");
         AssertRefused(FourBars, new EndingCommand(1, 1, 256), "An alternate ending plays on passes 1 to 8.");
 
         var score = Repeated(_ => [RepeatCommand.End(1, 2)]);

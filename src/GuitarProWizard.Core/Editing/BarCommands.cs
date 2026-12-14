@@ -19,6 +19,9 @@ internal static class BarLayout
 
     public static List<Staff> StavesOf(Score score) => score.Tracks.SelectMany(track => track.Staves).ToList();
 
+    /// <summary>The sentence for a bar that is not in the song, with the bars it has (the same words as Play from bar's).</summary>
+    public static string NoSuchBar(Score score) => score.MasterBars.Count == 0 ? "The song has no bars." : $"The song has bars 1 to {score.MasterBars.Count}.";
+
     public static BarColumn Take(Score score, int index)
     {
         var staves = StavesOf(score);
@@ -126,7 +129,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     {
         if (score.MasterBars.Count == 0 || beforeBar < 0 || beforeBar > score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (count < 1)
@@ -272,13 +275,13 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         }
     }
 
-    protected virtual string NoBarsProblem => "There is no such bar in this song.";
+    protected virtual string NoBarsProblem(Score score) => BarLayout.NoSuchBar(score);
 
     private string CheckRange(Score score, int last)
     {
         if (firstBar < 0 || firstBar > last)
         {
-            return NoBarsProblem;
+            return NoBarsProblem(score);
         }
 
         if (last - firstBar + 1 >= score.MasterBars.Count)
@@ -299,7 +302,7 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 
     public override string Description => "Delete empty bars at the end";
 
-    protected override string NoBarsProblem => "There are no empty bars at the end.";
+    protected override string NoBarsProblem(Score score) => "There are no empty bars at the end.";
 
     /// <summary>The command for the song as it is now; the empty end is read when this is called, so call it just before Apply.</summary>
     public static TrimEmptyEndCommand For(Score score)
@@ -363,7 +366,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     {
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (remove && barIndex == 0)
@@ -594,7 +597,7 @@ public sealed class KeySignatureCommand : IEditCommand
     {
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (remove && barIndex == 0)
@@ -655,7 +658,7 @@ public sealed class TempoCommand(int barIndex, double beatsPerMinute) : IEditCom
     {
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (beatsPerMinute < LowestTempo || beatsPerMinute > HighestTempo)
@@ -795,7 +798,7 @@ public sealed class RepeatCommand : IEditCommand
     {
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (!isStartSign && playCount != 0 && (playCount < LowestCount || playCount > HighestCount))
@@ -836,7 +839,7 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
     {
         if (firstBar < 0 || firstBar > lastBar || lastBar >= score.MasterBars.Count)
         {
-            return EditResult.Refused("There is no such bar in this song.");
+            return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
         if (!RepeatSnapshot.IsPassMask(passes))

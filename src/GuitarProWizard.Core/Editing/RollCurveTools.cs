@@ -132,9 +132,12 @@ public static class RollCurveTools
     public static string PreviewRamp(EditorScreen screen, ToolValues values)
     {
         int count = SelectedCount(screen);
-        string where = values.Text(WhereKey) == EndChoice ? "at the end" : "at the start";
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} glide {where}. {CurveBelowNoteSentence}";
+        string where = values.Text(WhereKey) == EndChoice ? "out of the note" : "into the note";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {Hyphenated(values.Text(ShapeKey))} glide {where}. {CurveBelowNoteSentence}";
     }
+
+    /// <summary>The words of a choice as one adjective: "Slow start" is "slow-start".</summary>
+    private static string Hyphenated(string words) => words.ToLowerInvariant().Replace(' ', '-');
 
     /// <summary>The sentence under the Copy and paste settings: what copying or pasting does with the selection.</summary>
     public static string PreviewCopyPaste(EditorScreen screen, ToolValues values)
@@ -147,7 +150,7 @@ public static class RollCurveTools
 
         return values.Text(ActionKey) == PasteChoice
             ? $"{RollOperationSupport.Plural(count, "note")} get the copied curve."
-            : "The curve of the selected note is copied. Select one note.";
+            : count == 1 ? "The curve of this note is copied." : "Select just one note to copy its curve.";
     }
 
     /// <summary>The sentence under the preset name: how many notes get it, and the saved presets.</summary>
@@ -165,7 +168,7 @@ public static class RollCurveTools
         int count = SelectedCount(screen);
         return count == 0
             ? RollOperationSupport.NoneSelected
-            : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} vibrato of {settings.DepthCents} cents, {settings.CyclesPerBeat} swings in a beat.";
+            : $"{RollOperationSupport.Plural(count, "note")} get a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} swings in a beat.";
     }
 
     private static EditResult CopyCurve(EditorScreen screen)

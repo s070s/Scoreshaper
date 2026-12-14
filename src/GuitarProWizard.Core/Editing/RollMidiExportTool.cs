@@ -30,7 +30,7 @@ public static class RollMidiExportTool
     [
         ToolField.Choice(RangeKey, "Write", SelectedNotesChoice, SelectedNotesChoice, TimeSelectionChoice).WithKeys("selected-notes", "time-selection"),
         ToolField.Choice(TracksKey, "Tracks", ActiveTrackChoice, ActiveTrackChoice, SelectionTracksChoice, AllTracksChoice).WithKeys("active-track", "selection-tracks", "all-tracks"),
-        ToolField.Toggle(NotesOnlyKey, "Notes-only MIDI export (no bends)", false),
+        ToolField.Toggle(NotesOnlyKey, "Leave out bends (notes only)", false),
     ];
 
     /// <summary>The choices of the window as the export's options.</summary>

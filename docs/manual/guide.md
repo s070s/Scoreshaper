@@ -1408,7 +1408,7 @@ Its window has three choices, and it keeps them for the next time:
 
 - **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
 - **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
-- **Notes-only MIDI export (no bends)**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
+- **Leave out bends (notes only)**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
 
 The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
 The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.
