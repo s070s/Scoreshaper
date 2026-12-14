@@ -49,7 +49,7 @@ START
    log.txt) in a new folder inside _reports (its name is the date and time).
 7. To hear a part, press the play icon of a part in the results (or select it and press the Space key). It uses the simple sound built into
    Windows, a quick preview that does not sound like Guitar Pro. The notes strip in the Now playing bar shows every note of the
-   part; drag its line to move through the part. Nothing is written to your save folder.
+   part; click it to move there; drag across it to mark bars for the loop. Nothing is written to your save folder.
 8. To use parts in your music program, select one or more part rows (Ctrl or Shift for more) and drag them into a track
    or a folder. A song row gives the whole song as one MIDI file; several parts arrive as one file, one after another
    (the gap between them is set in All settings: "Gap between dragged parts"). Ctrl+C, or right-click and "Copy as MIDI",
@@ -65,62 +65,12 @@ folder, for example from your downloads, until you press "Stop watching".
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in the zip).
 
 EDITOR
-"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it, play it and save it. Nothing changes in
-the song file until you save.
-- "Open song..." (Ctrl+O), a double-click on a song in the files panel, or a song dragged onto the Editor opens it. The
-  plus icon next to "Find a song" starts a "New song".
-- Type a fret (0-9) on the tab or a note letter (A-G) on the staff; Tab switches between the two. The length buttons
-  (on a note or a rest), "Dot", "Triplet", "Tie" and "Rest" set the rhythm.
-- Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
-  ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
-- "Fretboard" (Ctrl+9) and "Percussion" (Ctrl+0) show panes under the music: click a fret, a key or a drum button to put
-  a note or a hit at the cursor, and click again to take it away. "Previous beat" and "Next beat" move the cursor.
-- "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
-  The menu bar (File, Edit, Note, Bar, Track, View, Play, Check, Tools) lists every action with its key; right-click a note
-  for the same menu, with the Bar menu (insert or delete a bar, add a repeat or an ending) and the Track menu inside it.
-- Score tools: the Tools menu (also right-click > Tools) changes many selected notes at once, in groups: Selection, Pitch,
-  Melodic, Harmony, Techniques, Pitch Bend, Velocity, Humanize, Timing, Note Length, Bars, Repeat, Tracks, Generate and
-  Instrument. A tool with "..." opens a dialog: Tab goes from setting to setting, Enter runs the tool, Esc cancels, and
-  the sentence under the settings says what will happen. Your settings are remembered; a Roll button picks a new random
-  seed. Ctrl+6 runs the last tool again. Every tool is one undo step, and a beat a tool cannot play is skipped and named.
-  The Select switch (New, Add, Subtract; F7) decides how selecting joins the old selection.
-- Some tools write exact MIDI values (velocity, timing, sound length, bends, keyswitches). A MIDI file keeps them; a Guitar
-  Pro save rounds them and warns once.
-- New in 2.2: a longer note takes the rests after it and pushes the music after it later, tied over the bar line,
-  so a bar is never "full". Delete on a rest pulls the bar together; S splits a note, J joins notes. Click one note of a
-  chord to change only that note; "Pitch" and "Octave" under "This note" move it.
-- The music is a sheet the size of a Guitar Pro page; zoom from 30 to 200 % (Ctrl+Plus, Ctrl+Minus) or "Fit width". In
-  the dark theme the sheet is dark too.
-- The track strip under the music lists every track with Show and the Mute and Solo buttons; "+" adds a track (Ctrl+Shift+Insert),
-  drums included. Keys are a root and Major or Minor; 42 scales and your own scales ("My scales").
-- Ctrl+Q finds a tool by its name. Tool dialogs use drop-downs and buttons instead of typed codes, show the change in the
-  music while open (Cancel puts it back) and keep saved lists with Load, Save, Rename and Delete.
-- Ctrl+Space plays the selection; F4 loops, F12 is the metronome, F11 the count-in, Ctrl+Shift+Minus and Plus change the
-  speed in steps of 10 %. "Keyboard shortcuts" in the View menu lists every key.
-- Space plays from the cursor and pauses; Shift+Space stops.
-- Ctrl+S saves as Guitar Pro (.gp) or MIDI (.mid); a MIDI file always has its repeats written out. When the file is
-  already there, ScoreShaper asks first and the old version goes to the Recycle Bin. "Rename..." (F2) and "Delete..."
-  also ask first; Delete moves the file to the Recycle Bin (a drive without one says so and deletes for good).
-- A song with unsaved changes is copied every 5 minutes (1 to 30, All settings > Songs and files > Minutes between backups) to
-  %LocalAppData%\ScoreShaper\Backups; the last 3 copies of each song are kept. After a crash ScoreShaper offers to
-  restore them.
-- F3 switches the music between the score and the piano roll (a note grid with a keyboard at the left): draw, move and erase
-  notes with the mouse or the keys. Right-click the ruler to change a time signature, a key or the bars; "Piano roll help"
-  in the roll's menu searches its keys. A song opens in the view it was last edited in. A MIDI keyboard can play, enter and record notes
-  (Settings, MIDI input). The user guide has a Piano roll chapter.
-- F1 in the Editor opens the Editor chapter of the user guide, with the list of all keys.
+"Editor" on the left rail (Ctrl+2) is a basic editor: open a song, correct it, play it and save it. Nothing changes in the song file until you save.
+The user guide has the Editor and Piano roll chapters, with every key and tool; F1 in the Editor opens it at the right place, and "Keyboard shortcuts" in the View menu lists every key.
 
 AUDIO
-"Audio" on the left rail (Ctrl+3) turns a recording of one instrument into a song. It needs the free Audio Add-on, a
-separate download (under 10 MB) from the ScoreShaper page on itch.io: extract it into the folder that holds
-ScoreShaper.exe, so that the folder "Audio Add-on" sits right beside it, then press "Check again". Windows may say it
-protected your PC: click "More info", then "Run anyway". It works offline and sends nothing anywhere.
-- Choose a sound file (WAV, MP3, FLAC or M4A), say what is in it (one instrument, or drums), press "Find the notes"
-  (about 30 seconds for each minute of sound), then "Check the notes" to open the song in the Editor.
-- The Editor shows how many notes are left to check. F8 jumps to the next one; "Accept all unsure notes" is your
-  choice. While notes are unchecked, a bar cannot be inserted or deleted and the song stays out of runs (Preview says
-  "needs checking"). The 5-minute copies keep the list of notes to check.
-- The song is saved in "Your songsFrom audio". Ctrl+S in the Editor saves your checks.
+"Audio" on the left rail (Ctrl+3) turns a recording of one instrument into a song. It needs the free Audio Add-on (a separate download from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
+Choose a sound file, press "Find the notes", then "Check the notes" to open the song in the Editor; it is saved in "Your songs \ From audio". The user guide has the Audio input chapter (F1 in the Audio area).
 - In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass
   many notes are left for you to check. Real recordings score lower.
 - It cannot do full band mixes or chords; bends and slides become extra notes; playing marks, strings, frets and tuning
