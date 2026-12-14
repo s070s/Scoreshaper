@@ -1800,7 +1800,7 @@ closed group **Advanced**. Whether PDF sheets are made is set on the **Output** 
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, One PDF per song (all parts), folder per song and per
 track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
-`{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number), and under **Processing**: **Use all processor cores** and **Verify files**. With **Catalog only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed. The practice speeds are on the **Pitch** page.
+`{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number), and under **Dragging** and **Processing**: **Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once and leaves one core free for Windows; **Verify files** opens every new file again (also each PDF) and checks its bars, tracks and notes; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run. With **Catalog only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed. The practice speeds are on the **Pitch** page.
 
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.

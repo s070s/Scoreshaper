@@ -818,7 +818,7 @@
               </app:SettingRow>
 
               <TextBlock Text="Filters" Style="{StaticResource GroupTitle}" />
-              <TextBlock Style="{StaticResource SettingsHint}" Text="Only songs that match are processed. Empty or 0 = any." />
+              <TextBlock Style="{StaticResource SettingsHint}" Text="Only songs that match are processed. Leave a list empty or a number at 0 for any." />
               <!-- The lists are read from the songs in the background; this line says so, and Stop ends the reading. -->
               <DockPanel Margin="0,0,0,8" Visibility="{Binding Settings.Songs.IsReadingSongs, Converter={StaticResource ShowWhenTrue}}">
                 <Button DockPanel.Dock="Right" Content="Stop" MinWidth="64" Command="{Binding Settings.Songs.StopReadingSongsCommand}"
