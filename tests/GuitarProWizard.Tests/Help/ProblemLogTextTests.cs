@@ -48,6 +48,14 @@ public sealed class ProblemLogTextTests
     }
 
     [Fact]
+    public void HideUserFolder_ProfileFolder_BecomesUserProfileName()
+    {
+        string text = CrashLog.HideUserFolder(@"Could not read c:\users\Ann\Music\a.gp and D:\Songs", @"C:\Users\Ann");
+
+        Assert.Equal(@"Could not read %UserProfile%\Music\a.gp and D:\Songs", text);
+    }
+
+    [Fact]
     public void TakeUnseenCloseLog_BackgroundCloseLog_IsReportedOnceAtTheNextStart()
     {
         using var temp = new TempFolder("problem-log-close");

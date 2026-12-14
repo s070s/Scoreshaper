@@ -40,6 +40,19 @@ public static class CrashLog
     }
 
     /// <summary>
+    /// Replaces the Windows profile folder (which holds the user name) with "%UserProfile%", because the details are copied to be pasted
+    /// into comments. Other text stays as it is.
+    /// </summary>
+    public static string HideUserFolder(string text) =>
+        HideUserFolder(text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+    public static string HideUserFolder(string text, string userProfile)
+    {
+        const string UserProfileName = "%UserProfile%";
+        return userProfile.Length == 0 ? text : text.Replace(userProfile, UserProfileName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// At start: the path of the newest problem log when it is newer than the last start and says the app had to close, else "".
     /// Marks this start, so the same log is reported once; never throws.
     /// </summary>
@@ -84,7 +97,7 @@ public static class CrashLog
         }
     }
 
-    /// <summary>The text "Copy details" puts on the clipboard: the whole log, or a plain sentence when there is none; never throws.</summary>
+    /// <summary>The text "Copy details" puts on the clipboard: the whole log (the Windows profile folder hidden), or a plain sentence when there is none; never throws.</summary>
     public static string ReadForSupport(string logPath)
     {
         if (logPath.Length == 0)
@@ -94,7 +107,7 @@ public static class CrashLog
 
         try
         {
-            return File.ReadAllText(logPath);
+            return HideUserFolder(File.ReadAllText(logPath));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
