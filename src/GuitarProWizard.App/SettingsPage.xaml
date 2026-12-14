@@ -427,7 +427,7 @@
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock Text="Tracks of the first song" />
-                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Tick the tracks that go into the new files." />
+                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Check the tracks that go into the new files." />
                   <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource SettingsHint}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
                   <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
                     <ItemsControl.ItemTemplate>

@@ -395,7 +395,7 @@ public class PianoRollEditCommandTests
 
         string preview = tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("unit", unit));
 
-        Assert.Equal(saysTicks, preview.Contains("A quarter note is 960 ticks.", StringComparison.Ordinal));
+        Assert.Equal(saysTicks, preview.Contains("960 ticks = one beat.", StringComparison.Ordinal));
     }
 
     [Fact]

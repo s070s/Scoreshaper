@@ -166,13 +166,13 @@ public sealed class SkippedFiles
 
     public void CountOfficeTemp() => officeTemp++;
 
-    /// <summary>"Not read: 2 .xml files (tick .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
+    /// <summary>"Not read: 2 .xml files (check .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
     public string Describe()
     {
         var parts = new List<string>();
         foreach (var (extension, count) in untickedTypes)
         {
-            parts.Add($"{count} {extension} {(count == 1 ? "file" : "files")} (tick {extension} under File types to read {(count == 1 ? "it" : "them")})");
+            parts.Add($"{count} {extension} {(count == 1 ? "file" : "files")} (check {extension} under File types to read {(count == 1 ? "it" : "them")})");
         }
 
         if (hidden > 0)

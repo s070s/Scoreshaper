@@ -162,7 +162,7 @@ public class RobustnessTests
         var result = await new BatchProcessor().RunAsync(settings, previewOnly: true, null, CancellationToken.None);
 
         Assert.Contains(
-            "Not read: 2 .xml files (tick .xml under File types to read them), 1 hidden file, 1 Office temp file, 2 files of other types.",
+            "Not read: 2 .xml files (check .xml under File types to read them), 1 hidden file, 1 Office temp file, 2 files of other types.",
             result.Notices);
     }
 

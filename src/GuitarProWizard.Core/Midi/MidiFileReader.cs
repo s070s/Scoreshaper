@@ -91,7 +91,7 @@ public static class MidiFileReader
 
         if (division.TicksPerQuarterNote <= 0)
         {
-            throw new InvalidDataException("This MIDI file gives a beat no length (0 ticks), so its timing cannot be read.");
+            throw new InvalidDataException("This MIDI file gives a beat no length, so its timing cannot be read.");
         }
 
         var song = new MidiSong { Title = FindTitle(file), TicksPerQuarter = division.TicksPerQuarterNote };

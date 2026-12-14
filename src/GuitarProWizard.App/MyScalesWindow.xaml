@@ -22,7 +22,7 @@
       </ItemsControl.ItemsPanel>
     </ItemsControl>
     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
-               Text="The root is always in the scale. Pick a saved scale to change it: tick its notes, then press Save; type a new name and press Rename to rename it." />
+               Text="The root is always in the scale. Pick a saved scale to change it: check its notes, then press Save; type a new name and press Rename to rename it." />
     <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
       <Button Content="Save" MinWidth="80" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" ToolTip="Save the ticked notes under the name." />

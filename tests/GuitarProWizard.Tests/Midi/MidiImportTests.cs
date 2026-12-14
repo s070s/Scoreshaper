@@ -57,7 +57,7 @@ public class MidiImportTests
         _ = SavedAndReloaded(BandMidi(), warnings);
 
         // The unknown drum sound (27) is played in the middle of the first bar.
-        Assert.Contains("Drums: 1 note could not be written (drum sounds alphaTab does not know) and was left out of bar 1.", warnings);
+        Assert.Contains("Drums: 1 note could not be written (drum sounds the program does not know) and was left out of bar 1.", warnings);
     }
 
     [Fact]

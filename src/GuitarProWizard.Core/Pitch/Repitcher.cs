@@ -164,7 +164,7 @@ public static class Repitcher
                 int written = (int)source.Octave * MusicLimits.SemitonesPerOctave + (int)source.Tone + semitones;
                 if (written < MusicLimits.LowestMidiNumber || written > MusicLimits.HighestMidiNumber)
                 {
-                    throw new PitchException($"Bar {bar.Index + 1}, track \"{trackName}\": a note would leave the MIDI range (0-127).");
+                    throw new PitchException($"Bar {bar.Index + 1}, track \"{trackName}\": a note would go higher or lower than a MIDI file can hold (notes go from 0 to 127).");
                 }
 
                 moves.Add((note, written));

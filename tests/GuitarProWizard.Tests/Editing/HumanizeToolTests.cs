@@ -21,8 +21,8 @@ public class HumanizeToolTests
 
         Assert.Equal(Label(randomize, "velocity"), Label(Tool(), "velocity"));
         Assert.Equal(Label(randomize, "starts"), Label(Tool(), "timing"));
-        Assert.Contains("960 = a quarter note", Label(randomize, "ends"), StringComparison.Ordinal);
-        Assert.Contains("960 = a quarter note", Label(Tool(), "timing"), StringComparison.Ordinal);
+        Assert.Contains("960 = one beat", Label(randomize, "ends"), StringComparison.Ordinal);
+        Assert.Contains("960 = one beat", Label(Tool(), "timing"), StringComparison.Ordinal);
         Assert.Contains("100 = a semitone", Label(EditorTools.Registry.ForAction(EditorAction.BendRamp)!, "start"), StringComparison.Ordinal);
         Assert.Contains("100 = a semitone", Label(EditorTools.Registry.ForAction(EditorAction.BendRamp)!, "end"), StringComparison.Ordinal);
         Assert.Equal("8", Tool().Fields.Single(field => field.Key == "velocity").Default);

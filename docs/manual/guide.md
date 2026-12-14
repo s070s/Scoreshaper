@@ -638,11 +638,11 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio percent**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
-- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks, 960 = a quarter note)** and
+- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks; 960 = one beat)** and
   **Random pattern number (New random picks another)**. The notation stays on the grid; only the sound is moved.
 - **Randomize**: each property has an on/off box and its own amount: **Randomize length** (**Length changes by up to (percent)**),
-  **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks, 960 = a quarter note)**, **Ends
-  move by up to (ticks, 960 = a quarter note)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
+  **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks; 960 = one beat)**, **Ends
+  move by up to (ticks; 960 = one beat)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
   and **Root note** for the scale steps), with the **Random pattern number**. A pitch stays playable; a beat that cannot be is skipped.
 
 #### Timing
@@ -1559,7 +1559,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
-  bar.beat.tick; a quarter note is 960 ticks; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
+  bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
