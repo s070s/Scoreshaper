@@ -100,6 +100,6 @@ $body
 </html>
 "@
 # The heading of the guide comes first, above the version and contents.
-$page = [regex]::Replace($page, '(<main>\s*)(<div class="version">.*?</div>\s*<nav>.*?</nav>\s*)(<h1[^>]*>.*?</h1>)', '$1$3$2', 'Singleline')
+$page = [regex]::Replace($page, '(<main>\s*)(<div class="version">.*?</div>\s*<nav[^>]*>.*?</nav>\s*)(<h1[^>]*>.*?</h1>)', '$1$3$2', 'Singleline')
 [IO.File]::WriteAllText($target, $page.Replace("`r`n", "`n").Replace("`n", "`r`n"), (New-Object Text.UTF8Encoding $false))
 "made $target ($([math]::Round((Get-Item $target).Length / 1KB)) KB)"
