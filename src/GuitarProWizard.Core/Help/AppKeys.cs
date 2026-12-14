@@ -49,7 +49,7 @@ public static class AppKeys
         new("D1", true, AppKeyAction.StartArea, EverywhereGroup, "Start"),
         new("D2", true, AppKeyAction.EditorArea, EverywhereGroup, "Editor"),
         new("D3", true, AppKeyAction.AudioArea, EverywhereGroup, "Audio"),
-        new("OemQuestion", true, AppKeyAction.Shortcuts, EverywhereGroup, "This list"),
+        new("F1", true, AppKeyAction.Shortcuts, EverywhereGroup, "This list (Ctrl+/ works too)"),
         new("F5", false, AppKeyAction.Preview, StartGroup, "Preview"),
         new("Enter", true, AppKeyAction.Process, StartGroup, "Process"),
         new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or stop a part; open or close a song"),
@@ -57,6 +57,12 @@ public static class AppKeys
         new("C", true, AppKeyAction.CopyAsMidi, StartGroup, "Copy as MIDI"),
         new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song or part"),
     ];
+
+    /// <summary>
+    /// Ctrl+/ also opens the shortcuts window, as it did before Ctrl+F1 (the F1 keys are the same on every keyboard layout; "/" is
+    /// not). It is no row of <see cref="All"/>, so the list and the menu show only Ctrl+F1; the window binds it beside the rows.
+    /// </summary>
+    public static readonly AppKey ShortcutsSecondKey = new("OemQuestion", true, AppKeyAction.Shortcuts, EverywhereGroup, "This list");
 
     /// <summary>
     /// The Start keys the window runs itself in the results table and on the notes strip (they depend on which row or strip has the

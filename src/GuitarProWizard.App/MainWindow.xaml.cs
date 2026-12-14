@@ -435,7 +435,7 @@ public partial class MainWindow : Window
     /// <summary>The keys of the Everywhere group of AppKeys (help, settings, the areas, this list) work wherever the keyboard is in the window.</summary>
     private void BindEverywhereKeys()
     {
-        foreach (AppKey appKey in AppKeys.All.Where(appKey => appKey.Group == AppKeys.EverywhereGroup))
+        foreach (AppKey appKey in AppKeys.All.Where(appKey => appKey.Group == AppKeys.EverywhereGroup).Append(AppKeys.ShortcutsSecondKey))
         {
             var key = Enum.Parse<System.Windows.Input.Key>(appKey.KeyName);
             var modifiers = appKey.Ctrl ? System.Windows.Input.ModifierKeys.Control : System.Windows.Input.ModifierKeys.None;

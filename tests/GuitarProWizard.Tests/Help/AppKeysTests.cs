@@ -55,7 +55,10 @@ public class AppKeysTests
 
         Assert.Equal("F1", captions[AppKeyAction.Guide]);
         Assert.Equal("Ctrl+,", captions[AppKeyAction.Settings]);
-        Assert.Equal("Ctrl+/", captions[AppKeyAction.Shortcuts]);
+        Assert.Equal("Ctrl+F1", captions[AppKeyAction.Shortcuts]);
+        Assert.Equal("Ctrl+/", AppKeys.Caption(AppKeys.ShortcutsSecondKey));
+        Assert.Equal(AppKeyAction.Shortcuts, AppKeys.ShortcutsSecondKey.Action);
+        Assert.Null(EditorKeys.Find(AppKeys.ShortcutsSecondKey.KeyName, AppKeys.ShortcutsSecondKey.Ctrl, false));
         Assert.Equal("Ctrl+1", captions[AppKeyAction.StartArea]);
         Assert.Equal("Ctrl+Enter", captions[AppKeyAction.Process]);
         Assert.Equal("Space", captions[AppKeyAction.PlayOrStop]);

@@ -6,7 +6,7 @@ public static class ProductInfo
     public const string Name = "ScoreShaper";
 
     /// <summary>The one short description of the program, under the name in the window's header and in the About window.</summary>
-    public const string Description = "Cut, transpose, convert and edit Guitar Pro and MIDI songs, and turn recordings into tab";
+    public const string Description = "Cut, transpose and print many Guitar Pro, MIDI and MusicXML songs at once, and edit them in the score or a piano roll.";
 
     /// <summary>Where the full version is sold (the itch.io page); the demo names it when it leaves songs out.</summary>
     public const string StoreLink = "https://s070s.itch.io/scoreshaper";

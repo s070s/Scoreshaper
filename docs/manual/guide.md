@@ -2,7 +2,8 @@
 
 ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
 music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
-catalog of your library. An **Editor** opens a song to correct, play and save it. Your song files are only read by
+catalog of your library. An **Editor** opens a song to correct, play and save it, in the score or in a **Piano roll**,
+and **Audio** turns a recording of one instrument into a song. Your song files are only read by
 the three steps; nothing in your songs folder is changed unless you save a song in the Editor.
 
 ## First start
@@ -878,7 +879,7 @@ from the same table the program uses.
 | `Ctrl+1` | Start |
 | `Ctrl+2` | Editor |
 | `Ctrl+3` | Audio |
-| `Ctrl+/` | This list |
+| `Ctrl+F1` | This list (Ctrl+/ works too) |
 
 **Start and results**
 
@@ -1607,7 +1608,7 @@ techniques and exact values, and you can paste into another song. Pasted notes g
 
 **Piano roll help** (the roll's right-click menu, **Tools**, **Piano roll view**, or **Find a tool**) opens the **Keyboard shortcuts** window
 with **Piano roll** already typed, so it lists the keys of the roll and the things the mouse does in it (under **Piano roll: mouse**).
-It is the same window as **Ctrl+/**. Type in the box at the top to narrow the list: every word you type must be in the line, so
+It is the same window as **Ctrl+F1** (**Ctrl+/** opens it too). Type in the box at the top to narrow the list: every word you type must be in the line, so
 **double click** finds the two double-click lines and **pencil** finds the key of the Pencil. Press **Esc** to close the window.
 Tools that have no key are found with **Find a tool** (**Ctrl+Q**).
 

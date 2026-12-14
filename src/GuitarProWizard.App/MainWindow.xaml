@@ -10,7 +10,7 @@
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
   <Window.InputBindings>
-    <!-- F1, Ctrl+, Ctrl+/ and Ctrl+1/2/3 are bound in MainWindow.xaml.cs from AppKeys, the list the shortcuts window shows. -->
+    <!-- F1, Ctrl+F1 (and Ctrl+/), Ctrl+, and Ctrl+1/2/3 are bound in MainWindow.xaml.cs from AppKeys, the list the shortcuts window shows. -->
     <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenSongInEditorCommand}" />
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveInEditorCommand}" />
   </Window.InputBindings>

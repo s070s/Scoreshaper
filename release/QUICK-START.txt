@@ -2,7 +2,8 @@ SCORESHAPER - QUICK START
 
 ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
 riffs, leaves out repeated music, changes tracks, transposes and retunes, makes practice-speed versions,
-and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). Your original files are only read,
+and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). An Editor with a piano roll changes a song, and Audio
+turns a recording of one instrument into a song. Your original files are only read,
 never changed (unless you choose to move exact copies to the Recycle Bin).
 
 NEEDS
