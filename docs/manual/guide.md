@@ -362,8 +362,8 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
   note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the beat next to it.
-- Right-click a note, then **Add** and **Accidental**, to write it as **Sharp**, **Flat** or **Natural**, or back to
-  **Automatic**. The sound stays the same.
+- Right-click a note, then **Accidental**, to write it with **Spell sharp**, **Spell flat** or **Spell natural**, or back to
+  **Spell automatic**. The sound stays the same.
 - A note that cannot be played is refused with a plain sentence and nothing changes; a click on the music clears the
   sentence. The status line says the beat by the time signature (in 6/8 two beats to a bar), and the Undo and Redo
   tooltips and messages use plain words, for example "Rename track".
@@ -410,9 +410,9 @@ Right-click for the menu. One menu opens on a note, a rest or an empty spot in a
 shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
 **Dot**, **Triplet** (**Remove triplet** on a triplet), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
 **Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
-the selection. The **Bar** submenu has **Select bar**, **Insert bar**, **Delete bar** and **Add** (**Time**, **Key**,
-**Tempo**, **Repeat** and **Ending**, which makes the bar the first ending of its repeat; on a bar that has an ending it
-says **Remove ending**). The **Track** submenu has **Rename track...**, **Tuning**, **Capo**, **Show** (**Staff only**,
+the selection. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the
+first ending of its repeat; on a bar that has an ending it says **Remove ending**), **Time signature...**, **Key signature...**,
+**Tempo...** and **Repeat...**. The **Track** submenu has **Rename track...**, **Tuning**, **Capo**, **Show** (**Staff only**,
 **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
 asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
