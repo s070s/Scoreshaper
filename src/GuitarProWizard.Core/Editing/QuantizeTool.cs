@@ -19,7 +19,7 @@ public static class QuantizeTool
     /// <summary>The settings of the Quantize dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(GridKey, "Grid", DefaultGrid, [.. QuantizeGrid.Names]),
+        ToolField.Choice(GridKey, "Grid", DefaultGrid, [.. QuantizeGrid.Names]).WithKeys([.. QuantizeGrid.Keys]),
         ToolField.Number(StrengthKey, "Strength (percent)", FullStrength, 0, FullStrength),
         ToolField.Toggle(EndsKey, "Snap note ends too", false),
         ToolField.Toggle(WrittenKey, "Move written notes off the grid", false),

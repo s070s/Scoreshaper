@@ -48,7 +48,7 @@ public static class KeyswitchTool
     /// <summary>The settings of the Keyswitch dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly),
+        ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly).WithKeys("add", "remove", "set-map-only"),
         ToolField.NamedNotes(MapKey, "Map (tick a technique and pick its keyswitch note; none = the track's map)", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap).ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
         ToolField.Number(LeadKey, "Lead time (ticks before the note)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks).ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
         ToolField.Text(NameKey, "Saved map name", ""),

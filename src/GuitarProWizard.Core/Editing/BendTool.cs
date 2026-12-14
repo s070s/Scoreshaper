@@ -76,16 +76,17 @@ public static class BendTool
     /// <summary>The settings of the Bend and Vibrato dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]),
+        ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("up", "down", "both"),
         ToolField.Number(RangeKey, "Bend range (semitones)", 2, BendSettings.LowestRange, BendSettings.HighestRange),
         ToolField.Number(DepthKey, "Depth (cents, 100 = a semitone)", 100, 1, BendSettings.HighestRange * BendSettings.CentsPerSemitone),
-        ToolField.Choice(ShapeKey, "Shape", Shapes[0].Words, [.. Shapes.Select(entry => entry.Words)]),
-        ToolField.Choice(CycleKey, "Cycle length", Cycles[2].Words, [.. Cycles.Select(entry => entry.Words)]),
+        ToolField.Choice(ShapeKey, "Shape", Shapes[0].Words, [.. Shapes.Select(entry => entry.Words)]).WithKeys("sine", "triangle", "square", "saw", "envelope"),
+        ToolField.Choice(CycleKey, "Cycle length", Cycles[2].Words, [.. Cycles.Select(entry => entry.Words)]).WithKeys("whole", "half", "quarter", "eighth", "sixteenth", "thirty-second"),
         ToolField.Number(RepeatsKey, "Repeats (0 = to the end of the note)", 0, 0, BendSettings.MostRepeats),
         ToolField.Number(DelayKey, "Delay (percent of the note)", 0, 0, BendSettings.LongestDelayPercent),
         ToolField.Number(AttackKey, "Envelope attack (percent of the cycle)", 25, 0, 100).ShownOnlyWhen(ShapeKey, "Envelope"),
         ToolField.Number(ReleaseKey, "Envelope release (percent of the cycle)", 25, 0, 100).ShownOnlyWhen(ShapeKey, "Envelope"),
-        ToolField.Choice(ActionKey, "Presets", UseSettings, UseSettings, LoadPreset, LoadPresetDepth, SavePreset, RenamePreset),
+        ToolField.Choice(ActionKey, "Presets", UseSettings, UseSettings, LoadPreset, LoadPresetDepth, SavePreset, RenamePreset)
+            .WithKeys("use-settings", "load-preset", "load-preset-depth", "save-preset", "rename-preset"),
         ToolField.Text(NameKey, "Preset name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
     ];

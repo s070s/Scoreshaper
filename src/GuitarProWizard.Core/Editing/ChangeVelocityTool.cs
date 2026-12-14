@@ -17,7 +17,7 @@ public static class ChangeVelocityTool
     /// <summary>The settings of the Change Velocity dialog. The amount is points (negative = softer) or percent (100 = the same).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ModeKey, "Change by", PointsChoice, PointsChoice, PercentChoice),
+        ToolField.Choice(ModeKey, "Change by", PointsChoice, PointsChoice, PercentChoice).WithKeys("points", "percent"),
         ToolField.Number(AmountKey, "Amount", DefaultPoints, -MostPoints, MostPercent),
     ];
 

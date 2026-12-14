@@ -16,6 +16,9 @@ public static class QuantizeGrid
     /// <summary>The names the dialog offers: 1/4, 1/8, 1/16, 1/32, 1/64, then the same as triplets.</summary>
     public static IReadOnlyList<string> Names { get; } = [.. Plain.Concat(Plain.Select(name => name + TripletSuffix))];
 
+    /// <summary>The fixed keys of <see cref="Names"/>, in the same order, that a settings file keeps instead of the shown names.</summary>
+    public static IReadOnlyList<string> Keys { get; } = ["quarter", "eighth", "sixteenth", "thirty-second", "sixty-fourth", "quarter-triplet", "eighth-triplet", "sixteenth-triplet", "thirty-second-triplet", "sixty-fourth-triplet"];
+
     /// <summary>The distance between two grid points in ticks; 0 for a name that is not a grid.</summary>
     public static int Ticks(string name)
     {

@@ -24,8 +24,8 @@ public static class ChangeDurationTool
     /// <summary>The settings of the Change Durations dialog. Which of the length and the percent counts follows the first choice.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ModeKey, "Change by", LengthChoice, LengthChoice, PercentChoice),
-        ToolField.Choice(LengthKey, "Length", DefaultLength, LengthNames).ShownOnlyWhen(ModeKey, LengthChoice),
+        ToolField.Choice(ModeKey, "Change by", LengthChoice, LengthChoice, PercentChoice).WithKeys("length", "percent"),
+        ToolField.Choice(LengthKey, "Length", DefaultLength, LengthNames).NamesAreData().ShownOnlyWhen(ModeKey, LengthChoice),
         ToolField.Number(PercentKey, "Percent", DefaultPercent, 1, MostPercent).ShownOnlyWhen(ModeKey, PercentChoice),
         ToolField.Toggle(OverlapKey, "Let the sound overlap the next note", false),
     ];

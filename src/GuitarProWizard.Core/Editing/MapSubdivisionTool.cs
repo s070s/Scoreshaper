@@ -9,7 +9,7 @@ public static class MapSubdivisionTool
     /// <summary>The settings of the Map to Subdivision dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names]),
+        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names]).WithKeys([.. QuantizeGrid.Keys]),
     ];
 
     /// <summary>Rewrites the selected notes, as one undo step. A success message names the beats left as they are.</summary>

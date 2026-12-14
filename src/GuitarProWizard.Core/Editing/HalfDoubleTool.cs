@@ -10,7 +10,7 @@ public static class HalfDoubleTool
     /// <summary>The settings of the Half/Double Time dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ChangeKey, "Change the selected lengths to", HalfChoice, HalfChoice, DoubleChoice),
+        ToolField.Choice(ChangeKey, "Change the selected lengths to", HalfChoice, HalfChoice, DoubleChoice).WithKeys("half-time", "double-time"),
     ];
 
     /// <summary>Changes the lengths of the selected music, as one undo step. A success message names the beats left at their length.</summary>

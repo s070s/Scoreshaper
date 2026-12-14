@@ -20,7 +20,7 @@ public static class DisplaceTool
     [
         ToolField.Choice(DirectionKey, "Move the music", LaterChoice, LaterChoice, EarlierChoice).WithKeys("later", "earlier"),
         ToolField.Number(StepsKey, "By this many steps", 1, 1, MostSteps),
-        ToolField.Choice(UnitKey, "Step length", DefaultUnit, [.. QuantizeGrid.Names.Take(PlainGridCount)]),
+        ToolField.Choice(UnitKey, "Step length", DefaultUnit, [.. QuantizeGrid.Names.Take(PlainGridCount)]).WithKeys([.. QuantizeGrid.Keys.Take(PlainGridCount)]),
         ToolField.Choice(EdgeKey, "What passes the edge", WrapChoice, WrapChoice, CutChoice).WithKeys("wrap", "cut"),
     ];
 

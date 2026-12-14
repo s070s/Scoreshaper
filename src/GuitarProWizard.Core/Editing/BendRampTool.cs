@@ -22,7 +22,7 @@ public static class BendRampTool
     [
         ToolField.Number(StartKey, "Start bend (cents)", DefaultStart, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
         ToolField.Number(EndKey, "End bend (cents)", DefaultEnd, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
-        ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice),
+        ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
         ToolField.Number(InfluenceKey, "Influence percent", FullInfluence, 0, FullInfluence),
     ];
 

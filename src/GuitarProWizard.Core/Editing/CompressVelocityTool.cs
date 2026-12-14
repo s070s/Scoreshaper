@@ -18,7 +18,7 @@ public static class CompressVelocityTool
     /// <summary>The settings of the Compress/Expand Velocity dialog. The ratio is a percent: below 100 compresses, above 100 expands.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice),
+        ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice).WithKeys("average", "chosen"),
         ToolField.Number(CentreVelocityKey, "Chosen velocity", DefaultCentre, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(CentreKey, ChosenChoice),
         ToolField.Number(RatioKey, "Ratio percent", DefaultRatio, 0, MostRatio),
     ];

@@ -18,9 +18,9 @@ public static class SplitNotesTool
     /// <summary>The settings of the Split Notes dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(PlaceKey, "Split", CursorChoice, CursorChoice, BeatsChoice, GridChoice),
-        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]).ShownOnlyWhen(PlaceKey, GridChoice),
-        ToolField.Choice(PiecesKey, "The pieces are", AttackChoice, AttackChoice, TiedChoice),
+        ToolField.Choice(PlaceKey, "Split", CursorChoice, CursorChoice, BeatsChoice, GridChoice).WithKeys("cursor", "beats", "grid"),
+        ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]).WithKeys([.. QuantizeGrid.Keys.Take(PlainGridCount)]).ShownOnlyWhen(PlaceKey, GridChoice),
+        ToolField.Choice(PiecesKey, "The pieces are", AttackChoice, AttackChoice, TiedChoice).WithKeys("attack", "tied"),
     ];
 
     /// <summary>Splits the selected notes, as one undo step. A success message names the beats that could not be cut.</summary>
