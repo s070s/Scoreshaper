@@ -216,7 +216,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
   **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
   The chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
-  Same music, Already there, Key unclear, Nothing to save). Songs appear in the table as they finish, the newest on top. After **Preview**
+  Same music, Already there, Key unclear, Nothing to save). Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
   the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
   exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
@@ -224,19 +224,19 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 - The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
   A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
   Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
-  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. **Hide skipped** hides the songs that were left out;
-  **Show only failed** hides the rest and shows how many songs failed.
+  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
+  the songs that failed, or only the songs that were left out.
 - **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
-  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part at normal speed is played from a temporary copy (of its `.mid` file or, when you saved only Guitar Pro
-  files, made from it) that is deleted when the sound ends and when you close ScoreShaper. Nothing is written
+  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
+  files, from a copy made in memory. Nothing is written
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
 - The **notes strip** in the **Now playing** bar draws every note of the selected part: time runs from left to right over the
   whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
   colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
-  the strip counts up (for example `0:12 / 1:45`). **Drag the line** or **click anywhere in the strip** to move the
-  sound there at once; the **Left** and **Right** arrow keys (click the strip first) move one beat. This also works
+  the strip counts up (for example `0:12 / 1:45`). **Click anywhere in the strip** to move the line and the
+  sound there at once (a drag across the strip does not move the line, it marks bars: see **Practise a part**); the **Left** and **Right** arrow keys (click the strip first) move one beat. This also works
   while nothing plays: **Play** then starts from the line. Choosing another part replaces the picture and puts the line
   at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
   hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):

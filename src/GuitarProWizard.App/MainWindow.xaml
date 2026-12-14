@@ -1080,7 +1080,7 @@
                   <TextBlock Text="{Binding NowPlayingTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingTitle}" />
                   <TextBlock Text="{Binding NowPlayingDetail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NowPlayingDetail}" />
                 </StackPanel>
-                <!-- One picture of the selected part's notes and a line for the place in it; click or drag to move, Left and Right keys move one beat. -->
+                <!-- One picture of the selected part's notes and a line for the place in it; click to move, drag to mark bars, Left and Right keys move one beat. -->
                 <Grid Grid.Column="2" Margin="12,0" Height="40" VerticalAlignment="Center">
                   <app:PartPreview x:Name="PartStrip" Preview="{Binding Preview}" Position="{Binding PreviewSeconds, Mode=OneWay}"
                                    BackgroundBrush="{DynamicResource ControlFillColorDefaultBrush}"
