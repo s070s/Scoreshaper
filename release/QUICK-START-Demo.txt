@@ -112,7 +112,7 @@ GOOD TO KNOW
 - Settings and your own presets are kept in %AppData%\ScoreShaper\.
 - A few damaged or unusual files cannot be read; they are listed as Failed with the reason, and the
   run carries on.
-- Keys are found from the notes played and shown as a root and major or minor (C Major). When several keys fit equally
+- Keys are found from the notes played and shown as a root and major or minor (C major / A minor). When several keys fit equally
   well, the song waits for you: press "Choose keys" in the notice above the results, pick its key and press "Move chosen songs".
 - If the drive of the save folder is nearly full, Process says so before it starts.
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change

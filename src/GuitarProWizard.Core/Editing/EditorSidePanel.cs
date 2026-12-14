@@ -415,7 +415,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         if (pick is not { } key)
         {
-            return EditResult.Refused("Choose a key from the lists, like G and Major.");
+            return EditResult.Refused("Choose a key from the lists, like G and major.");
         }
 
         return screen.Apply(new KeySignatureCommand(Bar, key.Key, key.IsMinor));

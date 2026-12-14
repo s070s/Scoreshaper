@@ -31,6 +31,15 @@ public class KeyPickTests
     }
 
     [Fact]
+    public void SentenceText_NamesBothKeysInSmallLetters_AndTheShortTextStaysForColumns()
+    {
+        var key = KeyNames.UsualKey(0);
+
+        Assert.Equal("C major / A minor", key.SentenceText);
+        Assert.Equal("C/Am", key.Text);
+    }
+
+    [Fact]
     public void TextIsRootAndQuality_AndAMinorIsTheSameKeyAsCMajor()
     {
         Assert.Equal("A Minor", new KeyPick("A", KeyQuality.Minor).Text);

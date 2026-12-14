@@ -61,7 +61,7 @@ public static class RollBarTools
     {
         if (KeyPick.Parse(values.Text(KeyKey)) is not { } pick)
         {
-            return EditResult.Refused("Choose a key from the list, like G Major.");
+            return EditResult.Refused("Choose a key from the list, like G major.");
         }
 
         return screen.Apply(new KeySignatureCommand(values.Int(BarKey) - FirstBarNumber, pick.Key, pick.IsMinor));

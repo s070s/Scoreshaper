@@ -84,7 +84,7 @@ ignored.
   exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
 - The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
-  **Key** shows the major key and its relative minor, for example C/Am (C Major or A Minor, the same notes).
+  **Key** shows the major key and its relative minor, for example C/Am (C major / A minor, the same notes).
   A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
   Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
   where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
@@ -237,7 +237,7 @@ Process asks before it moves anything. **Skip same music** leaves out songs whos
 file type. **Write catalogue** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
 difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
 **Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key is
-written like C/Am (a major key and its relative minor share the notes, so both match the same songs); C Major, A Minor and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
+written like C/Am (a major key and its relative minor share the notes, so both match the same songs); C major, A minor and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
 
 ### Practice speeds
 
@@ -1943,7 +1943,7 @@ per run. Move the finished songs out of the songs folder, then press **Process**
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
 
-**Why does Retune or Move to C Major refuse so many songs?** Every note must still be playable after the change: on
+**Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. Try **Same frets** under
 **Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).

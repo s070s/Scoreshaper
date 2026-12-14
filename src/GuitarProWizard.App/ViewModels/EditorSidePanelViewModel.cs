@@ -31,7 +31,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         this.hearNote = hearNote;
         NoteFields = [Field(PanelField.String, "String"), Field(PanelField.Fret, "Fret"), Field(PanelField.Pitch, "Pitch"), Field(PanelField.Octave, "Octave"), Field(PanelField.Length, "Length"), Field(PanelField.Velocity, "Velocity")];
         TrackFields = [Field(PanelField.TrackName, "Name"), Field(PanelField.Instrument, "Sound"), Field(PanelField.Tuning, "Tuning", isReadOnly: true), Field(PanelField.Capo, "Capo")];
-        BarFields = [Field(PanelField.TimeSignature, "Time signature"), Field(PanelField.Key, "Key"), Field(PanelField.KeyQuality, "Major/minor"), Field(PanelField.Repeat, "Repeat"), Field(PanelField.Tempo, "Tempo")];
+        BarFields = [Field(PanelField.TimeSignature, "Time signature"), Field(PanelField.Key, "Key"), Field(PanelField.KeyQuality, "Major or minor"), Field(PanelField.Repeat, "Repeat"), Field(PanelField.Tempo, "Tempo")];
     }
 
     /// <summary>Raised when a click on a mark opens a field: the view puts the keyboard in its box.</summary>

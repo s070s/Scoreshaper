@@ -116,8 +116,8 @@ public sealed class AudioResultScreen
         ? "From the notes found. You can change it here or in the Editor."
         : Suggestion.HasNotes ? $"The song {TiedKeysText()}. Choose one, or leave it to the Editor." : "Choose a key, or leave it to the Editor.";
 
-    /// <summary>A key as the key picker names it: "G Major or E Minor".</summary>
-    private static string KeyPhrase(MusicalKey key) => $"{KeyPick.Of(key.Signature, isMinor: false).Text} or {KeyPick.Of(key.Signature, isMinor: true).Text}";
+    /// <summary>A key as the key picker names it: "G major / E minor".</summary>
+    private static string KeyPhrase(MusicalKey key) => key.SentenceText;
 
     private string TiedKeysText()
     {

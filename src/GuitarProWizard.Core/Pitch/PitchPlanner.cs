@@ -74,7 +74,7 @@ public static class PitchPlanner
     /// <summary>Why a song with a tied key waits; the file's key signature is named but never used to settle the tie.</summary>
     private static string WaitReason(KeyResult key)
     {
-        string signatureNote = key.FileSignatureKey is MusicalKey signed ? $" The file's key signature says {signed.Text}." : "";
+        string signatureNote = key.FileSignatureKey is MusicalKey signed ? $" The file's key signature says {signed.SentenceText}." : "";
         return $"Key unclear ({key.Text}): the song {key.FitText}.{signatureNote} Pick its key with Choose keys in the results, then press \"Move chosen songs\".";
     }
 

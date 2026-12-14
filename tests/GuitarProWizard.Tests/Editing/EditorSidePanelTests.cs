@@ -197,8 +197,8 @@ public class EditorSidePanelTests
     [InlineData(PanelField.Pitch, "H", "Choose a note name from the list, like C or F#.")]
     [InlineData(PanelField.Octave, "12", "An octave goes from 0 to 9; middle C is C4.")]
     [InlineData(PanelField.Octave, "1", "The note in bar 1 would be below the lowest string.")]
-    [InlineData(PanelField.Key, "H", "Choose a key from the lists, like G and Major.")]
-    [InlineData(PanelField.KeyQuality, "Dorian", "Choose a key from the lists, like G and Major.")]
+    [InlineData(PanelField.Key, "H", "Choose a key from the lists, like G and major.")]
+    [InlineData(PanelField.KeyQuality, "Dorian", "Choose a key from the lists, like G and major.")]
     [InlineData(PanelField.TrackName, "  ", "Give the track a name.")]
     [InlineData(PanelField.Tuning, "Drop D", "The tuning is changed in the tuning window.")]
     public void BadText_IsRefusedInWords_AndTheSongStays(PanelField field, string text, string sentence)

@@ -142,7 +142,7 @@ public sealed class PresetRenameTests : IDisposable
     {
         Assert.DoesNotContain("the one above", PresetGuide.Describe(BuiltInPresets.PrintableSheetsPresetName).Description);
         Assert.DoesNotContain("the one above", PresetGuide.Describe("Whole songs, repeats left out in any key").Description);
-        Assert.Contains("C Major / A Minor", PresetGuide.Describe("Songs moved to C Major").Description);
+        Assert.Contains("C major / A minor", PresetGuide.Describe("Songs moved to C Major").Description);
     }
 
     [Fact]

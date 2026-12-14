@@ -12,6 +12,9 @@ public readonly record struct MusicalKey(int Class, int Signature)
 {
     public string Text => KeyNames.MajorName(Signature) + "/" + KeyNames.MinorName(Signature);
 
+    /// <summary>The key in a sentence or hint: "C major / A minor" (the short <see cref="Text"/> is for narrow columns).</summary>
+    public string SentenceText => $"{KeyNames.MajorName(Signature)} major / {KeyNames.MinorName(Signature)[..^1]} minor";
+
     /// <summary>The key for a file name: "C-Am" ("/" cannot be used in file names).</summary>
     public string FileNameText => KeyNames.MajorName(Signature) + "-" + KeyNames.MinorName(Signature);
 }

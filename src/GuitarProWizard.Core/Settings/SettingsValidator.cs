@@ -299,7 +299,7 @@ public static class SettingsValidator
 
         if (pitch.Mode == TransposeMode.ToKey && !KeyNames.TryParse(pitch.TargetKey, out _))
         {
-            problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C Major or E Minor."));
+            problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C major or E minor."));
         }
 
         // Same frets moves the strings by the transpose; with no transpose there is nothing to follow and songs are written unchanged.

@@ -588,7 +588,7 @@
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Pitch.Semitones" Text="{Binding Settings.Semitones, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
               <StackPanel Visibility="{Binding Settings.UsesTargetKey, Converter={StaticResource ShowWhenTrue}}">
-                <app:SettingRow Title="Target key" Description="The key every song moves to. A minor key and its relative major use the same notes, so A Minor moves a song as C Major does." Error="{Binding Errors[Pitch.TargetKey]}">
+                <app:SettingRow Title="Target key" Description="The key every song moves to. A minor key and its relative major use the same notes, so A minor moves a song as C major does." Error="{Binding Errors[Pitch.TargetKey]}">
                   <app:KeyPicker KeyText="{Binding Settings.TargetKey}" HorizontalAlignment="Right" />
                 </app:SettingRow>
                 <app:SettingRow Title="Direction" Description="Nearest: the shorter way (up to 6 semitones), or the other way if a note does not fit. Up or Down: always that way.">
@@ -833,7 +833,7 @@
                 <app:FilterListBox ListName="tunings" Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundTunings}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>
-              <app:SettingRow Title="Keys" Description="For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C Major and A Minor songs. Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
+              <app:SettingRow Title="Keys" Description="For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C major and A minor songs. Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
                 <app:FilterListBox ListName="keys" Text="{Binding Settings.FilterKeys, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundKeys}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>
