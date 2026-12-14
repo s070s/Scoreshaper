@@ -1920,7 +1920,7 @@ details, nothing personal). Comments there are public, so please do not paste lo
 **Help → About** shows the version, the copyright and two links: the product page and Support. It also names the open-source parts ScoreShaper is built with (alphaTab, DryWetMIDI, SkiaSharp and the Bravura music font); **Help → Third-party notices** has their licenses. In the Demo it also has one line with a link to buy the full version.
 
 **"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
-**Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open log folder** opens the problem logs folder, and **Close** closes the box. In the copied details your Windows profile folder is shown as `%UserProfile%`. If a problem in background work ever has to close the program, it cannot show this box; the next start then says "ScoreShaper closed because of a problem last time" and offers **Support** and **Open log folder**.
+**Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open problem logs** opens the problem logs folder, and **Close** closes the box. In the copied details your Windows profile folder is shown as `%UserProfile%`. If a problem in background work ever has to close the program, it cannot show this box; the next start then says "ScoreShaper closed because of a problem last time" and offers **Support** and **Open problem logs**.
 
 ## Keyboard and screen readers
 
