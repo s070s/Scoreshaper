@@ -431,6 +431,8 @@ Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remo
 
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.5.0-tools-menu.png)
 
+Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
+
 **How a tool works**
 
 - Select the music, then choose the tool (or press its key). A tool works on the selected notes; the generators work on the

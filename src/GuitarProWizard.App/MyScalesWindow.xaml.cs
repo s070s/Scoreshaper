@@ -61,7 +61,17 @@ public partial class MyScalesWindow : Window
         ProblemText.Text = "";
     }
 
-    private void OnSaveClick(object sender, RoutedEventArgs eventArgs) => Report(store.Save(NameBox.Text, TickedMask), NameBox.Text.Trim());
+    private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
+    {
+        // Saving over a name that exists asks first, as deleting does (one rule for every saved item).
+        bool replaces = store.Find(NameBox.Text) is not null;
+        if (replaces && !Dialogs.Ask($"Replace the scale {NameBox.Text.Trim()}?\n\nA saved scale with this name already exists.", "Replace"))
+        {
+            return;
+        }
+
+        Report(store.Save(NameBox.Text, TickedMask), NameBox.Text.Trim());
+    }
 
     private void OnRenameClick(object sender, RoutedEventArgs eventArgs)
     {
@@ -71,8 +81,16 @@ public partial class MyScalesWindow : Window
 
     private void OnDeleteClick(object sender, RoutedEventArgs eventArgs)
     {
-        string result = PickedName is string name ? store.Delete(name) : "Pick the scale to delete in the list first.";
-        Report(result, null);
+        if (PickedName is not string name)
+        {
+            Report("Pick the scale to delete in the list first.", null);
+            return;
+        }
+
+        if (Dialogs.Ask($"Delete the scale {name}?\n\nThis cannot be undone.", "Delete", removesFiles: true))
+        {
+            Report(store.Delete(name), null);
+        }
     }
 
     /// <summary>Shows the sentence of a refusal, or the list again after a change (with the changed scale picked).</summary>

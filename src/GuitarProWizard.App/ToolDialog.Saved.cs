@@ -53,7 +53,16 @@ public partial class ToolDialog
         DoneText.Text = $"Loaded the {saved.Word} {name}.";
     }
 
-    private void SaveSaved(ISavedToolItems saved, string name) => Report(saved, saved.Save(name, ReadValues()), $"Saved the {saved.Word} {name}.", name);
+    private void SaveSaved(ISavedToolItems saved, string name)
+    {
+        bool replaces = saved.Names.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+        if (replaces && !Dialogs.Ask($"Replace the {saved.Word} {name.Trim()}?\n\nA saved {saved.Word} with this name already exists.", "Replace"))
+        {
+            return;
+        }
+
+        Report(saved, saved.Save(name, ReadValues()), $"Saved the {saved.Word} {name}.", name);
+    }
 
     private void RenameSaved(ISavedToolItems saved, string name)
     {
@@ -78,7 +87,7 @@ public partial class ToolDialog
             return;
         }
 
-        if (Dialogs.Ask($"Delete the {saved.Word} {name}?\n\nThis cannot be undone.", "Delete"))
+        if (Dialogs.Ask($"Delete the {saved.Word} {name}?\n\nThis cannot be undone.", "Delete", removesFiles: true))
         {
             Report(saved, saved.Delete(name), $"Deleted the {saved.Word} {name}.", "");
         }

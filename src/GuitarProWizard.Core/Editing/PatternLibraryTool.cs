@@ -52,12 +52,23 @@ public static class PatternLibraryTool
     /// <summary>The Action is not remembered: the dialog opens on "Insert the pattern" every time, so a plain OK never deletes or overwrites a pattern.</summary>
     public static IReadOnlyList<string> ForgottenKeys { get; } = [ActionKey];
 
-    /// <summary>The question before a delete: it cannot be undone (the library is not in the undo history); none for every other action.</summary>
+    /// <summary>The question before a delete or before a save over a pattern of the same name: neither can be undone (the library is not in the undo history); none for every other action.</summary>
     public static (string Question, string Button)? Question(ToolValues values)
     {
         string name = values.Text(NameKey).Trim();
-        bool isDelete = values.Text(ActionKey) == DeleteAction && name.Length > 0;
-        return isDelete ? ($"Delete the pattern {name}?\n\nThis cannot be undone.", "Delete") : null;
+        if (name.Length == 0)
+        {
+            return null;
+        }
+
+        string action = values.Text(ActionKey);
+        if (action == DeleteAction)
+        {
+            return ($"Delete the pattern {name}?\n\nThis cannot be undone.", "Delete");
+        }
+
+        bool replaces = action == SaveAction && Store.Find(PatternKinds.Notes, name) is not null;
+        return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace") : null;
     }
 
     /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat Last Tool leaves them out.</summary>

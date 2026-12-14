@@ -50,6 +50,36 @@ public class PatternLibraryToolTests
     }
 
     [Fact]
+    public void SaveOverAnExistingName_AsksToReplaceFirst_AndAFreshNameAsksNothing()
+    {
+        WithLibrary(store =>
+        {
+            using var folder = new TempFolder("patterntoolreplace");
+            var screen = Open();
+            var asked = new List<(string Question, string Button)>();
+            bool answer = false;
+            var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("action", "Save the selection as the pattern").With("name", "Mine"))
+            {
+                Confirm = (question, button) =>
+                {
+                    asked.Add((question, button));
+                    return answer;
+                },
+            };
+
+            Assert.True(runner.Run(Tool(), screen).Success);
+            Assert.Empty(asked);
+
+            runner.Run(Tool(), screen);
+            Assert.Equal([("Replace the pattern Mine?\n\nA saved pattern with this name already exists.", "Replace")], asked);
+
+            answer = true;
+            Assert.True(runner.Run(Tool(), screen).Success);
+            Assert.NotNull(store.Find(PatternKinds.Notes, "Mine"));
+        });
+    }
+
+    [Fact]
     public void Delete_AsksFirstAndKeepsThePatternOnNo_AndTheActionIsNeverRemembered_NorRepeated()
     {
         WithLibrary(store =>
