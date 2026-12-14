@@ -293,6 +293,7 @@ public class EditorKeysTests
         Assert.Equal("Page Up", EditorKeys.ShortcutOf(EditorAction.PageUp));
         Assert.Equal("Ctrl+Page Down", EditorKeys.ShortcutOf(EditorAction.NextBar));
         Assert.Equal("Menu key", EditorKeys.ShortcutOf(EditorAction.ContextMenu));
+        Assert.Equal("Esc", EditorKeys.ShortcutOf(EditorAction.RollCancel));
         Assert.Equal("Ctrl+Plus", EditorKeys.ShortcutOf(EditorAction.ZoomIn));
         Assert.Equal("+", EditorKeys.ShortcutOf(EditorAction.LongerNote));
         Assert.Equal("- shorter, + longer", EditorKeys.LengthKeys());

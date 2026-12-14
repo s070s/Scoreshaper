@@ -340,7 +340,7 @@ public sealed partial class MainViewModel
 
     // ----- The empty table, results from earlier settings, and the table filling during a run -----
 
-    private const string FirstRunText = "Your parts will appear here.\n\nEach row is one part you can play, drag into your music program or open in the editor.";
+    private const string FirstRunText = "Your parts will appear here.\n\nEach row is one part you can play, drag into your music program or open in the Editor.";
 
     private const string NoFailedPartsText = "No failed songs.";
     private const string NoSkippedSongsText = "No skipped songs.";

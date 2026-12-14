@@ -1131,7 +1131,7 @@ from the same table the program uses.
 | `Shift+Left` | Selected notes one beat earlier; with none selected, scroll one bar back |
 | `Shift+Right` | Selected notes one beat later; with none selected, scroll one bar on |
 | `Delete` | Delete the selected notes |
-| `Escape` | Cancel the drag, else clear the selection |
+| `Esc` | Cancel the drag, else clear the selection |
 | `Insert` | Add a note of the current length at the cursor |
 | `Q` | Quantize the selected notes with the Quantize settings |
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |

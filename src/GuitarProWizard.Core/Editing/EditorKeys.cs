@@ -483,6 +483,7 @@ public static class EditorKeys
         "PageDown" => "Page Down",
         "Apps" => "Menu key",
         "Back" => "Backspace",
+        "Escape" => "Esc",
         "+" when hasModifier => "Plus",
         "-" when hasModifier => "Minus",
         _ => keyName,

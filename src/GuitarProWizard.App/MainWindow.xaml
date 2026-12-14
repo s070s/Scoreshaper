@@ -50,7 +50,7 @@
                 Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
         <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
                 AutomationProperties.Name="Help"
-                ToolTip="{app:KeyText Text='Help, guides and About', App=Guide}"
+                ToolTip="Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen."
                 Click="OnMenuButtonClick">
           <Button.ContextMenu>
             <ContextMenu>
@@ -1032,7 +1032,7 @@
               </Border>
               <!-- Points at the drag handle of the first part once, after the first finished run; Got it saves that in the settings (SeenTips). The window places it (PlaceDragTip). -->
               <app:TeachingTip x:Name="DragTip" HorizontalAlignment="Left" VerticalAlignment="Top"
-                               TipName="drag-parts" Title="New: drag parts out" ArrowMargin="10,0,0,0" GotIt="OnDragTipGotIt"
+                               TipName="drag-parts" Title="Drag parts out" ArrowMargin="10,0,0,0" GotIt="OnDragTipGotIt"
                                Visibility="{Binding ShowDragTip, Converter={StaticResource ShowWhenTrue}}"
                                Content="Drag a part from this table into your music program." />
             </Grid>
@@ -1194,7 +1194,7 @@
     <app:TeachingTip x:Name="EditorTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,124,0,0"
                      TipName="editor-rail" Title="Edit songs in the Editor" ArrowMargin="26,0,0,0" GotIt="OnEditorTipGotIt"
                      Visibility="{Binding ShowEditorTip, Converter={StaticResource ShowWhenTrue}}"
-                     Content="Open a song here to change it. Preview and Process only read songs; the Editor changes a song when you save it." />
+                     Content="Open a song here to change it. Making parts never changes your songs; the Editor changes a song only when you save it." />
 
     <!-- Points at the Audio rail item once, after the Editor tip. -->
     <app:TeachingTip x:Name="AudioTip" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,184,0,0"
