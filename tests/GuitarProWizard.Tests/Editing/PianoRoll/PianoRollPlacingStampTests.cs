@@ -405,7 +405,7 @@ public class PianoRollPlacingStampTests
     [Fact]
     public void SideBar_HasTheFiveDefaultButtons_InOrder()
     {
-        Assert.Equal(["Strum", "Join", "Arpeggio", "Quantize", "Velocity"], RollSideBar.ButtonsFor(new GuitarProWizard.Core.Settings.EditorSettings().RollSideBarButtons).Select(button => button.Label));
+        Assert.Equal(["Strum", "Join", "Arpeggio", "Quantize", "Velocity…"], RollSideBar.ButtonsFor(new GuitarProWizard.Core.Settings.EditorSettings().RollSideBarButtons).Select(button => button.Label));
         Assert.All(RollSideBar.Offered, button => Assert.NotEqual("", button.ToolTip));
     }
 
@@ -490,7 +490,7 @@ public class PianoRollPlacingStampTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(["join", "arpeggio", "quantize", "velocity", "legato"], host.Shown);
-        Assert.Equal(["Join", "Arpeggio", "Quantize", "Velocity", "Legato"], RollSideBar.ButtonsFor(host.Shown).Select(button => button.Label));
+        Assert.Equal(["Join", "Arpeggio", "Quantize", "Velocity…", "Legato"], RollSideBar.ButtonsFor(host.Shown).Select(button => button.Label));
         Assert.Equal(0, screen.History.UndoSteps);
     }
 

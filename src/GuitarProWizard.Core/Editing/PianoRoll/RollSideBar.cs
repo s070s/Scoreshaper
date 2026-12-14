@@ -19,10 +19,10 @@ public static class RollSideBar
         new("join", "Join", "Join the selected notes that touch one another into one note", EditorAction.JoinRollNotes, RunsRollLine: false),
         new("arpeggio", "Arpeggio", "Turn the selected chords into arpeggios with the last Chord to Arpeggio settings", EditorAction.ArpeggioLast, RunsRollLine: false),
         new("quantize", "Quantize", "Quantize the selected notes with the last Quantize settings", EditorAction.RollQuantize, RunsRollLine: true),
-        new("velocity", "Velocity", "Set the velocity of the selected notes", EditorAction.SetVelocity, RunsRollLine: false),
+        new("velocity", "Velocity…", "Set the velocity of the selected notes", EditorAction.SetVelocity, RunsRollLine: false),
         new("legato", "Legato", "Stretch each selected note to the start of the next one", EditorAction.Legato, RunsRollLine: false),
         new("split", "Split", "Split the selected notes at the grid lines", EditorAction.SplitAtGrid, RunsRollLine: false),
-        new("set-length", "Length", "Set the length of the selected notes", EditorAction.SetLength, RunsRollLine: false),
+        new("set-length", "Length…", "Set the length of the selected notes", EditorAction.SetLength, RunsRollLine: false),
         new("remove-duplicates", "Remove duplicate notes", "Remove duplicate notes", EditorAction.RemoveDuplicates, RunsRollLine: false),
     ];
 

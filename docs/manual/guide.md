@@ -1221,9 +1221,9 @@ More ways to work:
 - Hold **Alt** and drag with the right mouse button across the grid to hear the notes under the mouse at each moment (scrub).
   The song does not change.
 - The **side tool bar** at the right edge of the roll has one-click buttons for **Strum**, **Join**, **Arpeggio**, **Quantize**
-  and **Velocity**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step. The
+  and **Velocity…**. Each runs its tool on the selected notes with the settings the tool last had, as one undo step; **Velocity…** and **Length…** (a button that can be added) open their window instead, because a new value is nearly always wanted. The
   **Arpeggio** button is also in the right-click menu and the **Tools** menu as **Quick arpeggio**. **Side buttons** (**Tools**, **Roll view**, or **Find a tool**) has a check box for each
-  button the strip can show (also **Legato**, **Split**, **Length** and **Remove duplicate notes**); the choice is kept.
+  button the strip can show (also **Legato**, **Split**, **Length…** and **Remove duplicate notes**); the choice is kept.
 - **Esc** while dragging, or a right-click, puts the notes back as they were. A whole drag is one undo step.
 - Draw a note after the last bar, and empty bars are added to the song to hold it. The roll scrolls two bars past the end for this; one
   undo takes the note and the bars away together.
