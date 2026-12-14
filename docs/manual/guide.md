@@ -626,19 +626,14 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Set Velocity... | **Ctrl+Shift+5** | Gives every note one velocity. |
 | Velocity Ramp... | **Ctrl+Shift+6** | Fades from one velocity to another. |
 | Compress/Expand Velocity... | **Ctrl+Shift+7** | Squeezes or widens the differences. |
-
-- **Change Velocity**: **Change by** (**Points** or **Percent**) and **Amount** (negative = softer). The result stays within 1-127.
-- **Set Velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
-- **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence percent**, as in **Pitch Bend Ramp**, by the notes' time.
-- **Compress/Expand Velocity**: **Centre** (**Average** of the selection or a **Chosen** velocity, with **Chosen velocity**) and **Ratio percent**.
-  Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
-
-#### Humanize
-
-| Tool | Key | What it does |
-|---|---|---|
 | Humanize... | **Ctrl+Shift+8** | Makes velocity and timing slightly random (the quick version of Randomize). |
 | Randomize... | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
+
+- **Change Velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) and **Amount** (negative = softer). The result stays within 1-127.
+- **Set Velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
+- **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence percent**, as in **Pitch Bend Ramp**, by the notes' time.
+- **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio percent**.
+  Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
 - **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks, 960 = a quarter note)** and
   **Seed (Roll picks a new one)**. The notation stays on the grid; only the sound is moved.
@@ -660,13 +655,13 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (percent)** (100 puts the note exactly on the grid, less moves it part of the
   way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
-- **Apply Swing**: **Swing the off-beat** (**Eighths** or **Sixteenths**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
+- **Apply Swing**: **Swing the off-beat** (**Eighth notes** or **Sixteenth notes**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
   same unit (the amount you set is the amount you hear), so 50 takes the swing away.
 - **Rhythmic Displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
   grace notes and a tie out of the range are refused.
-- **Half/Double Time**: **Change the selected lengths to** (**Half** or **Double**). The music after the selection is moved,
+- **Half/Double Time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
   the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.
 - **Map to Subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
   becomes rests, so later music stays put. Example: a quarter note with 1/16 becomes a sixteenth and three sixteenth rests. A beat the grid does not fit is left and named.
