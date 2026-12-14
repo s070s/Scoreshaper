@@ -23,6 +23,7 @@ public sealed record AudioStage(string Name, string Hint)
 public sealed class AudioAddonScreen
 {
     public const string MissingTitle = "Audio input needs the free Audio Add-on";
+    public const string ProblemTitle = "The Audio Add-on cannot be used";
     public const string MissingText = "A separate download of under 10 MB from the ScoreShaper page on itch.io, free for the full version and the Demo. Unzip it into the ScoreShaper folder, then press Check again.";
     public const string DownloadButton = "Open the download page";
     public const string CheckAgainButton = "Check again";
@@ -65,6 +66,12 @@ public sealed class AudioAddonScreen
 
     /// <summary>The sentence on screen 07 when the add-on is damaged; "" otherwise.</summary>
     public string ProblemText { get; private set; } = "";
+
+    /// <summary>The heading of screen 07: the first-install title, or the problem title when the add-on is damaged, too old or too new.</summary>
+    public string Title => Screen == AudioScreen.AddonProblem ? ProblemTitle : MissingTitle;
+
+    /// <summary>The first-install text ("Unzip it...") is shown only while the add-on is missing, not when its sentence explains a problem.</summary>
+    public bool ShowMissingText => Screen != AudioScreen.AddonProblem;
 
     /// <summary>The loaded add-on when the screen is Stages.</summary>
     public IAudioAddon? Addon { get; private set; }

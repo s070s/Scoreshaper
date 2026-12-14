@@ -122,10 +122,11 @@
      <Grid>
       <StackPanel Visibility="{Binding Audio.ShowAddonMissing, Converter={StaticResource ShowWhenTrue}}" MaxWidth="520" VerticalAlignment="Center" HorizontalAlignment="Center">
         <app:IconText Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-        <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,10" />
+        <TextBlock Text="{Binding Audio.AddonTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,10" />
         <TextBlock Text="{Binding Audio.ProblemText}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,10"
                    Visibility="{Binding Audio.HasProblem, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Add-on problem" app:LiveText.Announces="True" />
-        <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap"
+                   Visibility="{Binding Audio.ShowMissingText, Converter={StaticResource ShowWhenTrue}}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
           <Button Style="{StaticResource AccentButtonStyle}" Content="{x:Static audio:AudioAddonScreen.DownloadButton}" Command="{Binding Audio.OpenDownloadPageCommand}" Margin="0,0,8,0" />
           <Button Content="{x:Static audio:AudioAddonScreen.CheckAgainButton}" Command="{Binding Audio.CheckAgainCommand}" />

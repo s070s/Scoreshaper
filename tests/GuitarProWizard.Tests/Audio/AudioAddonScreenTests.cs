@@ -44,6 +44,19 @@ public sealed class AudioAddonScreenTests
 
         Assert.Equal(AudioScreen.AddonProblem, screen.Screen);
         Assert.Equal(sentence, screen.ProblemText);
+        Assert.Equal("The Audio Add-on cannot be used", screen.Title);
+        Assert.False(screen.ShowMissingText);
+    }
+
+    [Fact]
+    public void NotInstalled_KeepsTheFirstInstallTitleAndText()
+    {
+        AudioAddonScreen screen = ScreenFor(_ => NotInstalled());
+
+        screen.Check();
+
+        Assert.Equal(AudioAddonScreen.MissingTitle, screen.Title);
+        Assert.True(screen.ShowMissingText);
     }
 
     [Fact]

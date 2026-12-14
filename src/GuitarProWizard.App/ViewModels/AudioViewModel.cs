@@ -46,6 +46,10 @@ public sealed partial class AudioViewModel : ObservableObject
 
     public bool HasProblem => ProblemText.Length > 0;
 
+    public string AddonTitle => screen.Title;
+
+    public bool ShowMissingText => screen.ShowMissingText;
+
     /// <summary>True when a songs folder is chosen; without one the song would have no place to be saved.</summary>
     public bool HasSongsFolder => AudioSongSaver.FolderProblem(songsFolder()).Length == 0;
 
@@ -106,5 +110,7 @@ public sealed partial class AudioViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentStage));
         OnPropertyChanged(nameof(ProblemText));
         OnPropertyChanged(nameof(HasProblem));
+        OnPropertyChanged(nameof(AddonTitle));
+        OnPropertyChanged(nameof(ShowMissingText));
     }
 }
