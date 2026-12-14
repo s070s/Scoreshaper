@@ -385,6 +385,8 @@ public class PianoRollGuitarTests
         var result = screen.Apply(new RollTechniqueCommand([Item(0, 0)], RollTechnique.HammerOnPullOff, true));
 
         Assert.False(result.Success);
+        Assert.Contains("with no next note on the same string to hammer on or pull off to", result.Message, StringComparison.Ordinal);
+        Assert.Contains("Write the note it goes to after it on the same string.", result.Message, StringComparison.Ordinal);
     }
 
     [Fact]

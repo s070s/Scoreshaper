@@ -52,7 +52,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteAfter : SkipRules.PitchReasonFor(beat);
+        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteToHammerTo : SkipRules.PitchReasonFor(beat);
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {

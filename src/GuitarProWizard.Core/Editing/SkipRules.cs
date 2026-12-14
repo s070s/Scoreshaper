@@ -35,6 +35,9 @@ public enum SkipReason
     /// <summary>A slide to the next note, with no next note on that string.</summary>
     NoNoteAfter,
 
+    /// <summary>A hammer-on or pull-off, with no next note on that string to go to.</summary>
+    NoNoteToHammerTo,
+
     /// <summary>The new length has no written note value (shorter than a 64th, or not a plain or dotted value).</summary>
     NoWrittenLength,
 
@@ -168,6 +171,7 @@ public static class SkipRules
         SkipReason.NoEvenSplit => "whose length does not divide that way",
         SkipReason.LengthDoesNotFit => "whose length does not fit this speed",
         SkipReason.NoNoteAfter => "with no next note on the same string to slide to",
+        SkipReason.NoNoteToHammerTo => "with no next note on the same string to hammer on or pull off to",
         SkipReason.NoWrittenLength => "whose new length cannot be written as one note",
         SkipReason.NoHarmonicPlace => "where no harmonic of this kind sounds that pitch on its string",
         SkipReason.NotDrum => "that are not on a drum track",
@@ -186,6 +190,7 @@ public static class SkipRules
         SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",
         SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes (a whole note takes eighth notes at most; split it first).",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
+        SkipReason.NoNoteToHammerTo => "Write the note it goes to after it on the same string.",
         SkipReason.NoWrittenLength => "Notes are written from a 64th to a whole, plain or dotted: change the selection or the setting so the new lengths fit.",
         SkipReason.NoHarmonicPlace => "A natural harmonic rings only at the 12th, 7th, 5th and 4th frets, so the note must sound one of those; an artificial, pinch or tapped harmonic needs the note to sound at least an octave above its open string.",
         SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
