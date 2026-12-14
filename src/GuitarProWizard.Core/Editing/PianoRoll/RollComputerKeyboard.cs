@@ -97,6 +97,9 @@ public sealed class RollComputerKeyboard
         return pitch;
     }
 
+    /// <summary>The pitch the held key plays, or null when it is not held (read before <see cref="KeyUp"/>, which forgets it).</summary>
+    public int? HeldPitchOf(string keyName) => heldPitches.TryGetValue(EditorKeys.Normalize(keyName), out int pitch) ? pitch : null;
+
     /// <summary>
     /// A key went up. When it was the last held key, returns the pitches of the whole chord, lowest first (a single note is a chord of one), else null:
     /// the chord is finished only when every key is up. The pitch is the one the key had when it went down, even if the octave moved meanwhile.

@@ -1351,7 +1351,7 @@ sounds as one.
 while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
 **Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
 or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
-Keys held together sound as a chord. The notes are heard through the sound of the active track, so **Hear notes as you type** must be on.
+Keys held together sound as a chord. The notes are heard through the sound of the active track, like the notes of a MIDI keyboard: also while the song plays, and whatever **Hear notes as you type** says.
 **Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
 **Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held

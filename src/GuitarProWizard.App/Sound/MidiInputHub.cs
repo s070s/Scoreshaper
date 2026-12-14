@@ -102,6 +102,11 @@ internal static class MidiInputHub
         }
     }
 
+    /// <summary>
+    /// Sounds a note of the computer keyboard through the same live voice as the MIDI keyboard, also while a song plays. Used on the window's thread.
+    /// </summary>
+    public static void PlayLive(MidiInputEvent played) => Keys.Play(played, voice is LiveVoice current ? current : null);
+
     /// <summary>The person turned a device on or off in Settings: it is opened or closed now and remembered.</summary>
     public static void SetDeviceOn(string name, bool isOn)
     {

@@ -1,7 +1,9 @@
 using System.IO;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -41,7 +43,8 @@ public sealed partial class PianoRollViewModel
 
         if (computerKeyboard.KeyDown(keyName) is { } pitch)
         {
-            Hear([pitch], computerKeyboard.Velocity);
+            // The live voice of the MIDI keyboard: heard also while the song plays, whatever "Hear notes as you type" says.
+            MidiInputHub.PlayLive(MidiInputEvent.NoteOn(pitch, computerKeyboard.Velocity, MidiInputHub.NowMilliseconds));
             ShowHeldChord();
         }
 
@@ -51,6 +54,11 @@ public sealed partial class PianoRollViewModel
     /// <summary>A piano key went up. With entering on, the keys of a finished chord become notes at the cursor, one undo step (FR-N03, N30).</summary>
     public void PianoKeyUp(string keyName)
     {
+        if (computerKeyboard.HeldPitchOf(keyName) is { } pitch)
+        {
+            MidiInputHub.PlayLive(MidiInputEvent.NoteOff(pitch, MidiInputHub.NowMilliseconds));
+        }
+
         var chord = computerKeyboard.KeyUp(keyName);
         ShowHeldChord();
         if (chord is null || !entersKeyboardNotes)
@@ -64,8 +72,18 @@ public sealed partial class PianoRollViewModel
     /// <summary>The keyboard left the roll: keys held down are forgotten, so none stays down and no half chord is entered.</summary>
     public void ReleaseKeyboard()
     {
+        LetGoOfHeldPianoKeys();
         computerKeyboard.ReleaseAll();
         ShowHeldChord();
+    }
+
+    /// <summary>Ends the sound of every piano key still held, so no note rings on after the keyboard left the roll.</summary>
+    private void LetGoOfHeldPianoKeys()
+    {
+        foreach (int pitch in computerKeyboard.HeldPitches.ToList())
+        {
+            MidiInputHub.PlayLive(MidiInputEvent.NoteOff(pitch, MidiInputHub.NowMilliseconds));
+        }
     }
 
     /// <summary>Minus or Equals while the keyboard is a piano: the octave moves (FR-N02). False when it is not, so the Editor's own key runs.</summary>
@@ -173,6 +191,7 @@ public sealed partial class PianoRollViewModel
 
     private void ResetKeyboardInput()
     {
+        LetGoOfHeldPianoKeys();
         computerKeyboard.ReleaseAll();
         stepEntry.Reset();
         midiEntry.Reset();

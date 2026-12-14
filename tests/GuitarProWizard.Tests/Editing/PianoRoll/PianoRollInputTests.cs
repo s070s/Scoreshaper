@@ -152,6 +152,19 @@ public class PianoRollInputTests
     }
 
     [Fact]
+    public void AHeldKey_NamesItsPitchUntilItGoesUp_EvenAfterTheOctaveMoved()
+    {
+        var keyboard = new RollComputerKeyboard();
+        keyboard.KeyDown("Z");
+        keyboard.ShiftOctave(1);
+
+        Assert.Equal(C3, keyboard.HeldPitchOf("Z"));
+        Assert.Null(keyboard.HeldPitchOf("X"));
+        keyboard.KeyUp("Z");
+        Assert.Null(keyboard.HeldPitchOf("Z"));
+    }
+
+    [Fact]
     public void AKeyThatIsAlreadyDown_PlaysNothingAgain_SoTheRepeatOfAHeldKeyIsQuiet()
     {
         var keyboard = new RollComputerKeyboard();
