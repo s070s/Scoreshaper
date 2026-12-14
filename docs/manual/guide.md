@@ -1669,7 +1669,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
 
 ![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.5.0-audio.png)
 
-1. **Sound file.** Press **Choose a sound file** or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
+1. **Sound file.** Press **Choose** (**Change** once a file is chosen) or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
 2. **What is in it.** Choose one of two:
    - **One instrument**: guitar, bass or voice playing single notes. Pick which one under **Instrument**. Chords are not

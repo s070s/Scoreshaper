@@ -24,8 +24,13 @@ public static class AudioChoice
     /// <summary>Where the songs are saved, as the screen says it.</summary>
     public static string SavePlace { get; } = $"Your songs \\ {EditorFiles.FromAudioFolder}";
 
-    /// <summary>The line under the choices: checking comes before any run, and the Demo's limit when this is the Demo.</summary>
-    public static string CheckLine { get; } = WithDemoLimit("You check the notes in the Editor before the song can go into a run.");
+    /// <summary>The Demo's line instead: the checks cannot be saved in the Demo, so a song with notes to check never enters a run.</summary>
+    public const string DemoCheckLine = "Demo: you can check the notes, but saving the checks needs the full version.";
+
+    /// <summary>The line under the choices: checking comes before any run; in the Demo it says the checks cannot be saved.</summary>
+    public static string CheckLine { get; } = ProductInfo.IsDemo
+        ? DemoCheckLine
+        : "You check the notes in the Editor before the song can go into a run.";
 
     /// <summary>The same line for Drums: the hits are not checked, so the song can go into runs straight away.</summary>
     public static string DrumsCheckLine { get; } = WithDemoLimit("The drum hits are not checked one by one, so the song can go into runs straight away.");

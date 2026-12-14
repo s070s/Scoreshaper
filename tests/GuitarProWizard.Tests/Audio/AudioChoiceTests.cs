@@ -48,8 +48,9 @@ public sealed class AudioChoiceTests
     public void Texts_SayWhereTheSongIsSavedAndThatCheckingComesFirst()
     {
         Assert.Equal(@"Your songs \ From audio", AudioChoice.SavePlace);
-        Assert.Contains("check the notes in the Editor before the song can go into a run", AudioChoice.CheckLine);
-        Assert.Equal(ProductInfo.IsDemo, AudioChoice.CheckLine.Contains($"up to {ProductInfo.DemoSongsPerRun} songs per run"));
+        Assert.Equal("Demo: you can check the notes, but saving the checks needs the full version.", AudioChoice.DemoCheckLine);
+        Assert.Equal(ProductInfo.IsDemo, AudioChoice.CheckLine == AudioChoice.DemoCheckLine);
+        Assert.Equal(!ProductInfo.IsDemo, AudioChoice.CheckLine.Contains("check the notes in the Editor before the song can go into a run"));
     }
 
     [Fact]
