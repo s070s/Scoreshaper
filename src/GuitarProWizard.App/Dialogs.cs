@@ -254,7 +254,7 @@ public static class Dialogs
             $"{AppTitle} hit a problem",
             "Nothing in your songs was changed, and the app is still open. If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did. Please do not paste the details into the public comment; I reply with how to send them.",
             new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
-            new DialogButton("Open problem logs", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem log folder"))),
+            new DialogButton("Open problem logs", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
     }
 
@@ -265,7 +265,7 @@ public static class Dialogs
             $"{AppTitle} closed because of a problem",
             "ScoreShaper closed because of a problem last time. Nothing in your songs was changed.",
             new DialogButton("Support", OnClick: _ => SupportPage.Show()),
-            new DialogButton("Open problem logs", OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem log folder"))),
+            new DialogButton("Open problem logs", OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
     }
 

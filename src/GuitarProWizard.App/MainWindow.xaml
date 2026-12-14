@@ -39,7 +39,7 @@
         </Border>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{x:Static coreSettings:ProductInfo.Name}" Style="{StaticResource AppTitle}" />
-          <TextBlock Text="Cut, transpose, convert and edit Guitar Pro and MIDI songs" Style="{StaticResource Caption}" />
+          <TextBlock Text="{x:Static coreSettings:ProductInfo.Description}" Style="{StaticResource Caption}" />
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

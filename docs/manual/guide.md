@@ -2,7 +2,7 @@
 
 ScoreShaper works on many songs at once. It cuts Guitar Pro, MIDI and MusicXML songs into practice parts, leaves out
 music that repeats, changes key, tuning, tracks and speed, prints practice sheets with notes and tab, and keeps a
-catalog of your library. A basic **Editor** opens a song to correct, play and save it. Your song files are only read by
+catalog of your library. An **Editor** opens a song to correct, play and save it. Your song files are only read by
 the three steps; nothing in your songs folder is changed unless you save a song in the Editor.
 
 ## First start
@@ -255,7 +255,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 
 ## Editor
 
-The **Editor** (the second item on the left rail, **Ctrl+2**) is a basic editor: you open a song or start a new one, change
+The **Editor** (the second item on the left rail, **Ctrl+2**) is an editor: you open a song or start a new one, change
 notes, bars and tracks, listen to it and save it. It is made for quick corrections and short ideas. It does not yet have
 everything a full notation program has, and it is not meant to replace one. **F1** in the Editor opens this chapter.
 Nothing changes in a song file until you save.

@@ -75,14 +75,13 @@ public static class HelpTexts
         }
     }
 
-    /// <summary>Version, Windows version and screen settings, for a support message.</summary>
+    /// <summary>Version, Windows version and language, for a support message (support asks for the log separately).</summary>
     public static string SupportDetails()
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         return $"{ProductInfo.EditionName} {version?.ToString(3)}{Environment.NewLine}" +
                $"Windows: {WindowsName()}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}{Environment.NewLine}" +
-               $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}{Environment.NewLine}" +
-               $"Problem logs: {Core.Settings.CrashLog.FolderForSupport(Core.Settings.CrashLog.Folder)}";
+               $"Language: {System.Globalization.CultureInfo.CurrentUICulture.Name}";
     }
 
     /// <summary>"Windows 11 (build 26300)": the system reports Windows 11 as "NT 10.0", so the build number tells them apart.</summary>
