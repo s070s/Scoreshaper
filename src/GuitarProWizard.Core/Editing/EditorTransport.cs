@@ -68,6 +68,12 @@ public sealed class EditorTransport : IDisposable
     /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
     public bool Loops { get; set; }
 
+    /// <summary>True when the play that started last plays only the selected beats; a restart (a changed setting) then plays the selection again.</summary>
+    public bool PlaysSelection { get; private set; }
+
+    /// <summary>The stretch of the piano roll's ruler the play that started last plays, or null when it plays something else.</summary>
+    public RollTimeRange? PlayedTimeSelection { get; private set; }
+
     /// <summary>The metronome clicks every beat while playing.</summary>
     public bool HasMetronome { get; set; }
 
@@ -143,6 +149,8 @@ public sealed class EditorTransport : IDisposable
         origin = IsPlaying ? origin : cursor.Position;
         IsPlaying = true;
         IsFollowPaused = false;
+        PlaysSelection = selectionOnly;
+        PlayedTimeSelection = null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
         return (start, "");
     }
@@ -165,7 +173,7 @@ public sealed class EditorTransport : IDisposable
     /// Plays a stretch of written time from the piano roll's ruler (FR-M02, FR-M05, FR-M29): from its start (<paramref name="fromRangeStart"/>) or from the cursor's beat,
     /// once up to its end, or round and round between its two ends when <paramref name="loops"/>. Start is null, with a plain sentence, when it cannot be played.
     /// </summary>
-    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart)
+    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false)
     {
         if (!playback.TryPrepare(out _, out string problem))
         {
@@ -194,6 +202,8 @@ public sealed class EditorTransport : IDisposable
         origin = IsPlaying ? origin : cursor.Position;
         IsPlaying = true;
         IsFollowPaused = false;
+        PlaysSelection = false;
+        PlayedTimeSelection = isTimeSelection ? range : null;
         var loop = loops ? span : ((double, double)?)null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null);
         return (start, "");

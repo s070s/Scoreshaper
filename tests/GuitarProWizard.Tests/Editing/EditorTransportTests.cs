@@ -76,6 +76,19 @@ public class EditorTransportTests : IDisposable
     }
 
     [Fact]
+    public void PlaysSelection_IsRememberedSoARestartPlaysTheSelectionAgain()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectRange(BeatAt(screen, 0, 2), BeatAt(screen, 1, 0));
+
+        transport.Begin(selectionOnly: true);
+        Assert.True(transport.PlaysSelection);
+
+        transport.Begin();
+        Assert.False(transport.PlaysSelection);
+    }
+
+    [Fact]
     public void Loop_WithoutASelectionGoesRoundTheWholeSong_AndWithOneRoundTheSelection()
     {
         var (screen, transport) = Open();

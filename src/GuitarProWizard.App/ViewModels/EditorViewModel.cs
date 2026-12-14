@@ -1859,7 +1859,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (timeSelection is not null)
         {
-            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: true);
+            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: true, isTimeSelection: true);
         }
 
         if (!selectionOnly && started.Loops && ShowsRoll && PianoRoll.EffectiveLoop() is { } loop)
@@ -1876,7 +1876,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (transport?.IsPlaying == true)
         {
-            Play();
+            // The same kind of play again: what played (the selection, or the roll's time selection) stays what plays.
+            Play(transport.PlaysSelection, timeSelection: transport.PlayedTimeSelection);
         }
     }
 
