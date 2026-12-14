@@ -145,18 +145,19 @@ public partial class ToolDialog : Window
         return (box, box, () => box.Text.Trim(), text => box.Text = text);
     }
 
-    /// <summary>A number box with - and + beside it; the buttons step by one inside the field's range.</summary>
+    /// <summary>A number box with − and + beside it; the buttons step by one inside the field's range.</summary>
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeNumber(ToolField field, string text)
     {
         var box = new TextBox { Text = text };
         box.TextChanged += (sender, eventArgs) => OnChanged();
         var panel = new DockPanel();
-        foreach (var (label, step) in new[] { ("+", 1), ("-", -1) })
+        // The order is "− value +": the minus sign (a true minus, not a hyphen) at the left, the plus at the right.
+        foreach (var (label, step, dock) in new[] { ("\u2212", -1, Dock.Left), ("+", 1, Dock.Right) })
         {
-            var button = new Button { Content = label, MinWidth = 36, Margin = new Thickness(4, 0, 0, 0), IsTabStop = false };
+            var button = new Button { Content = label, MinWidth = 36, Margin = dock == Dock.Left ? new Thickness(0, 0, 4, 0) : new Thickness(4, 0, 0, 0), IsTabStop = false };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label} {(step > 0 ? "up" : "down")}");
             button.Click += (sender, eventArgs) => box.Text = Step(box.Text, step, field).ToString(CultureInfo.InvariantCulture);
-            DockPanel.SetDock(button, Dock.Right);
+            DockPanel.SetDock(button, dock);
             panel.Children.Add(button);
         }
 
