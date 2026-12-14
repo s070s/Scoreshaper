@@ -495,7 +495,13 @@ public static class EditorKeys
 
     /// <summary>The text of the shortcuts window: each group with a line per key.</summary>
     public static string HelpText() => string.Join("\n\n", All.Where(HasKey).GroupBy(row => row.Group)
-        .Select(group => group.Key + "\n" + string.Join("\n", group.Select(row => $"{Shortcut(row)}  {row.Words}"))));
+        .Select(group => group.Key + "\n" + string.Join("\n", group.Select(row => $"{Shortcut(row)}  {LineWords(row)}"))));
+
+    /// <summary>What a key's line says: the words, and for a registered tool its menu name first ("Quantize: move the notes onto a grid"), so a search for the name finds the key.</summary>
+    public static string LineWords(EditorKey row) =>
+        EditorTools.Registry.ForAction(row.Action) is { } tool && row.Words.Length > 0
+            ? $"{tool.Label}: {char.ToLowerInvariant(row.Words[0])}{row.Words[1..]}"
+            : row.Words;
 
     /// <summary>Every single key a row stands for (a range gives each of its keys).</summary>
     public static IEnumerable<string> KeysOf(EditorKey row)

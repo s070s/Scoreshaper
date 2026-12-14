@@ -77,6 +77,15 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void Filter_FindsAToolByItsMenuName()
+    {
+        var rows = AppKeys.Rows();
+
+        Assert.Contains(AppKeys.Filter(rows, "quantize"), row => row.Caption == "Ctrl+Shift+0");
+        Assert.Contains(AppKeys.Filter(rows, "TRANSPOSE"), row => row.Caption == "Ctrl+Shift+J");
+    }
+
+    [Fact]
     public void Filter_FindsByActionOrKey_InAnyCase()
     {
         var rows = AppKeys.Rows();

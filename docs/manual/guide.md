@@ -1022,64 +1022,64 @@ program uses.
 | Key | What it does |
 |---|---|
 | `Ctrl+Q` | Find a tool by its name |
-| `Ctrl+I` | Select the notes that are not selected |
-| `Ctrl+Shift+P` | Select the notes above, below or between pitches |
-| `Ctrl+Shift+H` | Select the notes that match your criteria |
-| `Ctrl+Shift+O` | Select the notes on odd or even beats |
-| `Ctrl+Shift+L` | Select every second, third ... beat |
-| `Ctrl+Shift+K` | Select odd, even or every Nth beat after an offset |
-| `Ctrl+Shift+M` | Remap the notes to another scale |
-| `Ctrl+Shift+R` | Remap the notes' pitches by a table of rules |
-| `Ctrl+Shift+T` | Move the notes up or down the scale |
-| `Ctrl+Shift+J` | Move the notes by semitones and octaves |
-| `Ctrl+Shift+I` | Mirror the notes around a pitch |
-| `Ctrl+Shift+Y` | Play the selected pitches backwards, rhythm kept |
-| `Ctrl+Shift+G` | Play the selected music backwards |
-| `Ctrl+Shift+U` | Mirror the notes around a pitch and play them backwards |
-| `Ctrl+Shift+Q` | Rotate the pitches over the rhythm |
-| `Ctrl+Shift+W` | Build chords on the selected beats |
-| `Ctrl+Shift+X` | Add harmony notes or chords to the selected notes |
-| `Ctrl+Shift+4` | Make the notes louder or softer |
-| `Ctrl+Shift+5` | Give the notes one velocity |
-| `Ctrl+Shift+6` | Fade the notes from one velocity to another |
-| `Ctrl+Shift+7` | Squeeze or widen the range of the velocities |
-| `Ctrl+Shift+8` | Make velocity and timing slightly random |
-| `Ctrl+Shift+9` | Randomize length, velocity, timing or pitch |
-| `Ctrl+Shift+F2` | Turn the selected chords into arpeggios |
-| `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
-| `Ctrl+Shift+F4` | Turn the selected notes into trills |
-| `Ctrl+Shift+F5` | Turn the selected notes into tremolo picking |
-| `Ctrl+F11` | Add or remove slides on the selected notes |
-| `Ctrl+Shift+0` | Move the notes onto a grid |
-| `Ctrl+Shift+1` | Swing the off-beat notes |
-| `Ctrl+Shift+2` | Shift the music inside the selection |
-| `Ctrl+Shift+F7` | Bend or vibrato the notes with a pitch-wheel curve |
-| `Ctrl+Shift+F8` | Fade the bend from one amount to another |
-| `Ctrl+Shift+V` | Double or halve the lengths of the selection |
-| `Shift+F2` | Rewrite each note as one short note followed by rests |
-| `Ctrl+Shift+F9` | Insert or save a pattern from the library |
-| `Ctrl+Shift+F10` | Fill the selected bars with a random pattern |
-| `Ctrl+Shift+F11` | Fill the selected bars with a Euclidean rhythm |
-| `Ctrl+Shift+F12` | Repeat a motif over the bars, moved to each chord |
-| `Ctrl+F2` | Repeat a cycle of steps against the bar lines |
-| `Ctrl+F3` | Write two lines against each other with tuplets |
-| `Ctrl+F5` | Write a chord progression from Roman numerals |
-| `Ctrl+F7` | Change the strings and tuning of the track |
-| `Ctrl+F8` | Set the lowest and highest note of the track |
-| `Ctrl+F10` | Add keyswitch notes from a technique map |
-| `Shift+F3` | Set or scale how long the notes sound |
-| `Shift+F4` | Stop the notes from ringing past the next note |
-| `Shift+F5` | Make each note last until the next note |
-| `Ctrl+F12` | Delete the rests and pull the music earlier |
-| `Shift+F7` | Keep one note where notes sound together |
-| `Shift+F11` | Cut the notes into shorter notes |
-| `Shift+F12` | Lay the music out in the bars again |
-| `Ctrl+4` | Fill the empty end of the bars with rests |
-| `Ctrl+5` | Put copies of the selection straight after it |
-| `Ctrl+6` | Run the last tool again on the selection |
-| `Ctrl+7` | Copy the selection into a new track |
-| `Ctrl+8` | Save the selection as a new song |
-| `Ctrl+D` | Copy the selected notes right after themselves |
+| `Ctrl+I` | Invert Selection: select the notes that are not selected |
+| `Ctrl+Shift+P` | Select by Pitch: select the notes above, below or between pitches |
+| `Ctrl+Shift+H` | Select by Criteria: select the notes that match your criteria |
+| `Ctrl+Shift+O` | Select Odd/Even Beats: select the notes on odd or even beats |
+| `Ctrl+Shift+L` | Select Alternating: select every second, third ... beat |
+| `Ctrl+Shift+K` | Select with Offset: select odd, even or every Nth beat after an offset |
+| `Ctrl+Shift+M` | Remap to Scale: remap the notes to another scale |
+| `Ctrl+Shift+R` | Remap Pitches: remap the notes' pitches by a table of rules |
+| `Ctrl+Shift+T` | Transpose Diatonically: move the notes up or down the scale |
+| `Ctrl+Shift+J` | Transpose Selection: move the notes by semitones and octaves |
+| `Ctrl+Shift+I` | Invert Intervals: mirror the notes around a pitch |
+| `Ctrl+Shift+Y` | Reverse Pitch Only: play the selected pitches backwards, rhythm kept |
+| `Ctrl+Shift+G` | Retrograde Selection: play the selected music backwards |
+| `Ctrl+Shift+U` | Retrograde Inversion: mirror the notes around a pitch and play them backwards |
+| `Ctrl+Shift+Q` | Rotate Selection: rotate the pitches over the rhythm |
+| `Ctrl+Shift+W` | Chord Builder: build chords on the selected beats |
+| `Ctrl+Shift+X` | Harmonize: add harmony notes or chords to the selected notes |
+| `Ctrl+Shift+4` | Change Velocity: make the notes louder or softer |
+| `Ctrl+Shift+5` | Set Velocity: give the notes one velocity |
+| `Ctrl+Shift+6` | Velocity Ramp: fade the notes from one velocity to another |
+| `Ctrl+Shift+7` | Compress/Expand Velocity: squeeze or widen the range of the velocities |
+| `Ctrl+Shift+8` | Humanize: make velocity and timing slightly random |
+| `Ctrl+Shift+9` | Randomize: randomize length, velocity, timing or pitch |
+| `Ctrl+Shift+F2` | Chord to Arpeggio: turn the selected chords into arpeggios |
+| `Ctrl+Shift+F3` | Chord to Strum: strum the selected chords: brush, rhythm, string order |
+| `Ctrl+Shift+F4` | To Trill: turn the selected notes into trills |
+| `Ctrl+Shift+F5` | Convert to Tremolo: turn the selected notes into tremolo picking |
+| `Ctrl+F11` | Slides: add or remove slides on the selected notes |
+| `Ctrl+Shift+0` | Quantize: move the notes onto a grid |
+| `Ctrl+Shift+1` | Apply Swing: swing the off-beat notes |
+| `Ctrl+Shift+2` | Rhythmic Displacement: shift the music inside the selection |
+| `Ctrl+Shift+F7` | Bend and Vibrato: bend or vibrato the notes with a pitch-wheel curve |
+| `Ctrl+Shift+F8` | Pitch Bend Ramp: fade the bend from one amount to another |
+| `Ctrl+Shift+V` | Half/Double Time: double or halve the lengths of the selection |
+| `Shift+F2` | Map to Subdivision: rewrite each note as one short note followed by rests |
+| `Ctrl+Shift+F9` | Pattern Library: insert or save a pattern from the library |
+| `Ctrl+Shift+F10` | Random Pattern: fill the selected bars with a random pattern |
+| `Ctrl+Shift+F11` | Euclidean Pattern: fill the selected bars with a Euclidean rhythm |
+| `Ctrl+Shift+F12` | Ostinato: repeat a motif over the bars, moved to each chord |
+| `Ctrl+F2` | Polymeter: repeat a cycle of steps against the bar lines |
+| `Ctrl+F3` | Polyrhythm: write two lines against each other with tuplets |
+| `Ctrl+F5` | Chord progression: write a chord progression from Roman numerals |
+| `Ctrl+F7` | Tuning: change the strings and tuning of the track |
+| `Ctrl+F8` | Pitch Range: set the lowest and highest note of the track |
+| `Ctrl+F10` | Keyswitch: add keyswitch notes from a technique map |
+| `Shift+F3` | Change Durations: set or scale how long the notes sound |
+| `Shift+F4` | Remove Overlap: stop the notes from ringing past the next note |
+| `Shift+F5` | Lengthen into Gaps: make each note last until the next note |
+| `Ctrl+F12` | Close Gaps: delete the rests and pull the music earlier |
+| `Shift+F7` | Soloize: keep one note where notes sound together |
+| `Shift+F11` | Split Notes: cut the notes into shorter notes |
+| `Shift+F12` | Arrange into Bars: lay the music out in the bars again |
+| `Ctrl+4` | Fill with Rests: fill the empty end of the bars with rests |
+| `Ctrl+5` | Repeat Selected: put copies of the selection straight after it |
+| `Ctrl+6` | Repeat Last Tool: run the last tool again on the selection |
+| `Ctrl+7` | New Track: copy the selection into a new track |
+| `Ctrl+8` | New Part: save the selection as a new song |
+| `Ctrl+D` | Duplicate after: copy the selected notes right after themselves |
 
 **Piano roll**
 
@@ -1109,13 +1109,13 @@ program uses.
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
 | `-` | Computer keyboard as a piano: play an octave lower (Minus) |
 | `+` | Computer keyboard as a piano: play an octave higher (Equals) |
-| `J` | Join the selected notes of one pitch into one longer note |
-| `Shift+A` | Move the selected notes by an exact time |
-| `K` | Slice the selected notes into even parts |
-| `Shift+P` | Show or hide the points of the pitch curves |
-| `R` | Add a pitch glide at the start or end of the selected notes |
-| `L` | Add vibrato to the selected notes with the last vibrato settings |
-| `Shift+L` | Choose the shape, depth, speed and fade of a vibrato |
+| `J` | Join notes: join the selected notes of one pitch into one longer note |
+| `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
+| `K` | Chop notes: slice the selected notes into even parts |
+| `Shift+P` | Curve points: show or hide the points of the pitch curves |
+| `R` | Ramp note: add a pitch glide at the start or end of the selected notes |
+| `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
+| `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato |
 
 <!-- keys:end -->
 

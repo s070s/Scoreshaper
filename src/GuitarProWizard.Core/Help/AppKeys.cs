@@ -88,7 +88,7 @@ public static class AppKeys
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
-        var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, key.Words, EditorKeys.ShortcutOf(key)));
+        var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
         return [.. appRows, .. editorRows, .. EditorPartRows];
     }
 
