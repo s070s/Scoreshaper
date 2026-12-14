@@ -89,7 +89,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     /// <summary>The tool Open in roll: the file dialog, then <see cref="OpenPathInRoll"/>.</summary>
     public void OpenSongInRoll()
     {
-        string? path = Dialogs.PickSongFile("Open in roll", FolderPaths.Clean(folders().SongsFolder));
+        string? path = Dialogs.PickSongFile("Open in piano roll", FolderPaths.Clean(folders().SongsFolder));
         if (path is not null)
         {
             OpenPathInRoll(path);

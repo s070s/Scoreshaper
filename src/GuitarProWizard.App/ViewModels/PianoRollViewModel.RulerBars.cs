@@ -13,7 +13,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class PianoRollViewModel
 {
     private const string HelpLabel = "Piano roll help";
-    private const string OpenInRollLabel = "Open in roll";
+    private const string OpenInRollLabel = "Open in piano roll";
     private const string SameAsBeforeLabel = "Same as the bar before";
     private const string OtherSignatureLabel = "Other time signature...";
     private const string MajorLabel = "Major";

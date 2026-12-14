@@ -92,9 +92,9 @@ public interface IRollViewHost
 /// </summary>
 public static class RollViewTools
 {
-    public const string ViewGroup = "Roll view";
+    public const string ViewGroup = "Piano roll view";
 
-    public const string PlaybackGroup = "Roll playback";
+    public const string PlaybackGroup = "Piano roll playback";
 
     public const string BarKey = "bar";
     public const string VolumeKey = "volume";

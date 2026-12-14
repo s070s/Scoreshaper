@@ -99,7 +99,7 @@ public class PianoRollRhythmGraceTests
         var result = Run(screen, "chop-notes", ("parts", "17"));
 
         Assert.False(result.Success);
-        Assert.Contains("64th", result.Message, StringComparison.Ordinal);
+        Assert.Contains("1/64", result.Message, StringComparison.Ordinal);
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }

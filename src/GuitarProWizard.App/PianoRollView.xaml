@@ -268,7 +268,7 @@
             </Button>
             <Button x:Name="NameButton" Content="{Binding Name}" Padding="4,2" Margin="2,0,0,0" HorizontalContentAlignment="Left" Focusable="False"
                     Command="{Binding DataContext.ActivateTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                    AutomationProperties.Name="{Binding Name}" ToolTip="Edit this track in the roll" />
+                    AutomationProperties.Name="{Binding Name}" ToolTip="Edit this track in the piano roll" />
           </DockPanel>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsShown}" Value="False">

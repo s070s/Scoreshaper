@@ -326,7 +326,7 @@ public static class EditorKeys
         new("T", false, false, EditorAction.Triplet, NotesGroup, "Triplet"),
         new("L", false, false, EditorAction.Tie, NotesGroup, "Tie"),
         new("S", false, false, EditorAction.SplitNote, NotesGroup, "Split the note into two of half the length"),
-        new("J", false, false, EditorAction.JoinNotes, NotesGroup, "Join the notes in a row into one; the roll's twin is Join notes"),
+        new("J", false, false, EditorAction.JoinNotes, NotesGroup, "Join the notes in a row into one; the piano roll's twin is Join notes"),
         new("H", false, false, EditorAction.HalveLengths, NotesGroup, "Halve the length of every selected note"),
         new("H", false, true, EditorAction.DoubleLengths, NotesGroup, "Double the length of every selected note"),
         new(".", false, true, EditorAction.DoubleDot, NotesGroup, "Double dot"),

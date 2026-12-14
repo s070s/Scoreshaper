@@ -39,10 +39,10 @@ public sealed class RollGuitarToolsTests
     [InlineData("roll-slide", "Guitar techniques")]
     [InlineData("tie-to-next", "Roll rhythm")]
     [InlineData("untie", "Roll rhythm")]
-    [InlineData("loop-time-selection", "Roll playback")]
-    [InlineData("clear-loop", "Roll playback")]
-    [InlineData("stop-all-sound", "Roll playback")]
-    [InlineData("hide-empty-drum-rows", "Roll view")]
+    [InlineData("loop-time-selection", "Piano roll playback")]
+    [InlineData("clear-loop", "Piano roll playback")]
+    [InlineData("stop-all-sound", "Piano roll playback")]
+    [InlineData("hide-empty-drum-rows", "Piano roll view")]
     public void RollTools_AreRegistered_WithNoKey_InTheirGroup_AndNeedOnlyASong(string toolId, string group)
     {
         var tool = EditorTools.Registry.ForId(toolId);

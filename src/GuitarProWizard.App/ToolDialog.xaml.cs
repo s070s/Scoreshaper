@@ -116,8 +116,8 @@ public partial class ToolDialog : Window
     /// </summary>
     private static DockPanel WithRollButton(FrameworkElement seedRow, TextBox seedBox)
     {
-        var button = new Button { Content = "Roll", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
-        System.Windows.Automation.AutomationProperties.SetName(button, "Roll");
+        var button = new Button { Content = "New random", MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(button, "New random");
         button.Click += (sender, eventArgs) => seedBox.Text = HumanizeNotes.RollSeed(Random.Shared).ToString(CultureInfo.InvariantCulture);
         var panel = new DockPanel();
         DockPanel.SetDock(button, Dock.Right);
