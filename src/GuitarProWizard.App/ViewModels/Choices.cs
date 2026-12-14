@@ -56,7 +56,7 @@ public static class Choices
     [
         new(OutputFilesMode.AllTogether, "One file"),
         new(OutputFilesMode.OnePerTrack, "File per track"),
-        new(OutputFilesMode.OnePerFamily, "File per family"),
+        new(OutputFilesMode.OnePerFamily, "File per instrument"),
     ];
 
     public static IReadOnlyList<Choice<PaperSize>> PaperSizes { get; } =

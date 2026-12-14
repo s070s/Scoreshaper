@@ -66,10 +66,14 @@ as a failed song with a reason in `_reports/<time>/report.csv`.
 | Every 8 bars | Practice parts of 8 bars |
 | Every 16 bars | Practice parts of 16 bars |
 | Every 32 bars | Practice parts of 32 bars |
-| Practice loops: 4 bars, each once | Practice loops of 4 bars, repeats left out |
-| Every beat | Practice loops of 1 beat |
-| Every 2 beats | Practice loops of 2 beats |
-| Every 2 beats, each once | Practice loops of 2 beats, repeats left out |
+| Practice loops: 4 bars, each once | Practice parts of 4 bars, repeats left out |
+| Every beat | Practice parts of 1 beat |
+| Every 2 beats | Practice parts of 2 beats |
+| Every 2 beats, each once | Practice parts of 2 beats, repeats left out |
+| Practice loops of 4 bars, repeats left out | Practice parts of 4 bars, repeats left out |
+| Practice loops of 1 beat | Practice parts of 1 beat |
+| Practice loops of 2 beats | Practice parts of 2 beats |
+| Practice loops of 2 beats, repeats left out | Practice parts of 2 beats, repeats left out |
 | By sections | Practice parts by section |
 | Each section once | Practice parts by section, repeats left out |
 | By repeats | Practice parts between repeat signs |

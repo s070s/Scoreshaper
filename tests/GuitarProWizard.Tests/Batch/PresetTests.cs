@@ -130,8 +130,8 @@ public sealed class PresetTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Practice loops of 1 beat")]
-    [InlineData("Practice loops of 2 beats")]
+    [InlineData("Practice parts of 1 beat")]
+    [InlineData("Practice parts of 2 beats")]
     public void BeatPresets_WriteGuitarProOnlyAndSayTheyMakeManySmallFiles(string preset)
     {
         Assert.Equal(OutputFormat.GuitarPro, BuiltInPresets.Create(preset).Output.Format);
