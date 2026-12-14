@@ -18,10 +18,10 @@ public static class DisplaceTool
     /// <summary>The settings of the Displacement dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(DirectionKey, "Move the music", LaterChoice, LaterChoice, EarlierChoice),
+        ToolField.Choice(DirectionKey, "Move the music", LaterChoice, LaterChoice, EarlierChoice).WithKeys("later", "earlier"),
         ToolField.Number(StepsKey, "By this many steps", 1, 1, MostSteps),
         ToolField.Choice(UnitKey, "Step length", DefaultUnit, [.. QuantizeGrid.Names.Take(PlainGridCount)]),
-        ToolField.Choice(EdgeKey, "What passes the edge", WrapChoice, WrapChoice, CutChoice),
+        ToolField.Choice(EdgeKey, "What passes the edge", WrapChoice, WrapChoice, CutChoice).WithKeys("wrap", "cut"),
     ];
 
     /// <summary>Displaces the selected music, as one undo step. A success message names what was dropped.</summary>

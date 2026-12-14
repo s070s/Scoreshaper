@@ -20,7 +20,7 @@ public static class TremoloTool
     /// <summary>The settings of the Convert to Tremolo dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]),
+        ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second"),
     ];
 
     /// <summary>Sets the tremolo picking of the selected beats with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>

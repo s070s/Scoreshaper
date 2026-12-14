@@ -94,7 +94,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
-        settings.Save(tool.Id, chosen);
+        settings.Save(tool, chosen);
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)
         {
             Last.Record(tool.Id, chosen);

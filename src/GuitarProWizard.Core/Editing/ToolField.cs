@@ -55,6 +55,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>The choices of the drop-down read again each time the dialog opens or a saved list changes (the saved names), instead of <see cref="Choices"/>.</summary>
     public Func<IReadOnlyList<string>>? ChoicesSource { get; init; }
 
+    /// <summary>
+    /// A fixed key for each of <see cref="Choices"/>, in the same order (null: the shown words are saved). The tool and its dialog keep
+    /// working with the shown words; only the saved file holds the key, so rewording a choice never resets what a musician saved.
+    /// </summary>
+    public IReadOnlyList<string>? ChoiceKeys { get; init; }
+
     private const string On = "true";
     private const string Off = "false";
 
@@ -131,6 +137,44 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     {
         var before = ShownWhen;
         return this with { ShownWhen = values => (before?.Invoke(values) ?? true) && rule(values) };
+    }
+
+    /// <summary>This drop-down with a fixed key for each choice, in the order of the choices (see <see cref="ChoiceKeys"/>).</summary>
+    public ToolField WithKeys(params string[] keys)
+    {
+        if (Choices is null || keys.Length != Choices.Count)
+        {
+            throw new ArgumentException($"{Key}: give exactly one key for each choice.", nameof(keys));
+        }
+
+        return this with { ChoiceKeys = keys };
+    }
+
+    /// <summary>The text the settings file keeps for a shown text: the choice's key, or the text itself for a field without keys.</summary>
+    public string SavedTextOf(string shownText)
+    {
+        int index = ChoiceKeys is null || Choices is null ? -1 : IndexOf(Choices, shownText);
+        return index < 0 ? shownText : ChoiceKeys![index];
+    }
+
+    /// <summary>The shown text of a text read from the settings file: the choice with that key; any other text (a file saved before the keys, which holds the shown word) stays as it is.</summary>
+    public string ShownTextOf(string savedText)
+    {
+        int index = ChoiceKeys is null || Choices is null ? -1 : IndexOf(ChoiceKeys, savedText);
+        return index < 0 ? savedText : Choices![index];
+    }
+
+    private static int IndexOf(IReadOnlyList<string> texts, string text)
+    {
+        for (int index = 0; index < texts.Count; index++)
+        {
+            if (texts[index] == text)
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     public bool IsShown(ToolValues values) => ShownWhen?.Invoke(values) ?? true;

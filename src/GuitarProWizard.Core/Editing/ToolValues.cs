@@ -22,11 +22,25 @@ public sealed class ToolValues
         var merged = new Dictionary<string, string>();
         foreach (var field in fields)
         {
-            bool isSavedGood = saved is not null && saved.TryGetValue(field.Key, out string? text) && field.Problem(text).Length == 0;
-            merged[field.Key] = isSavedGood ? saved![field.Key] : field.Default;
+            // A saved choice key becomes the shown text; a text from before the keys already is the shown text.
+            string shown = saved is not null && saved.TryGetValue(field.Key, out string? text) ? field.ShownTextOf(text) : "";
+            bool isSavedGood = saved is not null && saved.ContainsKey(field.Key) && field.Problem(shown).Length == 0;
+            merged[field.Key] = isSavedGood ? shown : field.Default;
         }
 
         return new ToolValues(merged);
+    }
+
+    /// <summary>These values as the settings file keeps them: a choice with fixed keys as its key, everything else as it is.</summary>
+    public Dictionary<string, string> SavedTexts(IEnumerable<ToolField> fields)
+    {
+        var result = new Dictionary<string, string>(texts);
+        foreach (var field in fields.Where(field => texts.ContainsKey(field.Key)))
+        {
+            result[field.Key] = field.SavedTextOf(texts[field.Key]);
+        }
+
+        return result;
     }
 
     public IReadOnlyDictionary<string, string> Texts => texts;

@@ -26,7 +26,14 @@ public sealed class ToolSettingsStore
     /// <summary>The tool's saved settings where they still suit its fields; the defaults for a tool never used, or a field that is new.</summary>
     public ToolValues Load(EditorTool tool) => ToolValues.Merge(tool.Fields, saved.GetValueOrDefault(tool.Id));
 
-    /// <summary>Remembers the settings of a tool (also in the file, for the next start).</summary>
+    /// <summary>Remembers the settings of a tool (also in the file, for the next start); a choice with fixed keys is kept as its key.</summary>
+    public void Save(EditorTool tool, ToolValues values)
+    {
+        saved[tool.Id] = values.SavedTexts(tool.Fields);
+        Write();
+    }
+
+    /// <summary>Remembers these texts as they are, for a tool id.</summary>
     public void Save(string toolId, ToolValues values)
     {
         saved[toolId] = new Dictionary<string, string>(values.Texts);

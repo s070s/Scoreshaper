@@ -12,7 +12,7 @@ public static class SwingTool
     /// <summary>The settings of the Swing dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice),
+        ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
         ToolField.Number(AmountKey, "Amount (percent, 50 = straight)", DefaultAmount, SwingMarks.Straight, SwingMarks.Hardest),
     ];
 

@@ -57,6 +57,65 @@ public class ToolSettingsStoreTests
         Assert.Equal(2, fromDamaged.Int("steps"));
     }
 
+    private static EditorTool KeyedTool(params string[] words) =>
+        new("keyed", "Keyed", "Test", new EditorKey("F5", false, false, EditorAction.Rest, "Tools", "Keyed"), (_, _) => EditResult.Done([]))
+        {
+            Fields = [ToolField.Choice("unit", "Unit", words[0], words).WithKeys("eighths", "sixteenths")],
+        };
+
+    [Fact]
+    public void Save_AChoiceWithKeys_WritesItsKey_NotTheShownWords()
+    {
+        using var folder = new TempFolder("tools");
+        var tool = KeyedTool("Eighth notes", "Sixteenth notes");
+
+        new ToolSettingsStore(folder.Path).Save(tool, new ToolValues().With("unit", "Sixteenth notes"));
+
+        string file = File.ReadAllText(Path.Combine(folder.Path, "tool-settings.json"));
+        Assert.Contains("sixteenths", file, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sixteenth notes", file, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Load_AfterTheChoiceIsReworded_StillGivesTheSameChoice()
+    {
+        using var folder = new TempFolder("tools");
+        new ToolSettingsStore(folder.Path).Save(KeyedTool("Eighth notes", "Sixteenth notes"), new ToolValues().With("unit", "Sixteenth notes"));
+
+        var reworded = new ToolSettingsStore(folder.Path).Load(KeyedTool("1/8", "1/16"));
+
+        Assert.Equal("1/16", reworded.Text("unit"));
+    }
+
+    [Fact]
+    public void Load_AFileSavedBeforeTheKeys_ReadsTheShownWordOnce_AndSavesTheKeyNext()
+    {
+        using var folder = new TempFolder("tools");
+        File.WriteAllText(Path.Combine(folder.Path, "tool-settings.json"), """{"keyed":{"unit":"Sixteenth notes"}}""");
+        var tool = KeyedTool("Eighth notes", "Sixteenth notes");
+        var store = new ToolSettingsStore(folder.Path);
+
+        var loaded = store.Load(tool);
+        store.Save(tool, loaded);
+
+        Assert.Equal("Sixteenth notes", loaded.Text("unit"));
+        Assert.Equal("1/16", new ToolSettingsStore(folder.Path).Load(KeyedTool("1/8", "1/16")).Text("unit"));
+    }
+
+    [Fact]
+    public void EveryToolChoiceWithKeys_HasOneDistinctKeyPerChoice_ThatIsNoShownWord()
+    {
+        var keyed = EditorTools.Registry.All.SelectMany(tool => tool.Fields).Where(field => field.ChoiceKeys is not null).ToList();
+
+        Assert.NotEmpty(keyed);
+        Assert.All(keyed, field =>
+        {
+            Assert.Equal(field.Choices!.Count, field.ChoiceKeys!.Count);
+            Assert.Equal(field.ChoiceKeys.Count, field.ChoiceKeys.Distinct().Count());
+            Assert.Empty(field.ChoiceKeys.Intersect(field.Choices));
+        });
+    }
+
     [Theory]
     [InlineData("steps", "0", false)]
     [InlineData("steps", "24", true)]

@@ -22,7 +22,8 @@ public static class SlideTool
     /// <summary>The settings of the Slides dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(KindKey, "Slide", Kinds[0].Words, [.. Kinds.Select(entry => entry.Words)]),
+        ToolField.Choice(KindKey, "Slide", Kinds[0].Words, [.. Kinds.Select(entry => entry.Words)])
+            .WithKeys("shift", "legato", "in-from-below", "in-from-above", "out-down", "out-up", "none"),
     ];
 
     /// <summary>Sets the slide of the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
