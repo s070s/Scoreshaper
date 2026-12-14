@@ -1725,7 +1725,7 @@ you need the full version.
 ## Settings reference
 
 Press the gear at the top right (**All settings**) to see every group of settings. Changing any setting turns the preset into
-**Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
+**Custom**, except the songs folder, **Include subfolders**, the file types, **Minutes between backups**, **Gap between dragged parts**, **Use all processor cores** and **Verify files**: they belong to you and your PC, so choosing a preset never changes them and changing them does not make the preset **Custom**; **Save as preset…** (the three dots next to **More**) keeps your own mix under **My presets**. The same window lists your saved presets: pick one to rename it (type the new name and press **Rename**) or **Delete** it.
 
 Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.

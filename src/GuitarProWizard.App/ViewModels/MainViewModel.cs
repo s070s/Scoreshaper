@@ -464,12 +464,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Folders and key choices are kept when presets change, so changing them does not make the preset "Custom".
+    /// Folders, key choices and the person's own settings are kept when presets change, so changing them does not make the preset "Custom".
     /// </summary>
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)
         || propertyName == nameof(SettingsViewModel.KeyChoices) || propertyName == nameof(SettingsViewModel.ShowAllSettings)
-        || propertyName == nameof(SettingsViewModel.FileNameExample) || SettingsViewModel.IsLookProperty(propertyName);
+        || propertyName == nameof(SettingsViewModel.FileNameExample) || SettingsViewModel.IsLookProperty(propertyName)
+        || SettingsViewModel.IsPersonalProperty(propertyName);
 
     private void MarkAsCustom()
     {

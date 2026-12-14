@@ -358,6 +358,16 @@ public sealed partial class SettingsViewModel
         set => SetProperty((int)settings.Look.Motion, value, settings.Look, (look, newValue) => look.Motion = (LookMotion)newValue);
     }
 
+    /// <summary>
+    /// True for a setting that belongs to the songs folder, the person or the PC (subfolders, file types, backup minutes, drag gap, processor
+    /// cores, Verify files): a preset never holds it, so changing it does not make the preset "Custom". Same list as PersonalSettings.
+    /// </summary>
+    public static bool IsPersonalProperty(string? propertyName) =>
+        propertyName is nameof(IncludeSubfolders) or nameof(IncludeGuitarPro7) or nameof(IncludeGuitarPro6) or nameof(IncludeGuitarPro5)
+            or nameof(IncludeGuitarPro4) or nameof(IncludeGuitarPro3) or nameof(IncludeMidi) or nameof(IncludeMusicXml)
+            or nameof(IncludePlainXml) or nameof(IncludeCapella) or nameof(IncludeAlphaTex)
+            or nameof(BackupMinutes) or nameof(DragGapBars) or nameof(ParallelFiles) or nameof(ValidateOutputs);
+
     /// <summary>True for a change of the look: it is the person's own, so it is not a change of the preset and not a change of the results.</summary>
     public static bool IsLookProperty(string? propertyName) =>
         propertyName is nameof(ThemeIndex) or nameof(MainColourIndex) or nameof(MotionIndex);
