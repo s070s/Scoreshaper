@@ -934,11 +934,10 @@
         </Setter>
       </Style>
 
-      <!-- Small rounded label for the Successful / Failed / Skipped counts. -->
+      <!-- Flat label (a coloured dot and text, no fill or pill shape, so it does not look like a button) for a reason count of the run. -->
       <Style x:Key="CountChip" TargetType="Border">
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="10,3" />
-        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="Padding" Value="0,3" />
+        <Setter Property="Margin" Value="0,0,16,0" />
       </Style>
     </ResourceDictionary>
   </Application.Resources>

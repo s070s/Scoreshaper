@@ -578,21 +578,8 @@
               <TextBlock x:Name="RunSizeNoticeText" Text="{Binding RunSizeNotice}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
                          Style="{StaticResource Caption}" Visibility="{Binding ShowSizeLine, Converter={StaticResource ShowWhenTrue}}" />
               <WrapPanel x:Name="ChipsRow" Margin="0,12,0,0" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
-                        ToolTip="Also counted in the Check and Unchanged chips when a song has notes to check or changed nothing.">
-                  <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                    <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SuccessfulCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SuccessfulCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                  </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
-                  <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center" />
-                    <TextBlock><Run Text="Failed " /><Run Text="{Binding FailedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding FailedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
-                  </StackPanel>
-                </Border>
                 <!-- While the run goes on: all skipped songs. After it, one chip for each reason below. -->
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                <Border Style="{StaticResource CountChip}"
                         Visibility="{Binding ShowSkippedChip, Converter={StaticResource ShowWhenTrue}}">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
@@ -607,7 +594,7 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}">
+                      <Border Style="{StaticResource CountChip}">
                         <StackPanel Orientation="Horizontal">
                           <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
                           <TextBlock><Run Text="{Binding Label, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Songs, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding Songs, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
@@ -616,28 +603,28 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                <Border Style="{StaticResource CountChip}"
                         Visibility="{Binding HasCheck, Converter={StaticResource ShowWhenTrue}}">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
                     <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", check " /><Run Text="{Binding CheckCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding CheckCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorSolidNeutralBackgroundBrush}"
+                <Border Style="{StaticResource CountChip}"
                         Visibility="{Binding HasUnchanged, Converter={StaticResource ShowWhenTrue}}">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSolidNeutralBrush}" VerticalAlignment="Center" />
                     <TextBlock><Run Text="{Binding DoneLabel, Mode=OneWay}" /><Run Text=", unchanged " /><Run Text="{Binding UnchangedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding UnchangedCount, Mode=OneWay, Converter={StaticResource CountUnit}}" /></TextBlock>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                <Border Style="{StaticResource CountChip}"
                         Visibility="{Binding HasSheetsMissing, Converter={StaticResource ShowWhenTrue}}">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
                     <TextBlock><Run Text="Sheets missing " /><Run Text="{Binding SheetsMissingCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding SheetsMissingCount, Mode=OneWay, Converter={StaticResource CountUnit}, ConverterParameter=sheet}" /></TextBlock>
                   </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CountChip}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                <Border Style="{StaticResource CountChip}"
                         Visibility="{Binding HasStopped, Converter={StaticResource ShowWhenTrue}}">
                   <StackPanel Orientation="Horizontal">
                     <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />

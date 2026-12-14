@@ -212,11 +212,12 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 ## The results
 
 - One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says about how long it will take on this PC; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
-  and the chips below it count the same songs. A notice above the card says what needs attention and has the button that fixes it:
+  and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
   **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
-  The chips count songs: Done, Failed, and one chip for each reason songs were skipped (Demo limit, Exact copies,
-  Same music, Already there, Key unclear, Nothing to save). Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
+  The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
+  Same music, Already there, Key unclear, Nothing to save), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
+  all and failed songs are in the **All** and **Failed** chips next to the search box. Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
   the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
   exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
