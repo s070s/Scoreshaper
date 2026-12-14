@@ -54,16 +54,6 @@ page on the first run), **Show the Get started list** (brings back the checklist
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
-### Keyboard and screen readers
-
-- **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
-- **Keyboard shortcuts** in the Help menu, and in the Editor's **View** menu, lists every key and lets you search it. Menu lines
-  show their key at the right, and buttons show it in their tooltip.
-- **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Change…** button.
-- **Space** plays the selected part, also when the notes strip has the keyboard focus.
-- Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
-  The notice above the results and the count at the end of a run are announced.
-
 ### Which song files can I use?
 
 | Format | File endings | Read by default |
@@ -78,6 +68,60 @@ page on the first run), **Show the Get started list** (brings back the checklist
 
 Other files (documents, pictures, hidden files, Office temporary files starting with `~$`) are not songs and are
 ignored.
+
+## The results
+
+- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says about how long it will take on this PC; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+  and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
+  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
+  **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
+  The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
+  Same music, Already there, Key unclear, Nothing to save), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
+  all and failed songs are in the **All** and **Failed** chips next to the search box. Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
+  the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
+  already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
+  exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
+  is greyed and says the results are from the earlier settings.
+- The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
+  A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
+  Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
+  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
+  the songs that failed, or only the songs that were left out.
+- **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
+  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
+  files, from a copy made in memory. Nothing is written
+  to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
+  files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
+  sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
+- The **notes strip** in the **Now playing** bar draws every note of the selected part: time runs from left to right over the
+  whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
+  colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
+  the strip counts up (for example `0:12 / 1:45`). **Click anywhere in the strip** to move the line and the
+  sound there at once (a drag across the strip does not move the line, it marks bars: see **Practise a part**); the **Left** and **Right** arrow keys (click the strip first) move one beat. This also works
+  while nothing plays: **Play** then starts from the line. Choosing another part replaces the picture and puts the line
+  at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
+  hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
+  it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
+- **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
+  line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (70%, 85% or 100%) is heard at once: a part that
+  plays starts again at the same place. **Count-in** (one bar of clicks before the music, once before the loop's first bar when the loop
+  starts later) applies from the next **Play**.
+- **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
+  matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
+  **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the editor** (or press
+  **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**. On a song row **Open in the editor** and **Open with your
+  default program** open the original song file; **Show in folder** shows the folder of its parts.
+- **The Get started list.** While the results table is empty it shows a checklist of the first steps; each step ticks itself when you do it. The cross
+  closes the list, and **Help** > **Show the Get started list** brings it back.
+- **Drag parts into your music program.** Select one or several rows (hold Ctrl or Shift to select more), then drag them into a track of your music program or into a folder. A **song row** gives one MIDI file of the whole original song, with the changes of the run (for example the new key), not the parts. **Several parts** of a song arrive as one MIDI file with the parts one after another, in table order, never on top of each other; one part alone stays its own file. **Several song rows** give one file for each song, and parts you selected in addition are joined into one more file. The empty space between joined parts is set in **All settings** (the gear), on the Output page, under **Gap between dragged parts**: **No gap** (the default) or 1 to 4 bars. The files are made in the folder **MIDI for dragging** inside your save folder (a part saved only as Guitar Pro gets its MIDI there too); they stay there, so your music program project keeps finding them. A row that cannot be dragged (it was only planned, failed or was skipped, or its file is gone) is left out, and a line above the table says how many and why. **Ctrl+C**, or right-click and **Copy as MIDI**, then paste into a folder or your music program gives exactly the same files as a drag. A music program started "as administrator" cannot take a drop from a normal program: start both normally, or use **Copy as MIDI** and paste into a folder. LMMS takes no files dropped from other programs (not even from Explorer): drag or paste the parts into a folder, then use **File > Import** in LMMS.
+- **Log** (the link at the bottom of the card) opens the log on its own page: what happened, with times. **Copy** copies it and **Open report folder** opens the folder of the newest report. The same log is saved as `log.txt` in the run's `_reports` folder.
+- **Choose keys** appears in a notice when a song's key was unclear; it opens the songs with their fitting keys in place of the table. Pick a key for each song, then press **Move chosen songs**; **Back to the results** goes back.
+- **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
+  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, in a box that names the kinds of
+  files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
+  counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
+  A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
+  (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 
 ## Tutorials
 
@@ -208,60 +252,6 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**.
-
-## The results
-
-- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says about how long it will take on this PC; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
-  and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
-  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
-  **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalog** (after the preset "Catalog of all songs, no new song files").
-  The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
-  Same music, Already there, Key unclear, Nothing to save), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
-  all and failed songs are in the **All** and **Failed** chips next to the search box. Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
-  the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
-  already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
-  exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
-  is greyed and says the results are from the earlier settings.
-- The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
-  A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
-  Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
-  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
-  the songs that failed, or only the songs that were left out.
-- **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
-  button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a stop icon and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
-  files, from a copy made in memory. Nothing is written
-  to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
-  files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
-  sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
-- The **notes strip** in the **Now playing** bar draws every note of the selected part: time runs from left to right over the
-  whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
-  colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
-  the strip counts up (for example `0:12 / 1:45`). **Click anywhere in the strip** to move the line and the
-  sound there at once (a drag across the strip does not move the line, it marks bars: see **Practise a part**); the **Left** and **Right** arrow keys (click the strip first) move one beat. This also works
-  while nothing plays: **Play** then starts from the line. Choosing another part replaces the picture and puts the line
-  at the start. With no part chosen, after **Preview**, or for a part that failed or was skipped, the strip shows a short
-  hint instead. The strip only looks at the part (also for parts saved only as Guitar Pro, which are read in memory):
-  it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
-- **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
-  line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (70%, 85% or 100%) is heard at once: a part that
-  plays starts again at the same place. **Count-in** (one bar of clicks before the music, once before the loop's first bar when the loop
-  starts later) applies from the next **Play**.
-- **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
-  matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
-  **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the editor** (or press
-  **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**. On a song row **Open in the editor** and **Open with your
-  default program** open the original song file; **Show in folder** shows the folder of its parts.
-- **The Get started list.** While the results table is empty it shows a checklist of the first steps; each step ticks itself when you do it. The cross
-  closes the list, and **Help** > **Show the Get started list** brings it back.
-- **Drag parts into your music program.** Select one or several rows (hold Ctrl or Shift to select more), then drag them into a track of your music program or into a folder. A **song row** gives one MIDI file of the whole original song, with the changes of the run (for example the new key), not the parts. **Several parts** of a song arrive as one MIDI file with the parts one after another, in table order, never on top of each other; one part alone stays its own file. **Several song rows** give one file for each song, and parts you selected in addition are joined into one more file. The empty space between joined parts is set in **All settings** (the gear), on the Output page, under **Gap between dragged parts**: **No gap** (the default) or 1 to 4 bars. The files are made in the folder **MIDI for dragging** inside your save folder (a part saved only as Guitar Pro gets its MIDI there too); they stay there, so your music program project keeps finding them. A row that cannot be dragged (it was only planned, failed or was skipped, or its file is gone) is left out, and a line above the table says how many and why. **Ctrl+C**, or right-click and **Copy as MIDI**, then paste into a folder or your music program gives exactly the same files as a drag. A music program started "as administrator" cannot take a drop from a normal program: start both normally, or use **Copy as MIDI** and paste into a folder. LMMS takes no files dropped from other programs (not even from Explorer): drag or paste the parts into a folder, then use **File > Import** in LMMS.
-- **Log** (the link at the bottom of the card) opens the log on its own page: what happened, with times. **Copy** copies it and **Open report folder** opens the folder of the newest report. The same log is saved as `log.txt` in the run's `_reports` folder.
-- **Choose keys** appears in a notice when a song's key was unclear; it opens the songs with their fitting keys in place of the table. Pick a key for each song, then press **Move chosen songs**; **Back to the results** goes back.
-- **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
-  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, in a box that names the kinds of
-  files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
-  counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
-  A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
-  (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
 
 ## Editor
 
@@ -1310,6 +1300,11 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **scale** list lights the rows of a scale: none, the song's key, or one scale of the list (it holds the scales you made
   in **My scales…**).
 - **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
+- The first time you open a song in the roll with no scale chosen, the roll guesses the scale from the notes and lights it. Change it in the **Scale** box.
+- **Keys** (or **Top three keys** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
+- **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
+- **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
+- **Fold** (or **Fold to scale**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
 
 ### Chords and chord names
 
@@ -1334,8 +1329,6 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F4** loops the selection or the whole
   song, as in the score.
 - The tempo button in the tool bar shows the tempo at the play line; click it to change the tempo of that bar.
-
-### The ruler
 
 - The **section names** of the song (Intro, Verse and so on) are written in a strip along the top of the ruler, at the bar where each section starts.
 - The **bar numbers** and a tick for each beat come next, with the tempo and the time signature where they change and the repeat signs.
@@ -1442,7 +1435,7 @@ is a small diamond.
   Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
 
-### Keyboards
+### Piano and organ tracks
 
 On a keyboard track (a piano, an organ or another keys sound) the roll shows more of the song.
 
@@ -1469,14 +1462,6 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   step, and it is not for drum tracks.
 - **Copy to track** (**Tools**, **Drums and tracks**) copies the selected notes into a new track (the same as **New Track** in the score) and
   selects the copies.
-
-### Keys and scales
-
-- The first time you open a song in the roll with no scale chosen, the roll guesses the scale from the notes and lights it. Change it in the **Scale** box.
-- **Keys** (or **Top three keys** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
-- **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
-- **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
-- **Fold** (or **Fold to scale**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
 
 ### Guitar and bass
 
@@ -1938,6 +1923,17 @@ details, nothing personal). Comments there are public, so please do not paste lo
 
 **"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
 **Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open log folder** opens the problem logs folder, and **Close** closes the box. In the copied details your Windows profile folder is shown as `%UserProfile%`. If a problem in background work ever has to close the program, it cannot show this box; the next start then says "ScoreShaper closed because of a problem last time" and offers **Support** and **Open log folder**.
+
+## Keyboard and screen readers
+
+- **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
+- **Keyboard shortcuts** in the Help menu, and in the Editor's **View** menu, lists every key and lets you search it. Menu lines
+  show their key at the right, and buttons show it in their tooltip.
+- **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Change…** button.
+- **Space** plays the selected part, also when the notes strip has the keyboard focus.
+- Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
+  The notice above the results and the count at the end of a run are announced.
+- Every key of the main window and of the Editor is listed under [All the keys](#all-the-keys).
 
 *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 supported by Arobas Music.*
