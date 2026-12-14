@@ -29,7 +29,7 @@
       </StackPanel>
     </Border>
     <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-      <UniformGrid x:Name="ButtonRow" Rows="1" />
+      <StackPanel x:Name="ButtonRow" Orientation="Horizontal" HorizontalAlignment="Right" />
     </Border>
   </Grid>
 </Window>

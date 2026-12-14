@@ -20,6 +20,9 @@ public sealed record DialogInput(string Text, Func<string, string> Check);
 /// <summary>The one dialog: a title, a text and verb buttons ("Move 20 files", "Cancel"). Esc always closes it.</summary>
 public partial class DialogWindow : Window
 {
+    /// <summary>The narrowest a footer button is, so short words like OK and Cancel match the wider ones (the one frame of every small window).</summary>
+    private const double ButtonMinWidth = 90;
+
     private readonly DialogInput? input;
 
     public DialogWindow(string heading, string body, IReadOnlyList<DialogButton> buttons, DialogInput? input = null)
@@ -68,7 +71,7 @@ public partial class DialogWindow : Window
                 IsCancel = dialogButton.IsCancel,
                 IsDefault = dialogButton == defaultButton,
                 Margin = new Thickness(4, 0, 4, 0),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
+                MinWidth = ButtonMinWidth,
             };
             if (dialogButton.Kind == DialogButtonKind.Main)
             {
