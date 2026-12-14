@@ -27,26 +27,23 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.SetNoteColourMode(string name)
     {
-        if (Model is null || !isShown || screen is null)
-        {
-            return EditResult.Refused(NoRollShown);
-        }
-
         var mode = RollNoteColours.Named(name);
         editorSettings().RollNoteColourMode = mode;
         saveSettings();
+        string sentence = $"The notes are coloured by {RollNoteColours.NameOf(mode).ToLowerInvariant()}.";
+        if (Model is null || !isShown || screen is null)
+        {
+            // A saved view setting: it is kept for the roll, not refused.
+            return EditResult.Done([]) with { Message = sentence + AppliesInRoll };
+        }
+
         needsPaint = true;
         Update();
-        return EditResult.Done([]) with { Message = $"The notes are coloured by {RollNoteColours.NameOf(mode).ToLowerInvariant()}." };
+        return EditResult.Done([]) with { Message = sentence };
     }
 
     EditResult IRollViewHost.SetLaneKind(string name)
     {
-        if (Model is null || !isShown || screen is null)
-        {
-            return EditResult.Refused(NoRollShown);
-        }
-
         var kind = RollDynamicsLane.Named(name);
         editorSettings().RollLaneKind = kind;
         if (!IsLaneShown)
@@ -56,10 +53,17 @@ public sealed partial class PianoRollViewModel
         }
 
         saveSettings();
+        string sentence = $"The lane shows {RollDynamicsLane.NameOf(kind).ToLowerInvariant()}.";
+        if (Model is null || !isShown || screen is null)
+        {
+            // A saved view setting: it is kept for the roll, not refused.
+            return EditResult.Done([]) with { Message = sentence + AppliesInRoll };
+        }
+
         ReadDynamicsBeats();
         needsPaint = true;
         Update();
-        return EditResult.Done([]) with { Message = $"The lane shows {RollDynamicsLane.NameOf(kind).ToLowerInvariant()}." };
+        return EditResult.Done([]) with { Message = sentence };
     }
 
     /// <summary>The roll's own menu lines for the note colouring and the lane's kind, each a list of choices with a check mark on the one in force.</summary>

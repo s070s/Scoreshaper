@@ -103,7 +103,10 @@ public static class RollViewTools
     public const string ColourByKey = "colour-by";
     public const string LaneShowsKey = "lane-shows";
 
-    private const string NoRoll = "The piano roll is not open for this song.";
+    /// <summary>The one sentence every roll tool gives while the roll is hidden (the score shows).</summary>
+    public const string ShowRollFirst = "Show the piano roll first (F3).";
+
+    private const string NoRoll = ShowRollFirst;
     private const int MostBarNumber = 99999;
 
     /// <summary>The setting of Play from bar: the bar to start at, counted from 1 as the roll's ruler does.</summary>

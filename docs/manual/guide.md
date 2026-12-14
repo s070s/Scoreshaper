@@ -1553,6 +1553,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   and **Side buttons**. The **Roll view** and **Roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
   sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
   and **Loop** (**F4**) on a song without notes loops its first 4 bars.
+  While the score shows, these tools say **Show the piano roll first (F3).**; only **Colour notes by**, **Lane shows**, **Written pitch rows** and **Side buttons** are kept and apply when the roll is shown.
 
 The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set Velocity**, **Change Velocity**, **Velocity Ramp**
 and **Compress/Expand Velocity**, and the others under **Score tools**) work on the same selection. The roll's right-click menu has a **Tools** submenu with them.

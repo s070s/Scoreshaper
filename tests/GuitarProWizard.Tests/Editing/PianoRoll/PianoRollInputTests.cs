@@ -552,6 +552,6 @@ public class PianoRollInputTests
         var result = RunTool(rig.Screen, "computer-keyboard-piano", new ToolValues());
 
         Assert.False(result.Success);
-        Assert.Equal("The piano roll is not open for this song.", result.Message);
+        Assert.Equal("Show the piano roll first (F3).", result.Message);
     }
 }

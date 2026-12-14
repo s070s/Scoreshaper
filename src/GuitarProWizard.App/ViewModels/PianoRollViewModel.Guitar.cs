@@ -14,7 +14,8 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     private const string NoTimeSelection = "Drag on the ruler to choose a stretch of time first.";
     private const string NoLoop = "There is no loop to clear.";
     private const string NotADrumTrack = "The track in the roll is not a drum track.";
-    private const string NoRollShown = "The piano roll shows no track.";
+    private const string NoRollShown = RollViewTools.ShowRollFirst;
+    private const string AppliesInRoll = " It applies when the piano roll is shown (F3).";
     private const string GuitarMenuTitle = "Guitar";
     private const string DialogMark = "…";
 

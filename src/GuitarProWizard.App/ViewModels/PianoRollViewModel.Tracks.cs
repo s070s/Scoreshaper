@@ -74,17 +74,18 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.ToggleWrittenPitchRows()
     {
-        if (Model is null || !isShown || screen is null)
-        {
-            return EditResult.Refused(NoRollShown);
-        }
-
         var settings = editorSettings();
         settings.RollShowsWrittenPitch = !settings.RollShowsWrittenPitch;
         saveSettings();
+        string sentence = settings.RollShowsWrittenPitch ? RowsShowWritten : RowsShowSounding;
+        if (Model is null || !isShown || screen is null)
+        {
+            // A saved view setting: it is kept for the roll, not refused.
+            return EditResult.Done([]) with { Message = sentence + AppliesInRoll };
+        }
+
         needsPaint = true;
         Update();
-        string sentence = settings.RollShowsWrittenPitch ? RowsShowWritten : RowsShowSounding;
         bool isNoChange = settings.RollShowsWrittenPitch && PitchLabelShift() == 0;
         return EditResult.Done([]) with { Message = isNoChange ? sentence + WrittenAsItSounds : sentence };
     }

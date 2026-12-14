@@ -101,15 +101,10 @@ public sealed partial class PianoRollViewModel
     /// <summary>The Side buttons tool: the strip shows these buttons from now on, and the choice is kept in the settings (FR-B27).</summary>
     EditResult IRollViewHost.SetSideBarButtons(IReadOnlyList<string> ids)
     {
-        if (!isShown)
-        {
-            return EditResult.Refused(NoRollShown);
-        }
-
         editorSettings().RollSideBarButtons = [.. ids];
         saveSettings();
         OnPropertyChanged(nameof(SideButtons));
-        return EditResult.Done([]);
+        return isShown ? EditResult.Done([]) : EditResult.Done([]) with { Message = "The side buttons are kept." + AppliesInRoll };
     }
 
     /// <summary>A button of the side tool bar: the tool runs on the selected notes with its last settings, like its menu line.</summary>

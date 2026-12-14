@@ -22,7 +22,7 @@ public static class RollMarkTools
     private const int DefaultTrillFret = 7;
     private const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
     private const string NoStrings = "This track has no strings.";
-    private const string NoRoll = "The piano roll shows no track.";
+    private const string NoRoll = RollViewTools.ShowRollFirst;
     private const string NoTrillWords = "No trill";
 
     private static readonly (string Words, RollMark Mark)[] OtherHarmonics =

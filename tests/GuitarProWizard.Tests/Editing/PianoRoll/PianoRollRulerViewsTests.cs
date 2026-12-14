@@ -339,7 +339,7 @@ public class PianoRollRulerViewsTests
     [Fact]
     public void HelpTool_WithoutARoll_SaysSo()
     {
-        Assert.Equal("The piano roll is not open for this song.", Run(Open(FourBars), "roll-help").Message);
+        Assert.Equal("Show the piano roll first (F3).", Run(Open(FourBars), "roll-help").Message);
     }
 
     [Fact]

@@ -296,7 +296,7 @@ public sealed class RollGuitarToolsTests
         var result = Run(screen, toolId);
 
         Assert.False(result.Success);
-        Assert.Equal("The piano roll is not open for this song.", result.Message);
+        Assert.Equal("Show the piano roll first (F3).", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
 

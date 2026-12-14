@@ -433,7 +433,7 @@ public sealed class PianoRollTechniqueTests
     {
         var screen = Open(Plain);
 
-        Assert.Equal("The piano roll shows no track.", Run(screen, EditorAction.ShowOnlyTechnique).Message);
+        Assert.Equal("Show the piano roll first (F3).", Run(screen, EditorAction.ShowOnlyTechnique).Message);
     }
 
     [Fact]
