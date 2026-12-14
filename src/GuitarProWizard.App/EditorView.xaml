@@ -191,7 +191,7 @@
           <!-- The page's one accent button. In the Demo it is off, as are Save as and Save a copy. -->
           <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Command="{Binding SaveCommand}" Margin="4,0" AutomationProperties.Name="Save"
                   ToolTip="{x:Static vm:EditorViewModel.SaveToolTip}" />
-          <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="More">
+          <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More" ToolTip="Save as, rename, delete, close and play options">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
                 <MenuItem Icon="&#xE792;" Header="{x:Static edit:EditorMenuBar.SaveAsLine}" Command="{Binding SaveAsCommand}" InputGestureText="{local:KeyText Editor=SaveAs}" ToolTip="Save the song as a new Guitar Pro or MIDI file and go on with it." />
@@ -203,7 +203,7 @@
                 <MenuItem Header="{x:Static edit:EditorMenuBar.HearNotesLine}" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
                 <MenuItem Header="{x:Static edit:EditorMenuBar.MuteHiddenTracksLine}" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
                 <MenuItem x:Name="LineDelayMenu" Header="{x:Static edit:EditorMenuBar.LineDelayMenuLine}" ToolTip="{x:Static vm:EditorViewModel.LineDelayToolTip}" />
-                <MenuItem Icon="&#xE711;" Header="{x:Static edit:EditorMenuBar.CloseSongLine}" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" />
+                <MenuItem Icon="&#xE711;" Header="{x:Static edit:EditorMenuBar.CloseSongLine}" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" ToolTip="Close this song. Asks about unsaved changes." />
               </ContextMenu>
             </Button.ContextMenu>
           </Button>
