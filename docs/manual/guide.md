@@ -48,6 +48,10 @@ part. **Open folder** opens the save folder. **More** (next to Process) holds **
 three dots hold **Save as preset…**. The gear at the top right opens **All settings**, a page with a list of setting groups at the left and the settings of the chosen
 group as cards (described under [Settings reference](#settings-reference)); **Done** or the arrow in its corner goes back to the three steps.
 
+The question mark at the top right opens the **Help** menu: **User guide** (this guide), **Editor guide**, **Quick start** (a short
+page on the first run), **Show the Get started list** (brings back the checklist in the empty results area after its cross closed it),
+**Keyboard shortcuts**, **What's new**, **Product page**, **Support**, **License agreement**, **Third-party notices** and **About ScoreShaper**.
+
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
 ### Keyboard and screen readers

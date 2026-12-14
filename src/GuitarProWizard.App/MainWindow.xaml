@@ -57,7 +57,7 @@
               <MenuItem Header="User guide" InputGestureText="{app:KeyText App=Guide}" Command="{Binding OpenGuideCommand}" />
               <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
               <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
-              <MenuItem Header="Get started" Command="{Binding ShowGetStartedAgainCommand}" />
+              <MenuItem Header="Show the Get started list" Command="{Binding ShowGetStartedAgainCommand}" />
               <MenuItem Header="Keyboard shortcuts" InputGestureText="{app:KeyText App=Shortcuts}" Command="{Binding ShowShortcutsCommand}" />
               <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
               <Separator />
