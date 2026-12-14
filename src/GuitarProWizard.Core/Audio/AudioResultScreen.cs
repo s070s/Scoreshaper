@@ -87,6 +87,9 @@ public sealed class AudioResultScreen
         return "";
     }
 
+    /// <summary>The same as <see cref="ChooseTempo"/>, built on another thread so the window stays free; the caller keeps the tempo buttons disabled until it returns.</summary>
+    public Task<string> ChooseTempoAsync(AudioTempo tempo) => Task.Run(() => ChooseTempo(tempo));
+
     /// <summary>The key the notes suggest by the key rule; a tie is a tie (see <see cref="KeyResult.Text"/>).</summary>
     public KeyResult Suggestion => song.KeySuggestion;
 

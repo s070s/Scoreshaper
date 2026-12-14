@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -27,6 +28,13 @@ public sealed partial class AudioViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSavedNotice))]
     private string savedNotice = "";
+
+    /// <summary>True while a Half / Double change builds the song again; the tempo buttons are disabled then.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TempoIdle))]
+    private bool tempoBusy;
+
+    public bool TempoIdle => !TempoBusy;
 
     public bool HasSaveProblem => SaveProblem.Length > 0;
 
@@ -54,12 +62,34 @@ public sealed partial class AudioViewModel
         get => (int)(Result?.Tempo ?? AudioTempo.Found);
         set
         {
-            if (Result is null || value < 0 || value > (int)AudioTempo.Double)
+            if (Result is null || TempoBusy || value < 0 || value > (int)AudioTempo.Double)
             {
                 return;
             }
 
-            SaveProblem = Result.ChooseTempo((AudioTempo)value);
+            _ = ChooseTempoAsync(Result, (AudioTempo)value);
+        }
+    }
+
+    private async Task ChooseTempoAsync(AudioResultScreen screenResult, AudioTempo tempo)
+    {
+        TempoBusy = true;
+        try
+        {
+            string problem = await screenResult.ChooseTempoAsync(tempo);
+            if (screenResult == Result)
+            {
+                SaveProblem = problem;
+            }
+        }
+        catch (Exception error)
+        {
+            CrashLog.Write(error, "Audio tempo");
+            SaveProblem = AudioFailures.Unexpected;
+        }
+        finally
+        {
+            TempoBusy = false;
             ShowChoices();
         }
     }
@@ -129,7 +159,7 @@ public sealed partial class AudioViewModel
     /// <summary>Leaves screen 10: the one write of the song. Returns its path, or null (with the sentence on screen 10) when it could not be written.</summary>
     private string? Leave()
     {
-        if (Result is null)
+        if (Result is null || TempoBusy)
         {
             return null;
         }

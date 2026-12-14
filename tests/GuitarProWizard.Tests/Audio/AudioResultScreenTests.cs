@@ -89,6 +89,18 @@ public sealed class AudioResultScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ChooseTempoAsync_BuildsTheSongForTheTempoLikeChooseTempo()
+    {
+        var screen = Screen();
+
+        string problem = await screen.ChooseTempoAsync(AudioTempo.Double);
+
+        Assert.Equal("", problem);
+        Assert.Equal(AudioTempo.Double, screen.Tempo);
+        Assert.Equal("240 bpm", screen.TempoText);
+    }
+
+    [Fact]
     public void Tempo_DoubleThenHalf_WritesTheHalf()
     {
         var screen = Screen();

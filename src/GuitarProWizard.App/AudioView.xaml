@@ -272,7 +272,7 @@
 
           <Border Style="{StaticResource Card}" Margin="0,16,0,0">
             <DockPanel>
-              <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Audio.TempoIndex, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Tempo">
+              <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Audio.TempoIndex, Mode=TwoWay}" IsEnabled="{Binding Audio.TempoIdle}" VerticalAlignment="Center" AutomationProperties.Name="Tempo">
                 <ListBoxItem Content="Half" AutomationProperties.Name="Half" />
                 <ListBoxItem Content="{Binding Audio.FoundTempoNumber}" AutomationProperties.Name="Tempo found" />
                 <ListBoxItem Content="Double" AutomationProperties.Name="Double" />
