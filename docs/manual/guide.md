@@ -1131,7 +1131,7 @@ from the same table the program uses.
 | `C` | Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before) |
 | `B` | Brush tool: drag across rows to paint notes of the grid step |
 | `P` | Point tool: drag a point of a note's pitch curve (Shift snaps to semitones); double-click or Alt+click a note to add a point; right-click or double-click a point to delete it |
-| `Z` | Zoom to fit: show all the notes of the track |
+| `Z` | Zoom to fit: the selected notes, else all the notes of the track |
 | `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
 | `Down` | Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down |
 | `Left` | Selected notes one grid step earlier; with none selected, the cursor one beat back |
@@ -1145,8 +1145,8 @@ from the same table the program uses.
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
-| `-` | Keyboard piano: play an octave lower (Minus) |
-| `+` | Keyboard piano: play an octave higher (Equals) |
+| `-` | Keyboard piano: play an octave lower (Minus; the number pad minus too) |
+| `=` | Keyboard piano: play an octave higher (Equals; the number pad plus too) |
 | `J` | Join notes: join the selected notes of one pitch into one longer note; the score's twin is Join |
 | `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
 | `K` | Chop notes: slice the selected notes into even parts; the score's twin is Split Notes |
@@ -1183,7 +1183,7 @@ from the same table the program uses.
 | `Double-click a note` | Select every note of that pitch in the bar |
 | `Esc, or a right-click, while dragging` | Put the notes back as they were |
 | `Click a faint note` | Make its track the active track |
-| `Click a key of the keyboard` | Hear its note, whatever **Hear the notes I enter** says |
+| `Click a key of the keyboard` | Hear its note, whatever Hear the notes I enter says |
 | `Double-click a key of the keyboard` | Select every note of that pitch |
 | `Click the ruler` | Put the cursor there |
 | `Double-click the ruler` | Select the notes that start in that bar |
@@ -1229,7 +1229,7 @@ the other way round. Nothing changes in a song file until you save.
   the last edit did or why it did not work.
 - The **keyboard** at the left names every C. Click a key to hear its note (it sounds even when **Hear the notes I enter** is off).
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
-  **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that all the notes of the track fit. Drag with the
+  **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that the selected notes, else all the notes of the track, fit. Drag with the
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
 - The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
 
@@ -1431,7 +1431,7 @@ Good to know:
 - On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note.
   On a drum track, the keys are the General MIDI drum numbers.
 - The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid.
-- In **Settings**, **MIDI input**, **Recording**: **Timing offset** (from -150 to 150 ms) moves the take later or earlier to make up for the delay of your keyboard and sound.
+- In **Settings**, **MIDI input**, **Recording**: **Timing offset** (from -150 to 150 ms) makes up for the delay of your keyboard and sound: if your recorded notes land late, move it below 0; if they land early, above 0.
   **Tidy takes** is **Off** (timing as you played it) or **Light** (a note played close to a beat also sounds exactly on it).
 - A **MIDI** save (**.mid**) keeps the exact timing. A **Guitar Pro** save (**.gp**) rounds it to the grid, like the other exact values (see **The roll and your Guitar Pro file**).
 - The Demo records too; only saving is off.
@@ -1588,7 +1588,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
 - **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New Track**.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
-- **Edit**: **Remove duplicate notes**, **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
+- **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
 - **Piano roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
   starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for

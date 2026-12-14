@@ -120,6 +120,14 @@ public class PianoRollInputTests
         Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemPlus", false, false)?.Action);
     }
 
+    [Fact]
+    public void OctaveUpKey_IsListedAsEqualsAndAnswersToTheEqualsKeyAndTheNumberPadPlus()
+    {
+        Assert.Equal("=", EditorKeys.ShortcutOf(EditorAction.RollOctaveUp));
+        Assert.Equal(EditorAction.RollOctaveUp, EditorKeys.Find("Add", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal(EditorAction.RollOctaveUp, EditorKeys.Find("OemPlus", false, true, EditorKeyScope.Roll)?.Action);
+    }
+
     // ----- FR-N29: velocity -----
 
     [Fact]

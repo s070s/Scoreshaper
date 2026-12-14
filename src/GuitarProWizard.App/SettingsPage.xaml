@@ -914,7 +914,7 @@
                          AutomationProperties.LiveSetting="Polite" />
 
               <TextBlock Text="Recording" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Timing offset" Description="Moves a recorded take later (or earlier, below 0) to make up for the delay of your keyboard and sound. In milliseconds.">
+              <app:SettingRow Title="Timing offset" Description="If your recorded notes land late, move this below 0; if they land early, above 0. In milliseconds.">
                 <StackPanel Orientation="Horizontal">
                   <Slider Width="160" Minimum="{Binding Midi.LowestRecordOffset}" Maximum="{Binding Midi.HighestRecordOffset}" Ticks="0" TickPlacement="BottomRight"
                           SmallChange="1" LargeChange="10" IsSnapToTickEnabled="False" VerticalAlignment="Center" Value="{Binding Midi.RecordOffsetMilliseconds}"

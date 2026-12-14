@@ -425,7 +425,7 @@ public static class EditorKeys
         new("C", false, false, EditorAction.RollCut, RollGroup, "Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before)", EditorKeyScope.Roll),
         new("B", false, false, EditorAction.RollBrush, RollGroup, "Brush tool: drag across rows to paint notes of the grid step", EditorKeyScope.Roll),
         new("P", false, false, EditorAction.RollPoint, RollGroup, "Point tool: drag a point of a note's pitch curve (Shift snaps to semitones); double-click or Alt+click a note to add a point; right-click or double-click a point to delete it", EditorKeyScope.Roll),
-        new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: show all the notes of the track", EditorKeyScope.Roll),
+        new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: the selected notes, else all the notes of the track", EditorKeyScope.Roll),
         new("Up", false, false, EditorAction.RollUp, RollGroup, "Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up", EditorKeyScope.Roll),
         new("Down", false, false, EditorAction.RollDown, RollGroup, "Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down", EditorKeyScope.Roll),
         new("Left", false, false, EditorAction.RollLeft, RollGroup, "Selected notes one grid step earlier; with none selected, the cursor one beat back", EditorKeyScope.Roll),
@@ -439,8 +439,8 @@ public static class EditorKeys
         new("Q", false, true, EditorAction.RollQuantizeSettings, RollGroup, "Quantize settings: open the Quantize tool with its settings", EditorKeyScope.Roll),
         new("G", false, false, EditorAction.RollStrum, RollGroup, "Strum the selected chords with the Strum settings", EditorKeyScope.Roll),
         new("G", false, true, EditorAction.RollStrumSettings, RollGroup, "Strum settings: open the Chord to Strum tool with its settings", EditorKeyScope.Roll),
-        new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Keyboard piano: play an octave lower (Minus)", EditorKeyScope.Roll),
-        new("+", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals)", EditorKeyScope.Roll),
+        new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Keyboard piano: play an octave lower (Minus; the number pad minus too)", EditorKeyScope.Roll),
+        new("=", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals; the number pad plus too)", EditorKeyScope.Roll),
     ];
 
     /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>
@@ -515,7 +515,8 @@ public static class EditorKeys
         return isRange ? Enumerable.Range(row.Keys[0], row.Keys[2] - row.Keys[0] + 1).Select(code => ((char)code).ToString()) : [row.Keys];
     }
 
-    private static bool Contains(EditorKey row, string key) => KeysOf(row).Contains(key);
+    // The equals key and the number pad plus both normalize to "+", so a row written as "=" (what the key is called without Shift) answers to them.
+    private static bool Contains(EditorKey row, string key) => KeysOf(row).Contains(key) || (key == "+" && row.Keys == "=");
 
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);

@@ -45,7 +45,7 @@ public static class RollHelp
         new(MouseGroup, "Select every note of that pitch in the bar", "Double-click a note"),
         new(MouseGroup, "Put the notes back as they were", "Esc, or a right-click, while dragging"),
         new(MouseGroup, "Make its track the active track", "Click a faint note"),
-        new(MouseGroup, "Hear its note", "Click a key of the keyboard"),
+        new(MouseGroup, "Hear its note, whatever Hear the notes I enter says", "Click a key of the keyboard"),
         new(MouseGroup, "Select every note of that pitch", "Double-click a key of the keyboard"),
         new(MouseGroup, "Put the cursor there", "Click the ruler"),
         new(MouseGroup, "Select the notes that start in that bar", "Double-click the ruler"),

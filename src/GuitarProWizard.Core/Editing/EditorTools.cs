@@ -606,7 +606,7 @@ public static class EditorTools
         })
         // Remove duplicate notes: of notes on top of each other (same pitch, same start) one is kept; the selected notes, or the whole track when nothing is selected.
         .RegisterRoll(new EditorTool("remove-duplicates", "Remove duplicate notes", RollNoteTools.EditGroup,
-            RollNoKey(EditorAction.RemoveDuplicates, "Delete notes that sit exactly on top of another of the same pitch"),
+            RollNoKey(EditorAction.RemoveDuplicates, "Delete notes that sit exactly on top of another of the same pitch (the selected notes, or the whole track when none is selected)"),
             RollNoteTools.RemoveDuplicates)
         {
             Needs = ToolNeeds.Song,
