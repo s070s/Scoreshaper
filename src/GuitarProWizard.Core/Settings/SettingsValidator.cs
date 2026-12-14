@@ -289,6 +289,12 @@ public static class SettingsValidator
             problems.Add(new("Pitch.TargetKey", "Choose the key to move to, like C Major or E Minor."));
         }
 
+        // Same frets moves the strings by the transpose; with no transpose there is nothing to follow and songs are written unchanged.
+        if (pitch.Retune == RetuneTarget.SameFrets && pitch.Mode == TransposeMode.Off)
+        {
+            problems.Add(new("Pitch.Retune", "Same frets follows a transpose. Choose By semitones or To key under Mode."));
+        }
+
         if (pitch.Retune == RetuneTarget.Off)
         {
             return;

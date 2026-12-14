@@ -31,6 +31,27 @@ public sealed class SettingsValidatorTests : IDisposable
     private static List<SettingsProblem> ProblemsOf(WizardSettings settings, string field) =>
         SettingsValidator.Validate(settings).Where(problem => problem.Field == field).ToList();
 
+    [Theory]
+    [InlineData(TransposeMode.Off, true)]
+    [InlineData(TransposeMode.BySemitones, false)]
+    [InlineData(TransposeMode.ToKey, false)]
+    public void SameFrets_NeedsATranspose_SoItIsAProblemOnlyWhenModeIsOff(TransposeMode mode, bool isProblem)
+    {
+        var settings = new WizardSettings();
+        settings.Pitch.Mode = mode;
+        settings.Pitch.Semitones = 2;
+        settings.Pitch.TargetKey = "C/Am";
+        settings.Pitch.Retune = RetuneTarget.SameFrets;
+
+        var problems = ProblemsOf(settings, "Pitch.Retune");
+
+        Assert.Equal(isProblem, problems.Count == 1);
+        if (isProblem)
+        {
+            Assert.Equal("Same frets follows a transpose. Choose By semitones or To key under Mode.", problems[0].Message);
+        }
+    }
+
     [Fact]
     public void UnreadableNumber_AsksForAWholeNumberInTheBoxsOwnRange()
     {

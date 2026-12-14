@@ -601,7 +601,8 @@
               </StackPanel>
 
               <TextBlock Text="Retune" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="New tuning" Description="Changes strings and frets, not the sound. With Same frets the strings follow a transposed song and fret numbers stay.">
+              <app:SettingRow Title="New tuning" Description="Changes strings and frets, not the sound. With Same frets the strings follow a transposed song and fret numbers stay."
+                              Error="{Binding Errors[Pitch.Retune]}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.RetuneTargets}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Retune}" />
               </app:SettingRow>
               <app:SettingRow Title="Custom tuning" Description="Notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4; only tracks with that many strings."
