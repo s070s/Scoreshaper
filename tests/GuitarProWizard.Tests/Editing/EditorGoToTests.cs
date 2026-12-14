@@ -78,6 +78,7 @@ public class EditorGoToTests
 
         Assert.Equal(EditorAction.GoToBar, row?.Action);
         Assert.Equal("Ctrl+G", EditorKeys.ShortcutOf(EditorAction.GoToBar));
+        Assert.Equal("Go to a bar", row!.Words);
         Assert.True(new EditorKeyActions(screen, new EditorToolbar(screen)).Do(row!, "G").Success);
     }
 }

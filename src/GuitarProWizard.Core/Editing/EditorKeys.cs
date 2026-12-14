@@ -349,7 +349,7 @@ public static class EditorKeys
         new("End", true, false, EditorAction.SongEnd, MoveGroup, "Last beat of the song"),
         new("PageUp", false, false, EditorAction.PageUp, MoveGroup, "Page up"),
         new("PageDown", false, false, EditorAction.PageDown, MoveGroup, "Page down"),
-        new("G", true, false, EditorAction.GoToBar, MoveGroup, "Go to a bar or page"),
+        new("G", true, false, EditorAction.GoToBar, MoveGroup, "Go to a bar"),
         new("Left", false, true, EditorAction.ExtendLeft, SelectGroup, "Select more to the left"),
         new("Right", false, true, EditorAction.ExtendRight, SelectGroup, "Select more to the right"),
         new("A", true, false, EditorAction.SelectAll, SelectGroup, "Select the whole song"),

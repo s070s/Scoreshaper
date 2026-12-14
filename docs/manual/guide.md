@@ -279,8 +279,7 @@ Nothing changes in a song file until you save.
   After a menu closes the keys go back to the music.
 - The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
   are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
-  wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar or,
-  in the page view, to a page.
+  wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
@@ -907,7 +906,7 @@ program uses.
 | `Ctrl+End` | Last beat of the song |
 | `Page Up` | Page up |
 | `Page Down` | Page down |
-| `Ctrl+G` | Go to a bar or page |
+| `Ctrl+G` | Go to a bar |
 
 **Select**
 
