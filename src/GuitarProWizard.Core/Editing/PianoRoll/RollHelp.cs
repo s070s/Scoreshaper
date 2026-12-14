@@ -36,6 +36,8 @@ public static class RollHelp
         new(MouseGroup, "Put it at the exact spot of the mouse, off the grid", "Alt + drag a note"),
         new(MouseGroup, "Move a copy and leave the first note where it was", "Shift + drag a note"),
         new(MouseGroup, "Select the notes in it (Select tool, or Ctrl + drag with any tool)", "Drag a box"),
+        new(MouseGroup, "Stretch the selected notes inside the box (from 2 notes on, not on drums)", "Drag a handle of the selection box"),
+        new(MouseGroup, "Repeat the selected notes to the right: a click makes one copy, a drag to the right makes more", "Drag the repeat button"),
         new(MouseGroup, "Add the note to the selection, or take it away", "Ctrl + click a note"),
         new(MouseGroup, "Erase the notes dragged over, with any tool", "Right-drag"),
         new(MouseGroup, "Move the view", "Middle-drag"),
@@ -44,7 +46,9 @@ public static class RollHelp
         new(MouseGroup, "Put the notes back as they were", "Esc, or a right-click, while dragging"),
         new(MouseGroup, "Make its track the active track", "Click a faint note"),
         new(MouseGroup, "Hear its note", "Click a key of the keyboard"),
+        new(MouseGroup, "Select every note of that pitch", "Double-click a key of the keyboard"),
         new(MouseGroup, "Put the cursor there", "Click the ruler"),
+        new(MouseGroup, "Select the notes that start in that bar", "Double-click the ruler"),
         new(MouseGroup, "Make a time selection", "Drag along the ruler"),
         new(MouseGroup, "Loop, time signature, key and bar menu for the bar under the mouse", "Right-click the ruler"),
         new(MouseGroup, "Hear the notes the mouse passes over", "Alt + right-drag"),
@@ -52,5 +56,6 @@ public static class RollHelp
         new(MouseGroup, "Zoom in time", "Ctrl + mouse wheel"),
         new(MouseGroup, "Zoom the rows", "Alt + mouse wheel"),
         new(MouseGroup, "Scroll sideways", "Shift + mouse wheel"),
+        new(MouseGroup, "Stamp tool: change the chord type, with Shift its inversion, with Ctrl its family (nothing is written)", "Mouse wheel with the Stamp"),
     ];
 }

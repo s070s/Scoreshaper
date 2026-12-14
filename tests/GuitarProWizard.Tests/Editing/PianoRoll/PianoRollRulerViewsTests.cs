@@ -303,6 +303,10 @@ public class PianoRollRulerViewsTests
         Assert.Contains(AppKeys.Filter(rows, "copy"), row => row.Group == EditorKeys.RollGroup && row.Caption == "Ctrl+C");
         Assert.All(RollHelp.CtrlKeyRows.Select(line => line.Caption), key => Assert.Contains(rows, row => row.Group == EditorKeys.RollGroup && row.Caption == key));
         Assert.Contains(AppKeys.Filter(rows, "drop"), row => row.Group == RollHelp.MouseGroup && row.Caption == "Drop a .mid file");
+        Assert.Contains(AppKeys.Filter(rows, "stamp"), row => row.Group == RollHelp.MouseGroup && row.Caption == "Mouse wheel with the Stamp");
+        Assert.Contains(AppKeys.Filter(rows, "repeat"), row => row.Group == RollHelp.MouseGroup && row.Caption == "Drag the repeat button");
+        Assert.Contains(AppKeys.Filter(rows, "handle"), row => row.Group == RollHelp.MouseGroup);
+        Assert.Contains(AppKeys.Filter(rows, "double-click the ruler"), row => row.Group == RollHelp.MouseGroup);
     }
 
     [Fact]
@@ -313,7 +317,7 @@ public class PianoRollRulerViewsTests
         Assert.Equal(rows.Count, AppKeys.Filter(rows, "  ").Count);
         Assert.Contains(AppKeys.Filter(rows, "PENCIL"), row => row.Caption == "V");
         var gestures = AppKeys.Filter(rows, "double click").Where(row => row.Group == RollHelp.MouseGroup).ToList();
-        Assert.Equal(2, gestures.Count);
+        Assert.Equal(4, gestures.Count);
         Assert.All(gestures, row => Assert.Contains("Double-click", row.Caption, StringComparison.Ordinal));
         Assert.Empty(AppKeys.Filter(rows, "zzzz"));
         Assert.Empty(AppKeys.Filter(rows, "pencil zzzz"));

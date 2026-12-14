@@ -1160,6 +1160,8 @@ from the same table the program uses.
 | `Alt + drag a note` | Put it at the exact spot of the mouse, off the grid |
 | `Shift + drag a note` | Move a copy and leave the first note where it was |
 | `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool) |
+| `Drag a handle of the selection box` | Stretch the selected notes inside the box (from 2 notes on, not on drums) |
+| `Drag the repeat button` | Repeat the selected notes to the right: a click makes one copy, a drag to the right makes more |
 | `Ctrl + click a note` | Add the note to the selection, or take it away |
 | `Right-drag` | Erase the notes dragged over, with any tool |
 | `Middle-drag` | Move the view |
@@ -1168,7 +1170,9 @@ from the same table the program uses.
 | `Esc, or a right-click, while dragging` | Put the notes back as they were |
 | `Click a faint note` | Make its track the active track |
 | `Click a key of the keyboard` | Hear its note |
+| `Double-click a key of the keyboard` | Select every note of that pitch |
 | `Click the ruler` | Put the cursor there |
+| `Double-click the ruler` | Select the notes that start in that bar |
 | `Drag along the ruler` | Make a time selection |
 | `Right-click the ruler` | Loop, time signature, key and bar menu for the bar under the mouse |
 | `Alt + right-drag` | Hear the notes the mouse passes over |
@@ -1176,6 +1180,7 @@ from the same table the program uses.
 | `Ctrl + mouse wheel` | Zoom in time |
 | `Alt + mouse wheel` | Zoom the rows |
 | `Shift + mouse wheel` | Scroll sideways |
+| `Mouse wheel with the Stamp` | Stamp tool: change the chord type, with Shift its inversion, with Ctrl its family (nothing is written) |
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1**, **Ctrl+2** and **Ctrl+3** switch between **Start**, the **Editor** and **Audio**.
