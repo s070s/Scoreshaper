@@ -92,7 +92,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         var places = pitches.Select((pitch, index) => new ChordPlace(pitch, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitch))).ToList();
-        return new BeatChange(beat, remove, places);
+        return new BeatChange(beat, remove, places, source);
     }
 
     /// <summary>The skipped beats and the left chords in plain words ("" when there are none).</summary>

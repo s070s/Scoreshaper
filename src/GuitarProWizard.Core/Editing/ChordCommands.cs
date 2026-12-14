@@ -3,8 +3,8 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>What one beat gets: the notes taken out and the notes put in, each on a string and fret.</summary>
-internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add);
+/// <summary>What one beat gets: the notes taken out and the notes put in, each on a string and fret. The new notes take their loudness and techniques from <paramref name="SoundFrom"/>, or the beat's dynamics when it is null (a rest).</summary>
+internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add, Note? SoundFrom = null);
 
 /// <summary>What the commands that build chords on beats (Chord Builder, Harmonize) share: the selected beats, the check that a note can go, and the write.</summary>
 internal static class ChordWriting
@@ -55,7 +55,7 @@ internal static class ChordWriting
     {
         snapshot = BeatSnapshot.Take(plan.Select(change => change.Beat));
         var ids = sharedIds ?? (plan.Count > 0 ? IdSource.For(plan[0].Beat) : null);
-        foreach (var (beat, remove, add) in plan)
+        foreach (var (beat, remove, add, soundFrom) in plan)
         {
             foreach (var note in remove)
             {
@@ -64,7 +64,15 @@ internal static class ChordWriting
 
             foreach (var place in add)
             {
-                NoteCommand.AddNote(beat, place.String, place.Fret, ids);
+                var added = NoteCommand.AddNote(beat, place.String, place.Fret, ids);
+                if (soundFrom is null)
+                {
+                    added.Dynamics = beat.Dynamics;
+                }
+                else
+                {
+                    NoteCommand.CopySound(soundFrom, added);
+                }
             }
 
             NoteCommand.NumberNotes(beat);
@@ -133,7 +141,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             }
             else
             {
-                plan.Add(new BeatChange(beat, beat.Notes.ToList(), places));
+                plan.Add(new BeatChange(beat, beat.Notes.ToList(), places, beat.Notes.FirstOrDefault()));
             }
         }
 

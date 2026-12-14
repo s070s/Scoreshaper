@@ -124,7 +124,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     private void WriteResized()
     {
-        foreach (var (beat, remove, add) in resized)
+        foreach (var (beat, remove, add, _) in resized)
         {
             remove.ToList().ForEach(beat.RemoveNote);
             add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret));
@@ -330,7 +330,10 @@ internal sealed class SecondVoiceWrite
                 placement.Beat.RemoveNote(placement.Note);
                 NoteCommand.NumberNotes(placement.Beat);
                 host.IsEmpty = false;
-                host.AddNote(new Note { String = placement.String, Fret = placement.Fret, Id = NoteCommand.NextNoteId(host), AccidentalMode = placement.Note.AccidentalMode });
+                host.Dynamics = placement.Note.Dynamics;
+                var added = new Note { String = placement.String, Fret = placement.Fret, Id = NoteCommand.NextNoteId(host), AccidentalMode = placement.Note.AccidentalMode };
+                NoteCommand.CopySound(placement.Note, added);
+                host.AddNote(added);
                 NoteCommand.NumberNotes(host);
             }
         }

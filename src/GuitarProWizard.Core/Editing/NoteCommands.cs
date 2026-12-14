@@ -100,11 +100,24 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 
     /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>
     /// <param name="ids">A command that adds many notes hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once and not for each note.</param>
-    internal static void AddNote(Beat beat, int stringNumber, int fret, IdSource? ids = null)
+    internal static Note AddNote(Beat beat, int stringNumber, int fret, IdSource? ids = null)
     {
         var note = new Note { String = stringNumber, Fret = fret, Id = ids?.TakeNoteId() ?? NextNoteId(beat) };
         beat.IsEmpty = false;
         beat.AddNote(note);
+        return note;
+    }
+
+    /// <summary>Gives a new note the loudness and techniques of the note it comes from: dynamics, the exact MIDI values, palm mute, let ring, staccato, accent and ghost.</summary>
+    internal static void CopySound(Note from, Note to)
+    {
+        to.Dynamics = from.Dynamics;
+        NotePerformances.Copy(from, to);
+        to.IsPalmMute = from.IsPalmMute;
+        to.IsLetRing = from.IsLetRing;
+        to.IsStaccato = from.IsStaccato;
+        to.Accentuated = from.Accentuated;
+        to.IsGhost = from.IsGhost;
     }
 
     /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
