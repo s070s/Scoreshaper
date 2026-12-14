@@ -77,6 +77,18 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void Groups_PutThePianoRollLast_AndEachGroupHasItsSection()
+    {
+        var groups = AppKeys.Groups();
+
+        Assert.Equal(EditorKeys.RollGroup, groups[^1]);
+        Assert.Equal("", AppKeys.SectionOf(AppKeys.StartGroup));
+        Assert.Equal("In the Editor", AppKeys.SectionOf("Notes"));
+        Assert.Equal("In the Editor", AppKeys.SectionOf(EditorTools.KeyGroup));
+        Assert.Equal("In the piano roll (click the roll first)", AppKeys.SectionOf(EditorKeys.RollGroup));
+    }
+
+    [Fact]
     public void Filter_FindsAToolByItsMenuName()
     {
         var rows = AppKeys.Rows();

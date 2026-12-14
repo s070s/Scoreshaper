@@ -877,6 +877,8 @@ program uses.
 
 <!-- keys:start -->
 
+#### In the Editor
+
 **Notes**
 
 | Key | What it does |
@@ -924,6 +926,8 @@ program uses.
 | `Page Up` | Page up |
 | `Page Down` | Page down |
 | `Ctrl+G` | Go to a bar |
+| `F6` | To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel |
+| `Shift+F6` | To the part before |
 
 **Select**
 
@@ -1080,6 +1084,8 @@ program uses.
 | `Ctrl+7` | New Track: copy the selection into a new track |
 | `Ctrl+8` | New Part: save the selection as a new song |
 | `Ctrl+D` | Duplicate after: copy the selected notes right after themselves |
+
+#### In the piano roll (click the roll first)
 
 **Piano roll**
 

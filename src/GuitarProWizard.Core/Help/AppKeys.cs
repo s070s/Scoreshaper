@@ -35,6 +35,10 @@ public static class AppKeys
     public const string EverywhereGroup = "Everywhere";
     public const string StartGroup = "Start and results";
 
+    /// <summary>The larger headings of the shortcuts window and the guide: where the keys below them work.</summary>
+    public const string EditorSection = "In the Editor";
+    public const string RollSection = "In the piano roll (click the roll first)";
+
     public static readonly IReadOnlyList<AppKey> All =
     [
         new("F1", false, AppKeyAction.Guide, EverywhereGroup, "Help"),
@@ -84,16 +88,29 @@ public static class AppKeys
         new("Move", "To the part before", "Shift+F6"),
     ];
 
-    /// <summary>Every line of the shortcuts window: Everywhere, Start and results, then the Editor keys, each in the group of EditorKeys (Notes, Move, File, Check ...).</summary>
+    /// <summary>Every line of the shortcuts window, in the order of <see cref="Groups"/>: Everywhere, Start and results, the Editor's groups (Notes, Move, File, Check ...), then the piano roll's.</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
         var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
-        return [.. appRows, .. editorRows, .. EditorPartRows];
+        List<string> order = [.. Groups()];
+        return [.. appRows.Concat(editorRows).Concat(EditorPartRows).OrderBy(row => order.IndexOf(row.Group))];
     }
 
-    /// <summary>The headings of the shortcuts window in their order: the two main-window groups, then the Editor's groups in the order of EditorKeys.</summary>
-    public static IReadOnlyList<string> Groups() => [EverywhereGroup, StartGroup, .. EditorKeys.All.Where(EditorKeys.HasKey).Select(key => key.Group).Distinct()];
+    /// <summary>The headings of the shortcuts window in their order: the two main-window groups, the Editor's groups in the order of EditorKeys, then the piano roll's group (it works only while the roll has the keyboard).</summary>
+    public static IReadOnlyList<string> Groups()
+    {
+        var editorGroups = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => key.Group).Distinct().ToList();
+        return [EverywhereGroup, StartGroup, .. editorGroups.Where(group => group != EditorKeys.RollGroup), .. editorGroups.Where(group => group == EditorKeys.RollGroup)];
+    }
+
+    /// <summary>The larger heading a group sits under ("In the Editor"), or "" for the main-window groups, which need none.</summary>
+    public static string SectionOf(string group) => group switch
+    {
+        EverywhereGroup or StartGroup => "",
+        EditorKeys.RollGroup => RollSection,
+        _ => EditorSection,
+    };
 
     /// <summary>The lines whose action or key contains the search text (letters of any case); an empty search keeps every line.</summary>
     public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)

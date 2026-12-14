@@ -20,20 +20,28 @@ public sealed class EditorGuideTests
         return Path.Combine(folder.FullName, relativePath);
     }
 
-    /// <summary>The guide's key tables written from <see cref="EditorKeys.HelpText"/>: a bold group name and a table of keys for each group.</summary>
+    /// <summary>
+    /// The guide's key tables written from <see cref="AppKeys.Rows"/> (the Shortcuts window's list): a larger heading where the keys work
+    /// ("In the Editor"), then a bold group name and a table of keys for each group.
+    /// </summary>
     private static string KeyTablesFromHelpText()
     {
-        var groups = EditorKeys.HelpText().Split("\n\n").Select(group =>
+        var rows = AppKeys.Rows();
+        var blocks = new List<string>();
+        string section = "";
+        foreach (string group in AppKeys.Groups().Where(group => AppKeys.SectionOf(group).Length > 0))
         {
-            var lines = group.Split('\n');
-            var rows = lines.Skip(1).Select(line =>
+            if (AppKeys.SectionOf(group) != section)
             {
-                int gap = line.IndexOf("  ", StringComparison.Ordinal);
-                return $"| `{line[..gap]}` | {line[(gap + 2)..]} |";
-            });
-            return $"**{lines[0]}**\n\n| Key | What it does |\n|---|---|\n" + string.Join("\n", rows);
-        });
-        return string.Join("\n\n", groups);
+                section = AppKeys.SectionOf(group);
+                blocks.Add($"#### {section}");
+            }
+
+            var lines = rows.Where(row => row.Group == group).Select(row => $"| `{row.Caption}` | {row.Words} |");
+            blocks.Add($"**{group}**\n\n| Key | What it does |\n|---|---|\n" + string.Join("\n", lines));
+        }
+
+        return string.Join("\n\n", blocks);
     }
 
     [Fact]

@@ -29,11 +29,19 @@ public partial class ShortcutsWindow : Window
     private void ShowRows(IReadOnlyList<ShortcutRow> rows)
     {
         Lines.Children.Clear();
+        string section = "";
         foreach (string group in AppKeys.Groups())
         {
             var groupRows = rows.Where(row => row.Group == group).ToList();
             if (groupRows.Count > 0)
             {
+                string groupSection = AppKeys.SectionOf(group);
+                if (groupSection.Length > 0 && groupSection != section)
+                {
+                    Lines.Children.Add(BuildSectionHeading(groupSection));
+                }
+
+                section = groupSection;
                 Lines.Children.Add(BuildHeading(group));
                 Lines.Children.Add(BuildGroup(groupRows));
             }
@@ -44,6 +52,14 @@ public partial class ShortcutsWindow : Window
             Lines.Children.Add(new TextBlock { Text = "No shortcut matches.", Margin = new Thickness(0, 12, 0, 0) });
         }
     }
+
+    private static TextBlock BuildSectionHeading(string text) => new()
+    {
+        Text = text,
+        FontSize = 22,
+        FontWeight = FontWeights.Bold,
+        Margin = new Thickness(0, 24, 0, 0),
+    };
 
     private static TextBlock BuildHeading(string text) => new()
     {
