@@ -49,11 +49,12 @@ public class EditorMenuBarTests
     [Fact]
     public void Menus_EachOpenWithAnAltLetterOfItsOwn_TrackWithRAndToolsWithT()
     {
-        Assert.Equal(["_File", "_Edit", "_Note", "_Bar", "T_rack", "_View", "_Play", "_Check", "_Tools"], EditorMenuBar.Menus.Select(menu => menu.AccessTitle));
+        Assert.Equal(['F', 'E', 'N', 'B', 'R', 'V', 'P', 'C', 'T'], EditorMenuBar.Menus.Select(menu => menu.AccessLetter!.Value));
+        Assert.All(EditorMenuBar.Menus, menu => Assert.DoesNotContain('_', menu.Title));
         var letters = EditorMenuBar.Menus.Select(menu => menu.AccessLetter).ToList();
         Assert.DoesNotContain(null, letters);
         Assert.Equal(letters.Count, letters.Distinct().Count());
-        Assert.Equal("Other", new MenuBarMenu("Other", []).AccessTitle);
+        Assert.Null(new MenuBarMenu("Other", []).AccessLetter);
     }
 
     [Fact]

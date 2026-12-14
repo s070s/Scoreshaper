@@ -743,7 +743,7 @@
               <Grid>
                 <Border x:Name="Surface" Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}" SnapsToDevicePixels="True">
-                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" />
                 </Border>
                 <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True"
                        Focusable="False" VerticalOffset="2">

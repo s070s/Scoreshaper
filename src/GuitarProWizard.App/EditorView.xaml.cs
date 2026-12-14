@@ -640,7 +640,7 @@ public partial class EditorView : UserControl
         var lineStyle = (Style)FindResource("IconMenuItem");
         foreach (var menuModel in EditorMenuBar.Menus)
         {
-            var top = new MenuItem { Header = menuModel.AccessTitle, Style = topStyle };
+            var top = new MenuItem { Header = menuModel.Title, Style = topStyle };
             System.Windows.Automation.AutomationProperties.SetName(top, $"{menuModel.Title} menu");
             var lines = new List<(MenuBarItem Item, MenuItem Line)>();
             AddMenuBarLines(top, menuModel.Items, lineStyle, lines);
@@ -680,6 +680,27 @@ public partial class EditorView : UserControl
             parent.Items.Add(line);
             lines.Add((item, line));
         }
+    }
+
+    /// <summary>Alt with a menu's letter (MenuBarMenu.AccessLetter) opens that menu. Done here, not as a WPF access key, so no letter is underlined.</summary>
+    private bool OpenMenuOnAltLetter(KeyEventArgs eventArgs)
+    {
+        var key = eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key;
+        if (Keyboard.Modifiers != ModifierKeys.Alt || key is < Key.A or > Key.Z)
+        {
+            return false;
+        }
+
+        char letter = (char)('A' + (key - Key.A));
+        int index = EditorMenuBar.Menus.ToList().FindIndex(menu => menu.AccessLetter == letter);
+        if (index < 0 || MenuBar.Items[index] is not MenuItem top)
+        {
+            return false;
+        }
+
+        top.Focus();
+        top.IsSubmenuOpen = true;
+        return true;
     }
 
     private bool IsAnyMenuOpen() => MenuBar.Items.OfType<MenuItem>().Any(top => top.IsSubmenuOpen);
@@ -1089,6 +1110,12 @@ public partial class EditorView : UserControl
     {
         // While a song is read in the background the old song takes no key (the files panel stays usable: another song may be chosen).
         if (Model?.IsOpening == true && !FilesPanel.IsKeyboardFocusWithin)
+        {
+            eventArgs.Handled = true;
+            return;
+        }
+
+        if (OpenMenuOnAltLetter(eventArgs))
         {
             eventArgs.Handled = true;
             return;
