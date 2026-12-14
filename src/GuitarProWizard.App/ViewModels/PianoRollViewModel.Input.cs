@@ -105,7 +105,7 @@ public sealed partial class PianoRollViewModel
         bool moved = computerKeyboard.ShiftOctave(direction);
         int lowest = computerKeyboard.LowestPitch;
         string range = $"{NoteNames.ToName(lowest)} to {NoteNames.ToName(lowest + RollComputerKeyboard.KeyCount - 1)}";
-        host.ShowMessage(moved ? $"Computer keyboard: {range}." : $"The computer keyboard cannot go any {(direction < 0 ? "lower" : "higher")} ({range}).");
+        host.ShowMessage(moved ? $"Keyboard piano: {range}." : $"The keyboard piano cannot go any {(direction < 0 ? "lower" : "higher")} ({range}).");
         return true;
     }
 
@@ -158,8 +158,8 @@ public sealed partial class PianoRollViewModel
         entersKeyboardNotes &= isKeyboardPiano;
         ResetKeyboardInput();
         host.ShowMessage(isKeyboardPiano
-            ? "Computer keyboard as a piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave."
-            : "Computer keyboard as a piano is off.");
+            ? "Keyboard piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave."
+            : "Keyboard piano is off.");
         return EditResult.Done([]);
     }
 
@@ -275,11 +275,11 @@ public sealed partial class PianoRollViewModel
     {
         List<RollMenuLine> keyboard =
         [
-            new("Play the letter keys as a piano", IsChecked: isKeyboardPiano, Run: () => RunKeyTool(((IRollViewHost)this).ToggleComputerKeyboard)),
-            new("Enter the played notes at the cursor", IsChecked: entersKeyboardNotes, Run: () => RunKeyTool(((IRollViewHost)this).ToggleKeyboardEntry)),
+            new("Keyboard piano", IsChecked: isKeyboardPiano, Run: () => RunKeyTool(((IRollViewHost)this).ToggleComputerKeyboard)),
+            new("Keyboard entry", IsChecked: entersKeyboardNotes, Run: () => RunKeyTool(((IRollViewHost)this).ToggleKeyboardEntry)),
             new("Octave down", EditorKeys.ShortcutOf(EditorAction.RollOctaveDown), Run: () => ShiftKeyboardOctave(-1), IsEnabled: isKeyboardPiano),
             new("Octave up", EditorKeys.ShortcutOf(EditorAction.RollOctaveUp), Run: () => ShiftKeyboardOctave(1), IsEnabled: isKeyboardPiano),
-            ToolLine("Velocity of the keyboard...", EditorAction.ComputerKeyboardVelocity),
+            ToolLine("Computer keyboard velocity…", EditorAction.ComputerKeyboardVelocity),
         ];
         lines.Add(new RollMenuLine("Computer keyboard", Children: keyboard));
         lines.Add(ToolLine("Merge MIDI...", EditorAction.MergeMidi));

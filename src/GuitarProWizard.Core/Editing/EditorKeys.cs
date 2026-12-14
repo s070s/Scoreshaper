@@ -434,8 +434,8 @@ public static class EditorKeys
         new("Q", false, true, EditorAction.RollQuantizeSettings, RollGroup, "Quantize settings: open the Quantize tool with its settings", EditorKeyScope.Roll),
         new("G", false, false, EditorAction.RollStrum, RollGroup, "Strum the selected chords with the Strum settings", EditorKeyScope.Roll),
         new("G", false, true, EditorAction.RollStrumSettings, RollGroup, "Strum settings: open the Chord to Strum tool with its settings", EditorKeyScope.Roll),
-        new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Computer keyboard as a piano: play an octave lower (Minus)", EditorKeyScope.Roll),
-        new("+", false, false, EditorAction.RollOctaveUp, RollGroup, "Computer keyboard as a piano: play an octave higher (Equals)", EditorKeyScope.Roll),
+        new("-", false, false, EditorAction.RollOctaveDown, RollGroup, "Keyboard piano: play an octave lower (Minus)", EditorKeyScope.Roll),
+        new("+", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals)", EditorKeyScope.Roll),
     ];
 
     /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>

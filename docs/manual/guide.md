@@ -1121,8 +1121,8 @@ from the same table the program uses.
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
-| `-` | Computer keyboard as a piano: play an octave lower (Minus) |
-| `+` | Computer keyboard as a piano: play an octave higher (Equals) |
+| `-` | Keyboard piano: play an octave lower (Minus) |
+| `+` | Keyboard piano: play an octave higher (Equals) |
 | `J` | Join notes: join the selected notes of one pitch into one longer note |
 | `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
 | `K` | Chop notes: slice the selected notes into even parts |
@@ -1347,14 +1347,14 @@ sounds as one.
 
 ### Play notes with the computer keyboard
 
-**Keyboard piano** (right-click menu, **Computer keyboard**, or **Tools**, **View**) turns the letter keys into two octaves of a piano
+**Keyboard piano** (right-click menu, **Computer keyboard**, **Keyboard piano**; or **Tools**, **View**) turns the letter keys into two octaves of a piano
 while the roll has the keyboard. The row **Z X C V B N M** (with **S D G H J** between them as the black keys) is the lower octave, and the row
 **Q W E R T Y U** (with **2 3 5 6 7**) the octave above it. The lower octave starts at C3. **Minus** and **Equals** move the keyboard an octave down
 or up, and the status line names the notes it covers. While it is on, these letters play notes and the roll's own letter keys wait.
-Keys held together sound as a chord. The notes are heard through the sound of the active track, like the notes of a MIDI keyboard: also while the song plays, and whatever **Hear notes as you type** says.
-**Computer keyboard velocity** (**Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
+Keys held together sound as a chord, and each note rings as long as its key is held. The notes use the sound of the active track, like a MIDI keyboard, and also sound while the song plays.
+**Computer keyboard velocity** (right-click menu, **Computer keyboard**; or **Tools**, **View**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
-**Keyboard entry** makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
+**Keyboard entry** (right-click menu, **Computer keyboard**, or **Tools**, **View**) makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
 together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
 
 ### MIDI keyboard
