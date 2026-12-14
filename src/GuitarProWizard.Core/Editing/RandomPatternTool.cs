@@ -38,11 +38,11 @@ public static class RandomPatternTool
     /// <summary>The settings of the Random Pattern dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(GridKey, "Note grid", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
+        ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
         ToolField.Number(DensityKey, "Density (percent of steps with a note)", DefaultDensity, 0, 100),
         ToolField.Number(LongestKey, "Longest note (steps)", DefaultLongest, 1, MostSteps),
-        ToolField.Pitch(LowestKey, "Lowest pitch", "E2"),
-        ToolField.Pitch(HighestKey, "Highest pitch", "E4"),
+        ToolField.Pitch(LowestKey, "Lowest note", "E2"),
+        ToolField.Pitch(HighestKey, "Highest note", "E4"),
         ToolField.Choice(SourceKey, "Notes allowed", ScaleNotes, SourceChoices).WithKeys("scale", "chord-tones", "any"),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SourceKey, ScaleNotes),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes),

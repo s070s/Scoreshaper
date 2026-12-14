@@ -41,14 +41,14 @@ public static class PolymeterTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(CycleKey, "Cycle length (steps)", DefaultCycle, 1, MostSteps),
-        ToolField.Choice(GridKey, "Step length (quarter = one beat)", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
+        ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
         ToolField.Choice(SourceKey, "Cycle comes from", EuclidSource, EuclidSource, RandomSource, SelectionSource).WithKeys("euclid", "random", "selection"),
         ToolField.Number(HitsKey, "Hits (Euclidean)", DefaultHits, 1, MostSteps).ShownOnlyWhen(SourceKey, EuclidSource),
         ToolField.Number(RotationKey, "Rotation (Euclidean; steps later, negative = earlier)", 0, -MostSteps, MostSteps).ShownOnlyWhen(SourceKey, EuclidSource),
         ToolField.Number(DensityKey, "Density (random; percent of steps with a note)", DefaultDensity, 1, PercentBase).ShownOnlyWhen(SourceKey, RandomSource),
         ToolField.Pitch(PitchKey, "Pitch of a hit (not for the bar)", "E2"),
         ToolField.Choice(DrumKey, "Drum sound (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys),
-        ToolField.Choice(TracksKey, "Tracks", OneTrack, OneTrack, TwoTracks).WithKeys("one-track", "two-tracks"),
+        ToolField.Choice(TracksKey, "Write into", OneTrack, OneTrack, TwoTracks).WithKeys("one-track", "two-tracks"),
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];

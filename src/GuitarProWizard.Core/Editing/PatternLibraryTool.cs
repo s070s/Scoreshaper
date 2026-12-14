@@ -45,8 +45,8 @@ public static class PatternLibraryTool
         ToolField.SavedName(FolderKey, "Folder", () => Store.Folders).ShownOnlyWhen(ActionKey, SaveAction, MoveAction),
         ToolField.Text(NewNameKey, "New name", "").ShownOnlyWhen(ActionKey, RenameAction),
         ToolField.Text(SearchKey, "Search the library", "").ShownOnlyWhen(ActionKey, InsertAction),
-        ToolField.Choice(KeyKey, "Move into the key", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]).WithKeys(["as-saved", .. ScaleRemapTool.RootKeys]).ShownOnlyWhen(ActionKey, InsertAction),
-        ToolField.Choice(ScaleKey, "Scale of that key", "Major", ScaleCatalog.Names).NamesAreData().ShownOnlyWhen(ActionKey, InsertAction),
+        ToolField.Choice(KeyKey, "Root note", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]).WithKeys(["as-saved", .. ScaleRemapTool.RootKeys]).ShownOnlyWhen(ActionKey, InsertAction),
+        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleCatalog.Names).NamesAreData().ShownOnlyWhen(ActionKey, InsertAction),
     ];
 
     /// <summary>The Action is not remembered: the dialog opens on "Insert the pattern" every time, so a plain OK never deletes or overwrites a pattern.</summary>

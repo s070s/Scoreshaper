@@ -757,24 +757,24 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
 **Rename…** or **Delete**. This keeps your settings under a name in the library; the buttons act at once, before OK.
 
 - **Pattern Library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name** (a list of the saved
-  patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Move
-  into the key** (with **Scale of that key**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
+  patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Root note**
+  (with **Scale**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
   with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat Last Tool** never repeats a save, rename, move or delete.
-- **Random Pattern**: **Note grid** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
-  pitch**, **Highest pitch**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
+- **Random Pattern**: **Step length** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
+  note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Seed**. It works on string tracks only. A pitch the track cannot play is never chosen.
 - **Euclidean Pattern**: **Hits**, **Steps**, **Rotation (steps later, negative = earlier)** and **Step length**. The hits are spread as evenly as
   possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
-- **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern name**), **Scale of the key**, **Root note of the key**, **Custom
+- **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern name**), **Scale**, **Root note**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with
-  **Density** and the **Seed**, or the **First selected bar**) and **Tracks** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
+  **Density** and the **Seed**, or the **First selected bar**) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
   repeats without regard to the bar lines, so it shifts against the bar: a cycle of 5 steps in 4/4 comes back to the bar's start only after five bars.
 - **Polyrhythm**: **Line A notes in the span**, **Line B notes in the span** and **Span** (**One beat** or **One bar**), so 3 against 2 is a triplet over two
-  notes. **Write** (**Line A only**, **Line B only**, **Both lines: two voices of the track** or **Both lines: line B on a new track**) and the pitches or drum sounds of each line. A line that is not a written note value is written as tuplets
+  notes. **Write into** (**Line A only**, **Line B only**, **Both lines: two voices of the track** or **Both lines: line B on a new track**) and the pitches or drum sounds of each line. A line that is not a written note value is written as tuplets
   (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio no tuplet can write is refused.
-- **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale of the key**, **Root note of the key**, **Custom notes**, **Chords per
+- **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale**, **Root note**, **Custom notes**, **Chords per
   bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord Builder**).
   The list repeats as the bars need. A held chord that is longer than one written note value (a bar of 5/4) is written as tied notes. A beat is a dotted quarter in 6/8, 9/8 and 12/8.
 
