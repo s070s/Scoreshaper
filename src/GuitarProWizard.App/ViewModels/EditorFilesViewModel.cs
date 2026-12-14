@@ -15,7 +15,14 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action<string> openSong;
     private readonly Action saveSettings;
+    private static readonly TimeSpan SearchPause = TimeSpan.FromMilliseconds(150);
+
     private EditorFileLists lists = EditorFileLists.Empty;
+    private Dictionary<string, FileFacts> facts = [];
+    private int searchKeyCount;
+
+    /// <summary>What reading a song file told: whether it is there and how many notes of it are still to check. Read once per refresh, not per key typed.</summary>
+    private sealed record FileFacts(bool Exists, int ToCheck);
 
     /// <param name="openSong">Opens the song in the Editor.</param>
     /// <param name="saveSettings">Saves the settings (the recent list lives in them).</param>
@@ -41,12 +48,39 @@ public sealed partial class EditorFilesViewModel : ObservableObject
 
     public bool HasNoGroups => !HasGroups;
 
-    /// <summary>Looks at the folders again (off the window's thread) and shows the tree.</summary>
+    /// <summary>Looks at the folders and the song files again (off the window's thread) and shows the tree; the search only filters what this read.</summary>
     public async Task RefreshAsync()
     {
         var (songsFolder, saveFolder) = folders();
-        lists = await Task.Run(() => EditorFiles.Scan(FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)));
+        var recentPaths = RecentSongs.Ordered(editorSettings()).ToList();
+        var (scanned, read) = await Task.Run(() =>
+        {
+            var scan = EditorFiles.Scan(FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+            var read = new Dictionary<string, FileFacts>();
+            foreach (string path in recentPaths.Concat(scan.FromAudio))
+            {
+                read[path] = ReadFacts(path);
+            }
+
+            return (scan, read);
+        });
+        lists = scanned;
+        facts = read;
         Rebuild();
+    }
+
+    private static FileFacts ReadFacts(string path) => File.Exists(path) ? new FileFacts(true, AudioCheckFile.CountToCheck(path)) : new FileFacts(false, 0);
+
+    /// <summary>The facts of a song read at the last refresh; a song that came after it (just opened or saved) is read now.</summary>
+    private FileFacts FactsOf(string path)
+    {
+        if (!facts.TryGetValue(path, out var known))
+        {
+            known = ReadFacts(path);
+            facts[path] = known;
+        }
+
+        return known;
     }
 
     /// <summary>Shows the Recent group again after a song was opened.</summary>
@@ -69,7 +103,18 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         Rebuild();
     }
 
-    partial void OnSearchTextChanged(string value) => Rebuild();
+    partial void OnSearchTextChanged(string value) => _ = FilterAfterPauseAsync();
+
+    /// <summary>Filters the tree when the typing has paused, so a word typed quickly is filtered once.</summary>
+    private async Task FilterAfterPauseAsync()
+    {
+        int thisKey = ++searchKeyCount;
+        await Task.Delay(SearchPause);
+        if (thisKey == searchKeyCount)
+        {
+            Rebuild();
+        }
+    }
 
     /// <summary>
     /// Brings the tree to the songs and groups wanted now without throwing it away: a group or a song that is still wanted stays the same row (so a
@@ -79,9 +124,9 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     {
         var editor = editorSettings();
         var recent = new FileGroup("Recent");
-        foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(File.Exists), SearchText))
+        foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(path => FactsOf(path).Exists), SearchText))
         {
-            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), AudioCheckFile.CountToCheck(path)));
+            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), FactsOf(path).ToCheck));
         }
 
         var yourSongs = Group("Your songs", lists.YourSongs);
@@ -150,7 +195,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         var group = new FileGroup(name);
         foreach (string path in EditorFiles.Filter(paths, SearchText))
         {
-            int toCheck = countsNotesToCheck ? AudioCheckFile.CountToCheck(path) : 0;
+            int toCheck = countsNotesToCheck ? FactsOf(path).ToCheck : 0;
             group.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), toCheck));
         }
 
