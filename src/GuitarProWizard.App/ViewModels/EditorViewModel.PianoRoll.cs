@@ -34,7 +34,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     ];
 
     /// <summary>The roll's lane and ghost-note tools (FR-K19, FR-L02) that the note menu lists as lines of their own, after the note tools above.</summary>
-    private static readonly EditorAction[] RollLaneMenuTools = [EditorAction.GhostNote, EditorAction.CopyPasteLaneValues];
+    private static readonly EditorAction[] RollLaneMenuTools = [EditorAction.GhostNote, EditorAction.CopyLaneValues, EditorAction.PasteLaneValues];
 
     /// <summary>The roll's own lines for Quantize, Strum and Arpeggio (<see cref="EditorMenu.RollEntryFor"/>), listed after the lines above.</summary>
     private static readonly EditorAction[] RollToolMenuActions =

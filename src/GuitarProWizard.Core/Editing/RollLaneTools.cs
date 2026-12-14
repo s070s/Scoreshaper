@@ -3,24 +3,19 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The piano roll's lane and ghost-note tools as score tools (<see cref="EditorTools"/>): Copy lane values (FR-K19) and Ghost note (FR-L02).
+/// The piano roll's lane and ghost-note tools as score tools (<see cref="EditorTools"/>): Copy lane values and Paste lane values (FR-K19) and Ghost note (FR-L02).
 /// Each works on the selected notes of the active track as the roll edits it and is one undo step; the lane values are exact MIDI velocities, which a
 /// Guitar Pro save rounds with one warning.
 /// </summary>
 public static class RollLaneTools
 {
-    public const string ActionKey = "action";
+    public const string CopyId = "copy-lane-values";
+    public const string PasteId = "paste-lane-values";
 
-    private const string CopyChoice = "Copy the velocities of the selected notes";
-    private const string PasteChoice = "Paste the velocities onto the selected notes";
+    /// <summary>Said when Paste lane values has nothing to paste: its menu line is greyed out with it as the reason.</summary>
+    public const string NothingCopied = "Copy the velocities of some notes first.";
+
     private const string CopiedSentence = "The velocities are copied.";
-    private const string NothingCopied = "Copy the velocities of some notes first.";
-
-    /// <summary>The setting of Copy lane values: copy the velocities of the selected notes, or paste them.</summary>
-    public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice).WithKeys("copy", "paste")];
-
-    public static EditResult CopyOrPasteLaneValues(EditorScreen screen, ToolValues values) =>
-        values.Text(ActionKey) == PasteChoice ? PasteLaneValues(screen) : CopyLaneValues(screen);
 
     /// <summary>Ghost note: the selected notes become ghost notes, or lose the mark when every one of them is a ghost note already.</summary>
     public static EditResult GhostNote(EditorScreen screen, ToolValues values)
@@ -36,25 +31,8 @@ public static class RollLaneTools
         return screen.Apply(new RollGhostNoteCommand([.. notes.Select(note => note.Item)], isOn));
     }
 
-    /// <summary>The sentence under the Copy and paste settings: what the chosen action does to the selected notes.</summary>
-    public static string PreviewCopyPaste(EditorScreen screen, ToolValues values)
-    {
-        int count = SelectedItems(screen).Count;
-        if (count == 0)
-        {
-            return RollOperationSupport.NoneSelected;
-        }
-
-        if (values.Text(ActionKey) != PasteChoice)
-        {
-            return $"The velocities of {RollOperationSupport.Plural(count, "note")} are copied.";
-        }
-
-        int held = screen.LaneClipboard.Count;
-        return held == 0 ? NothingCopied : $"{RollOperationSupport.Plural(count, "note")} get the {held} copied velocities, in time order.";
-    }
-
-    private static EditResult CopyLaneValues(EditorScreen screen)
+    /// <summary>Copy lane values: keeps the velocities of the selected notes, in time order, for Paste lane values.</summary>
+    public static EditResult CopyLaneValues(EditorScreen screen, ToolValues values)
     {
         var items = SelectedItems(screen);
         if (items.Count == 0)
@@ -72,7 +50,8 @@ public static class RollLaneTools
         return EditResult.Done([]) with { Message = CopiedSentence };
     }
 
-    private static EditResult PasteLaneValues(EditorScreen screen)
+    /// <summary>Paste lane values: the copied velocities, in time order, onto the selected notes; they start again when there are more notes than values.</summary>
+    public static EditResult PasteLaneValues(EditorScreen screen, ToolValues values)
     {
         if (screen.LaneClipboard.Count == 0)
         {

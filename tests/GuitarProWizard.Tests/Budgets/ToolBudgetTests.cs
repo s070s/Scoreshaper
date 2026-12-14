@@ -27,7 +27,7 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
     // The same tools BaselineTools.OutsideEffects leaves out: a file, a dialog, sound, live input or a clipboard is part of their run.
     private static readonly HashSet<string> OutsideEffects =
     [
-        "export-selection-midi", "merge-midi", "open-song-in-roll", "new-part", "copy-paste-curve", "copy-paste-lane-values", "record-while-playing",
+        "export-selection-midi", "merge-midi", "open-song-in-roll", "new-part", "copy-paste-curve", "copy-lane-values", "paste-lane-values", "record-while-playing",
         "play-from-bar", "hear-stamp-chord", "stop-all-sound", "tap-tempo", "computer-keyboard-piano", "computer-keyboard-entry", RepeatLastTool.Id,
     ];
 

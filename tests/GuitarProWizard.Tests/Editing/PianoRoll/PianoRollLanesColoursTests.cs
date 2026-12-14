@@ -18,8 +18,6 @@ public class PianoRollLanesColoursTests
     private const double ReadableContrast = 3;
     private const float QuietShare = 0.6f;
     private const int CornerInset = 4;
-    private const string CopyChoice = "Copy the velocities of the selected notes";
-    private const string PasteChoice = "Paste the velocities onto the selected notes";
     private const string NoneSelected = "Select notes first";
     private const string Header = "\\title \"T\" . ";
     private const string Guitar = Header + ":4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | r r r r |";
@@ -352,12 +350,12 @@ public class PianoRollLanesColoursTests
         var screen = Open(Guitar);
         Assert.True(SetVelocities(screen, 0, 30, 60, 90, 120).Success);
         Select(screen, 0, 0, 1, 2, 3);
-        Assert.True(Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, CopyChoice)).Success);
+        Assert.True(Run(screen, "copy-lane-values").Success);
         Select(screen, 1, 0, 1, 2, 3);
         var before = EditTestHelper.SavedContent(screen.Score);
         int stepsBefore = screen.History.UndoSteps;
 
-        var pasted = Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, PasteChoice));
+        var pasted = Run(screen, "paste-lane-values");
 
         Assert.True(pasted.Success, pasted.Message);
         Assert.Equal([30, 60, 90, 120, 30, 60, 90, 120], Velocities(screen)[..8]);
@@ -373,10 +371,10 @@ public class PianoRollLanesColoursTests
         var screen = Open(Guitar);
         Assert.True(SetVelocities(screen, 0, 40, 100).Success);
         Select(screen, 0, 0, 1);
-        Assert.True(Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, CopyChoice)).Success);
+        Assert.True(Run(screen, "copy-lane-values").Success);
         Select(screen, 1, 0, 1, 2, 3);
 
-        Assert.True(Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, PasteChoice)).Success);
+        Assert.True(Run(screen, "paste-lane-values").Success);
 
         Assert.Equal([40, 100, 40, 100], Velocities(screen)[4..8]);
     }
@@ -387,9 +385,9 @@ public class PianoRollLanesColoursTests
         var screen = Open(Guitar);
         var before = EditTestHelper.SavedContent(screen.Score);
 
-        var copyNothing = Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, CopyChoice));
+        var copyNothing = Run(screen, "copy-lane-values");
         Select(screen, 0, 0, 1);
-        var pasteNothing = Run(screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, PasteChoice));
+        var pasteNothing = Run(screen, "paste-lane-values");
 
         Assert.False(copyNothing.Success);
         Assert.Equal(NoneSelected, copyNothing.Message);
@@ -405,10 +403,10 @@ public class PianoRollLanesColoursTests
         using var rig = new RollSaveRig(Guitar.Replace(Header, ""));
         rig.Apply(new SetVelocitiesCommand([(NoteOf(rig.Model(), 0).Item, 100)]));
         rig.Screen.Selection.SelectNotes([BeatAt(rig.Screen, 0, 0).Notes[0]]);
-        Assert.True(Run(rig.Screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, CopyChoice)).Success);
+        Assert.True(Run(rig.Screen, "copy-lane-values").Success);
         rig.Screen.Selection.SelectNotes([BeatAt(rig.Screen, 1, 2).Notes[0]]);
 
-        Assert.True(Run(rig.Screen, "copy-paste-lane-values", (RollLaneTools.ActionKey, PasteChoice)).Success);
+        Assert.True(Run(rig.Screen, "paste-lane-values").Success);
 
         Assert.NotEqual("", NotePerformances.RoundingWarning(rig.Score));
         Assert.Equal("", rig.Save("song.mid", out string midiWarning));
@@ -419,14 +417,41 @@ public class PianoRollLanesColoursTests
     }
 
     [Fact]
-    public void LaneValueTool_IsOnTheRollMenuAndFindATool_WithNoKey()
+    public void LaneValueTools_AreTwoToolsWithNoWindow_OnTheRollMenuAndFindATool_WithNoKey()
     {
-        var tool = EditorTools.Registry.ForId("copy-paste-lane-values")!;
+        var copy = EditorTools.Registry.ForId(RollLaneTools.CopyId)!;
+        var paste = EditorTools.Registry.ForId(RollLaneTools.PasteId)!;
 
-        Assert.Equal("Edit", tool.Group);
-        Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
-        Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
-        Assert.Equal(CopyChoice, tool.Fields.Single().Default);
+        Assert.Equal("Copy lane values", copy.Label);
+        Assert.Equal("Paste lane values", paste.Label);
+        Assert.Null(EditorTools.Registry.ForId("copy-paste-lane-values"));
+        Assert.All(new[] { copy, paste }, tool =>
+        {
+            Assert.Equal("Edit", tool.Group);
+            Assert.Empty(tool.Fields);
+            Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
+            Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void PasteLaneValues_IsGreyedOutUntilSomethingWasCopied_InTheToolsMenuAndTheRollMenu()
+    {
+        var screen = Open(Guitar);
+        var paste = EditorTools.Registry.ForId(RollLaneTools.PasteId)!;
+        var empty = new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true);
+        using var folder = new TempFolder("lane-paste-line");
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values));
+        MenuEntry PasteLine() => menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle).Children!.SelectMany(group => group.Children!).Single(entry => entry.Action == EditorAction.PasteLaneValues);
+
+        Assert.False(EditorTools.IsEnabled(paste, empty));
+        Assert.True(EditorTools.IsEnabled(paste, empty with { HasLaneValues = true }));
+        Assert.True(EditorTools.IsEnabled(EditorTools.Registry.ForId(RollLaneTools.CopyId)!, empty));
+        Assert.False(PasteLine().IsEnabled);
+        Select(screen, 0, 0);
+        Assert.True(Run(screen, RollLaneTools.CopyId).Success);
+        Assert.True(PasteLine().IsEnabled);
     }
 
     // ----- Ghost notes (FR-L02) -----

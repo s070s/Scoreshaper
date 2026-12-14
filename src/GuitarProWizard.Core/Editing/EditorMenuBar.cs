@@ -97,7 +97,8 @@ public sealed record EditorMenuState(
     bool HasUnsureNote,
     bool IsStringedTrack,
     bool HasSelection = false,
-    bool HasLastTool = false);
+    bool HasLastTool = false,
+    bool HasLaneValues = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -354,9 +355,13 @@ public static class EditorMenuBar
         };
     }
 
-    /// <summary>The tooltip of a line that is off because no tool has run yet (Repeat Last Tool); "" for every other line.</summary>
-    public static string DisabledTip(MenuBarItem item, EditorMenuState state) =>
-        item.Action == EditorAction.RepeatLast && state.HasSong && !state.HasLastTool ? RepeatLastTool.NoToolYet : "";
+    /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat Last Tool, no lane values copied for Paste lane values); "" for every other line.</summary>
+    public static string DisabledTip(MenuBarItem item, EditorMenuState state) => item.Action switch
+    {
+        EditorAction.RepeatLast when state.HasSong && !state.HasLastTool => RepeatLastTool.NoToolYet,
+        EditorAction.PasteLaneValues when state.HasSong && !state.HasLaneValues => RollLaneTools.NothingCopied,
+        _ => "",
+    };
 
     /// <summary>The words of the menu bar line that runs this action: the right-click menu uses them too, so both say the same.</summary>
     public static string LabelOf(EditorAction action) => Menus.SelectMany(menu => menu.Lines).First(item => item.Action == action).Label;

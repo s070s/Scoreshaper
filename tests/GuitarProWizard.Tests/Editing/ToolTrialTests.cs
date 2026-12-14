@@ -125,8 +125,8 @@ public class ToolTrialTests
             || tool.Run.Method.DeclaringType == typeof(RollViewTools)
             || tool.Run.Method.DeclaringType == typeof(RollMidiExportTool)
             || tool.Id is "merge-midi" or "out-of-scale-notes"
-            // Their Copy choice fills a clipboard that undo does not track.
-            || tool.Id is "copy-paste-curve" or "copy-paste-lane-values").ToList();
+            // Their copy fills a clipboard that undo does not track.
+            || tool.Id is "copy-paste-curve" or "copy-lane-values").ToList();
 
         Assert.Contains(outsideTheUndoHistory, tool => tool.Id == "export-selection-midi");
         Assert.Contains(outsideTheUndoHistory, tool => tool.Id == "play-from-bar");

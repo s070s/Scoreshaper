@@ -1290,8 +1290,9 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - **Lane shows** (**Tools**, **Roll view**, or the roll's menu, **Lane shows**) switches the lane between the velocities and
   the **Dynamics** the score writes (ppp to fff): a bar for every beat at the height of its dynamics, with the letters where the dynamics change.
   The dynamics lane only shows; change the dynamics in the score. The choice is kept.
-- **Copy lane values** (right-click menu or **Tools**, **Edit**) copies the velocities of the selected notes, and pastes them onto
-  the selected notes in time order (when there are more notes than values, the values start again). It is one undo step. The velocities are
+- **Copy lane values** and **Paste lane values** (right-click menu or **Tools**, **Edit**) have no window. **Copy lane values** keeps the velocities of the
+  selected notes. **Paste lane values** is greyed out until something was copied; it puts them onto the selected notes in time order (when
+  there are more notes than values, the values start again) as one undo step. The velocities are
   exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning; a MIDI file keeps them.
 - **Colour notes by** (**Tools**, **Roll view**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
   notes: **Velocity** (the usual: the louder, the darker), **Pitch** (each note name has its own colour), **String** (each string of a guitar or
@@ -1551,7 +1552,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
 - **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New Track**.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
-- **Edit**: **Remove duplicate notes**, **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal** and **Copy lane values**.
+- **Edit**: **Remove duplicate notes**, **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
 - **Roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
   starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for

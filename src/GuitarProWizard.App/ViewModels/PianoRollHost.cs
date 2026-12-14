@@ -136,7 +136,7 @@ public sealed record RollRecordingPlay(long StartTick, double StartMilliseconds,
 public sealed record RollMenuLine(string Label, string Shortcut = "", bool IsChecked = false, Action? Run = null, MenuEntry? Editor = null, IReadOnlyList<RollMenuLine>? Children = null, bool IsEnabled = true)
 {
     public static RollMenuLine From(MenuEntry entry) =>
-        new(entry.Label, entry.Shortcut, Editor: entry.Children is null ? entry : null, Children: entry.Children?.Select(From).ToList());
+        new(entry.Label, entry.Shortcut, Editor: entry.Children is null ? entry : null, Children: entry.Children?.Select(From).ToList(), IsEnabled: entry.IsEnabled);
 }
 
 /// <summary>A faint note (or an erase mark) of a drag, or the selection box: a rectangle in the roll's DIPs.</summary>

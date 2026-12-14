@@ -53,7 +53,7 @@ public static class EditorTools
 
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song (or nothing).</summary>
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
-        tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool));
+        tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
 
     private static ToolRegistry Build() => new ToolRegistry()
         // Invert Selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
@@ -1107,16 +1107,21 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Copy lane values (FR-K19): copies the velocities of the selected notes, or pastes them in time order onto the selected notes; one undo step. A Guitar Pro save rounds the exact velocities.
-        .Register(new EditorTool("copy-paste-lane-values", "Copy lane values", RollNoteTools.EditGroup,
-            RollNoKey(EditorAction.CopyPasteLaneValues, "Copy the velocities of the selected notes and paste them onto other notes"),
-            RollLaneTools.CopyOrPasteLaneValues)
+        // Copy lane values (FR-K19): copies the velocities of the selected notes. It changes no song, so it has no undo step.
+        .Register(new EditorTool(RollLaneTools.CopyId, "Copy lane values", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.CopyLaneValues, "Copy the velocities of the selected notes"),
+            RollLaneTools.CopyLaneValues)
         {
             Needs = ToolNeeds.Song,
-            Fields = RollLaneTools.CopyPasteFields,
-            Preview = RollLaneTools.PreviewCopyPaste,
-            // Copying fills a clipboard that undo does not track, so the dialog never tries it.
+            // Copying fills a clipboard that undo does not track, so a trial run never copies.
             NoTrial = true,
+        })
+        // Paste lane values (FR-K19): the copied velocities go in time order onto the selected notes; one undo step. Greyed out until something was copied. A Guitar Pro save rounds the exact velocities.
+        .Register(new EditorTool(RollLaneTools.PasteId, "Paste lane values", RollNoteTools.EditGroup,
+            RollNoKey(EditorAction.PasteLaneValues, "Paste the copied velocities onto the selected notes, in time order"),
+            RollLaneTools.PasteLaneValues)
+        {
+            Needs = ToolNeeds.Song,
         })
         // Colour notes by (FR-K24, FR-Q02): what decides the colour of the notes in the roll (velocity, pitch, string, pitch bend). A view setting; no undo step.
         .Register(new EditorTool("note-colour-by", "Colour notes by", RollViewTools.ViewGroup,

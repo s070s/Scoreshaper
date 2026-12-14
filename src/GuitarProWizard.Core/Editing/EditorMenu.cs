@@ -14,7 +14,7 @@ public enum MenuTarget
 /// One line of a context menu: its words, the key that does the same, and what it does. A line either runs an edit
 /// (<paramref name="Run"/>), opens a field of the side panel (<paramref name="Opens"/>), or holds a submenu (<paramref name="Children"/>).
 /// </summary>
-public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResult>? Run = null, PanelField? Opens = null, IReadOnlyList<MenuEntry>? Children = null, EditorAction? Action = null);
+public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResult>? Run = null, PanelField? Opens = null, IReadOnlyList<MenuEntry>? Children = null, EditorAction? Action = null, bool IsEnabled = true);
 
 /// <summary>
 /// The context menus of the Editor (VIE-018, NOT-023) on one <see cref="EditorScreen"/>: which target a click or the menu
@@ -144,7 +144,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return [new MenuEntry(EditorMenuBar.ToolsMenuTitle, Children: groups)];
     }
 
-    private MenuEntry ToolEntry(EditorTool tool) => new(tool.MenuLabel, EditorKeys.ShortcutOf(tool.Key), () => tools!.Run(tool, screen), Action: tool.Action);
+    private MenuEntry ToolEntry(EditorTool tool) =>
+        new(tool.MenuLabel, EditorKeys.ShortcutOf(tool.Key), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);
 
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
