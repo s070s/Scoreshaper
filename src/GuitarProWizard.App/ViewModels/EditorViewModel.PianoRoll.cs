@@ -131,7 +131,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         var result = screen.Apply(command);
 
         // A change that dropped techniques says so (FR-Q33, BR-GB46); the roll shows the same sentence on its own status line.
-        Message = result.Success ? command.Notice : result.Message;
+        ShowResult(result.Success ? command.Notice : result.Message, result.Success);
         if (!result.Success)
         {
             return;
@@ -152,7 +152,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         var result = screen.Apply(command);
-        Message = result.Success ? command.Notice : result.Message;
+        ShowResult(result.Success ? command.Notice : result.Message, result.Success);
         if (!result.Success)
         {
             return false;
@@ -221,7 +221,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         Play(atCursor: true);
     }
 
-    public void ShowMessage(string message) => Message = message;
+    public void ShowMessage(string message) => ShowResult(message, success: false);
 
     public ClipboardContent? EditorClipboard
     {

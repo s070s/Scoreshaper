@@ -59,6 +59,9 @@ public interface IPianoRollHost
     /// <summary>Shows a sentence in the Editor's message line (a key of the roll that could not do its job).</summary>
     void ShowMessage(string message);
 
+    /// <summary>Shows a sentence in the same line that says something worked or is good to know, so it does not look like a failure.</summary>
+    void ShowNotice(string message);
+
     /// <summary>The Editor's own copied music (what Ctrl+V pastes in the score). A copy in the roll fills it too, so the score can paste it (FR-E12); null when nothing was copied.</summary>
     ClipboardContent? EditorClipboard { get; set; }
 

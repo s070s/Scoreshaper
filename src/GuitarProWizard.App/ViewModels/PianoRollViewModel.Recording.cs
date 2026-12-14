@@ -183,7 +183,7 @@ public sealed partial class PianoRollViewModel
         }
 
         string recorded = $"Recorded {NoteCountText(result.NoteCount)}.";
-        host.ShowMessage(string.Join(" ", new[] { result.Message, recorded, command.Notice }.Where(text => text.Length > 0)));
+        host.ShowNotice(string.Join(" ", new[] { result.Message, recorded, command.Notice }.Where(text => text.Length > 0)));
     }
 
     /// <summary>A song was closed or the roll is going: the take is dropped without writing anything.</summary>

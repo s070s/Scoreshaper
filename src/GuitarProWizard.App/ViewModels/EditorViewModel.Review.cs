@@ -72,7 +72,7 @@ public sealed partial class EditorViewModel
 
         if (review.Left == 0)
         {
-            Message = "No notes are left to check.";
+            ShowNotice("No notes are left to check.");
             return;
         }
 

@@ -105,7 +105,13 @@ public sealed partial class PianoRollViewModel
         bool moved = computerKeyboard.ShiftOctave(direction);
         int lowest = computerKeyboard.LowestPitch;
         string range = $"{NoteNames.ToName(lowest)} to {NoteNames.ToName(lowest + RollComputerKeyboard.KeyCount - 1)}";
-        host.ShowMessage(moved ? $"Keyboard piano: {range}." : $"The keyboard piano cannot go any {(direction < 0 ? "lower" : "higher")} ({range}).");
+        if (moved)
+        {
+            host.ShowNotice($"Keyboard piano: {range}.");
+            return true;
+        }
+
+        host.ShowMessage($"The keyboard piano cannot go any {(direction < 0 ? "lower" : "higher")} ({range}).");
         return true;
     }
 
@@ -157,7 +163,7 @@ public sealed partial class PianoRollViewModel
         isKeyboardPiano = !isKeyboardPiano;
         entersKeyboardNotes &= isKeyboardPiano;
         ResetKeyboardInput();
-        host.ShowMessage(isKeyboardPiano
+        host.ShowNotice(isKeyboardPiano
             ? "Keyboard piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave."
             : "Keyboard piano is off.");
         return EditResult.Done([]);
@@ -173,7 +179,7 @@ public sealed partial class PianoRollViewModel
         entersKeyboardNotes = !entersKeyboardNotes;
         isKeyboardPiano |= entersKeyboardNotes;
         ResetKeyboardInput();
-        host.ShowMessage(entersKeyboardNotes
+        host.ShowNotice(entersKeyboardNotes
             ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord."
             : "Played keys no longer enter notes.");
         return EditResult.Done([]);
@@ -183,7 +189,7 @@ public sealed partial class PianoRollViewModel
     {
         computerKeyboard.SetVelocity(velocity);
         isKeyboardVelocityLoaded = true;
-        host.ShowMessage($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
+        host.ShowNotice($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
         return EditResult.Done([]);
     }
 
@@ -264,7 +270,7 @@ public sealed partial class PianoRollViewModel
             Repaint();
         }
 
-        host.ShowMessage($"Added {command.Placed.Count} notes from {Path.GetFileName(path)}.");
+        host.ShowNotice($"Added {command.Placed.Count} notes from {Path.GetFileName(path)}.");
         return EditResult.Done([]);
     }
 

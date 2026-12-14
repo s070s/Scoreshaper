@@ -157,7 +157,33 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>The plain sentence when a song could not be opened.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMessage))]
     private string message = "";
+
+    /// <summary>How the message looks: an Error for a refusal or a problem (what a new message is), an Info for a confirmation (see <see cref="ShowNotice"/>).</summary>
+    [ObservableProperty]
+    private NoticeKind messageKind = NoticeKind.Error;
+
+    public bool HasMessage => Message.Length > 0;
+
+    // A new message is a refusal or a problem unless its writer says otherwise.
+    partial void OnMessageChanged(string value) => MessageKind = NoticeKind.Error;
+
+    /// <summary>Shows a sentence that says something worked or is only good to know, so it does not look like a failure.</summary>
+    public void ShowNotice(string message)
+    {
+        Message = message;
+        MessageKind = NoticeKind.Info;
+    }
+
+    /// <summary>Shows what an edit said: a refusal as an Error, the sentence of a finished edit as an Info.</summary>
+    private void ShowResult(EditResult result) => ShowResult(result.Message, result.Success);
+
+    private void ShowResult(string text, bool success)
+    {
+        Message = text;
+        MessageKind = success ? NoticeKind.Info : NoticeKind.Error;
+    }
 
     /// <summary>The end of the status line while the pointer is over an empty string: what a click does there.</summary>
     [ObservableProperty]
@@ -744,7 +770,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var result = entry.Run?.Invoke() ?? EditResult.Done([]);
-        Message = result.Message; // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
+        ShowResult(result); // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
         if (!result.Success)
         {
             UpdateOverlay();
@@ -1173,7 +1199,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void Show(EditorSongResult result)
     {
-        Message = result.Message;
+        ShowResult(result.Message, success: result.Song is not null);
         if (result.Song is null)
         {
             return;

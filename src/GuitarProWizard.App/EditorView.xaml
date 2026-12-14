@@ -345,6 +345,10 @@
           </local:InfoBar.Action>
           <TextBlock Text="{x:Static vm:EditorViewModel.DemoLine}" TextWrapping="Wrap" />
         </local:InfoBar>
+        <!-- What the last edit or key said: a refusal is an Error, a confirmation an Info, in the notices row above the music (never over the piano roll's tool bar). -->
+        <local:InfoBar Kind="{Binding MessageKind}" Margin="0,0,0,8" Visibility="{Binding HasMessage, Converter={StaticResource ShowWhenTrue}}">
+          <local:NoticeText Message="{Binding Message}" />
+        </local:InfoBar>
         <local:InfoBar Kind="{Binding SaveNoticeKind}" Margin="0,0,0,8" Visibility="{Binding HasSaveNotice, Converter={StaticResource ShowWhenTrue}}">
           <local:InfoBar.Action>
             <Button Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
@@ -409,11 +413,6 @@
           <local:PianoRollView x:Name="RollView" Grid.Row="2" DataContext="{Binding PianoRoll}" Visibility="Collapsed" />
           <TextBlock Grid.RowSpan="3" Text="Open a song here to edit it. Nothing changes until you save." Style="{StaticResource Hint}"
                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasNoSong, Converter={StaticResource ShowWhenTrue}}" />
-          <!-- On its own background: in the piano roll alone it sits over the roll's tool bar, which would show through plain text. -->
-          <Border Grid.RowSpan="3" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}" CornerRadius="4" Padding="8,4" HorizontalAlignment="Center" VerticalAlignment="Top"
-                  Margin="0,8,0,0" Visibility="{Binding Visibility, ElementName=EditorMessage}">
-            <TextBlock x:Name="EditorMessage" Text="{Binding Message}" Style="{StaticResource ErrorText}" Margin="0" local:LiveText.Announces="True" />
-          </Border>
         </Grid>
       </Grid>
 

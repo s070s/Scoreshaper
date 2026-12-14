@@ -325,12 +325,12 @@ public sealed partial class PianoRollViewModel
 
         if (tapTempo.Tap(Environment.TickCount64) is not { } tempo)
         {
-            host.ShowMessage("Tap tempo: keep tapping T or the Tap button to the beat.");
+            host.ShowNotice("Tap tempo: keep tapping T or the Tap button to the beat.");
             return EditResult.Done([]);
         }
 
         tappedTempo = tempo;
-        host.ShowMessage($"Tap tempo: {tempo} bpm. Stop tapping to set it.");
+        host.ShowNotice($"Tap tempo: {tempo} bpm. Stop tapping to set it.");
         tapSettleTimer ??= new DispatcherTimer { Interval = TapTempoSettleTime };
         tapSettleTimer.Tick -= SetTappedTempo;
         tapSettleTimer.Tick += SetTappedTempo;

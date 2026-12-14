@@ -48,7 +48,7 @@ public sealed partial class PianoRollViewModel
         string goneName = settings.RollScaleName;
         settings.RollScaleMode = RollScaleMode.FollowSong;
         ScaleChanged();
-        host.ShowMessage($"The scale {goneName} is gone, so the roll uses {ScaleFollowChoice}.");
+        host.ShowNotice($"The scale {goneName} is gone, so the roll uses {ScaleFollowChoice}.");
     }
 
     public IReadOnlyList<string> ScaleRoots => RootNames;
