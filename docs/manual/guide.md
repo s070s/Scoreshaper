@@ -593,7 +593,7 @@ These tools turn a melody round. A chord moves as one unit.
 - **To Trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
   (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
-- **Convert to Tremolo**: **Speed** (**Eighth**, **Sixteenth** or **Thirty-second**). A beat as short as the speed is skipped.
+- **Convert to Tremolo**: **Speed** (**Eighth**, **Sixteenth** or **Thirty-second**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
   **Slide out up** or **Remove slides**). A shift or legato slide needs a note after it on the string.
 
@@ -1432,7 +1432,7 @@ is a small diamond.
 - **Flam** (**Tools**, **Drums and tracks**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
   as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
 - **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
-  Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed is skipped
+  Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed (or too long for it: 2, 4 or 8 strokes) is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
 
 ### Piano and organ tracks
