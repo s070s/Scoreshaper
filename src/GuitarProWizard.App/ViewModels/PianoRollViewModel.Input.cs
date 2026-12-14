@@ -20,6 +20,7 @@ public sealed partial class PianoRollViewModel
     private readonly RollStepEntry stepEntry = new();
     private bool isKeyboardPiano;
     private bool entersKeyboardNotes;
+    private bool isKeyboardVelocityLoaded;
 
     /// <summary>True while the letter keys of the roll play notes (the roll's own letter keys then wait).</summary>
     public bool IsKeyboardPiano => isKeyboardPiano;
@@ -39,6 +40,13 @@ public sealed partial class PianoRollViewModel
         {
             EnterMidiRest();
             return true;
+        }
+
+        if (!isKeyboardVelocityLoaded)
+        {
+            // The window of the velocity tool keeps its number between runs of the app; the keys start at that number, not at 100.
+            computerKeyboard.SetVelocity(host.KeyboardVelocity);
+            isKeyboardVelocityLoaded = true;
         }
 
         if (computerKeyboard.KeyDown(keyName) is { } pitch)
@@ -174,6 +182,7 @@ public sealed partial class PianoRollViewModel
     EditResult IRollViewHost.SetKeyboardVelocity(int velocity)
     {
         computerKeyboard.SetVelocity(velocity);
+        isKeyboardVelocityLoaded = true;
         host.ShowMessage($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
         return EditResult.Done([]);
     }

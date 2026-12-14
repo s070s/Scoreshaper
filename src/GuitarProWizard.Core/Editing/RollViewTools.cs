@@ -99,6 +99,7 @@ public static class RollViewTools
     public const string BarKey = "bar";
     public const string VolumeKey = "volume";
     public const string KeyboardVelocityKey = "keyboard-velocity";
+    public const string KeyboardVelocityToolId = "computer-keyboard-velocity";
     public const string ColourByKey = "colour-by";
     public const string LaneShowsKey = "lane-shows";
 

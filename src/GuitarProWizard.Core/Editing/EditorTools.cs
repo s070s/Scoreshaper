@@ -858,7 +858,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
         })
-        .Register(new EditorTool("computer-keyboard-velocity", "Computer keyboard velocity", RollViewTools.PlaybackGroup,
+        .Register(new EditorTool(RollViewTools.KeyboardVelocityToolId, "Computer keyboard velocity", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.ComputerKeyboardVelocity, "How hard the notes of the computer keyboard are played"),
             RollViewTools.SetKeyboardVelocity)
         {
