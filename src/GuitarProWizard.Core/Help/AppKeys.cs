@@ -52,7 +52,12 @@ public static class AppKeys
     ];
 
     /// <summary>The row for a pressed key, or null when the key has no job in the main window.</summary>
-    public static AppKey? Find(string keyName, bool ctrl) => All.FirstOrDefault(key => key.KeyName == keyName && key.Ctrl == ctrl);
+    public static AppKey? Find(string keyName, bool ctrl)
+    {
+        // WPF names the Enter key "Return" (Key.Enter.ToString() gives "Return"); the list stores "Enter".
+        string name = keyName == "Return" ? "Enter" : keyName;
+        return All.FirstOrDefault(key => key.KeyName == name && key.Ctrl == ctrl);
+    }
 
     /// <summary>The key as the musician reads it: "Ctrl+1", "F5", "Ctrl+,".</summary>
     public static string Caption(AppKey key) => (key.Ctrl ? "Ctrl+" : "") + key.KeyName switch

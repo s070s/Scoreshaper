@@ -31,6 +31,14 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void Find_AcceptsWpfsNameForEnter_WhichIsReturn()
+    {
+        // WPF's Key.Enter.ToString() is "Return"; the window passes that name.
+        Assert.Equal(AppKeyAction.Process, AppKeys.Find("Return", true)?.Action);
+        Assert.Equal(AppKeyAction.OpenInEditor, AppKeys.Find("Return", false)?.Action);
+    }
+
+    [Fact]
     public void Captions_AreTheKeysAsMusiciansReadThem()
     {
         var captions = AppKeys.All.ToDictionary(key => key.Action, AppKeys.Caption);
