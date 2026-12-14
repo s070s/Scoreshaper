@@ -1503,7 +1503,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
   **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
   turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
-  (**Pitch Bend**) and **Find a tool**, one undo step each, and greyed out on a drum track.
+  (**Pitch Bend**) and **Find a tool**, one undo step each, and greyed out on a drum track. A curve that only goes below the note (a ramp, a slide down) is kept by a **.mid** save; a **.gp** save drops it (**Ramp note** and **Tension curve** make such curves).
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
   deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
   at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While

@@ -320,6 +320,17 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void Ramp_WindowSentenceSaysAGpSaveDropsAGlideBelowTheNote()
+    {
+        var tool = Tool(EditorAction.RampNote);
+        var screen = OpenSelected(OneNote);
+
+        string sentence = tool.Preview!(screen, ToolValues.Defaults(tool.Fields));
+
+        Assert.EndsWith("A curve that only goes below the note (a ramp, a slide down) is kept by a .mid save; a .gp save drops it.", sentence, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Ramp_SettingsAreKeptByTheToolRunner_AndStartWithTheDefaults()
     {
         var tool = Tool(EditorAction.RampNote);

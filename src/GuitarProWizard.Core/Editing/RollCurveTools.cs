@@ -14,6 +14,9 @@ public static class RollCurveTools
     /// <summary>The id of the tool whose saved settings the vibrato quick key uses.</summary>
     public const string VibratoSettingsId = "vibrato-settings";
 
+    /// <summary>Said under the Ramp note window: the pitch wheel only goes below the note, which a Guitar Pro save cannot hold (<see cref="NotePerformanceRounding"/>).</summary>
+    public const string CurveBelowNoteSentence = "A curve that only goes below the note (a ramp, a slide down) is kept by a .mid save; a .gp save drops it.";
+
     private const string WhereKey = "where";
     private const string ShapeKey = "shape";
     private const string ActionKey = "action";
@@ -130,7 +133,7 @@ public static class RollCurveTools
     {
         int count = SelectedCount(screen);
         string where = values.Text(WhereKey) == EndChoice ? "at the end" : "at the start";
-        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} glide {where}.";
+        return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note")} get a {values.Text(ShapeKey).ToLowerInvariant()} glide {where}. {CurveBelowNoteSentence}";
     }
 
     /// <summary>The sentence under the Copy and paste settings: what copying or pasting does with the selection.</summary>
