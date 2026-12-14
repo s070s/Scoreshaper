@@ -85,13 +85,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Cut and Brush work on pitched notes; a drum staff shows hits, so both buttons are off there (the pointer is Forbidden).</summary>
     public bool CanUseCutAndBrush => !IsDrumTrack;
 
-    public string CutToolTip => IsDrumTrack
-        ? "Cut: notes cannot be cut on a drum track."
-        : "Cut: click a note to split it, drag across notes to slice them. Ctrl on release deletes the part after the cut, Shift the part before.";
+    public string CutToolTip => EditorKeys.WithKey(IsDrumTrack ? "Cut: notes cannot be cut on a drum track." : "Cut: click a note to split it, drag across notes to slice them. Ctrl on release deletes the part after the cut, Shift the part before.", EditorAction.RollCut);
 
-    public string BrushToolTip => IsDrumTrack
-        ? "Brush: notes cannot be painted on a drum track."
-        : "Brush: drag across rows to paint notes of the grid step.";
+    public string BrushToolTip => EditorKeys.WithKey(IsDrumTrack ? "Brush: notes cannot be painted on a drum track." : "Brush: drag across rows to paint notes of the grid step.", EditorAction.RollBrush);
 
     public bool IsPointTool
     {
@@ -102,13 +98,13 @@ public sealed partial class PianoRollViewModel
     /// <summary>Point works on the pitch curves of pitched notes; a drum staff has none, so its button is off there.</summary>
     public bool CanUsePoint => !IsDrumTrack;
 
-    public string PointToolTip => IsDrumTrack
-        ? "Point: pitch curves cannot be edited on a drum track."
-        : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it.";
+    public string PointToolTip => EditorKeys.WithKey(IsDrumTrack ? "Point: pitch curves cannot be edited on a drum track." : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it.", EditorAction.RollPoint);
 
-    public string PencilToolTip => IsDrumTrack
-        ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it."
-        : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it.";
+    public string SelectToolTip => EditorKeys.WithKey("Select: drag a box round notes to select them.", EditorAction.RollSelect);
+
+    public string EraseToolTip => EditorKeys.WithKey("Erase: drag over notes to remove them. Hold the key to erase for a moment.", EditorAction.RollErase);
+
+    public string PencilToolTip => EditorKeys.WithKey(IsDrumTrack ? "Pencil: click a drum row to add a hit or take it off, drag along a row to add a hit on every grid step, drag a hit to move it." : "Pencil: click to add a note, drag to add a longer one, drag a note to move it, drag its ends to resize it.", EditorAction.RollPencil);
 
     public bool SnapsToGrid
     {

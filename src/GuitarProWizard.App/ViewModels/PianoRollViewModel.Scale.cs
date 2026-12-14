@@ -231,9 +231,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The Stamp places chords of pitches; a drum staff has none, so its button is off (BR-GC19 style).</summary>
     public bool CanUseStamp => !IsDrumTrack;
 
-    public string StampToolTip => IsDrumTrack
-        ? "Stamp: chords cannot be placed on a drum track."
-        : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar.";
+    public string StampToolTip => EditorKeys.WithKey(IsDrumTrack ? "Stamp: chords cannot be placed on a drum track." : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar.", EditorAction.RollStamp);
 
     private static ListCollectionView StampChordView()
     {
