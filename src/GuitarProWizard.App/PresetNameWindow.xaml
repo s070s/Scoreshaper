@@ -7,27 +7,36 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <StackPanel Margin="20" Width="360">
-    <TextBlock Text="Preset name" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-    <TextBox x:Name="NameBox" Margin="0,0,0,16" AutomationProperties.Name="Preset name"
-             ToolTip="A name you will recognize later, for example &quot;Bass lessons, 8 bars&quot;." />
-    <StackPanel x:Name="SavedPresetsPanel">
-      <TextBlock Text="Your saved presets" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-      <ListBox x:Name="SavedList" MaxHeight="140" AutomationProperties.Name="Your saved presets"
-               SelectionChanged="OnSavedPresetSelected" />
-      <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
-                 Text="To rename a saved preset, pick it, type the new name above and press Rename." />
-      <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
-        <Button x:Name="RenameButton" Content="Rename" MinWidth="90" IsEnabled="False" Click="OnRenameClick"
-                ToolTip="Give the picked saved preset the name typed above." />
-        <Button x:Name="DeleteButton" Content="Delete" MinWidth="90" Margin="8,0,0,0" IsEnabled="False" Click="OnDeleteClick"
-                ToolTip="Delete the picked saved preset. Asks first." />
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="360">
+      <TextBlock Text="Preset name" Margin="0,0,0,6" />
+      <TextBox x:Name="NameBox" Margin="0,0,0,16" AutomationProperties.Name="Preset name"
+               ToolTip="A name you will recognize later, for example &quot;Bass lessons, 8 bars&quot;." />
+      <StackPanel x:Name="SavedPresetsPanel">
+        <TextBlock Text="Your saved presets" Margin="0,0,0,6" />
+        <ListBox x:Name="SavedList" MaxHeight="140" AutomationProperties.Name="Your saved presets"
+                 SelectionChanged="OnSavedPresetSelected" />
+        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Text="To rename a saved preset, pick it, type the new name above and press Rename." />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
+          <Button x:Name="RenameButton" Content="Rename" MinWidth="90" IsEnabled="False" Click="OnRenameClick"
+                  ToolTip="Give the picked saved preset the name typed above." />
+          <Button x:Name="DeleteButton" Content="Delete" MinWidth="90" Margin="8,0,0,0" IsEnabled="False" Click="OnDeleteClick"
+                  ToolTip="Delete the picked saved preset. Asks first." />
+        </StackPanel>
       </StackPanel>
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,0,0,8" />
     </StackPanel>
-    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,0,0,8" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
-      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
-    </StackPanel>
-  </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </Window>

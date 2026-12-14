@@ -7,20 +7,29 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <StackPanel Margin="20" Width="360">
-    <TextBlock Text="Sound" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-    <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Sound"
-              ToolTip="The sound and staff of the new track. Type the first letters to jump in the list." />
-    <TextBlock Text="Name" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
-    <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />
-    <StackPanel x:Name="TuningPanel">
-      <TextBlock Text="Tuning" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
-      <ComboBox x:Name="TuningBox" MaxDropDownHeight="360" AutomationProperties.Name="Tuning" ToolTip="The strings of the new guitar or bass." />
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="360">
+      <TextBlock Text="Sound" Margin="0,0,0,6" />
+      <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Sound"
+                ToolTip="The sound and staff of the new track. Type the first letters to jump in the list." />
+      <TextBlock Text="Name" Margin="0,12,0,6" />
+      <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />
+      <StackPanel x:Name="TuningPanel">
+        <TextBlock Text="Tuning" Margin="0,12,0,6" />
+        <ComboBox x:Name="TuningBox" MaxDropDownHeight="360" AutomationProperties.Name="Tuning" ToolTip="The strings of the new guitar or bass." />
+      </StackPanel>
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
     </StackPanel>
-    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button Content="Add" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnAddClick" AutomationProperties.Name="Add" />
-      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
-    </StackPanel>
-  </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Add" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnAddClick" AutomationProperties.Name="Add" />
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </Window>

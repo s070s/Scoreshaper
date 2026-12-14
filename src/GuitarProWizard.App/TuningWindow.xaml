@@ -7,36 +7,45 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <StackPanel Margin="20" Width="360">
-    <TextBlock x:Name="TrackText" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-    <ComboBox x:Name="NamedBox" AutomationProperties.Name="Named tuning" ToolTip="Choose a known tuning, or set each string below." SelectionChanged="OnNamedChanged" />
-    <!-- The number of strings, and which end of the neck a string is added at or taken from. -->
-    <DockPanel Margin="0,12,0,6">
-      <ComboBox x:Name="EndBox" DockPanel.Dock="Right" Width="170" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Add or remove strings at"
-                ToolTip="Which end gets a new string, or loses one, when you change the number of strings. A new string is tuned a fourth beyond the end string.">
-        <ComboBoxItem Content="Add/remove at low end" />
-        <ComboBoxItem Content="Add/remove at high end" />
-      </ComboBox>
-      <ComboBox x:Name="CountBox" DockPanel.Dock="Right" Width="64" AutomationProperties.Name="Number of strings" ToolTip="How many strings the track has (3 to 10)."
-                SelectionChanged="OnCountChanged" />
-      <TextBlock Text="Strings" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-    </DockPanel>
-    <StackPanel x:Name="StringRows" />
-    <TextBlock x:Name="TuningNameText" Style="{StaticResource Caption}" Margin="0,2,0,0" AutomationProperties.Name="Tuning name" />
-    <DockPanel Margin="0,8,0,0">
-      <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save as my tuning" Margin="8,0,0,0" Click="OnSaveClick" AutomationProperties.Name="Save as my tuning"
-              ToolTip="Keep the strings above under the name you type, so you can choose them from the named tunings later." />
-      <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my tuning" ToolTip="The name of the tuning to save." />
-    </DockPanel>
-    <TextBlock Text="Notes" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
-    <RadioButton x:Name="KeepSoundButton" GroupName="TuningKeep" Content="Keep the sound" IsChecked="True" AutomationProperties.Name="Keep the sound"
-                 ToolTip="Frets and strings move, so every note sounds the same." />
-    <RadioButton x:Name="KeepFretsButton" GroupName="TuningKeep" Content="Keep the frets" Margin="0,6,0,0" AutomationProperties.Name="Keep the frets"
-                 ToolTip="Every note stays on its string and fret, so it sounds different." />
-    <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button Content="Apply" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnApplyClick" AutomationProperties.Name="Apply" />
-      <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="360">
+      <TextBlock x:Name="TrackText" Margin="0,0,0,6" />
+      <ComboBox x:Name="NamedBox" AutomationProperties.Name="Named tuning" ToolTip="Choose a known tuning, or set each string below." SelectionChanged="OnNamedChanged" />
+      <!-- The number of strings, and which end of the neck a string is added at or taken from. -->
+      <DockPanel Margin="0,12,0,6">
+        <ComboBox x:Name="EndBox" DockPanel.Dock="Right" Width="170" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Add or remove strings at"
+                  ToolTip="Which end gets a new string, or loses one, when you change the number of strings. A new string is tuned a fourth beyond the end string.">
+          <ComboBoxItem Content="Add/remove at low end" />
+          <ComboBoxItem Content="Add/remove at high end" />
+        </ComboBox>
+        <ComboBox x:Name="CountBox" DockPanel.Dock="Right" Width="64" AutomationProperties.Name="Number of strings" ToolTip="How many strings the track has (3 to 10)."
+                  SelectionChanged="OnCountChanged" />
+        <TextBlock Text="Strings" VerticalAlignment="Center" />
+      </DockPanel>
+      <StackPanel x:Name="StringRows" />
+      <TextBlock x:Name="TuningNameText" Style="{StaticResource Caption}" Margin="0,2,0,0" AutomationProperties.Name="Tuning name" />
+      <DockPanel Margin="0,8,0,0">
+        <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save as my tuning" Margin="8,0,0,0" Click="OnSaveClick" AutomationProperties.Name="Save as my tuning"
+                ToolTip="Keep the strings above under the name you type, so you can choose them from the named tunings later." />
+        <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my tuning" ToolTip="The name of the tuning to save." />
+      </DockPanel>
+      <TextBlock Text="Notes" Margin="0,12,0,6" />
+      <RadioButton x:Name="KeepSoundButton" GroupName="TuningKeep" Content="Keep the sound" IsChecked="True" AutomationProperties.Name="Keep the sound"
+                   ToolTip="Frets and strings move, so every note sounds the same." />
+      <RadioButton x:Name="KeepFretsButton" GroupName="TuningKeep" Content="Keep the frets" Margin="0,6,0,0" AutomationProperties.Name="Keep the frets"
+                   ToolTip="Every note stays on its string and fret, so it sounds different." />
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
     </StackPanel>
-  </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Apply" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnApplyClick" AutomationProperties.Name="Apply" />
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </Window>
