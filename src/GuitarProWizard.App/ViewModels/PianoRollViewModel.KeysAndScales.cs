@@ -15,7 +15,7 @@ public sealed record OutOfScaleRow(string Text, SelectedItem Item);
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const string KeyListLabel = "Top three keys";
+    private const string KeyListLabel = "Likeliest keys";
     private const string OffScaleLabel = "Off scale notes";
     private const string FoldLabel = "Fold to scale";
     private const string DrumTrackHasNoScale = "A drum track has no keys or scales.";
@@ -212,8 +212,8 @@ public sealed partial class PianoRollViewModel
 
     public IReadOnlyList<OutOfScaleRow> OutOfScaleRows => outOfScaleRows;
 
-    /// <summary>The label of the list's button: the tool's name, Off scale notes, with the count of notes outside the scale.</summary>
-    public string OutOfScaleText => outOfScaleRows.Count == 0 ? OffScaleLabel : $"{OffScaleLabel} ({outOfScaleRows.Count})";
+    /// <summary>The label of the list's button: "Off scale" (short; the tool and menu line say Off scale notes) with the count of notes outside the scale.</summary>
+    public string OutOfScaleText => outOfScaleRows.Count == 0 ? "Off scale" : $"Off scale ({outOfScaleRows.Count})";
 
     public bool IsOutOfScaleListOpen
     {
