@@ -10,6 +10,7 @@ public sealed class RollNoteToolsTests
     private const string OneNote = ":4 3.6 r r r | r.1 |";
     private const string TwoNotesOnTop = ":4 (5.5 0.4) r r r | r.1 |";
     private const string NoneSelected = "Select notes first";
+    private const int Quarter = 960;
 
     private static EditorScreen Open(string alphaTex) =>
         new(new EditorSong(TestSongs.FromAlphaTex(Title + alphaTex), "", SongPlace.New, [], []));
@@ -134,6 +135,24 @@ public sealed class RollNoteToolsTests
         Assert.True(triplet.Command!.TripletGrid);
         Assert.Equal(tripletTicks, triplet.Command.GridStepTicks);
         Assert.False(straight.Command!.TripletGrid);
+    }
+
+    [Fact]
+    public void SetLength_ATripletStepOnALoneNote_IsWrittenAsATripletNoteWithTripletRests()
+    {
+        var screen = Open(OneNote);
+        screen.Selection.SelectSong(screen.Score);
+        var chosen = ToolValues.Defaults(EditorTools.Registry.ForId("set-length")!.Fields).With("length", "1/8 triplet");
+
+        var result = Run(screen, "set-length", chosen);
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.TakeWhile(beat => beat.AbsoluteDisplayStart < Quarter).ToList();
+        Assert.All(beats, beat => Assert.Equal(3, (int)beat.TupletNumerator));
+        Assert.Equal(AlphaTab.Model.Duration.Eighth, beats[0].Duration);
+        Assert.NotEmpty(beats[0].Notes);
+        Assert.All(beats.Skip(1), beat => Assert.Empty(beat.Notes));
+        Assert.Equal(Quarter, beats.Sum(beat => beat.PlaybackDuration));
     }
 
     [Fact]

@@ -33,13 +33,14 @@ public sealed record RollNoteChange(
 /// a full bar) leaves the song as it was. No Beat or Note is kept between Apply and Undo, so Redo (Apply again) works.
 /// <paramref name="gridStepTicks"/> and <paramref name="tripletGrid"/> tell <see cref="VoiceLayout"/> the grid the notes were placed on: on a triplet
 /// grid a stretch filled exactly on that grid is written as a tuplet (BR-GB5). The default (0, false) writes no tuplet.
+/// With <paramref name="writesTripletLengths"/> a single note of a triplet length is written as a tuplet too (Set length).
 /// With <paramref name="addsBarsAtEnd"/> (drawing a note, FR-A21) a note that ends after the last bar first adds the empty bars it needs at the end of
 /// every track (same time signature as the last bar); they are part of the same undo step, so Undo removes the note and the bars together.
 /// </summary>
 public sealed class RollChangeCommand(
     int trackIndex, int staffIndex, int voiceIndex,
     IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
-    int gridStepTicks = 0, bool tripletGrid = false, bool addsBarsAtEnd = false) : IEditCommand
+    int gridStepTicks = 0, bool tripletGrid = false, bool addsBarsAtEnd = false, bool writesTripletLengths = false) : IEditCommand
 {
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
@@ -171,6 +172,7 @@ public sealed class RollChangeCommand(
 
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
+        layout.WritesTripletLengths = writesTripletLengths;
         string problem = ChangeNotes(staff, layout, out var plans);
         if (problem.Length > 0)
         {

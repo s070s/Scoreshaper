@@ -219,7 +219,7 @@ public static partial class RollOperations
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart)).ToList();
-        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length", ticks, isTriplet);
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length", ticks, isTriplet, writesTripletLengths: isTriplet);
     }
 
     /// <summary>

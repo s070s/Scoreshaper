@@ -52,6 +52,9 @@ public sealed class VoiceLayout
     /// <summary>True when the grid step is a triplet step: a stretch of three steps that the notes and rests fill exactly is written as a 3:2 tuplet (BR-GB5).</summary>
     public bool TripletGrid { get; set; }
 
+    /// <summary>With <see cref="TripletGrid"/>: a note of a triplet length on a stretch's first step also makes a tuplet (Set length with a triplet step).</summary>
+    public bool WritesTripletLengths { get; set; }
+
     /// <summary>After <see cref="Write"/>: "" or the one-line note that hammer-ons or slides were dropped because no note follows them on their string any more.</summary>
     public string Notice { get; private set; } = "";
 
@@ -88,7 +91,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars) { TripletStepTicks = TripletGrid ? GridStepTicks : 0 };
+        var planner = new LayoutPlanner(staff, bars) { TripletStepTicks = TripletGrid ? GridStepTicks : 0, WritesTripletLengths = WritesTripletLengths };
         string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), notesAsRead);
         if (problem.Length > 0)
         {

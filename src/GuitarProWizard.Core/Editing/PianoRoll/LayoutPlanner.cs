@@ -102,6 +102,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// </summary>
     public int TripletStepTicks { get; init; }
 
+    /// <summary>True when a note at a stretch's first step that has a triplet length (a whole number of steps no plain or dotted note shows) makes the stretch a tuplet, as Set length asks.</summary>
+    public bool WritesTripletLengths { get; init; }
+
     public List<PlacedNote> CutNotes { get; private set; } = [];
 
     public List<LayoutBeat> Beats { get; private set; } = [];
@@ -490,7 +493,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             for (long start = bar.Start; start + cellLength <= bar.End; start += cellLength)
             {
                 var cell = new TupletCell(start, TripletStepTicks);
-                if (NotesFillExactly(cell, keyed))
+                if (NotesFillExactly(cell, keyed, WritesTripletLengths))
                 {
                     cells.Add(cell);
                 }
@@ -546,17 +549,20 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// A stretch is a tuplet when a note starts on its second or third step, every note starting in it starts exactly on a step, no note from before
+    /// A stretch is a tuplet when a note starts on its second or third step, or, when <paramref name="writesTripletLengths"/>, a note at its first step has a length no plain or dotted note shows (a
+    /// whole number of steps, short of the stretch), every note starting in it starts exactly on a step, no note from before
     /// runs into it unless a note starts at its first step (that note cuts it), and the last note of the stretch does not run past its end.
     /// </summary>
-    private static bool NotesFillExactly(TupletCell cell, KeyedNotes keyed)
+    private static bool NotesFillExactly(TupletCell cell, KeyedNotes keyed, bool writesTripletLengths)
     {
         int firstInside = keyed.FirstAtOrAfter(cell.Start);
         int firstAfter = keyed.FirstAtOrAfter(cell.End);
         var inside = Enumerable.Range(firstInside, firstAfter - firstInside).Select(position => keyed[position]).ToList();
         bool onSteps = inside.All(entry => (entry.Key - cell.Start) % cell.Unit == 0);
         bool usesLaterStep = inside.Any(entry => entry.Key != cell.Start);
-        if (!onSteps || !usesLaterStep)
+        bool hasTripletLength = writesTripletLengths && inside.Any(entry => entry.Note.WrittenTicks % cell.Unit == 0 && entry.Note.WrittenTicks < cell.End - cell.Start
+            && MeterGrid.LengthOf(entry.Note.WrittenTicks) is null);
+        if (!onSteps || !(usesLaterStep || hasTripletLength))
         {
             return false;
         }
