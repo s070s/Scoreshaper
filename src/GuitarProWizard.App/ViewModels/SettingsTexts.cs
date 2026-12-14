@@ -53,7 +53,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ByRepeatsReason => owner.CanUseByRepeats ? "" : "Not available while \"Write out repeats\" is on.";
 
-    public string SectionNamesReason => owner.IsBySections ? "" : "Used when the method is By sections.";
+    public string SectionNamesReason => owner.UsesSections ? "" : "Not used by Whole song or Every N beats.";
 
     public string RepeatsReason => owner.UsesRepeatRows ? "" : "Used when Remove is not Off or Also across songs is on.";
 

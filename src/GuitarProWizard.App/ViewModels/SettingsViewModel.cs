@@ -162,6 +162,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsByEmptyBars { get => Method == SplitMethod.ByEmptyBars; set => ChooseMethod(SplitMethod.ByEmptyBars, value); }
     public bool IsEveryNBeats { get => Method == SplitMethod.EveryNBeats; set => ChooseMethod(SplitMethod.EveryNBeats, value); }
 
+    /// <summary>False for Whole song and Every N beats, which name no parts: the two section settings then do nothing.</summary>
+    public bool UsesSections => SectionRules.MethodUsesSections(Method);
+
     /// <summary>False for "Whole song": a song that is not cut has no "before split" or "after split" for a track change.</summary>
     public bool IsCutIntoParts => Method != SplitMethod.WholeSong;
 

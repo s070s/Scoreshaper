@@ -266,13 +266,13 @@
                 <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" ToolTip="Stop leaving out repeated bars, so the whole song is kept.">Keep every bar?</Hyperlink>
               </TextBlock>
 
-              <TextBlock Text="Section names" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Use section markers" Description="Markers written in Guitar Pro always start a new part and name it."
-                              IsEnabled="{Binding Settings.IsBySections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
+              <TextBlock Text="Sections" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Use section markers" Description="Markers written in Guitar Pro name the parts; with By sections they also start a new part."
+                              IsEnabled="{Binding Settings.UsesSections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.UseSectionMarkers}" />
               </app:SettingRow>
-              <app:SettingRow Title="Detect sections" Description="Where the song has no markers, look for repeats, key or time changes, double bar lines and repeated music."
-                              IsEnabled="{Binding Settings.IsBySections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
+              <app:SettingRow Title="Detect sections" Description="Where the song has no markers, find sections from the music (used by By sections, and to choose where a long part is cut)."
+                              IsEnabled="{Binding Settings.UsesSections}" Reason="{Binding Settings.Texts.SectionNamesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FindSectionsFromMusic}" />
               </app:SettingRow>
 
