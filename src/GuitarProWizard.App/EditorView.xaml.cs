@@ -919,6 +919,8 @@ public partial class EditorView : UserControl
         if (sender is FrameworkElement { DataContext: TrackChoice choice } button && Model is { } model)
         {
             ShowMenu(model.TrackMenuOf(choice), new Point(0, button.ActualHeight), button);
+            // Handled: the editor's click handler would give the keys to the music, and the menu closes when it loses them.
+            eventArgs.Handled = true;
         }
     }
 
