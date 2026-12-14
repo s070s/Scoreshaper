@@ -1740,7 +1740,7 @@ Drums, Keys, Vocals, track numbers like `#1, #2-4`, or names in quotes); the box
 writes the rule with the track names in quotes, so it applies by name to every song (with track numbers when the names cannot say exactly the ticked tracks). Without a songs folder the page says
 "Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. Also: which tracks decide
 the cuts, one file for all tracks or per track or family, and track changes (remove, keep only, copy track, rename, reorder,
-merge, split by pitch). Each track change reads as a numbered sentence ("1. Remove the tracks Drums"); **When** (before or after
+merge, split by pitch). The drop-down names are Remove, Keep only, Copy, Rename, Reorder, Merge and Split by pitch. Each track change reads as a numbered sentence ("1. Remove tracks Drums"); **When** (before or after
 splitting) shows only when songs are cut.
 **Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
 all tracks, or the tracks you type in **These tracks**.

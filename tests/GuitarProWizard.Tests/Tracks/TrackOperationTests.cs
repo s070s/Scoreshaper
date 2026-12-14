@@ -354,7 +354,7 @@ public class TrackOperationTests
 
         var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "Guitars", Copies = 2 });
 
-        Assert.Equal(["Copy track: 2 tracks are named \"Guitar\", so they are now \"Guitar 1\" and \"Guitar 2\"."], warnings);
+        Assert.Equal(["Copy: 2 tracks are named \"Guitar\", so they are now \"Guitar 1\" and \"Guitar 2\"."], warnings);
         string[] names = TrackSongs.Names(score);
         Assert.Equal(6, names.Length);
         Assert.Equal(6, names.Distinct().Count());

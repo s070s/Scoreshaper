@@ -60,7 +60,7 @@ public static class TrackOperationNames
     {
         TrackOperationKind.Remove => "Remove",
         TrackOperationKind.KeepOnly => "Keep only",
-        TrackOperationKind.Duplicate => "Copy track",
+        TrackOperationKind.Duplicate => "Copy",
         TrackOperationKind.Rename => "Rename",
         TrackOperationKind.Reorder => "Reorder",
         TrackOperationKind.Merge => "Merge",

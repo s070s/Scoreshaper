@@ -20,7 +20,7 @@ public sealed class TrackOperationViewModel : ObservableObject
 
     private int number;
 
-    /// <summary>The place in the list from 1: "1. Remove the tracks Drums". Set by the list; not a setting.</summary>
+    /// <summary>The place in the list from 1: "1. Remove tracks Drums". Set by the list; not a setting.</summary>
     public int Number
     {
         get => number;

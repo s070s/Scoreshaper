@@ -485,14 +485,14 @@
                   <DataTemplate DataType="{x:Type viewModels:TrackOperationViewModel}">
                     <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                       <StackPanel>
-                        <!-- A sentence: "1. [Remove] the tracks [Drums]". -->
+                        <!-- A sentence: "1. [Remove] tracks [Drums]". -->
                         <WrapPanel>
                           <TextBlock Text="{Binding Number, StringFormat={}{0}.}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,6" MinWidth="20" />
                           <ComboBox Width="150" Margin="0,0,8,6" HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
                                     DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
                                     ToolTip="What to do with the tracks." AutomationProperties.Name="Track change" />
                           <StackPanel Orientation="Horizontal" Margin="0,0,8,6" Visibility="{Binding ShowRule, Converter={StaticResource ShowWhenTrue}}">
-                            <TextBlock Text="the tracks" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="tracks" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBox Width="200" Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tracks this change applies to"
                                      ToolTip="Which tracks this change applies to: All, a family, track numbers like #2 or name text in quotes." />
                           </StackPanel>
