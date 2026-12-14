@@ -42,7 +42,7 @@ public static class RollHelp
     public static IReadOnlyList<RollHelpRow> All { get; } =
     [
         .. EditorKeys.All
-            .Where(row => row.Scope == EditorKeyScope.Roll && !row.Keys.StartsWith(EditorKeys.NoKey, StringComparison.Ordinal))
+            .Where(row => row.Scope == EditorKeyScope.Roll && EditorKeys.HasKey(row))
             .Select(row => new RollHelpRow(EditorKeys.ShortcutOf(row), row.Words, KeysGroup)),
         .. Gestures,
     ];

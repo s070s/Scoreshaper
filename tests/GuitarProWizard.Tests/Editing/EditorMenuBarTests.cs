@@ -22,7 +22,7 @@ public class EditorMenuBarTests
 
         Assert.Equal(expected.OrderBy(action => action), actions.OrderBy(action => action));
         Assert.All(AllItems().Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.KeyText));
-        Assert.All(AllItems().Where(item => item.Action is not null), item => Assert.NotEqual("", item.KeyText));
+        Assert.Equal("", AllItems().Single(item => item.Label == "Split view").KeyText);
     }
 
     [Fact]

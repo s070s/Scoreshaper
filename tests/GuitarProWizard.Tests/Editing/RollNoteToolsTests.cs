@@ -26,14 +26,14 @@ public sealed class RollNoteToolsTests
     [Theory]
     [InlineData("duplicate-after", "Rhythm and timing", "Ctrl+D", EditorKeyScope.Editor)]
     [InlineData("join-notes", "Rhythm and timing", "J", EditorKeyScope.Roll)]
-    [InlineData("split-at-grid", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
-    [InlineData("legato", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
-    [InlineData("shorten-overlaps", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
-    [InlineData("set-length", "Rhythm and timing", "No key", EditorKeyScope.Roll)]
-    [InlineData("set-pitch", "Pitch", "No key", EditorKeyScope.Roll)]
-    [InlineData("build-chord", "Pitch", "No key", EditorKeyScope.Roll)]
-    [InlineData("remove-duplicates", "Edit", "No key", EditorKeyScope.Roll)]
-    [InlineData("select-underneath", "Selection", "No key", EditorKeyScope.Roll)]
+    [InlineData("split-at-grid", "Rhythm and timing", "", EditorKeyScope.Roll)]
+    [InlineData("legato", "Rhythm and timing", "", EditorKeyScope.Roll)]
+    [InlineData("shorten-overlaps", "Rhythm and timing", "", EditorKeyScope.Roll)]
+    [InlineData("set-length", "Rhythm and timing", "", EditorKeyScope.Roll)]
+    [InlineData("set-pitch", "Pitch", "", EditorKeyScope.Roll)]
+    [InlineData("build-chord", "Pitch", "", EditorKeyScope.Roll)]
+    [InlineData("remove-duplicates", "Edit", "", EditorKeyScope.Roll)]
+    [InlineData("select-underneath", "Selection", "", EditorKeyScope.Roll)]
     public void RollTools_AreRegistered_WithTheirGroupKeyAndScope(string toolId, string group, string keyWords, EditorKeyScope scope)
     {
         var tool = EditorTools.Registry.ForId(toolId);

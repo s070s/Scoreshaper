@@ -542,7 +542,7 @@ public class PianoRollPlacingStampTests
         {
             var tool = EditorTools.Registry.ForAction(action);
             Assert.NotNull(tool);
-            Assert.Equal("No key", EditorKeys.ShortcutOf(action));
+            Assert.Equal("", EditorKeys.ShortcutOf(action));
         }
 
         Assert.Equal(RollViewTools.ViewGroup, EditorTools.Registry.ForAction(EditorAction.HearStampChord)!.Group);

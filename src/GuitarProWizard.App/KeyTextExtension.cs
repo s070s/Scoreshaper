@@ -20,7 +20,7 @@ public sealed class KeyTextExtension : MarkupExtension
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
         string key = KeyCaption();
-        return Text.Length == 0 ? key : $"{Text} ({key})";
+        return key.Length == 0 ? Text : Text.Length == 0 ? key : $"{Text} ({key})";
     }
 
     private string KeyCaption()

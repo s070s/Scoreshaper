@@ -88,12 +88,12 @@ public static class AppKeys
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
-        var editorRows = EditorKeys.All.Select(key => new ShortcutRow(key.Group, key.Words, EditorKeys.ShortcutOf(key)));
+        var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, key.Words, EditorKeys.ShortcutOf(key)));
         return [.. appRows, .. editorRows, .. EditorPartRows];
     }
 
     /// <summary>The headings of the shortcuts window in their order: the two main-window groups, then the Editor's groups in the order of EditorKeys.</summary>
-    public static IReadOnlyList<string> Groups() => [EverywhereGroup, StartGroup, .. EditorKeys.All.Select(key => key.Group).Distinct()];
+    public static IReadOnlyList<string> Groups() => [EverywhereGroup, StartGroup, .. EditorKeys.All.Where(EditorKeys.HasKey).Select(key => key.Group).Distinct()];
 
     /// <summary>The lines whose action or key contains the search text (letters of any case); an empty search keeps every line.</summary>
     public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)

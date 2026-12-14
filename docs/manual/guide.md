@@ -973,7 +973,6 @@ program uses.
 | `Ctrl+9` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
 | `F3` | Piano roll: switch the music area between the score and the piano roll |
-| `No key` | Piano roll under the score (split view) |
 
 **Play**
 
@@ -1094,92 +1093,12 @@ program uses.
 | `-` | Computer keyboard as a piano: play an octave lower (Minus) |
 | `+` | Computer keyboard as a piano: play an octave higher (Equals) |
 | `J` | Join the selected notes of one pitch into one longer note |
-| `No key` | Cut the selected notes into pieces of the grid step |
-| `No key` | Stretch each selected note to the start of the next one |
-| `No key` | Cut notes that run into the next note of the same pitch |
-| `No key` | Give the selected notes one exact length |
-| `No key` | Type an exact pitch for the selected notes |
-| `No key` | Turn each selected note into a chord with it as the root |
-| `No key` | Delete notes that sit exactly on top of another of the same pitch |
-| `No key` | Pick the hidden note under the selected one |
-| `No key` | Copy the selected notes right before themselves |
-| `No key` | Copy the selected notes so they fill the time selected in the ruler |
-| `No key` | Mirror the pitches of the selected notes around their middle |
-| `No key` | Reverse the order of the selected notes in time |
-| `No key` | Re-time the selected notes from a source tempo to the song's tempo |
 | `Shift+A` | Move the selected notes by an exact time |
-| `No key` | Make the selected notes a percentage of their written length |
-| `No key` | Move the selected notes to the next string up, same pitch |
-| `No key` | Move the selected notes to the next string down, same pitch |
-| `No key` | Move the selected notes to one string, same pitch |
-| `No key` | Type an exact fret for the selected notes |
-| `No key` | Turn a hammer-on or pull-off on or off for the selected notes |
-| `No key` | Turn palm mute on or off for the selected notes |
-| `No key` | Turn let ring on or off for the selected notes |
-| `No key` | Turn the selected notes into dead (muted) notes, or back |
-| `No key` | Add or remove a slide on the selected notes |
-| `No key` | Tie the selected note to the next note of the same pitch |
-| `No key` | Break a tie into separate notes |
 | `K` | Slice the selected notes into even parts |
-| `No key` | Give the part a swing, an accent on the beat and a feel |
-| `No key` | Add a short note a semitone below before each selected note |
-| `No key` | Loop the stretch of time chosen on the roll's ruler |
-| `No key` | Take the loop away |
-| `No key` | Stop every hanging note at once |
-| `No key` | Hide the drum rows that have no hits, or show them again |
-| `No key` | Show the three likeliest keys of the notes and how sure each is |
-| `No key` | List the notes outside the lit scale, to snap them in or delete them |
-| `No key` | Show only the rows of the lit scale, or every row again |
-| `No key` | Start playing at a bar you type |
-| `No key` | How loud the metronome and the count-in click |
-| `No key` | Play along and record what you play on the MIDI keyboard into the active track |
-| `No key` | Tap to the beat to set the tempo of the cursor's bar |
-| `No key` | Play the letter keys as two octaves of a piano; Minus and Equals move the octave |
-| `No key` | Played keys enter notes of the grid step at the cursor and move on; keys held together enter a chord |
-| `No key` | How hard the notes of the computer keyboard are played |
-| `No key` | Choose a MIDI file and add its notes to the active track |
 | `Shift+P` | Show or hide the points of the pitch curves |
-| `No key` | Make the selected notes straight again |
-| `No key` | Drop a note's curve and keep a plain note |
-| `No key` | Copy one note's bend curve onto other notes |
 | `R` | Add a pitch glide at the start or end of the selected notes |
-| `No key` | Give the selected notes a saved bend preset |
-| `No key` | Turn two neighbouring notes into one sliding note |
 | `L` | Add vibrato to the selected notes with the last vibrato settings |
 | `Shift+L` | Choose the shape, depth, speed and fade of a vibrato |
-| `No key` | Remove vibrato from the selected notes |
-| `No key` | Write the selected notes, or the time selection, as a MIDI file |
-| `No key` | Turn natural harmonics on or off for the selected notes, keeping their pitch |
-| `No key` | Make the selected notes artificial, pinch or tapped harmonics, keeping their pitch |
-| `No key` | Turn tapping on or off for the selected notes |
-| `No key` | Set tremolo picking on the selected notes, or take it off |
-| `No key` | Turn the selected notes into trills, or take the trill off |
-| `No key` | Give the selected notes a normal or heavy accent, or take it off |
-| `No key` | Turn staccato on or off for the selected notes |
-| `No key` | Give the selected notes a down or up pick stroke, or take it off |
-| `No key` | Give the selected notes a slap or a pop, or take it off |
-| `No key` | Light the notes that carry a chosen technique and dim the others |
-| `No key` | Put a hit on a drum row every N grid steps |
-| `No key` | Add or remove a flam on the selected drum hits |
-| `No key` | Add or remove a roll on the selected drum hits |
-| `No key` | Move the selected notes to another track, same time and pitch |
-| `No key` | Copy the selected notes into a new track |
-| `No key` | Hold the sustain pedal down over the selected notes or the time selection |
-| `No key` | Take the sustain pedal away over the selected notes or the time selection |
-| `No key` | Show the written pitch of a transposing instrument in the rows, or the sounding pitch again |
-| `No key` | Mark the selected notes as ghost notes (soft, in brackets), or take the mark away |
-| `No key` | Copy the velocities of the selected notes and paste them onto other notes |
-| `No key` | Colour the notes by velocity, pitch, string or pitch bend |
-| `No key` | Show the velocities or the written dynamics in the lane under the notes |
-| `No key` | Set a time signature from a bar on, until the next change |
-| `No key` | Set a key signature from a bar on, until the next change |
-| `No key` | Put empty bars in every track before a bar |
-| `No key` | Take bars out of every track |
-| `No key` | Search the keys and mouse gestures of the piano roll |
-| `No key` | Pick a song file and show it in the piano roll |
-| `No key` | Play the chord the Stamp would place under the mouse, before you place it |
-| `No key` | Turn the selected chords into arpeggios with the last Chord to Arpeggio settings |
-| `No key` | Choose the buttons on the side tool bar of the roll |
 
 <!-- keys:end -->
 

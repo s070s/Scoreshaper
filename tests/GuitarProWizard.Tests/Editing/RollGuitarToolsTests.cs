@@ -49,7 +49,7 @@ public sealed class RollGuitarToolsTests
 
         Assert.NotNull(tool);
         Assert.Equal(group, tool.Group);
-        Assert.Equal("No key", EditorKeys.ShortcutOf(tool.Action));
+        Assert.Equal("", EditorKeys.ShortcutOf(tool.Action));
         Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
         Assert.Equal(ToolNeeds.Song, tool.Needs);
         Assert.NotEmpty(tool.Key.Words);

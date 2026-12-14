@@ -267,7 +267,7 @@ public class PianoRollMidiExportTests
 
         Assert.Equal([RollMidiExportTool.RangeKey, RollMidiExportTool.TracksKey, RollMidiExportTool.NotesOnlyKey], tool.Fields.Select(field => field.Key));
         Assert.Equal("The active track", tool.Fields.First(field => field.Key == RollMidiExportTool.TracksKey).Default);
-        Assert.Equal("No key", EditorKeys.ShortcutOf(EditorAction.ExportSelectionMidi));
+        Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.ExportSelectionMidi));
     }
 
     [Fact]

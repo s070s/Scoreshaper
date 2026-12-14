@@ -41,6 +41,15 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void ARowWithoutAKey_ShowsNoWords_AndIsLeftOutOfTheHelpText()
+    {
+        Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.SplitPianoRoll));
+        Assert.Equal("Piano roll under the score", EditorKeys.WithKey("Piano roll under the score", EditorAction.SplitPianoRoll));
+        Assert.DoesNotContain("No key", EditorKeys.HelpText());
+        Assert.DoesNotContain("Piano roll under the score (split view)", EditorKeys.HelpText());
+    }
+
+    [Fact]
     public void KeyList_UsesNoKeyTwice_InEachScope()
     {
         foreach (var scope in Enum.GetValues<EditorKeyScope>())
@@ -131,7 +140,7 @@ public class EditorKeysTests
     {
         string help = EditorKeys.HelpText();
 
-        Assert.All(EditorKeys.All, row => Assert.Contains(row.Words, help));
+        Assert.All(EditorKeys.All.Where(EditorKeys.HasKey), row => Assert.Contains(row.Words, help));
         Assert.Contains("Ctrl+Z  Undo", help);
         Assert.Equal("Ctrl+Z", EditorKeys.ShortcutOf(EditorAction.Undo));
         Assert.Equal("0-9", EditorKeys.ShortcutOf(EditorAction.Fret));

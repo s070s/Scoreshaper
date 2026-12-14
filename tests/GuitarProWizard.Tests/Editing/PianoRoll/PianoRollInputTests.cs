@@ -528,7 +528,7 @@ public class PianoRollInputTests
         Assert.Equal([70], roll.Velocities);
         Assert.All(
             new[] { EditorAction.ComputerKeyboardPiano, EditorAction.ComputerKeyboardStepEntry, EditorAction.ComputerKeyboardVelocity, EditorAction.MergeMidi },
-            action => Assert.Equal("No key", EditorKeys.ShortcutOf(action)));
+            action => Assert.Equal("", EditorKeys.ShortcutOf(action)));
     }
 
     [Fact]

@@ -557,7 +557,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         [
             EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.ApplyBendPreset, EditorAction.TensionCurve, EditorAction.DeleteVibrato,
         ];
-        Assert.All(withoutKey, action => Assert.Equal("No key", EditorKeys.ShortcutOf(action)));
+        Assert.All(withoutKey, action => Assert.Equal("", EditorKeys.ShortcutOf(action)));
     }
 
     // ----- Draw vibrato by pulling up (FR-G01) -----

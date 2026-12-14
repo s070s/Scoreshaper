@@ -301,8 +301,6 @@ public static class EditorKeys
     /// <summary>The placeholder key of a row for an action without a key; a tool row adds its action's name, so no two rows share a key.</summary>
     public const string NoKey = "NoKey";
 
-    private const string NoKeyWords = "No key";
-
     /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
     private static readonly HashSet<EditorAction> RunByWindow =
     [
@@ -488,14 +486,14 @@ public static class EditorKeys
         _ => keyName,
     };
 
-    /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9", "No key" for a row without a key); "" when the action has no row.</summary>
+    /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no row or its row has no key.</summary>
     public static string ShortcutOf(EditorAction action) => All.Where(row => row.Action == action).Select(Shortcut).FirstOrDefault() ?? "";
 
     /// <summary>A tooltip that ends with the key in brackets: "Save the song (Ctrl+S)".</summary>
-    public static string WithKey(string words, EditorAction action) => $"{words} ({ShortcutOf(action)})";
+    public static string WithKey(string words, EditorAction action) => ShortcutOf(action) is { Length: > 0 } shortcut ? $"{words} ({shortcut})" : words;
 
     /// <summary>The text of the shortcuts window: each group with a line per key.</summary>
-    public static string HelpText() => string.Join("\n\n", All.GroupBy(row => row.Group)
+    public static string HelpText() => string.Join("\n\n", All.Where(HasKey).GroupBy(row => row.Group)
         .Select(group => group.Key + "\n" + string.Join("\n", group.Select(row => $"{Shortcut(row)}  {row.Words}"))));
 
     /// <summary>Every single key a row stands for (a range gives each of its keys).</summary>
@@ -510,5 +508,8 @@ public static class EditorKeys
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);
 
-    private static string Shortcut(EditorKey row) => row.Keys.StartsWith(NoKey, StringComparison.Ordinal) ? NoKeyWords : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
+    /// <summary>False for a row of an action without a key: it is run from its menu line or button, and no list of keys shows it.</summary>
+    public static bool HasKey(EditorKey row) => !row.Keys.StartsWith(NoKey, StringComparison.Ordinal);
+
+    private static string Shortcut(EditorKey row) => !HasKey(row) ? "" : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
 }
