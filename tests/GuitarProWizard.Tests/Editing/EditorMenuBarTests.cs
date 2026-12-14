@@ -269,7 +269,7 @@ public class EditorMenuBarTests
 
     [Theory]
     [InlineData(EditorAction.InvertIntervals, "Flip upside down")]
-    [InlineData(EditorAction.FlipUpsideDown, "Invert Intervals")]
+    [InlineData(EditorAction.FlipUpsideDown, "Mirror Pitches")]
     [InlineData(EditorAction.Trill, "Trill")]
     [InlineData(EditorAction.RollTrill, "To Trill")]
     [InlineData(EditorAction.Swing, "Groove and swing")]

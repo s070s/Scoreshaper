@@ -136,20 +136,7 @@ public static class EditorTools
             Fields = GridSelect.Fields,
             Preview = GridSelect.Preview,
         })
-        // Select Alternating: every Nth point of a beat or subdivision grid, counted from the start of the selection (the active track with nothing selected), in the mode of the selection switch. It changes the selection, not the song, so it has no undo step.
-        .Register(new EditorTool("select-alternating", "Select Alternating", "Selection",
-            Key(EditorAction.SelectAlternating, "L", true, true, "Select every second, third ... beat"),
-            (screen, values) =>
-            {
-                string message = GridSelect.RunAlternating(screen, values);
-                return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
-            })
-        {
-            Needs = ToolNeeds.Song,
-            Fields = GridSelect.AlternatingFields,
-            Preview = GridSelect.PreviewAlternating,
-        })
-        // Select with Offset: Odd, Even or Every Nth point of a grid, starting after an offset (a number of grid steps, beats or one subdivision length) from the start of the selection; an offset longer than the selection is refused. It changes the selection, not the song, so it has no undo step.
+        // Select with Offset (Ctrl+Shift+L opens it set to Every Nth with Offset 0): Odd, Even or Every Nth point of a grid, starting after an offset (a number of grid steps, beats or one subdivision length) from the start of the selection; an offset longer than the selection is refused. It changes the selection, not the song, so it has no undo step.
         .Register(new EditorTool("select-with-offset", "Select with Offset", "Selection",
             Key(EditorAction.SelectWithOffset, "K", true, true, "Select odd, even or every Nth beat after an offset"),
             (screen, values) =>
@@ -189,16 +176,16 @@ public static class EditorTools
             Fields = DiatonicTransposeTool.Fields,
             Preview = DiatonicTransposeTool.Preview,
         })
-        // Transpose Selection: the selected notes move by octaves and semitones; a note keeps its string when the new fret fits, else takes a free one; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("transpose", "Transpose Selection", "Pitch",
+        // Transpose: the selected notes move by octaves and semitones; a note keeps its string when the new fret fits, else takes a free one; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("transpose", "Transpose", "Pitch",
             Key(EditorAction.Transpose, "J", true, true, "Move the notes by semitones and octaves"),
             TransposeTool.Run)
         {
             Fields = TransposeTool.Fields,
             Preview = TransposeTool.Preview,
         })
-        // Invert Intervals: the selected notes are mirrored around an axis (the first selected note or a typed pitch), by semitones or by scale steps in the song key or a chosen scale; the rhythm stays and a chord inverts note by note; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("invert-intervals", "Invert Intervals", Melodic.Group,
+        // Mirror Pitches: the selected notes are mirrored around an axis (the first selected note or a typed pitch), by semitones or by scale steps in the song key or a chosen scale; the rhythm stays and a chord inverts note by note; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("invert-intervals", "Mirror Pitches", Melodic.Group,
             Key(EditorAction.InvertIntervals, "I", true, true, "Mirror the notes around a pitch; the piano roll's twin is Flip upside down"),
             InvertTool.Run)
         {
@@ -209,11 +196,11 @@ public static class EditorTools
         .Register(new EditorTool("reverse-pitch-only", "Reverse Pitch Only", Melodic.Group,
             Key(EditorAction.ReversePitchOnly, "Y", true, true, "Play the selected pitches backwards, rhythm kept"),
             (screen, _) => screen.Apply(new ReversePitchesCommand(screen.Selection.Items))))
-        // Retrograde Selection: the selected music is played backwards in time, notes, lengths and rests mirrored; each voice from its first to its last selected beat; bar lines and the range length stay (a beat that would cross a bar line is cut into tied pieces); ties turn round; slides, hammer-ons, pull-offs and bends are dropped and named in the message. One undo step, no dialog.
-        .Register(new EditorTool("retrograde", "Retrograde Selection", Melodic.Group,
+        // Retrograde: the selected music is played backwards in time, notes, lengths and rests mirrored; each voice from its first to its last selected beat; bar lines and the range length stay (a beat that would cross a bar line is cut into tied pieces); ties turn round; slides, hammer-ons, pull-offs and bends are dropped and named in the message. One undo step, no dialog.
+        .Register(new EditorTool("retrograde", "Retrograde", Melodic.Group,
             Key(EditorAction.Retrograde, "G", true, true, "Play the selected music backwards; the piano roll's twin is Reverse order"),
             (screen, _) => screen.Apply(new RetrogradeCommand(screen.Selection.Items))))
-        // Retrograde Inversion Selection: Invert Intervals (the same settings) and then Retrograde, in one undo step; a beat with no playable place is skipped and named, as are the dropped effects.
+        // Retrograde Inversion Selection: Mirror Pitches (the same settings) and then Retrograde, in one undo step; a beat with no playable place is skipped and named, as are the dropped effects.
         .Register(new EditorTool("retrograde-inversion", "Retrograde Inversion", Melodic.Group,
             Key(EditorAction.RetrogradeInversion, "U", true, true, "Mirror the notes around a pitch and play them backwards"),
             InvertTool.RunRetrograde)
@@ -221,8 +208,8 @@ public static class EditorTools
             Fields = InvertTool.Fields,
             Preview = InvertTool.Preview,
         })
-        // Rotate Selection: the selected pitches turn round over the rhythm that stays, by a number of places (1 = the last pitch becomes the first, negative = the other way); a chord moves as one unit; a beat with no playable place is skipped and named in the message. One undo step.
-        .Register(new EditorTool("rotate", "Rotate Selection", Melodic.Group,
+        // Rotate Pitches: the selected pitches turn round over the rhythm that stays, by a number of places (1 = the last pitch becomes the first, negative = the other way); a chord moves as one unit; a beat with no playable place is skipped and named in the message. One undo step.
+        .Register(new EditorTool("rotate", "Rotate Pitches", Melodic.Group,
             Key(EditorAction.RotatePitches, "Q", true, true, "Rotate the pitches over the rhythm"),
             RotateTool.Run)
         {
@@ -648,14 +635,14 @@ public static class EditorTools
         })
         // Flip upside down: the pitches of the selected notes are mirrored around their middle; not on a drum track.
         .RegisterRoll(new EditorTool("flip-upside-down", "Flip upside down", RollNoteTools.PitchGroup,
-            RollNoKey(EditorAction.FlipUpsideDown, "Mirror the pitches of the selected notes around their middle; the score's twin is Invert Intervals"),
+            RollNoKey(EditorAction.FlipUpsideDown, "Mirror the pitches of the selected notes around their middle; the score's twin is Mirror Pitches"),
             RollEditTools.FlipUpsideDown)
         {
             Needs = ToolNeeds.Song,
         })
         // Reverse order: the order of the selected notes in time is reversed.
         .RegisterRoll(new EditorTool("flip-back-to-front", "Reverse order", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.FlipBackToFront, "Reverse the order of the selected notes in time; the score's twin is Retrograde Selection"),
+            RollNoKey(EditorAction.FlipBackToFront, "Reverse the order of the selected notes in time; the score's twin is Retrograde"),
             RollEditTools.FlipBackToFront)
         {
             Needs = ToolNeeds.Song,

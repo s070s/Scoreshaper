@@ -91,6 +91,9 @@ public sealed partial class EditorViewModel
             case EditorAction.AddTrack:
                 OpenAddTrack();
                 break;
+            case EditorAction.SelectAlternating:
+                RunSelectEveryNth();
+                break;
             case EditorAction.PlaySelection:
                 PlaySelectionOrTime();
                 break;
@@ -113,6 +116,14 @@ public sealed partial class EditorViewModel
                 RunMenuLine(action);
                 break;
         }
+    }
+
+    /// <summary>Ctrl+Shift+L: the Select with Offset dialog, opened with Pick set to Every Nth and Offset 0 (Every, Grid and Select keep their saved values).</summary>
+    private void RunSelectEveryNth()
+    {
+        toolRunner.StartNextRunWith(GridSelect.EveryNthStart);
+        RunMenuLine(EditorAction.SelectWithOffset);
+        toolRunner.StartNextRunWith(); // a line that did not reach the runner must not leave these values for a later run
     }
 
     /// <summary>The bar and spelling keys do what the line of the right-click menu does (EditorMenu.EntryFor).</summary>

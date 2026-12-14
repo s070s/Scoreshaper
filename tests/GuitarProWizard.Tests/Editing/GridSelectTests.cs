@@ -219,29 +219,30 @@ public class GridSelectTests
     }
 
     [Fact]
-    public void SelectAlternatingTool_HasItsDialogPreviewMenuLinesAndCtrlShiftL_OkSelectsWithoutAnUndoStep()
+    public void CtrlShiftL_OpensSelectWithOffsetAsEveryNthWithNoOffset_AndSelectAlternatingIsOutOfTheMenus()
     {
         using var folder = new TempFolder("gridalternating");
         var screen = Open(EighthBars);
-        var tool = EditorTools.Registry.ForAction(EditorAction.SelectAlternating)!;
-        var defaults = ToolValues.Defaults(tool.Fields);
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectWithOffset)!;
+        var started = GridSelect.EveryNthStart.Aggregate(ToolValues.Defaults(tool.Fields), (current, start) => current.With(start.Key, start.Text));
 
-        Assert.All(GridSelect.AlternatingFields, field => Assert.Equal("", field.Problem(field.Default)));
-        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults));
-        Assert.Equal("5 notes match.", tool.Preview!(screen, defaults.With("every", "3").With("grid", "Eighth")));
-        // Every second sixteenth point holds every eighth note (all 14), where counting notes gave 7.
-        Assert.Equal("14 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
+        Assert.Null(EditorTools.Registry.ForAction(EditorAction.SelectAlternating));
+        Assert.Null(EditorTools.Registry.ForId("select-alternating"));
+        Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)!.Action);
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.SelectAlternating));
+        Assert.Equal("Ctrl+Shift+L", EditorKeys.ShortcutOf(EditorAction.SelectAlternating));
+        Assert.Contains("Ctrl+Shift+L  Select with Offset: select every Nth beat", EditorKeys.HelpText());
+        Assert.DoesNotContain(EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines, item => item.Label.StartsWith("Select Alternating", StringComparison.Ordinal));
+        Assert.Equal("Every Nth", started.Text("pattern"));
+        Assert.Equal(0, started.Int("offset"));
+
+        // Every 2nd beat with no offset: the same five notes the old Select Alternating dialog found; every 3rd eighth is the same as Every 3 with Offset 0.
+        Assert.Equal("5 notes match.", tool.Preview!(screen, started));
+        Assert.Equal(FoundEvery(screen, GridUnit.Eighth, 3), FoundOffset(screen, GridUnit.Eighth, 3, 0, 0));
 
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "Eighth"));
-        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select Alternating...");
-        var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
-            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select Alternating...");
-
-        Assert.Equal("Ctrl+Shift+L", barLine.KeyText);
-        Assert.Equal(EditorAction.SelectAlternating, EditorKeys.Find("L", true, true)!.Action);
-        Assert.Equal("Ctrl+Shift+L", line.Shortcut);
-        Assert.True(line.Run!().Success);
+        runner.StartNextRunWith(GridSelect.EveryNthStart);
+        Assert.True(runner.Run(tool, screen).Success);
         Assert.Equal(["0:0", "0:4", "1:0", "1:4"], Describe(screen, screen.Selection.Items));
         Assert.Equal(0, screen.History.UndoSteps);
     }
@@ -259,7 +260,7 @@ public class GridSelectTests
         Assert.Equal(["0:3", "0:5", "0:7", "1:1", "1:3", "1:5", "1:7"], FoundOffset(screen, GridUnit.Eighth, 2, 1, 960));
         Assert.Equal(["0:2", "0:5", "1:0", "1:3", "1:6"], FoundOffset(screen, GridUnit.Eighth, 3, 0, 960));
 
-        // No offset is the same as Select Alternating.
+        // No offset counts from the selection start, as Ctrl+Shift+L does.
         Assert.Equal(FoundEvery(screen, GridUnit.Eighth, 3), FoundOffset(screen, GridUnit.Eighth, 3, 0, 0));
     }
 

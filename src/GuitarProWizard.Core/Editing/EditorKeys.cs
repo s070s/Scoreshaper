@@ -311,7 +311,7 @@ public static class EditorKeys
         EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
         EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
-        EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool, EditorAction.AddTrack,
+        EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool, EditorAction.AddTrack, EditorAction.SelectAlternating,
         EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn, EditorAction.SlowerPlay, EditorAction.FasterPlay,
         EditorAction.SwitchPianoRoll, EditorAction.SplitPianoRoll,
     ];
@@ -416,6 +416,7 @@ public static class EditorKeys
         new("F3", false, false, EditorAction.SwitchPianoRoll, ViewGroup, "Switch between the score and the piano roll"),
         new(NoKey, false, false, EditorAction.SplitPianoRoll, ViewGroup, "Piano roll under the score (split view)"),
         new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
+        new("L", true, true, EditorAction.SelectAlternating, EditorTools.KeyGroup, "Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0)"),
         new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
         new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
         new("S", false, false, EditorAction.RollStamp, RollGroup, "Stamp tool: click to place a whole chord", EditorKeyScope.Roll),

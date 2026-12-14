@@ -17,7 +17,7 @@ public sealed class ToolSearchTests
     {
         var found = Labels("transpose");
 
-        Assert.Equal(["Transpose Diatonically", "Transpose Selection"], found.Take(2));
+        Assert.Equal(["Transpose Diatonically", "Transpose"], found.Take(2));
     }
 
     [Fact]

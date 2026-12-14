@@ -422,7 +422,7 @@ The **score tools** change many notes at once: move them to another scale, make 
 arpeggios, fill bars with a pattern and more. They are in the **Tools** menu of the menu bar (after **Check**) and in the
 right-click menu under **Tools**. Both list the tools in the same groups, with the key beside each tool; the groups hold score tools only,
 and the tools of the piano roll are together in one submenu, **Tools** → **Piano roll**, with their own groups inside. Where a score tool and a
-roll tool do nearly the same job (**Invert Intervals** and **Flip upside down**, **Retrograde Selection** and **Reverse order**, **Chord Builder** and
+roll tool do nearly the same job (**Mirror Pitches** and **Flip upside down**, **Retrograde** and **Reverse order**, **Chord Builder** and
 **Stamp: build chord**, **To Trill** and **Trill**, **Convert to Tremolo** and **Tremolo picking**, **Apply Swing** and **Groove and swing**,
 **Bend and Vibrato** and **Vibrato settings**, **Pitch Bend Ramp** and **Ramp note**), the key list names the twin in its words. A tool that has
 settings ends in "..." and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
@@ -455,7 +455,7 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   does the rest, and the message under the music names the skipped beats. A tool that cannot do its job says why, in a plain
   sentence, and changes nothing.
 
-![The Transpose Selection dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.5.0-tool-dialog.png)
+![The Transpose dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.5.0-tool-dialog.png)
 
 **Select mode: New, Add or Subtract**
 
@@ -479,8 +479,7 @@ These tools change the selection, not the song.
 | Select by Pitch... | **Ctrl+Shift+P** | Selects the notes above, below or between pitches. |
 | Select by Criteria... | **Ctrl+Shift+H** | Selects notes that match all the criteria you set. |
 | Select Odd/Even Beats... | **Ctrl+Shift+O** | Selects the notes on odd or even beats. |
-| Select Alternating... | **Ctrl+Shift+L** | Selects every second, third ... beat. |
-| Select with Offset... | **Ctrl+Shift+K** | Selects odd, even or every Nth beat after an offset. |
+| Select with Offset... | **Ctrl+Shift+K** | Selects odd, even or every Nth beat after an offset. **Ctrl+Shift+L** opens it set to **Every Nth** with **Offset** 0, to select every second, third ... beat. |
 
 **Invert Selection** works inside the selected range, or the active track when nothing is selected. Doing it twice gives back
 the first selection.
@@ -496,11 +495,11 @@ octave: every octave), **Octave**, **Lowest pitch** and **Highest pitch**, **Low
 (named lengths), **Technique** (one at a time), **Keyswitch** (**Has one**, **Has none** or **This note** with **Keyswitch note**)
 and **Look in**.
 
-**Select Odd/Even Beats**, **Select Alternating** and **Select with Offset** pick points of a grid. **Grid** is **Beat**,
+**Select Odd/Even Beats** and **Select with Offset** pick points of a grid. **Grid** is **Beat**,
 **Eighth**, **Sixteenth** or an eighth or sixteenth triplet, and **Select** is **Notes** or **Rests**. A beat means the time
 signature's note: a quarter in 4/4, an eighth in 6/8. In **Select Odd/Even Beats** (**Steps**: **Odd** or **Even**) the grid is
-counted from each bar start; a note that is off the grid is never picked. In **Select Alternating** you choose **Every** (every
-2nd, 3rd ...) and the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
+counted from each bar start; a note that is off the grid is never picked. In **Select with Offset** with **Pick** on **Every Nth** you choose **Every** (every
+2nd, 3rd ...) and with **Offset** 0 the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
 takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with Offset** has **Pick**
 (**Odd**, **Even** or **Every Nth**, with **Every**), **Offset** and **Offset in** (grid steps, beats, eighths, sixteenths or
 triplets), counted from the start of the selection. An offset longer than the selection is refused. With nothing selected these
@@ -513,7 +512,7 @@ tools look at the active track.
 | Remap to Scale... | **Ctrl+Shift+M** | Moves the notes from one scale to another, step by step. |
 | Remap Pitches... | **Ctrl+Shift+R** | Changes pitches by a table of rules. |
 | Transpose Diatonically... | **Ctrl+Shift+T** | Moves the notes up or down the steps of a scale. |
-| Transpose Selection... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
+| Transpose... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
 
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
 blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as the scale (the first choice, and the start of
@@ -540,7 +539,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   same pitch goes to another string, or to voice 2.
 - **Transpose Diatonically**: **Scale steps (negative = down)**, **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E.
-- **Transpose Selection**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
+- **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
   otherwise it takes a free string.
 
 #### Melodic
@@ -549,21 +548,21 @@ These tools turn a melody round. A chord moves as one unit.
 
 | Tool | Key | What it does |
 |---|---|---|
-| Invert Intervals... | **Ctrl+Shift+I** | Mirrors the notes around a pitch. |
+| Mirror Pitches... | **Ctrl+Shift+I** | Mirrors the notes around a pitch. |
 | Reverse Pitch Only | **Ctrl+Shift+Y** | Plays the pitches backwards, rhythm kept. |
-| Retrograde Selection | **Ctrl+Shift+G** | Plays the music backwards. |
+| Retrograde | **Ctrl+Shift+G** | Plays the music backwards. |
 | Retrograde Inversion... | **Ctrl+Shift+U** | Mirrors the notes and plays them backwards. |
-| Rotate Selection... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
+| Rotate Pitches... | **Ctrl+Shift+Q** | Turns the pitches round over the rhythm. |
 
-- **Invert Intervals** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note** or **Typed
+- **Mirror Pitches** and **Retrograde Inversion** (the same settings): **Mirror around** (**First selected note** or **Typed
   pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale**,
   **Root note**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
-- **Reverse Pitch Only** and **Retrograde Selection** have no dialog. Pitch Only writes the same pitches in reverse order
+- **Reverse Pitch Only** and **Retrograde** have no dialog. Pitch Only writes the same pitches in reverse order
   on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. **Retrograde** reverses time:
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
   bar line is cut into tied pieces. **Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped**; the
   message says so.
-- **Rotate Selection**: **Places (negative = back)**. Places 1 moves the last pitch to the front; the rhythm stays.
+- **Rotate Pitches**: **Places (negative = back)**. Places 1 moves the last pitch to the front; the rhythm stays.
 
 #### Harmony
 
@@ -1063,17 +1062,17 @@ from the same table the program uses.
 | `Ctrl+Shift+P` | Select by Pitch: select the notes above, below or between pitches |
 | `Ctrl+Shift+H` | Select by Criteria: select the notes that match your criteria |
 | `Ctrl+Shift+O` | Select Odd/Even Beats: select the notes on odd or even beats |
-| `Ctrl+Shift+L` | Select Alternating: select every second, third ... beat |
+| `Ctrl+Shift+L` | Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0) |
 | `Ctrl+Shift+K` | Select with Offset: select odd, even or every Nth beat after an offset |
 | `Ctrl+Shift+M` | Remap to Scale: remap the notes to another scale |
 | `Ctrl+Shift+R` | Remap Pitches: remap the notes' pitches by a table of rules |
 | `Ctrl+Shift+T` | Transpose Diatonically: move the notes up or down the scale |
-| `Ctrl+Shift+J` | Transpose Selection: move the notes by semitones and octaves |
-| `Ctrl+Shift+I` | Invert Intervals: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
+| `Ctrl+Shift+J` | Transpose: move the notes by semitones and octaves |
+| `Ctrl+Shift+I` | Mirror Pitches: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
 | `Ctrl+Shift+Y` | Reverse Pitch Only: play the selected pitches backwards, rhythm kept |
-| `Ctrl+Shift+G` | Retrograde Selection: play the selected music backwards; the piano roll's twin is Reverse order |
+| `Ctrl+Shift+G` | Retrograde: play the selected music backwards; the piano roll's twin is Reverse order |
 | `Ctrl+Shift+U` | Retrograde Inversion: mirror the notes around a pitch and play them backwards |
-| `Ctrl+Shift+Q` | Rotate Selection: rotate the pitches over the rhythm |
+| `Ctrl+Shift+Q` | Rotate Pitches: rotate the pitches over the rhythm |
 | `Ctrl+Shift+W` | Chord Builder: build chords on the selected beats; the piano roll's twin is Stamp: build chord |
 | `Ctrl+Shift+X` | Harmonize: add harmony notes or chords to the selected notes |
 | `Ctrl+Shift+4` | Change Velocity: make the notes louder or softer |

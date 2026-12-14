@@ -333,9 +333,9 @@ public class MelodicTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde Selection");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Retrograde");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Retrograde Selection");
+        var line = tools.Children!.Single(group => group.Label == "Melodic").Children!.Single(item => item.Label == "Retrograde");
 
         Assert.Equal("Ctrl+Shift+G", barLine.KeyText);
         Assert.Equal(EditorAction.Retrograde, EditorKeys.Find("G", true, true)!.Action);
@@ -437,7 +437,7 @@ public class MelodicTests
         var tool = Tool(EditorAction.RotatePitches);
 
         Assert.Equal(RotateTool.Fields, tool.Fields);
-        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Rotate Selection...").KeyText);
+        Assert.Equal("Ctrl+Shift+Q", EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Rotate Pitches...").KeyText);
         Assert.Equal(EditorAction.RotatePitches, EditorKeys.Find("Q", true, true)!.Action);
 
         Assert.True(tool.Run(screen, ToolValues.Defaults(RotateTool.Fields)).Success);

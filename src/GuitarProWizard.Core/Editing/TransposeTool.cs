@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Transpose Selection tool: the selected notes move by octaves and semitones
+/// The settings and the run of the Transpose tool: the selected notes move by octaves and semitones
 /// (<see cref="TransposeNotesCommand"/>; the editor's keys that move a note by a semitone or an octave are separate and unchanged).
 /// </summary>
 public static class TransposeTool
@@ -14,7 +14,7 @@ public static class TransposeTool
     private const int MostOctaves = 10;
     private const int DefaultSemitones = 1;
 
-    /// <summary>The settings of the Transpose Selection tool dialog.</summary>
+    /// <summary>The settings of the Transpose tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(OctavesKey, "Octaves (negative = down)", 0, -MostOctaves, MostOctaves),

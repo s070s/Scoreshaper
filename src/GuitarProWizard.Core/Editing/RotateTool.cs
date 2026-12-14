@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Rotate Selection tool: the selected pitches turn round over the rhythm that stays
+/// The settings and the run of the Rotate Pitches tool: the selected pitches turn round over the rhythm that stays
 /// (<see cref="RotatePitchesCommand"/>). A positive number moves every pitch that many beats later (the last pitch comes round to the first), a negative one earlier.
 /// </summary>
 public static class RotateTool
@@ -11,7 +11,7 @@ public static class RotateTool
     private const string PlacesKey = "places";
     private const int MostPlaces = 999;
 
-    /// <summary>The settings of the Rotate Selection tool dialog.</summary>
+    /// <summary>The settings of the Rotate Pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(PlacesKey, "Places (negative = back)", 1, -MostPlaces, MostPlaces),

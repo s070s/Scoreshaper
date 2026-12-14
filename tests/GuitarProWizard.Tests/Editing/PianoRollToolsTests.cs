@@ -139,7 +139,7 @@ public sealed class PianoRollToolsTests
         Assert.All(EditorTools.Registry.All.Where(tool => tool.Action != EditorAction.RollSlide), tool => Assert.Contains(tool.Action, listed));
         EditorAction[] required =
         [
-            EditorAction.InvertSelection, EditorAction.SelectByPitch, EditorAction.SelectByCriteria, EditorAction.SelectOddEven, EditorAction.SelectAlternating,
+            EditorAction.InvertSelection, EditorAction.SelectByPitch, EditorAction.SelectByCriteria, EditorAction.SelectOddEven,
             EditorAction.SelectWithOffset, EditorAction.Humanize, EditorAction.Randomize, EditorAction.ChangeVelocity, EditorAction.SetVelocity,
             EditorAction.RampVelocity, EditorAction.CompressVelocity, EditorAction.EuclidPattern, EditorAction.RandomPattern, EditorAction.Ostinato,
             EditorAction.Polymeter, EditorAction.Polyrhythm, EditorAction.PatternLibrary, EditorAction.Quantize, EditorAction.Strum, EditorAction.Arpeggio,

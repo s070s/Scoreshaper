@@ -75,7 +75,7 @@ public static class GridSelect
         selection.CombineByMode(score, Find(score, selection, activeTrack, unit, parity, target));
 
     /// <summary>
-    /// Select Alternating: every <paramref name="every"/>th grid point of the selection, the first one (the first point inside the selection) included. Unlike Odd/Even the
+    /// Every Nth: every <paramref name="every"/>th grid point of the selection, the first one (the first point inside the selection) included. Unlike Odd/Even the
     /// points are counted from the start of the selection, not of each bar; the grid points are numbered by time, so a held note or a rest between two notes still takes its points
     /// ("every second beat" is every second beat, whatever sits on it). The notes of a chord share one point. Only the picked kind is picked (notes or rests).
     /// With an offset, the points that start before the selection start plus <paramref name="offsetTicks"/> are left out first, and the count starts at the first point left;
@@ -245,26 +245,8 @@ public static class GridSelect
 
     private const int LargestEvery = 64;
 
-    /// <summary>The settings of the Select Alternating dialog.</summary>
-    public static IReadOnlyList<ToolField> AlternatingFields { get; } =
-    [
-        ToolField.Number("every", "Every", 2, 1, LargestEvery),
-        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice)
-            .WithKeys("beat", "eighth", "sixteenth", "eighth-triplet", "sixteenth-triplet"),
-        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
-    ];
-
-    /// <summary>Runs the Select Alternating tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
-    public static string RunAlternating(EditorScreen screen, ToolValues values) =>
-        RunEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), TargetOf(values), values.Int("every"));
-
-    /// <summary>The sentence under the settings of Select Alternating.</summary>
-    public static string PreviewAlternating(EditorScreen screen, ToolValues values)
-    {
-        var target = TargetOf(values);
-        int count = FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, Math.Max(1, values.Int("every"))).Count;
-        return CountSentence(count, target);
-    }
+    /// <summary>The settings Ctrl+Shift+L starts Select with Offset with: Pick Every Nth, Offset 0, which is every Nth point from the start of the selection.</summary>
+    public static IReadOnlyList<(string Key, string Text)> EveryNthStart { get; } = [("pattern", EveryNthChoice), ("offset", "0")];
 
     private static string CountSentence(int count, NoteFilterTarget target)
     {

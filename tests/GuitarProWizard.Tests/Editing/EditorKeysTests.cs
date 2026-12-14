@@ -141,7 +141,7 @@ public class EditorKeysTests
         string help = EditorKeys.HelpText();
 
         Assert.Contains("Ctrl+Shift+0  Quantize: move the notes onto a grid", help);
-        Assert.Contains("Ctrl+Shift+J  Transpose Selection: move the notes by semitones and octaves", help);
+        Assert.Contains("Ctrl+Shift+J  Transpose: move the notes by semitones and octaves", help);
         Assert.Contains("Ctrl+Z  Undo", help);
     }
 

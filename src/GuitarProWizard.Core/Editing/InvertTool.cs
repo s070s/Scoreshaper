@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Invert Intervals tool: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>).
+/// The settings and the run of the Mirror Pitches tool: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>).
 /// The axis is the first selected note (the highest note when that beat is a chord) or a typed pitch. Chromatic mirrors by semitones;
 /// Diatonic mirrors by scale steps, in the song key or a chosen scale, chosen as in <see cref="ScaleRemapTool"/>.
 /// </summary>
@@ -24,7 +24,7 @@ public static class InvertTool
     private const string DiatonicChoice = "Diatonic";
     private const string NoSelectedNote = "Select a note first, or type the axis pitch.";
 
-    /// <summary>The settings of the Invert Intervals tool dialog.</summary>
+    /// <summary>The settings of the Mirror Pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(AxisKey, "Mirror around", FirstNoteChoice, FirstNoteChoice, TypedPitchChoice).WithKeys("first-note", "typed-pitch"),
