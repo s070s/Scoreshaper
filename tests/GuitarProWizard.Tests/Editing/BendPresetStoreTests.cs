@@ -52,7 +52,7 @@ public class BendPresetStoreTests
         Assert.Equal("", store.Save("a", Vibrato with { DepthCents = 80 }));
         Assert.Equal(80, store.Find("A")!.DepthCents);
         Assert.NotEqual("", store.Save("  ", Vibrato));
-        Assert.Equal("The depth is 1 to 200 cents (the bend range is 2 semitones).", store.Save("B", Vibrato with { DepthCents = 300 }));
+        Assert.Equal("The depth is 1 to 1600 cents.", store.Save("B", Vibrato with { DepthCents = 1601 }));
         Assert.NotEqual("", store.Rename("A", ""));
         Assert.Equal("There is no saved preset called Nope.", store.Rename("Nope", "B"));
         store.Save("B", Vibrato);

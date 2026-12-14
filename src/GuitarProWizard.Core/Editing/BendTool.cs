@@ -11,7 +11,6 @@ public static class BendTool
     public const string Group = "Pitch Bend";
 
     private const string DirectionKey = "direction";
-    private const string RangeKey = "range";
     private const string DepthKey = "depth";
     private const string ShapeKey = "shape";
     private const string CycleKey = "cycle";
@@ -77,7 +76,6 @@ public static class BendTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("up", "down", "both"),
-        ToolField.Number(RangeKey, "Bend range (semitones)", 2, BendSettings.LowestRange, BendSettings.HighestRange),
         ToolField.Number(DepthKey, "Depth (cents, 100 = a semitone)", 100, 1, BendSettings.HighestRange * BendSettings.CentsPerSemitone),
         ToolField.Choice(ShapeKey, "Shape", Shapes[0].Words, [.. Shapes.Select(entry => entry.Words)]).WithKeys("sine", "triangle", "square", "saw", "envelope"),
         ToolField.Choice(CycleKey, "Cycle length", Cycles[2].Words, [.. Cycles.Select(entry => entry.Words)]).WithKeys("whole", "half", "quarter", "eighth", "sixteenth", "thirty-second"),
@@ -169,7 +167,6 @@ public static class BendTool
     /// <summary>The dialog values with a saved preset's settings in their rows.</summary>
     private static ToolValues WithSettings(ToolValues values, BendSettings preset) => values
         .With(DirectionKey, Array.Find(Directions, entry => entry.Direction == preset.Direction).Words ?? Directions[0].Words)
-        .With(RangeKey, Text(preset.RangeSemitones))
         .With(DepthKey, Text(preset.DepthCents))
         .With(ShapeKey, Array.Find(Shapes, entry => entry.Shape == preset.Shape).Words ?? Shapes[0].Words)
         .With(CycleKey, Array.Find(Cycles, entry => entry.Ticks == preset.CycleTicks).Words ?? Cycles[2].Words)
@@ -182,7 +179,7 @@ public static class BendTool
 
     private static BendSettings Typed(ToolValues values) => new(
         Array.Find(Directions, entry => entry.Words == values.Text(DirectionKey)).Direction,
-        values.Int(RangeKey),
+        new BendSettings().RangeSemitones,
         values.Int(DepthKey),
         Array.Find(Shapes, entry => entry.Words == values.Text(ShapeKey)).Shape,
         Array.Find(Cycles, entry => entry.Words == values.Text(CycleKey)).Ticks,

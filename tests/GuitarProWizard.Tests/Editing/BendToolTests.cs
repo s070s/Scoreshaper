@@ -55,12 +55,21 @@ public class BendToolTests
     }
 
     [Fact]
+    public void Dialog_HasNoBendRangeRow_AndADepthOfThreeSemitonesIsAccepted()
+    {
+        var screen = Open();
+
+        Assert.DoesNotContain(Tool().Fields, field => field.Key == "range");
+        Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("depth", "300")).Success);
+    }
+
+    [Fact]
     public void Run_RefusesAnOutOfRangeDepth_AndTheSameCurveTwice_ChangingNothing()
     {
         var screen = Open();
-        var tooDeep = ToolValues.Defaults(Tool().Fields).With("depth", "300");
+        var tooDeep = ToolValues.Defaults(Tool().Fields).With("depth", "1601");
 
-        Assert.Equal("The depth is 1 to 200 cents (the bend range is 2 semitones).", Tool().Run(screen, tooDeep).Message);
+        Assert.Equal("The depth is 1 to 1600 cents.", Tool().Run(screen, tooDeep).Message);
         Assert.Equal(0, screen.History.UndoSteps);
 
         Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields)).Success);

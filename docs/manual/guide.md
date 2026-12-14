@@ -606,8 +606,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Bend and Vibrato... | **Ctrl+Shift+F7** | Gives notes a bend or vibrato curve. |
 | Pitch Bend Ramp... | **Ctrl+Shift+F8** | Fades the bend from one amount to another. |
 
-- **Bend and Vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Bend range (semitones)** (the range your sound
-  expects, 2 is usual), **Depth (cents, 100 = a semitone)**, **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
+- **Bend and Vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Depth (cents, 100 = a semitone)** (up to 1600; the MIDI file sets the bend range itself), **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
   **Envelope attack** and **release**), **Cycle length** (**Whole note** to **Thirty-second note**), **Repeats (0 = to the end of the note)** and
   **Delay (percent of the note)**. **Saved presets** keeps the settings under a name: **Load** puts a preset's settings in the
   rows (change the depth after it if you like), **Save**, **Rename…** and **Delete** act at once, before OK. A deep bend with a slow cycle is a bend; a small one with a fast cycle is vibrato.

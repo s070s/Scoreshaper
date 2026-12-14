@@ -26,8 +26,8 @@ public enum BendShape
 }
 
 /// <summary>
-/// What a pitch-wheel curve is made of. <paramref name="RangeSemitones"/> is the bend range the player is told (the MIDI file sets 16 semitones for the wheel, see
-/// <see cref="BendCurve.WheelPerSemitone"/>); <paramref name="DepthCents"/> is how far the curve swings (100 = one semitone) and cannot be more than the range.
+/// What a pitch-wheel curve is made of. <paramref name="RangeSemitones"/> is only kept so old saved presets still read (the MIDI file always sets 16 semitones for the wheel, see
+/// <see cref="BendCurve.WheelPerSemitone"/>, and the dialog has no row for it); <paramref name="DepthCents"/> is how far the curve swings (100 = one semitone), up to the wheel's 16 semitones.
 /// A cycle lasts <paramref name="CycleTicks"/> (a quarter note is 960) and is played <paramref name="Repeats"/> times (0 = until the note ends), after a
 /// delay of <paramref name="DelayPercent"/> of the note. <paramref name="AttackPercent"/> and <paramref name="ReleasePercent"/> shape the envelope; the rest of its cycle holds.
 /// </summary>
@@ -59,9 +59,9 @@ public sealed record BendSettings(
             return $"The bend range is {LowestRange} to {HighestRange} semitones.";
         }
 
-        if (DepthCents < 1 || DepthCents > RangeSemitones * CentsPerSemitone)
+        if (DepthCents < 1 || DepthCents > HighestRange * CentsPerSemitone)
         {
-            return $"The depth is 1 to {RangeSemitones * CentsPerSemitone} cents (the bend range is {RangeSemitones} semitones).";
+            return $"The depth is 1 to {HighestRange * CentsPerSemitone} cents.";
         }
 
         if (CycleTicks is < ShortestCycle or > LongestCycle)

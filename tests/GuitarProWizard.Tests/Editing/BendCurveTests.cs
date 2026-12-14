@@ -32,8 +32,18 @@ public class BendCurveTests
 
         Assert.Equal([(0, 0), (480, 1280)], curve);
         Assert.Equal(NotePerformance.MaxWheel, Curve(new BendSettings(BendDirection.Up, 16, 1600, BendShape.Triangle)).Max(point => point.Value));
-        Assert.Equal("The depth is 1 to 200 cents (the bend range is 2 semitones).", new BendSettings(DepthCents: 201).Problem());
+        Assert.Equal("", new BendSettings(DepthCents: 300).Problem());
+        Assert.Equal("The depth is 1 to 1600 cents.", new BendSettings(DepthCents: 1601).Problem());
         Assert.Equal("The bend range is 1 to 16 semitones.", new BendSettings(RangeSemitones: 17).Problem());
+    }
+
+    [Fact]
+    public void TheBendRangeSettingDoesNotChangeTheWheelValues()
+    {
+        var narrow = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle));
+        var wide = Curve(new BendSettings(BendDirection.Up, 12, 100, BendShape.Triangle));
+
+        Assert.Equal(narrow, wide);
     }
 
     [Fact]
