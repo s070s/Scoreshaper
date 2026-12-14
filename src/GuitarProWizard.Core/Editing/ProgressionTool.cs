@@ -30,8 +30,6 @@ public static class ProgressionTool
     private const string Held = "Held";
     private const string EachBeat = "Each beat";
     private const string EachHalfBeat = "Each half beat";
-    private const int BeatTicks = 960;
-    private const int HalfBeatTicks = 480;
     private const int MostChordsPerBar = 8;
     private const int HighestOctave = 8;
     private const string DefaultProgression = "I-vi-IV-V";
@@ -129,9 +127,11 @@ public static class ProgressionTool
         int barStart = 0;
         for (int bar = 0; bar < span.BarTicks.Count; bar++)
         {
+            var masterBar = screen.Score.MasterBars[span.Start.Bar + bar];
+            int beatTicks = BeatChunker.BeatTicksFor((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator);
             int slotTicks = span.BarTicks[bar] / perBar;
-            int stepTicks = StepTicks(values.Text(RhythmKey), slotTicks);
-            if (span.BarTicks[bar] % perBar != 0 || !IsWritten(slotTicks) || slotTicks % stepTicks != 0 || !IsWritten(stepTicks))
+            int stepTicks = StepTicks(values.Text(RhythmKey), slotTicks, beatTicks);
+            if (span.BarTicks[bar] % perBar != 0 || slotTicks % stepTicks != 0 || !CanWrite(stepTicks, values.Text(RhythmKey) == Held))
             {
                 problem = $"Bar {span.Start.Bar + bar + 1} cannot be shared by {perBar} chords of a written length: change the chords per bar or the rhythm.";
                 return null;
@@ -153,9 +153,23 @@ public static class ProgressionTool
                     continue;
                 }
 
-                var starts = Enumerable.Range(0, slotTicks / stepTicks).Select(index => slotStart + index * stepTicks).ToList();
-                steps.AddRange(starts.Select(start => new PatternStep(start, stepTicks, [places.Min(place => place.Pitch)])));
-                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, key, useFlats), starts));
+                // A held chord whose length is no single written value is written as tied pieces (a chord on every beat has its own step length).
+                var pieces = BeatChunker.RestPieces(stepTicks);
+                var starts = new List<int>();
+                var tiedStarts = new List<int>();
+                for (int stepStart = slotStart; stepStart < slotStart + slotTicks; stepStart += stepTicks)
+                {
+                    int pieceStart = stepStart;
+                    foreach (var piece in pieces)
+                    {
+                        (pieceStart == stepStart ? starts : tiedStarts).Add(pieceStart);
+                        steps.Add(new PatternStep(pieceStart, piece.Ticks, [places.Min(place => place.Pitch)]));
+                        pieceStart += piece.Ticks;
+                    }
+                }
+
+                starts.AddRange(tiedStarts);
+                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, key, useFlats), starts, tiedStarts));
             }
 
             barStart += span.BarTicks[bar];
@@ -166,13 +180,18 @@ public static class ProgressionTool
         return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, notes);
     }
 
-    private static int StepTicks(string rhythm, int slotTicks)
+    private static int StepTicks(string rhythm, int slotTicks, int beatTicks)
     {
-        int stepTicks = rhythm switch { EachBeat => BeatTicks, EachHalfBeat => HalfBeatTicks, _ => slotTicks };
+        int stepTicks = rhythm switch { EachBeat => beatTicks, EachHalfBeat => beatTicks / 2, _ => slotTicks };
         return Math.Min(stepTicks, slotTicks);
     }
 
-    private static bool IsWritten(int ticks) => ticks > 0 && BeatChunker.RestPieces(ticks) is [var single] && single.Ticks == ticks;
+    /// <summary>A held chord may be several tied pieces; a chord on every beat needs one written length.</summary>
+    private static bool CanWrite(int stepTicks, bool mayBeTied)
+    {
+        var pieces = BeatChunker.RestPieces(stepTicks);
+        return stepTicks > 0 && (mayBeTied ? pieces.Sum(piece => piece.Ticks) == stepTicks : pieces is [var single] && single.Ticks == stepTicks);
+    }
 
     private static string Label(string choice, ChordSpec spec, ScaleChoice key, bool useFlats) => choice switch
     {

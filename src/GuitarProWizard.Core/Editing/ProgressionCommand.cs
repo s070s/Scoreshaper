@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>One chord of a progression: the chord (with its voicing), the name or numeral written above its first beat ("" = none), and where its beats start (ticks from the first selected bar).</summary>
-public sealed record ProgressionSlot(ChordSpec Spec, string Label, IReadOnlyList<int> BeatStarts);
+public sealed record ProgressionSlot(ChordSpec Spec, string Label, IReadOnlyList<int> BeatStarts, IReadOnlyList<int>? TiedStarts = null);
 
 /// <summary>
 /// Writes a chord progression over whole bars, as one undo step: first the rhythm (a note for each beat of every chord, a pattern written through
@@ -55,8 +55,25 @@ public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, 
             }
         }
 
+        TieContinuations(score, positions);
         string message = string.Join(" ", messages.Where(text => text.Length > 0));
         return written with { Message = message };
+    }
+
+    /// <summary>The later pieces of a held chord that is longer than one written length are tied to the piece before (undone with the written bars).</summary>
+    private void TieContinuations(Score score, Dictionary<int, BeatPosition> positions)
+    {
+        var tiedBeats = slots.SelectMany(slot => slot.TiedStarts ?? []).Select(tick => positions[tick]).ToList();
+        foreach (var position in tiedBeats)
+        {
+            var beat = score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar].Voices[position.Voice].Beats[position.Beat];
+            foreach (var note in beat.Notes)
+            {
+                note.IsTieDestination = true;
+            }
+        }
+
+        BarRules.Finish(tiedBeats.Select(position => score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar]).Distinct());
     }
 
     public void Undo(Score score)

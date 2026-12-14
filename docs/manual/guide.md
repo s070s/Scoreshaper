@@ -775,7 +775,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio no tuplet can write is refused.
 - **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale of the key**, **Root note of the key**, **Custom notes**, **Chords per
   bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord Builder**).
-  The list repeats as the bars need.
+  The list repeats as the bars need. A held chord that is longer than one written note value (a bar of 5/4) is written as tied notes. A beat is a dotted quarter in 6/8, 9/8 and 12/8.
 
 The **Chords** of these tools are rows, one per chord: the root (a note name, or a Roman numeral such as **IV** or **bVII**
 in the key), the kind (Major, Minor 7 ...), an added note (such as 9), the inversion and a slash bass. **+ Chord** adds

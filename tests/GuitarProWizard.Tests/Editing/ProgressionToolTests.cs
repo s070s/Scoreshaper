@@ -132,4 +132,36 @@ public class ProgressionToolTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    private static EditorScreen OpenSong(string song)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        return screen;
+    }
+
+    [Fact]
+    public void HeldChordInABarOfFiveBeats_IsWrittenAsTwoTiedPieces()
+    {
+        var screen = OpenSong("\\title \"T\" . \\track \"A\" \\ts 5 4 :4 0.6 2.6 3.6 5.6 0.6 |");
+
+        var result = ProgressionTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(3840, "0,4,7", "C"), (960, "0,4,7", "")], Bar(screen, 0));
+        Assert.True(Beats(screen, 0)[1].Notes.All(note => note.IsTieDestination));
+        Assert.DoesNotContain(Beats(screen, 0)[0].Notes, note => note.IsTieDestination);
+        Assert.True(screen.Undo().Success);
+    }
+
+    [Fact]
+    public void EachBeatInSixEight_WritesADottedQuarterChordOnEachBeat()
+    {
+        var screen = OpenSong("\\title \"T\" . \\track \"A\" \\ts 6 8 :8 0.6 2.6 3.6 5.6 0.6 2.6 |");
+
+        var result = ProgressionTool.Run(screen, Values(("rhythm", "Each beat")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1440, "0,4,7", "C"), (1440, "0,4,7", "")], Bar(screen, 0));
+    }
 }
