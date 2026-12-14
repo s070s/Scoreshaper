@@ -1872,7 +1872,8 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Songs moved to C/Am | Songs moved to C Major |
 | Retune to standard | Songs retuned to standard tuning |
 | Retune to Drop D | Songs retuned to Drop D |
-| Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
+| Practice loops at 70, 85 and 100% | Practice parts of 4 bars at 70, 85 and 100 percent speed |
+| Practice loops of 4 bars at 70, 85 and 100 percent speed | Practice parts of 4 bars at 70, 85 and 100 percent speed |
 | Library catalog only | Catalog of all songs, no new song files |
 
 Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file)

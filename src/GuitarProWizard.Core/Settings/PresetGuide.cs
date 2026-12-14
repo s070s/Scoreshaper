@@ -74,8 +74,8 @@ public static class PresetGuide
             "Moves every song to C Major / A Minor. The key is found from the notes; songs that fit several keys wait for you to pick one."),
         ["Songs retuned to standard tuning"] = (KeyAndTuning, "Rewrites guitar and bass parts for standard tuning; every note sounds the same."),
         ["Songs retuned to Drop D"] = (KeyAndTuning, "Rewrites guitar and bass parts for Drop D; every note sounds the same."),
-        ["Practice loops of 4 bars at 70, 85 and 100 percent speed"] = (KeyAndTuning,
-            "4-bar loops at 70%, 85% and full speed, plus a file per loop that gets faster each time round."),
+        ["Practice parts of 4 bars at 70, 85 and 100 percent speed"] = (KeyAndTuning,
+            "4-bar parts at 70%, 85% and full speed, plus a file per part that gets faster each time round."),
         ["Catalog of all songs, no new song files"] = (Library,
             "Makes a list of all your songs (key, tuning, tempo, length, level …) without making new song files."),
     };

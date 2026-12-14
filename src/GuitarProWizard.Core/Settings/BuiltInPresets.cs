@@ -66,7 +66,8 @@ public static class BuiltInPresets
         ["Songs moved to C/Am"] = "Songs moved to C Major",
         ["Retune to standard"] = "Songs retuned to standard tuning",
         ["Retune to Drop D"] = "Songs retuned to Drop D",
-        ["Practice loops at 70, 85 and 100%"] = "Practice loops of 4 bars at 70, 85 and 100 percent speed",
+        ["Practice loops at 70, 85 and 100%"] = "Practice parts of 4 bars at 70, 85 and 100 percent speed",
+        ["Practice loops of 4 bars at 70, 85 and 100 percent speed"] = "Practice parts of 4 bars at 70, 85 and 100 percent speed",
         ["Library catalog only"] = "Catalog of all songs, no new song files",
     };
 
@@ -212,7 +213,7 @@ public static class BuiltInPresets
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Pitch.Retune = RetuneTarget.DropD;
         },
-        ["Practice loops of 4 bars at 70, 85 and 100 percent speed"] = settings =>
+        ["Practice parts of 4 bars at 70, 85 and 100 percent speed"] = settings =>
         {
             SetEveryNBars(settings, 4);
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
