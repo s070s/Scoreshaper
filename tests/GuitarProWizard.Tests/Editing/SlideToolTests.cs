@@ -22,7 +22,7 @@ public class SlideToolTests
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
         var values = ToolValues.Defaults(Tool().Fields).With("kind", "Slide out up");
 
-        Assert.Equal("2 notes get the slide out up (a shift or legato slide needs a note after it on the string).", Tool().Preview!(screen, values));
+        Assert.Equal("2 notes get a slide out up.", Tool().Preview!(screen, values));
         Assert.True(Tool().Run(screen, values).Success);
 
         Assert.Equal(SlideOutType.OutUp, FirstNote(screen).SlideOutType);

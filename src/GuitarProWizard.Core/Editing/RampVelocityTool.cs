@@ -23,7 +23,7 @@ public static class RampVelocityTool
         ToolField.Number(StartKey, "Start velocity", DefaultStart, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Number(EndKey, "End velocity", DefaultEnd, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
-        ToolField.Number(InfluenceKey, "Influence percent", FullInfluence, 0, FullInfluence),
+        ToolField.Number(InfluenceKey, "Influence (percent)", FullInfluence, 0, FullInfluence),
     ];
 
     /// <summary>Runs the ramp over the selected notes, as one undo step.</summary>

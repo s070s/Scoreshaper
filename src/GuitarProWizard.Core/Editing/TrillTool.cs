@@ -42,7 +42,7 @@ public static class TrillTool
         ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("sixteenth", "thirty-second", "sixty-fourth"),
         ToolField.Choice(ScaleKey, "Scale (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
-        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
     ];
 
@@ -60,9 +60,16 @@ public static class TrillTool
         }
 
         int notes = notesByBeat.Values.Sum(beatNotes => beatNotes.Count);
-        string second = values.Text(SecondKey).ToLowerInvariant();
+        string second = values.Text(SecondKey) switch
+        {
+            "Scale step up" => "the next scale note up",
+            "Scale step down" => "the next scale note down",
+            "Semitone up" => "the note a semitone up",
+            "Semitone down" => "the note a semitone down",
+            _ => $"the note on fret {values.Int(FretKey)}",
+        };
         string speed = values.Text(SpeedKey).ToLowerInvariant();
-        return $"{notes} {(notes == 1 ? "note becomes a trill" : "notes become trills")} to the {second}, in {speed} notes (a beat with no playable second note is only found when OK runs).";
+        return $"{notes} {(notes == 1 ? "note becomes a trill" : "notes become trills")} with {second}, in {speed} notes.";
     }
 
     private static TrillSettings Read(EditorScreen screen, ToolValues values) => new(

@@ -41,7 +41,9 @@ public class BendToolTests
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var values = ToolValues.Defaults(Tool().Fields).With("shape", "Triangle").With("depth", "150");
 
-        Assert.Equal("2 notes get a triangle bend of 150 cents.", Tool().Preview!(screen, values));
+        Assert.Equal("2 notes get a triangle bend up of 150 cents.", Tool().Preview!(screen, values));
+        Assert.Equal("2 notes get an envelope bend down of 150 cents.", Tool().Preview!(screen, values.With("shape", "Envelope").With("direction", "Down")));
+        Assert.Equal("2 notes get a sine vibrato of 100 cents.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("direction", "Up and down")));
         Assert.True(Tool().Run(screen, values).Success);
 
         var expected = new PitchWheelPoint[] { new(0, 0), new(Quarter / 2, 768) };
@@ -91,7 +93,7 @@ public class BendToolTests
             Assert.Equal(1024, WheelOf(screen, 0).Max(point => point.Value));
 
             var load = defaults.With("presetAction", "Load the saved preset").With("presetName", "slow").With("depth", "50");
-            Assert.Equal("2 notes get a triangle bend of 200 cents. Saved presets: Slow.", Tool().Preview!(screen, load));
+            Assert.Equal("2 notes get a triangle bend up of 200 cents.", Tool().Preview!(screen, load));
             Assert.True(Tool().Run(screen, load.With("presetAction", "Load the preset, with this depth")).Success);
             Assert.Equal(256, WheelOf(screen, 0).Max(point => point.Value));
 

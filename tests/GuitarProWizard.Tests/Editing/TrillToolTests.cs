@@ -22,7 +22,10 @@ public class TrillToolTests
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
         var values = ToolValues.Defaults(Tool().Fields).With("second", "Chosen fret").With("fret", "9").With("speed", "Sixteenth");
 
-        Assert.Equal("1 note becomes a trill to the chosen fret, in sixteenth notes (a beat with no playable second note is only found when OK runs).", Tool().Preview!(screen, values));
+        Assert.Equal("1 note becomes a trill with the note on fret 9, in sixteenth notes.", Tool().Preview!(screen, values));
+        // Each choice has its own sentence, with no bracket about beats found only when OK runs.
+        Assert.Equal("1 note becomes a trill with the note a semitone up, in thirty-second notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Semitone up")));
+        Assert.Equal("1 note becomes a trill with the next scale note down, in sixty-fourth notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Scale step down").With("speed", "Sixty-fourth")));
         Assert.True(Tool().Run(screen, values).Success);
 
         Assert.Equal(49, FirstNote(screen).TrillValue);

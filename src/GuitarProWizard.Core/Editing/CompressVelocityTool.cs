@@ -20,7 +20,7 @@ public static class CompressVelocityTool
     [
         ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice).WithKeys("average", "chosen"),
         ToolField.Number(CentreVelocityKey, "Chosen velocity", DefaultCentre, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(CentreKey, ChosenChoice),
-        ToolField.Number(RatioKey, "Ratio percent", DefaultRatio, 0, MostRatio),
+        ToolField.Number(RatioKey, "Ratio (percent)", DefaultRatio, 0, MostRatio),
     ];
 
     /// <summary>Compresses or expands the selected velocities, as one undo step.</summary>

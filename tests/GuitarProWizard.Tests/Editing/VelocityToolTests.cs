@@ -42,6 +42,17 @@ public class VelocityToolTests
     }
 
     [Fact]
+    public void PercentRows_AreLabelledTheSameWay_NameThenUnitInBrackets()
+    {
+        string[] labels = [.. RampVelocityTool.Fields.Concat(BendRampTool.Fields).Concat(CompressVelocityTool.Fields).Concat(TrillTool.Fields).Select(field => field.Label)];
+
+        Assert.Equal(2, labels.Count(label => label == "Influence (percent)"));
+        Assert.Contains("Ratio (percent)", labels);
+        Assert.Contains("Root note (for scale steps)", labels);
+        Assert.DoesNotContain(labels, label => label.EndsWith(" percent", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ChangeVelocity_HasOneAmountRowForEachMode_EachWithItsOwnRangeAndDefault()
     {
         var fields = Tool(EditorAction.ChangeVelocity).Fields;

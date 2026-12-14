@@ -118,19 +118,18 @@ public static class BendTool
         return screen.Apply(new BendCommand(screen.Selection.Items, settings));
     }
 
-    /// <summary>The sentence under the settings: how many notes get the curve, and the saved presets.</summary>
+    /// <summary>The sentence under the settings: how many notes get the curve.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        string presets = Store.Names.Count == 0 ? "" : $" Saved presets: {string.Join(", ", Store.Names)}.";
         if (values.Text(ActionKey) == RenamePreset)
         {
-            return $"Renames the preset {values.Text(NameKey)} to {values.Text(NewNameKey)}.{presets}";
+            return $"Renames the preset {values.Text(NameKey)} to {values.Text(NewNameKey)}.";
         }
 
         var (settings, error) = ReadSettings(values);
         if (settings is null)
         {
-            return error + presets;
+            return error;
         }
 
         string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
@@ -139,8 +138,15 @@ public static class BendTool
             return problem;
         }
 
-        string what = settings.Direction == BendDirection.Both ? "vibrato" : "bend";
-        return $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} a {settings.Shape.ToString().ToLowerInvariant()} {what} of {settings.DepthCents} cents.{presets}";
+        string shape = settings.Shape.ToString().ToLowerInvariant();
+        string what = settings.Direction switch
+        {
+            BendDirection.Both => "vibrato",
+            BendDirection.Down => "bend down",
+            _ => "bend up",
+        };
+        string article = "aeiou".Contains(shape[0]) ? "an" : "a";
+        return $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} {article} {shape} {what} of {settings.DepthCents} cents.";
     }
 
     /// <summary>The dialog settings, or the saved preset when the action loads one; "" or the sentence that says what is wrong.</summary>

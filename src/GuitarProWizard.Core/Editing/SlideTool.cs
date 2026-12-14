@@ -40,8 +40,8 @@ public static class SlideTool
         }
 
         int notes = notesByBeat.Values.Sum(beatNotes => beatNotes.Count);
-        string what = Read(values) == SlideKind.None ? "lose their slides" : $"get the {values.Text(KindKey).ToLowerInvariant()}";
-        return $"{notes} {(notes == 1 ? "note" : "notes")} {what} (a shift or legato slide needs a note after it on the string).";
+        string what = Read(values) == SlideKind.None ? (notes == 1 ? "loses its slide" : "lose their slides") : $"{(notes == 1 ? "gets" : "get")} a {values.Text(KindKey).ToLowerInvariant()}";
+        return $"{notes} {(notes == 1 ? "note" : "notes")} {what}.";
     }
 
     private static SlideKind Read(ToolValues values) => Array.Find(Kinds, entry => entry.Words == values.Text(KindKey)).Kind;

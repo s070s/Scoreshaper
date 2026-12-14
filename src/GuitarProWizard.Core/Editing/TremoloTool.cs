@@ -37,7 +37,7 @@ public static class TremoloTool
         }
 
         int notes = beats.Count(beat => beat.Notes.Count > 0);
-        return $"{notes} {(notes == 1 ? "beat gets" : "beats get")} tremolo picking in {values.Text(SpeedKey).ToLowerInvariant()} notes (a beat as short as that speed is only found when OK runs).";
+        return $"{notes} {(notes == 1 ? "beat gets" : "beats get")} tremolo picking in {values.Text(SpeedKey).ToLowerInvariant()} notes.";
     }
 
     /// <summary>The speed the settings name (the drum roll tool reads the same setting).</summary>

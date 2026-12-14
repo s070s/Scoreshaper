@@ -22,7 +22,7 @@ public class TremoloToolTests
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
         var values = ToolValues.Defaults(Tool().Fields).With("speed", "Thirty-second");
 
-        Assert.Equal("1 beat gets tremolo picking in thirty-second notes (a beat as short as that speed is only found when OK runs).", Tool().Preview!(screen, values));
+        Assert.Equal("1 beat gets tremolo picking in thirty-second notes.", Tool().Preview!(screen, values));
         Assert.True(Tool().Run(screen, values).Success);
 
         Assert.Equal(Duration.ThirtySecond, FirstBeat(screen).TremoloSpeed);

@@ -600,7 +600,7 @@ These tools turn a melody round. A chord moves as one unit.
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
 - **To Trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
-  (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
+  (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note (for scale steps)** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
 - **Convert to Tremolo**: **Speed** (**Eighth**, **Sixteenth** or **Thirty-second**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
@@ -640,8 +640,8 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 
 - **Change Velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
 - **Set Velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
-- **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence percent**, as in **Pitch Bend Ramp**, by the notes' time.
-- **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio percent**.
+- **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (percent)**, as in **Pitch Bend Ramp**, by the notes' time.
+- **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (percent)**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
 - **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks; 960 = one beat)** and
