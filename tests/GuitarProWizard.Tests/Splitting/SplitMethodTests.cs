@@ -317,7 +317,7 @@ public class SplitMethodTests
 
         var result = Split(Analysis(40), settings);
 
-        Assert.Equal(["No run of 3 empty bars found: cut by the 32-bar limit."], result.Warnings);
+        Assert.Equal(["No stretch of 3 empty bars found: cut by the 32-bar limit."], result.Warnings);
     }
 
     [Fact]
