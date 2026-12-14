@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Audio;
@@ -23,6 +24,7 @@ public sealed class AudioResultScreen
     private readonly string soundFilePath;
     private readonly AudioSongSaver saver;
 
+    private readonly int foundStartTempo;
     private AudioSong song;
     private KeyPick? chosenKey;
     private AudioSaveResult? written;
@@ -36,6 +38,7 @@ public sealed class AudioResultScreen
         this.soundFilePath = soundFilePath;
         saver = new AudioSongSaver(songsFolder, songLimit);
         song = AudioSongBuilder.Build(job, kind);
+        foundStartTempo = StartTempoOf(song);
     }
 
     // The numbers count the notes of the built song (the ones the editor will show), not the raw found notes: a notes found
@@ -60,11 +63,11 @@ public sealed class AudioResultScreen
 
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 
-    /// <summary>The tempo of the song as it is now chosen, such as "96 bpm".</summary>
-    public string TempoText => $"{Math.Round(TempoChoiceFor(Tempo).BeatsPerMinute)} bpm";
+    /// <summary>The tempo the song starts with as it is now chosen, such as "96 bpm": the number the Editor shows for bar 1 (the song's tempos follow the beats, so it can differ from the tempo found).</summary>
+    public string TempoText => $"{StartTempoOf(song)} bpm";
 
-    /// <summary>The tempo found, as the middle of the Half / Double choice shows it.</summary>
-    public string FoundTempoNumber => Math.Round(job.TempoBeatsPerMinute).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>The starting tempo of the song built for the tempo found, as the middle of the Half / Double choice shows it.</summary>
+    public string FoundTempoNumber => foundStartTempo.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Builds the song again with the half, the double or the found tempo; returns "" or the sentence that says why not (the tempo then stays as it was).</summary>
     public string ChooseTempo(AudioTempo tempo)
@@ -89,6 +92,8 @@ public sealed class AudioResultScreen
 
     /// <summary>The same as <see cref="ChooseTempo"/>, built on another thread so the window stays free; the caller keeps the tempo buttons disabled until it returns.</summary>
     public Task<string> ChooseTempoAsync(AudioTempo tempo) => Task.Run(() => ChooseTempo(tempo));
+
+    private static int StartTempoOf(AudioSong built) => (int)Math.Round(RollPlayLine.TempoAt(built.Score, 0));
 
     /// <summary>The key the notes suggest by the key rule; a tie is a tie (see <see cref="KeyResult.Text"/>).</summary>
     public KeyResult Suggestion => song.KeySuggestion;

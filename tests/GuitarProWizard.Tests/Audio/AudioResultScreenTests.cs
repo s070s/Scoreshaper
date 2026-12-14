@@ -101,6 +101,24 @@ public sealed class AudioResultScreenTests : IDisposable
     }
 
     [Fact]
+    public void TempoShown_IsTheStartingTempoOfTheBuiltSong_NotTheTempoFound()
+    {
+        // The beats are 0.52 s apart (about 115 bpm) while the tempo found says 120: the song follows the beats.
+        var notes = GMajorScale.Select((pitch, index) =>
+            new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
+        var job = new AudioJobResult(notes, Beats(16, 0.52), 120,
+            new TempoChoice(60, Beats(16, 1.04)), new TempoChoice(240, Beats(32, 0.26)));
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff.wav", temp.Path);
+
+        string foundShown = screen.FoundTempoNumber;
+        screen.ChooseTempo(AudioTempo.Half);
+
+        Assert.NotEqual("120", foundShown);
+        Assert.Equal(foundShown, screen.FoundTempoNumber);
+        Assert.Equal(screen.TempoText, $"{Math.Round(WrittenTempo(screen.Leave().Path))} bpm");
+    }
+
+    [Fact]
     public void Tempo_DoubleThenHalf_WritesTheHalf()
     {
         var screen = Screen();
