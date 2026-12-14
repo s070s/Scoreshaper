@@ -80,6 +80,15 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void Rows_SayWhatTheKeyDoes_WithoutReferringToAnotherKeyOrRepeatingTheName()
+    {
+        var rows = AppKeys.Rows();
+
+        Assert.DoesNotContain(rows, row => row.Words.Contains("the other way") || row.Words.Contains("as Delete does"));
+        Assert.Contains(rows, row => row.Caption == "F3" && row.Words == "Switch between the score and the piano roll");
+    }
+
+    [Fact]
     public void Groups_PutThePianoRollLast_AndEachGroupHasItsSection()
     {
         var groups = AppKeys.Groups();

@@ -923,7 +923,7 @@ from the same table the program uses.
 | `Ctrl+Up` | An octave higher on the staff |
 | `Ctrl+Down` | An octave lower on the staff |
 | `Tab` | Typing goes to the tab or the staff |
-| `Shift+Tab` | Typing goes to the tab or the staff, the other way |
+| `Shift+Tab` | Typing goes to the tab or the staff |
 | `Home` | Start of the bar |
 | `End` | End of the bar |
 | `Ctrl+Home` | Start of song |
@@ -962,7 +962,7 @@ from the same table the program uses.
 | `Ctrl+X` | Cut |
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
-| `Backspace` | Delete the note or the selection, as Delete does |
+| `Backspace` | Delete the note or the selection |
 | `Menu key` | Menu of the selected item |
 | `Shift+F10` | Menu of the selected item |
 
@@ -1005,7 +1005,7 @@ from the same table the program uses.
 | `Ctrl+Shift+D` | Show or hide the details panel |
 | `Ctrl+9` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
-| `F3` | Piano roll: switch the music area between the score and the piano roll |
+| `F3` | Switch between the score and the piano roll |
 
 **Play**
 
