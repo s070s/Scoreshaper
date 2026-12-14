@@ -11,12 +11,29 @@ public static class RollHelp
     /// <summary>The heading of the roll's mouse lines in the Shortcuts window and the guide.</summary>
     public const string MouseGroup = "Piano roll: mouse";
 
+    /// <summary>
+    /// The roll's Ctrl keys, which the roll handles in its own code (PianoRollView) and so have no row in <see cref="EditorKeys"/>;
+    /// Ctrl+D is an Editor-scope row already. They sit with the roll's other keys in the Shortcuts window.
+    /// </summary>
+    public static readonly IReadOnlyList<ShortcutRow> CtrlKeyRows =
+    [
+        new(EditorKeys.RollGroup, "Select all the notes of the track", "Ctrl+A"),
+        new(EditorKeys.RollGroup, "Copy the selected notes", "Ctrl+C"),
+        new(EditorKeys.RollGroup, "Cut the selected notes", "Ctrl+X"),
+        new(EditorKeys.RollGroup, "Paste the copied notes at the cursor", "Ctrl+V"),
+        new(EditorKeys.RollGroup, "Move the selected notes up an octave", "Ctrl+Up"),
+        new(EditorKeys.RollGroup, "Move the selected notes down an octave", "Ctrl+Down"),
+        new(EditorKeys.RollGroup, "Zoom in time", "Ctrl+Plus"),
+        new(EditorKeys.RollGroup, "Zoom out in time", "Ctrl+Minus"),
+    ];
+
     /// <summary>The gestures of the mouse in the roll, in the order the guide tells them.</summary>
     public static readonly IReadOnlyList<ShortcutRow> MouseRows =
     [
         new(MouseGroup, "Pencil: put a note there, as long as the grid step", "Click an empty place"),
         new(MouseGroup, "Move it up, down, earlier or later", "Drag a note"),
         new(MouseGroup, "Change its length", "Drag the start or end of a note"),
+        new(MouseGroup, "Put it at the exact spot of the mouse, off the grid", "Alt + drag a note"),
         new(MouseGroup, "Move a copy and leave the first note where it was", "Shift + drag a note"),
         new(MouseGroup, "Select the notes in it (Select tool, or Ctrl + drag with any tool)", "Drag a box"),
         new(MouseGroup, "Add the note to the selection, or take it away", "Ctrl + click a note"),
@@ -30,6 +47,8 @@ public static class RollHelp
         new(MouseGroup, "Put the cursor there", "Click the ruler"),
         new(MouseGroup, "Make a time selection", "Drag along the ruler"),
         new(MouseGroup, "Loop, time signature, key and bar menu for the bar under the mouse", "Right-click the ruler"),
+        new(MouseGroup, "Hear the notes the mouse passes over", "Alt + right-drag"),
+        new(MouseGroup, "Add the notes of the file where you drop it", "Drop a .mid file"),
         new(MouseGroup, "Zoom in time", "Ctrl + mouse wheel"),
         new(MouseGroup, "Zoom the rows", "Alt + mouse wheel"),
         new(MouseGroup, "Scroll sideways", "Shift + mouse wheel"),

@@ -296,6 +296,16 @@ public class PianoRollRulerViewsTests
     }
 
     [Fact]
+    public void Help_TheRollsCtrlKeysAreLines_SoCopyFindsCtrlC()
+    {
+        var rows = AppKeys.Rows();
+
+        Assert.Contains(AppKeys.Filter(rows, "copy"), row => row.Group == EditorKeys.RollGroup && row.Caption == "Ctrl+C");
+        Assert.All(RollHelp.CtrlKeyRows.Select(line => line.Caption), key => Assert.Contains(rows, row => row.Group == EditorKeys.RollGroup && row.Caption == key));
+        Assert.Contains(AppKeys.Filter(rows, "drop"), row => row.Group == RollHelp.MouseGroup && row.Caption == "Drop a .mid file");
+    }
+
+    [Fact]
     public void Help_SearchKeepsTheRowsThatHoldEveryTypedWord_WhateverTheCapitals()
     {
         var rows = AppKeys.Rows();

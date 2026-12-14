@@ -97,7 +97,7 @@ public static class AppKeys
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
         var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
         List<string> order = [.. Groups()];
-        return [.. appRows.Concat(editorRows).Concat(EditorPartRows).Concat(RollHelp.MouseRows).OrderBy(row => order.IndexOf(row.Group))];
+        return [.. appRows.Concat(editorRows).Concat(EditorPartRows).Concat(RollHelp.CtrlKeyRows).Concat(RollHelp.MouseRows).OrderBy(row => order.IndexOf(row.Group))];
     }
 
     /// <summary>The headings of the shortcuts window in their order: the two main-window groups, the Editor's groups in the order of EditorKeys, then the piano roll's keys (they work only while the roll has the keyboard) and its mouse gestures.</summary>

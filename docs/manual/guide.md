@@ -1131,6 +1131,14 @@ from the same table the program uses.
 | `R` | Ramp note: add a pitch glide at the start or end of the selected notes |
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
 | `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato |
+| `Ctrl+A` | Select all the notes of the track |
+| `Ctrl+C` | Copy the selected notes |
+| `Ctrl+X` | Cut the selected notes |
+| `Ctrl+V` | Paste the copied notes at the cursor |
+| `Ctrl+Up` | Move the selected notes up an octave |
+| `Ctrl+Down` | Move the selected notes down an octave |
+| `Ctrl+Plus` | Zoom in time |
+| `Ctrl+Minus` | Zoom out in time |
 
 **Piano roll: mouse**
 
@@ -1139,6 +1147,7 @@ from the same table the program uses.
 | `Click an empty place` | Pencil: put a note there, as long as the grid step |
 | `Drag a note` | Move it up, down, earlier or later |
 | `Drag the start or end of a note` | Change its length |
+| `Alt + drag a note` | Put it at the exact spot of the mouse, off the grid |
 | `Shift + drag a note` | Move a copy and leave the first note where it was |
 | `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool) |
 | `Ctrl + click a note` | Add the note to the selection, or take it away |
@@ -1152,6 +1161,8 @@ from the same table the program uses.
 | `Click the ruler` | Put the cursor there |
 | `Drag along the ruler` | Make a time selection |
 | `Right-click the ruler` | Loop, time signature, key and bar menu for the bar under the mouse |
+| `Alt + right-drag` | Hear the notes the mouse passes over |
+| `Drop a .mid file` | Add the notes of the file where you drop it |
 | `Ctrl + mouse wheel` | Zoom in time |
 | `Alt + mouse wheel` | Zoom the rows |
 | `Shift + mouse wheel` | Scroll sideways |
