@@ -87,7 +87,21 @@ public static class PatternLibraryTool
             MoveAction => Store.Move(PatternKinds.Notes, name, values.Text(FolderKey)),
             _ => Store.Delete(PatternKinds.Notes, name),
         };
-        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+        return problem.Length > 0 ? EditResult.Refused(problem) : new EditResult(true, DoneSentence(action, values), []);
+    }
+
+    /// <summary>The sentence that tells the user a library change worked (the song does not change, so nothing else shows it).</summary>
+    private static string DoneSentence(string action, ToolValues values)
+    {
+        string name = values.Text(NameKey).Trim();
+        string folder = values.Text(FolderKey).Trim();
+        return action switch
+        {
+            SaveAction => folder.Length == 0 ? $"Saved the pattern {name}." : $"Saved the pattern {name} in the folder {folder}.",
+            RenameAction => $"Renamed the pattern {name} to {values.Text(NewNameKey).Trim()}.",
+            MoveAction => $"Moved the pattern {name} to the folder {folder}.",
+            _ => $"Deleted the pattern {name}.",
+        };
     }
 
     /// <summary>The sentence under the settings: what the action does, then the note patterns that match the search.</summary>

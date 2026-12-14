@@ -156,6 +156,21 @@ public class PatternLibraryToolTests
     }
 
     [Fact]
+    public void SaveRenameMoveAndDelete_EachSayWhatWasDone()
+    {
+        WithLibrary(_ =>
+        {
+            var screen = Open();
+            ToolValues Values(string action) => ToolValues.Defaults(Tool().Fields).With("action", action);
+
+            Assert.Equal("Saved the pattern Mine in the folder Riffs.", Tool().Run(screen, Values("Save the selection as the pattern").With("name", "Mine").With("folder", "Riffs")).Message);
+            Assert.Equal("Renamed the pattern Mine to Yours.", Tool().Run(screen, Values("Rename the pattern").With("name", "Mine").With("newName", "Yours")).Message);
+            Assert.Equal("Moved the pattern Yours to the folder Other.", Tool().Run(screen, Values("Move the pattern to the folder").With("name", "Yours").With("folder", "Other")).Message);
+            Assert.Equal("Deleted the pattern Yours.", Tool().Run(screen, Values("Delete the pattern").With("name", "Yours")).Message);
+        });
+    }
+
+    [Fact]
     public void Tool_IsInTheGenerateMenusWithCtrlShiftF9_OkRunsAndCancelChangesNothing()
     {
         WithLibrary(_ =>
