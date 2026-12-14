@@ -299,7 +299,7 @@ public static class EditorTools
         })
         // Slides: the selected notes get a shift, legato, in-from-below, in-from-above, out-down or out-up slide mark, or lose their slides; the marks are saved with the song and the MIDI file plays them as a pitch-wheel glide; a shift or legato slide needs a note after it on the string, else the beat is skipped and listed. One undo step.
         .Register(new EditorTool("slides", "Slides", ArpeggioTool.Group,
-            Key(EditorAction.Slides, "F6", true, true, "Add or remove slides on the selected notes"),
+            Key(EditorAction.Slides, "F11", true, false, "Add or remove slides on the selected notes"),
             SlideTool.Run)
         {
             Fields = SlideTool.Fields,
@@ -469,7 +469,7 @@ public static class EditorTools
             (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))))
         // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
         .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
-            Key(EditorAction.CloseGaps, "F6", false, true, "Delete the rests and pull the music earlier"),
+            Key(EditorAction.CloseGaps, "F12", true, false, "Delete the rests and pull the music earlier"),
             (screen, _) => screen.Apply(new CloseGapsCommand(screen.Selection.Items))))
         // Soloize: where selected notes of a staff sound together (a note starts before another one has ended, every voice counts, a note lasts as long as it is written) one stays and the others are taken out: the highest, lowest, loudest (MIDI velocity) or first started note (dialog, highest first); a beat that loses all its notes becomes a rest of the same length; a tied note is never taken out. One undo step.
         .Register(new EditorTool("soloize", "Soloize", NoteLength.Group,

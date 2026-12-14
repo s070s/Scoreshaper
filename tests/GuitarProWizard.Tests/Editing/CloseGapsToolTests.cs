@@ -30,7 +30,7 @@ public class CloseGapsToolTests
     }
 
     [Fact]
-    public void CloseGaps_IsInTheToolsMenuAndTheRightClickWithShiftF6_AndRunsAsOneUndoStep()
+    public void CloseGaps_IsInTheToolsMenuAndTheRightClickWithCtrlF12_AndRunsAsOneUndoStep()
     {
         using var folder = new TempFolder("closegapstool");
         var screen = Open();
@@ -40,9 +40,9 @@ public class CloseGapsToolTests
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == NoteLength.Group).Children!.Single(item => item.Label == "Close Gaps");
 
-        Assert.Equal("Shift+F6", barLine.KeyText);
-        Assert.Equal("Shift+F6", line.Shortcut);
-        Assert.Equal(EditorAction.CloseGaps, EditorKeys.Find("F6", false, true)!.Action);
+        Assert.Equal("Ctrl+F12", barLine.KeyText);
+        Assert.Equal("Ctrl+F12", line.Shortcut);
+        Assert.Equal(EditorAction.CloseGaps, EditorKeys.Find("F12", true, false)!.Action);
 
         var before = EditTestHelper.SavedContent(screen.Score);
         Assert.True(line.Run!().Success);

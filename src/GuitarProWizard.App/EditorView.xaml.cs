@@ -1069,7 +1069,9 @@ public partial class EditorView : UserControl
         }
 
         keyPressedButton = eventArgs.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is ButtonBase;
-        if (eventArgs.Key != Key.F6)
+        // Only F6 and Shift+F6 switch the part; a key with Ctrl or Alt goes on to the tool and key lists like any other.
+        bool isPartKey = eventArgs.Key == Key.F6 && (Keyboard.Modifiers & ~ModifierKeys.Shift) == ModifierKeys.None;
+        if (!isPartKey)
         {
             eventArgs.Handled = RunRollKey(eventArgs) || RunWindowKey(eventArgs);
             return;

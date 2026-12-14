@@ -39,6 +39,15 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void NoEditorKey_UsesF6_BecauseTheEditorWindowTakesF6ForMovingBetweenParts()
+    {
+        // The Editor window handles F6 (any Shift) before the key lists, so a row on F6 would never run.
+        Assert.DoesNotContain(EditorKeys.All, key => key.Keys == "F6");
+        Assert.Null(EditorKeys.Find("F6", false, false));
+        Assert.Null(EditorKeys.Find("F6", false, true));
+    }
+
+    [Fact]
     public void Captions_AreTheKeysAsMusiciansReadThem()
     {
         var captions = AppKeys.All.ToDictionary(key => key.Action, AppKeys.Caption);
@@ -58,7 +67,9 @@ public class AppKeysTests
 
         Assert.Equal(AppKeys.Groups(), rows.Select(row => row.Group).Distinct());
         Assert.Equal([AppKeys.EverywhereGroup, AppKeys.StartGroup], AppKeys.Groups().Take(2));
-        Assert.Equal(EditorKeys.All.Count, rows.Count(row => !AppKeys.All.Any(key => key.Group == row.Group)));
+        Assert.Equal(EditorKeys.All.Count + AppKeys.EditorPartRows.Count, rows.Count(row => !AppKeys.All.Any(key => key.Group == row.Group)));
+        Assert.Contains(rows, row => row.Caption == "F6");
+        Assert.Contains(rows, row => row.Caption == "Shift+F6");
         Assert.Contains(rows, row => row.Group == "File" && row.Caption == "Ctrl+S");
         Assert.Contains(rows, row => row.Group == "File" && row.Caption == "F2");
         Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "F8");

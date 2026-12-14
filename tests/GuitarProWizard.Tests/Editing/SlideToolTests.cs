@@ -32,7 +32,7 @@ public class SlideToolTests
     }
 
     [Fact]
-    public void Tool_IsInTheTechniquesMenusWithCtrlShiftF6_OkRunsAndCancelChangesNothing()
+    public void Tool_IsInTheTechniquesMenusWithCtrlF11_OkRunsAndCancelChangesNothing()
     {
         using var folder = new TempFolder("slidetool");
         var screen = Open();
@@ -44,9 +44,9 @@ public class SlideToolTests
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
         var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Slides...");
 
-        Assert.Equal("Ctrl+Shift+F6", barLine.KeyText);
-        Assert.Equal(EditorAction.Slides, EditorKeys.Find("F6", true, true)!.Action);
-        Assert.Equal("Ctrl+Shift+F6", line.Shortcut);
+        Assert.Equal("Ctrl+F11", barLine.KeyText);
+        Assert.Equal(EditorAction.Slides, EditorKeys.Find("F11", true, false)!.Action);
+        Assert.Equal("Ctrl+F11", line.Shortcut);
 
         var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
         Assert.True(cancelled.Run(Tool(), screen).Success);

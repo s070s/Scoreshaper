@@ -574,7 +574,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Chord to Strum... | **Ctrl+Shift+F3** | Strums the chord: brush, rhythm, string order. |
 | To Trill... | **Ctrl+Shift+F4** | Turns notes into trills. |
 | Convert to Tremolo... | **Ctrl+Shift+F5** | Turns notes into tremolo picking. |
-| Slides... | **Ctrl+Shift+F6** | Adds or removes slides. |
+| Slides... | **Ctrl+F11** | Adds or removes slides. |
 
 - **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Seed**, or **Custom** with
   **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer). The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
@@ -673,7 +673,7 @@ These tools change how long a note sounds or is written.
 | Change Durations... | **Shift+F3** | Sets or scales how long the notes sound. |
 | Remove Overlap | **Shift+F4** | Stops notes from ringing past the next note. |
 | Lengthen into Gaps | **Shift+F5** | Makes each note last until the next note. |
-| Close Gaps | **Shift+F6** | Deletes the rests and pulls the music earlier. |
+| Close Gaps | **Ctrl+F12** | Deletes the rests and pulls the music earlier. |
 | Soloize... | **Shift+F7** | Keeps one note where notes sound together. |
 | Split Notes... | **Shift+F11** | Cuts notes into shorter notes. |
 
@@ -1032,7 +1032,7 @@ program uses.
 | `Ctrl+Shift+F3` | Strum the selected chords: brush, rhythm, string order |
 | `Ctrl+Shift+F4` | Turn the selected notes into trills |
 | `Ctrl+Shift+F5` | Turn the selected notes into tremolo picking |
-| `Ctrl+Shift+F6` | Add or remove slides on the selected notes |
+| `Ctrl+F11` | Add or remove slides on the selected notes |
 | `Ctrl+Shift+0` | Move the notes onto a grid |
 | `Ctrl+Shift+1` | Swing the off-beat notes |
 | `Ctrl+Shift+2` | Shift the music inside the selection |
@@ -1053,7 +1053,7 @@ program uses.
 | `Shift+F3` | Set or scale how long the notes sound |
 | `Shift+F4` | Stop the notes from ringing past the next note |
 | `Shift+F5` | Make each note last until the next note |
-| `Shift+F6` | Delete the rests and pull the music earlier |
+| `Ctrl+F12` | Delete the rests and pull the music earlier |
 | `Shift+F7` | Keep one note where notes sound together |
 | `Shift+F11` | Cut the notes into shorter notes |
 | `Shift+F12` | Lay the music out in the bars again |

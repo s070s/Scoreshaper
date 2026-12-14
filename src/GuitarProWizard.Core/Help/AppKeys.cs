@@ -74,12 +74,22 @@ public static class AppKeys
     /// <summary>A tooltip that ends with the key in brackets: "Start (Ctrl+1)".</summary>
     public static string WithKey(string words, AppKeyAction action) => $"{words} ({CaptionOf(action)})";
 
+    /// <summary>
+    /// F6 and Shift+F6 move the keyboard between the parts of the Editor. The Editor window runs them before any tool key, so no
+    /// EditorKeys row may use F6; they are listed here so the shortcuts window shows them (in the Editor's Move group).
+    /// </summary>
+    public static readonly IReadOnlyList<ShortcutRow> EditorPartRows =
+    [
+        new("Move", "To the next part: files, toolbar, music, side panel", "F6"),
+        new("Move", "To the part before", "Shift+F6"),
+    ];
+
     /// <summary>Every line of the shortcuts window: Everywhere, Start and results, then the Editor keys, each in the group of EditorKeys (Notes, Move, File, Check ...).</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
         var editorRows = EditorKeys.All.Select(key => new ShortcutRow(key.Group, key.Words, EditorKeys.ShortcutOf(key)));
-        return [.. appRows, .. editorRows];
+        return [.. appRows, .. editorRows, .. EditorPartRows];
     }
 
     /// <summary>The headings of the shortcuts window in their order: the two main-window groups, then the Editor's groups in the order of EditorKeys.</summary>
