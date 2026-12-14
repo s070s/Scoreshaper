@@ -395,11 +395,12 @@ public sealed partial class MainViewModel
     private readonly Stopwatch tableClock = Stopwatch.StartNew();
     private TimeSpan lastTableFill;
 
-    /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key or showing more tabs does not.</summary>
+    /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key, showing more tabs, the gap between dragged parts and the minutes between backups do not (a run does not use them).</summary>
     private void MarkResultsStale(string? propertyName)
     {
         bool isAboutTheResults = propertyName is not (nameof(SettingsViewModel.ShowAllSettings) or nameof(SettingsViewModel.KeyChoices)
-            or nameof(SettingsViewModel.PresetName)) && !SettingsViewModel.IsLookProperty(propertyName);
+            or nameof(SettingsViewModel.PresetName) or nameof(SettingsViewModel.DragGapBars) or nameof(SettingsViewModel.BackupMinutes))
+            && !SettingsViewModel.IsLookProperty(propertyName);
         if (isAboutTheResults && !IsRunning && Results.Count > 0)
         {
             ResultsAreStale = true;
