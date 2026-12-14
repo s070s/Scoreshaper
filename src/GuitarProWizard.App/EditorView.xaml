@@ -275,7 +275,7 @@
         </ListBox>
         <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Choose the tracks to show and the active track." />
         <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
-          <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+          <Border PreviewKeyDown="OnTracksListKeyDown" Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
             <StackPanel>
               <ItemsControl ItemsSource="{Binding TrackChoices}" KeyboardNavigation.TabNavigation="Local">
@@ -290,7 +290,7 @@
               <Button Content="+ Add track..." HorizontalAlignment="Left" Margin="0,0,0,10" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
                       ToolTip="{local:KeyText Text='Add a track: choose its instrument, name and tuning', Editor=AddTrack}" />
               <TextBlock Text="Active track" Margin="0,0,0,4" />
-              <ComboBox ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
+              <ComboBox x:Name="ActiveTrackBox" ItemsSource="{Binding TrackChoices}" DisplayMemberPath="Name" SelectedIndex="{Binding ActiveTrackIndex}" MinWidth="160"
                         PreviewKeyDown="OnActiveTrackKeyDown" AutomationProperties.Name="Active track" ToolTip="The track that edits go to. Choosing one puts the cursor in it, at the same bar. A click on its staff chooses it too." />
             </StackPanel>
           </Border>

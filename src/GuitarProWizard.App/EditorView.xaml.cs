@@ -977,6 +977,23 @@ public partial class EditorView : UserControl
             Model?.GoToBarCommand.Execute(null);
             eventArgs.Handled = true;
         }
+        else if (eventArgs.Key == Key.Escape && Model is not null)
+        {
+            Model.IsGoToOpen = false;
+            FocusMusic();
+            eventArgs.Handled = true;
+        }
+    }
+
+    /// <summary>Esc in the Tracks list closes it and gives the keyboard back to the music (an open Active track drop-down keeps its own Esc).</summary>
+    private void OnTracksListKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == Key.Escape && !ActiveTrackBox.IsDropDownOpen)
+        {
+            TracksButton.IsChecked = false;
+            FocusMusic();
+            eventArgs.Handled = true;
+        }
     }
 
     /// <summary>A right-click opens the menu of the note, bar or track under the pointer.</summary>
