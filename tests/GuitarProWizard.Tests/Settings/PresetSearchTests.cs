@@ -69,4 +69,14 @@ public sealed class PresetSearchTests
 
         Assert.True(PresetSearch.Matches(sheets, "print sheets"));
     }
+
+    [Fact]
+    public void TheAddedTwoFormatsSentenceIsNotSearched()
+    {
+        PresetInfo preset = BuiltInPresets.Names.Select(PresetGuide.Describe).First(info => info.Description.Contains(PresetGuide.TwoFormatsText));
+
+        Assert.False(PresetSearch.Matches(preset, "saves each file"));
+        Assert.True(NamesFor("midi").Count < BuiltInPresets.Names.Count / 2);
+        Assert.True(NamesFor("guitar").Count < BuiltInPresets.Names.Count / 2);
+    }
 }

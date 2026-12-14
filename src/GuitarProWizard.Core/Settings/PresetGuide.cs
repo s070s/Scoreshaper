@@ -102,7 +102,8 @@ public static class PresetGuide
         return new PresetInfo(name, MyPresetsGroup, description);
     }
 
-    private const string TwoFormatsText = " Saves each file as Guitar Pro and MIDI.";
+    /// <summary>The added sentence is shown under the button but not searched, or "midi" and "guitar" would match almost every preset.</summary>
+    public const string TwoFormatsText = " Saves each file as Guitar Pro and MIDI.";
 
     /// <summary>The ending for a preset that saves both formats, which is the default, so the files it makes are no surprise.</summary>
     private static string TwoFormatsSentence(string name) =>
