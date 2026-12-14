@@ -284,7 +284,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>A row is shown when it fits the chip and the search; a part row also needs its song to be open.</summary>
+    /// <summary>A row is shown when it fits the chip and the search; a part row also needs its song to be open, unless a search is on.</summary>
     private bool IsShown(object item)
     {
         if (item is not ResultRow row)
@@ -298,7 +298,7 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        return row.IsSongRow || openSongs.Contains(row.File);
+        return row.IsSongRow || ResultFilter.ShowsPartRow(openSongs.Contains(row.File), ResultSearch);
     }
 
     /// <summary>Opens or closes the parts of a song row; a selected part of a song that closes hands the selection to the song row.</summary>

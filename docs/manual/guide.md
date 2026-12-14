@@ -245,7 +245,8 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
   line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (70%, 85% or 100%) is heard at once: a part that
   plays starts again at the same place. **Count-in** (one bar of clicks before the music, once before the loop's first bar when the loop
   starts later) applies from the next **Play**.
-- **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name; the chips
+- **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
+  matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
   **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the editor** (or press
   **Enter**), **Copy as MIDI**, **Show in folder** and **Open with your default program**.
 - **The Get started list.** While the results table is empty it shows a checklist of the first steps; each step ticks itself when you do it. The cross

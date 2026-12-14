@@ -50,6 +50,9 @@ public static class ResultFilter
         return line.IsSongRow && partsOfSong.Any(part => Fits(chip, search, part));
     }
 
+    /// <summary>A part row needs its song to be open, except while a search is on: then every part that matches shows (the open state is not changed).</summary>
+    public static bool ShowsPartRow(bool isSongOpen, string search) => isSongOpen || search.Trim().Length > 0;
+
     private static bool Fits(ResultChip chip, string search, ResultLine line) => FitsChip(chip, line) && FitsSearch(search, line);
 
     private static bool FitsChip(ResultChip chip, ResultLine line) => chip switch

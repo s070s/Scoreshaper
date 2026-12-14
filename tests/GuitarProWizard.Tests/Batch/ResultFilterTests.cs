@@ -74,6 +74,15 @@ public class ResultFilterTests
     }
 
     [Theory]
+    [InlineData(true, "", true)]
+    [InlineData(false, "", false)]
+    [InlineData(false, "  ", false)]
+    [InlineData(false, "bass", true)]
+    [InlineData(true, "bass", true)]
+    public void PartRow_ShowsInAClosedSongOnlyWhileASearchIsOn(bool isSongOpen, string search, bool expected) =>
+        Assert.Equal(expected, ResultFilter.ShowsPartRow(isSongOpen, search));
+
+    [Theory]
     [InlineData(FileStatus.Success, DoneKind.Plain, StatusPillKind.Done)]
     [InlineData(FileStatus.Pending, DoneKind.Plain, StatusPillKind.Done)]
     [InlineData(FileStatus.Success, DoneKind.Check, StatusPillKind.Check)]
