@@ -1148,6 +1148,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
             Fields = RollViewTools.ColourByFields,
+            StartWith = RollViewTools.StartColourBy,
         })
         // Lane shows (FR-K06): the lane under the notes shows the velocities, or the written dynamics (ppp to fff) of every beat. A view setting; no undo step.
         .RegisterRoll(new EditorTool("lane-shows", "Lane shows", RollViewTools.ViewGroup,
@@ -1157,6 +1158,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
             Fields = RollViewTools.LaneShowsFields,
+            StartWith = RollViewTools.StartLaneShows,
         })
         // The ruler's song-structure tools (RollBarTools, FR-S17 to S19), also the lines of the ruler's right-click menu: each is the Editor's own bar command for every track, one undo step.
         .Register(new EditorTool("time-signature-from-bar", "Bar time signature", BarTools.Group,

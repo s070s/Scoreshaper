@@ -69,6 +69,12 @@ public interface IRollViewHost
     /// <summary>Makes the lane panel show the kind with these words (<see cref="RollDynamicsLane.Choices"/>): the velocities or the written dynamics (FR-K06).</summary>
     EditResult SetLaneKind(string name) => EditResult.Refused("The piano roll cannot change its lane here.");
 
+    /// <summary>The words of the colouring in force now (<see cref="RollNoteColours.Choices"/>), or "" when the roll does not say; the Colour notes by window starts with it.</summary>
+    string NoteColourName => "";
+
+    /// <summary>The words of the kind the lane shows now (<see cref="RollDynamicsLane.Choices"/>), or "" when the roll does not say; the Lane shows window starts with it.</summary>
+    string LaneKindName => "";
+
     /// <summary>Opens the searchable list of the roll's keys and mouse gestures (FR-P11).</summary>
     EditResult ShowHelp() => EditResult.Refused("The piano roll cannot show its help here.");
 
@@ -175,6 +181,14 @@ public static class RollViewTools
     public static EditResult SetSideBarButtons(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetSideBarButtons(RollSideBar.IdsFrom(values)));
 
     public static EditResult ToggleWrittenPitchRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ToggleWrittenPitchRows());
+
+    /// <summary>The window opens on the colouring in force, which the roll's right-click menu may have changed since the window was last confirmed.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartColourBy(EditorScreen screen) =>
+        screen.RollView is { NoteColourName: { Length: > 0 } name } ? [(ColourByKey, name)] : [];
+
+    /// <summary>The window opens on the kind the lane shows now, which the roll's right-click menu may have changed since the window was last confirmed.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartLaneShows(EditorScreen screen) =>
+        screen.RollView is { LaneKindName: { Length: > 0 } name } ? [(LaneShowsKey, name)] : [];
 
     public static EditResult SetNoteColourMode(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetNoteColourMode(values.Text(ColourByKey)));
 

@@ -122,7 +122,8 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
 
     public override string Description => end == RollRampEnd.Start ? "Ramp into a note" : "Ramp out of a note";
 
-    protected override string NothingChangesSentence => "The selected notes are too short for a ramp, or have this ramp already.";
+    // A glide that the limit clamps flat (Bend down at 0) is refused with the limit's sentence, not written as a flat curve.
+    protected override string NothingChangesSentence => limit.DownSemitones == 0 ? limit.Sentence : "The selected notes are too short for a ramp, or have this ramp already.";
 
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current)
     {
@@ -133,6 +134,11 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
         }
 
         var glide = Glide(curveTicks, glideTicks);
+        if (glide.All(point => limit.Clamp(point.Value) == 0))
+        {
+            return null;
+        }
+
         var ticks = current.Select(point => point.Tick).Concat(glide.Select(point => point.Tick)).Append(0).Append(curveTicks).Distinct().Order();
         return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(current, tick) + RollCurves.ValueAt(glide, tick))))];
     }

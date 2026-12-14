@@ -21,6 +21,10 @@ public sealed partial class PianoRollViewModel
 
     private RollLaneKind LaneKind => editorSettings().RollLaneKind;
 
+    string IRollViewHost.NoteColourName => RollNoteColours.NameOf(NoteColourMode);
+
+    string IRollViewHost.LaneKindName => RollDynamicsLane.NameOf(LaneKind);
+
     /// <summary>The written dynamics of every beat when the lane shows them, else none (they are read only then, with the notes).</summary>
     private void ReadDynamicsBeats() =>
         dynamicsBeats = LaneKind == RollLaneKind.Dynamics && Model is not null && screen is not null ? RollDynamicsLane.Beats(screen.Score, Model) : [];

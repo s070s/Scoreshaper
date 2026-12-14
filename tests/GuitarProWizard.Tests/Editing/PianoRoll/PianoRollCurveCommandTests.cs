@@ -443,6 +443,19 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     }
 
     [Fact]
+    public void Ramp_WithBendDownAtZero_IsRefusedWithTheLimitSentence_AndWritesNoFlatCurve()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        var noBendDown = new RollCurveLimit(2, 0);
+
+        var result = new RollCurveRampCommand(ItemsOf(screen, 0), RollRampEnd.Start, RampCurve.Straight, noBendDown).Apply(screen.Score);
+
+        Assert.False(result.Success);
+        Assert.Equal(noBendDown.Sentence, result.Message);
+        Assert.Null(RollCurves.Of(Notes(screen)[0]));
+    }
+
+    [Fact]
     public void Tension_And_Ramp_KeepInsideTheBendLimitOfTheActiveTrack()
     {
         var askedFor = new List<string>();

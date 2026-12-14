@@ -321,7 +321,7 @@ public class PianoRollCurveTests
         Assert.Equal((2 * Semitone, -Semitone), (limit.HighestWheel, limit.LowestWheel));
         Assert.Equal(2 * Semitone, limit.Clamp(5 * Semitone));
         Assert.Equal(-Semitone, limit.Clamp(-5 * Semitone));
-        Assert.Equal("A pitch curve goes at most 2 semitones up and 1 semitone down.", limit.Sentence);
+        Assert.Equal("A pitch curve goes at most 2 semitones up and 1 semitone down. Change it with Bend up and down next to the Point tool (P).", limit.Sentence);
         Assert.Equal(limit.Sentence, RollCurveEdits.Move(Rise, 1, 480, 3 * Semitone, limit).Problem);
         Assert.Equal(limit.Sentence, RollCurveEdits.Add(Rise, Quarter, 720, -2 * Semitone, limit).Problem);
     }
