@@ -35,7 +35,7 @@ public static class RollHelp
         new(MouseGroup, "Change its length", "Drag the start or end of a note"),
         new(MouseGroup, "Put it at the exact spot of the mouse, off the grid", "Alt + drag a note"),
         new(MouseGroup, "Move a copy and leave the first note where it was", "Shift + drag a note"),
-        new(MouseGroup, "Select the notes in it (Select tool, or Ctrl + drag with any tool; Ctrl + drag draws the same box in the score)", "Drag a box"),
+        new(MouseGroup, "Select the notes in it (Select tool, or Ctrl + drag with any tool but Cut; Ctrl + drag draws the same box in the score)", "Drag a box"),
         new(MouseGroup, "Stretch the selected notes inside the box (from 2 notes on, not on drums)", "Drag a handle of the selection box"),
         new(MouseGroup, "Repeat the selected notes to the right: a click makes one copy, a drag to the right makes more", "Drag the repeat button"),
         new(MouseGroup, "Add the note to the selection, or take it away", "Ctrl + click a note"),

@@ -1173,7 +1173,7 @@ from the same table the program uses.
 | `Drag the start or end of a note` | Change its length |
 | `Alt + drag a note` | Put it at the exact spot of the mouse, off the grid |
 | `Shift + drag a note` | Move a copy and leave the first note where it was |
-| `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool; Ctrl + drag draws the same box in the score) |
+| `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool but Cut; Ctrl + drag draws the same box in the score) |
 | `Drag a handle of the selection box` | Stretch the selected notes inside the box (from 2 notes on, not on drums) |
 | `Drag the repeat button` | Repeat the selected notes to the right: a click makes one copy, a drag to the right makes more |
 | `Ctrl + click a note` | Add the note to the selection, or take it away |
@@ -1275,7 +1275,7 @@ More ways to work:
 ### Select notes
 
 - Click one note; **Ctrl+click** adds or takes away one note.
-- Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool).
+- Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool but **Cut**).
 - **Ctrl+A** selects all the notes of the track.
 - Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
@@ -1338,7 +1338,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   in **My scales…**). **My scales…** is a line of the roll's right-click menu, and a button of the **Fretboard** pane.
 - **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
-- The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
+- The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
 - The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.

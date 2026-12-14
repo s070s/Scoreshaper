@@ -22,7 +22,7 @@ public sealed partial class PianoRollViewModel
     private const string DrumTrackHasNoScale = "A drum track has no keys or scales.";
     private const string NoScaleLit = "Choose a scale in the Scale box first.";
     private const string NoKeyGuessHeader = "No notes to guess a key from";
-    private const string SelectedBarsHeader = "Likeliest keys in the selected bars";
+    private const string SelectedBarsHeader = "Likeliest keys in the time chosen on the ruler";
     private const string WholeTrackHeader = "Likeliest keys in the whole track";
     private const string FirstGuessNoticeStart = "Key guessed from the notes: ";
     private const string FirstGuessNoticeEnd = ". Change it in the Scale box.";
@@ -115,7 +115,7 @@ public sealed partial class PianoRollViewModel
         settings.RollScaleName = guess.Scale.Scale.Name;
     }
 
-    /// <summary>The likeliest keys of the selected bars, else of the whole track (FR-I05).</summary>
+    /// <summary>The likeliest keys of the time chosen on the ruler, else of the whole track (FR-I05).</summary>
     private void RefreshKeyGuesses()
     {
         keyGuesses = [];
