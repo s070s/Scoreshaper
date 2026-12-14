@@ -25,6 +25,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private const int PercussionChannel = 9;
     private const int MaxKey = 127;
     private const double MillisecondsPerSecond = 1000;
+    private const double WholeNoteTicks = Sheets.MeterGrid.QuarterTicks * 4;
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
     private const string PrepareKind = "prepare";
@@ -211,8 +212,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>The bars in play order, in milliseconds, with their time signatures: what the metronome and the count-in click.</summary>
-    public IReadOnlyList<PlayedBar> PlayedBars() =>
-        [.. playedBars.Select(played => new PlayedBar(MillisecondsAt(played.StartTick), MillisecondsAt(played.EndTick), (int)played.Bar.TimeSignatureNumerator, (int)played.Bar.TimeSignatureDenominator))];
+    public IReadOnlyList<PlayedBar> PlayedBars() => [.. playedBars.Select(PlayedBarOf)];
+
+    private PlayedBar PlayedBarOf(PlayedMasterBar played)
+    {
+        int denominator = (int)played.Bar.TimeSignatureDenominator;
+        double beatTicks = WholeNoteTicks / Math.Max(1, denominator);
+        double start = MillisecondsAt(played.StartTick);
+        return new PlayedBar(start, MillisecondsAt(played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsAt(played.StartTick + beatTicks) - start);
+    }
 
     /// <summary>
     /// From the start of the first beat to the end of the last one, the first time their bars are played (milliseconds);

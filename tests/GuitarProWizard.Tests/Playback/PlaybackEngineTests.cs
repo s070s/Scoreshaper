@@ -461,6 +461,70 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void ACountInFromTheMiddleOfABar_ClicksTheSongsOwnBeats_WithTheHighClickOnTheRealFirstBeat()
+    {
+        var bars = new[] { new PlayedBar(0, 2000, 4, 4), new PlayedBar(2000, 4000, 4, 4) };
+
+        var countIn = ClickTrack.CountInBefore(bars, 2750)!;
+
+        var onsets = countIn.Clicks.Where(click => click.IsNoteOn).ToList();
+        Assert.Equal(2000, countIn.LengthMilliseconds);
+        Assert.Equal([250, 750, 1250, 1750], onsets.Select(click => click.Milliseconds));
+        Assert.Equal([77, 77, 76, 77], onsets.Select(click => (int)click.Data1));
+        Assert.Equal(4, countIn.Clicks.Count(click => click.IsNoteOff));
+    }
+
+    [Fact]
+    public void ACountIn_FallsOnTheMetronomeClicks_WhateverTheStart()
+    {
+        var bars = new[] { new PlayedBar(0, 2000, 4, 4), new PlayedBar(2000, 4000, 4, 4) };
+        double start = 2750;
+        var metronome = ClickTrack.For(bars).Where(click => click.IsNoteOn).Select(click => click.Milliseconds).ToList();
+
+        var countIn = ClickTrack.CountInBefore(bars, start)!;
+
+        foreach (var click in countIn.Clicks.Where(click => click.IsNoteOn))
+        {
+            Assert.Contains(start - countIn.LengthMilliseconds + click.Milliseconds, metronome);
+        }
+    }
+
+    [Fact]
+    public void ACountInAtTheFirstBar_CarriesItsMeterBack_AndAPickupUsesTheNextFullBar()
+    {
+        var pickup = new[] { new PlayedBar(0, 500, 4, 4, 500), new PlayedBar(500, 2500, 4, 4, 500) };
+
+        var countIn = ClickTrack.CountInBefore(pickup, 0)!;
+
+        Assert.Equal(2000, countIn.LengthMilliseconds);
+        Assert.Equal([0, 500, 1000, 1500], countIn.Clicks.Where(click => click.IsNoteOn).Select(click => click.Milliseconds));
+        Assert.Equal(76, countIn.Clicks.First(click => click.IsNoteOn).Data1);
+    }
+
+    [Fact]
+    public void AShortBar_ClicksOnlyItsRealBeats()
+    {
+        var clicks = ClickTrack.For([new PlayedBar(0, 1000, 4, 4, 500)]);
+
+        Assert.Equal([0, 500], clicks.Where(click => click.IsNoteOn).Select(click => click.Milliseconds));
+    }
+
+    [Fact]
+    public void ACountInFromTheMiddleOfABar_SendsItsClicksOnTheSongsBeats()
+    {
+        var (engine, clock, output) = NewEngine();
+        var countIn = ClickTrack.CountInBefore([new PlayedBar(0, 2000, 4, 4)], 750);
+
+        engine.Play(Song(60, 62), 750, countIn: countIn);
+        output.Take();
+        PumpAt(engine, clock, 1010 + 250);
+        Assert.Equal(["on 77 ch9"], output.Take());
+        PumpAt(engine, clock, 1010 + 1250);
+        Assert.Contains("on 76 ch9", output.Take());
+        Assert.Equal(750, engine.Position, 3);
+    }
+
+    [Fact]
     public void HeardSongTime_IsBeforeTheStartDuringACountIn_WherePositionStaysAtTheStart()
     {
         var (engine, clock, _) = NewEngine();

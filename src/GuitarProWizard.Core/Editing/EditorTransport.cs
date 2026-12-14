@@ -218,12 +218,8 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
     public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent) : sound!;
 
-    /// <summary>A bar of clicks in the time signature and tempo of the bar where playing starts.</summary>
-    private CountIn? CountInAt(double milliseconds)
-    {
-        var bar = playback.PlayedBars().FirstOrDefault(played => played.EndMilliseconds > milliseconds);
-        return bar is null ? null : ClickTrack.CountInFor(bar, MetronomeVolumePercent);
-    }
+    /// <summary>One bar of clicks before the start, on the song's own beats (the same ones the metronome clicks).</summary>
+    private CountIn? CountInAt(double milliseconds) => ClickTrack.CountInBefore(playback.PlayedBars(), milliseconds, MetronomeVolumePercent);
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>
     public void Pause()
