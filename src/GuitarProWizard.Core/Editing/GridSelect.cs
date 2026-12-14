@@ -267,7 +267,7 @@ public static class GridSelect
     /// <summary>The settings of the Select on Odd/Even Beats dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice("steps", "Steps", OddChoice, OddChoice, EvenChoice).WithKeys("odd", "even"),
+        ToolField.Choice("steps", "Pick", OddChoice, OddChoice, EvenChoice).WithKeys("odd", "even"),
         ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice)
             .WithKeys("beat", "eighth", "sixteenth", "eighth-triplet", "sixteenth-triplet"),
         ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),

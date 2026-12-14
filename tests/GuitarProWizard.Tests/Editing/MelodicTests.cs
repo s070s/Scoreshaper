@@ -445,5 +445,17 @@ public class MelodicTests
         Assert.Equal(1, screen.History.UndoSteps);
     }
 
+    [Fact]
+    public void Rotate_SentenceSaysThePitchesMoveLaterOrEarlier()
+    {
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+        var tool = Tool(EditorAction.RotatePitches);
+        var defaults = ToolValues.Defaults(RotateTool.Fields);
+
+        Assert.Equal("The pitches of 4 beats move 1 place later.", tool.Preview!(screen, defaults));
+        Assert.Equal("The pitches of 4 beats move 2 places earlier.", tool.Preview!(screen, defaults.With("places", "-2")));
+    }
+
     private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
 }

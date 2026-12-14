@@ -243,7 +243,7 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 /// </summary>
 public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items)
 {
-    public override string Description => $"Move by {semitones} semitones";
+    public override string Description => TransposeSelectionCommand.MoveWords(semitones);
 
     protected override string NothingChangesSentence => "No selected note changes with this amount.";
 

@@ -184,6 +184,27 @@ public class SelectByTests
     }
 
     [Fact]
+    public void LengthsAreWords_AndBlackKeysShowBothSpellings_WhileSavedSettingsStillRead()
+    {
+        var shortest = SelectBy.Fields.Single(field => field.Key == "shortest");
+        var noteName = SelectBy.Fields.Single(field => field.Key == "noteName");
+
+        Assert.Equal(["Any", "Sixty-fourth", "Thirty-second", "Sixteenth", "Eighth", "Quarter", "Half", "Whole"], shortest.Choices);
+        Assert.Contains("A#/Bb", noteName.Choices!);
+        Assert.DoesNotContain("A#", noteName.Choices!);
+
+        // A settings file saved before the new words holds the old names; they read as the new words and the new words are saved under the old names.
+        Assert.Equal("Sixteenth", shortest.ShownTextOf("16th"));
+        Assert.Equal("16th", shortest.SavedTextOf("Sixteenth"));
+        Assert.Equal("A#/Bb", noteName.ShownTextOf("A#"));
+        Assert.Equal("A#", noteName.SavedTextOf("A#/Bb"));
+
+        var defaults = ToolValues.Defaults(SelectBy.Fields);
+        var criteria = SelectBy.ReadCriteria(defaults.With("noteName", "A#/Bb").With("shortest", "Sixteenth").With("longest", "Sixty-fourth"));
+        Assert.Equal((10, 240, 60), (criteria.PitchClass, criteria.ShortestTicks, criteria.LongestTicks));
+    }
+
+    [Fact]
     public void SelectByCriteriaTool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftH_OkSelectsAndCancelChangesNothing()
     {
         using var folder = new TempFolder("selectby");

@@ -78,6 +78,21 @@ public class ScaleRemapToolTests
     }
 
     [Fact]
+    public void RootLists_ShowBothSpellingsOfABlackKey_AndSavedSettingsStillRead()
+    {
+        var root = Tool().Fields.Single(field => field.Key == "targetRoot");
+        var screen = Open(InC);
+        SelectBar(screen, 0);
+
+        Assert.Contains("A#/Bb", root.Choices!);
+        Assert.DoesNotContain("A#", root.Choices!);
+        Assert.Equal("A#/Bb", root.ShownTextOf("pitch-class-10"));
+        Assert.Equal("pitch-class-10", root.SavedTextOf("A#/Bb"));
+        Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("sourceRoot", "C").With("targetScale", "Major").With("targetRoot", "A#/Bb").With("rule", "Keep")).Success);
+        Assert.NotEqual([43, 45, 47, 48], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
     public void Tool_IsInTheToolsMenuAndTheRightClickWithCtrlShiftM_OkRemapsAndCancelChangesNothing()
     {
         using var folder = new TempFolder("scaleremap");

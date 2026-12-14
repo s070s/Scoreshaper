@@ -492,12 +492,12 @@ and **Look in** (**Active track** or **Selection**).
 the defaults select all. Notes must match every row you changed. **Select** (**Notes** or **Rests**), **Note name** (without an
 octave: every octave), **Octave**, **Lowest pitch** and **Highest pitch**, **Lowest velocity** and **Highest velocity**,
 **Step from the note before** with **Smallest step** and **Largest step in semitones**, **Shortest length** and **Longest length**
-(named lengths), **Technique** (one at a time), **Keyswitch** (**Has one**, **Has none** or **This note** with **Keyswitch note**)
+(named lengths, **Sixty-fourth** to **Whole**), **Technique** (one at a time), **Keyswitch** (**Has one**, **Has none** or **This note** with **Keyswitch note**)
 and **Look in**.
 
 **Select Odd/Even Beats** and **Select with Offset** pick points of a grid. **Grid** is **Beat**,
 **Eighth**, **Sixteenth** or an eighth or sixteenth triplet, and **Select** is **Notes** or **Rests**. A beat means the time
-signature's note: a quarter in 4/4, an eighth in 6/8. In **Select Odd/Even Beats** (**Steps**: **Odd** or **Even**) the grid is
+signature's note: a quarter in 4/4, an eighth in 6/8. In **Select Odd/Even Beats** (**Pick**: **Odd** or **Even**) the grid is
 counted from each bar start; a note that is off the grid is never picked. In **Select with Offset** with **Pick** on **Every Nth** you choose **Every** (every
 2nd, 3rd ...) and with **Offset** 0 the count starts at the first selected point; the grid points are counted by time, so a long note or a rest
 takes its points too (with a quarter, a half and a quarter note, every 2nd beat picks only the first note, as the 3rd beat lies inside the half note); a chord counts as one point. **Select with Offset** has **Pick**
@@ -515,7 +515,7 @@ tools look at the active track.
 | Transpose... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
 
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
-blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as the scale (the first choice, and the start of
+blues, bebop, symmetric and other scales) and a **Root note** (a black key is one entry under both spellings, such as **A#/Bb**). **Song key** as the scale (the first choice, and the start of
 every **Scale** row) is the scale of the key the notes suggest: major, or natural minor when the song is written in that minor
 key. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
 **Custom notes**: twelve buttons, the steps above the root (**1** is the root, **b2** the next semitone, up to **7**); press the
@@ -529,7 +529,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   **Match notes by**. **Step by step**: the fourth note of the old scale becomes the fourth note of the new one. Example: major to
   natural minor lowers the third, sixth and seventh. **Nearest note**: each note moves to the closest note of the new scale (a tie
   goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
-- **Remap Pitches**: the dialog lists each note found in the selection once (`D2 becomes`, then a note and an octave);
+- **Remap Pitches**: the dialog lists each note found in the selection once, under **Notes** (`D2 becomes`, then a note and an octave);
   change the ones that should change. A saved table of rules from 2.1 still loads: its rules for every octave or for
   intervals are named under the rows and kept. With only drum notes selected the rows are drums (**Snare becomes**, then a
   drum of the kit) and the hits change drum; a drum the track's kit lacks is named and left as it was. With pitched notes and drum hits selected together, the dialog shows both kinds of rows and OK changes both in one undo step. The rules are written as text, separated by commas: `D>G` turns every D into a G, `D2>G2` only that octave, `M3>P4` turns a

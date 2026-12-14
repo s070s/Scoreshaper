@@ -163,6 +163,14 @@ public static partial class KeyNames
     public static string PitchClassName(int pitchClass, bool useFlats) =>
         (useFlats ? FlatNames : SharpNames)[Modulo(pitchClass, MusicLimits.SemitonesPerOctave)];
 
+    /// <summary>Note name of a pitch class for a list that has one entry for it: both spellings of a black key ("A#/Bb"), the plain name of a white key ("A").</summary>
+    public static string PitchClassNameBothWays(int pitchClass)
+    {
+        string sharpName = PitchClassName(pitchClass, useFlats: false);
+        string flatName = PitchClassName(pitchClass, useFlats: true);
+        return sharpName == flatName ? sharpName : $"{sharpName}/{flatName}";
+    }
+
     private static readonly string[] SharpNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     private static readonly string[] FlatNames = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 

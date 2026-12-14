@@ -1,6 +1,7 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -125,7 +126,7 @@ public static class SelectBy
     // The written lengths a dialog can name: a quarter note is 960 ticks.
     private static readonly (string Name, int Ticks)[] Lengths =
     [
-        ("64th", 60), ("32nd", 120), ("16th", 240), ("Eighth", 480), ("Quarter", 960), ("Half", 1920), ("Whole", 3840),
+        ("Sixty-fourth", 60), ("Thirty-second", 120), ("Sixteenth", 240), ("Eighth", 480), ("Quarter", 960), ("Half", 1920), ("Whole", 3840),
     ];
 
     private static readonly (string Name, NoteTechnique Technique)[] Techniques =
@@ -136,7 +137,13 @@ public static class SelectBy
         ("Dead", NoteTechnique.Dead), ("Harmonic", NoteTechnique.Harmonic), ("Tie", NoteTechnique.Tie),
     ];
 
-    private static readonly string[] NoteLetters = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    // A black key is one entry under both spellings; its key (below) is the sharp name the settings files kept before.
+    private static readonly string[] NoteLetters = [.. Enumerable.Range(0, SemitonesPerOctave).Select(KeyNames.PitchClassNameBothWays)];
+
+    private static readonly string[] NoteLetterKeys = [.. Enumerable.Range(0, SemitonesPerOctave).Select(pitchClass => KeyNames.PitchClassName(pitchClass, false))];
+
+    // The lengths' keys are the names the settings files kept before the words were spelled out.
+    private static readonly string[] LengthKeys = ["any", "64th", "32nd", "16th", "Eighth", "Quarter", "Half", "Whole"];
 
     private static readonly string[] IntervalChoices = [NotUsedChoice, nameof(IntervalDirection.Up), nameof(IntervalDirection.Down), "Either way"];
 
@@ -151,7 +158,7 @@ public static class SelectBy
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
-        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]).WithKeysThenNames("any"),
+        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]).WithKeys(["any", .. NoteLetterKeys]),
         ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices).WithKeysThenNames("any"),
         ToolField.Pitch("lowestPitch", "Lowest pitch", NoteNames.ToName(MusicLimits.LowestMidiNumber)),
         ToolField.Pitch("highestPitch", "Highest pitch", NoteNames.ToName(MusicLimits.HighestMidiNumber)),
@@ -160,8 +167,8 @@ public static class SelectBy
         ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices).WithKeys("not-used", "up", "down", "either"),
         ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
         ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
-        ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
-        ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
+        ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices).WithKeys(LengthKeys),
+        ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices).WithKeys(LengthKeys),
         ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices).WithKeysThenNames("any"),
         ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice).WithKeys("any", "has-one", "has-none", "this-note"),
         ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)).ShownOnlyWhen("keyswitch", ThisKeyswitchChoice),

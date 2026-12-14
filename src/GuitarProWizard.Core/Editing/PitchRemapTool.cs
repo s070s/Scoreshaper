@@ -83,19 +83,18 @@ public static class PitchRemapTool
         return screen.Apply(command);
     }
 
-    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs), and the saved tables.</summary>
+    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs), .</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        string tables = Store.Names.Count == 0 ? "" : $" Saved tables: {string.Join(", ", Store.Names)}.";
         if (values.Text(ActionKey) == RenameTable)
         {
-            return $"Renames the table {values.Text(NameKey)} to {values.Text(NewNameKey)}.{tables}";
+            return $"Renames the table {values.Text(NameKey)} to {values.Text(NewNameKey)}.";
         }
 
         var (table, error) = ReadTable(values);
         if (table is null)
         {
-            return error + tables;
+            return error;
         }
 
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -106,7 +105,7 @@ public static class PitchRemapTool
         }
 
         int changing = notesByBeat.Sum(entry => RemapPitchesCommand.PitchesOf(table, entry.Key, entry.Value).Where((pitch, index) => pitch != (int)entry.Value[index].RealValue).Count());
-        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.{tables}";
+        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
     }
 
     /// <summary>The typed rules, or the saved table of the name when the action is to load it.</summary>

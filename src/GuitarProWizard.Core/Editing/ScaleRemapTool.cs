@@ -30,7 +30,7 @@ public static class ScaleRemapTool
     /// <summary>The words of the "Match notes by" choices, in the order of <see cref="NoteMatch"/>.</summary>
     private static readonly string[] MatchNames = ["Automatic", "Step by step", "Nearest note"];
 
-    internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
+    internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(KeyNames.PitchClassNameBothWays)];
 
     /// <summary>The fixed keys of <see cref="RootChoices"/> a settings file keeps: the song's key, then the pitch classes counted from C.</summary>
     internal static readonly string[] RootKeys = ["song", .. Enumerable.Range(0, NotesPerOctave).Select(root => $"pitch-class-{root}")];

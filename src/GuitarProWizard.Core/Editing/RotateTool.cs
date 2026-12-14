@@ -33,6 +33,6 @@ public static class RotateTool
 
         int places = values.Int(PlacesKey);
         int count = notesByBeat.Count;
-        return $"{count} {(count == 1 ? "beat turns" : "beats turn")} round by {Math.Abs(places)} {(Math.Abs(places) == 1 ? "place" : "places")} {(places < 0 ? "back" : "forward")}.";
+        return $"The pitches of {count} {(count == 1 ? "beat" : "beats")} move {Math.Abs(places)} {(Math.Abs(places) == 1 ? "place" : "places")} {(places < 0 ? "earlier" : "later")}.";
     }
 }

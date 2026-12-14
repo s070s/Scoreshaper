@@ -260,14 +260,23 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
 {
     private BeatSnapshot? snapshot;
 
-    public string Description => semitones switch
+    public string Description => MoveWords(semitones);
+
+    /// <summary>The words of an undo step that moves notes by <paramref name="semitones"/>: "Move up a semitone", "Move down 3 semitones", "Move up 2 octaves".</summary>
+    public static string MoveWords(int semitones)
     {
-        MusicLimits.SemitonesPerOctave => "Move up an octave",
-        -MusicLimits.SemitonesPerOctave => "Move down an octave",
-        1 => "Move up a semitone",
-        -1 => "Move down a semitone",
-        _ => $"Move by {semitones} semitones",
-    };
+        if (semitones == 0)
+        {
+            return "Move by 0 semitones";
+        }
+
+        string direction = semitones > 0 ? "up" : "down";
+        int size = Math.Abs(semitones);
+        bool isWholeOctaves = size % MusicLimits.SemitonesPerOctave == 0;
+        int count = isWholeOctaves ? size / MusicLimits.SemitonesPerOctave : size;
+        string unit = isWholeOctaves ? "octave" : "semitone";
+        return count == 1 ? $"Move {direction} a{(isWholeOctaves ? "n" : "")} {unit}" : $"Move {direction} {count} {unit}s";
+    }
 
     public EditResult Apply(Score score)
     {

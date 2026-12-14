@@ -319,7 +319,12 @@ public class PitchCommandTests
     {
         Assert.Equal("Move up an octave", new TransposeSelectionCommand([], OctaveUp).Description);
         Assert.Equal("Move down a semitone", new TransposeSelectionCommand([], -1).Description);
-        Assert.Equal("Move by 2 semitones", new TransposeSelectionCommand([], 2).Description);
+        Assert.Equal("Move up 2 semitones", new TransposeSelectionCommand([], 2).Description);
+        Assert.Equal("Move down 3 semitones", new TransposeSelectionCommand([], -3).Description);
+        Assert.Equal("Move up 2 octaves", new TransposeSelectionCommand([], 2 * OctaveUp).Description);
+        // The Transpose tool's undo step says the same.
+        Assert.Equal("Move up a semitone", new TransposeNotesCommand([], 1).Description);
+        Assert.Equal("Move down 3 semitones", new TransposeNotesCommand([], -3).Description);
     }
 
     // ----- Remap to another scale -----

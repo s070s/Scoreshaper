@@ -219,6 +219,13 @@ public class GridSelectTests
     }
 
     [Fact]
+    public void BothGridTools_CallTheOddEvenRowPick()
+    {
+        Assert.Equal("Pick", GridSelect.Fields.Single(field => field.Key == "steps").Label);
+        Assert.Equal("Pick", GridSelect.OffsetFields.Single(field => field.Key == "pattern").Label);
+    }
+
+    [Fact]
     public void CtrlShiftL_OpensSelectWithOffsetAsEveryNthWithNoOffset_AndSelectAlternatingIsOutOfTheMenus()
     {
         using var folder = new TempFolder("gridalternating");

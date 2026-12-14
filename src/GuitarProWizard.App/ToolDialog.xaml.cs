@@ -25,6 +25,12 @@ public partial class ToolDialog : Window
     private static readonly TimeSpan TrialWait = TimeSpan.FromMilliseconds(250);
 
     private static readonly string[] PitchClassNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    /// <summary>The note drop-down's entries: one per pitch class, a black key under both its spellings (the value kept is the sharp name of <see cref="PitchClassNames"/>).</summary>
+    private static readonly string[] PitchClassShownNames = [.. Enumerable.Range(0, PitchClassNames.Length).Select(GuitarProWizard.Core.Pitch.KeyNames.PitchClassNameBothWays)];
+
+    /// <summary>The heading of a list of rows (one row per found note) that replaces the typed rules box.</summary>
+    private const string RowsLabel = "Notes";
+
     private static readonly string[] OctaveNames = [.. Enumerable.Range(LowestOctave, OctaveCount).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
 
     private readonly ToolRequest request;
@@ -104,7 +110,8 @@ public partial class ToolDialog : Window
             System.Windows.Automation.AutomationProperties.SetName(focus, field.Label);
         }
         var row = new StackPanel { ToolTip = field.Explanation };
-        row.Children.Add(new TextBlock { Text = field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
+        bool isDrawnAsRows = field.Kind == ToolFieldKind.PairList && field.Choices is not { Count: > 0 } && request.Found.Count + request.FoundDrums.Count > 0;
+        row.Children.Add(new TextBlock { Text = isDrawnAsRows ? RowsLabel : field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(element, seedBox) : element);
         FieldRows.Children.Add(row);
         return new Row(field, row, focus, read, write);
@@ -171,7 +178,7 @@ public partial class ToolDialog : Window
     {
         int pitch = NoteNames.TryParse(text, out int parsed) ? parsed : FallbackPitch;
         int pitchClass = ((pitch % PitchClassNames.Length) + PitchClassNames.Length) % PitchClassNames.Length;
-        var names = new ComboBox { ItemsSource = PitchClassNames, SelectedIndex = pitchClass, MinWidth = 80 };
+        var names = new ComboBox { ItemsSource = PitchClassShownNames, SelectedIndex = pitchClass, MinWidth = 80 };
         var octaves = new ComboBox { ItemsSource = OctaveNames, SelectedItem = NoteNames.ToName(pitch)[PitchClassNames[pitchClass].Length..], MinWidth = 80, Margin = new Thickness(8, 0, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(octaves, $"{field.Label} octave");
         names.SelectionChanged += (sender, eventArgs) => OnChanged();
@@ -179,7 +186,7 @@ public partial class ToolDialog : Window
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         panel.Children.Add(names);
         panel.Children.Add(octaves);
-        return (panel, names, () => $"{names.SelectedItem}{octaves.SelectedItem}", text =>
+        return (panel, names, () => $"{PitchClassNames[Math.Max(0, names.SelectedIndex)]}{octaves.SelectedItem}", text =>
         {
             if (NoteNames.TryParse(text, out int written))
             {

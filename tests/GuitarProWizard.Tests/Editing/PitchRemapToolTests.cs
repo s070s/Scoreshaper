@@ -183,7 +183,7 @@ public sealed class PitchRemapToolTests : IDisposable
         Assert.Equal("A2>B2", PitchRemapTool.Store.Find("Up a step"));
 
         var load = Values("").With("tableAction", "Load the saved table").With("tableName", "up a step");
-        Assert.Contains("Saved tables: Up a step.", Tool().Preview!(screen, load));
+        Assert.DoesNotContain("Saved tables", Tool().Preview!(screen, load));
         Assert.Equal("There is no saved table called Nope.", Tool().Run(screen, load.With("tableName", "Nope")).Message);
 
         Assert.True(Tool().Run(screen, Values("").With("tableAction", "Rename the table").With("tableName", "Up a step").With("newName", "Step")).Success);
