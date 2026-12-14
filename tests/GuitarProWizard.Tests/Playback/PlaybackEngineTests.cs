@@ -363,6 +363,30 @@ public class PlaybackEngineTests
     }
 
     [Fact]
+    public void AStartAFractionOfAMicrosecondAfterANoteOn_StillPlaysThatNote()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62, 64), 500.0003);
+        PumpAt(engine, clock, 1010);
+
+        Assert.Contains("on 62", output.Take());
+    }
+
+    [Fact]
+    public void ALoopStartAFractionOfAMicrosecondAfterANoteOn_PlaysThatNoteAtEveryRound()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(500.0003, 1200);
+        engine.Play(NotesOnly(60, 62, 64), 500.0003);
+        PumpAt(engine, clock, 1010 + 600);
+        output.Take();
+
+        PumpAt(engine, clock, 1010 + 700);
+
+        Assert.Contains("on 62", output.Take());
+    }
+
+    [Fact]
     public void SilentChunks_LeaveTheirNotesOut_AndAMuteWhilePlayingEndsTheirSoundingNotes()
     {
         var (engine, clock, output) = NewEngine();

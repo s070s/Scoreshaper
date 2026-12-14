@@ -43,6 +43,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     public const double TailMilliseconds = 1500;
     public const double LeadMilliseconds = 10;
     public const double LateLimitMilliseconds = 200;
+
+    /// <summary>
+    /// The sound's note times are whole microseconds and a start from the score is not: a note this close to a start belongs to the start (at its front).
+    /// </summary>
+    public const double EdgeToleranceMilliseconds = 1;
     public const int SlowestSpeedPercent = 50;
     public const int FastestSpeedPercent = 150;
 
@@ -341,7 +346,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private void StartAt(double from, double? clockMilliseconds, bool sendsSettings = true)
     {
         var song = timeline!;
-        next = song.IndexAt(from);
+        next = song.IndexAt(from - EdgeToleranceMilliseconds);
         if (sendsSettings)
         {
             if (!isQuiet)
