@@ -420,6 +420,7 @@ public sealed partial class MainViewModel : ObservableObject
         TouchFolderField(eventArgs.PropertyName);
         if (eventArgs.PropertyName == nameof(SettingsViewModel.InputFolder))
         {
+            droppedFoldersNote = "";
             FillInSaveFolder();
             Audio.SongsFolderChanged();
         }

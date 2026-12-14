@@ -14,6 +14,7 @@
 
       <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
       <app:CountUnitConverter x:Key="CountUnit" />
+      <app:StepStateTextConverter x:Key="StepStateText" />
       <app:ParagraphConverter x:Key="Paragraph" />
 
       <!-- Design tokens: the sizes of the window, in one place. Spacing goes in 4-px steps. -->

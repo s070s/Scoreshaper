@@ -277,6 +277,35 @@ public sealed partial class MainViewModel
         isFillingInSaveFolder = false;
     }
 
+    /// <summary>A save folder box left empty gets the default made from the songs folder again; with no songs folder it stays empty.</summary>
+    public void FillInEmptySaveFolder()
+    {
+        string saveFolder = DefaultSaveFolder.For(Settings.InputFolder);
+        if (FolderPaths.Clean(Settings.OutputFolder).Length > 0 || saveFolder.Length == 0)
+        {
+            return;
+        }
+
+        isFillingInSaveFolder = true;
+        Settings.OutputFolder = saveFolder;
+        isFillingInSaveFolder = false;
+    }
+
+    /// <summary>Said first in the song count line after several folders were dropped on the songs card; empty after any other change of the songs folder.</summary>
+    private string droppedFoldersNote = "";
+
+    /// <summary>The first of the dropped folders (or the folder of a dropped song) becomes the songs folder; several drops are said in the count line.</summary>
+    public void UseDroppedFolder(string folder, int droppedCount)
+    {
+        bool isSameFolder = string.Equals(Settings.InputFolder, folder, StringComparison.OrdinalIgnoreCase);
+        Settings.InputFolder = folder;
+        droppedFoldersNote = droppedCount > 1 ? $"Several folders were dropped; using {folder}. " : "";
+        if (isSameFolder)
+        {
+            CountSongsAgain();
+        }
+    }
+
     // ----- The three steps -----
 
     [ObservableProperty]
@@ -440,7 +469,7 @@ public sealed partial class MainViewModel
                 songsFound = songs;
                 songSizes = sizes;
                 PerfLog.StartupMark("song count ready");
-                SongCountText = text;
+                SongCountText = droppedFoldersNote + text;
                 SongCountShortText = shortText;
                 ShowStepCircles();
                 ShowExpectedTime();

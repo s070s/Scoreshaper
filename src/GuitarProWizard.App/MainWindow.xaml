@@ -127,7 +127,7 @@
             </StackPanel.Style>
 
             <!-- Step 1: the songs folder. Every card: badge, title with its hint, and the body (Tag names the parts for the layout code). -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,12" AllowDrop="True" PreviewDragOver="OnSongsFolderDragOver" PreviewDrop="OnSongsFolderDrop">
+            <Border x:Name="SongsCard" Style="{StaticResource Card}" Margin="0,0,0,12" AllowDrop="True" PreviewDragOver="OnSongsFolderDragOver" PreviewDrop="OnSongsFolderDrop" DragEnter="OnSongsFolderDragEnter" DragLeave="OnSongsFolderDragLeave">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
@@ -139,7 +139,7 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ContentControl Style="{StaticResource StepBadge}" Content="1" Margin="0,0,12,0" Tag="{Binding SongsStep}"
-                                AutomationProperties.Name="Step 1" AutomationProperties.ItemStatus="{Binding SongsStep}" />
+                                AutomationProperties.Name="Step 1" AutomationProperties.ItemStatus="{Binding SongsStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="Your songs" FontWeight="SemiBold" />
                   <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
@@ -229,7 +229,7 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ContentControl Style="{StaticResource StepBadge}" Content="2" Margin="0,0,12,0" Tag="{Binding PresetStep}"
-                                AutomationProperties.Name="Step 2" AutomationProperties.ItemStatus="{Binding PresetStep}" />
+                                AutomationProperties.Name="Step 2" AutomationProperties.ItemStatus="{Binding PresetStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="What to do" FontWeight="SemiBold" />
                   <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
@@ -359,7 +359,7 @@
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ContentControl Style="{StaticResource StepBadge}" Content="3" Margin="0,0,12,0" Tag="{Binding SaveStep}"
-                                AutomationProperties.Name="Step 3" AutomationProperties.ItemStatus="{Binding SaveStep}" />
+                                AutomationProperties.Name="Step 3" AutomationProperties.ItemStatus="{Binding SaveStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="Where to save" FontWeight="SemiBold" />
                   <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Tag="Hint"
@@ -373,7 +373,7 @@
                     <Grid>
                       <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
                                KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}"
-                               TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
+                               TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnSaveFolderBoxLostFocus" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                       <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                       <TextBlock Text="Pick your songs first, then this fills in" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}">

@@ -345,6 +345,13 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>A save folder box left empty gets the default folder again, so the box always holds a usable folder.</summary>
+    private void OnSaveFolderBoxLostFocus(object sender, RoutedEventArgs eventArgs)
+    {
+        viewModel.FillInEmptySaveFolder();
+        OnFolderBoxChanged(sender, eventArgs);
+    }
+
     private static void ArrangeStepCard(Border card, bool isCompact, bool hideDescription)
     {
         var grid = (Grid)card.Child;
@@ -495,11 +502,34 @@ public partial class MainWindow : Window
             return;
         }
 
+        ShowSongsFolderDrop(false);
         string folder = Directory.Exists(paths[0]) ? paths[0] : Path.GetDirectoryName(paths[0]) ?? "";
         if (folder.Length > 0)
         {
-            viewModel.Settings.InputFolder = folder;
+            viewModel.UseDroppedFolder(folder, paths.Length);
         }
+    }
+
+    private void OnSongsFolderDragEnter(object sender, DragEventArgs eventArgs)
+    {
+        bool canDrop = viewModel.IsIdle && eventArgs.Data.GetDataPresent(DataFormats.FileDrop) && !eventArgs.Data.GetDataPresent(OwnDragFormat);
+        ShowSongsFolderDrop(canDrop);
+    }
+
+    private void OnSongsFolderDragLeave(object sender, DragEventArgs eventArgs) => ShowSongsFolderDrop(false);
+
+    /// <summary>While a folder is dragged over the first card it gets the accent border and the hover tint, so it shows it takes the drop.</summary>
+    private void ShowSongsFolderDrop(bool isOver)
+    {
+        if (isOver)
+        {
+            SongsCard.BorderBrush = (System.Windows.Media.Brush)FindResource("AccentTextFillColorPrimaryBrush");
+            SongsCard.Background = (System.Windows.Media.Brush)FindResource("ControlFillColorSecondaryBrush");
+            return;
+        }
+
+        SongsCard.ClearValue(Border.BorderBrushProperty);
+        SongsCard.ClearValue(Border.BackgroundProperty);
     }
 
     /// <summary>Ctrl+F in the results area (the search box, the chips, the table) moves the keyboard to "Find a song or part".</summary>
@@ -519,6 +549,8 @@ public partial class MainWindow : Window
     /// <summary>The search box gets the keyboard as soon as the preset list opens, so typing starts at once.</summary>
     private void OnPresetListOpened(object? sender, EventArgs eventArgs)
     {
+        // A search or arrow keys in an earlier opening may have moved the selection away from the chosen preset.
+        System.Windows.Data.BindingOperations.GetBindingExpression(PresetList, System.Windows.Controls.Primitives.Selector.SelectedValueProperty)?.UpdateTarget();
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             PresetSearchBox.Focus();
