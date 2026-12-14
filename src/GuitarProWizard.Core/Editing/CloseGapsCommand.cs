@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -7,11 +8,34 @@ namespace GuitarProWizard.Core.Editing;
 /// the passage gets shorter. The music after the selection goes on moving up to the next empty bar or the end of the song; the bars are laid out
 /// again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces) and the space that opens at the end is filled with
 /// rests. Each voice is changed on its own. Refused: a voice with a tuplet or a grace note in the changed range, a tie that reaches out of it, and a
-/// selection with no rest in it. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// selection with no rest in it. When the voices close different amounts, the result message says how far each one moved. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    private readonly List<(string Voice, int Ticks, int BeatTicks)> moves = [];
+
     public override string Description => "Close gaps";
+
+    public override EditResult Apply(Score score)
+    {
+        moves.Clear();
+        var result = base.Apply(score);
+        bool differ = moves.Select(move => move.Ticks).Distinct().Count() > 1;
+        return result.Success && differ ? result with { Message = $"{result.Message} {MovesSentence()}".Trim() } : result;
+    }
+
+    /// <summary>"Lead Guitar moved 1 beat earlier, Bass did not move": what each voice's music did.</summary>
+    private string MovesSentence()
+    {
+        var parts = moves.Select(move => move.Ticks == 0 ? $"{move.Voice} did not move" : $"{move.Voice} moved {Beats(move.Ticks, move.BeatTicks)} earlier");
+        return string.Join(", ", parts) + ".";
+    }
+
+    private static string Beats(int ticks, int beatTicks)
+    {
+        double beats = Math.Round((double)ticks / beatTicks, 2);
+        return $"{beats.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} {(beats == 1 ? "beat" : "beats")}";
+    }
 
     protected override string Verb => "closed";
 
@@ -60,6 +84,10 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
             return [];
         }
 
+        var voice = beats[0].Voice;
+        var masterBar = voice.Bar.MasterBar;
+        string name = voice.Index == 0 ? voice.Bar.Staff.Track.Name : $"{voice.Bar.Staff.Track.Name} (voice {voice.Index + 1})";
+        moves.Add((name, removed, BeatChunker.BeatTicksFor((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator)));
         AddRest(spans, start, total);
         return spans;
     }

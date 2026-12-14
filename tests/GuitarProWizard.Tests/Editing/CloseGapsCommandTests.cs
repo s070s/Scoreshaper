@@ -49,4 +49,27 @@ public class CloseGapsCommandTests
     {
         AssertRefused(Song("1.6 r 3.6 4.6 |"), Close(0), "Select notes or rests first.");
     }
+
+    [Fact]
+    public void VoicesThatCloseDifferentAmounts_AreNamedInTheMessage_AndOneUndoTakesItBack()
+    {
+        string song = Song("1.6 r.4 3.6 4.6 | 1.6 2.6 3.6 4.6 | \\voice 5.5.2 r.2 | 5.5.1 |");
+        var score = TestSongs.FromAlphaTex(song);
+        var command = new CloseGapsCommand([new SelectedItem(Beat(0, 1), null), new SelectedItem(new BeatPosition(0, 0, 0, 1, 1), null)]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("moved 1 beat earlier", result.Message);
+        Assert.Contains("moved 2 beats earlier", result.Message);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), command);
+    }
+
+    [Fact]
+    public void VoicesThatCloseTheSameAmount_SayNothingExtra()
+    {
+        var result = Close(0, 1).Apply(TestSongs.FromAlphaTex(Song("1.6 r 3.6 4.6 |")));
+
+        Assert.Equal("", result.Message);
+    }
 }
