@@ -422,9 +422,9 @@
           <StackPanel>
             <DockPanel Margin="0,0,0,6">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
-                <Button Content="Previous step" Command="{Binding PreviousStepCommand}" Margin="0,0,8,0" AutomationProperties.Name="Fretboard previous step"
+                <Button Content="Previous beat" Command="{Binding PreviousStepCommand}" Margin="0,0,8,0" AutomationProperties.Name="Fretboard previous beat"
                         ToolTip="{local:KeyText Text='Move the cursor to the beat before', Editor=PreviousBeat}" />
-                <Button Content="Next step" Command="{Binding NextStepCommand}" AutomationProperties.Name="Fretboard next step"
+                <Button Content="Next beat" Command="{Binding NextStepCommand}" AutomationProperties.Name="Fretboard next beat"
                         ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
               </StackPanel>
               <WrapPanel>
@@ -458,9 +458,9 @@
                 Visibility="{Binding DataContext.IsPercussionShown, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
-              <Button Content="Previous step" Command="{Binding PreviousStepCommand}" Margin="0,0,8,0" AutomationProperties.Name="Percussion previous step"
+              <Button Content="Previous beat" Command="{Binding PreviousStepCommand}" Margin="0,0,8,0" AutomationProperties.Name="Percussion previous beat"
                       ToolTip="{local:KeyText Text='Move the cursor to the beat before', Editor=PreviousBeat}" />
-              <Button Content="Next step" Command="{Binding NextStepCommand}" AutomationProperties.Name="Percussion next step"
+              <Button Content="Next beat" Command="{Binding NextStepCommand}" AutomationProperties.Name="Percussion next beat"
                       ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" AutomationProperties.Name="Drums">

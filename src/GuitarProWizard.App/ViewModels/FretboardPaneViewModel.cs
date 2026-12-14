@@ -13,7 +13,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// not after every edit (it reads the whole song).
 /// </summary>
 /// <param name="runEdit">Runs an edit of the open song and shows it (a click on the board or the keyboard).</param>
-/// <param name="step">The Previous step and Next step buttons: the cursor goes this many beats on.</param>
+/// <param name="step">The Previous beat and Next beat buttons: the cursor goes this many beats on.</param>
 public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step) : ObservableObject
 {
     private Score? score;

@@ -10,7 +10,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// a click puts the hit there or takes it off (PaneEntry.ToggleDrum). The rules are in Core (DrumKit, PaneEntry); this class lists the drums and passes clicks on.
 /// </summary>
 /// <param name="runEdit">Runs an edit of the open song and shows it (a click on a drum).</param>
-/// <param name="step">The Previous step and Next step buttons: the cursor goes this many beats on.</param>
+/// <param name="step">The Previous beat and Next beat buttons: the cursor goes this many beats on.</param>
 /// <param name="addInRoll">Offers a click on a drum (its sound) to the piano roll first; true when the roll added the hit, false when the pane does it.</param>
 public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step, Func<int, bool> addInRoll) : ObservableObject
 {

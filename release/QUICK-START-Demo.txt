@@ -98,7 +98,7 @@ renames or deletes a song, and it keeps no backup copies; the full version does 
 - Click a note to select it; Shift, Ctrl or a drag selects more. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with
   ScoreShaper's own copy buffer (not the Windows clipboard). Ctrl+Z undoes and Ctrl+Y repeats.
 - "Fretboard" (Ctrl+9) and "Percussion" (Ctrl+0) show panes under the music: click a fret, a key or a drum button to put
-  a note or a hit at the cursor, and click again to take it away. "Previous step" and "Next step" move the cursor.
+  a note or a hit at the cursor, and click again to take it away. "Previous beat" and "Next beat" move the cursor.
 - "Details" shows the note, the track (name, instrument, tuning, capo) and the bar (time signature, key, repeat, tempo).
   The menu bar (File, Edit, Note, Bar, Track, View, Play, Check, Tools) lists every action with its key; right-click a note
   for the same menu, with the Bar menu (insert or delete a bar, add a repeat or an ending) and the Track menu inside it.

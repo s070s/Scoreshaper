@@ -312,7 +312,7 @@ Nothing changes in a song file until you save.
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
 - **Fretboard** (**Ctrl+9**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
-  menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous step** and **Next step**
+  menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous beat** and **Next beat**
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing, and does not
   play the note.
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
