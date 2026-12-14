@@ -400,14 +400,14 @@
                 </StackPanel>
               </Border>
               <app:SettingRow Title="Repeats to keep" Description="How many times each repeat stays in."
-                              IsEnabled="{Binding Settings.RemovesDuplicates}" Reason="{Binding Settings.Texts.RepeatsReason}" Error="{Binding Errors[Duplicates.CopiesToKeep]}">
+                              IsEnabled="{Binding Settings.UsesRepeatRows}" Reason="{Binding Settings.Texts.RepeatsReason}" Error="{Binding Errors[Duplicates.CopiesToKeep]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Duplicates.CopiesToKeep" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
               <app:SettingRow Title="Which repeats" Description="Keep the first or the last times each repeat comes."
-                              IsEnabled="{Binding Settings.RemovesDuplicates}" Reason="{Binding Settings.Texts.RepeatsReason}">
+                              IsEnabled="{Binding Settings.UsesRepeatRows}" Reason="{Binding Settings.Texts.RepeatsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.KeepCopies}" />
               </app:SettingRow>
-              <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (the first one is kept).">
+              <app:SettingRow Title="Also across songs" Description="A part that has the same music as a part in another song is not written (Which repeats says whether the first or the last is kept).">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AcrossSongs}" />
               </app:SettingRow>
               </StackPanel>

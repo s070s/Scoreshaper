@@ -55,7 +55,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string SectionNamesReason => owner.IsBySections ? "" : "Used when the method is By sections.";
 
-    public string RepeatsReason => owner.RemovesDuplicates ? "" : "Used when Remove is not Off.";
+    public string RepeatsReason => owner.UsesRepeatRows ? "" : "Used when Remove is not Off or Also across songs is on.";
 
     public string AnalysisRuleReason => owner.UsesAnalysisRule ? "" : "Used when \"These tracks\" is chosen above.";
 

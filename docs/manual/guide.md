@@ -1687,7 +1687,7 @@ repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **R
 an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
 earlier version as "After split" still works as before and shows as a fifth choice, **After cutting (older setting)**, only while it is the saved choice; choosing another choice hides it again. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
 the last stays. **Also across songs** does not write a part whose music is the same as a part of another song (or
-another track of the same kind of instrument); the first one is kept. It works in this run or in an earlier run into
+another track of the same kind of instrument); **Which repeats** says whether the first or the last is kept. It works in this run or in an earlier run into
 the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
 **Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,

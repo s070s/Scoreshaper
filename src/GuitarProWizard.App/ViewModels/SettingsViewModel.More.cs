@@ -65,6 +65,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Duplicates.Mode, value, settings.Duplicates, (duplicates, newValue) => duplicates.Mode = newValue))
             {
                 OnPropertyChanged(nameof(RemovesDuplicates));
+                OnPropertyChanged(nameof(UsesRepeatRows));
                 OnPropertyChanged(nameof(WholeSongLeavesOutRepeats));
                 OnPropertyChanged(nameof(ShowsAfterCutting));
             }
@@ -75,6 +76,9 @@ public sealed partial class SettingsViewModel
     public bool ShowsAfterCutting => DuplicateMode == DuplicateRemovalMode.AfterSplitting;
 
     public bool RemovesDuplicates => DuplicateMode != DuplicateRemovalMode.Off;
+
+    /// <summary>Repeats to keep and Which repeats are used by Remove and by Also across songs (it keeps the same copies of a part).</summary>
+    public bool UsesRepeatRows => DuplicateRules.RepeatRowsAreUsed(DuplicateMode, AcrossSongs);
 
     public int CopiesToKeep
     {
@@ -91,7 +95,13 @@ public sealed partial class SettingsViewModel
     public bool AcrossSongs
     {
         get => settings.Duplicates.AcrossSongs;
-        set => SetProperty(settings.Duplicates.AcrossSongs, value, settings.Duplicates, (duplicates, newValue) => duplicates.AcrossSongs = newValue);
+        set
+        {
+            if (SetProperty(settings.Duplicates.AcrossSongs, value, settings.Duplicates, (duplicates, newValue) => duplicates.AcrossSongs = newValue))
+            {
+                OnPropertyChanged(nameof(UsesRepeatRows));
+            }
+        }
     }
 
     // ----- Tracks -----
