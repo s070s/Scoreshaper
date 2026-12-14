@@ -64,12 +64,17 @@ public static class ResultSentences
         _ => "Repeated bars are left out before cutting, and a part with the same music as another part is written only once.",
     };
 
+    private const string AcrossSongsSentence = "A part with the same music as a part of another song is not written.";
+
     public static string Duplicates(WizardSettings settings)
     {
         var duplicates = settings.Duplicates;
         if (duplicates.Mode == DuplicateRemovalMode.Off)
         {
-            return "repeated music stays in; nothing is left out.";
+            // Also across songs runs whatever Remove says, so "nothing is left out" would not be true with it on.
+            return duplicates.AcrossSongs
+                ? $"repeated music inside a song stays in. {AcrossSongsSentence}"
+                : "repeated music stays in; nothing is left out.";
         }
 
         string which = duplicates.Keep == KeepWhichCopies.First ? "first" : "last";
@@ -78,7 +83,8 @@ public static class ResultSentences
         string sentence = $"{meaning[..^1]}. Of each repeat, {kept} stays in.";
         // Parts are compared as a whole by Repeated parts, so the length of a repeated block does not matter there.
         bool matchesBlocks = duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
-        return matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats." : sentence;
+        sentence = matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats." : sentence;
+        return duplicates.AcrossSongs ? $"{sentence} {AcrossSongsSentence}" : sentence;
     }
 
     public static string Tracks(TrackSettings tracks)
