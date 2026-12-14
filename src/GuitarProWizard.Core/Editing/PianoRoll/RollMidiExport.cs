@@ -111,27 +111,26 @@ public static class RollMidiExport
         return items;
     }
 
-    /// <summary>Every note of every track that starts from the first to the last selected note's start: the selected passage as all instruments play it.</summary>
+    /// <summary>Every note of every track that starts from the first selected note's start to the end of the longest selected note: the selected passage as all instruments play it.</summary>
     private static List<SelectedItem> NotesInTimeOfSelection(Score source, IReadOnlyList<SelectedItem> selection)
     {
         var chosen = selection.ToHashSet();
         var wholeBeats = selection.Where(item => item.IsWholeBeat).Select(item => item.Position).ToHashSet();
-        var starts = new List<long>();
+        var chosenNotes = new List<RollNote>();
         foreach (int track in selection.Select(item => item.Position.Track).Distinct())
         {
             var model = RollModel.Build(source, track, RollStaff, RollVoice);
-            starts.AddRange(RollOperationSupport.EditedNotes(model)
-                .Where(note => chosen.Contains(note.Item) || wholeBeats.Contains(note.Position))
-                .Select(note => note.Start));
+            chosenNotes.AddRange(RollOperationSupport.EditedNotes(model)
+                .Where(note => chosen.Contains(note.Item) || wholeBeats.Contains(note.Position)));
         }
 
-        if (starts.Count == 0)
+        if (chosenNotes.Count == 0)
         {
             // Only notes of other voices are selected: the roll cannot say when they start, so the selection itself is written.
             return [.. selection];
         }
 
-        var span = new RollTimeRange(starts.Min(), starts.Max() + 1);
+        var span = new RollTimeRange(chosenNotes.Min(note => note.Start), chosenNotes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks)));
         return [.. Enumerable.Range(0, source.Tracks.Count).SelectMany(track => RollLoopRules.NotesIn(RollModel.Build(source, track, RollStaff, RollVoice), span))];
     }
 

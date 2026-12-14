@@ -199,6 +199,17 @@ public class PianoRollMidiExportTests
     }
 
     [Fact]
+    public void AllTracks_OfOneWholeBarNote_WriteTheOtherTracksNotesOfTheWholeBar()
+    {
+        using var rig = new RollSaveRig("\\track \"Lead\" :1 0.6 | r | \\track \"Bass\" :4 0.4 0.4 0.4 0.4 | r |");
+
+        byte[] midi = Export(rig, Items(rig, 0, 0), Options(tracks: RollMidiExportTracks.AllTracks));
+
+        var bassTimes = RollSaveRig.MidiNotes(midi).Where(note => note.Pitch == BassStringFourOpen).Select(note => note.Time);
+        Assert.Equal([0, Quarter, 2 * Quarter, 3 * Quarter], bassTimes.Order());
+    }
+
+    [Fact]
     public void ASelectionOutsideTheActiveTrack_SaysSoAndNamesTheWayOut()
     {
         using var rig = new RollSaveRig(TwoTracks);
