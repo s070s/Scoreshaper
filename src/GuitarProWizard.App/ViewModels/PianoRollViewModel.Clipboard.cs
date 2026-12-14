@@ -26,6 +26,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The roll's grid step is the one the roll's tools (Split notes at the grid, Duplicate after, Set length) use.</summary>
     private void ShareGridWithEditor()
     {
+        View.GridStepTicks = GridStep.Ticks;
         if (screen is not null)
         {
             screen.RollGridChoice = GridStep;

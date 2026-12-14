@@ -109,6 +109,9 @@ public sealed class RollViewport
     /// <summary>True when the points of the pitch curves are drawn, labelled and can be picked (FR-F14); the curves themselves always show.</summary>
     public bool ShowCurvePoints { get; set; } = true;
 
+    /// <summary>The length of the grid step in ticks (0: not known), which keeps a drum hit narrower than the time between two steps (<see cref="RollHitTest.DrumHitWidth"/>).</summary>
+    public int GridStepTicks { get; set; }
+
     /// <summary>The techniques whose notes are lit while the others are dimmed (FR-Q31); <see cref="RollMark.None"/> lights every note.</summary>
     public RollMark HighlightMarks { get; set; }
 

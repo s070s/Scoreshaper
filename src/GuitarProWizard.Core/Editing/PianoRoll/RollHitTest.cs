@@ -137,8 +137,21 @@ public static class RollHitTest
     public static double DrawnWidth(RollViewport view, RollNote note) =>
         view.DrumRows is null ? Math.Max(MinNoteWidth, note.SoundTicks * view.PixelsPerTick) : DrumHitWidth(view);
 
-    /// <summary>Every drum hit takes as much width as a row is tall.</summary>
-    public static double DrumHitWidth(RollViewport view) => Math.Max(MinNoteWidth, view.RowHeight);
+    /// <summary>
+    /// Every drum hit takes as much width as a row is tall, but at most about half the width of a grid step, so that hits on neighbouring steps do not run into
+    /// one another when the roll is zoomed out; never under <see cref="MinNoteWidth"/>. Painting and hit testing share it.
+    /// </summary>
+    public static double DrumHitWidth(RollViewport view)
+    {
+        double width = Math.Max(MinNoteWidth, view.RowHeight);
+        if (view.GridStepTicks <= 0)
+        {
+            return width;
+        }
+
+        double halfStep = view.GridStepTicks * view.PixelsPerTick / 2;
+        return Math.Max(MinNoteWidth, Math.Min(width, halfStep));
+    }
 
     private static RollHitKind KindOfNotePart(RollViewport view, RollNote note, double x)
     {

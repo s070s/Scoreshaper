@@ -30,6 +30,24 @@ public class PianoRollViewportTests
         [.. Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar)];
 
     [Fact]
+    public void DrumHitWidth_IsAtMostHalfAGridStep_ButNeverUnderTheMinimumNoteWidth()
+    {
+        var view = ViewportFor(BuildModel(TwentyBars));
+
+        // 60 pixels a beat and rows of 14: a sixteenth is 15 pixels wide.
+        Assert.Equal(14, RollHitTest.DrumHitWidth(view));
+
+        view.GridStepTicks = Quarter / 4;
+        Assert.Equal(7.5, RollHitTest.DrumHitWidth(view), Tolerance);
+
+        view.GridStepTicks = Quarter / 16;
+        Assert.Equal(RollHitTest.MinNoteWidth, RollHitTest.DrumHitWidth(view));
+
+        view.GridStepTicks = Quarter * 4;
+        Assert.Equal(14, RollHitTest.DrumHitWidth(view));
+    }
+
+    [Fact]
     public void Start_HasTheSpecifiedSizesAndZoom()
     {
         var view = ViewportFor(BuildModel(TwentyBars));
