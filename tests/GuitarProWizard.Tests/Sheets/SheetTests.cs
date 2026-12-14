@@ -354,6 +354,29 @@ public class SheetTests
         Assert.True(labels[1].X > labels[0].X + 50, "the second name should stand above the second bar");
     }
 
+    [Fact]
+    public void SheetWriter_SongBarsGiven_EachLineCarriesTheSongsNumberOfItsFirstBar()
+    {
+        var part = TestSongs.FromAlphaTex("\\title \"Riff\" . :4 0.6 0.6 0.6 0.6 | 3.6 3.6 3.6 3.6 | 5.6 5.6 5.6 5.6 |");
+        var sheet = new SheetSettings { BarsPerLine = 1, FitTwoBarsPerLine = false };
+        int[] songBars = [31, 33, 40];
+
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(part), sheet, songBars: songBars);
+
+        var lines = drawing.Pieces.Where(piece => piece.FirstBar != SheetRenderer.NoBar).ToList();
+        Assert.Equal([31, 33, 40], lines.Select(piece => piece.SongBar));
+    }
+
+    [Fact]
+    public void SheetWriter_NoSongBars_LinesKeepNoNumberOfTheirOwn()
+    {
+        var part = TestSongs.FromAlphaTex("\\title \"Riff\" . :4 0.6 0.6 0.6 0.6 | 3.6 3.6 3.6 3.6 |");
+
+        var drawing = SheetWriter.Draw(GuitarProWriter.ToBytes(part), new SheetSettings());
+
+        Assert.All(drawing.Pieces, piece => Assert.Equal(0, piece.SongBar));
+    }
+
     /// <summary>Drop D: a tuning other than standard, so alphaTab lists it above the first line of music.</summary>
     private const string DropDTuning = "\\tuning E4 B3 G3 D3 A2 D2 ";
 

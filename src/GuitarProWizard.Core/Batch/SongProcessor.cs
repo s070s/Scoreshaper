@@ -596,7 +596,8 @@ public sealed partial class SongProcessor
             var writer = new PartWriter(settings, usedPaths, ownedPaths);
             var heading = SheetHeadingFor(report, song, job, part, partReport);
             songBook?.StartPart(heading.PartLine);
-            writer.Write(song.Pool, job.Group, part, variants, partReport, heading, job.TrackFamilies, songBook);
+            var songBars = part.Bars.Select(bar => song.OriginalBars[bar] + 1).ToList();
+            writer.Write(song.Pool, job.Group, part, variants, partReport, heading, job.TrackFamilies, songBook, songBars);
         }
         catch (TrackOperationException error) when (error.LeavesNoTracks)
         {

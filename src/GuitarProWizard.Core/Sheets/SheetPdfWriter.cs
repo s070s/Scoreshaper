@@ -33,6 +33,8 @@ public static class SheetPdfWriter
     private const float GapBelowHeading = 5 * PointsPerMillimetre;
     private const float FooterHeight = 6 * PointsPerMillimetre;
     private const float LabelBandHeight = 14;
+    /// <summary>The band above a line that has a bar number but no section name.</summary>
+    private const float NumberBandHeight = 10;
     private const float LabelBoxHeight = 11;
     private const float LabelPadding = 2.5f;
     private const float LabelGap = 4;
@@ -327,7 +329,7 @@ public static class SheetPdfWriter
             var piece = pieces[placement.Piece];
             float top = musicTop + (float)placement.Top;
             float scale = (float)(PieceScale(piece, drawingScale) * placement.Scale);
-            DrawSectionLabels(canvas, letters, piece.Labels, top, scale);
+            DrawBandText(canvas, letters, piece, top, scale);
             canvas.Save();
             canvas.Translate(SideMargin, top + BandHeight(piece));
             canvas.Scale(scale);
@@ -339,16 +341,17 @@ public static class SheetPdfWriter
     /// <summary>Points per alphaTab drawing unit for this piece (the tuning may be larger than smaller-drawn music).</summary>
     private static double PieceScale(SheetPiece piece, double drawingScale) => drawingScale * piece.Size;
 
-    /// <summary>Lines that start a section get a band above them for the section names.</summary>
-    private static float BandHeight(SheetPiece piece) => piece.Labels.Count > 0 ? LabelBandHeight : 0;
+    /// <summary>Lines that start a section get a band above them for the section names; a numbered line gets one for its number.</summary>
+    private static float BandHeight(SheetPiece piece) =>
+        piece.Labels.Count > 0 ? LabelBandHeight : piece.SongBar > 0 ? NumberBandHeight : 0;
 
     /// <summary>
     /// Section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a name never
     /// covers the one before it.
     /// </summary>
-    private static void DrawSectionLabels(SKCanvas canvas, SheetText letters, IReadOnlyList<SectionLabel> labels, float bandTop, float scale)
+    private static void DrawBandText(SKCanvas canvas, SheetText letters, SheetPiece piece, float bandTop, float scale)
     {
-        if (labels.Count == 0)
+        if (piece.Labels.Count == 0 && piece.SongBar == 0)
         {
             return;
         }
@@ -358,7 +361,15 @@ public static class SheetPdfWriter
         using var boxPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.6f, Style = SKPaintStyle.Stroke };
         float boxTop = bandTop + 1;
         float firstFreeX = SideMargin;
-        foreach (var label in labels)
+        if (piece.SongBar > 0)
+        {
+            // The song's number of the line's first bar, at the line's left edge like a printed score's bar numbers.
+            string number = piece.SongBar.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            letters.Draw(canvas, number, SideMargin, boxTop + LabelBoxHeight - LabelPadding - 0.5f, SKTextAlign.Left, font, textPaint);
+            firstFreeX = SideMargin + font.MeasureText(number, textPaint) + LabelGap;
+        }
+
+        foreach (var label in piece.Labels)
         {
             float left = Math.Max(SideMargin + (float)label.X * scale, firstFreeX);
             float boxWidth = font.MeasureText(label.Text, textPaint) + 2 * LabelPadding;

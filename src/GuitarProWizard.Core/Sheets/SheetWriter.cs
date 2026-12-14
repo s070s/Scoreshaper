@@ -25,15 +25,17 @@ public static class SheetWriter
     private const int FewestBarsPerLine = 2;
 
     /// <summary>The part's file bytes and, when known, each track's instrument family as decided on the whole song.</summary>
-    private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families);
+    private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families, IReadOnlyList<int>? SongBars);
 
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
     /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
     /// <param name="families">Each track's family as decided on the whole song (a singer is partly found by lyrics,
     /// which the part may no longer carry), or null to decide on the part.</param>
+    /// <param name="songBars">The song's own bar number (1-based) of each bar of the part, shown at the start of each line, or
+    /// null to number the lines by the part's own bars.</param>
     public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
-        IReadOnlyList<Music.InstrumentFamily>? families = null) =>
-        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families), heading, sheet, readPart), "The sheet writer did not finish for this part");
+        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null) =>
+        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars), heading, sheet, readPart), "The sheet writer did not finish for this part");
 
     /// <summary>Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</summary>
     public static double DrawingScale(SheetSettings sheet)
@@ -44,8 +46,8 @@ public static class SheetWriter
 
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
     public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
-        IReadOnlyList<Music.InstrumentFamily>? families = null) =>
-        Draw(new PartSource(partGuitarProBytes, families), sheet, readPart);
+        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null) =>
+        Draw(new PartSource(partGuitarProBytes, families, songBars), sheet, readPart);
 
     private static SheetDrawing Draw(PartSource source, SheetSettings sheet, AlphaTab.Model.Score? readPart)
     {
@@ -89,20 +91,26 @@ public static class SheetWriter
     {
         try
         {
-            return SheetRenderer.Draw(copy, sheet, width, source.Families);
+            return SheetRenderer.Draw(copy, sheet, width, source.Families, source.SongBars);
         }
         catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
         {
             var plainer = new SheetSettings
             {
-                Paper = sheet.Paper, Staves = sheet.Staves, BarsPerLine = sheet.BarsPerLine, FitTwoBarsPerLine = sheet.FitTwoBarsPerLine,
+                Paper = sheet.Paper,
+                Staves = sheet.Staves,
+                BarsPerLine = sheet.BarsPerLine,
+                FitTwoBarsPerLine = sheet.FitTwoBarsPerLine,
                 NoteSize = sheet.NoteSize,
-                TidyRests = sheet.TidyRests, HideEmptyVoices = sheet.HideEmptyVoices, CloseGaps = sheet.CloseGaps,
-                MultiBarRests = false, HideEmptyStaves = false,
+                TidyRests = sheet.TidyRests,
+                HideEmptyVoices = sheet.HideEmptyVoices,
+                CloseGaps = sheet.CloseGaps,
+                MultiBarRests = false,
+                HideEmptyStaves = false,
             };
             var fresh = ScoreReader.Load(source.GuitarProBytes);
             SheetCleaner.Clean(fresh, plainer);
-            return SheetRenderer.Draw(fresh, plainer, width, source.Families);
+            return SheetRenderer.Draw(fresh, plainer, width, source.Families, source.SongBars);
         }
     }
 

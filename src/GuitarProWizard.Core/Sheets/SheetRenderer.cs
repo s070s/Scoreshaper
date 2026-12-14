@@ -16,6 +16,9 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
 
     /// <summary>The piece's size as a share of the chosen note size (below 1 when drawn smaller to fit more bars on a line).</summary>
     public double Size { get; init; } = 1;
+
+    /// <summary>The song's own number (1-based) of the line's first bar, or 0 when the line carries no number of its own.</summary>
+    public int SongBar { get; init; }
 }
 
 /// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts.</summary>
@@ -63,9 +66,13 @@ public static class SheetRenderer
 
     /// <summary>Draws the score at the given width; the score is changed (staves and display rules for print).</summary>
     /// <param name="families">Each track's instrument family as decided on the whole song, or null to decide here.</param>
-    public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null)
+    /// <param name="songBars">The song's own bar number (1-based) of each bar of the score, or null to number the lines by the
+    /// score's own bars. Written out rounds (practice speeds) repeat the list.</param>
+    public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null,
+        IReadOnlyList<int>? songBars = null)
     {
-        PrepareForPrint(score, sheet, FamiliesOf(score, families));
+        bool numbersBySong = SongBarsFit(score, songBars);
+        PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong);
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
         var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
@@ -74,7 +81,9 @@ public static class SheetRenderer
         {
             if (piece.RenderResult is SKPicture picture)
             {
-                pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, (int)piece.FirstMasterBarIndex)));
+                int firstBar = (int)piece.FirstMasterBarIndex;
+                int songBar = numbersBySong && firstBar >= 0 ? songBars![firstBar % songBars.Count] : 0;
+                pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, firstBar) { SongBar = songBar }));
             }
         });
         renderer.Error.On(error => failure = error);
@@ -96,6 +105,10 @@ public static class SheetRenderer
             renderer.Destroy();
         }
     }
+
+    /// <summary>True when the song's bar numbers cover the score's bars (once, or once per written out round).</summary>
+    private static bool SongBarsFit(Score score, IReadOnlyList<int>? songBars) =>
+        songBars is { Count: > 0 } && score.MasterBars.Count % songBars.Count == 0;
 
     /// <summary>
     /// The lines of music plus anything drawn above the first line (tuning, chord boxes). alphaTab's own credit line
@@ -150,7 +163,7 @@ public static class SheetRenderer
     }
 
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
-    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families)
+    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, bool numbersBySong)
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
@@ -165,7 +178,8 @@ public static class SheetRenderer
         }
 
         var style = score.Stylesheet;
-        style.BarNumberDisplay = BarNumberDisplay.FirstOfSystem;
+        // The song's own numbers are drawn by the sheet (SheetPiece.SongBar), so alphaTab's count of the part's bars is off.
+        style.BarNumberDisplay = numbersBySong ? BarNumberDisplay.Hide : BarNumberDisplay.FirstOfSystem;
         style.HideEmptyStaves = sheet.HideEmptyStaves;
         style.HideEmptyStavesInFirstSystem = false;
         style.MultiTrackMultiBarRest = sheet.MultiBarRests;

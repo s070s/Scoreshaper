@@ -39,15 +39,20 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>Each track's family as decided on the whole song, for the printed sheet (null after track changes).</summary>
     private IReadOnlyList<InstrumentFamily>? sheetFamilies;
 
+    /// <summary>The song's own number (1-based) of each bar of the part, for the sheet's line numbers.</summary>
+    private IReadOnlyList<int>? sheetSongBars;
+
     /// <summary>True when the part is also written at full speed, which is the sheet the song's PDF keeps.</summary>
     private bool fullSpeedSheetComes;
 
     /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
     /// <param name="songBook">Where the part's drawn sheet is also collected for the song's one PDF, or null when there is none.</param>
+    /// <param name="songBars">The song's own bar number (1-based) of each bar of the part; the sheet numbers its lines by it.</param>
     public void Write(BarPool pool, TrackGroup group, PartPlan part, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading,
-        IReadOnlyList<InstrumentFamily>? trackFamilies = null, SongSheetBook? songBook = null)
+        IReadOnlyList<InstrumentFamily>? trackFamilies = null, SongSheetBook? songBook = null, IReadOnlyList<int>? songBars = null)
     {
         sheetFamilies = trackFamilies;
+        sheetSongBars = songBars;
         fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
@@ -188,7 +193,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         SheetFile? sheet = null;
         try
         {
-            sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies);
+            sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies, sheetSongBars);
             problem = finalPath == null ? "" : WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
