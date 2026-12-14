@@ -106,7 +106,7 @@ public class ResultSentencesTests
         var pitch = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = -2, Retune = RetuneTarget.DropD };
 
         Assert.Equal(
-            "every song moves 2 semitones down and the tracks Guitars, Bass are retuned to Drop D. Files are made at 70, 100 % of the tempo.",
+            "every song moves 2 semitones down and the tracks Guitars, Bass are retuned to Drop D. Files are made at 70, 100% of the tempo.",
             ResultSentences.Pitch(pitch, new PracticeSettings { Speeds = "70, 100" }));
         Assert.Equal("the notes and the tuning stay as they are.", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings()));
     }
@@ -127,7 +127,7 @@ public class ResultSentencesTests
     public void Pitch_SaysWhenNoNormalSpeedFilesAreMade()
     {
         Assert.Equal(
-            "the notes and the tuning stay as they are. Files are made at 70, 85 % of the tempo (no normal-speed files).",
+            "the notes and the tuning stay as they are. Files are made at 70, 85% of the tempo (no normal-speed files).",
             ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "85, 70" }));
         Assert.Equal(
             "the notes and the tuning stay as they are.",
@@ -138,7 +138,7 @@ public class ResultSentencesTests
     public void Pitch_AddsTheSpeedUpFileOnlyWithSeveralSpeeds()
     {
         Assert.EndsWith(
-            "Files are made at 70, 100 % of the tempo and one speed-up file per part.",
+            "Files are made at 70, 100% of the tempo and one speed-up file per part.",
             ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "70, 100", SpeedUpFile = true }));
         Assert.DoesNotContain("speed-up", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "100", SpeedUpFile = true }));
         Assert.True(PracticeSpeeds.HasSeveral("70, 100"));
@@ -168,7 +168,7 @@ public class ResultSentencesTests
     {
         var output = new OutputSettings { Format = OutputFormat.CatalogOnly };
 
-        Assert.Equal("no song files are written; only the catalog is made.", ResultSentences.Output(output, new SheetSettings { MakeSheets = true }, new TrackSettings()));
+        Assert.Equal("no song files are written; only the catalogue is made.", ResultSentences.Output(output, new SheetSettings { MakeSheets = true }, new TrackSettings()));
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class ResultSentencesTests
         var library = new LibrarySettings { SkipSameMusic = true, WriteCatalog = true };
 
         Assert.Equal(
-            "every song is processed. A song with the same music as an earlier one is skipped. A catalog of all songs is written to _reports.",
+            "every song is processed. A song with the same music as an earlier one is skipped. A catalogue of all songs is written to _reports.",
             ResultSentences.Library(library));
         Assert.Equal("every song is processed.", ResultSentences.Library(new LibrarySettings { WriteCatalog = false }));
     }

@@ -186,7 +186,7 @@ public static class SkipRules
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
         SkipReason.Drum => "Drum notes are drum sounds, so this tool leaves them: choose the notes of a pitched track (to change which drums play, select only drum notes and use Remap pitches).",
         SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
-        SkipReason.Harmonic => "Take the harmonic off the note first, then run the tool again.",
+        SkipReason.Harmonic => "Take the harmonic off the note first, then use the tool again.",
         SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",
         SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes (a whole note takes eighth notes at most; split it first).",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",

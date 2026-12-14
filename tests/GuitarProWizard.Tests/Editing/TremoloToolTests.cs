@@ -20,9 +20,9 @@ public class TremoloToolTests
         Assert.All(TremoloTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var screen = Open();
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        var values = ToolValues.Defaults(Tool().Fields).With("speed", "Thirty-second");
+        var values = ToolValues.Defaults(Tool().Fields).With("speed", "1/32");
 
-        Assert.Equal("1 beat gets tremolo picking in thirty-second notes.", Tool().Preview!(screen, values));
+        Assert.Equal("1 beat gets tremolo picking in 1/32 notes.", Tool().Preview!(screen, values));
         Assert.True(Tool().Run(screen, values).Success);
 
         Assert.Equal(Duration.ThirtySecond, FirstBeat(screen).TremoloSpeed);
@@ -40,9 +40,9 @@ public class TremoloToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Convert to tremolo...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Convert to tremolo…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Convert to tremolo...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Convert to tremolo…");
 
         Assert.Equal("Ctrl+Shift+F5", barLine.KeyText);
         Assert.Equal(EditorAction.Tremolo, EditorKeys.Find("F5", true, true)!.Action);

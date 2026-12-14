@@ -153,7 +153,7 @@ internal static class RollOperationSupport
     /// <summary>How long a note is drawn and counted: its written or its sound length, whichever is longer.</summary>
     public static int ReachTicks(int writtenTicks, int soundTicks) => Math.Max(writtenTicks, soundTicks);
 
-    /// <summary>"The notes would run past the end of the song. Add 2 bars at the end first (GL17)."</summary>
+    /// <summary>"The notes would last past the end of the song. Add 2 bars at the end first (GL17)."</summary>
     public static string PastSongEnd(RollModel model, long endTick)
     {
         var time = model.Time;
@@ -161,7 +161,7 @@ internal static class RollOperationSupport
         long overTicks = endTick - time.SongEnd;
         long barsNeeded = (overTicks + lastBarTicks - 1) / lastBarTicks;
         string bars = barsNeeded == 1 ? "1 bar" : $"{barsNeeded} bars";
-        return $"The notes would run past the end of the song. Add {bars} at the end of the song first, then try again.";
+        return $"The notes would last past the end of the song. Add {bars} at the end of the song first, then try again.";
     }
 
     public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

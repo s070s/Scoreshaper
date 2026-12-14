@@ -20,7 +20,7 @@ public static class QuantizeTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(GridKey, "Grid", DefaultGrid, [.. QuantizeGrid.Names]).WithKeys([.. QuantizeGrid.Keys]),
-        ToolField.Number(StrengthKey, "Strength (percent)", FullStrength, 0, FullStrength),
+        ToolField.Number(StrengthKey, "Strength (%)", FullStrength, 0, FullStrength),
         ToolField.Toggle(EndsKey, "Snap note ends too", false),
         ToolField.Toggle(WrittenKey, "Also move written notes onto the grid", false),
     ];
@@ -44,7 +44,7 @@ public static class QuantizeTool
         }
 
         string what = values.Flag(EndsKey) ? "starts and ends" : "starts";
-        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")}: {what} move {strength} percent toward the {values.Text(GridKey)} grid.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")}: {what} move {strength}% toward the {values.Text(GridKey)} grid.";
     }
 
     private static QuantizeSettings Read(ToolValues values) =>

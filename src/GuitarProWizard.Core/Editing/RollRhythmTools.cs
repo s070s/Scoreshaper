@@ -19,8 +19,8 @@ public static class RollRhythmTools
     private const int DefaultSwing = SwingMarks.Straight;
     private const int DefaultAccent = 0;
 
-    private const string EighthsChoice = "Eighth notes";
-    private const string SixteenthsChoice = "Sixteenth notes";
+    private const string EighthsChoice = "1/8";
+    private const string SixteenthsChoice = "1/16";
     private const string EvenChoice = "On the beat";
     private const string LaidBackChoice = "Laid back";
     private const string PushingChoice = "Pushing";
@@ -86,7 +86,7 @@ public static class RollRhythmTools
         string where = isWholeTrack ? "the whole track" : "the selection";
         return items.Count == 0
             ? "This track has no notes."
-            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} {RollOperationSupport.Verb(items.Count, "gets", "get")} {values.Int(SwingKey)} percent swing, accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
+            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} {RollOperationSupport.Verb(items.Count, "gets", "get")} {values.Int(SwingKey)}% swing, accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
     }
 
     /// <summary>The selected notes of the roll, else every note of the track; grace notes (no time of their own) are left out.</summary>

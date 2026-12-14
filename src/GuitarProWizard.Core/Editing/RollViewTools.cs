@@ -120,7 +120,7 @@ public static class RollViewTools
 
     /// <summary>The setting of Metronome volume: percent of the usual click; 0 is silent.</summary>
     public static IReadOnlyList<ToolField> VolumeFields { get; } =
-        [ToolField.Number(VolumeKey, "Volume (percent)", ClickTrack.LoudestVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent)];
+        [ToolField.Number(VolumeKey, "Volume (%)", ClickTrack.LoudestVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent)];
 
     /// <summary>The setting of Computer keyboard velocity: how hard the keyboard's notes are played, 1 to 127.</summary>
     public static IReadOnlyList<ToolField> KeyboardVelocityFields { get; } =

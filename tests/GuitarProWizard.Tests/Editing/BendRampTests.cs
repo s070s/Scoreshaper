@@ -107,7 +107,7 @@ public class BendRampTests
         var score = Plain();
 
         Assert.Equal("The bend amounts are -1600 to 1600 cents.", Ramp(0, 1700).Apply(score).Message);
-        Assert.Equal("Influence is 0 to 100 percent.", Ramp(0, 100, RampCurve.Straight, 101).Apply(score).Message);
+        Assert.Equal("Influence is 0 to 100%.", Ramp(0, 100, RampCurve.Straight, 101).Apply(score).Message);
         Assert.Equal("Nothing is selected.", new BendRampCommand([], 0, 100, RampCurve.Straight, 100).Apply(score).Message);
 
         var firstTwo = new BendRampCommand([.. VelocityTestSong.FirstBar().Take(2)], 100, 200, RampCurve.Straight, 100);

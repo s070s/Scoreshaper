@@ -45,12 +45,12 @@ public static class BendTool
 
     private static readonly (string Words, int Ticks)[] Cycles =
     [
-        ("Whole note", 3840),
-        ("Half note", 1920),
-        ("Quarter note", 960),
-        ("Eighth note", 480),
-        ("Sixteenth note", 240),
-        ("Thirty-second note", 120),
+        ("Whole", 3840),
+        ("1/2", 1920),
+        ("1/4", 960),
+        ("1/8", 480),
+        ("1/16", 240),
+        ("1/32", 120),
     ];
 
     private static BendPresetStore? store;

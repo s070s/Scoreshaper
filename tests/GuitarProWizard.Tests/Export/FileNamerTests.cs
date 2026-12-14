@@ -36,7 +36,7 @@ public class FileNamerTests
 
     [Theory]
     [InlineData("..", "_")]
-    [InlineData("Wait For It...", "Wait For It")]
+    [InlineData("Wait For It…", "Wait For It")]
     [InlineData("NUL", "_NUL")]
     [InlineData("com1.backup", "_com1.backup")]
     [InlineData("AC/DC", "AC_DC")]

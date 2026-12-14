@@ -24,7 +24,7 @@ public class ArpeggioToolTests
         Assert.True(seed.IsShown(ToolValues.Defaults(ArpeggioTool.Fields).With("pattern", "Random")));
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.Equal("Up", defaults.Text("pattern"));
-        Assert.Equal("Sixteenth", defaults.Text("subdivision"));
+        Assert.Equal("1/16", defaults.Text("subdivision"));
         Assert.Equal("Custom order: type note numbers from 1 to 12, such as 1 3 2 4.", Tool().Fields.Single(field => field.Key == "custom").Problem("1 x"));
     }
 
@@ -33,9 +33,9 @@ public class ArpeggioToolTests
     {
         var screen = Open(WithChord);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        var values = ToolValues.Defaults(Tool().Fields).With("pattern", "Down").With("subdivision", "Eighth");
+        var values = ToolValues.Defaults(Tool().Fields).With("pattern", "Down").With("subdivision", "1/8");
 
-        Assert.Equal("1 chord becomes an arpeggio of eighth notes, down.", Tool().Preview!(screen, values));
+        Assert.Equal("1 chord becomes an arpeggio of 1/8 notes, down.", Tool().Preview!(screen, values));
         var result = Tool().Run(screen, values);
 
         Assert.True(result.Success, result.Message);
@@ -56,9 +56,9 @@ public class ArpeggioToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Chord to arpeggio...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Chord to arpeggio…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Chord to arpeggio...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "Chord to arpeggio…");
 
         Assert.Equal("Ctrl+Shift+F2", barLine.KeyText);
         Assert.Equal(EditorAction.Arpeggio, EditorKeys.Find("F2", true, true)!.Action);

@@ -207,7 +207,7 @@ public sealed class PianoRollTechniqueTests
             Assert.Equal(Duration.Sixteenth, Notes(screen)[0].Beat.TremoloSpeed);
         });
 
-        Assert.True(Run(screen, EditorAction.RollTremoloPicking, ("speed", "Eighth notes")).Success);
+        Assert.True(Run(screen, EditorAction.RollTremoloPicking, ("speed", "1/8")).Success);
         Assert.Equal(Duration.Eighth, Notes(screen)[0].Beat.TremoloSpeed);
         Assert.True(Run(screen, EditorAction.RollTremoloPicking, ("speed", "No tremolo picking")).Success);
         Assert.Equal(RollMark.None, MarksOf(screen, 0));
@@ -221,7 +221,7 @@ public sealed class PianoRollTechniqueTests
     {
         var screen = OpenSelected(HighHarmonicNote, 0);
 
-        RunAndUndo(screen, () => Run(screen, EditorAction.RollTrill, ("second", "Semitone down"), ("speed", "Sixteenth notes")), () =>
+        RunAndUndo(screen, () => Run(screen, EditorAction.RollTrill, ("second", "Semitone down"), ("speed", "1/16")), () =>
         {
             var note = Notes(screen)[0];
             Assert.True(note.IsTrill);

@@ -118,8 +118,8 @@ public class GridSelectTests
         Assert.All(GridSelect.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         Assert.Equal("5 notes match.", tool.Preview!(screen, defaults));
         Assert.Equal("5 notes match.", tool.Preview!(screen, defaults.With("steps", "Even")));
-        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("grid", "Eighth")));
-        Assert.Equal("14 notes match.", tool.Preview!(screen, defaults.With("grid", "Sixteenth")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("grid", "1/8")));
+        Assert.Equal("14 notes match.", tool.Preview!(screen, defaults.With("grid", "1/16")));
         Assert.Equal("0 rests match.", tool.Preview!(screen, defaults.With("target", "Rests")));
     }
 
@@ -128,12 +128,12 @@ public class GridSelectTests
     {
         using var folder = new TempFolder("gridselect");
         var screen = Open(EighthBars);
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("steps", "Even").With("grid", "Eighth"));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("steps", "Even").With("grid", "1/8"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select odd/even beats...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select odd/even beats…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select odd/even beats...");
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select odd/even beats…");
 
         Assert.Equal("Ctrl+Shift+O", barLine.KeyText);
         Assert.Equal(EditorAction.SelectOddEven, EditorKeys.Find("O", true, true)!.Action);
@@ -262,7 +262,7 @@ public class GridSelectTests
         Assert.Equal("5 notes match.", tool.Preview!(screen, started));
         Assert.Equal(FoundEvery(screen, GridUnit.Eighth, 3), FoundOffset(screen, GridUnit.Eighth, 3, 0, 0));
 
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "Eighth"));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("every", "4").With("grid", "1/8"));
         runner.StartNextRunWith(GridSelect.EveryNthStart);
         Assert.True(runner.Run(tool, screen).Success);
         Assert.Equal(["0:0", "0:4", "1:0", "1:4"], Describe(screen, screen.Selection.Items));
@@ -319,7 +319,7 @@ public class GridSelectTests
         using var folder = new TempFolder("gridoffset");
         var screen = Open(TwoBars);
         var tool = EditorTools.Registry.ForAction(EditorAction.SelectWithOffset)!;
-        var defaults = ToolValues.Defaults(tool.Fields).With("grid", "Eighth");
+        var defaults = ToolValues.Defaults(tool.Fields).With("grid", "1/8");
 
         Assert.All(GridSelect.OffsetFields, field => Assert.Equal("", field.Problem(field.Default)));
 
@@ -329,13 +329,13 @@ public class GridSelectTests
 
         // 2 beats (quarters) = 4 eighths leaves 12 points; Every Nth 4 = points 0, 4, 8 = 3. 3 sixteenths = 720 ticks leaves the points from 960: 14 points, odd = 7.
         Assert.Equal("3 notes match.", tool.Preview!(screen, defaults.With("pattern", "Every Nth").With("every", "4").With("offset", "2").With("offsetBy", "Beats")));
-        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("offset", "3").With("offsetBy", "Sixteenths")));
+        Assert.Equal("7 notes match.", tool.Preview!(screen, defaults.With("offset", "3").With("offsetBy", "1/16")));
 
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("offset", "15").With("grid", "Eighth"));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("offset", "15").With("grid", "1/8"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select with offset...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select with offset…");
         var line = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle)
-            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with offset...");
+            .Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select with offset…");
 
         Assert.Equal("Ctrl+Shift+K", barLine.KeyText);
         Assert.Equal(EditorAction.SelectWithOffset, EditorKeys.Find("K", true, true)!.Action);

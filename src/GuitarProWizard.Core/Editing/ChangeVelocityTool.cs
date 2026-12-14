@@ -39,7 +39,7 @@ public static class ChangeVelocityTool
         }
 
         int amount = AmountOf(values);
-        string what = IsPercent(values) ? $"are scaled to {amount} percent" : amount < 0 ? $"get {-amount} points softer" : $"get {amount} points louder";
+        string what = IsPercent(values) ? $"are scaled to {amount}%" : amount < 0 ? $"get {-amount} points softer" : $"get {amount} points louder";
         return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what}.";
     }
 

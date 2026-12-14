@@ -170,7 +170,7 @@ public class PatternLibraryTests
     {
         using var folder = new TempFolder("patternarp");
         var tool = EditorTools.Registry.ForAction(EditorAction.Arpeggio)!;
-        var typed = ToolValues.Defaults(tool.Fields).With("pattern", "Custom").With("subdivision", "Eighth").With("custom", "1 3 2");
+        var typed = ToolValues.Defaults(tool.Fields).With("pattern", "Custom").With("subdivision", "1/8").With("custom", "1 3 2");
 
         var direct = OpenChord();
         Assert.True(tool.Run(direct, typed).Success);
@@ -181,12 +181,12 @@ public class PatternLibraryTests
         WithLibrary(folder.Path, () =>
         {
             var saved = PatternLibraryTool.Store.Find(PatternKinds.Arpeggio, "my arp")!;
-            Assert.Equal(("Custom", "Eighth", "1 3 2"), (saved.Settings["pattern"], saved.Settings["subdivision"], saved.Settings["custom"]));
+            Assert.Equal(("Custom", "1/8", "1 3 2"), (saved.Settings["pattern"], saved.Settings["subdivision"], saved.Settings["custom"]));
             Assert.DoesNotContain("seed", saved.Settings.Keys);
 
             var loaded = OpenChord();
             var load = ToolValues.Defaults(tool.Fields).With("libraryAction", "Load the library pattern").With("libraryName", "my arp");
-            Assert.Equal("1 chord becomes an arpeggio of eighth notes, custom.", tool.Preview!(loaded, load));
+            Assert.Equal("1 chord becomes an arpeggio of 1/8 notes, custom.", tool.Preview!(loaded, load));
             Assert.True(tool.Run(loaded, load).Success);
 
             Assert.Equal([40, 52, 47, 40], loaded.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Take(4).Select(beat => (int)beat.Notes[0].RealValue));

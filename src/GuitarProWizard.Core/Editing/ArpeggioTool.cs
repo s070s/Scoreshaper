@@ -35,11 +35,11 @@ public static class ArpeggioTool
 
     private static readonly (string Words, ArpeggioSubdivision Subdivision)[] Subdivisions =
     [
-        ("Eighth", ArpeggioSubdivision.Eighth),
-        ("Sixteenth", ArpeggioSubdivision.Sixteenth),
-        ("Thirty-second", ArpeggioSubdivision.ThirtySecond),
-        ("Eighth triplet", ArpeggioSubdivision.EighthTriplet),
-        ("Sixteenth triplet", ArpeggioSubdivision.SixteenthTriplet),
+        ("1/8", ArpeggioSubdivision.Eighth),
+        ("1/16", ArpeggioSubdivision.Sixteenth),
+        ("1/32", ArpeggioSubdivision.ThirtySecond),
+        ("1/8 triplet", ArpeggioSubdivision.EighthTriplet),
+        ("1/16 triplet", ArpeggioSubdivision.SixteenthTriplet),
     ];
 
     /// <summary>The settings of the Chord to arpeggio dialog.</summary>

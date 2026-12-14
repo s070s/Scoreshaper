@@ -507,7 +507,7 @@ public class PianoRollPlacingStampTests
     public void ArpeggioButton_RunsTheArpeggioWithTheLastSettings_InOneUndoStep()
     {
         using var folder = new TempFolder("sidearpeggio");
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("pattern", "Down").With("subdivision", "Eighth"));
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("pattern", "Down").With("subdivision", "1/8"));
         var dialogSong = OpenChord();
         Assert.True(runner.Run(EditorTools.Registry.ForAction(EditorAction.Arpeggio)!, dialogSong).Success);
 

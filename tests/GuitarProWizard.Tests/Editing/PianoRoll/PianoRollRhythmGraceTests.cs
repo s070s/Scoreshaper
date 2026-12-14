@@ -299,13 +299,13 @@ public class PianoRollRhythmGraceTests
 
         var straight = Open(ChordHalf);
         straight.Selection.SelectBars(straight.Score, 0, 0, 0, 0);
-        Assert.True(tool.Run(straight, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth")).Success);
+        Assert.True(tool.Run(straight, ToolValues.Defaults(tool.Fields).With("subdivision", "1/8")).Success);
         Assert.All(OffsetsOf(straight), offset => Assert.Equal(0, offset));
 
         var swung = Open(ChordHalf);
         var before = EditTestHelper.SavedContent(swung.Score);
         swung.Selection.SelectBars(swung.Score, 0, 0, 0, 0);
-        var result = tool.Run(swung, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth").With("swingAmount", "66"));
+        var result = tool.Run(swung, ToolValues.Defaults(tool.Fields).With("subdivision", "1/8").With("swingAmount", "66"));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths, 0, 0], OffsetsOf(swung));

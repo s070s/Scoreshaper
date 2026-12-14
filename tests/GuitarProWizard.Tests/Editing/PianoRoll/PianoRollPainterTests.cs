@@ -218,7 +218,7 @@ public class PianoRollPainterTests
 
         var marks = RollRulerMarks.From(score);
 
-        Assert.Contains((1, "90 bpm"), marks.Tempos);
+        Assert.Contains((1, "90 BPM"), marks.Tempos);
         Assert.Contains((0, "4/4"), marks.TimeSignatures);
         Assert.Contains((1, "3/4"), marks.TimeSignatures);
         Assert.DoesNotContain(marks.TimeSignatures, mark => mark.Bar == 2);

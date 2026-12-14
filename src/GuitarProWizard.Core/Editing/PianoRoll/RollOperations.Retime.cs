@@ -60,7 +60,7 @@ public static partial class RollOperations
         double songTempo = RollPlayLine.TempoAt(score, model.Time.BarAt(first));
         if (Math.Abs(songTempo - sourceTempo) < SameTempoLimit)
         {
-            return RollOperationResult.Refused($"The source tempo is the song's tempo ({Math.Round(songTempo)} bpm) already, so there is nothing to stretch.");
+            return RollOperationResult.Refused($"The source tempo is the song's tempo ({Math.Round(songTempo)} BPM) already, so there is nothing to stretch.");
         }
 
         double factor = songTempo / sourceTempo;

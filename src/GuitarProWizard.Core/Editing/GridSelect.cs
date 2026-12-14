@@ -188,10 +188,10 @@ public static class GridSelect
     private const string EveryNthChoice = "Every Nth";
     private const string GridStepsChoice = "Grid steps";
     private const string BeatsChoice = "Beats";
-    private const string EighthsChoice = "Eighths";
-    private const string SixteenthsChoice = "Sixteenths";
-    private const string EighthTripletsChoice = "Eighth triplets";
-    private const string SixteenthTripletsChoice = "Sixteenth triplets";
+    private const string EighthsChoice = "1/8";
+    private const string SixteenthsChoice = "1/16";
+    private const string EighthTripletsChoice = "1/8 triplet";
+    private const string SixteenthTripletsChoice = "1/16 triplet";
     private const int LargestOffset = 64;
 
     /// <summary>The settings of the Select with offset dialog.</summary>
@@ -265,10 +265,10 @@ public static class GridSelect
     }
 
     private const string BeatChoice = "Beat";
-    private const string EighthChoice = "Eighth";
-    private const string SixteenthChoice = "Sixteenth";
-    private const string EighthTripletChoice = "Eighth triplet";
-    private const string SixteenthTripletChoice = "Sixteenth triplet";
+    private const string EighthChoice = "1/8";
+    private const string SixteenthChoice = "1/16";
+    private const string EighthTripletChoice = "1/8 triplet";
+    private const string SixteenthTripletChoice = "1/16 triplet";
     private const string OddChoice = "Odd";
     private const string EvenChoice = "Even";
     private const string NotesChoice = "Notes";

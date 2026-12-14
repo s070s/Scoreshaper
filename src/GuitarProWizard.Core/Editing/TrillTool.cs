@@ -29,9 +29,9 @@ public static class TrillTool
 
     private static readonly (string Words, Duration Speed)[] Speeds =
     [
-        ("Sixteenth", Duration.Sixteenth),
-        ("Thirty-second", Duration.ThirtySecond),
-        ("Sixty-fourth", Duration.SixtyFourth),
+        ("1/16", Duration.Sixteenth),
+        ("1/32", Duration.ThirtySecond),
+        ("1/64", Duration.SixtyFourth),
     ];
 
     /// <summary>The settings of the To trill dialog.</summary>

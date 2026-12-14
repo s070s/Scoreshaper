@@ -28,7 +28,7 @@ public class EditorMenuBarTests
     [Fact]
     public void OffReason_SaysToOpenASongFirst_WithNoSong_AndToSelectMusic_WithASongOpen()
     {
-        var line = new MenuBarItem("Quantize...", EditorAction.Quantize);
+        var line = new MenuBarItem("Quantize…", EditorAction.Quantize);
         var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
 
         Assert.Equal("Open a song first.", EditorMenuBar.OffReason(line, noSong));
@@ -97,7 +97,7 @@ public class EditorMenuBarTests
         Assert.True(On("Open song…", noSong));
         Assert.True(On("New song", noSong));
         Assert.False(On("Cut", noSong));
-        Assert.False(On("Time signature...", noSong));
+        Assert.False(On("Time signature…", noSong));
         Assert.True(On("Cut", demo));
         Assert.All(OffInTheDemo, label => Assert.False(On(label, demo)));
         Assert.True(On("Redo", demo));
@@ -106,7 +106,7 @@ public class EditorMenuBarTests
         Assert.True(On("Staff only", demo with { IsStringedTrack = false }));
         Assert.False(On("Mute track", noSong));
         Assert.True(On("Solo track", demo));
-        Assert.True(On("Add track...", demo));
+        Assert.True(On("Add track…", demo));
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public class EditorMenuBarTests
         var menus = EditorMenuBar.WithTools(ToolTestSamples.Registry());
         var tools = menus.Single(menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
 
-        Assert.Equal(["Find a tool...", "", "Bars", "Marks"], tools.Items.Select(item => item.Label));
+        Assert.Equal(["Find a tool…", "", "Bars", "Marks"], tools.Items.Select(item => item.Label));
         Assert.All(tools.Items.Skip(2), item => Assert.True(item.IsGroup));
-        Assert.Equal(["Find a tool...", "Insert bar...", "Mark"], tools.Lines.Select(item => item.Label));
+        Assert.Equal(["Find a tool…", "Insert bar…", "Mark"], tools.Lines.Select(item => item.Label));
         Assert.All(tools.Lines, item => Assert.InRange(item.Label.Split(' ').Length, 1, 3));
         Assert.DoesNotContain(EditorMenuBar.WithTools(new ToolRegistry()), menu => menu.Title == EditorMenuBar.ToolsMenuTitle);
     }
@@ -255,8 +255,8 @@ public class EditorMenuBarTests
 
     [Theory]
     [InlineData(0, "Off")]
-    [InlineData(25, "25 %")]
-    [InlineData(100, "100 %")]
+    [InlineData(25, "25%")]
+    [InlineData(100, "100%")]
     public void MetronomeVolumeLabel_NamesEachChoiceOfTheMetronomeVolumeList(int percent, string expected)
     {
         Assert.Equal("Metronome volume", EditorMenuBar.MetronomeVolumeMenuLine);
@@ -291,6 +291,25 @@ public class EditorMenuBarTests
         string words = EditorKeys.All.Single(row => row.Action == action).Words;
 
         Assert.Contains($"twin is {twin}", words);
+    }
+
+    [Fact]
+    public void LinesThatOpenAWindow_EndInOneEllipsisSign_NeverThreeFullStops()
+    {
+        Assert.DoesNotContain(AllItems(), item => item.Label.Contains("..."));
+        Assert.DoesNotContain(EditorTools.Registry.All, tool => tool.MenuLabel.Contains("..."));
+        Assert.All(EditorTools.Registry.All.Where(tool => tool.Fields.Count > 0), tool => Assert.EndsWith(EditorMenuBar.DialogMark, tool.MenuLabel));
+    }
+
+    [Fact]
+    public void ToolNames_AreInSentenceCase_ExceptMidiAndEuclidean()
+    {
+        string[] keptCapitals = ["MIDI", "Euclidean"];
+        foreach (var tool in EditorTools.Registry.All)
+        {
+            var laterWords = tool.Label.Split(' ').Skip(1).Where(word => word.Length > 0 && char.IsUpper(word[0]) && !keptCapitals.Contains(word));
+            Assert.True(!laterWords.Any(), $"{tool.Label} is not in sentence case");
+        }
     }
 
     private static HashSet<string> RollToolIds => EditorTools.Registry.All.Where(EditorTools.Registry.IsRollTool).Select(tool => tool.Id).ToHashSet();

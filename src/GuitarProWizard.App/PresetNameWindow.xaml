@@ -10,7 +10,7 @@
   <StackPanel Margin="20" Width="360">
     <TextBlock Text="Preset name" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
     <TextBox x:Name="NameBox" Margin="0,0,0,16" AutomationProperties.Name="Preset name"
-             ToolTip="A name you will recognise later, for example &quot;Bass lessons, 8 bars&quot;." />
+             ToolTip="A name you will recognize later, for example &quot;Bass lessons, 8 bars&quot;." />
     <StackPanel x:Name="SavedPresetsPanel">
       <TextBlock Text="Your saved presets" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
       <ListBox x:Name="SavedList" MaxHeight="140" AutomationProperties.Name="Your saved presets"

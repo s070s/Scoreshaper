@@ -56,7 +56,7 @@ public class EuclidToolTests
     {
         var screen = Open(Song, 0, 0);
 
-        Assert.True(EuclidTool.Run(screen, Values(("rotation", "1"), ("grid", "Sixteenth"), ("hits", "5"), ("steps", "8"), ("pitch", "A2"))).Success);
+        Assert.True(EuclidTool.Run(screen, Values(("rotation", "1"), ("grid", "1/16"), ("hits", "5"), ("steps", "8"), ("pitch", "A2"))).Success);
 
         // 5 in 8 rotated by one is .x.xx.xx: a sixteenth note on steps 1, 3, 4, 6 and 7, and the pattern starts again for steps 8-15.
         var bar = Bar(screen, 0, 0);
@@ -121,9 +121,9 @@ public class EuclidToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Euclidean pattern...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Euclidean pattern…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == EuclidTool.Group).Children!.Single(item => item.Label == "Euclidean pattern...");
+        var line = tools.Children!.Single(group => group.Label == EuclidTool.Group).Children!.Single(item => item.Label == "Euclidean pattern…");
 
         Assert.Equal("Ctrl+Shift+F11", barLine.KeyText);
         Assert.Equal(EditorAction.EuclidPattern, EditorKeys.Find("F11", true, true)!.Action);

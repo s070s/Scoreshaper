@@ -6,7 +6,7 @@ namespace GuitarProWizard.Tests.Editing;
 public class RepeatLastToolTests
 {
     private const string TwoBars = "\\title \"T\" . \\track \"A\" :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |";
-    private const string NoToolYet = "Run a tool first, then it can be repeated.";
+    private const string NoToolYet = "Use a tool first, then it can be repeated.";
 
     private static readonly EditorMenuState NothingRunYet = new(true, true, true, true, true, true, true, true, true, true);
 

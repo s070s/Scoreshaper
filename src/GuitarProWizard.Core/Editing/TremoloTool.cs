@@ -12,9 +12,9 @@ public static class TremoloTool
 
     private static readonly (string Words, Duration Speed)[] Speeds =
     [
-        ("Eighth", Duration.Eighth),
-        ("Sixteenth", Duration.Sixteenth),
-        ("Thirty-second", Duration.ThirtySecond),
+        ("1/8", Duration.Eighth),
+        ("1/16", Duration.Sixteenth),
+        ("1/32", Duration.ThirtySecond),
     ];
 
     /// <summary>The settings of the Convert to tremolo dialog.</summary>

@@ -190,7 +190,7 @@ public static partial class RollOperations
 
         if (shortened.Count == 0)
         {
-            return RollOperationResult.Refused("Nothing to shorten. No selected note runs into the next note of its pitch.");
+            return RollOperationResult.Refused("Nothing to shorten. No selected note overlaps the next note of its pitch.");
         }
 
         return RollOperationSupport.Make(model, chosen, removals, shortened, "Shorten overlaps");

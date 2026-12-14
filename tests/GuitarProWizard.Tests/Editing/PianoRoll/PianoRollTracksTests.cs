@@ -392,7 +392,7 @@ public class PianoRollTracksTests
         var screen = Open(QuarterSnare);
         SelectBeatNote(screen, 0);
 
-        Assert.True(Run(screen, "drum-roll", ("speed", "Thirty-second")).Success);
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/32")).Success);
 
         Assert.Equal(3, (int)DrumBeat(screen.Score, 0).TremoloPicking!.Marks);
         Assert.Equal(TrackTools.Group, EditorTools.Registry.ForId("drum-roll")!.Group);
@@ -404,7 +404,7 @@ public class PianoRollTracksTests
         var screen = Open(SixteenthSnare);
         SelectBeatNote(screen, 0);
 
-        var result = Run(screen, "drum-roll", ("speed", "Sixteenth"));
+        var result = Run(screen, "drum-roll", ("speed", "1/16"));
 
         Assert.False(result.Success);
         Assert.Contains("length does not fit", result.Message, StringComparison.Ordinal);
@@ -440,7 +440,7 @@ public class PianoRollTracksTests
     {
         var screen = Open(QuarterSnare);
         SelectBeatNote(screen, 0);
-        Assert.True(Run(screen, "drum-roll", ("speed", "Thirty-second")).Success);
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/32")).Success);
         var model = ModelOf(screen);
         var plainScreen = Open(QuarterSnare);
         var plainModel = ModelOf(plainScreen);

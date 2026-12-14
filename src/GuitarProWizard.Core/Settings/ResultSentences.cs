@@ -132,7 +132,7 @@ public static class ResultSentences
             return pitchSentence;
         }
 
-        string files = $"Files are made at {string.Join(", ", speeds)} % of the tempo";
+        string files = $"Files are made at {string.Join(", ", speeds)}% of the tempo";
         files = speeds.Contains(PracticeSpeeds.FullSpeed) ? files : $"{files} (no normal-speed files)";
         files = practice.SpeedUpFile ? $"{files} and one speed-up file per part" : files;
         return $"{pitchSentence} {files}.";
@@ -164,7 +164,7 @@ public static class ResultSentences
     {
         if (output.Format == OutputFormat.CatalogOnly)
         {
-            return "no song files are written; only the catalog is made.";
+            return "no song files are written; only the catalogue is made.";
         }
 
         string files = output.Format switch
@@ -201,7 +201,7 @@ public static class ResultSentences
         };
         string songs = filters.IsActive ? "only songs that match the filters are processed." : "every song is processed.";
         string sameMusic = library.SkipSameMusic ? "A song with the same music as an earlier one is skipped." : "";
-        string catalog = library.WriteCatalog ? "A catalog of all songs is written to _reports." : "";
+        string catalog = library.WriteCatalog ? "A catalogue of all songs is written to _reports." : "";
         return string.Join(" ", new[] { songs, copies, sameMusic, catalog }.Where(sentence => sentence.Length > 0));
     }
 

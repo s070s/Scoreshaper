@@ -922,8 +922,8 @@ public sealed partial class MainViewModel
         if (isCatalogRun && result.ReportFolder.Length > 0 && File.Exists(catalog))
         {
             catalogFile = catalog;
-            items.Add(new NoticeItem("The catalog is ready. No song files were written.", NoticeKind.Success, "Open the catalog", OpenCatalogCommand,
-                "Open the catalog page in your web browser."));
+            items.Add(new NoticeItem("The catalogue is ready. No song files were written.", NoticeKind.Success, "Open the catalogue", OpenCatalogCommand,
+                "Open the catalogue page in your web browser."));
         }
 
         return items;
@@ -971,7 +971,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenCatalog()
     {
-        string problem = catalogFile.Length > 0 && File.Exists(catalogFile) ? HelpTexts.OpenWithWindows(catalogFile) : "The catalog is not there any more.";
+        string problem = catalogFile.Length > 0 && File.Exists(catalogFile) ? HelpTexts.OpenWithWindows(catalogFile) : "The catalogue is not there any more.";
         if (problem.Length > 0)
         {
             Dialogs.ShowProblem(problem);

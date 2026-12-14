@@ -20,7 +20,7 @@ public sealed partial class MainViewModel : IDisposable
     private const string StopWatchingText = "Stop watching";
     private const string WatchingNotice = "Watching the songs folder: new or changed songs are processed as soon as they are complete. " +
         "Settings are locked until you stop watching. Watching works only while this window is open.";
-    private const string WaitingForSongsText = "Waiting for new songs ...";
+    private const string WaitingForSongsText = "Waiting for new songs…";
 
     private FolderWatcher? folderWatcher;
     private WatchSession? watchSession;

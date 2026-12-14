@@ -13,7 +13,7 @@ public class RandomPatternToolTests
     private static readonly int[] CMajorClasses = [0, 2, 4, 5, 7, 9, 11];
 
     private static ToolValues Values(params (string Key, string Value)[] changes) =>
-        changes.Aggregate(ToolValues.Defaults(RandomPatternTool.Fields).With("grid", "Quarter").With("density", "100").With("longest", "1").With("root", "C").With("seed", "5"),
+        changes.Aggregate(ToolValues.Defaults(RandomPatternTool.Fields).With("grid", "1/4").With("density", "100").With("longest", "1").With("root", "C").With("seed", "5"),
             (values, change) => values.With(change.Key, change.Value));
 
     private static EditorScreen Open(int firstBar = 1, int lastBar = 2)
@@ -109,8 +109,8 @@ public class RandomPatternToolTests
         var first = Open();
         var second = Open();
 
-        Assert.True(RandomPatternTool.Run(first, Values(("density", "70"), ("longest", "2"), ("grid", "Eighth"))).Success);
-        Assert.True(RandomPatternTool.Run(second, Values(("density", "70"), ("longest", "2"), ("grid", "Eighth"))).Success);
+        Assert.True(RandomPatternTool.Run(first, Values(("density", "70"), ("longest", "2"), ("grid", "1/8"))).Success);
+        Assert.True(RandomPatternTool.Run(second, Values(("density", "70"), ("longest", "2"), ("grid", "1/8"))).Success);
 
         Assert.Equal(Pitches(first, 0, 1), Pitches(second, 0, 1));
         Assert.All(Pitches(first, 0, 1).Concat(Pitches(first, 0, 2)).Where(pitch => pitch >= 0), pitch => Assert.Contains(pitch % 12, CMajorClasses));
@@ -172,9 +172,9 @@ public class RandomPatternToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => chosen);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Random pattern...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Random pattern…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random pattern...");
+        var line = tools.Children!.Single(group => group.Label == RandomPatternTool.Group).Children!.Single(item => item.Label == "Random pattern…");
 
         Assert.Equal("Ctrl+Shift+F10", barLine.KeyText);
         Assert.Equal(EditorAction.RandomPattern, EditorKeys.Find("F10", true, true)!.Action);

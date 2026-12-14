@@ -118,11 +118,14 @@ public sealed record EditorMenuState(
 /// </summary>
 public static class EditorMenuBar
 {
+    /// <summary>The one sign that ends every line, button and tool name that opens a window (the Windows 11 ellipsis, not three full stops).</summary>
+    public const string DialogMark = "…";
+
     /// <summary>Key rows that have no line in the bar (Ctrl+Shift+L opens the Select with offset line).</summary>
     public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.ContextMenu, EditorAction.RollSlide, EditorAction.SelectAlternating];
 
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
-    public const string RenameTrackLine = "Rename track...";
+    public const string RenameTrackLine = "Rename track…";
     public const string DuplicateTrackLine = "Duplicate track";
 
     // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
@@ -149,7 +152,7 @@ public static class EditorMenuBar
     public const string MetronomeVolumeMenuLine = "Metronome volume";
 
     /// <summary>The line of one choice of the Metronome volume list: "Off", "25 %", ...</summary>
-    public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent} %";
+    public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent}%";
 
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
@@ -159,7 +162,7 @@ public static class EditorMenuBar
     private static readonly MenuBarItem Separator = new("");
 
     /// <summary>The first line of the Tools menu: a box to find a tool by its name (it takes the keyboard).</summary>
-    private static readonly MenuBarItem FindToolLine = Line("Find a tool...", EditorAction.FindTool, takesKeyboard: true);
+    private static readonly MenuBarItem FindToolLine = Line("Find a tool…", EditorAction.FindTool, takesKeyboard: true);
 
     private static readonly MenuBarMenu[] BaseMenus =
     [
@@ -226,17 +229,17 @@ public static class EditorMenuBar
             Line("Clear bar", EditorAction.ClearBar),
             Separator,
             Line("Ending", EditorAction.Ending),
-            Line("Time signature...", EditorAction.TimeSignature, takesKeyboard: true),
-            Line("Key signature...", EditorAction.KeySignature, takesKeyboard: true),
-            Line("Tempo...", EditorAction.Tempo, takesKeyboard: true),
-            Line("Repeat...", EditorAction.Repeat, takesKeyboard: true),
+            Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
+            Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
+            Line("Tempo…", EditorAction.Tempo, takesKeyboard: true),
+            Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
         ]),
         new("Track",
         [
             Line("Previous track", EditorAction.PreviousTrack),
             Line("Next track", EditorAction.NextTrack),
             Separator,
-            Line("Add track...", EditorAction.AddTrack),
+            Line("Add track…", EditorAction.AddTrack),
             TrackLineItem(DuplicateTrackLine, DuplicateTrackLine),
             new("Mute track", Setting: MenuSetting.MuteTrack),
             new("Solo track", Setting: MenuSetting.SoloTrack),

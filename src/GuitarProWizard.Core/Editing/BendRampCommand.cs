@@ -29,7 +29,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
 
         if (influencePercent is < 0 or > PercentBase)
         {
-            return EditResult.Refused($"Influence is 0 to {PercentBase} percent.");
+            return EditResult.Refused($"Influence is 0 to {PercentBase}%.");
         }
 
         string problem = VelocityNotes.Collect(score, items, out var notes);

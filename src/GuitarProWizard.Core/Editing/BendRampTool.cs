@@ -23,7 +23,7 @@ public static class BendRampTool
         ToolField.Number(StartKey, "Start bend (cents, 100 = a semitone)", DefaultStart, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
         ToolField.Number(EndKey, "End bend (cents, 100 = a semitone)", DefaultEnd, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
         ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
-        ToolField.Number(InfluenceKey, "Influence (percent)", FullInfluence, 0, FullInfluence),
+        ToolField.Number(InfluenceKey, "Influence (%)", FullInfluence, 0, FullInfluence),
     ];
 
     /// <summary>Runs the ramp over the selected notes, as one undo step.</summary>
@@ -40,7 +40,7 @@ public static class BendRampTool
         }
 
         string direction = values.Int(EndKey) >= values.Int(StartKey) ? "up" : "down";
-        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)} cents of bend, {values.Int(InfluenceKey)} percent ramp.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)} cents of bend, {values.Int(InfluenceKey)}% ramp.";
     }
 
     private static RampCurve CurveOf(ToolValues values) => values.Text(CurveKey) switch

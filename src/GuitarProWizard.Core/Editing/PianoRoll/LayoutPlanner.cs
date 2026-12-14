@@ -375,7 +375,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, beatEnd) - beat.Start);
             if (beat.End > RangeEnd)
             {
-                return $"The note {Describe(beat.Placed[0])} runs past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
+                return $"The note {Describe(beat.Placed[0])} lasts past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
             }
         }
 
@@ -415,7 +415,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         {
             if (end > RangeEnd)
             {
-                return $"The note {Describe(note)} runs past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
+                return $"The note {Describe(note)} lasts past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
             }
 
             heldEnds[note.Template] = CarryAcross(origin, note, end);

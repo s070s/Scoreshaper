@@ -23,7 +23,7 @@ public static class RampVelocityTool
         ToolField.Number(StartKey, "Start velocity", DefaultStart, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Number(EndKey, "End velocity", DefaultEnd, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
-        ToolField.Number(InfluenceKey, "Influence (percent)", FullInfluence, 0, FullInfluence),
+        ToolField.Number(InfluenceKey, "Influence (%)", FullInfluence, 0, FullInfluence),
     ];
 
     /// <summary>Runs the ramp over the selected notes, as one undo step.</summary>
@@ -40,7 +40,7 @@ public static class RampVelocityTool
         }
 
         string direction = values.Int(EndKey) >= values.Int(StartKey) ? "up" : "down";
-        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)}, {values.Int(InfluenceKey)} percent ramp.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)}, {values.Int(InfluenceKey)}% ramp.";
     }
 
     private static RampCurve CurveOf(ToolValues values) => values.Text(CurveKey) switch

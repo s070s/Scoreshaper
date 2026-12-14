@@ -90,7 +90,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
     {
         if (amount is < SwingMarks.Straight or > SwingMarks.Hardest)
         {
-            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest} percent.");
+            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest}%.");
         }
 
         string problem = VelocityNotes.Collect(score, items, out var notes);

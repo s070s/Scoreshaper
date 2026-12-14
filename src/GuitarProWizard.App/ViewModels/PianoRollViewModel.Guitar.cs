@@ -17,7 +17,6 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     private const string NoRollShown = RollViewTools.ShowRollFirst;
     private const string AppliesInRoll = " It applies when the piano roll is shown (F3).";
     private const string GuitarMenuTitle = "Guitar";
-    private const string DialogMark = "…";
 
     /// <summary>The sentence the last roll edit left (techniques dropped); the status line keeps it until the next edit.</summary>
     private string editNotice = "";
@@ -40,7 +39,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
             var tool = EditorTools.Registry.ForAction(action);
             if (tool is not null)
             {
-                string label = tool.Fields.Count > 0 ? tool.Label + DialogMark : tool.Label;
+                string label = tool.Fields.Count > 0 ? tool.Label + EditorMenuBar.DialogMark : tool.Label;
                 lines.Add(new RollMenuLine(label, Run: () => host.RunTool(action)));
             }
         }

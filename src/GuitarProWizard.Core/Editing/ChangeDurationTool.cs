@@ -46,8 +46,8 @@ public static class ChangeDurationTool
             return problem;
         }
 
-        string what = IsPercent(values) ? $"sound {values.Int(PercentKey)} percent as long" : $"sound {values.Text(LengthKey)} long";
-        string end = values.Flag(OverlapKey) ? "and may run past the next note" : "and stop at the next note";
+        string what = IsPercent(values) ? $"sound {values.Int(PercentKey)}% as long" : $"sound {values.Text(LengthKey)} long";
+        string end = values.Flag(OverlapKey) ? "and may overlap the next note" : "and stop at the next note";
         return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what}, {end}.";
     }
 

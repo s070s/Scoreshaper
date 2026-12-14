@@ -13,7 +13,7 @@ public readonly record struct RhythmNote(int Start, int Length);
 public static class RandomRhythm
 {
     /// <summary>The grids the tool offers, with the length of one step in ticks.</summary>
-    internal static readonly (string Words, int Ticks)[] Grids = [("Quarter", 960), ("Eighth", 480), ("Sixteenth", 240), ("Thirty-second", 120)];
+    internal static readonly (string Words, int Ticks)[] Grids = [("1/4", 960), ("1/8", 480), ("1/16", 240), ("1/32", 120)];
 
     /// <summary>The fixed keys of <see cref="Grids"/> that a settings file keeps instead of the shown words.</summary>
     internal static readonly string[] GridKeys = ["quarter", "eighth", "sixteenth", "thirty-second"];

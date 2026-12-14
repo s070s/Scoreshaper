@@ -39,7 +39,7 @@ public static class RandomizeTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Toggle(LengthOnKey, "Randomize length", false),
-        ToolField.Number(LengthKey, "Length changes by up to (percent)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(LengthOnKey, ToolField.ToggleText(true)),
+        ToolField.Number(LengthKey, "Length changes by up to (%)", DefaultPercent, 1, PercentBase).ShownOnlyWhen(LengthOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(VelocityOnKey, "Randomize velocity", true),
         ToolField.Number(VelocityKey, "Velocity changes by up to", DefaultVelocityPoints, 1, MostVelocityPoints).ShownOnlyWhen(VelocityOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(StartsOnKey, "Randomize note starts", false),

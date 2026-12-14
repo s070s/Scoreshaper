@@ -20,7 +20,7 @@ public static class CompressVelocityTool
     [
         ToolField.Choice(CentreKey, "Centre", AverageChoice, AverageChoice, ChosenChoice).WithKeys("average", "chosen"),
         ToolField.Number(CentreVelocityKey, "Chosen velocity", DefaultCentre, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(CentreKey, ChosenChoice),
-        ToolField.Number(RatioKey, "Ratio (percent)", DefaultRatio, 0, MostRatio),
+        ToolField.Number(RatioKey, "Ratio (%)", DefaultRatio, 0, MostRatio),
     ];
 
     /// <summary>Compresses or expands the selected velocities, as one undo step.</summary>
@@ -37,7 +37,7 @@ public static class CompressVelocityTool
         }
 
         int ratio = values.Int(RatioKey);
-        string what = ratio == 100 ? "stay the same" : ratio < 100 ? $"are compressed to {ratio} percent" : $"are expanded to {ratio} percent";
+        string what = ratio == 100 ? "stay the same" : ratio < 100 ? $"are compressed to {ratio}%" : $"are expanded to {ratio}%";
         string around = ChosenCentre(values) is { } centre ? $"velocity {centre}" : "their average";
         return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what} around {around}.";
     }

@@ -572,7 +572,7 @@ public static class EditorTools
         })
         // Shorten overlaps: a selected note that runs into the next note of the same pitch ends where that note starts.
         .RegisterRoll(new EditorTool("shorten-overlaps", "Shorten overlaps", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch; the score's twin is Remove overlap"),
+            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that overlap the next note of the same pitch; the score's twin is Remove overlap"),
             RollNoteTools.ShortenOverlaps)
         {
             Needs = ToolNeeds.Song,

@@ -101,9 +101,9 @@ public class ScaleRemapToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Remap to scale...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Remap to scale…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Pitch").Children!.Single(item => item.Label == "Remap to scale...");
+        var line = tools.Children!.Single(group => group.Label == "Pitch").Children!.Single(item => item.Label == "Remap to scale…");
 
         Assert.Equal("Ctrl+Shift+M", barLine.KeyText);
         Assert.Equal(EditorAction.RemapScale, EditorKeys.Find("M", true, true)!.Action);

@@ -89,9 +89,9 @@ public class PianoRollPlayLineTests
     // ----- Tempo shown above the roll (FR-M22) -----
 
     [Theory]
-    [InlineData(0, "120 bpm")]
-    [InlineData(1, "60 bpm")]
-    [InlineData(2, "60 bpm")]
+    [InlineData(0, "120 BPM")]
+    [InlineData(1, "60 BPM")]
+    [InlineData(2, "60 BPM")]
     public void TempoText_IsTheLastTempoMarkAtOrBeforeTheBar(int bar, string expected)
     {
         var score = TestSongs.FromAlphaTex(TempoChanges);

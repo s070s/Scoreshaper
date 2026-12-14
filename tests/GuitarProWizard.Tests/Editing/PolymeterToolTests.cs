@@ -76,7 +76,7 @@ public class PolymeterToolTests
         var screen = Open();
 
         // Quarter steps 0-4 of bar 1 are E2 F#2 G2 A2 and a rest (the bar has four); the cycle of 5 runs on over the bar line.
-        var result = PolymeterTool.Run(screen, Values(("source", "First selected bar"), ("grid", "Quarter")));
+        var result = PolymeterTool.Run(screen, Values(("source", "First selected bar"), ("grid", "1/4")));
         Assert.True(result.Success, result.Message);
 
         Assert.Equal([(960, 40), (960, 42), (960, 43), (960, 45)], Bar(screen, 0, 0));
@@ -134,9 +134,9 @@ public class PolymeterToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => Values());
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Polymeter...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Polymeter…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == PolymeterTool.Group).Children!.Single(item => item.Label == "Polymeter...");
+        var line = tools.Children!.Single(group => group.Label == PolymeterTool.Group).Children!.Single(item => item.Label == "Polymeter…");
 
         Assert.Equal("Ctrl+F2", barLine.KeyText);
         Assert.Equal(EditorAction.Polymeter, EditorKeys.Find("F2", true, false)!.Action);

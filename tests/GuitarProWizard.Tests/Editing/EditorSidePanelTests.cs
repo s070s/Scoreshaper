@@ -25,7 +25,7 @@ public class EditorSidePanelTests
 
         var shown = Enum.GetValues<PanelField>().ToDictionary(field => field, panel.Value);
 
-        Assert.Equal(("6", "3", "A", "2", "Quarter"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Pitch], shown[PanelField.Octave], shown[PanelField.Length]));
+        Assert.Equal(("6", "3", "A", "2", "1/4"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Pitch], shown[PanelField.Octave], shown[PanelField.Length]));
         Assert.Equal(("Guitar", "Acoustic guitar", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
         Assert.Equal(("3/4", "D", "Major", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.KeyQuality], shown[PanelField.Repeat], shown[PanelField.Tempo]));
         Assert.Equal("Bar 1 of 4", panel.BarText);
@@ -130,7 +130,7 @@ public class EditorSidePanelTests
     [InlineData(PanelField.Fret, "5")]
     [InlineData(PanelField.Pitch, "B")]
     [InlineData(PanelField.Octave, "3")]
-    [InlineData(PanelField.Length, "Eighth")]
+    [InlineData(PanelField.Length, "1/8")]
     [InlineData(PanelField.Velocity, "100")]
     [InlineData(PanelField.TrackName, "Lead")]
     [InlineData(PanelField.Instrument, "Bass")]

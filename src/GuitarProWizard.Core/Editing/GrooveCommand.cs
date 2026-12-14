@@ -38,7 +38,7 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
     {
         if (swingAmount is < SwingMarks.Straight or > SwingMarks.Hardest || accent is < 0 or > MostAccent)
         {
-            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest} percent and the accent 0 to {MostAccent}.");
+            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest}% and the accent 0 to {MostAccent}.");
         }
 
         string problem = VelocityNotes.Collect(score, items, out var notes);

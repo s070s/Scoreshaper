@@ -64,7 +64,7 @@ public sealed class AudioResultScreen
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 
     /// <summary>The tempo the song starts with as it is now chosen, such as "96 bpm": the number the Editor shows for bar 1 (the song's tempos follow the beats, so it can differ from the tempo found).</summary>
-    public string TempoText => $"{StartTempoOf(song)} bpm";
+    public string TempoText => $"{StartTempoOf(song)} BPM";
 
     /// <summary>The starting tempo of the song built for the tempo found, as the middle of the Half / Double choice shows it.</summary>
     public string FoundTempoNumber => foundStartTempo.ToString(System.Globalization.CultureInfo.InvariantCulture);

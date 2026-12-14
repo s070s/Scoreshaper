@@ -35,7 +35,7 @@ public sealed record RollRulerMarks(
             {
                 if (lastTempo != automation.Value)
                 {
-                    tempos.Add((bar, string.Create(CultureInfo.InvariantCulture, $"{Math.Round(automation.Value)} bpm")));
+                    tempos.Add((bar, string.Create(CultureInfo.InvariantCulture, $"{Math.Round(automation.Value)} BPM")));
                     long tick = (long)Math.Round(masterBar.Start + (automation.RatioPosition * masterBar.CalculateDuration()));
                     tempoLine.Add((tick, automation.Value));
                     lastTempo = automation.Value;

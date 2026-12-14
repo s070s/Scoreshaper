@@ -291,7 +291,7 @@
             <StackPanel>
               <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" Margin="0,0,0,10"
                         AutomationProperties.Name="Hide empty staves" ToolTip="Leave a track out of a line where all its bars are empty." />
-              <Button Content="+ Add track..." HorizontalAlignment="Left" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
+              <Button Content="+ Add track…" HorizontalAlignment="Left" Command="{Binding OpenAddTrackCommand}" AutomationProperties.Name="Add track"
                       ToolTip="{local:KeyText Text='Add a track: choose its sound, name and tuning', Editor=AddTrack}" />
             </StackPanel>
           </Border>
@@ -506,7 +506,7 @@
                                   ToolTip="Mute: this track is silent when playing (until the song is closed)." />
                     <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
                                   ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
-                    <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
+                    <Button Content="…" MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
                   </StackPanel>
                 </Border>
                 <DataTemplate.Triggers>

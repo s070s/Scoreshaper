@@ -87,7 +87,7 @@ public static class PracticePlayback
     {
         if (!AllowedSpeeds.Contains(request.SpeedPercent))
         {
-            return $"Practice speed can be {string.Join(", ", AllowedSpeeds)} percent, not {request.SpeedPercent}.";
+            return $"Practice speed can be {string.Join(", ", AllowedSpeeds)}%, not {request.SpeedPercent}.";
         }
 
         if (request.FirstBar.HasValue != request.LastBar.HasValue)

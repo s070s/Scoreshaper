@@ -170,6 +170,6 @@ public sealed record BaselineReport(BaselineMachine Machine, string StartedAt, d
     private static string Cell(string text)
     {
         string oneLine = text.Replace("|", "/", StringComparison.Ordinal).Replace("\r", " ", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
-        return oneLine.Length <= LongestCell ? oneLine : oneLine[..LongestCell] + "...";
+        return oneLine.Length <= LongestCell ? oneLine : oneLine[..LongestCell] + "…";
     }
 }

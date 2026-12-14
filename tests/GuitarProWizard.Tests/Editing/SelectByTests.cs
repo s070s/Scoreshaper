@@ -169,7 +169,7 @@ public class SelectByTests
 
         var all = defaults.With("noteName", "E").With("octave", "4").With("lowestPitch", "C4").With("highestPitch", "G4").With("lowestVelocity", "60")
             .With("highestVelocity", "70").With("interval", "Either way").With("smallestInterval", "0").With("largestInterval", "0")
-            .With("shortest", "Eighth").With("longest", "Quarter").With("technique", "Palm mute").With("keyswitch", "This note").With("keyswitchNote", "C1");
+            .With("shortest", "1/8").With("longest", "1/4").With("technique", "Palm mute").With("keyswitch", "This note").With("keyswitchNote", "C1");
         var criteria = SelectBy.ReadCriteria(all);
         Assert.Equal(4, criteria.PitchClass);
         Assert.Equal(4, criteria.Octave);
@@ -194,7 +194,7 @@ public class SelectByTests
         Assert.Equal("Lowest velocity is above Highest velocity.", tool.Preview!(screen, wrong));
         Assert.Equal("Lowest velocity is above Highest velocity.", tool.Run(screen, wrong).Message);
         Assert.Equal("Lowest pitch is above Highest pitch.", tool.Preview!(screen, defaults.With("lowestPitch", "C5").With("highestPitch", "C3")));
-        Assert.Equal("Shortest length is longer than Longest length.", tool.Preview!(screen, defaults.With("shortest", "Half").With("longest", "Eighth")));
+        Assert.Equal("Shortest length is longer than Longest length.", tool.Preview!(screen, defaults.With("shortest", "1/2").With("longest", "1/8")));
         Assert.Equal("7 notes match.", tool.Preview!(screen, defaults));
     }
 
@@ -204,18 +204,18 @@ public class SelectByTests
         var shortest = SelectBy.Fields.Single(field => field.Key == "shortest");
         var noteName = SelectBy.Fields.Single(field => field.Key == "noteName");
 
-        Assert.Equal(["Any", "Sixty-fourth", "Thirty-second", "Sixteenth", "Eighth", "Quarter", "Half", "Whole"], shortest.Choices);
+        Assert.Equal(["Any", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "Whole"], shortest.Choices);
         Assert.Contains("A#/Bb", noteName.Choices!);
         Assert.DoesNotContain("A#", noteName.Choices!);
 
         // A settings file saved before the new words holds the old names; they read as the new words and the new words are saved under the old names.
-        Assert.Equal("Sixteenth", shortest.ShownTextOf("16th"));
-        Assert.Equal("16th", shortest.SavedTextOf("Sixteenth"));
+        Assert.Equal("1/16", shortest.ShownTextOf("16th"));
+        Assert.Equal("16th", shortest.SavedTextOf("1/16"));
         Assert.Equal("A#/Bb", noteName.ShownTextOf("A#"));
         Assert.Equal("A#", noteName.SavedTextOf("A#/Bb"));
 
         var defaults = ToolValues.Defaults(SelectBy.Fields);
-        var criteria = SelectBy.ReadCriteria(defaults.With("noteName", "A#/Bb").With("shortest", "Sixteenth").With("longest", "Sixty-fourth"));
+        var criteria = SelectBy.ReadCriteria(defaults.With("noteName", "A#/Bb").With("shortest", "1/16").With("longest", "1/64"));
         Assert.Equal((10, 240, 60), (criteria.PitchClass, criteria.ShortestTicks, criteria.LongestTicks));
     }
 
@@ -227,9 +227,9 @@ public class SelectByTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("noteName", "C").With("octave", "4"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select by criteria...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select by criteria…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by criteria...");
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by criteria…");
 
         Assert.Equal("Ctrl+Shift+H", barLine.KeyText);
         Assert.Equal(EditorAction.SelectByCriteria, EditorKeys.Find("H", true, true)!.Action);

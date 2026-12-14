@@ -14,7 +14,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private const string NoPartHint = "Select a part in the list to see its notes here.";
-    private const string LoadingHint = "Reading the notes...";
+    private const string LoadingHint = "Reading the notes…";
     private const string NoPictureHint = "No picture for this part.";
     private const string JumpHint = "Click to jump";
 

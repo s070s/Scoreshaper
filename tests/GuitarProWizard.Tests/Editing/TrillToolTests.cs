@@ -20,12 +20,12 @@ public class TrillToolTests
         Assert.All(TrillTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var screen = Open();
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        var values = ToolValues.Defaults(Tool().Fields).With("second", "Chosen fret").With("fret", "9").With("speed", "Sixteenth");
+        var values = ToolValues.Defaults(Tool().Fields).With("second", "Chosen fret").With("fret", "9").With("speed", "1/16");
 
-        Assert.Equal("1 note becomes a trill with the note on fret 9, in sixteenth notes.", Tool().Preview!(screen, values));
+        Assert.Equal("1 note becomes a trill with the note on fret 9, in 1/16 notes.", Tool().Preview!(screen, values));
         // Each choice has its own sentence, with no bracket about beats found only when OK runs.
-        Assert.Equal("1 note becomes a trill with the note a semitone up, in thirty-second notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Semitone up")));
-        Assert.Equal("1 note becomes a trill with the next scale note down, in sixty-fourth notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Scale step down").With("speed", "Sixty-fourth")));
+        Assert.Equal("1 note becomes a trill with the note a semitone up, in 1/32 notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Semitone up")));
+        Assert.Equal("1 note becomes a trill with the next scale note down, in 1/64 notes.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("second", "Scale step down").With("speed", "1/64")));
         Assert.True(Tool().Run(screen, values).Success);
 
         Assert.Equal(49, FirstNote(screen).TrillValue);
@@ -44,9 +44,9 @@ public class TrillToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "To trill...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "To trill…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "To trill...");
+        var line = tools.Children!.Single(group => group.Label == ArpeggioTool.Group).Children!.Single(item => item.Label == "To trill…");
 
         Assert.Equal("Ctrl+Shift+F4", barLine.KeyText);
         Assert.Equal(EditorAction.Trill, EditorKeys.Find("F4", true, true)!.Action);

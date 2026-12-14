@@ -45,7 +45,7 @@ public static class PolymeterTool
         ToolField.Choice(SourceKey, "Cycle comes from", EuclidSource, EuclidSource, RandomSource, SelectionSource).WithKeys("euclid", "random", "selection"),
         ToolField.Number(HitsKey, "Hits", DefaultHits, 1, MostSteps).Explained("How many steps of the cycle get a hit, spread as evenly as possible.").ShownOnlyWhen(SourceKey, EuclidSource),
         ToolField.Number(RotationKey, "Rotation", 0, -MostSteps, MostSteps).Explained("Steps later; a negative number is steps earlier.").ShownOnlyWhen(SourceKey, EuclidSource),
-        ToolField.Number(DensityKey, "Density (percent)", DefaultDensity, 1, PercentBase).Explained("The percent of steps that get a note.").ShownOnlyWhen(SourceKey, RandomSource),
+        ToolField.Number(DensityKey, "Density (%)", DefaultDensity, 1, PercentBase).Explained("The percent of steps that get a note.").ShownOnlyWhen(SourceKey, RandomSource),
         ToolField.Pitch(PitchKey, "Pitch of a hit", "E2").Explained("Used in a track with strings. A drum track uses Drum sound instead.").ShownOnlyWhen(SourceKey, EuclidSource, RandomSource),
         ToolField.Choice(DrumKey, "Drum sound (in a drum track)", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(SourceKey, EuclidSource, RandomSource),
         ToolField.Choice(TracksKey, "Write into", OneTrack, OneTrack, TwoTracks).WithKeys("one-track", "two-tracks"),

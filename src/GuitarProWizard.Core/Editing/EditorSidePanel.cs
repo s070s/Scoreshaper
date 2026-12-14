@@ -62,8 +62,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         [.. NewSongChoices.PitchedInstruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
 
     private static readonly (string Name, Duration Length)[] Lengths =
-        [("Whole", Duration.Whole), ("Half", Duration.Half), ("Quarter", Duration.Quarter), ("Eighth", Duration.Eighth),
-         ("16th", Duration.Sixteenth), ("32nd", Duration.ThirtySecond), ("64th", Duration.SixtyFourth)];
+        [("Whole", Duration.Whole), ("1/2", Duration.Half), ("1/4", Duration.Quarter), ("1/8", Duration.Eighth),
+         ("1/16", Duration.Sixteenth), ("1/32", Duration.ThirtySecond), ("1/64", Duration.SixtyFourth)];
 
     /// <summary>The fields of the "This note" group: a change there is heard like a typed note when that switch is on.</summary>
     public static bool IsNoteField(PanelField field) => field is PanelField.String or PanelField.Fret or PanelField.Length;

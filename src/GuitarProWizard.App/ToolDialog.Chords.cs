@@ -26,7 +26,7 @@ public partial class ToolDialog
         var chords = new StackPanel();
         var buttons = new WrapPanel();
         var add = new Button { Content = "+ Chord", MinWidth = 70, Margin = new Thickness(0, 0, 4, 4) };
-        var fit = new Button { Content = "Chords that fit...", MinWidth = 70, Margin = new Thickness(0, 0, 4, 4) };
+        var fit = new Button { Content = "Chords that fit…", MinWidth = 70, Margin = new Thickness(0, 0, 4, 4) };
         System.Windows.Automation.AutomationProperties.SetName(add, $"{field.Label}: a chord more");
         System.Windows.Automation.AutomationProperties.SetName(fit, $"{field.Label}: chords that fit the scale");
         var reads = new List<Func<ChordToken>>();

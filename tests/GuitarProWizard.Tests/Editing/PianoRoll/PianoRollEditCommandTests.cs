@@ -356,7 +356,7 @@ public class PianoRollEditCommandTests
     {
         var screen = Open(":4 0.6 2.6 5.6 0.6 |", tempo: 120);
 
-        AssertRefused(RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 60), "run past the end of the song");
+        AssertRefused(RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 60), "last past the end of the song");
         Assert.Equal(0, screen.History.UndoSteps);
     }
 
@@ -412,7 +412,7 @@ public class PianoRollEditCommandTests
         screen.Selection.SelectSong(screen.Score);
         var tool = EditorTools.Registry.ForId("stretch-to-tempo")!;
 
-        Assert.Contains("120 bpm to the song's 60 bpm", tool.Preview!(screen, ToolValues.Defaults(tool.Fields)));
+        Assert.Contains("120 BPM to the song's 60 BPM", tool.Preview!(screen, ToolValues.Defaults(tool.Fields)));
         Assert.True(RunTool(screen, "stretch-to-tempo").Success);
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal(Eighth, Sorted(ModelOf(screen.Score))[0].SoundTicks);
@@ -467,7 +467,7 @@ public class PianoRollEditCommandTests
         var selection = PickAll(screen.Score);
 
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, -7, RollNudgePart.WholeNote), "before the beginning");
-        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, BarTicks, RollNudgePart.WholeNote), "run past the end of the song");
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, BarTicks, RollNudgePart.WholeNote), "last past the end of the song");
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, Quarter, RollNudgePart.StartOnly), "too short to write");
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, 0, RollNudgePart.WholeNote), "Choose how far");
         Assert.Equal(0, screen.History.UndoSteps);

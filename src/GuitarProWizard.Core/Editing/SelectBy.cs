@@ -156,7 +156,7 @@ public static class SelectBy
     // The written lengths a dialog can name: a quarter note is 960 ticks.
     private static readonly (string Name, int Ticks)[] Lengths =
     [
-        ("Sixty-fourth", 60), ("Thirty-second", 120), ("Sixteenth", 240), ("Eighth", 480), ("Quarter", 960), ("Half", 1920), ("Whole", 3840),
+        ("1/64", 60), ("1/32", 120), ("1/16", 240), ("1/8", 480), ("1/4", 960), ("1/2", 1920), ("Whole", 3840),
     ];
 
     private static readonly (string Name, NoteTechnique Technique)[] Techniques =

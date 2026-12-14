@@ -56,9 +56,9 @@ public static class RollMarkTools
 
     private static readonly (string Words, Duration? Speed)[] TremoloSpeeds =
     [
-        ("Eighth notes", Duration.Eighth),
-        ("Sixteenth notes", Duration.Sixteenth),
-        ("Thirty-second notes", Duration.ThirtySecond),
+        ("1/8", Duration.Eighth),
+        ("1/16", Duration.Sixteenth),
+        ("1/32", Duration.ThirtySecond),
         ("No tremolo picking", null),
     ];
 
@@ -72,9 +72,9 @@ public static class RollMarkTools
 
     private static readonly (string Words, Duration Speed)[] TrillSpeeds =
     [
-        ("Sixteenth notes", Duration.Sixteenth),
-        ("Thirty-second notes", Duration.ThirtySecond),
-        ("Sixty-fourth notes", Duration.SixtyFourth),
+        ("1/16", Duration.Sixteenth),
+        ("1/32", Duration.ThirtySecond),
+        ("1/64", Duration.SixtyFourth),
     ];
 
     public static IReadOnlyList<ToolField> OtherHarmonicFields { get; } = [ToolField.Choice(TypeKey, "Harmonic", OtherHarmonics[0].Words, [.. OtherHarmonics.Select(entry => entry.Words)]).WithKeys("artificial", "pinch", "tapped", "none")];

@@ -24,7 +24,7 @@ public sealed class ToolSearchTests
     public void EveryTypedWord_MustStartAWordOfTheName_InAnyOrderAndCase()
     {
         Assert.Equal("Select by pitch", Labels("PITCH sel")[0]);
-        Assert.Equal("Select by pitch", Labels("select by pitch...")[0]);
+        Assert.Equal("Select by pitch", Labels("select by pitch…")[0]);
     }
 
     [Fact]

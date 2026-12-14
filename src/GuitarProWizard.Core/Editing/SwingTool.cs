@@ -5,8 +5,8 @@ public static class SwingTool
 {
     private const string UnitKey = "unit";
     private const string AmountKey = "amount";
-    private const string EighthsChoice = "Eighth notes";
-    private const string SixteenthsChoice = "Sixteenth notes";
+    private const string EighthsChoice = "1/8";
+    private const string SixteenthsChoice = "1/16";
     private const int DefaultAmount = 66;
 
     /// <summary>The settings of the Swing dialog.</summary>
@@ -30,10 +30,10 @@ public static class SwingTool
 
         if (values.Int(AmountKey) == SwingMarks.Straight)
         {
-            return "Nothing changes: 50 percent is straight.";
+            return "Nothing changes: 50% is straight.";
         }
 
-        return $"The off-beat {(UnitOf(values) == SwingUnit.Eighth ? "eighths" : "sixteenths")} of {notes.Count} selected {(notes.Count == 1 ? "note" : "notes")} start later ({values.Int(AmountKey)} percent).";
+        return $"The off-beat {(UnitOf(values) == SwingUnit.Eighth ? "eighths" : "sixteenths")} of {notes.Count} selected {(notes.Count == 1 ? "note" : "notes")} start later ({values.Int(AmountKey)}%).";
     }
 
     private static SwingUnit UnitOf(ToolValues values) => values.Text(UnitKey) == SixteenthsChoice ? SwingUnit.Sixteenth : SwingUnit.Eighth;

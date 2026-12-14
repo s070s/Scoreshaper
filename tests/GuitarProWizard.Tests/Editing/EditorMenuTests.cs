@@ -116,8 +116,8 @@ public class EditorMenuTests
             ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
-        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Clear bar", "Ending", "Time signature...", "Key signature...", "Tempo...", "Repeat..."], Find(items, "Bar").Children!.Select(item => item.Label));
-        Assert.Contains("Rename track...", Find(items, "Track").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Clear bar", "Ending", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Contains("Rename track…", Find(items, "Track").Children!.Select(item => item.Label));
         Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);
         Assert.Equal("T", Find(items, "Triplet").Shortcut);
@@ -205,10 +205,10 @@ public class EditorMenuTests
         screen.Cursor.GoToBar(1);
         var items = menu.Items(MenuTarget.Bar);
 
-        Assert.Equal(PanelField.TimeSignature, Find(items, "Time signature...").Opens);
-        Assert.Equal(PanelField.Key, Find(items, "Key signature...").Opens);
-        Assert.Equal(PanelField.Tempo, Find(items, "Tempo...").Opens);
-        Assert.Equal(PanelField.Repeat, Find(items, "Repeat...").Opens);
+        Assert.Equal(PanelField.TimeSignature, Find(items, "Time signature…").Opens);
+        Assert.Equal(PanelField.Key, Find(items, "Key signature…").Opens);
+        Assert.Equal(PanelField.Tempo, Find(items, "Tempo…").Opens);
+        Assert.Equal(PanelField.Repeat, Find(items, "Repeat…").Opens);
 
         var before = EditTestHelper.SavedContent(screen.Score);
         Assert.True(Find(items, "Ending").Run!().Success);
@@ -364,7 +364,7 @@ public class EditorMenuTests
         var (_, menu) = Open();
         var items = menu.Items(MenuTarget.Track);
 
-        Assert.Equal(PanelField.TrackName, Find(items, "Rename track...").Opens);
+        Assert.Equal(PanelField.TrackName, Find(items, "Rename track…").Opens);
         Assert.Equal(PanelField.Tuning, Find(items, "Tuning").Opens);
         Assert.Equal(PanelField.Capo, Find(items, "Capo").Opens);
     }
@@ -387,7 +387,7 @@ public class EditorMenuTests
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner, ToolTestSamples.Registry());
         int bars = screen.Score.MasterBars.Count;
 
-        var insert = Find(menu.Items(MenuTarget.Note), "Tools", "Bars", "Insert bar...");
+        var insert = Find(menu.Items(MenuTarget.Note), "Tools", "Bars", "Insert bar…");
         Assert.Equal("F5", insert.Shortcut);
         Assert.Equal("Mark", Find(menu.Items(MenuTarget.Note), "Tools", "Marks", "Mark").Label);
         Assert.False(insert.Run!().Success);

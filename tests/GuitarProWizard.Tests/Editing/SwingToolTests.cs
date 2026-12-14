@@ -23,9 +23,9 @@ public class SwingToolTests
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
 
-        Assert.Equal("The off-beat eighths of 8 selected notes start later (66 percent).", Tool().Preview!(screen, defaults));
-        Assert.Equal("The off-beat sixteenths of 8 selected notes start later (75 percent).", Tool().Preview!(screen, defaults.With("unit", "Sixteenth notes").With("amount", "75")));
-        Assert.Equal("Nothing changes: 50 percent is straight.", Tool().Preview!(screen, defaults.With("amount", "50")));
+        Assert.Equal("The off-beat eighths of 8 selected notes start later (66%).", Tool().Preview!(screen, defaults));
+        Assert.Equal("The off-beat sixteenths of 8 selected notes start later (75%).", Tool().Preview!(screen, defaults.With("unit", "1/16").With("amount", "75")));
+        Assert.Equal("Nothing changes: 50% is straight.", Tool().Preview!(screen, defaults.With("amount", "50")));
     }
 
     [Fact]
@@ -35,9 +35,9 @@ public class SwingToolTests
         var screen = Open();
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Apply swing...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Apply swing…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == QuantizeTool.Group).Children!.Single(item => item.Label == "Apply swing...");
+        var line = tools.Children!.Single(group => group.Label == QuantizeTool.Group).Children!.Single(item => item.Label == "Apply swing…");
 
         Assert.Equal("Ctrl+Shift+1", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+1", line.Shortcut);

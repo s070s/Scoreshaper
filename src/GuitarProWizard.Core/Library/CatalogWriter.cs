@@ -105,10 +105,10 @@ public static class CatalogWriter
     {
         var html = new StringBuilder();
         html.AppendLine("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        html.AppendLine($"<title>{Settings.ProductInfo.Name} catalog</title>");
+        html.AppendLine($"<title>{Settings.ProductInfo.Name} catalogue</title>");
         html.AppendLine(PageStyle);
         html.AppendLine("</head><body>");
-        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalog</h1><p>{rows.Count} songs. Click a column heading to sort, or type in the box to find songs.</p>");
+        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalogue</h1><p>{rows.Count} songs. Click a column heading to sort, or type in the box to find songs.</p>");
         html.AppendLine("<p><input type=\"search\" id=\"search\" placeholder=\"Search songs\" aria-label=\"Search songs\"></p>");
         html.AppendLine("<table><thead><tr>");
         foreach (string heading in Header)

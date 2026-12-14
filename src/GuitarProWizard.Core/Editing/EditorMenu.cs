@@ -163,10 +163,10 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     public MenuEntry? RollEntryFor(EditorAction action) => action switch
     {
         EditorAction.RollQuantize => RollToolEntry(EditorAction.Quantize, "Quantize selected notes", EditorKeys.ShortcutOf(EditorAction.RollQuantize), action, runsAtOnce: true),
-        EditorAction.RollQuantizeSettings => RollToolEntry(EditorAction.Quantize, "Quantize settings...", EditorKeys.ShortcutOf(EditorAction.RollQuantizeSettings), action, runsAtOnce: false),
+        EditorAction.RollQuantizeSettings => RollToolEntry(EditorAction.Quantize, "Quantize settings…", EditorKeys.ShortcutOf(EditorAction.RollQuantizeSettings), action, runsAtOnce: false),
         EditorAction.RollStrum => RollToolEntry(EditorAction.Strum, "Strum a chord", EditorKeys.ShortcutOf(EditorAction.RollStrum), action, runsAtOnce: true),
-        EditorAction.RollStrumSettings => RollToolEntry(EditorAction.Strum, "Strum settings...", EditorKeys.ShortcutOf(EditorAction.RollStrumSettings), action, runsAtOnce: false),
-        EditorAction.Arpeggio => RollToolEntry(EditorAction.Arpeggio, "Arpeggio settings...", EditorKeys.ShortcutOf(EditorAction.Arpeggio), action, runsAtOnce: false),
+        EditorAction.RollStrumSettings => RollToolEntry(EditorAction.Strum, "Strum settings…", EditorKeys.ShortcutOf(EditorAction.RollStrumSettings), action, runsAtOnce: false),
+        EditorAction.Arpeggio => RollToolEntry(EditorAction.Arpeggio, "Arpeggio settings…", EditorKeys.ShortcutOf(EditorAction.Arpeggio), action, runsAtOnce: false),
         _ => null,
     };
 

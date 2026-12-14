@@ -74,7 +74,7 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
 
         if (swingAmount is < SwingMarks.Straight or > SwingMarks.Hardest)
         {
-            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest} percent.");
+            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest}%.");
         }
 
         var random = new Random(seed);

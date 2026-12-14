@@ -39,7 +39,7 @@ public static class RollEditTools
 
     /// <summary>The settings of Stretch to tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
     public static IReadOnlyList<ToolField> TempoFields { get; } =
-        [ToolField.Number(SourceTempoKey, "Source tempo (bpm)", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
+        [ToolField.Number(SourceTempoKey, "Source tempo (BPM)", DefaultSourceTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)];
 
     /// <summary>The settings of Exact timing nudge: the unit, how many of it (or the exact place), and which part of the note moves.</summary>
     public static IReadOnlyList<ToolField> NudgeFields { get; } =
@@ -101,7 +101,7 @@ public static class RollEditTools
         }
 
         double songTempo = RollPlayLine.TempoAt(screen.Score, model.Time.BarAt(notes.Min(note => note.WrittenStart)));
-        return $"{RollOperationSupport.Plural(notes.Count, "note", "is", "are")} re-timed from {values.Text(SourceTempoKey)} bpm to the song's {Math.Round(songTempo)} bpm.";
+        return $"{RollOperationSupport.Plural(notes.Count, "note", "is", "are")} re-timed from {values.Text(SourceTempoKey)} BPM to the song's {Math.Round(songTempo)} BPM.";
     }
 
     /// <summary>The sentence under the Nudge settings: how many notes move by how much.</summary>
@@ -163,7 +163,7 @@ public static class RollEditTools
         var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
         double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.Start)));
         ticks = RollOperations.MillisecondsToTicks(amount, tempo);
-        return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} bpm. Type a bigger number." : "";
+        return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} BPM. Type a bigger number." : "";
     }
 
     /// <summary>"" when the text reads as bar.beat.tick (the tick may be left out), else the sentence that says what to type.</summary>

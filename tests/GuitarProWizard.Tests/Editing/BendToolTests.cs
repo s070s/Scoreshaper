@@ -142,7 +142,7 @@ public class BendToolTests
         {
             var saved = Tool().SavedItems!;
             var defaults = ToolValues.Defaults(Tool().Fields);
-            var dive = defaults.With("direction", "Down").With("depth", "150").With("shape", "Saw").With("cycle", "Eighth note").With("repeats", "3");
+            var dive = defaults.With("direction", "Down").With("depth", "150").With("shape", "Saw").With("cycle", "1/8").With("repeats", "3");
 
             Assert.Equal("", saved.Save("Dive", dive));
             var (loaded, problem) = saved.Load("Dive", defaults);
@@ -166,9 +166,9 @@ public class BendToolTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Bend and vibrato...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Bend and vibrato…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == BendTool.Group).Children!.Single(item => item.Label == "Bend and vibrato...");
+        var line = tools.Children!.Single(group => group.Label == BendTool.Group).Children!.Single(item => item.Label == "Bend and vibrato…");
 
         Assert.Equal("Ctrl+Shift+F7", barLine.KeyText);
         Assert.Equal(EditorAction.Bend, EditorKeys.Find("F7", true, true)!.Action);

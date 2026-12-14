@@ -351,7 +351,7 @@
               <app:SettingRow Title="Match octaves" Description="The same music moved up or down by whole octaves only.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OctaveCopiesMatch}" />
               </app:SettingRow>
-              <app:SettingRow Title="How alike" Description="How many of the notes must match. 100 % = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
+              <app:SettingRow Title="How alike" Description="How many of the notes must match. 100% = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
                 <StackPanel Orientation="Horizontal">
                   <Slider Width="160" Minimum="{Binding Settings.LowestSimilarityPercent}" Maximum="{Binding Settings.HighestSimilarityPercent}" Ticks="50,75,100" TickPlacement="BottomRight"
                           SmallChange="1" LargeChange="5" VerticalAlignment="Center" Value="{Binding Settings.SimilarityPercent}" AutomationProperties.Name="How alike" />
@@ -804,18 +804,18 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
-              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Find copies, make a list of all songs (catalog), and choose which songs are processed." />
+              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Find copies, make a list of all songs (catalogue), and choose which songs are processed." />
 
               <TextBlock Text="Identical files" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Exact copies" Description="Files with exactly the same content. Recycle Bin: Process asks first, then moves all but one of them there.">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.CopyModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.ExactCopies}" />
               </app:SettingRow>
-              <app:SettingRow Title="Skip same music" Description="A song with the same music as an earlier one, even in another file type, writes nothing; the catalog names it.">
+              <app:SettingRow Title="Skip same music" Description="A song with the same music as an earlier one, even in another file type, writes nothing; the catalogue names it.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SkipSameMusic}" />
               </app:SettingRow>
 
-              <TextBlock Text="Catalog" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Write catalog" Description="Also write catalog.csv and catalog.html (title, artist, key, tuning, tempo, level) in the run's _reports folder.">
+              <TextBlock Text="Catalogue" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Write catalogue" Description="Also write catalog.csv and catalog.html (title, artist, key, tuning, tempo, level) in the run's _reports folder.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.WriteCatalog}" />
               </app:SettingRow>
 

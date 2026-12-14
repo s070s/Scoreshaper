@@ -27,8 +27,8 @@ public class QuantizeToolTests
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
 
-        Assert.Equal("4 notes: starts move 100 percent toward the 1/16 grid.", Tool().Preview!(screen, defaults));
-        Assert.Equal("4 notes: starts and ends move 50 percent toward the 1/8 triplet grid.",
+        Assert.Equal("4 notes: starts move 100% toward the 1/16 grid.", Tool().Preview!(screen, defaults));
+        Assert.Equal("4 notes: starts and ends move 50% toward the 1/8 triplet grid.",
             Tool().Preview!(screen, defaults.With("strength", "50").With("grid", "1/8 triplet").With("ends", "true")));
         Assert.Equal("Nothing changes: give the strength more than 0.", Tool().Preview!(screen, defaults.With("strength", "0")));
     }
@@ -54,9 +54,9 @@ public class QuantizeToolTests
         var screen = OpenWithOffsets();
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Quantize...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Quantize…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == QuantizeTool.Group).Children!.Single(item => item.Label == "Quantize...");
+        var line = tools.Children!.Single(group => group.Label == QuantizeTool.Group).Children!.Single(item => item.Label == "Quantize…");
 
         Assert.Equal("Ctrl+Shift+0", barLine.KeyText);
         Assert.Equal("Ctrl+Shift+0", line.Shortcut);

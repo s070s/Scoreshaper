@@ -11,7 +11,7 @@ DEMO OR FULL (what is the same, what is not)
   Editor: save, rename or delete a song                         | No                   | Yes
   Printable practice sheets                                     | Yes                  | Yes
   Exact copies (moved to the Recycle Bin)                       | Yes                  | Yes
-  One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes
+  One run, one catalogue and one riff library for a whole library | No: 10 songs per run | Yes
 
 THE FREE DEMO
 - This is the free Demo. It has every setting of the full version, with two limits: the Editor never
@@ -66,7 +66,7 @@ START
      "Printable practice sheets, one per family" makes a separate, shorter sheet for guitars, bass, drums and so on.
    - "1-bar riffs from all songs, repeats left out": every 1-bar riff of each instrument once across all your
      songs (also in another key or octave).
-4. "3. Where to save": filled in by itself as a new folder next to your songs ("Change..." picks another one). It must
+4. "3. Where to save": filled in by itself as a new folder next to your songs ("Change…" picks another one). It must
    not be the songs folder.
 5. Press "Preview" to see the plan without writing anything, then "Process".
 6. "Open folder" (above the results) opens the folder with the new files. Each run also writes a report (report.csv and

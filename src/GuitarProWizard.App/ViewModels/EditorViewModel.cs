@@ -34,7 +34,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private const int PrepareAfterMilliseconds = 1000;
     private const string NotASong = "That file is not a song ScoreShaper can read.";
     private static readonly (string Label, string Name)[] LengthWords =
-        [("1", "Whole"), ("1/2", "Half"), ("1/4", "Quarter"), ("1/8", "Eighth"), ("1/16", "16th"), ("1/32", "32nd")];
+        [("1", "Whole"), ("1/2", "1/2"), ("1/4", "1/4"), ("1/8", "1/8"), ("1/16", "1/16"), ("1/32", "1/32")];
 
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private readonly Func<EditorSettings> editorSettings;
@@ -264,7 +264,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private StatusLine status = new("", "", "", "", "", "", "");
 
     [ObservableProperty]
-    private string zoomText = "100 %";
+    private string zoomText = "100%";
 
     [ObservableProperty]
     private int activeTrackIndex;
@@ -965,7 +965,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int ticket = openings.Begin();
         var leavingScreen = screen;
         int revisionAtStart = leavingScreen?.History.SongRevision ?? 0;
-        OpeningText = $"Opening {Path.GetFileName(path)}...";
+        OpeningText = $"Opening {Path.GetFileName(path)}…";
         IsOpening = true;
         _ = ReadAndShow(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), ticket, whenShown, leavingScreen, revisionAtStart);
     }
@@ -1345,7 +1345,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         TracksText = screen.TracksText;
-        ZoomText = $"{Math.Round(screen.Zoom * 100)} %";
+        ZoomText = $"{Math.Round(screen.Zoom * 100)}%";
         isUpdatingScroll = true;
         ScrollMaximum = Math.Max(0, screen.Score.MasterBars.Count - 1);
         ScrollValue = screen.FirstBar;

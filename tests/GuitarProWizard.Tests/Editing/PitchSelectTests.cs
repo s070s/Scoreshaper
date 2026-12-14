@@ -171,9 +171,9 @@ public class PitchSelectTests
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("kind", "Above").With("first", "G3"));
         var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, runner);
 
-        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select by pitch...");
+        var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Select by pitch…");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by pitch...");
+        var line = tools.Children!.Single(group => group.Label == "Selection").Children!.Single(item => item.Label == "Select by pitch…");
 
         Assert.Equal("Ctrl+Shift+P", barLine.KeyText);
         Assert.Equal(EditorAction.SelectByPitch, EditorKeys.Find("P", true, true)!.Action);

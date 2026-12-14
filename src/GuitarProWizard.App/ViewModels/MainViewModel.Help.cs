@@ -41,7 +41,7 @@ public sealed partial class MainViewModel
     private void ShowChangelog() => Dialogs.ShowText("What's new", HelpTexts.Read(HelpTexts.Changelog));
 
     [RelayCommand]
-    private void ShowLicense() => Dialogs.ShowText("License agreement", HelpTexts.Read(HelpTexts.License));
+    private void ShowLicense() => Dialogs.ShowText("Licence agreement", HelpTexts.Read(HelpTexts.License));
 
     [RelayCommand]
     private void ShowNotices() => Dialogs.ShowText("Third-party notices", HelpTexts.Read(HelpTexts.Notices));
