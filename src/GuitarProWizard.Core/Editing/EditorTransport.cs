@@ -115,18 +115,13 @@ public sealed class EditorTransport : IDisposable
     }
 
     /// <summary>
-    /// Plays from the cursor's beat (the first time its bar is played), or only the selected beats when
+    /// Plays from the cursor's beat (the first time its bar is played; from the start of the last bar when the cursor is at the end of the song), or only the selected beats when
     /// <paramref name="selectionOnly"/>. With <paramref name="fromFirstNote"/> a cursor before the track's first note starts at that note (FR-M21).
     /// Start is null, with a plain sentence, when there is nothing to play there.
     /// </summary>
     public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false, bool fromFirstNote = false)
     {
         var cursor = screen.Cursor;
-        if (!selectionOnly && cursor.IsAtEnd)
-        {
-            return (null, "Place the cursor on a note or rest first.");
-        }
-
         if (selectionOnly && screen.Selection.IsEmpty)
         {
             return (null, "Select the notes to play first.");
@@ -155,10 +150,15 @@ public sealed class EditorTransport : IDisposable
         return (start, "");
     }
 
-    /// <summary>The cursor's beat, or the track's first note when asked and the cursor is before it (FR-M21); a song without notes starts at the cursor.</summary>
+    /// <summary>The cursor's beat, or the track's first note when asked and the cursor is before it (FR-M21); a song without notes starts at the cursor. A cursor at the end of the song starts at the start of the last bar.</summary>
     private PlayPosition StartPlace(bool fromFirstNote)
     {
         var cursor = screen.Cursor;
+        if (cursor.IsAtEnd)
+        {
+            return new PlayPosition(Math.Max(0, cursor.Bar - 1), 0);
+        }
+
         var place = new PlayPosition(cursor.Bar, cursor.Beat);
         if (!fromFirstNote || playback.FirstNote(cursor.Track) is not { } first)
         {

@@ -49,6 +49,22 @@ public class EditorTransportTests : IDisposable
     private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
 
     [Fact]
+    public void Begin_WithTheCursorAtTheEnd_StartsAtTheStartOfTheLastBar_AndTheCursorStays()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Cursor.IsAtEnd);
+
+        var (start, problem) = transport.Begin();
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 4000 + 4000)), 0, TheSameMillisecond);
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.True(transport.IsPlaying);
+    }
+
+    [Fact]
     public void Begin_SelectionOnly_PlaysFromTheFirstSelectedBeatToTheEndOfTheLast()
     {
         var (screen, transport) = Open();
@@ -123,20 +139,6 @@ public class EditorTransportTests : IDisposable
         Assert.Equal(4, start.CountIn.Clicks.Count(click => click.IsNoteOn));
         transport.HasMetronome = false;
         Assert.DoesNotContain(transport.SoundNow().Events, message => message.Chunk == ClickTrack.ClickChunk);
-    }
-
-    [Fact]
-    public void Begin_AtTheEndOfTheSongSaysWhy()
-    {
-        var (screen, transport) = Open();
-        screen.Cursor.LastItem();
-        screen.Cursor.NextBeat();
-
-        var (start, problem) = transport.Begin();
-
-        Assert.Null(start);
-        Assert.NotEqual("", problem);
-        Assert.False(transport.IsPlaying);
     }
 
     [Fact]
