@@ -24,7 +24,7 @@ public class DiatonicTransposeToolTests
         Assert.All(DiatonicTransposeTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.Equal(2, defaults.Int("steps"));
-        Assert.Equal("Major", defaults.Text("scale"));
+        Assert.Equal("Song key", defaults.Text("scale"));
         Assert.Equal("Song key", defaults.Text("root"));
     }
 
@@ -69,8 +69,8 @@ public class DiatonicTransposeToolTests
         Assert.Equal((0, "Major"), (DiatonicStep.SongRoot(screen.Score), DiatonicStep.SongScaleOf(screen.Score).Scale.Name));
         screen.Score.MasterBars[0].KeySignatureType = KeySignatureType.Minor;
         SelectBar(screen, 0);
-        // A natural minor on "Song key", one step down: the same as choosing the root A.
-        var values = ToolValues.Defaults(Tool().Fields).With("steps", "-1").With("scale", "Natural Minor");
+        // The default scale "Song key" is A natural minor here; one step down: the same as choosing Natural Minor on the root A.
+        var values = ToolValues.Defaults(Tool().Fields).With("steps", "-1");
 
         Assert.True(Tool().Run(screen, values).Success);
 

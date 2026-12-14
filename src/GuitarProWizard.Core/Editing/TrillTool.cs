@@ -41,7 +41,7 @@ public static class TrillTool
             .WithKeys("scale-step-up", "scale-step-down", "semitone-up", "semitone-down", "fret"),
         ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("sixteenth", "thirty-second", "sixty-fourth"),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", "Major", ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.Choice(ScaleKey, "Scale (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
     ];

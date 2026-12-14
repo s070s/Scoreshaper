@@ -37,8 +37,8 @@ public static class ChordFit
     }
 
     /// <summary>The chords that fit the scale a chord-list field names in a dialog's values (the song's key note stands for "Song key").</summary>
-    public static IReadOnlyList<ChordToken> For(ToolField field, ToolValues values, int songRoot) =>
-        field.ChordScaleKeys is { } keys ? For(ScaleRemapTool.ReadChoice(values, keys.Scale, keys.Root, keys.Custom, songRoot)) : [];
+    public static IReadOnlyList<ChordToken> For(ToolField field, ToolValues values, int songRoot, string songScaleName = "Major") =>
+        field.ChordScaleKeys is { } keys ? For(ScaleRemapTool.ReadChoice(values, keys.Scale, keys.Root, keys.Custom, songRoot, songScaleName)) : [];
 
     // A scale with a minor third and no major third is named like its relative major (D minor has B flat).
     private static bool UsesFlats(ScaleChoice key)

@@ -23,6 +23,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 
     /// <summary>The key note of the song (0-11), which a "Song key" root stands for.</summary>
     public int SongRoot { get; init; }
+
+    /// <summary>The scale of the song's key (major, or natural minor), which a "Song key" scale stands for.</summary>
+    public string SongScaleName { get; init; } = "Major";
 }
 
 /// <summary>
@@ -87,6 +90,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             Found = tool.Found?.Invoke(screen) ?? [],
             FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
             SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score),
+            SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score).Scale.Name,
         });
         if (chosen is null)
         {

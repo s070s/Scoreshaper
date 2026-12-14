@@ -138,7 +138,7 @@ public partial class ToolDialog
     private void ShowChordsThatFit(ToolField field, Button button, Action<ChordToken> pick)
     {
         var menu = new ContextMenu { PlacementTarget = button, MaxHeight = SystemParameters.WorkArea.Height * 0.6 };
-        foreach (var token in ChordFit.For(field, ReadValues(), request.SongRoot))
+        foreach (var token in ChordFit.For(field, ReadValues(), request.SongRoot, request.SongScaleName))
         {
             var item = new MenuItem { Header = token.Text };
             item.Click += (sender, eventArgs) => pick(token);

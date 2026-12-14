@@ -500,8 +500,9 @@ tools look at the active track.
 | Transpose Selection... | **Ctrl+Shift+J** | Moves the notes by octaves and semitones. |
 
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
-blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as root uses the key the notes suggest, starting
-on its minor note when the song is written in that minor key. **Custom** as scale uses
+blues, bebop, symmetric and other scales) and a **Root note**. **Song key** as the scale (the first choice, and the start of
+every **Scale** row) is the scale of the key the notes suggest: major, or natural minor when the song is written in that minor
+key. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
 **Custom notes**: twelve buttons, the steps above the root (**1** is the root, **b2** the next semitone, up to **7**); press the
 notes you want. They start as the major scale. The row shows only while **Custom** is the scale.
 

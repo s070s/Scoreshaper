@@ -39,7 +39,7 @@ public static class HarmonizeTool
         ToolField.Choice(AddKey, "Add", Additions[0].Words, [.. Additions.Select(addition => addition.Words)]).WithKeys("third", "fourth", "fifth", "sixth", "octave", "triad", "seventh-chord"),
         ToolField.Choice(DirectionKey, "Interval goes (not for chords)", AboveChoice, AboveChoice, BelowChoice).WithKeys("above", "below"),
         ToolField.Choice(ChordsKey, "Beats that are chords already", LeaveChoice, LeaveChoice, RebuildChoice).WithKeys("leave", "rebuild"),
-        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames).NamesAreData(),
+        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData(),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down"),

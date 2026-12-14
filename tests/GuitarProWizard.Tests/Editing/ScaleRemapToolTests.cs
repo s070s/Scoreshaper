@@ -21,7 +21,7 @@ public class ScaleRemapToolTests
     {
         Assert.All(ScaleRemapTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var defaults = ToolValues.Defaults(Tool().Fields);
-        Assert.Equal("Major", defaults.Text("sourceScale"));
+        Assert.Equal("Song key", defaults.Text("sourceScale"));
         Assert.Equal("Natural Minor", defaults.Text("targetScale"));
         Assert.Equal("Song key", defaults.Text("sourceRoot"));
     }

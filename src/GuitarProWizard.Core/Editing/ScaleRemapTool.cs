@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <see cref="RemapScaleCommand"/>). A scale is a name from the scale table, or Custom (a number from 1 to 4095 whose bit n is on when
 /// the note n semitones above the root belongs to the scale: 2741 is the major scale). A root is a note name, or the song's key (the
 /// key the notes suggest, on its minor root when the song is written in that minor key, <see cref="DiatonicStep.SongRoot"/>), which
-/// both roots start on.
+/// both roots start on. The scale "Song key" is the scale of that key (<see cref="DiatonicStep.SongScaleOf"/>) and is every scale row's start.
 /// </summary>
 public static class ScaleRemapTool
 {
@@ -25,7 +25,8 @@ public static class ScaleRemapTool
     internal const int HighestCustomMask = 4095;
     private const int NotesPerOctave = 12;
 
-    internal static readonly IReadOnlyList<string> ScaleNames = ScaleCatalog.Listed([], [ScaleTable.CustomName]);
+    /// <summary>The scale choices: "Song key" first (the song's own scale, major or natural minor), then the scales, then Custom.</summary>
+    internal static readonly IReadOnlyList<string> ScaleNames = ScaleCatalog.Listed([SongKeyChoice], [ScaleTable.CustomName]);
     /// <summary>The words of the "Match notes by" choices, in the order of <see cref="NoteMatch"/>.</summary>
     private static readonly string[] MatchNames = ["Automatic", "Step by step", "Nearest note"];
 
@@ -37,7 +38,7 @@ public static class ScaleRemapTool
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(SourceScaleKey, "From scale", "Major", ScaleNames).NamesAreData(),
+        ToolField.Choice(SourceScaleKey, "From scale", SongKeyChoice, ScaleNames).NamesAreData(),
         ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices).WithKeys(RootKeys),
         ToolField.NoteSet(SourceCustomKey, "From custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(SourceScaleKey, ScaleTable.CustomName),
         ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames).NamesAreData(),
@@ -78,12 +79,20 @@ public static class ScaleRemapTool
     }
 
     internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey) =>
-        ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score));
+        ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score), DiatonicStep.SongScaleOf(screen.Score).Scale.Name);
 
-    /// <summary>The scale and root the values name; <paramref name="songRoot"/> is the root "Song key" stands for.</summary>
-    internal static ScaleChoice ReadChoice(ToolValues values, string scaleKey, string rootKey, string customKey, int songRoot)
+    /// <summary>
+    /// The scale and root the values name; <paramref name="songRoot"/> is the root "Song key" stands for and <paramref name="songScaleName"/> the
+    /// scale it stands for (major, or natural minor in a minor song).
+    /// </summary>
+    internal static ScaleChoice ReadChoice(ToolValues values, string scaleKey, string rootKey, string customKey, int songRoot, string songScaleName = "Major")
     {
         string name = values.Text(scaleKey);
+        if (name == SongKeyChoice)
+        {
+            name = songScaleName;
+        }
+
         var scale = name == ScaleTable.CustomName && ScaleTable.TryCustom(values.Int(customKey), out var custom) ? custom : ScaleCatalog.Find(name);
         string rootText = values.Text(rootKey);
         int root = rootText == SongKeyChoice ? songRoot : Array.IndexOf(RootChoices, rootText) - 1;

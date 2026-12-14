@@ -49,6 +49,21 @@ public class HarmonizeToolTests
     }
 
     [Fact]
+    public void Run_WithTheDefaultScale_InASongWrittenInAMinor_HarmonizesInTheMinorKey()
+    {
+        var screen = Open(InC);
+        screen.Score.MasterBars[0].KeySignatureType = KeySignatureType.Minor;
+        SelectBar(screen, 0);
+
+        Assert.Equal("Song key", ToolValues.Defaults(Tool().Fields).Text("scale"));
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+
+        // A2 (45) gets C3 (48) in A minor, not C sharp (49) from A major.
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([45, 48], PitchesOf(BeatOf(screen, 0, 1)));
+    }
+
+    [Fact]
     public void Run_UsesTheChosenScaleKindAndChordChoice_AndThePreviewCountsTheChordsLeft()
     {
         var screen = Open(WithChord);

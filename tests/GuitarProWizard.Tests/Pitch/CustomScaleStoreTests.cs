@@ -87,7 +87,7 @@ public sealed class CustomScaleStoreTests : IDisposable
         ScaleCatalog.UseCustomScales(store);
         var tool = EditorTools.Registry.ForAction(EditorAction.TransposeDiatonically)!;
         var scaleChoices = tool.Fields.First(field => field.Key == "scale").Choices!;
-        Assert.Equal(43, scaleChoices.Count);
+        Assert.Equal(44, scaleChoices.Count);
 
         store.Save("My Penta", MinorPentatonicMask);
 

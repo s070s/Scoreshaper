@@ -30,7 +30,7 @@ public static class InvertTool
         ToolField.Choice(AxisKey, "Mirror around", FirstNoteChoice, FirstNoteChoice, TypedPitchChoice).WithKeys("first-note", "typed-pitch"),
         ToolField.Pitch(AxisPitchKey, "Typed pitch", "C4").ShownOnlyWhen(AxisKey, TypedPitchChoice),
         ToolField.Choice(ModeKey, "Mirror by", ChromaticChoice, ChromaticChoice, DiatonicChoice).WithKeys("chromatic", "diatonic"),
-        ToolField.Choice(ScaleKey, "Scale (Diatonic)", "Major", ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(ModeKey, DiatonicChoice),
+        ToolField.Choice(ScaleKey, "Scale (Diatonic)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(ModeKey, DiatonicChoice),
         ToolField.Choice(RootKey, "Root note (Diatonic)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(ModeKey, DiatonicChoice),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ModeKey, DiatonicChoice).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down").ShownOnlyWhen(ModeKey, DiatonicChoice),
