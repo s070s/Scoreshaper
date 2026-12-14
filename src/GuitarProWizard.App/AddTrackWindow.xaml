@@ -8,8 +8,8 @@
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <StackPanel Margin="20" Width="360">
-    <TextBlock Text="Instrument" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
-    <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Instrument"
+    <TextBlock Text="Sound" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+    <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Sound"
               ToolTip="The sound and staff of the new track. Type the first letters to jump in the list." />
     <TextBlock Text="Name" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
     <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />

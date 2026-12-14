@@ -63,7 +63,7 @@ START
    - "Practice loops of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
    - "Catalog of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
    - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;
-     "Printable practice sheets, one per instrument" makes a separate, shorter sheet for guitars, bass, drums and so on.
+     "Printable practice sheets, one per family" makes a separate, shorter sheet for guitars, bass, drums and so on.
    - "1-bar riffs from all songs, repeats left out": every 1-bar riff of each instrument once across all your
      songs (also in another key or octave).
 4. "3. Where to save": filled in by itself as a new folder next to your songs ("Change..." picks another one). It must

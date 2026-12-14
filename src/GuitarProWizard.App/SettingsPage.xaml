@@ -461,7 +461,7 @@
                               IsEnabled="{Binding Settings.UsesAnalysisRule}" Reason="{Binding Settings.Texts.AnalysisRuleReason}" Error="{Binding Errors[Tracks.AnalysisRule]}">
                 <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.AnalysisRule, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <app:SettingRow Title="Files" Description="Put all output tracks in one file, or make a file for each track or instrument family.">
+              <app:SettingRow Title="Files" Description="Put all output tracks in one file, or make a file for each track or family (Guitars, Bass, Drums …).">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFilesModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.OutputFiles}" />
               </app:SettingRow>
 
@@ -753,11 +753,11 @@
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerSong}" />
               </app:SettingRow>
-              <app:SettingRow Title="Folder per track" Description="A folder for each track or instrument family."
+              <app:SettingRow Title="Folder per track" Description="A folder for each track or family."
                               IsEnabled="{Binding Settings.UsesFolderPerTrack}" Reason="{Binding Settings.Texts.FolderPerTrackReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerTrack}" />
               </app:SettingRow>
-              <app:SettingRow Title="Instrument folders (Guitars, Bass…)" Description="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together."
+              <app:SettingRow Title="Family folders (Guitars, Bass…)" Description="The first folder is the family (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together."
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerInstrument}" />
               </app:SettingRow>

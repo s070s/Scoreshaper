@@ -35,7 +35,7 @@ that step is done.
    **File types**, which chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML, Capella and alphaTex are all
    ticked by default). **Change…** picks another folder.
 2. **What to do** – pick a preset, for example **Practice parts of about 16 bars, repeats left out** (parts of about 16 bars;
-   music that repeats is left out) or **Printable practice sheets, one per instrument**. The line below the list says what the
+   music that repeats is left out) or **Printable practice sheets, one per family**. The line below the list says what the
    preset does. Open the list and type in its search box to find a preset ("drop d", "midi", "tab", "sheet"); the buttons under
    the list (**Practice parts**, **Whole songs**, **Instruments**, **Key and tuning**) open the list with only that kind.
 3. **Where to save** – filled in by itself as a new folder next to your songs, named like the songs folder followed by
@@ -140,7 +140,7 @@ ignored.
 3. **Where to save**: filled in by itself; pick an empty folder with **Change…** if you want another.
 4. Press **Preview** first: every bar of every track is listed; rows marked **Skipped** with "Same music as …"
    are repeats that will not be written. Then press **Process**.
-5. You get one Guitar Pro file per unique riff, in a folder per instrument holding the riffs of all songs
+5. You get one Guitar Pro file per unique riff, in a folder per family holding the riffs of all songs
    (`Guitars/Song - Guitar 1 - bar 012.gp`, `Bass/…`, `Drums/…`). The **Bars** column says where the riff is in the
    song; the **Same as** column of a skipped row says which riff it repeats (in the same song, another song or an
    earlier run).
@@ -163,7 +163,7 @@ still writes the report and the riff list for the songs already done.
 
 ### Printable practice sheets (PDF)
 
-1. Preset **Printable practice sheets, one per instrument** (a separate, shorter sheet for guitars, bass, drums …) or
+1. Preset **Printable practice sheets, one per family** (a separate, shorter sheet for guitars, bass, drums …) or
    **Printable practice sheets, whole band on one sheet**, or switch **PDF sheets** on under
    **All settings** → **Output** with any other preset.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
@@ -246,7 +246,7 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 ### Watch folder: new songs are processed by themselves
 
 1. Set up the three steps as usual (for example your downloads folder as **Your songs** and the preset
-   **Printable practice sheets, one per instrument**).
+   **Printable practice sheets, one per family**).
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
    the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
@@ -292,7 +292,7 @@ Nothing changes in a song file until you save.
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
   **Hide empty staves** leaves a track out of a line where all its bars are empty. **+ Add track...** opens **Add track**
-  (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Instrument** (any General MIDI sound, or **Drums**), the
+  (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any General MIDI sound, or **Drums**), the
   **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes
   last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
@@ -383,8 +383,8 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
 
 The **Details** panel has three groups. Change a value and press Enter, or choose from the list (a list applies when it
 closes, so going down it with the arrow keys and pressing Enter is one change and one Undo; Esc leaves it as it was). A
-value you typed but did not confirm is taken by **Save**. **Instrument** lists all 128 General MIDI sounds, the common
-ones first; a very long track name ends in "...". On a track without notes a new instrument also brings its staff:
+value you typed but did not confirm is taken by **Save**. **Sound** lists all 128 General MIDI sounds, the common
+ones first; a very long track name ends in "...". On a track without notes a new sound also brings its staff:
 a guitar or bass gets its usual strings and the tab (a guitar that stays a guitar keeps its tuning), bass reads the bass
 clef, any other instrument a standard staff without strings. On a track with notes ScoreShaper asks first, and only the
 sound changes.
@@ -393,7 +393,7 @@ sound changes.
   spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
   where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
-- **Track**: **Name**, **Instrument**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
+- **Track**: **Name**, **Sound**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
   named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays where it is and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings
   among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
@@ -790,7 +790,7 @@ in the key), the kind (Major, Minor 7 ...), an added note (such as 9), the inver
 a row, **x** takes one off, and **Chords that fit...** lists the chords whose notes are all in the chosen scale; pick
 one to add it. Where a bar may have no chord, the root list starts with **-**.
 
-#### Instrument
+#### Strings and tuning
 
 These tools change the track under the cursor and need only an open song.
 
@@ -1799,7 +1799,7 @@ and the **Printed sheets** settings (paper, what to show, note size, bars per li
 closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page.
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, Catalog only), PDF sheets, One PDF per song (all parts), folder per song and per
-track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
+track, family folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,
 `{level}` …; a misspelled name is marked in red and a grey line shows an example), and what to do when a file exists (skip, overwrite, add a number), and under **Dragging** and **Processing**: **Gap between dragged parts** (see The results); **Use all processor cores** works on several songs at once and leaves one core free for Windows; **Verify files** opens every new file again (also each PDF) and checks its bars, tracks and notes; a file that fails is deleted and named in the results. Switch it off only to save time on a very large run. With **Catalog only** no song files are written, so the sheet, folder, file name, file exists and verify settings are greyed. The practice speeds are on the **Pitch** page.
 
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
@@ -1819,7 +1819,7 @@ ScoreShaper comes with 40 presets in groups: **Practice parts**, **Print sheets*
 **Instruments**, **Play-along backing tracks**, **Track changes**, **Key, tuning and speed** and **Song library**.
 Each preset shows one plain sentence about what it does. Presets are named by the result you get.
 
-For a song with two guitar tracks, **Practice parts of about 16 bars, repeats left out, one set of files per instrument** gives one
+For a song with two guitar tracks, **Practice parts of about 16 bars, repeats left out, one set of files per family** gives one
 guitar file; set **Files** on the **Tracks** page to "File per track" to get two.
 
 ### Old preset names
@@ -1844,7 +1844,8 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | By repeats | Practice parts between repeat signs |
 | By empty bars | Practice parts cut at empty bars |
 | Equal parts | Practice parts of equal length, 4 per song |
-| Printable practice sheets per instrument | Printable practice sheets, one per instrument |
+| Printable practice sheets, one per instrument | Printable practice sheets, one per family |
+| Printable practice sheets per instrument | Printable practice sheets, one per family |
 | Printable practice sheets | Printable practice sheets, whole band on one sheet |
 | 1-bar riffs, each once in all songs | 1-bar riffs from all songs, repeats left out |
 | Remove duplicate Patterns | Whole songs, repeats left out |
@@ -1853,12 +1854,14 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Whole song → Guitar Pro | Whole songs as Guitar Pro files |
 | Whole song, repeats written out | Whole songs, repeat signs written out |
 | Plain notes only | Whole songs, plain notes only |
-| One file per instrument | Whole songs, one file per instrument |
+| Whole songs, one file per instrument | Whole songs, one file per family |
+| One file per instrument | Whole songs, one file per family |
 | One file per track | Whole songs, one file per track |
-| Split guitar, bass and drums separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
-| Split every track separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
-| Split every instrument separately | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
-| Practice parts of about 16 bars, one set of files per instrument | Practice parts of about 16 bars, repeats left out, one set of files per instrument |
+| Split guitar, bass and drums separately | Practice parts of about 16 bars, repeats left out, one set of files per family |
+| Split every track separately | Practice parts of about 16 bars, repeats left out, one set of files per family |
+| Split every instrument separately | Practice parts of about 16 bars, repeats left out, one set of files per family |
+| Practice parts of about 16 bars, one set of files per instrument | Practice parts of about 16 bars, repeats left out, one set of files per family |
+| Practice parts of about 16 bars, repeats left out, one set of files per instrument | Practice parts of about 16 bars, repeats left out, one set of files per family |
 | Guitars only | Whole songs, guitars only |
 | Bass only | Whole songs, bass only |
 | Drums only | Whole songs, drums only |
@@ -1878,7 +1881,7 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 
 Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file)
 still works with them and gives the same files as before. The three old "Split ... separately" presets became the one preset
-**Practice parts of about 16 bars, repeats left out, one set of files per instrument**; the old
+**Practice parts of about 16 bars, repeats left out, one set of files per family**; the old
 names "Split guitar, bass and drums separately" and "Split every track separately" still set the matching
 choices (only guitars, bass and drums; one file per track). A saved setup with one of these two old names opens
 as **Custom**, because its values differ from the new preset.

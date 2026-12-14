@@ -70,7 +70,7 @@ public sealed class TuningWindowState
     {
         if (pitches.Count == 0)
         {
-            return EditResult.Refused("This instrument has no strings.");
+            return EditResult.Refused("This track has no strings.");
         }
 
         if (count < Tunings.MinimumStrings || count > Tunings.MostStrings)
@@ -105,7 +105,7 @@ public sealed class TuningWindowState
     {
         if (pitches.Count == 0)
         {
-            return EditResult.Refused("This instrument has no strings.");
+            return EditResult.Refused("This track has no strings.");
         }
 
         if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)

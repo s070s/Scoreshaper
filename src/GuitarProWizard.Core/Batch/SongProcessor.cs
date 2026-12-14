@@ -927,7 +927,7 @@ public sealed partial class SongProcessor
             folder = Path.Combine(folder, FileNamer.SafeName(songName));
         }
 
-        // With "Instrument folders (Guitars, Bass...)" a group folder named like the instrument (Bass\...\Bass) would only repeat it.
+        // With "Family folders (Guitars, Bass …)" a group folder named like the instrument (Bass\...\Bass) would only repeat it.
         bool instrumentRepeated = settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true);
         if (UsesGroupFolder(groupName) && !instrumentRepeated)
         {

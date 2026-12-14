@@ -94,7 +94,7 @@ public class ResultSentencesTests
     [Theory]
     [InlineData(OutputFilesMode.AllTogether, "every track goes into the new files.")]
     [InlineData(OutputFilesMode.OnePerTrack, "every track goes into the new files, one file per track.")]
-    [InlineData(OutputFilesMode.OnePerFamily, "every track goes into the new files, one file per instrument family.")]
+    [InlineData(OutputFilesMode.OnePerFamily, "every track goes into the new files, one file per family.")]
     public void Tracks_SaysHowTheKeptTracksAreSplitIntoFiles(OutputFilesMode mode, string expected)
     {
         Assert.Equal(expected, ResultSentences.Tracks(new TrackSettings { OutputFiles = mode }));
@@ -185,9 +185,9 @@ public class ResultSentencesTests
         var sheets = new SheetSettings { MakeSheets = true, OnePdfPerSong = true };
 
         Assert.Equal(
-            "the new files are Guitar Pro files, each part with a PDF sheet and one PDF per song, in a folder per instrument, then per song. If a file is already there: it is replaced.",
+            "the new files are Guitar Pro files, each part with a PDF sheet and one PDF per song, in a folder per family, then per song. If a file is already there: it is replaced.",
             ResultSentences.Output(output, sheets, new TrackSettings()));
-        Assert.Contains("in a folder per instrument, then per song, then per track.",
+        Assert.Contains("in a folder per family, then per song, then per track.",
             ResultSentences.Output(output, sheets, new TrackSettings { OutputFiles = OutputFilesMode.OnePerTrack }));
     }
 

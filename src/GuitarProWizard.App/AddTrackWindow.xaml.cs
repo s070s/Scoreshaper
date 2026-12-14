@@ -60,7 +60,7 @@ public partial class AddTrackWindow : Window
     {
         if (Instrument is not { } instrument)
         {
-            ProblemText.Text = "Choose an instrument from the list.";
+            ProblemText.Text = "Choose a sound from the list.";
             return;
         }
 

@@ -6,8 +6,8 @@ public static class BuiltInPresets
     public const string DefaultPresetName = "Practice parts of about 16 bars, repeats left out";
     public const string CustomPresetName = "Custom";
     public const string PrintableSheetsPresetName = "Printable practice sheets, whole band on one sheet";
-    public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per instrument";
-    public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, repeats left out, one set of files per instrument";
+    public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per family";
+    public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, repeats left out, one set of files per family";
     public const string OneBarRiffsPresetName = "1-bar riffs from all songs, repeats left out";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
@@ -47,12 +47,15 @@ public static class BuiltInPresets
         ["Whole song → Guitar Pro"] = "Whole songs as Guitar Pro files",
         ["Whole song, repeats written out"] = "Whole songs, repeat signs written out",
         ["Plain notes only"] = "Whole songs, plain notes only",
-        ["One file per instrument"] = "Whole songs, one file per instrument",
+        ["One file per instrument"] = "Whole songs, one file per family",
         ["One file per track"] = "Whole songs, one file per track",
         ["Split guitar, bass and drums separately"] = FilesPerInstrumentPresetName,
         ["Split every track separately"] = FilesPerInstrumentPresetName,
         ["Split every instrument separately"] = FilesPerInstrumentPresetName,
         ["Practice parts of about 16 bars, one set of files per instrument"] = FilesPerInstrumentPresetName,
+        ["Practice parts of about 16 bars, repeats left out, one set of files per instrument"] = FilesPerInstrumentPresetName,
+        ["Whole songs, one file per instrument"] = "Whole songs, one file per family",
+        ["Printable practice sheets, one per instrument"] = "Printable practice sheets, one per family",
         ["Guitars only"] = "Whole songs, guitars only",
         ["Bass only"] = "Whole songs, bass only",
         ["Drums only"] = "Whole songs, drums only",
@@ -153,7 +156,7 @@ public static class BuiltInPresets
         },
 
         // ----- Instruments in separate files -----
-        ["Whole songs, one file per instrument"] = settings =>
+        ["Whole songs, one file per family"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.GuitarProAndMidi);
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
@@ -279,7 +282,7 @@ public static class BuiltInPresets
         settings.Duplicates.AcrossSongs = true;
         settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
         settings.Output.Format = OutputFormat.GuitarPro;
-        // One folder per instrument (Guitars, Bass, Drums …) holding the riffs of all songs.
+        // One folder per family (Guitars, Bass, Drums …) holding the riffs of all songs.
         settings.Output.FolderPerInstrument = true;
         settings.Output.FolderPerSong = false;
         settings.Output.FolderPerTrack = false;

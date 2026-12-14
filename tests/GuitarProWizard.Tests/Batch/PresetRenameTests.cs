@@ -14,7 +14,7 @@ public sealed class PresetRenameTests : IDisposable
     private const string OldGuitarBassDrums = "Split guitar, bass and drums separately";
     private const string OldEveryTrack = "Split every track separately";
     private const string OldEveryInstrument = "Split every instrument separately";
-    private const string MergedPreset = "Practice parts of about 16 bars, repeats left out, one set of files per instrument";
+    private const string MergedPreset = "Practice parts of about 16 bars, repeats left out, one set of files per family";
 
     /// <summary>The rename table of the guide: old name, new name.</summary>
     public static TheoryData<string, string> RenameTable() => new()
@@ -37,7 +37,7 @@ public sealed class PresetRenameTests : IDisposable
         { "By repeats", "Practice parts between repeat signs" },
         { "By empty bars", "Practice parts cut at empty bars" },
         { "Equal parts", "Practice parts of equal length, 4 per song" },
-        { "Printable practice sheets per instrument", "Printable practice sheets, one per instrument" },
+        { "Printable practice sheets per instrument", "Printable practice sheets, one per family" },
         { "Printable practice sheets", "Printable practice sheets, whole band on one sheet" },
         { "1-bar riffs, each once in all songs", "1-bar riffs from all songs, repeats left out" },
         { "Remove duplicate Patterns", "Whole songs, repeats left out" },
@@ -46,12 +46,15 @@ public sealed class PresetRenameTests : IDisposable
         { "Whole song → Guitar Pro", "Whole songs as Guitar Pro files" },
         { "Whole song, repeats written out", "Whole songs, repeat signs written out" },
         { "Plain notes only", "Whole songs, plain notes only" },
-        { "One file per instrument", "Whole songs, one file per instrument" },
+        { "One file per instrument", "Whole songs, one file per family" },
+        { "Whole songs, one file per instrument", "Whole songs, one file per family" },
+        { "Printable practice sheets, one per instrument", "Printable practice sheets, one per family" },
         { "One file per track", "Whole songs, one file per track" },
         { OldGuitarBassDrums, MergedPreset },
         { OldEveryTrack, MergedPreset },
         { OldEveryInstrument, MergedPreset },
         { "Practice parts of about 16 bars, one set of files per instrument", MergedPreset },
+        { "Practice parts of about 16 bars, repeats left out, one set of files per instrument", MergedPreset },
         { "Guitars only", "Whole songs, guitars only" },
         { "Bass only", "Whole songs, bass only" },
         { "Drums only", "Whole songs, drums only" },

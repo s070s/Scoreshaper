@@ -166,7 +166,7 @@ public sealed class TuningToolTests : IDisposable
         Assert.Equal(0, screen.History.UndoSteps);
 
         var drums = Open(Header + "\\track \"Drums\" \\instrument percussion :4 36 42 38 46 |");
-        Assert.Equal("This instrument has no strings, so it has no tuning.", TuningTool.Run(drums, Values(strings: "7")).Message);
+        Assert.Equal("This track has no strings, so it has no tuning.", TuningTool.Run(drums, Values(strings: "7")).Message);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class TuningToolTests : IDisposable
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Tuning...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Instrument").Children!.Single(item => item.Label == "Tuning...");
+        var line = tools.Children!.Single(group => group.Label == "Strings and tuning").Children!.Single(item => item.Label == "Tuning...");
 
         Assert.Equal("Ctrl+F7", barLine.KeyText);
         Assert.Equal(EditorAction.Tuning, EditorKeys.Find("F7", true, false)!.Action);

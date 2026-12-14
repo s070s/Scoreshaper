@@ -130,7 +130,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
 >   riff comes back in another key or octave.
-> - 40 ready-made presets, from "Practice loops of 4 bars, repeats left out" to "Printable practice sheets, one per instrument".
+> - 40 ready-made presets, from "Practice parts of 4 bars, repeats left out" to "Printable practice sheets, one per family".
 > - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**

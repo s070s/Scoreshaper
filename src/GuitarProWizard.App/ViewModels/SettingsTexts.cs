@@ -64,7 +64,7 @@ public sealed class SettingsTexts : ObservableObject
     public string SpeedUpReason => owner.UsesSpeedUp ? "" : "Needs at least two speeds above.";
 
     public string FolderPerTrackReason => !owner.WritesSongFiles ? NoSongFilesReason
-        : owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per instrument\" (Tracks page).";
+        : owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per family\" (Tracks page).";
 
     private const string NoSongFilesReason = "No song files are written while Save as is Catalog only.";
 

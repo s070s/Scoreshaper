@@ -27,7 +27,7 @@ public static class OutputFileGroups
     }
 
     /// <summary>
-    /// True when "Instrument folders (Guitars, Bass...)" already is the group's folder (files per family: the group is "Bass" and
+    /// True when "Family folders (Guitars, Bass …)" already is the group's folder (files per family: the group is "Bass" and
     /// the first folder is "Bass"), so a second folder of the same name is not made.
     /// </summary>
     public static bool InstrumentFolderNamesGroup(string groupName, string instrument, bool instrumentFirst) =>

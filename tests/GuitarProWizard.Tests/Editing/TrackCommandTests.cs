@@ -295,14 +295,14 @@ public class TrackCommandTests
     public void SetInstrument_RefusesNotesOutsideTheRangeAndDrumTracks()
     {
         string highNote = Song($"{HighestGuitarFret}.1 0.6 |");
-        AssertRefused(highNote, new SetInstrumentCommand(0, ElectricBass), "Bar 1: E6 is outside the range of the new instrument (E1 to G4).");
+        AssertRefused(highNote, new SetInstrumentCommand(0, ElectricBass), "Bar 1: E6 is outside the range of the new sound (E1 to G4).");
         AssertRefused(TwoBars, new SetInstrumentCommand(1, Piano), "There is no such track in this song.");
 
         var score = TestSongs.FromAlphaTex(ThreeTracks);
         score.Tracks[1].Staves[0].IsPercussion = true;
         var result = new SetInstrumentCommand(1, OverdrivenGuitar).Apply(score);
         Assert.False(result.Success);
-        Assert.Equal("A drum track has no strings, tuning or instrument sound to change.", result.Message);
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", result.Message);
         Assert.False(new SetStaffViewCommand(1, true, false).Apply(score).Success);
     }
 
@@ -337,6 +337,6 @@ public class TrackCommandTests
         Assert.True(new AddTrackCommand(InstrumentFamily.Keys, Piano, "Piano").Apply(score).Success);
         var result = new SetStaffViewCommand(1, true, true).Apply(score);
         Assert.False(result.Success);
-        Assert.Equal("This instrument has no strings, so it has no tab.", result.Message);
+        Assert.Equal("This track has no strings, so it has no tab.", result.Message);
     }
 }

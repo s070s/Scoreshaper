@@ -366,7 +366,7 @@ public class EditorSidePanelTests
 
         var result = panel.ChangeTuning(_ => true);
 
-        Assert.Equal("This instrument has no strings, so it has no tuning.", result.Message);
+        Assert.Equal("This track has no strings, so it has no tuning.", result.Message);
     }
 
     [Fact]

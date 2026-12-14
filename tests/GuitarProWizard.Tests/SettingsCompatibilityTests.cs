@@ -69,7 +69,7 @@ public class SettingsCompatibilityTests
 
     [Theory]
     [InlineData("Split + match + remove duplicates", "Practice parts of about 16 bars, repeats left out")]
-    [InlineData("Split every instrument separately", "Practice parts of about 16 bars, repeats left out, one set of files per instrument")]
+    [InlineData("Split every instrument separately", "Practice parts of about 16 bars, repeats left out, one set of files per family")]
     [InlineData("Backing track without drums → MIDI", "MIDI backing track without drums")]
     public void SettingsFile_WithAnOldPresetName_OpensAsTheRenamedPresetKeepingItsValues(string oldName, string newName)
     {

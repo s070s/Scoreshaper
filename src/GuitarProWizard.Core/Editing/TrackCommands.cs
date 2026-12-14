@@ -13,7 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 internal static class TrackLayout
 {
     private const string NoSuchTrack = "There is no such track in this song.";
-    private const string DrumTrack = "A drum track has no strings, tuning or instrument sound to change.";
+    private const string DrumTrack = "A drum track has no strings, tuning or sound to change.";
     private const int PercussionChannel = 9;
     private const int GuitarStrings = 6;
     private const int BassStrings = 4;
@@ -77,7 +77,7 @@ internal static class TrackLayout
             int pitch = (int)note.RealValue;
             if (pitch < low || pitch > high)
             {
-                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new instrument ({NoteNames.ToName(low)} to {NoteNames.ToName(high)}).";
+                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new sound ({NoteNames.ToName(low)} to {NoteNames.ToName(high)}).";
             }
         }
 
@@ -323,7 +323,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
     private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<Clef> Clefs);
 
-    public string Description => "Change instrument";
+    public string Description => "Change sound";
 
     public EditResult Apply(Score score)
     {
@@ -428,7 +428,7 @@ public sealed class SetStaffViewCommand(int trackIndex, bool showStandard, bool 
         var staves = problem.Length == 0 ? score.Tracks[trackIndex].Staves : [];
         if (problem.Length == 0 && showTab && staves.Any(staff => !staff.IsStringed))
         {
-            problem = "This instrument has no strings, so it has no tab.";
+            problem = "This track has no strings, so it has no tab.";
         }
 
         if (problem.Length > 0)

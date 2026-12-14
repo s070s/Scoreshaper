@@ -200,7 +200,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         if (!CurrentStaff.IsStringed)
         {
-            return EditResult.Refused("This instrument has no strings, so it has no tuning.");
+            return EditResult.Refused("This track has no strings, so it has no tuning.");
         }
 
         var state = new TuningWindowState(screen.Score, screen.Cursor.Track);
@@ -358,7 +358,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         int program = choice?.Program ?? MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(text);
         if (program < 0)
         {
-            return EditResult.Refused("Choose an instrument from the list.");
+            return EditResult.Refused("Choose a sound from the list.");
         }
 
         bool asks = confirm is not null && !CurrentStaff.IsPercussion && SetInstrumentCommand.HasNotes(CurrentTrack);

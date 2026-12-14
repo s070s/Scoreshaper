@@ -184,7 +184,7 @@ public sealed class KeyswitchTests : IDisposable
 
         var barLine = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Keyswitch...");
         var tools = menu.Items(MenuTarget.Note).Single(item => item.Label == EditorMenuBar.ToolsMenuTitle);
-        var line = tools.Children!.Single(group => group.Label == "Instrument").Children!.Single(item => item.Label == "Keyswitch...");
+        var line = tools.Children!.Single(group => group.Label == "Strings and tuning").Children!.Single(item => item.Label == "Keyswitch...");
 
         Assert.Equal("Ctrl+F10", barLine.KeyText);
         Assert.Equal(EditorAction.Keyswitch, EditorKeys.Find("F10", true, false)!.Action);

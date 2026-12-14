@@ -105,7 +105,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         var staff = score.Tracks[trackIndex].Staves[0];
         if (!staff.IsStringed)
         {
-            return "This instrument has no strings, so it has no tuning.";
+            return "This track has no strings, so it has no tuning.";
         }
 
         if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)

@@ -95,7 +95,7 @@ public static class ResultSentences
         string files = tracks.OutputFiles switch
         {
             OutputFilesMode.OnePerTrack => ", one file per track",
-            OutputFilesMode.OnePerFamily => ", one file per instrument family",
+            OutputFilesMode.OnePerFamily => ", one file per family",
             _ => "",
         };
         string kept = keepsAll ? $"every track goes into the new files{files}." : $"only {rule} go into the new files{files}.";
@@ -182,7 +182,7 @@ public static class ResultSentences
     private static string FoldersText(OutputSettings output, TrackSettings tracks)
     {
         var levels = new List<string>();
-        AddIf(levels, output.FolderPerInstrument, "per instrument");
+        AddIf(levels, output.FolderPerInstrument, "per family");
         AddIf(levels, output.FolderPerSong, "per song");
         AddIf(levels, output.FolderPerTrack && tracks.OutputFiles != OutputFilesMode.AllTogether, "per track");
         return levels.Count == 0

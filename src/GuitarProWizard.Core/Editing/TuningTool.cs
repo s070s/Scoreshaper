@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class TuningTool
 {
     /// <summary>The group of the instrument setup tools in the Tools menus.</summary>
-    public const string Group = "Instrument";
+    public const string Group = "Strings and tuning";
 
     private const string StringsKey = "strings";
     private const string EndKey = "end";
@@ -172,7 +172,7 @@ public static class TuningTool
     {
         if (state.StringCount == 0)
         {
-            return EditResult.Refused("This instrument has no strings, so it has no tuning.");
+            return EditResult.Refused("This track has no strings, so it has no tuning.");
         }
 
         state.Keep = values.Text(KeepKey) == KeepFrets ? TuningKeep.Frets : TuningKeep.Sound;

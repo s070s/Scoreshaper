@@ -57,7 +57,7 @@ public static class PresetGuide
         ["Whole songs as Guitar Pro files"] = (WholeSongs, "Saves every song as a Guitar Pro 7 file (.gp): turns MIDI, MusicXML and old .gp3-.gp5 files into Guitar Pro tab."),
         ["Whole songs, repeat signs written out"] = (WholeSongs, "Writes repeat signs out as plain bars, so the song plays straight through."),
         ["Whole songs, plain notes only"] = (WholeSongs, "Takes out lyrics, chord names, markers, dynamics and playing techniques: just the notes."),
-        ["Whole songs, one file per instrument"] = (Instruments, "One file for each kind of instrument (guitars, bass, drums …)."),
+        ["Whole songs, one file per family"] = (Instruments, "One file for each kind of instrument (guitars, bass, drums …)."),
         ["Whole songs, one file per track"] = (Instruments, "One file for each track."),
         [BuiltInPresets.FilesPerInstrumentPresetName] = (Instruments,
             "Cuts each song into parts of about 16 bars, leaves out music that repeats, and saves a set of files for each kind of instrument (guitars, bass, drums …)."),
