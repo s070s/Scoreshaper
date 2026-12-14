@@ -74,7 +74,10 @@ public class TrackOperationTests
 
         Run(score, new TrackOperationSettings
         {
-            Kind = TrackOperationKind.Rename, Rule = "All", ReplaceText = "guitar", WithText = "Gtr",
+            Kind = TrackOperationKind.Rename,
+            Rule = "All",
+            ReplaceText = "guitar",
+            WithText = "Gtr",
         });
 
         Assert.Equal(["Gtr", "Rhythm Gtr"], TrackSongs.Names(score));
@@ -92,12 +95,38 @@ public class TrackOperationTests
     }
 
     [Fact]
+    public void ReorderIgnoresALeftoverTracksRule()
+    {
+        var score = TrackSongs.GuitarBassDrums();
+
+        var warnings = Run(score, new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Reorder,
+            Rule = "Drums",
+            FamilyOrder = "Drums, Bass, Guitars",
+        });
+
+        Assert.Equal(["Drums", "Bass", "Guitar"], TrackSongs.Names(score));
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public void ReorderValidateIgnoresALeftoverBrokenTracksRule()
+    {
+        var operation = new TrackOperationSettings { Kind = TrackOperationKind.Reorder, Rule = "Guitarz", FamilyOrder = "Drums" };
+
+        Assert.Equal("", TrackOperationRunner.Validate(operation));
+    }
+
+    [Fact]
     public void OnlyOperationsForTheTimingRun()
     {
         var score = TrackSongs.GuitarBassDrums();
         var operation = new TrackOperationSettings
         {
-            Kind = TrackOperationKind.Remove, Rule = "Bass", When = OperationTiming.AfterSplit,
+            Kind = TrackOperationKind.Remove,
+            Rule = "Bass",
+            When = OperationTiming.AfterSplit,
         };
 
         TrackOperationRunner.Apply(score, [operation], OperationTiming.BeforeSplit);
@@ -340,7 +369,9 @@ public class TrackOperationTests
 
         Run(score, new TrackOperationSettings
         {
-            Kind = TrackOperationKind.SplitByPitch, Rule = "#1", PitchRanges = "E1-B2, C3-B4, C5-",
+            Kind = TrackOperationKind.SplitByPitch,
+            Rule = "#1",
+            PitchRanges = "E1-B2, C3-B4, C5-",
         });
 
         Assert.Equal(["Guitar (E1-B2)", "Guitar (C3-B4)", "Guitar (C5-)", "Bass", "Drums"], TrackSongs.Names(score));
@@ -366,7 +397,9 @@ public class TrackOperationTests
         var score = TrackSongs.GuitarBassDrums();
         var operation = new TrackOperationSettings
         {
-            Kind = TrackOperationKind.SplitByPitch, Rule = "Guitars", PitchRanges = "C3-B4",
+            Kind = TrackOperationKind.SplitByPitch,
+            Rule = "Guitars",
+            PitchRanges = "C3-B4",
         };
 
         Assert.Throws<TrackOperationException>(() => Run(score, operation));
@@ -388,8 +421,13 @@ public class TrackOperationTests
     {
         var operation = new TrackOperationSettings
         {
-            Kind = kind, Rule = rule, Copies = copies, ReplaceText = replaceText,
-            SplitNote = splitNote, PitchRanges = ranges, FamilyOrder = familyOrder,
+            Kind = kind,
+            Rule = rule,
+            Copies = copies,
+            ReplaceText = replaceText,
+            SplitNote = splitNote,
+            PitchRanges = ranges,
+            FamilyOrder = familyOrder,
         };
 
         Assert.NotEqual("", TrackOperationRunner.Validate(operation));
