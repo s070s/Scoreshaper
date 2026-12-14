@@ -1456,7 +1456,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track whose number you type, at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks.
-- **Copy to track** (**Tools**, **Drums and tracks**) copies the selected notes into a new track (the same as **New Track** in the score) and
+- **New Track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
 ### Guitar and bass
@@ -1538,7 +1538,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
-- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **Copy to track**.
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New Track**.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
 - **Edit**: **Remove duplicate notes**, **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal** and **Copy lane values**.
 - **Selection**: **Select note underneath**.

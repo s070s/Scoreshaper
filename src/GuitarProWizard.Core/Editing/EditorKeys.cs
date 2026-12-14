@@ -249,7 +249,6 @@ public enum EditorAction
     SetSustainPedal,
     RemoveSustainPedal,
     MoveToTrack,
-    CopyToNewTrack,
     WrittenPitchRows,
     GhostNote,
     CopyPasteLaneValues,

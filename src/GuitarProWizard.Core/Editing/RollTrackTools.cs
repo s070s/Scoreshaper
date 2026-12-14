@@ -56,7 +56,7 @@ public static class RollTrackTools
     }
 
     /// <summary>
-    /// Copy to track: the Editor's own New Track (<see cref="NewTrackCommand"/>) on the notes selected in the roll, one undo step. The copied notes
+    /// New Track while the piano roll is open (<see cref="TrackTools.RunNewTrack"/>): <see cref="NewTrackCommand"/> on the notes selected in the roll, one undo step. The copied notes
     /// in the new track are the selection afterwards.
     /// </summary>
     public static EditResult CopyToNewTrack(EditorScreen screen, ToolValues values)

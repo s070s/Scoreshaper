@@ -1077,13 +1077,6 @@ public static class EditorTools
             Fields = RollTrackTools.MoveFields,
             Preview = RollTrackTools.PreviewMove,
         })
-        // Copy to track: the Editor's New Track on the notes selected in the roll; the copies are the selection afterwards.
-        .Register(new EditorTool("copy-to-new-track", "Copy to track", TrackTools.Group,
-            RollNoKey(EditorAction.CopyToNewTrack, "Copy the selected notes into a new track"),
-            RollTrackTools.CopyToNewTrack)
-        {
-            Needs = ToolNeeds.Song,
-        })
         // Sustain pedal (keyboard tracks): put the pedal down over the time selection or the selected notes, or take it away there; one undo step each.
         .Register(new EditorTool("set-sustain-pedal", "Sustain pedal down", RollNoteTools.EditGroup,
             RollNoKey(EditorAction.SetSustainPedal, "Hold the sustain pedal down over the selected notes or the time selection"),

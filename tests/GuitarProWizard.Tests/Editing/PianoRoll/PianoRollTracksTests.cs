@@ -796,16 +796,17 @@ public class PianoRollTracksTests
         Assert.Equal(TrackTools.Group, tool.Group);
     }
 
-    // ----- Copy to track (FR-S09) -----
+    // ----- New Track in the roll (FR-S09) -----
 
     [Fact]
-    public void CopyToNewTrack_MakesANewTrackWithTheSelectedNotes_AsOneUndoStep_AndTheCopiesAreTheSelection()
+    public void NewTrack_WhileTheRollIsOpen_MakesANewTrackWithTheSelectedNotes_AsOneUndoStep_AndTheCopiesAreTheSelection()
     {
         var screen = Open(Guitar);
+        screen.RollView = new OpenRoll();
         var before = Content(screen);
         SelectBeatNotes(screen, 0, 1);
 
-        var result = Run(screen, "copy-to-new-track");
+        var result = Run(screen, "new-track");
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(2, screen.Score.Tracks.Count);
@@ -821,11 +822,12 @@ public class PianoRollTracksTests
     }
 
     [Fact]
-    public void CopyToNewTrack_WithNothingSelected_SaysSelectNotesFirst()
+    public void NewTrack_WhileTheRollIsOpen_WithNothingSelected_SaysSelectNotesFirst()
     {
         var screen = Open(Guitar);
+        screen.RollView = new OpenRoll();
 
-        var result = Run(screen, "copy-to-new-track");
+        var result = Run(screen, "new-track");
 
         Assert.False(result.Success);
         Assert.Equal("Select notes first", result.Message);
@@ -903,7 +905,7 @@ public class PianoRollTracksTests
     [Fact]
     public void NewTools_AreOnTheRollMenuAndFindATool_WithNoKey()
     {
-        string[] ids = ["fill-drum-row", "flam", "drum-roll", "move-to-track", "copy-to-new-track", "set-sustain-pedal", "remove-sustain-pedal", "written-pitch-rows"];
+        string[] ids = ["fill-drum-row", "flam", "drum-roll", "move-to-track", "set-sustain-pedal", "remove-sustain-pedal", "written-pitch-rows"];
 
         foreach (string id in ids)
         {
@@ -912,5 +914,23 @@ public class PianoRollTracksTests
             Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
             Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>A roll that is open and does nothing else.</summary>
+    private sealed class OpenRoll : IRollViewHost
+    {
+        public EditResult LoopTimeSelection() => EditResult.Done([]);
+
+        public EditResult ClearLoop() => EditResult.Done([]);
+
+        public EditResult StopAllSound() => EditResult.Done([]);
+
+        public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+
+        public EditResult ShowKeyGuesses() => EditResult.Done([]);
+
+        public EditResult ShowOutOfScaleList() => EditResult.Done([]);
+
+        public EditResult ToggleFoldToScale() => EditResult.Done([]);
     }
 }
