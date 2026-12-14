@@ -30,6 +30,7 @@ public enum LetRingChoice
 /// What a strum sets on the chord: the direction of the brush, how long the strum takes from its first note to its last (in ticks; a quarter note is 960), Let Ring, and a strum
 /// rhythm (see <see cref="StrumRhythm"/>; empty = the chord stays one strum). A string order (see <see cref="StrumRhythm.ParseOrder"/>) makes each down or
 /// up strum play its strings in that order instead of the brush: the notes get MIDI timing offsets, evenly spread over that time (a Guitar Pro save drops them with its warning).
+/// A strum without a string order (a brush, or no brush) takes those offsets off again.
 /// </summary>
 public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, LetRingChoice LetRing, string Rhythm = "", string StringOrder = "")
 {
@@ -61,6 +62,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
                 _ => BrushType.None,
             };
             beat.BrushDuration = Direction == StrumDirection.None ? 0 : SpeedTicks;
+            ClearOrder(beat);
         }
 
         WriteLetRing(beat);
@@ -82,6 +84,15 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         {
             var now = NotePerformances.Get(played[position]) ?? new NotePerformance();
             NotePerformances.Set(played[position], now with { OffsetTicks = (int)Math.Round((double)position * SpeedTicks / (played.Count - 1)) });
+        }
+    }
+
+    /// <summary>A strum without a string order leaves no timing shift of an earlier one on the chord's notes, so the brush alone decides the strum; their other MIDI values stay.</summary>
+    private static void ClearOrder(Beat beat)
+    {
+        foreach (var note in beat.Notes.Where(note => NotePerformances.Get(note) is { OffsetTicks: not 0 }))
+        {
+            NotePerformances.Set(note, NotePerformances.Get(note)! with { OffsetTicks = 0 });
         }
     }
 

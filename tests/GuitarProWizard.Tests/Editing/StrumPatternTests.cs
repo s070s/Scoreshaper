@@ -151,6 +151,34 @@ public class StrumPatternTests
         Assert.Equal(BrushType.None, BeatOf(score, 0).BrushType);
     }
 
+    [Theory]
+    [InlineData(StrumDirection.None, BrushType.None)]
+    [InlineData(StrumDirection.Down, BrushType.BrushDown)]
+    public void AStrumWithoutAStringOrder_TakesTheOldStringOrderOffAgain_SoTheBrushAloneDecidesTheStrum(StrumDirection direction, BrushType brush)
+    {
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        Assert.True(Ordered("6 5 4", StrumDirection.Down).Apply(score).Success);
+        Assert.Equal([0, 60, 120], Offsets(BeatOf(score, 0)));
+
+        var result = Ordered("", direction).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0, 0, 0], Offsets(BeatOf(score, 0)));
+        Assert.Equal(brush, BeatOf(score, 0).BrushType);
+        Assert.All(BeatOf(score, 0).Notes, note => Assert.False(NotePerformances.Has(note)));
+    }
+
+    [Fact]
+    public void KeepBrush_LeavesAnEarlierStringOrderAlone()
+    {
+        var score = TestSongs.FromAlphaTex(Song(HalfChord));
+        Assert.True(Ordered("6 5 4", StrumDirection.Down).Apply(score).Success);
+
+        new StrumCommand(Items(0), new StrumSettings(StrumDirection.Keep, StrumSettings.MediumTicks, LetRingChoice.On)).Apply(score);
+
+        Assert.Equal([0, 60, 120], Offsets(BeatOf(score, 0)));
+    }
+
     [Fact]
     public void StringOrder_WorksInARhythm_IsCheckedInItsText_AndUndoRestoresTheOffsetsExactly()
     {
