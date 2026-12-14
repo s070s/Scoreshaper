@@ -245,7 +245,7 @@ public static class SettingsValidator
             {
                 TrackOperationSettings operation = tracks.Operations[index];
                 bool isMissingRule = SettingRules.UsesTrackRule(operation.Kind) && string.IsNullOrWhiteSpace(operation.Rule);
-                problems.Add(new(SettingsProblem.OperationField(index), $"Track operation {index + 1}: {message}", isMissingRule));
+                problems.Add(new(SettingsProblem.OperationField(index), $"Track change {index + 1}: {message}", isMissingRule));
             }
         }
     }

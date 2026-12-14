@@ -116,7 +116,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             {
                 int barNumber = (int)beat.Voice.Bar.Index + 1;
                 throw new TrackOperationException(
-                    $"{TrackOperationNames.Of(TrackOperationKind.SplitByPitch)}: note {NoteNames.ToName(pitch)} in bar {barNumber} of \"{trackName}\" is outside every pitch range.");
+                    $"{TrackOperationNames.Of(TrackOperationKind.SplitByPitch)}: note {NoteNames.ToName(pitch)} in bar {barNumber} of \"{trackName}\" is outside every note range.");
             }
 
             if (noteRange != rangeIndex)

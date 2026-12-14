@@ -63,6 +63,19 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void BadNoteRange_IsReportedAsATrackChangeWithTheWordsNoteRange()
+    {
+        var settings = new WizardSettings();
+        settings.Tracks.Operations = [new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, PitchRanges = "X1-B2" }];
+
+        string message = SettingsValidator.Validate(settings).Single(problem => problem.Field == SettingsProblem.OperationField(0)).Message;
+
+        Assert.StartsWith("Track change 1: ", message);
+        Assert.Contains("not a note range", message);
+        Assert.DoesNotContain("pitch range", message);
+    }
+
+    [Fact]
     public void UnreadableCopies_NamesTheRowAndTheCopiesRange()
     {
         SettingsProblem problem = SettingsValidator.UnreadableCopiesProblem(2);

@@ -21,7 +21,7 @@ public static class PitchRanges
         error = "";
         if (string.IsNullOrWhiteSpace(text))
         {
-            error = $"Enter pitch ranges, for example: {Example}";
+            error = $"Enter note ranges, for example: {Example}";
             return false;
         }
 
@@ -70,7 +70,7 @@ public static class PitchRanges
     private static bool TryParseRange(string part, out PitchRange range, out string error)
     {
         range = new PitchRange("", 0, null);
-        error = $"\"{part}\" is not a pitch range. Write ranges like {Example}";
+        error = $"\"{part}\" is not a note range. Write ranges like {Example}";
         var match = RangePattern.Match(part);
         if (!match.Success)
         {
