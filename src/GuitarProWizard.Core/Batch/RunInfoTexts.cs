@@ -20,7 +20,7 @@ public static class RunInfoTexts
     private const int MinutesStep = 5;
     private const int SecondsPerMinute = 60;
 
-    /// <summary>"About 2 minutes for 40 songs on this PC"; "" when there is nothing to make. The Demo counts only the songs it saves.</summary>
+    /// <summary>"Process takes about 2 minutes for 40 songs on this PC" (Preview is faster); "" when there is nothing to make. The Demo counts only the songs it saves.</summary>
     /// <param name="fileSizes">The song files' sizes, in the order of their names.</param>
     public static string ExpectedLine(IReadOnlyList<long> fileSizes, double workPerSecond, int? songLimit)
     {
@@ -31,7 +31,8 @@ public static class RunInfoTexts
         }
 
         double seconds = TimeEstimator.WorkPerFile(counted).Sum() / workPerSecond;
-        return $"{TimeEstimator.AboutText(RoundedForSaying(seconds))} for {ResultWords.Songs(counted.Count)} on this PC";
+        string about = TimeEstimator.AboutText(RoundedForSaying(seconds));
+        return $"Process takes {char.ToLowerInvariant(about[0])}{about[1..]} for {ResultWords.Songs(counted.Count)} on this PC";
     }
 
     /// <summary>

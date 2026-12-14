@@ -822,7 +822,7 @@ public sealed partial class MainViewModel
     private const int SongsToMeasureSpeed = 3;
 
     /// <summary>
-    /// The speed of a finished Process run replaces the assumed one in "About 2 minutes for 40 songs on this PC". Only a clean run
+    /// The speed of a finished Process run replaces the assumed one for the preset it ran with in "Process takes about 2 minutes for 40 songs on this PC". Only a clean run
     /// counts: not stopped, no failed song, and no song skipped for another reason than the Demo limit (those finish at once).
     /// </summary>
     private void RememberSpeed(BatchResult result, bool previewOnly)
@@ -831,7 +831,7 @@ public sealed partial class MainViewModel
         bool isCleanRun = !previewOnly && !result.WasCancelled && result.Failed == 0 && onlyDemoSkips && result.Successful >= SongsToMeasureSpeed;
         if (isCleanRun && result.WorkPerSecond is double speed)
         {
-            workPerSecond = speed;
+            workPerSecondByPreset[SelectedPreset ?? BuiltInPresets.CustomPresetName] = speed;
         }
     }
 

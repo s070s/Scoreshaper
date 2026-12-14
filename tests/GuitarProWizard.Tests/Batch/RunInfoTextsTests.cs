@@ -10,16 +10,16 @@ public class RunInfoTextsTests
     /// <summary>Songs that all have the same size, so the work per song is that size.</summary>
     private static long[] Songs(int count) => Enumerable.Repeat((long)SongSize, count).ToArray();
 
-    // ----- Before a run: "About 2 minutes for 40 songs on this PC" -----
+    // ----- Before a run: "Process takes about 2 minutes for 40 songs on this PC" -----
 
     [Theory]
-    [InlineData(40, "About 40 seconds for 40 songs on this PC")]
-    [InlineData(42, "About 40 seconds for 42 songs on this PC")]
-    [InlineData(43, "About 45 seconds for 43 songs on this PC")]
-    [InlineData(2, "A few seconds for 2 songs on this PC")]
-    [InlineData(58, "About 1 minute for 58 songs on this PC")]
-    [InlineData(120, "About 2 minutes for 120 songs on this PC")]
-    [InlineData(90, "About 2 minutes for 90 songs on this PC")]
+    [InlineData(40, "Process takes about 40 seconds for 40 songs on this PC")]
+    [InlineData(42, "Process takes about 40 seconds for 42 songs on this PC")]
+    [InlineData(43, "Process takes about 45 seconds for 43 songs on this PC")]
+    [InlineData(2, "Process takes a few seconds for 2 songs on this PC")]
+    [InlineData(58, "Process takes about 1 minute for 58 songs on this PC")]
+    [InlineData(120, "Process takes about 2 minutes for 120 songs on this PC")]
+    [InlineData(90, "Process takes about 2 minutes for 90 songs on this PC")]
     public void ExpectedLine_SaysSecondsUnderAMinuteAndMinutesAbove(int songs, string expected)
     {
         // One song per second of work, so the expected seconds equal the song count.
@@ -35,20 +35,20 @@ public class RunInfoTextsTests
     {
         string line = RunInfoTexts.ExpectedLine(Songs(seconds), SongSize * SongsPerSecond, null);
 
-        Assert.Equal($"{expectedTime} for {seconds} songs on this PC", line);
+        Assert.Equal($"Process takes {char.ToLowerInvariant(expectedTime[0])}{expectedTime[1..]} for {seconds} songs on this PC", line);
     }
 
     [Fact]
     public void ExpectedLine_OneSongIsSingular()
     {
-        Assert.Equal("About 1 minute for 1 song on this PC", RunInfoTexts.ExpectedLine(Songs(1), SongSize / 60.0, null));
+        Assert.Equal("Process takes about 1 minute for 1 song on this PC", RunInfoTexts.ExpectedLine(Songs(1), SongSize / 60.0, null));
     }
 
     [Fact]
     public void ExpectedLine_TheDemoCountsOnlyTheSongsItSaves()
     {
-        Assert.Equal("About 10 seconds for 10 songs on this PC", RunInfoTexts.ExpectedLine(Songs(40), SongSize * SongsPerSecond, 10));
-        Assert.Equal("About 5 seconds for 5 songs on this PC", RunInfoTexts.ExpectedLine(Songs(5), SongSize * SongsPerSecond, 10));
+        Assert.Equal("Process takes about 10 seconds for 10 songs on this PC", RunInfoTexts.ExpectedLine(Songs(40), SongSize * SongsPerSecond, 10));
+        Assert.Equal("Process takes about 5 seconds for 5 songs on this PC", RunInfoTexts.ExpectedLine(Songs(5), SongSize * SongsPerSecond, 10));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class RunInfoTextsTests
         // 12 generated songs of about 42 KB (505,632 bytes in all) took 4.1 to 4.3 s in a Release run on this PC (SS-V2-CHECK-SPEED).
         long[] twelveSongs = Enumerable.Repeat(42_136L, 12).ToArray();
 
-        Assert.Equal("About 5 seconds for 12 songs on this PC", RunInfoTexts.ExpectedLine(twelveSongs, RunInfoTexts.DefaultWorkPerSecond, null));
+        Assert.Equal("Process takes about 5 seconds for 12 songs on this PC", RunInfoTexts.ExpectedLine(twelveSongs, RunInfoTexts.DefaultWorkPerSecond, null));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class RunInfoTextsTests
         // The estimator caps a file at 20 typical files, so 3 songs and one giant one count as 3 + 20 songs of work.
         long[] sizes = [1000, 1000, 1000, 328_000_000];
 
-        Assert.Equal("About 25 seconds for 4 songs on this PC", RunInfoTexts.ExpectedLine(sizes, 1000, null));
+        Assert.Equal("Process takes about 25 seconds for 4 songs on this PC", RunInfoTexts.ExpectedLine(sizes, 1000, null));
     }
 
     // ----- While running: "Making files: song 7 of 10" -----

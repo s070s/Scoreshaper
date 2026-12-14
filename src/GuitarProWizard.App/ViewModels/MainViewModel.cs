@@ -300,12 +300,27 @@ public sealed partial class MainViewModel : ObservableObject
             return problem;
         }
 
-        return ChangeSavedPresets(() => store.RenameUserPreset(oldName, newName),
+        string renameProblem = ChangeSavedPresets(() => store.RenameUserPreset(oldName, newName),
             SelectedPreset == oldName ? newName : SelectedPreset ?? BuiltInPresets.CustomPresetName);
+        if (renameProblem.Length == 0)
+        {
+            FollowSavedPresetChange(oldName, newName);
+        }
+
+        return renameProblem;
     }
 
     /// <summary>Delete for the "Save as preset" window. The settings on screen stay as they are, and show as "Custom" if they were this preset.</summary>
-    private string DeleteSavedPreset(string name) => ChangeSavedPresets(() => store.DeleteUserPreset(name), SelectedPreset ?? BuiltInPresets.CustomPresetName);
+    private string DeleteSavedPreset(string name)
+    {
+        string deleteProblem = ChangeSavedPresets(() => store.DeleteUserPreset(name), SelectedPreset ?? BuiltInPresets.CustomPresetName);
+        if (deleteProblem.Length == 0)
+        {
+            FollowSavedPresetChange(name, null);
+        }
+
+        return deleteProblem;
+    }
 
     private string ChangeSavedPresets(Func<bool> change, string presetToSelect)
     {

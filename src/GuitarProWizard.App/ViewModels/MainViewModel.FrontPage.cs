@@ -208,7 +208,29 @@ public sealed partial class MainViewModel
     /// <summary>The preset the settings were last the same as; set when a change made them "Custom". Null when they were made by hand.</summary>
     private string? presetToResetTo;
 
-    private string? PresetToResetTo => SelectedPreset != BuiltInPresets.CustomPresetName ? SelectedPreset : presetToResetTo;
+    /// <summary>The preset "Reset to the preset" goes back to; null when there is none or it was deleted since.</summary>
+    private string? PresetToResetTo
+    {
+        get
+        {
+            string? name = SelectedPreset != BuiltInPresets.CustomPresetName ? SelectedPreset : presetToResetTo;
+            return name is not null && PresetExists(name) ? name : null;
+        }
+    }
+
+    private bool PresetExists(string name) => BuiltInPresets.Exists(name) || userPresets.ContainsKey(name);
+
+    /// <summary>A saved preset was renamed or deleted: the preset to go back to follows the new name, or is forgotten.</summary>
+    private void FollowSavedPresetChange(string oldName, string? newName)
+    {
+        if (presetToResetTo == oldName)
+        {
+            presetToResetTo = newName;
+        }
+
+        OnPropertyChanged(nameof(ResetToPresetHint));
+        ResetToPresetCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>Why "Reset to the preset" is greyed, or the name of the preset it goes back to.</summary>
     public string ResetToPresetHint => PresetToResetTo is { } name
@@ -281,7 +303,7 @@ public sealed partial class MainViewModel
     private bool saveFolderIsFine;
     private bool isReadyToRun;
 
-    /// <summary>"About 2 minutes for 40 songs on this PC" in the action bar while Preview and Process are ready; "" otherwise.</summary>
+    /// <summary>"Process takes about 2 minutes for 40 songs on this PC" in the action bar while Preview and Process are ready; "" otherwise.</summary>
     [ObservableProperty]
     private string expectedTimeText = "";
 
@@ -291,13 +313,16 @@ public sealed partial class MainViewModel
     /// <summary>The sizes of the songs the last look found, in the order of their names; empty while not known or for a very large folder.</summary>
     private long[] songSizes = [];
 
-    /// <summary>Song work per second: the assumed speed of a PC until a finished run has measured this one.</summary>
-    private double workPerSecond = RunInfoTexts.DefaultWorkPerSecond;
+    /// <summary>Song work per second measured by a finished run, for each preset: a split into 1-beat parts is slower than a whole-song copy, so one speed does not fit all.</summary>
+    private readonly Dictionary<string, double> workPerSecondByPreset = [];
+
+    /// <summary>The measured speed of the chosen preset, or the assumed speed of a PC until a finished run with this preset has measured it.</summary>
+    private double WorkPerSecondOfPreset => workPerSecondByPreset.GetValueOrDefault(SelectedPreset ?? BuiltInPresets.CustomPresetName, RunInfoTexts.DefaultWorkPerSecond);
 
     private void ShowExpectedTime()
     {
         bool canSay = isReadyToRun && !IsRunning && !IsWatching && songsFound > 0;
-        ExpectedTimeText = canSay ? RunInfoTexts.ExpectedLine(songSizes, workPerSecond, ProductInfo.SongsPerRunLimit) : "";
+        ExpectedTimeText = canSay ? RunInfoTexts.ExpectedLine(songSizes, WorkPerSecondOfPreset, ProductInfo.SongsPerRunLimit) : "";
     }
 
     /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
