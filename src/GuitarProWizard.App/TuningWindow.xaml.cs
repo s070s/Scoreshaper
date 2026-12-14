@@ -15,7 +15,7 @@ namespace GuitarProWizard.App;
 public partial class TuningWindow : Window, IDisposable
 {
     private readonly TuningWindowState state;
-    private readonly SongPlayer player = new();
+    private readonly SongPlayer player = new() { LogsPlays = false };
     private readonly List<TextBox> boxes = [];
     private bool isRefreshing;
 

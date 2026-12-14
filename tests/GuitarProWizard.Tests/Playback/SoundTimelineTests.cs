@@ -144,6 +144,34 @@ public class SoundTimelineTests
     }
 
     [Fact]
+    public void With_MergesTheAddedMessagesInPlayOrder_AsAFullSortOfAllWould()
+    {
+        // Notes and settings of a song at times that the clicks share, so ties of every kind meet.
+        var song = SoundTimeline.From(Midi(
+            (0, On(60)), (480, Off(60)), (480, On(62)), (480, Control(7, 90)), (960, Off(62)), (960, On(64)), (1440, Off(64))));
+        var clicks = new[]
+        {
+            SoundEvent.Of(0, ClickTrack.ClickChunk, SoundEvent.NoteOnKind, 9, 76, 110),
+            SoundEvent.Of(60, ClickTrack.ClickChunk, SoundEvent.NoteOffKind, 9, 76, 0),
+            SoundEvent.Of(250, ClickTrack.ClickChunk, SoundEvent.NoteOffKind, 9, 77, 0),
+            SoundEvent.Of(250, ClickTrack.ClickChunk, SoundEvent.NoteOnKind, 9, 77, 85),
+            SoundEvent.Of(500, ClickTrack.ClickChunk, SoundEvent.NoteOnKind, 9, 77, 85),
+            SoundEvent.Of(9999, ClickTrack.ClickChunk, SoundEvent.NoteOffKind, 9, 77, 0),
+        };
+
+        var merged = song.With(clicks);
+
+        var expected = song.Events.Concat(clicks)
+            .Select((message, sequence) => (Message: message, Sequence: sequence))
+            .OrderBy(item => item.Message.Milliseconds).ThenBy(item => OrderOf(item.Message)).ThenBy(item => item.Sequence)
+            .Select(item => item.Message)
+            .ToList();
+        Assert.Equal(expected, merged.Events);
+        Assert.Equal(9999, merged.LengthMilliseconds);
+        Assert.Equal(song.Events, song.With([]).Events);
+    }
+
+    [Fact]
     public void MidiWriter_InTwoSteps_MakesTheSameBytesAsAtOnce()
     {
         var score = TestSongs.FromAlphaTex(TwoTracks);

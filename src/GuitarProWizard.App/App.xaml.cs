@@ -70,12 +70,18 @@ public partial class App : Application
     /// alphaTab's shared tables are filled by the static constructors of ScoreReader (an import, an export and a MIDI write of a small song) and
     /// SheetRenderer (a small drawing); together about 1 s, which the first opened song of a session paid for. They run here on a pool thread, in the
     /// order SheetRenderer needs (it uses ScoreReader), so a song opened meanwhile only waits for what is still running, and never in a cycle.
+    /// The sound output is opened beside them on its own thread.
     /// </summary>
-    private static void StartWarmUps() => Task.Run(() =>
+    private static void StartWarmUps()
     {
-        RuntimeHelpers.RunClassConstructor(typeof(ScoreReader).TypeHandle);
-        RuntimeHelpers.RunClassConstructor(typeof(SheetRenderer).TypeHandle);
-    });
+        Task.Run(() =>
+        {
+            RuntimeHelpers.RunClassConstructor(typeof(ScoreReader).TypeHandle);
+            RuntimeHelpers.RunClassConstructor(typeof(SheetRenderer).TypeHandle);
+        });
+        // Windows' MIDI output opens in about 400 ms; opened here, the first Play does not wait for it (as MidiInputHub does for a keyboard).
+        Task.Run(() => SoundDevice.IsAvailable);
+    }
 
     /// <summary>A screen reader says the name of a button; a scroll bar's or slider's own page buttons get one here, so none is read as just "button".</summary>
     private static void NamePartButton(object sender, RoutedEventArgs eventArgs)

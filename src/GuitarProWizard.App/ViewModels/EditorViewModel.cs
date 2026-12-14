@@ -54,7 +54,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private (double X, double Y)? pointer;
     private WriteableBitmap? bitmap;
     private readonly SongPlayer player = new();
-    private readonly SongPlayer entryPlayer = new();
+    private readonly SongPlayer entryPlayer = new() { LogsPlays = false };
+    private bool windowIsMinimised;
+    private bool pageIsShown = true;
+    private bool hasSkippedTicks;
     private readonly DispatcherTimer playTimer = new() { Interval = TimeSpan.FromMilliseconds(PlayTickMilliseconds) };
     private readonly DispatcherTimer prepareTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(PrepareAfterMilliseconds) };
     private bool isUpdatingScroll;
@@ -1948,11 +1951,48 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Message = problem;
     }
 
+    /// <summary>
+    /// The window is minimised or the Editor's page is not shown: nothing it draws can be seen, so the ticks leave out the drawing (the sound goes on);
+    /// when it shows again the music is drawn once at the place the sound has reached.
+    /// </summary>
+    public void SetWindowMinimised(bool isMinimised)
+    {
+        windowIsMinimised = isMinimised;
+        ShowAgainIfSeen();
+    }
+
+    /// <summary>The Editor's page was shown or hidden (another area opened).</summary>
+    public void SetPageShown(bool isShown)
+    {
+        pageIsShown = isShown;
+        ShowAgainIfSeen();
+    }
+
+    private bool IsHiddenFromView => windowIsMinimised || !pageIsShown;
+
+    private void ShowAgainIfSeen()
+    {
+        if (IsHiddenFromView || !hasSkippedTicks)
+        {
+            return;
+        }
+
+        hasSkippedTicks = false;
+        OnPlayTick();
+        Redraw();
+    }
+
     /// <summary>Every tick: the cursor and play line move to the sounding beat; only the overlay is drawn again (the music only when it scrolls).</summary>
     private void OnPlayTick()
     {
         if (screen is null || transport is null || !transport.IsPlaying || !player.HasSound)
         {
+            return;
+        }
+
+        if (IsHiddenFromView)
+        {
+            hasSkippedTicks = true;
             return;
         }
 

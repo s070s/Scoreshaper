@@ -194,10 +194,11 @@ public sealed partial class MainViewModel
         PlayingRow = row;
         IReadOnlyList<string> outputs = row.OutputPaths;
         PracticeRequest practice = CurrentPracticeRequest();
-        var (prepared, result, problem) = await Task.Run(() =>
+        var (prepared, result, problem, sound) = await Task.Run(() =>
         {
             bool ok = PracticePlayback.TryPrepare(outputs, practice, out PracticeResult? made, out string reason);
-            return (ok, made, reason);
+            // The sound is read here too: reading it on the window's thread held the window for the length of the song's parsing.
+            return (ok, made, reason, ok ? SongPlayer.ReadTimeline(made!.Midi) : null);
         });
 
         if (request != playRequest)
@@ -219,7 +220,16 @@ public sealed partial class MainViewModel
         TimeSpan start = PracticeStart(result, startSeconds);
         bool clicksFirst = result.Loop != null && start == TimeSpan.Zero && PracticeLoopCheck.ClicksThenJumpToLoop(result.CountInLength, practice.FirstBar);
         countInJumpAt = clicksFirst ? result.CountInLength : null;
-        player.Play(result.Midi, start, result.Loop?.Start, result.Loop?.End);
+        if (sound is null)
+        {
+            // The bytes could not be read: the player says so.
+            player.Play(result.Midi, start, result.Loop?.Start, result.Loop?.End);
+        }
+        else
+        {
+            player.Play(sound, start, result.Loop?.Start, result.Loop?.End);
+        }
+
         MarkStarted(GetStartedStep.PlayPart);
     }
 

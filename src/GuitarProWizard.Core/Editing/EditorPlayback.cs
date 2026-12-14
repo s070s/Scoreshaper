@@ -39,7 +39,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private PreparationInFlight? inFlight;
 
     /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
-    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem);
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, SoundTimeline? WithClicks = null, int ClicksVolume = 0);
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
     private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
@@ -93,6 +93,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             clock = made.Clock;
             playedBars = made.PlayedBars;
             timeline = made.Sound;
+            withClicks = made.WithClicks;
+            withClicksVolume = made.ClicksVolume;
             sound = timeline;
             return true;
         }
@@ -108,18 +110,19 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// <summary>
     /// Starts making the song's sound without waiting for it: the MIDI is written from the score and read on a pool thread. While it reads the
     /// score an edit waits (<see cref="SongReadGate"/>); only the tidying of the song, which can change it, runs here on the caller's thread.
-    /// Does nothing when the sound is there or on its way.
+    /// Does nothing when the sound is there or on its way. With <paramref name="clickVolumePercent"/> (the metronome is on) the sound with the clicks is made
+    /// beside it, so the first play after an edit does not merge them on the window's thread.
     /// A failure is not reported here: <see cref="TryPrepare"/> tries again and reports it.
     /// </summary>
-    public void PrepareInBackground()
+    public void PrepareInBackground(int? clickVolumePercent = null)
     {
         if (timeline == null && inFlight is null)
         {
-            StartPrepare(out _);
+            StartPrepare(out _, clickVolumePercent);
         }
     }
 
-    private bool StartPrepare(out string problem)
+    private bool StartPrepare(out string problem, int? clickVolumePercent = null)
     {
         problem = "";
         try
@@ -129,7 +132,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             int touchesAtStart = gate.Touches;
             MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => MakeFromScore(cancel.Token), cancel.Token);
+            var work = Task.Run(() => MakeFromScore(clickVolumePercent, cancel.Token), cancel.Token);
             inFlight = new PreparationInFlight(work, cancel, touchesAtStart);
             return true;
         }
@@ -141,7 +144,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>Writes the MIDI bytes while the score is held still, then finishes them, reads them once and makes the clock and the sound from that one reading.</summary>
-    private Made MakeFromScore(CancellationToken cancelled)
+    private Made MakeFromScore(int? clickVolumePercent, CancellationToken cancelled)
     {
         try
         {
@@ -153,7 +156,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
                 return MidiWriter.ToBytesInTwoSteps(score);
             });
             PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            return MakeFrom(draft, cancelled);
+            return MakeFrom(draft, clickVolumePercent, cancelled);
         }
         catch (OperationCanceledException)
         {
@@ -165,7 +168,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
     }
 
-    private static Made MakeFrom(MidiWriter.MidiDraft draft, CancellationToken cancelled)
+    private static Made MakeFrom(MidiWriter.MidiDraft draft, int? clickVolumePercent, CancellationToken cancelled)
     {
         long started = Stopwatch.GetTimestamp();
         var file = MidiFileReader.ReadFile(MidiWriter.Finish(draft.Bytes, draft.TrackNames));
@@ -174,7 +177,14 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         cancelled.ThrowIfCancellationRequested();
         var sound = SoundTimeline.From(file);
         PerfLog.Write(PrepareKind, "Song sound: MIDI read on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-        return new Made(sound, clock, draft.PlayedBars, "");
+        if (clickVolumePercent is not { } volume)
+        {
+            return new Made(sound, clock, draft.PlayedBars, "");
+        }
+
+        cancelled.ThrowIfCancellationRequested();
+        var clicked = ClickTrack.WithClicks(sound, PlayedBarsOn(clock, draft.PlayedBars), volume);
+        return new Made(sound, clock, draft.PlayedBars, "", clicked, volume);
     }
 
     /// <summary>Every start of the beat in the MIDI, in milliseconds (one per time its bar is played); empty before <see cref="TryPrepare"/> or when the beat is not there.</summary>
@@ -212,14 +222,16 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>The bars in play order, in milliseconds, with their time signatures: what the metronome and the count-in click.</summary>
-    public IReadOnlyList<PlayedBar> PlayedBars() => [.. playedBars.Select(PlayedBarOf)];
+    public IReadOnlyList<PlayedBar> PlayedBars() => clock is null ? [] : PlayedBarsOn(clock, playedBars);
 
-    private PlayedBar PlayedBarOf(PlayedMasterBar played)
+    private static IReadOnlyList<PlayedBar> PlayedBarsOn(TempoClock tempoClock, IReadOnlyList<PlayedMasterBar> bars) => [.. bars.Select(played => PlayedBarOf(played, tempoClock))];
+
+    private static PlayedBar PlayedBarOf(PlayedMasterBar played, TempoClock tempoClock)
     {
         int denominator = (int)played.Bar.TimeSignatureDenominator;
         double beatTicks = WholeNoteTicks / Math.Max(1, denominator);
-        double start = MillisecondsAt(played.StartTick);
-        return new PlayedBar(start, MillisecondsAt(played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsAt(played.StartTick + beatTicks) - start);
+        double start = MillisecondsOn(tempoClock, played.StartTick);
+        return new PlayedBar(start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start);
     }
 
     /// <summary>
@@ -314,7 +326,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private double? FirstStartTick(Beat beat) =>
         playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? played.StartTick + beat.PlaybackStart : null;
 
-    private double MillisecondsAt(double tick) => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond;
+    private double MillisecondsAt(double tick) => MillisecondsOn(clock!, tick);
+
+    private static double MillisecondsOn(TempoClock tempoClock, double tick) => tempoClock.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond;
 
     /// <summary>Every start of the beat in MIDI ticks (one per time its bar is played), in play order.</summary>
     public IReadOnlyList<double> StartTicks(int track, PlayPosition position)

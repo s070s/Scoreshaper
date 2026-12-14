@@ -105,7 +105,7 @@ public sealed class EditorTransport : IDisposable
     /// The same, but only the writing of the MIDI bytes waits (it reads the live song); reading them runs on a pool thread, so the window is not held
     /// for more than that. Play uses the result when it is there, else waits for it.
     /// </summary>
-    public void PrepareAheadInBackground() => playback.PrepareInBackground();
+    public void PrepareAheadInBackground() => playback.PrepareInBackground(HasMetronome ? MetronomeVolumePercent : null);
 
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()

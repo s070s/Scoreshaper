@@ -26,6 +26,9 @@ public sealed class SongPlayer : IDisposable
         SoundDevice.Engine.Finished += OnEngineFinished;
     }
 
+    /// <summary>False for a player of single notes (the Editor's typed notes, the Tuning window): its plays are not worth a line in sound.log.</summary>
+    public bool LogsPlays { get; init; } = true;
+
     /// <summary>Raised when the sound ended by itself or was taken by another player (""), or could not be played (a plain sentence).</summary>
     public event Action<string>? Finished;
 
@@ -67,6 +70,10 @@ public sealed class SongPlayer : IDisposable
 
         Play(timeline, start, [], loopStart, loopEnd, speedPercent);
     }
+
+    /// <summary>Starts a sound that is read already (the results' practice file, read on a pool thread), without silent tracks.</summary>
+    public void Play(SoundTimeline timeline, TimeSpan start, TimeSpan? loopStart, TimeSpan? loopEnd, int speedPercent = 100) =>
+        Play(timeline, start, [], loopStart, loopEnd, speedPercent);
 
     /// <summary>
     /// Starts a sound made in memory (the Editor's song, a typed note). <paramref name="silentChunks"/> are the MIDI
@@ -161,7 +168,8 @@ public sealed class SongPlayer : IDisposable
         SoundDevice.Engine.Finished -= OnEngineFinished;
     }
 
-    private static SoundTimeline? ReadTimeline(byte[] midi)
+    /// <summary>The sound of MIDI bytes, or null when they cannot be read (any thread).</summary>
+    public static SoundTimeline? ReadTimeline(byte[] midi)
     {
         try
         {
@@ -192,16 +200,19 @@ public sealed class SongPlayer : IDisposable
         }
     });
 
-    /// <summary>One line in the sound log per play, written once when it ends.</summary>
+    /// <summary>One line in the sound log per play of a song (see <see cref="LogsPlays"/>), written once when it ends.</summary>
     private void WriteSoundLog()
     {
-        if (isLogged)
+        if (isLogged || !LogsPlays)
         {
             return;
         }
 
         isLogged = true;
-        SoundLog.Write(CrashLog.Folder, SoundDevice.Engine.Report, lineDelay);
+        // On a pool thread: the file is read, written and may be trimmed, which must not hold the window's thread.
+        PlayReport report = SoundDevice.Engine.Report;
+        double delay = lineDelay;
+        _ = Task.Run(() => SoundLog.Write(CrashLog.Folder, report, delay));
     }
 
     private void Report(string problem) => dispatcher.BeginInvoke(() => Finished?.Invoke(problem));

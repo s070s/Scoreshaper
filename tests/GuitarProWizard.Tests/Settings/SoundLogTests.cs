@@ -24,18 +24,39 @@ public sealed class SoundLogTests : IDisposable
     }
 
     [Fact]
-    public void Write_AddsALinePerPlay_KeepsOnlyTheNewest_AndSkipsAPlayWithoutNotes()
+    public void Write_AddsALinePerPlay_AndSkipsAPlayWithoutNotes()
     {
-        for (int play = 1; play <= SoundLog.LinesToKeep + 5; play++)
-        {
-            SoundLog.Write(folder, new PlayReport(play, 0, 0), 0);
-        }
-
+        SoundLog.Write(folder, new PlayReport(3, 0, 0), 0);
         SoundLog.Write(folder, new PlayReport(0, 0, 0), 0);
+        SoundLog.Write(folder, new PlayReport(4, 0, 0), 0);
 
         var lines = File.ReadAllLines(Path.Combine(folder, SoundLog.FileName));
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("notes 3,", lines[0], StringComparison.Ordinal);
+        Assert.Contains("notes 4,", lines[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Write_CutsTheFileBackToTheNewestLines_OnlyOnceItIsLong()
+    {
+        string path = Path.Combine(folder, SoundLog.FileName);
+        int plays = 0;
+        long lengthBefore = 0;
+        long lengthAfter = 0;
+        while (lengthAfter >= lengthBefore)
+        {
+            lengthBefore = lengthAfter;
+            plays++;
+            SoundLog.Write(folder, new PlayReport(plays, 0, 0), 0);
+            lengthAfter = new FileInfo(path).Length;
+        }
+
+        // Only the write that crossed the limit cut the file back (every write before it only added a line).
+        var lines = File.ReadAllLines(path);
+        Assert.True(lengthBefore <= SoundLog.TrimAboveBytes);
+        Assert.True(plays > SoundLog.LinesToKeep + 50);
         Assert.Equal(SoundLog.LinesToKeep, lines.Length);
-        Assert.Contains("notes 6,", lines[0], StringComparison.Ordinal);
-        Assert.Contains($"notes {SoundLog.LinesToKeep + 5},", lines[^1], StringComparison.Ordinal);
+        Assert.Contains($"notes {plays},", lines[^1], StringComparison.Ordinal);
+        Assert.Contains($"notes {plays - SoundLog.LinesToKeep + 1},", lines[0], StringComparison.Ordinal);
     }
 }

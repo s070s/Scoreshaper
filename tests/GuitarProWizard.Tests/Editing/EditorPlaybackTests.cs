@@ -125,6 +125,23 @@ public class EditorPlaybackTests
     }
 
     [Fact]
+    public void PreparedInTheBackgroundWithTheMetronome_HasTheSoundWithClicksReady_TheSameAsMadeOnDemand()
+    {
+        var inBackground = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
+        var onDemand = new EditorPlayback(TestSongs.FromAlphaTex(Tempos));
+        const int volume = 60;
+
+        inBackground.PrepareInBackground(volume);
+        Assert.True(inBackground.TryPrepare(out _, out string problem), problem);
+        var ready = inBackground.WithClicks(volume);
+        Assert.True(onDemand.TryPrepare(out _, out _));
+
+        Assert.Same(ready, inBackground.WithClicks(volume));
+        Assert.Equal(onDemand.WithClicks(volume).Events, ready.Events);
+        Assert.Contains(ready.Events, message => message.Chunk == ClickTrack.ClickChunk);
+    }
+
+    [Fact]
     public void APreparationStartedBeforeAnEdit_IsNotUsedAfterIt()
     {
         var score = TestSongs.FromAlphaTex(Tempos);

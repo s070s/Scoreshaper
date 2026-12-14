@@ -10,7 +10,13 @@ namespace GuitarProWizard.Core.Settings;
 public static class SoundLog
 {
     public const int LinesToKeep = 200;
+
+    /// <summary>The file is cut back to <see cref="LinesToKeep"/> lines only once it is longer than this (about twice that many lines), so a play adds one line without reading the file.</summary>
+    public const long TrimAboveBytes = 40_000;
     public const string FileName = "sound.log";
+
+    // Plays end on the window's thread and are written on pool threads, so two writes may meet.
+    private static readonly object FileLock = new();
 
     /// <summary>The line of one play, as it is written.</summary>
     public static string LineOf(DateTime when, PlayReport report, double lineDelayMilliseconds) => string.Create(
@@ -27,11 +33,17 @@ public static class SoundLog
 
         try
         {
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, FileName);
-            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : [];
-            lines.Add(LineOf(DateTime.Now, report, lineDelayMilliseconds));
-            File.WriteAllLines(path, lines.Skip(Math.Max(0, lines.Count - LinesToKeep)));
+            lock (FileLock)
+            {
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, FileName);
+                File.AppendAllText(path, LineOf(DateTime.Now, report, lineDelayMilliseconds) + Environment.NewLine);
+                if (new FileInfo(path).Length > TrimAboveBytes)
+                {
+                    string[] lines = File.ReadAllLines(path);
+                    File.WriteAllLines(path, lines.Skip(Math.Max(0, lines.Length - LinesToKeep)));
+                }
+            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

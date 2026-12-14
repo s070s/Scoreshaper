@@ -89,11 +89,39 @@ public sealed class SoundTimeline
         return new SoundTimeline(InPlayOrder(events));
     }
 
-    /// <summary>This song with more messages (the metronome's clicks), all in play order.</summary>
+    /// <summary>
+    /// This song with more messages (the metronome's clicks), all in play order. The song's messages are in play order already, so the few added ones
+    /// are put in order and merged in one pass; a message at the same time and kind as a song message comes after it, as when all were sorted together.
+    /// </summary>
     public SoundTimeline With(IEnumerable<SoundEvent> added)
     {
         long sequence = 0;
-        return new SoundTimeline(InPlayOrder([.. Events.Concat(added).Select(message => new PlayOrderItem(message, OrderOf(message), sequence++))]));
+        var extra = added.Select(message => new PlayOrderItem(message, OrderOf(message), sequence++)).ToArray();
+        Array.Sort(extra);
+        var merged = new List<SoundEvent>(Events.Count + extra.Length);
+        int next = 0;
+        foreach (var message in Events)
+        {
+            while (next < extra.Length && IsBefore(extra[next], message))
+            {
+                merged.Add(extra[next++].Event);
+            }
+
+            merged.Add(message);
+        }
+
+        for (; next < extra.Length; next++)
+        {
+            merged.Add(extra[next].Event);
+        }
+
+        return new SoundTimeline(merged);
+    }
+
+    private static bool IsBefore(PlayOrderItem added, SoundEvent songMessage)
+    {
+        int byTime = added.Event.Milliseconds.CompareTo(songMessage.Milliseconds);
+        return byTime != 0 ? byTime < 0 : added.Order < OrderOf(songMessage);
     }
 
     /// <summary>A message with the three keys of the play order: time, then kind (note-offs, settings, note-ons), then the order it was read in.</summary>

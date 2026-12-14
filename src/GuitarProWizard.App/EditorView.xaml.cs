@@ -477,6 +477,7 @@ public partial class EditorView : UserControl
     /// <summary>The folders may have changed since the Editor was last shown (a run, a save), so the files panel looks again.</summary>
     private async void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
+        Model?.SetPageShown(IsVisible);
         if (!IsVisible)
         {
             Model?.PauseWhenHidden();

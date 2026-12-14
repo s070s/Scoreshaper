@@ -122,6 +122,7 @@ public sealed partial class MainViewModel
     {
         windowIsMinimised = isMinimised;
         RefreshLineTimer();
+        Editor.SetWindowMinimised(isMinimised);
     }
 
     private async Task ShowPreviewAsync(ResultRow? row)
