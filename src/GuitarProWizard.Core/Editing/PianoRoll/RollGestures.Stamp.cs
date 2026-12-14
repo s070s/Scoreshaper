@@ -112,7 +112,7 @@ public sealed partial class RollGestures
 
     private RollEdit? StampEditAt(long start, int pitch) =>
         RollChordStamp.StampEdit(
-            StampStaff, Model, start, Math.Max(MinimumTicks, PencilTicks), Locked(pitch), StampChord, StampInversion, StampVoicing, SnapsNow ? GridStepTicks : 0, TripletGrid, StampBass);
+            StampStaff, Model, start, NewNoteTicks, Locked(pitch), StampChord, StampInversion, StampVoicing, SnapsNow ? GridStepTicks : 0, TripletGrid, StampBass);
 
     private IReadOnlyList<RollStampNote> StampNotesOn(int pitch) =>
         RollChordStamp.Notes(StampStaff, Locked(pitch), StampChord, StampInversion, StampVoicing, StampBass) ?? [];
@@ -134,7 +134,7 @@ public sealed partial class RollGestures
         }
 
         long start = SnapTick(hit.Tick, roundToNearest: false);
-        int ticks = Math.Max(MinimumTicks, PencilTicks);
+        int ticks = NewNoteTicks;
         var ghosts = notes.Select(note => new RollGhost(start, ticks, note.Pitch, false)).ToList();
         string name = RollChordNames.NameOf(notes.Select(note => note.Pitch));
         return idle with { Ghosts = ghosts, Status = $"{name} {Model.Time.BarBeatText(start)}".Trim() };

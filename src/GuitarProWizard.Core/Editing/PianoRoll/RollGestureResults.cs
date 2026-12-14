@@ -115,12 +115,12 @@ public sealed partial class RollGestures
         bool isDrumHit = pressedRows is not null;
         if (pressClickCount == 2)
         {
-            return previousClickEdited ? null : AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit, allowsPastEnd: isDrumHit), PencilTicks);
+            return previousClickEdited ? null : AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit, allowsPastEnd: isDrumHit), NewNoteTicks);
         }
 
         if (pressedTool == RollTool.Pencil)
         {
-            return AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit, allowsPastEnd: isDrumHit), PencilTicks);
+            return AddNoteResult(SnapTick(anchorTick, roundToNearest: isDrumHit, allowsPastEnd: isDrumHit), NewNoteTicks);
         }
 
         bool keepsSelection = pressedTool is not (RollTool.Select or RollTool.Point) || modifiers.HasFlag(RollModifiers.Shift);

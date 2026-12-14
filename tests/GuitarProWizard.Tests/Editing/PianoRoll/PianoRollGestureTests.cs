@@ -93,7 +93,7 @@ public class PianoRollGestureTests
 
         var edit = rig.Apply(rig.Click(1100, 60));
 
-        Assert.Equal("960+960:60", rig.Notes());
+        Assert.Equal("960+480:60", rig.Notes());
         Assert.Equal("Add note", edit.Command.Description);
         Assert.Equal([60], rig.Gestures.Feedback.PitchesToHear);
     }
@@ -141,7 +141,7 @@ public class PianoRollGestureTests
         var edit = rig.Apply(rig.Click(1100, 60, modifiers: RollModifiers.Alt));
 
         Assert.Equal("Add note", edit.Command.Description);
-        Assert.Equal("1110+960:60", rig.Notes());
+        Assert.Equal("1110+480:60", rig.Notes());
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class PianoRollGestureTests
 
         rig.Apply(rig.Drag(rig.X(1100) + 40, rig.Y(60), rig.X(1100) + 40 + 96, rig.Y(60)));
 
-        Assert.Equal("2070+960:60", rig.Notes());
+        Assert.Equal("2070+480:60", rig.Notes());
     }
 
     [Fact]
@@ -431,7 +431,7 @@ public class PianoRollGestureTests
 
         rig.Apply(rig.Click(2000, 60, clickCount: 2));
 
-        Assert.Equal("1920+960:60", rig.Notes());
+        Assert.Equal("1920+480:60", rig.Notes());
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public class PianoRollGestureTests
         var second = rig.Click(1100, 60, clickCount: 2);
 
         Assert.IsNotType<RollEdit>(second);
-        Assert.Equal("960+960:60", rig.Notes());
+        Assert.Equal("960+480:60", rig.Notes());
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class PianoRollGestureTests
 
         Assert.Empty(ghostsWhileSmall);
         rig.Apply(rig.Gestures.Finished);
-        Assert.Equal("960+960:60", rig.Notes());
+        Assert.Equal("960+480:60", rig.Notes());
     }
 
     [Fact]
@@ -655,13 +655,26 @@ public class PianoRollGestureTests
     }
 
     [Fact]
-    public void Pencil_ClickAddsANoteTheLengthOfThePencil()
+    public void Pencil_ClickAddsANoteTheLengthOfTheGridStep()
     {
         var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = 240;
         rig.Gestures.PencilTicks = 480;
 
         rig.Apply(rig.Click(100, 60));
 
-        Assert.Equal("0+480:60", rig.Notes());
+        Assert.Equal("0+240:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_ClickWithAFreeGridAddsANoteTheLengthOfTheEditor()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = 0;
+        rig.Gestures.PencilTicks = 480;
+
+        rig.Apply(rig.Click(100, 60));
+
+        Assert.Equal("110+480:60", rig.Notes());
     }
 }

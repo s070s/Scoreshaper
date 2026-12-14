@@ -142,7 +142,7 @@ public class PianoRollScaleAndChordTests
 
         rig.Apply(Assert.IsType<RollEdit>(rig.Click(Quarter, MiddleC + 1)));
 
-        Assert.Equal("960+960:62", rig.Notes());
+        Assert.Equal("960+480:62", rig.Notes());
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class PianoRollScaleAndChordTests
 
         rig.Apply(Assert.IsType<RollEdit>(rig.Click(Quarter, MiddleC + 1)));
 
-        Assert.Equal("960+960:61", rig.Notes());
+        Assert.Equal("960+480:61", rig.Notes());
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class PianoRollScaleAndChordTests
         EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, edit.Command);
         rig.Apply(edit);
 
-        Assert.Equal("960+960:60 960+960:64 960+960:67", rig.Notes());
+        Assert.Equal("960+480:60 960+480:64 960+480:67", rig.Notes());
         Assert.Equal("Stamp chord", edit.Command.Description);
         Assert.True(rig.Screen.Undo().Success);
         rig.Reload();

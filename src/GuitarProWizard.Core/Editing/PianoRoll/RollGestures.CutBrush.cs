@@ -139,8 +139,8 @@ public sealed partial class RollGestures
 
     // ----- Brush -----
 
-    /// <summary>The length of a brush note: the grid step; the Editor's note length when the grid is free.</summary>
-    private int BrushStepTicks => GridStepTicks > 0 ? GridStepTicks : Math.Max(MinimumTicks, PencilTicks);
+    /// <summary>The length of a new note (Pencil, double-click, Stamp, Brush): the grid step; the Editor's note length when the grid is free.</summary>
+    private int NewNoteTicks => GridStepTicks > 0 ? GridStepTicks : Math.Max(MinimumTicks, PencilTicks);
 
     private void StartBrush()
     {
@@ -166,7 +166,7 @@ public sealed partial class RollGestures
         double distance = Math.Sqrt(Math.Pow(x - pathFromX, 2) + Math.Pow(y - pathFromY, 2));
         double ticksCrossed = Math.Abs(View.TickAt(x) - View.TickAt(pathFromX));
         int samplesBySize = (int)Math.Ceiling(distance / EraseSamplePixels);
-        int samplesByCells = (int)Math.Ceiling(ticksCrossed / Math.Max(1, BrushStepTicks / 2));
+        int samplesByCells = (int)Math.Ceiling(ticksCrossed / Math.Max(1, NewNoteTicks / 2));
         int samples = Math.Max(samplesBySize, samplesByCells);
         for (int sample = 0; sample <= samples; sample++)
         {
@@ -187,7 +187,7 @@ public sealed partial class RollGestures
     private long BrushCellStart(long tick)
     {
         long clamped = Math.Max(0, tick);
-        return GridStepTicks > 0 ? RollGrid.SnapDown(Model.Time, clamped, GridStepTicks) : clamped / BrushStepTicks * BrushStepTicks;
+        return GridStepTicks > 0 ? RollGrid.SnapDown(Model.Time, clamped, GridStepTicks) : clamped / NewNoteTicks * NewNoteTicks;
     }
 
     private void AddBrushCell(long tick, int pitch)
@@ -199,7 +199,7 @@ public sealed partial class RollGestures
         }
 
         // A cell at the end of a bar is cut short so a brush note never crosses a bar line.
-        int ticks = (int)Math.Min(BrushStepTicks, Model.Time.BarEnd(Model.Time.BarAt(start)) - start);
+        int ticks = (int)Math.Min(NewNoteTicks, Model.Time.BarEnd(Model.Time.BarAt(start)) - start);
         if (ticks <= 0 || HasNoteInCell(start, ticks, pitch))
         {
             return;

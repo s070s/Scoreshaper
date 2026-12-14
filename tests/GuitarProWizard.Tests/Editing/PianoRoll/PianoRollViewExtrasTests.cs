@@ -126,7 +126,7 @@ public class PianoRollViewExtrasTests
         Assert.Equal(4, rig.Screen.Score.MasterBars.Count);
         Assert.Equal(3, rig.Screen.Score.MasterBars[3].TimeSignatureNumerator);
         Assert.Equal(4, rig.Screen.Score.MasterBars[3].TimeSignatureDenominator);
-        Assert.Contains($"{notePlace}+{Quarter}:{Pitch}", NotesOf(rig.Screen.Score));
+        Assert.Contains($"{notePlace}+{Quarter / 2}:{Pitch}", NotesOf(rig.Screen.Score));
 
         Assert.True(rig.Screen.Undo().Success);
         Assert.Equal(3, rig.Screen.Score.MasterBars.Count);

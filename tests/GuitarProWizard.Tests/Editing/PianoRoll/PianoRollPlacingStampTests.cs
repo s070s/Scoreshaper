@@ -226,7 +226,7 @@ public class PianoRollPlacingStampTests
 
         rig.Apply(rig.Click(Quarter, CMajorRoot));
 
-        Assert.Equal("960+960:48 960+960:52 960+960:55", rig.Notes());
+        Assert.Equal("960+480:48 960+480:52 960+480:55", rig.Notes());
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class PianoRollPlacingStampTests
 
         rig.Apply(rig.Click(Quarter, CMajorRoot));
 
-        Assert.Equal("960+960:52", rig.Notes());
+        Assert.Equal("960+480:52", rig.Notes());
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class PianoRollPlacingStampTests
         // C4 and not C3: the guitar of the test song has no string that reaches C2.
         rig.Apply(rig.Click(Quarter, 60));
 
-        Assert.Equal("960+960:48 960+960:60 960+960:64 960+960:67", rig.Notes());
+        Assert.Equal("960+480:48 960+480:60 960+480:64 960+480:67", rig.Notes());
         Assert.Equal(1, rig.Screen.History.UndoSteps);
 
         rig.Undo();
