@@ -63,11 +63,17 @@ public sealed class SettingsTexts : ObservableObject
 
     public string SpeedUpReason => owner.UsesSpeedUp ? "" : "Needs at least two speeds above.";
 
-    public string FolderPerTrackReason => owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per family\" (Tracks page).";
+    public string FolderPerTrackReason => !owner.WritesSongFiles ? NoSongFilesReason
+        : owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per family\" (Tracks page).";
+
+    private const string NoSongFilesReason = "No song files are written while Save as is Catalog only.";
+
+    /// <summary>For the settings of the song files and their folders and names (greyed while Save as is Catalog only).</summary>
+    public string SongFilesReason => owner.WritesSongFiles ? "" : NoSongFilesReason;
 
     public string SheetsReason => owner.UsesSheets ? ""
-        : owner.MakeSheets ? "No song files are written while Save as is Catalog only." : "PDF sheets is off. Turn it on under Output.";
+        : owner.MakeSheets ? NoSongFilesReason : "PDF sheets is off. Turn it on under Output.";
 
     public string OnePdfPerSongReason => owner.UsesSheets ? ""
-        : owner.MakeSheets ? "No song files are written while Save as is Catalog only." : "PDF sheets is off. Turn it on above.";
+        : owner.MakeSheets ? NoSongFilesReason : "PDF sheets is off. Turn it on above.";
 }

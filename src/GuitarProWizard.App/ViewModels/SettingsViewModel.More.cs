@@ -140,6 +140,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Tracks.OutputFiles, value, settings.Tracks, (tracks, newValue) => tracks.OutputFiles = newValue))
             {
                 OnPropertyChanged(nameof(UsesFilePerTrack));
+                OnPropertyChanged(nameof(UsesFolderPerTrack));
                 OnPropertyChanged(nameof(FolderPerTrack));
                 OnPropertyChanged(nameof(FileNameExample));
             }
@@ -148,6 +149,9 @@ public sealed partial class SettingsViewModel
 
     /// <summary>"Folder per track" only matters with one file per track or family.</summary>
     public bool UsesFilePerTrack => OutputFiles != OutputFilesMode.AllTogether;
+
+    /// <summary>"Folder per track" needs one file per track or family, and song files to put in folders.</summary>
+    public bool UsesFolderPerTrack => UsesFilePerTrack && WritesSongFiles;
 
     // ----- Notation -----
 
@@ -206,9 +210,14 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Output.Format, value, settings.Output, (output, newValue) => output.Format = newValue))
             {
                 OnPropertyChanged(nameof(UsesSheets));
+                OnPropertyChanged(nameof(WritesSongFiles));
+                OnPropertyChanged(nameof(UsesFolderPerTrack));
             }
         }
     }
+
+    /// <summary>Catalog only writes no song files, so the settings of those files (folders, names, sheets) have no effect.</summary>
+    public bool WritesSongFiles => Format != OutputFormat.CatalogOnly;
 
     public bool FolderPerSong
     {
