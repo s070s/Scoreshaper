@@ -7,23 +7,27 @@ namespace GuitarProWizard.Core.Editing;
 public static class ChangeVelocityTool
 {
     private const string ModeKey = "mode";
-    private const string AmountKey = "amount";
+    private const string PointsKey = "points";
+    private const string PercentKey = "percent";
     private const string PointsChoice = "Add or subtract points";
     private const string PercentChoice = "Scale by percent";
     private const int DefaultPoints = 10;
+    private const int DefaultPercent = 100;
     private const int MostPoints = NotePerformance.MaxVelocity - NotePerformance.MinVelocity;
+    private const int LeastPercent = 1;
     private const int MostPercent = 400;
 
-    /// <summary>The settings of the Change Velocity dialog. The amount is points (negative = softer) or percent (100 = the same).</summary>
+    /// <summary>The settings of the Change Velocity dialog: one amount row for each mode, points (negative = softer) or percent (100 = the same).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ModeKey, "Change by", PointsChoice, PointsChoice, PercentChoice).WithKeys("points", "percent"),
-        ToolField.Number(AmountKey, "Amount", DefaultPoints, -MostPoints, MostPercent),
+        ToolField.Number(PointsKey, "Points (negative = softer)", DefaultPoints, -MostPoints, MostPoints).ShownOnlyWhen(ModeKey, PointsChoice),
+        ToolField.Number(PercentKey, "Percent (100 = the same)", DefaultPercent, LeastPercent, MostPercent).ShownOnlyWhen(ModeKey, PercentChoice),
     ];
 
     /// <summary>Changes the selected velocities by the dialog's amount, as one undo step.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
-        screen.Apply(new ChangeVelocityCommand(screen.Selection.Items, values.Int(AmountKey), IsPercent(values)));
+        screen.Apply(new ChangeVelocityCommand(screen.Selection.Items, AmountOf(values), IsPercent(values)));
 
     /// <summary>The sentence under the settings: what happens to how many notes.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
@@ -34,10 +38,12 @@ public static class ChangeVelocityTool
             return problem;
         }
 
-        int amount = values.Int(AmountKey);
+        int amount = AmountOf(values);
         string what = IsPercent(values) ? $"are scaled to {amount} percent" : amount < 0 ? $"get {-amount} points softer" : $"get {amount} points louder";
         return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what}.";
     }
+
+    private static int AmountOf(ToolValues values) => values.Int(IsPercent(values) ? PercentKey : PointsKey);
 
     private static bool IsPercent(ToolValues values) => values.Text(ModeKey) == PercentChoice;
 }

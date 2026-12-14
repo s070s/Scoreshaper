@@ -18,6 +18,10 @@ public class ArpeggioToolTests
     public void Dialog_StartsOnUpInSixteenths_AndEveryDefaultIsGood()
     {
         Assert.All(ArpeggioTool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
+        var seed = ArpeggioTool.Fields.Single(field => field.Key == HumanizeNotes.SeedKey);
+        Assert.False(seed.IsShown(ToolValues.Defaults(ArpeggioTool.Fields)));
+        Assert.False(seed.IsShown(ToolValues.Defaults(ArpeggioTool.Fields).With("pattern", "Custom")));
+        Assert.True(seed.IsShown(ToolValues.Defaults(ArpeggioTool.Fields).With("pattern", "Random")));
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.Equal("Up", defaults.Text("pattern"));
         Assert.Equal("Sixteenth", defaults.Text("subdivision"));

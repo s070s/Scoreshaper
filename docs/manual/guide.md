@@ -595,7 +595,7 @@ These tools turn a melody round. A chord moves as one unit.
 - **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
   **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply Swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
 - **Chord to Strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
-  (**Fast** to **Very slow**), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
+  (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
@@ -638,7 +638,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Humanize... | **Ctrl+Shift+8** | Makes velocity and timing slightly random (the quick version of Randomize). |
 | Randomize... | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
 
-- **Change Velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) and **Amount** (negative = softer). The result stays within 1-127.
+- **Change Velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
 - **Set Velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
 - **Velocity Ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence percent**, as in **Pitch Bend Ramp**, by the notes' time.
 - **Compress/Expand Velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio percent**.

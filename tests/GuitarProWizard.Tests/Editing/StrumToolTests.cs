@@ -47,7 +47,7 @@ public class StrumToolTests
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
         var brush = ToolValues.Defaults(Tool().Fields).With("direction", "Upstroke").With("speed", "Slow").With("ring", "On");
 
-        Assert.Equal("1 chord gets upstroke, let ring on.", Tool().Preview!(screen, brush));
+        Assert.Equal("1 chord gets an upstroke, let ring on.", Tool().Preview!(screen, brush));
         Assert.True(Tool().Run(screen, brush).Success);
         Assert.Equal(BrushType.BrushUp, Beats(screen)[0].BrushType);
         Assert.Equal(StrumSettings.SlowTicks, (int)Beats(screen)[0].BrushDuration);
@@ -61,6 +61,29 @@ public class StrumToolTests
 
         Assert.True(screen.Undo().Success);
         Assert.Equal(3, Beats(screen).Count);
+    }
+
+    [Fact]
+    public void Speed_ShowsOnlyForARhythmOrADownOrUpstroke_AndThePreviewIsWordedForEachChoice()
+    {
+        var screen = Open(WithChord);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var speed = Tool().Fields.Single(field => field.Key == "speed");
+        var defaults = ToolValues.Defaults(Tool().Fields);
+
+        Assert.True(speed.IsShown(defaults));
+        Assert.True(speed.IsShown(defaults.With("direction", "Upstroke")));
+        Assert.False(speed.IsShown(defaults.With("direction", "No brush")));
+        Assert.False(speed.IsShown(defaults.With("direction", "Keep the brush")));
+        Assert.True(speed.IsShown(defaults.With("direction", "Keep the brush").With("rhythm", "D-DU")));
+
+        Assert.Equal("1 chord gets no brush.", Tool().Preview!(screen, defaults.With("direction", "No brush")));
+        Assert.Equal("1 chord keeps its brush.", Tool().Preview!(screen, defaults.With("direction", "Keep the brush")));
+
+        // Only single notes selected: Let ring is the whole change.
+        screen.Selection.SelectBeat(Beats(screen)[1]);
+        screen.Selection.Toggle(Beats(screen)[2]);
+        Assert.Equal("Let ring is set on 2 notes.", Tool().Preview!(screen, defaults.With("ring", "On")));
     }
 
     [Fact]

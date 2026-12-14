@@ -42,7 +42,9 @@ public static class StrumTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("downstroke", "upstroke", "no-brush", "keep-brush").ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
-        ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("fast", "medium", "slow", "very-slow"),
+        // The speed is the brush's length: it counts with a rhythm or a down or up stroke, and changes nothing for No brush or Keep the brush.
+        ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("fast", "medium", "slow", "very-slow")
+            .ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length > 0 || values.Text(DirectionKey) == Directions[0].Words || values.Text(DirectionKey) == Directions[1].Words),
         ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]).WithKeys("leave", "on", "off"),
         ToolField.StepPattern(RhythmKey, "Strum rhythm (D down, U up, - hold, > accent; none = one strum)", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem),
         ToolField.OrderList(OrderKey, "String order (1 is the highest string; none = by direction)", "", StrumRhythm.MostStrings, StrumRhythm.OrderProblem),
@@ -90,12 +92,23 @@ public static class StrumTool
             return "No chord is selected: a strum needs a beat with two or more notes.";
         }
 
-        string what = settings.Rhythm.Trim().Length > 0
-            ? $"the rhythm {settings.Rhythm.Trim()}"
-            : Array.Find(Directions, entry => entry.Direction == settings.Direction).Words.ToLowerInvariant();
+        if (chords == 0)
+        {
+            return $"Let ring is {(settings.LetRing == LetRingChoice.On ? "set" : "cleared")} on {notes} {(notes == 1 ? "note" : "notes")}.";
+        }
+
+        bool isOne = chords == 1;
+        string gets = isOne ? "gets" : "get";
+        string what = settings.Rhythm.Trim().Length > 0 ? $"{gets} the rhythm {settings.Rhythm.Trim()}" : settings.Direction switch
+        {
+            StrumDirection.Down => $"{gets} a downstroke",
+            StrumDirection.Up => $"{gets} an upstroke",
+            StrumDirection.None => $"{gets} no brush",
+            _ => isOne ? "keeps its brush" : "keep their brush",
+        };
         string order = settings.StringOrder.Trim().Length > 0 ? $", strings in the order {settings.StringOrder.Trim()}" : "";
         string ring = changesRing ? $", let ring {values.Text(RingKey).ToLowerInvariant()}" : "";
-        return $"{chords} {(chords == 1 ? "chord gets" : "chords get")} {what}{order}{ring}.";
+        return $"{chords} {(isOne ? "chord" : "chords")} {what}{order}{ring}.";
     }
 
     private static StrumSettings Read(ToolValues values) => new(

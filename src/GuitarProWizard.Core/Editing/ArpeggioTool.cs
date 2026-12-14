@@ -51,7 +51,7 @@ public static class ArpeggioTool
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords).WithKeys("from-source", "fixed", "accented"),
         ToolField.Number(VelocityValueKey, "Velocity (of the accented notes for Accented)", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
         ToolField.Number(SwingKey, "Swing amount (percent, 50 = straight)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest),
-        HumanizeNotes.SeedField,
+        HumanizeNotes.SeedField.ShownOnlyWhen(PatternKey, Patterns[4].Words),
         .. ToolLibrary.Fields,
     ];
 

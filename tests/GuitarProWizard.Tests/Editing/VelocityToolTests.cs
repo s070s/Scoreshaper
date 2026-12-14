@@ -31,14 +31,34 @@ public class VelocityToolTests
         var defaults = ToolValues.Defaults(tool.Fields);
 
         Assert.Equal("4 notes get 10 points louder.", tool.Preview!(screen, defaults));
-        Assert.Equal("4 notes get 30 points softer.", tool.Preview!(screen, defaults.With("amount", "-30")));
-        Assert.Equal("4 notes are scaled to 50 percent.", tool.Preview!(screen, defaults.With("mode", "Scale by percent").With("amount", "50")));
+        Assert.Equal("4 notes get 30 points softer.", tool.Preview!(screen, defaults.With("points", "-30")));
+        Assert.Equal("4 notes are scaled to 50 percent.", tool.Preview!(screen, defaults.With("mode", "Scale by percent").With("percent", "50")));
 
-        Assert.True(tool.Run(screen, defaults.With("mode", "Scale by percent").With("amount", "50")).Success);
+        Assert.True(tool.Run(screen, defaults.With("mode", "Scale by percent").With("percent", "50")).Success);
         Assert.Equal([10, 32, 50, 60], VelocityTestSong.Velocities(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.True(screen.Undo().Success);
         Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(screen.Score));
+    }
+
+    [Fact]
+    public void ChangeVelocity_HasOneAmountRowForEachMode_EachWithItsOwnRangeAndDefault()
+    {
+        var fields = Tool(EditorAction.ChangeVelocity).Fields;
+        var points = fields.Single(field => field.Key == "points");
+        var percent = fields.Single(field => field.Key == "percent");
+        var pointsMode = ToolValues.Defaults(fields);
+        var percentMode = pointsMode.With("mode", "Scale by percent");
+
+        Assert.Equal(("10", -126, 126), (points.Default, points.Min, points.Max));
+        Assert.Equal(("100", 1, 400), (percent.Default, percent.Min, percent.Max));
+        Assert.True(points.IsShown(pointsMode));
+        Assert.False(percent.IsShown(pointsMode));
+        Assert.False(points.IsShown(percentMode));
+        Assert.True(percent.IsShown(percentMode));
+        Assert.NotEqual("", percent.Problem("-50"));
+        Assert.NotEqual("", points.Problem("400"));
+        Assert.Equal("4 notes are scaled to 100 percent.", Tool(EditorAction.ChangeVelocity).Preview!(OpenWithVelocities(), percentMode));
     }
 
     [Fact]
