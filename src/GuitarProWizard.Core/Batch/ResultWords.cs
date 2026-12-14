@@ -1,4 +1,5 @@
 using System.Globalization;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Batch;
@@ -9,9 +10,9 @@ public static class ResultWords
     private const int FullSpeedPercent = 100;
     private const string TempoSeparator = " = ";
 
-    public static string Songs(int count) => count == 1 ? "1 song" : $"{count} songs";
+    public static string Songs(int count) => Counts.Of(count, "song");
 
-    public static string Files(int count) => count == 1 ? "1 file" : $"{count} files";
+    public static string Files(int count) => Counts.Of(count, "file");
 
     /// <summary>"Moving 12 of 132 files, reports included…" while Delete results works; the total is every file it moves.</summary>
     public static string Moving(int done, int total) => $"Moving {done} of {Files(total)}, reports included…";
@@ -19,7 +20,7 @@ public static class ResultWords
     /// <summary>"Song 15 of 40" while a run goes on.</summary>
     public static string SongProgress(int done, int total) => total == 0 ? "Starting…" : $"Song {done} of {total}";
 
-    public static string Parts(int count) => count == 1 ? "1 part" : $"{count} parts";
+    public static string Parts(int count) => Counts.Of(count, "part");
 
     /// <summary>
     /// The summary line after a run: "60 parts from 12 songs, 3 skipped"; "20 parts from 15 of 40 songs" when the run was

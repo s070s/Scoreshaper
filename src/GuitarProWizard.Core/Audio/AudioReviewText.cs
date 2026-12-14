@@ -20,7 +20,7 @@ public static class AudioReviewText
             return "";
         }
 
-        return left == 1 ? "1 note to check." : $"{left} notes to check.";
+        return $"{Counts.Of(left, "note")} to check.";
     }
 
     /// <summary>The whole text of the check bar: the count ("12 notes to check.") and what it means; once none is left, that all are checked.</summary>

@@ -1,0 +1,14 @@
+namespace GuitarProWizard.Core.Music;
+
+/// <summary>
+/// The one place that writes a count with its noun and, when given, its verb: Counts.Of(1, "note", "moves", "move") is "1 note moves",
+/// Counts.Of(3, "note") is "3 notes". Sentences use it so a count of one never keeps a plural noun ("1 notes").
+/// </summary>
+public static class Counts
+{
+    /// <summary>The count and its noun: "1 note", "3 notes" (the plural adds s).</summary>
+    public static string Of(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+
+    /// <summary>The count, its noun and the verb that agrees with it: "1 note moves", "3 notes move".</summary>
+    public static string Of(int count, string noun, string verbForOne, string verbForMany) => $"{Of(count, noun)} {(count == 1 ? verbForOne : verbForMany)}";
+}

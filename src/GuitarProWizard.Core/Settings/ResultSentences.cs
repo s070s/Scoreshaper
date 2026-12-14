@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Settings;
@@ -260,5 +261,5 @@ public static class ResultSentences
     private static string JoinWithAnd(List<string> items) =>
         items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
-    private static string Count(int number, string unit) => $"{number} {unit}{(number == 1 ? "" : "s")}";
+    private static string Count(int number, string unit) => Counts.Of(number, unit);
 }

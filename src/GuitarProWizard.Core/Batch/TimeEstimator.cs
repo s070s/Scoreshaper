@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
@@ -160,7 +162,7 @@ public sealed class TimeEstimator
         return minutes % 60 == 0 ? $"About {hours}" : $"About {hours} {Counted(minutes % 60, "minute")}";
     }
 
-    private static string Counted(int number, string word) => $"{number} {word}{(number == 1 ? "" : "s")}";
+    private static string Counted(int number, string word) => Counts.Of(number, word);
 
     public static string FormatDuration(TimeSpan duration)
     {

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -160,11 +161,11 @@ internal static class RollOperationSupport
         long lastBarTicks = Math.Max(1, time.SongEnd - time.BarStart(time.BarCount - 1));
         long overTicks = endTick - time.SongEnd;
         long barsNeeded = (overTicks + lastBarTicks - 1) / lastBarTicks;
-        string bars = barsNeeded == 1 ? "1 bar" : $"{barsNeeded} bars";
+        string bars = Counts.Of((int)barsNeeded, "bar");
         return $"The notes would last past the end of the song. Add {bars} at the end of the song first, then try again.";
     }
 
-    public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+    public static string Plural(int count, string noun) => Counts.Of(count, noun);
 
     /// <summary>The count with its noun and the verb that agrees with it: "1 note gets", "2 notes get".</summary>
     public static string Plural(int count, string noun, string verbForOne, string verbForMany) => $"{Plural(count, noun)} {Verb(count, verbForOne, verbForMany)}";

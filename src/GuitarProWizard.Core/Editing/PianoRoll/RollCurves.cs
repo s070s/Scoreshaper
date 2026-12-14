@@ -293,7 +293,7 @@ public static class RollCurves
     }
 
     /// <summary>"1 semitone" or "2 semitones".</summary>
-    public static string Semitones(int count) => count == 1 ? "1 semitone" : $"{count} semitones";
+    public static string Semitones(int count) => Counts.Of(count, "semitone");
 
     /// <summary>A bend of this many quarters of a step (a step is a whole tone) as a guitarist says it: 1/4, 1/2, 3/4, full, 1 1/4, 1 1/2, 2.</summary>
     private static string StepsText(int quarters)

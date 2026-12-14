@@ -55,7 +55,7 @@ public static class OutputValidator
         return warnings;
     }
 
-    private static string NoteCount(int count) => count == 1 ? "1 note is" : $"{count} notes are";
+    private static string NoteCount(int count) => Counts.Of(count, "note", "is", "are");
 
     public static string CheckGuitarPro(byte[] bytes, ExpectedContent expected) => CheckGuitarPro(bytes, expected, out _);
 
