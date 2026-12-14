@@ -431,12 +431,14 @@ public class PianoRollKeysScalesTests
     {
         var fresh = new WizardSettings().Editor;
         Assert.False(fresh.RollKeyGuessed);
+        Assert.False(fresh.RollScaleFromGuess);
         Assert.False(fresh.RollShowDegrees);
         Assert.False(fresh.RollFoldToScale);
 
         using var temp = new TempFolder("rollkeys");
         var settings = new WizardSettings();
         settings.Editor.RollKeyGuessed = true;
+        settings.Editor.RollScaleFromGuess = true;
         settings.Editor.RollShowDegrees = true;
         settings.Editor.RollFoldToScale = true;
         new SettingsStore(temp.Path).SaveLast(settings);
@@ -444,6 +446,7 @@ public class PianoRollKeysScalesTests
         var editor = new SettingsStore(temp.Path).LoadLast().Editor;
 
         Assert.True(editor.RollKeyGuessed);
+        Assert.True(editor.RollScaleFromGuess);
         Assert.True(editor.RollShowDegrees);
         Assert.True(editor.RollFoldToScale);
     }

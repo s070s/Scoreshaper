@@ -146,6 +146,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         if (newScreen is not null)
         {
             newScreen.RollView = this;
+            StartScaleOfNewSong();
         }
 
         ShareGridWithEditor();
@@ -518,7 +519,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         UpdateDrumRows();
-        GuessFirstKey();
+        GuessKeyOfNewSong();
         marks = RollRulerMarks.From(screen!.Score);
         dynamics = RollDynamicsMark.From(screen.Score, model);
         ReadDynamicsBeats();

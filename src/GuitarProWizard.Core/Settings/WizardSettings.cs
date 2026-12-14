@@ -409,8 +409,10 @@ public sealed class EditorSettings
     public string RollScaleName { get; set; } = ScaleTable.All[0].Name;
     /// <summary>Scale Lock: new and moved notes in the roll snap to the lit scale.</summary>
     public bool RollScaleLock { get; set; }
-    /// <summary>The roll's first key guess has been made (FR-I04): the first song opened without a chosen scale gets the guessed one, then never again.</summary>
+    /// <summary>The roll's first key guess has been made (FR-I04): the first song opened without a chosen scale gets the guessed one; after that a song is guessed again only while <see cref="RollScaleFromGuess"/> is set.</summary>
     public bool RollKeyGuessed { get; set; }
+    /// <summary>The scale the roll lights came from a key guess, not from the person: the next song opened is guessed again. A scale the person picks clears it.</summary>
+    public bool RollScaleFromGuess { get; set; }
     /// <summary>The key column numbers the rows of the lit scale, 1 for its root (FR-I08).</summary>
     public bool RollShowDegrees { get; set; }
     /// <summary>Fold to scale: only the rows of the lit scale show (FR-I10).</summary>

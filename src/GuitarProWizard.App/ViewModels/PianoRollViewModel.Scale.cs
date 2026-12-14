@@ -69,6 +69,7 @@ public sealed partial class PianoRollViewModel
             }
 
             var settings = editorSettings();
+            settings.RollScaleFromGuess = false;
             settings.RollScaleMode = value == ScaleOffChoice ? RollScaleMode.Off : value == ScaleFollowChoice ? RollScaleMode.FollowSong : RollScaleMode.Chosen;
             if (settings.RollScaleMode == RollScaleMode.Chosen)
             {
@@ -89,6 +90,7 @@ public sealed partial class PianoRollViewModel
             if (root >= 0)
             {
                 editorSettings().RollScaleRoot = root;
+                editorSettings().RollScaleFromGuess = false;
                 ScaleChanged();
             }
         }

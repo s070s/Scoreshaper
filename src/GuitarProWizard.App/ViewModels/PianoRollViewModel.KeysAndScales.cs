@@ -32,6 +32,7 @@ public sealed partial class PianoRollViewModel
     private bool isKeyListOpen;
     private bool isOutOfScaleListOpen;
     private RollScale? foldedBy;
+    private bool mustGuessKey;
 
     // ----- Key guessing (FR-I04 to FR-I06) -----
 
@@ -55,11 +56,15 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    /// <summary>The first time a song opens in the roll with no scale chosen, the scale is guessed from its notes and lit; the song's key is not forced and the Scale box changes it (FR-I04).</summary>
-    private void GuessFirstKey()
+    /// <summary>
+    /// A song opened in the roll: its scale is guessed from its notes and lit when none was ever chosen (FR-I04), or when the lit scale came from an earlier guess
+    /// (a scale the person picked stays). The song's key is not forced and the Scale box changes it.
+    /// </summary>
+    private void GuessKeyOfNewSong()
     {
         var settings = editorSettings();
-        if (settings.RollKeyGuessed || settings.RollScaleMode != RollScaleMode.Off || IsDrumTrack || screen is null || ModelTrack < 0)
+        bool mayGuess = settings.RollScaleFromGuess || (!settings.RollKeyGuessed && settings.RollScaleMode == RollScaleMode.Off);
+        if (!mustGuessKey || !mayGuess || IsDrumTrack || screen is null || ModelTrack < 0)
         {
             return;
         }
@@ -70,15 +75,35 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
+        mustGuessKey = false;
         UseScale(best);
         settings.RollKeyGuessed = true;
+        settings.RollScaleFromGuess = true;
         saveSettings();
+        isScaleViewStale = true;
         editNotice = FirstGuessNoticeStart + best.Label + FirstGuessNoticeEnd;
         OnPropertyChanged(nameof(ScaleChoice));
         OnPropertyChanged(nameof(ScaleRoot));
         OnPropertyChanged(nameof(ShowsScaleRoot));
         OnPropertyChanged(nameof(CanLockScale));
         OnPropertyChanged(nameof(HasLitScale));
+    }
+
+    /// <summary>Another song opened: Fold to scale turns off (it would hide notes of a song the person has not folded), and the key is guessed again.</summary>
+    private void StartScaleOfNewSong()
+    {
+        mustGuessKey = true;
+        var settings = editorSettings();
+        if (!settings.RollFoldToScale)
+        {
+            return;
+        }
+
+        settings.RollFoldToScale = false;
+        saveSettings();
+        foldedBy = null;
+        View.FoldTo(null);
+        OnPropertyChanged(nameof(IsFolded));
     }
 
     private void UseScale(RollKeyGuess guess)
@@ -128,6 +153,7 @@ public sealed partial class PianoRollViewModel
         }
 
         UseScale(guess);
+        editorSettings().RollScaleFromGuess = false;
         IsKeyListOpen = false;
         ScaleChanged();
     }

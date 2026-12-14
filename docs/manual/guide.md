@@ -1296,7 +1296,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **scale** list lights the rows of a scale: none, the song's key, or one scale of the list (it holds the scales you made
   in **My scales…**).
 - **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
-- The first time you open a song in the roll with no scale chosen, the roll guesses the scale from the notes and lights it. Change it in the **Scale** box.
+- When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - **Keys** (or **Top three keys** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
