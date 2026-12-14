@@ -19,6 +19,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     private BeatSnapshot? snapshot;
     private SecondVoiceWrite? secondVoice;
+    private List<BeatChange> resized = [];
 
     public abstract string Description { get; }
 
@@ -33,6 +34,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
     }
 
+    /// <summary>
+    /// The beats whose selected notes are replaced by a different number of notes (taken out and put in, as Chord Builder does) instead of
+    /// getting a new pitch each; a beat that cannot take it is added to <paramref name="skipped"/>. Called after <see cref="Prepare"/>; the new pitch of
+    /// such a beat's notes from <see cref="NewPitches"/> must be their own pitch.
+    /// </summary>
+    private protected virtual List<BeatChange> PlanResizedBeats(List<Beat> skipped) => [];
+
     public EditResult Apply(Score score)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -43,6 +51,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         Prepare(notesByBeat);
+        var skipped = new List<Beat>();
+        resized = PlanResizedBeats(skipped);
         var pitchesByBeat = notesByBeat.ToDictionary(entry => entry.Key, entry => NewPitches(entry.Key, entry.Value));
         var newPitches = new Dictionary<Note, int>();
         foreach (var (beat, notes) in notesByBeat)
@@ -54,7 +64,6 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
-        var skipped = new List<Beat>();
         var overflow = new SecondVoiceWrite();
         foreach (var (beat, notes) in notesByBeat)
         {
@@ -72,16 +81,21 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         SkipWholeTies(plan, skipped, notesByBeat);
+        plan.AddRange(resized.Select(change => (change.Beat, new List<NoteMove>())));
 
         if (plan.Count == 0)
         {
             return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : NothingChangesSentence);
         }
 
-        var result = MovePlanner.Write(plan, out var before, overflow.Write);
+        var result = MovePlanner.Write(plan, out var before, () =>
+        {
+            overflow.Write();
+            WriteResized();
+        });
         snapshot = before;
         secondVoice = overflow;
-        if (result.Success && !overflow.SoundsRight())
+        if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
         {
             Undo(score);
             return EditResult.Refused("A note moved to voice 2 would not sound right, so nothing was changed.");
@@ -107,6 +121,19 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     /// <summary>The new pitch of each of these selected notes of the beat (same order), from the original pitches.</summary>
     protected abstract IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes);
+
+    private void WriteResized()
+    {
+        foreach (var (beat, remove, add) in resized)
+        {
+            remove.ToList().ForEach(beat.RemoveNote);
+            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret));
+            NoteCommand.NumberNotes(beat);
+        }
+    }
+
+    private bool ResizedSoundRight() =>
+        resized.All(change => change.Add.All(place => (int?)change.Beat.GetNoteOnString(place.String)?.RealValue == place.Pitch));
 
     private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches)
     {

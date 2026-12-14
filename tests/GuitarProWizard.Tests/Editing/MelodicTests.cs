@@ -16,6 +16,9 @@ public class MelodicTests
     private static int[] PitchesOfBar(EditorScreen screen, int bar) =>
         BarOf(screen, bar).Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue).ToArray();
 
+    private static int[][] PitchSetsOfBar(EditorScreen screen, int bar) =>
+        BarOf(screen, bar).Voices[0].Beats.Select(beat => beat.Notes.Select(note => (int)note.RealValue).Order().ToArray()).ToArray();
+
     private static Duration[] LengthsOfBar(EditorScreen screen, int bar) => BarOf(screen, bar).Voices[0].Beats.Select(beat => beat.Duration).ToArray();
 
     private static void SelectBar(EditorScreen screen, int bar) => screen.Selection.SelectBars(screen.Score, 0, 0, bar, bar);
@@ -104,7 +107,7 @@ public class MelodicTests
     }
 
     [Fact]
-    public void Reverse_ChordsMoveAsUnits_AndBeatsWithADifferentNoteCountKeepTheirPitches()
+    public void Reverse_ChordsMoveAsUnits()
     {
         // Beats 1 and 3 are chords of two notes and swap; beat 2 is its own mirror (the pitches stay).
         var screen = Open("\\title \"R\" . :4 (3.6 5.5) 5.6 (0.6 2.5) |");
@@ -112,12 +115,30 @@ public class MelodicTests
         Assert.True(screen.Apply(new ReversePitchesCommand(screen.Selection.Items)).Success);
         var beats = BarOf(screen, 0).Voices[0].Beats;
         Assert.Equal([[40, 47], [45], [43, 50]], beats.Select(beat => beat.Notes.Select(note => (int)note.RealValue).Order().ToArray()).ToArray());
+    }
 
-        // A chord against a single note: neither changes, the rest of the selection still reverses.
+    [Fact]
+    public void Reverse_AChordAgainstASingleNote_MovesTheWholeChord_AndEveryPitchMovesOnce()
+    {
         var other = Open("\\title \"R\" . :4 (3.6 5.5) 5.6 7.6 0.6 |");
         SelectBar(other, 0);
         Assert.True(other.Apply(new ReversePitchesCommand(other.Selection.Items)).Success);
-        Assert.Equal([[43, 50], [47], [45], [40]], BarOf(other, 0).Voices[0].Beats.Select(beat => beat.Notes.Select(note => (int)note.RealValue).Order().ToArray()).ToArray());
+        Assert.Equal([[40], [47], [45], [43, 50]], PitchSetsOfBar(other, 0));
+        Assert.Equal(1, other.History.UndoSteps);
+
+        Assert.True(other.Undo().Success);
+        Assert.Equal([[43, 50], [45], [47], [40]], PitchSetsOfBar(other, 0));
+    }
+
+    [Fact]
+    public void Rotate_AChordAmongSingleNotes_MovesTheWholeChord_AndNoPitchIsLost()
+    {
+        var screen = Open("\\title \"R\" . :4 8.6 10.6 (0.6 2.5) 13.6 |");
+        SelectBar(screen, 0);
+        var result = screen.Apply(new RotatePitchesCommand(screen.Selection.Items, 1));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([[53], [48], [50], [40, 47]], PitchSetsOfBar(screen, 0));
     }
 
     [Fact]
