@@ -196,6 +196,10 @@
           <Border CornerRadius="4" Padding="14,10" Margin="0,18,0,0" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
             <TextBlock Text="{x:Static audio:AudioChoice.CheckLine}" TextWrapping="Wrap" />
           </Border>
+          <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding Audio.AsksForSongsFolder, Converter={StaticResource ShowWhenTrue}}">
+            <TextBlock Text="{x:Static audio:AudioChoice.NoSongsFolder}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+            <Button Content="Choose folder" Command="{Binding Audio.ChooseSongsFolderCommand}" AutomationProperties.Name="Choose the songs folder" />
+          </StackPanel>
           <TextBlock Text="{Binding Audio.ChoiceProblem}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasChoiceProblem, Converter={StaticResource ShowWhenTrue}}" />
           <TextBlock Text="{Binding Audio.SavedNotice}" app:LiveText.Announces="True" TextWrapping="Wrap" Margin="0,12,0,0"

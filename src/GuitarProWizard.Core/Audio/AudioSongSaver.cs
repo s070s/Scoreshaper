@@ -26,8 +26,18 @@ public sealed class AudioSongSaver(string songsFolder, int? songLimit = null)
     private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
     private int savedCount;
 
+    /// <summary>"" when the songs folder is a full path; else the plain sentence that asks for one (a relative folder would save next to the program).</summary>
+    public static string FolderProblem(string songsFolder) =>
+        Path.IsPathFullyQualified(songsFolder.Trim()) ? "" : AudioChoice.NoSongsFolder;
+
     public AudioSaveResult Save(AudioSong song, string soundFilePath)
     {
+        string folderProblem = FolderProblem(songsFolder);
+        if (folderProblem.Length > 0)
+        {
+            return new AudioSaveResult("", folderProblem);
+        }
+
         if (limit is int songsPerRun && savedCount >= songsPerRun)
         {
             return new AudioSaveResult("", BatchProcessor.OverTheLimitReason(songsPerRun));

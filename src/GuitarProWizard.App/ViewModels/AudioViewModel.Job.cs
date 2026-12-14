@@ -93,7 +93,9 @@ public sealed partial class AudioViewModel
         ChoiceProblem = "";
     }
 
-    [RelayCommand(CanExecute = nameof(HasFile))]
+    private bool CanFindNotes() => HasFile && HasSongsFolder;
+
+    [RelayCommand(CanExecute = nameof(CanFindNotes))]
     private async Task FindNotesAsync()
     {
         if (screen.Addon is not { } addon || Page != AudioPage.Choose)

@@ -103,7 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes);
         Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings);
-        Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea);
+        Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea, BrowseInputFolder);
         lastSongsFolder = startSettings.Input.InputFolder;
         AppLook.Apply(startSettings.Look);
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
@@ -412,6 +412,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (eventArgs.PropertyName == nameof(SettingsViewModel.InputFolder))
         {
             FillInSaveFolder();
+            Audio.SongsFolderChanged();
         }
 
         CheckSettings();

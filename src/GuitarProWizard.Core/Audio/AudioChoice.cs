@@ -10,6 +10,7 @@ public static class AudioChoice
     public const string NotFound = "That sound file cannot be found.";
     public const string OneInstrumentTitle = "One instrument";
     public const string OneInstrumentText = "Guitar, bass or voice playing single notes. Chords are not found yet.";
+    public const string NoSongsFolder = "Choose the folder with your songs first.";
     public const string DrumsTitle = "Drums";
     public const string DrumsText = "Kick, snare and hi-hat. Toms and cymbals are not found yet.";
 

@@ -36,6 +36,20 @@ public sealed class AudioSongSaverTests : IDisposable
         Assert.True(File.Exists(result.Path));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Songs")]
+    public void Save_NoFullSongsFolder_SavesNothingAndAsksForTheFolder(string songsFolder)
+    {
+        var result = new AudioSongSaver(songsFolder).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.False(result.Saved);
+        Assert.Equal(AudioChoice.NoSongsFolder, result.Problem);
+        Assert.False(Directory.Exists(AudioFolderName));
+        Assert.False(Directory.Exists(Path.Combine(songsFolder.Trim(), AudioFolderName)));
+    }
+
     [Fact]
     public void Save_SameNameTwice_AddsANumber()
     {

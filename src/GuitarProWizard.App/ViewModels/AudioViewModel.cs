@@ -17,13 +17,17 @@ public sealed partial class AudioViewModel : ObservableObject
     private readonly AudioAddonScreen screen;
     private readonly Func<string> songsFolder;
     private readonly Action<string> openInEditor;
+    private readonly Action browseSongsFolder;
 
     /// <param name="songsFolder">The songs folder, where the song of a finished job is written (in its "From audio" folder).</param>
     /// <param name="openInEditor">Opens the written song in the Editor.</param>
-    public AudioViewModel(Func<WizardSettings> currentSettings, Action saveSettings, Func<string> songsFolder, Action<string> openInEditor)
+    /// <param name="browseSongsFolder">Asks for the songs folder (the same as the Choose button on the front page).</param>
+    public AudioViewModel(
+        Func<WizardSettings> currentSettings, Action saveSettings, Func<string> songsFolder, Action<string> openInEditor, Action browseSongsFolder)
     {
         this.songsFolder = songsFolder;
         this.openInEditor = openInEditor;
+        this.browseSongsFolder = browseSongsFolder;
         screen = new AudioAddonScreen(AddonLocator.ForApp().Find, currentSettings, saveSettings);
         progressTimer.Tick += (_, _) => ShowProgress();
     }
@@ -41,6 +45,22 @@ public sealed partial class AudioViewModel : ObservableObject
     public string ProblemText => screen.ProblemText;
 
     public bool HasProblem => ProblemText.Length > 0;
+
+    /// <summary>True when a songs folder is chosen; without one the song would have no place to be saved.</summary>
+    public bool HasSongsFolder => AudioSongSaver.FolderProblem(songsFolder()).Length == 0;
+
+    public bool AsksForSongsFolder => !HasSongsFolder;
+
+    /// <summary>The songs folder was changed in the settings: Find the notes and its line follow it.</summary>
+    public void SongsFolderChanged()
+    {
+        OnPropertyChanged(nameof(HasSongsFolder));
+        OnPropertyChanged(nameof(AsksForSongsFolder));
+        FindNotesCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void ChooseSongsFolder() => browseSongsFolder();
 
     /// <summary>The stage the list shows as now: 1 without a file, 2 with one, 3 while the job runs, 4 when it is done.</summary>
     public int CurrentStage => ShowAddonMissing ? 1 : Page switch
