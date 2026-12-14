@@ -1574,7 +1574,8 @@ Demo, and it is not part of the ScoreShaper zip.
 1. Open the **Audio** area. Without the add-on it says "Audio input needs the free Audio Add-on". Press **Open the download
    page** to reach the ScoreShaper page on itch.io, and download **ScoreShaper-Audio-Addon-(version)-win-x64.zip**.
 2. Right-click the zip, choose **Extract All**, and pick the folder that holds **ScoreShaper.exe**. The new folder
-   **Audio Add-on** must sit right beside **ScoreShaper.exe**.
+   **Audio Add-on** must sit right beside **ScoreShaper.exe**. If it ended up one folder too deep, ScoreShaper says which
+   folder it is in and what to move.
 3. Back in ScoreShaper, press **Check again**. The Audio area now shows the steps.
 
 Windows may say it protected your PC the first time. Click **More info**, then **Run anyway**. The add-on is not signed with

@@ -26,6 +26,10 @@ public static class AddonMessages
     public const string NewerThanApp = "This Audio Add-on is made for a newer ScoreShaper. Update ScoreShaper, or download the matching add-on.";
     public const string OlderThanApp = "This Audio Add-on is too old for this ScoreShaper. Download the add-on again.";
 
+    /// <summary>The add-on folder was found inside another folder (the zip was extracted into a folder of its own name).</summary>
+    public static string TooDeep(string folderName) =>
+        $"The add-on is in the folder {folderName}. Move its {AddonLocator.FolderName} folder next to ScoreShaper.exe, then press Check again.";
+
     public static string Damaged(string file) => $"Download the add-on again: {file} is damaged.";
 
     public static string Missing(string file) => $"Download the add-on again: {file} is missing.";
@@ -50,6 +54,7 @@ public sealed class AddonLocator
     private const string ContractVersionKey = "contract-version:";
     private const int Sha256HexLength = 64;
 
+    private readonly string appFolder;
     private readonly string addonFolder;
     private readonly Action<string>? onFileHashed;
 
@@ -57,6 +62,7 @@ public sealed class AddonLocator
     /// <param name="onFileHashed">Called with each file's relative path when it is read for its sum (lets a test count the work).</param>
     public AddonLocator(string appFolder, Action<string>? onFileHashed = null)
     {
+        this.appFolder = appFolder;
         addonFolder = Path.Combine(appFolder, FolderName);
         this.onFileHashed = onFileHashed;
     }
@@ -72,7 +78,10 @@ public sealed class AddonLocator
     {
         if (!Directory.Exists(addonFolder))
         {
-            return new AddonLookup(AddonState.NotInstalled, null, "");
+            string? deepFolder = FolderOneLevelDown();
+            return deepFolder == null
+                ? new AddonLookup(AddonState.NotInstalled, null, "")
+                : Problem(AddonMessages.TooDeep(deepFolder));
         }
 
         AddonFileList? list = ReadList(out string listProblem);
@@ -99,6 +108,23 @@ public sealed class AddonLocator
         }
 
         return Load();
+    }
+
+    /// <summary>The name of a folder next to the app that holds "Audio Add-on\files.sha256" (an extracted zip put in the wrong place), or null.</summary>
+    private string? FolderOneLevelDown()
+    {
+        try
+        {
+            return Directory.EnumerateDirectories(appFolder)
+                .Where(folder => File.Exists(Path.Combine(folder, FolderName, FileListName)))
+                .Select(folder => Path.GetFileName(folder))
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static AddonLookup Problem(string message) => new(AddonState.Problem, null, message);

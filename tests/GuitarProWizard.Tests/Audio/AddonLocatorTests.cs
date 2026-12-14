@@ -37,6 +37,27 @@ public sealed class AddonLocatorTests : IDisposable
     }
 
     [Fact]
+    public void FolderOneLevelTooDeep_SaysWhereItIsAndWhatToMove()
+    {
+        string wrapper = Path.Combine(appFolder, "ScoreShaper-Audio-Addon-2.0.0-win-x64", AddonLocator.FolderName);
+        Directory.CreateDirectory(wrapper);
+        File.WriteAllText(Path.Combine(wrapper, AddonLocator.FileListName), "");
+
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+
+        Assert.Equal(AddonState.Problem, lookup.State);
+        Assert.Equal("The add-on is in the folder ScoreShaper-Audio-Addon-2.0.0-win-x64. Move its Audio Add-on folder next to ScoreShaper.exe, then press Check again.", lookup.Message);
+    }
+
+    [Fact]
+    public void OtherFoldersWithoutTheFileList_StayNotInstalled()
+    {
+        Directory.CreateDirectory(Path.Combine(appFolder, "Songs", AddonLocator.FolderName));
+
+        Assert.Equal(AddonState.NotInstalled, NewLocator().Find(new WizardSettings()).State);
+    }
+
+    [Fact]
     public void GoodFolder_LoadsAnAddonInItsOwnContext_AndRemembersTheVersion()
     {
         InstallAddon();
