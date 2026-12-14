@@ -27,6 +27,19 @@ public class EditorKeysTests
 
     private static Beat BeatAt(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
 
+    [Theory]
+    [InlineData("OemPlus", true, true, EditorAction.ZoomIn)]
+    [InlineData("Add", true, false, EditorAction.ZoomIn)]
+    [InlineData("OemMinus", true, true, EditorAction.ZoomOut)]
+    [InlineData("OemMinus", true, false, EditorAction.ZoomOut)]
+    [InlineData("PageDown", true, true, EditorAction.SlowerPlay)]
+    [InlineData("PageUp", true, true, EditorAction.FasterPlay)]
+    [InlineData("PageDown", true, false, EditorAction.NextBar)]
+    public void Find_CtrlPlusAndMinusZoomWithOrWithoutShift_AndSpeedHasItsOwnKeys(string key, bool ctrl, bool shift, EditorAction expected)
+    {
+        Assert.Equal(expected, EditorKeys.Find(key, ctrl, shift)?.Action);
+    }
+
     [Fact]
     public void KeyList_UsesNoKeyTwice_InEachScope()
     {
