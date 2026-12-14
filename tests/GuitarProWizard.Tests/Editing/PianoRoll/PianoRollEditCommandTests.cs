@@ -382,6 +382,29 @@ public class PianoRollEditCommandTests
         Assert.Equal($"0+{Quarter}:40 {Quarter}+{Eighth}:45", Text(screen.Score));
     }
 
+    [Theory]
+    [InlineData("Ticks", true)]
+    [InlineData("Exact position", true)]
+    [InlineData("Milliseconds", false)]
+    [InlineData("Grid steps", false)]
+    public void ExactTimingNudge_PreviewSaysHowLongATickIs_WhereTheUnitIsTicks(string unit, bool saysTicks)
+    {
+        var screen = Open(":4 0.6 2.6 5.6 0.6 |");
+        screen.Selection.SelectSong(screen.Score);
+        var tool = EditorTools.Registry.ForId("exact-nudge")!;
+
+        string preview = tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("unit", unit));
+
+        Assert.Equal(saysTicks, preview.Contains("A quarter note is 960 ticks.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ChangeStringUpAndDown_TellWhichWayTheStringGoes()
+    {
+        Assert.Contains("next higher string (as in the tab)", EditorTools.Registry.ForId("change-string-up")!.Key.Words, StringComparison.Ordinal);
+        Assert.Contains("next lower string (as in the tab)", EditorTools.Registry.ForId("change-string-down")!.Key.Words, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void StretchToTempo_AsATool_AsksTheSourceTempo_AndReadsTheSongsTempo()
     {

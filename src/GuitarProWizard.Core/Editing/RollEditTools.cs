@@ -33,6 +33,8 @@ public static class RollEditTools
     private const string StartOnlyPart = "Start only";
     private const string EndOnlyPart = "End only";
 
+    private const string TickScaleSentence = " A quarter note is 960 ticks.";
+
     private const string PositionHelp = "Position: type the bar, the beat and the tick as bar.beat.tick, such as 3.2.120 (the tick may be left out).";
 
     /// <summary>The settings of Stretch to tempo: the tempo the notes were played at (the song's tempo is read from the song).</summary>
@@ -113,7 +115,8 @@ public static class RollEditTools
         }
 
         string how = values.Text(UnitKey) == ExactPositionUnit ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {values.Text(UnitKey).ToLowerInvariant()}";
-        return $"{RollOperationSupport.Plural(count, "note")} move {how} ({values.Text(PartKey).ToLowerInvariant()}).";
+        string tickScale = values.Text(UnitKey) is TicksUnit or ExactPositionUnit ? TickScaleSentence : "";
+        return $"{RollOperationSupport.Plural(count, "note")} move {how} ({values.Text(PartKey).ToLowerInvariant()}).{tickScale}";
     }
 
     /// <summary>The sentence under the Percent settings: how many notes sound how long.</summary>

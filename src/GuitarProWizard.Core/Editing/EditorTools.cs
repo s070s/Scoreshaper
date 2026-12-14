@@ -660,13 +660,13 @@ public static class EditorTools
         // The piano roll's guitar and bass operations (RollGuitarTools): each works on the selected notes of the active track as the roll edits it and is one undo step; on a track without strings they refuse.
         // Change string up / down: each selected note moves to the next string above or below that can play its pitch; the pitch and time stay.
         .Register(new EditorTool("change-string-up", "Change string up", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.ChangeStringUp, "Move the selected notes to the next string up, same pitch"),
+            RollNoKey(EditorAction.ChangeStringUp, "Move the selected notes to the next higher string (as in the tab), same pitch"),
             RollGuitarTools.ChangeStringUp)
         {
             Needs = ToolNeeds.Song,
         })
         .Register(new EditorTool("change-string-down", "Change string down", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.ChangeStringDown, "Move the selected notes to the next string down, same pitch"),
+            RollNoKey(EditorAction.ChangeStringDown, "Move the selected notes to the next lower string (as in the tab), same pitch"),
             RollGuitarTools.ChangeStringDown)
         {
             Needs = ToolNeeds.Song,

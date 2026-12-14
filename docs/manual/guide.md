@@ -1492,7 +1492,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 
 - The strings of the track, its open strings and its capo are shown, and a note out of the range of the guitar is red.
 - Click the roll to put a note on the string that suits it; **Change string up**, **Change string down** and **Move to string**
-  move notes to another string, keeping the pitch. **Set fret** types an exact fret.
+  move notes to another string, keeping the pitch. **Change string up** moves a note to the next higher string, the one drawn above it in the
+  tab (a thinner string, at a lower fret); **Change string down** moves it to the next lower string. **Set fret** types an exact fret.
 - The **Guitar** submenu of the roll's right-click menu (it shows only on a track with strings) holds **Change string up**, **Change string down**,
   **Move to string**, **Set fret**, **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead note**, **Natural harmonic**, **Other harmonics**,
   **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. **Accent** and **Staccato**
@@ -1550,7 +1551,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
-  bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
+  bar.beat.tick; a quarter note is 960 ticks; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
