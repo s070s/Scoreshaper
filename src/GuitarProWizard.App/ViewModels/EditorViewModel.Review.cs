@@ -7,6 +7,8 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>The check bar and the side panel's "heard as" part for a song made from audio (AudioReview has the actions, AudioReviewText the words).</summary>
 public sealed partial class EditorViewModel
 {
+    private const string NotFromAudio = "This song was not made from audio.";
+
     /// <summary>The song has a list of notes to check: the check bar shows (also when the last note was just checked, until the song is saved).</summary>
     public bool HasReview => screen?.Review is not null;
 
@@ -62,7 +64,13 @@ public sealed partial class EditorViewModel
     private void StepToCheck(bool next)
     {
         var review = screen?.Review;
-        if (review is null || review.Left == 0)
+        if (review is null)
+        {
+            Message = screen is null ? "" : NotFromAudio;
+            return;
+        }
+
+        if (review.Left == 0)
         {
             Message = "No notes are left to check.";
             return;

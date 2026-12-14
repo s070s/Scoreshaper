@@ -279,6 +279,30 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void NextToCheck_IsRunByTheWindow_LikeItsPreviousAndKeepKeys()
+    {
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.NextToCheck));
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.PreviousToCheck));
+    }
+
+    [Fact]
+    public void LengthKeys_WithASelection_ChangeEachBeatFromItsOwnLength()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 :8 3.6 3.6 :2 3.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var firstTwo = new[] { beats[0], beats[1] };
+        screen.Selection.SelectRange(beats[0], beats[1]);
+
+        var result = keys.Do(EditorKeys.Find("OemMinus", false, false)!, "OemMinus");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([Duration.Eighth, Duration.Sixteenth], firstTwo.Select(beat => beat.Duration)); // the freed time becomes rests
+    }
+
+    [Fact]
     public void WindowKeys_DoNotTakeAKeyOfTheMainWindow()
     {
         var everywhere = AppKeys.All.Where(key => key.Group == AppKeys.EverywhereGroup);

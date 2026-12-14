@@ -316,7 +316,8 @@ public static class EditorMenuBar
     /// <summary>Whether the line works now. The rules are those of the keys and buttons: no song, no edit; Save and its kin are off in the Demo; Undo and Redo need a step; checking needs a song made from audio.</summary>
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
     {
-        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack)
+        // The track and view switches need a song; the Play and More switches are preferences and stay on.
+        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.FitWidth or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane)
         {
             return state.HasSong;
         }

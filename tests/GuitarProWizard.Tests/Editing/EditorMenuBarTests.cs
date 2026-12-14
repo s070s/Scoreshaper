@@ -202,4 +202,20 @@ public class EditorMenuBarTests
         Assert.Equal("Play line later", EditorMenuBar.LineDelayMenuLine);
         Assert.Equal(expected, EditorMenuBar.LineDelayLabel(milliseconds));
     }
+
+    [Fact]
+    public void IsEnabled_TheViewSwitchesNeedASong_ThePlayPreferencesStayOn()
+    {
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+        var viewSwitches = new[] { MenuSetting.FitWidth, MenuSetting.PianoRoll, MenuSetting.PianoRollSplit, MenuSetting.VelocityLane };
+        var playPreferences = new[] { MenuSetting.PlayLoops, MenuSetting.Metronome, MenuSetting.CountIn, MenuSetting.PlayLineAsBar, MenuSetting.HearEnteredNotes, MenuSetting.MuteHiddenTracks };
+
+        Assert.All(viewSwitches, setting =>
+        {
+            var line = AllItems().First(item => item.Setting == setting);
+            Assert.False(EditorMenuBar.IsEnabled(line, noSong));
+            Assert.True(EditorMenuBar.IsEnabled(line, OpenSong));
+        });
+        Assert.All(playPreferences, setting => Assert.True(EditorMenuBar.IsEnabled(AllItems().First(item => item.Setting == setting), noSong)));
+    }
 }

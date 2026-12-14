@@ -309,7 +309,7 @@ public static class EditorKeys
         EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
         EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
-        EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
+        EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
         EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.FindTool, EditorAction.AddTrack,
         EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn, EditorAction.SlowerPlay, EditorAction.FasterPlay,
         EditorAction.SwitchPianoRoll, EditorAction.SplitPianoRoll,

@@ -70,6 +70,9 @@ public sealed partial class EditorViewModel
             case EditorAction.Follow:
                 FollowPlay();
                 break;
+            case EditorAction.NextToCheck:
+                NextToCheck();
+                break;
             case EditorAction.PreviousToCheck:
                 PreviousToCheck();
                 break;

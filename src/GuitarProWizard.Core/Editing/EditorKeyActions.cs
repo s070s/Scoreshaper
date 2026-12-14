@@ -133,6 +133,12 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>One step shorter (a half becomes a quarter) or longer; the toolbar's length command does the change.</summary>
     private EditResult ChangeLength(bool shorter)
     {
+        // A selection changes each beat from its own length (as Halve and Double lengths do), not to the first beat's length.
+        if (!screen.Selection.IsEmpty)
+        {
+            return toolbar.ScaleLengths(longer: !shorter);
+        }
+
         int number = (int)toolbar.Length;
         var length = (Duration)(shorter ? number * 2 : number / 2);
         if (length >= Duration.Whole && length <= Duration.SixtyFourth)
