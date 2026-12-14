@@ -256,6 +256,21 @@ public class EditorMenuTests
     }
 
     [Fact]
+    public void BarMenu_DeleteBarOnASelectionTakesOutEveryBarFromItsFirstToItsLast_InOneUndoStep()
+    {
+        var (screen, menu) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Delete bar").Run!().Success);
+
+        Assert.Single(screen.Score.MasterBars);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void BarMenu_SelectBarSelectsItsBeats()
     {
         var (screen, menu) = Open();

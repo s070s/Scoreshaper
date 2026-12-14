@@ -964,7 +964,7 @@ program uses.
 |---|---|
 | `Ctrl+B` | Select the bar |
 | `Ctrl+Insert` | Insert a bar before this one |
-| `Ctrl+Delete` | Delete the bar |
+| `Ctrl+Delete` | Delete the bar or the selected bars |
 | `Shift+Delete` | Clear the bar: one whole-bar rest |
 | `Ctrl+E` | First ending on the bar, or take it off |
 | `Ctrl+M` | Time signature of the bar |

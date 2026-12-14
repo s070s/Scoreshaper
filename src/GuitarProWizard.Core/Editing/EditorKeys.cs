@@ -373,7 +373,7 @@ public static class EditorKeys
         new("B", true, false, EditorAction.SelectBar, BarGroup, "Select the bar"),
         new("Insert", true, false, EditorAction.InsertBar, BarGroup, "Insert a bar before this one"),
         new("Insert", true, true, EditorAction.AddTrack, EditGroup, "Add a track"),
-        new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar"),
+        new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar or the selected bars"),
         new("Delete", false, true, EditorAction.ClearBar, BarGroup, "Clear the bar: one whole-bar rest"),
         new("E", true, false, EditorAction.Ending, BarGroup, "First ending on the bar, or take it off"),
         new("M", true, false, EditorAction.TimeSignature, BarGroup, "Time signature of the bar"),

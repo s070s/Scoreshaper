@@ -187,7 +187,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         [
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
             Key(EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
-            Key(EditorAction.DeleteBar, () => ApplyBarChange(new DeleteBarsCommand(bar, bar))),
+            Key(EditorAction.DeleteBar, DeleteBars),
             Key(EditorAction.ClearBar),
             EndingItem(bar),
             Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
@@ -267,6 +267,15 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// </summary>
     private MenuEntry Key(EditorAction action, Func<EditResult>? run = null, string? label = null, PanelField? opens = null) =>
         new(label ?? EditorMenuBar.LabelOf(action), EditorKeys.ShortcutOf(action), opens is null ? run ?? (() => keys.Do(action)) : null, opens, Action: action);
+
+    /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the cursor's bar.</summary>
+    private EditResult DeleteBars()
+    {
+        var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
+        int first = selectedBars.Count > 0 ? selectedBars.Min() : Bar;
+        int last = selectedBars.Count > 0 ? selectedBars.Max() : Bar;
+        return ApplyBarChange(new DeleteBarsCommand(first, last));
+    }
 
     private EditResult SelectBar(int track, int bar)
     {
