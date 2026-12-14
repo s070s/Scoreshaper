@@ -790,7 +790,7 @@ public static class EditorTools
             NoTrial = true,
         })
         // Keys and scales (FR-I05, FR-I09, FR-I10): the roll opens its key list and its off-scale list, and folds its rows to the scale; no song change.
-        .Register(new EditorTool("key-detection-top-three", "Top three keys", RollViewTools.ViewGroup,
+        .Register(new EditorTool("key-detection-top-three", "Likeliest keys", RollViewTools.ViewGroup,
             RollNoKey(EditorAction.KeyGuesses, "Show the three likeliest keys of the notes and how sure each is"),
             RollViewTools.ShowKeyGuesses)
         {

@@ -1293,14 +1293,14 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Scales and Scale Lock
 
-- The **scale** list lights the rows of a scale: none, the song's key, or one scale of the list (it holds the scales you made
+- The **scale** list lights the rows of a scale: **Off** (none), **Song key**, or one scale of the list (it holds the scales you made
   in **My scales…**).
 - **Scale Lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
-- **Keys** (or **Top three keys** in the **Tools** menu) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
+- The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the selected bars, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
-- **Off scale** lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all** and **Delete all** do the whole list; each is one undo step.
-- **Fold** (or **Fold to scale**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
+- The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
+- The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on.
 
 ### Chords and chord names
 
@@ -1547,7 +1547,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap to
   the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
-- **Roll view**: **Piano roll help**, **Open in roll**, **Hide empty rows**, **Top three keys**, **Fold to scale**, **Curve points**,
+- **Roll view**: **Piano roll help**, **Open in roll**, **Hide empty rows**, **Likeliest keys**, **Fold to scale**, **Curve points**,
   **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**
   and **Side buttons**. The **Roll view** and **Roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
   sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,

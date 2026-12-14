@@ -15,7 +15,7 @@ public sealed record StampChordItem(string Family, string Name);
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
-    private const string ScaleOffChoice = "No scale";
+    private const string ScaleOffChoice = "Off";
     private const string ScaleFollowChoice = "Song key";
     private const string ChordNameStart = "Chord ";
     private const string SelectionChordEnd = " (selected notes)";
