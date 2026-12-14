@@ -256,16 +256,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Asks for a name and saves the current settings under it. False when nothing was saved.</summary>
     private bool TrySavePreset()
     {
-        string? presetName = Dialogs.AskPresetName(SavedPresetNames, RenameSavedPreset, DeleteSavedPreset);
+        string? presetName = Dialogs.AskPresetName(SavedPresetNames, CheckPresetName, RenameSavedPreset, DeleteSavedPreset);
         if (presetName is null)
         {
-            return false;
-        }
-
-        string problem = CheckPresetName(presetName);
-        if (problem.Length > 0)
-        {
-            Dialogs.ShowMessage(problem);
             return false;
         }
 

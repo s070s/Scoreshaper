@@ -7,14 +7,17 @@ namespace GuitarProWizard.App;
 public partial class PresetNameWindow : Window
 {
     private readonly Func<List<string>> savedNames;
+    private readonly Func<string, string> checkName;
     private readonly Func<string, string, string> rename;
     private readonly Func<string, string> delete;
 
+    /// <param name="checkName">Checks a new name before Save closes the window; returns "" or the problem.</param>
     /// <param name="rename">Renames a saved preset (old name, new name); returns "" or the problem.</param>
     /// <param name="delete">Deletes a saved preset; returns "" or the problem.</param>
-    public PresetNameWindow(Func<List<string>> savedNames, Func<string, string, string> rename, Func<string, string> delete)
+    public PresetNameWindow(Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete)
     {
         this.savedNames = savedNames;
+        this.checkName = checkName;
         this.rename = rename;
         this.delete = delete;
         InitializeComponent();
@@ -48,7 +51,13 @@ public partial class PresetNameWindow : Window
 
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
-        DialogResult = true;
+        // A name that cannot be used keeps the window open with the reason, so nothing has to be typed again.
+        string problem = checkName(PresetName);
+        ProblemText.Text = problem;
+        if (problem.Length == 0)
+        {
+            DialogResult = true;
+        }
     }
 
     private void OnRenameClick(object sender, RoutedEventArgs eventArgs)

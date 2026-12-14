@@ -70,12 +70,12 @@ public static class Dialogs
 
     /// <summary>
     /// Returns the typed preset name (trimmed), or null when the musician cancels. The window also lists the saved presets
-    /// with Rename and Delete; "rename" and "delete" do the change and return "" or the problem in plain words.
+    /// with Rename and Delete; "checkName" is run when Save is pressed and "rename" and "delete" do the change; each returns "" or the problem in plain words.
     /// </summary>
     public static string? AskPresetName(
-        Func<List<string>> savedNames, Func<string, string, string> rename, Func<string, string> delete)
+        Func<List<string>> savedNames, Func<string, string> checkName, Func<string, string, string> rename, Func<string, string> delete)
     {
-        var window = new PresetNameWindow(savedNames, rename, delete) { Owner = Application.Current.MainWindow };
+        var window = new PresetNameWindow(savedNames, checkName, rename, delete) { Owner = Application.Current.MainWindow };
         return window.ShowDialog() == true ? window.PresetName : null;
     }
 
