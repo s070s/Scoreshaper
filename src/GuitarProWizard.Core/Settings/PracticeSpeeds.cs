@@ -45,4 +45,7 @@ public static class PracticeSpeeds
 
     /// <summary>The speeds to use, or just 100 % when the text cannot be read (the settings check reports that).</summary>
     public static List<int> Read(string? text) => TryParse(text, out List<int> speeds, out _) ? speeds : [FullSpeed];
+
+    /// <summary>True when the speed-up file can be made: it plays the part at each speed, so it needs at least two.</summary>
+    public static bool HasSeveral(string? text) => Read(text).Count > 1;
 }

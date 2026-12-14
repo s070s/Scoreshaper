@@ -196,7 +196,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
 ### Practice speeds
 
 **All settings** → **Pitch** → **Speed** → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`); the full-speed file is named `Song - 01 (100%).gp`, so it sorts with the others.
-**Speed-up file** also writes one file that plays the part once at each speed, slowest first.
+**Speed-up file** also writes one file that plays the part once at each speed, slowest first. It is greyed until at least two speeds are listed.
 
 ### Watch folder: new songs are processed by themselves
 

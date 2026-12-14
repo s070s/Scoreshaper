@@ -621,7 +621,8 @@
                               Error="{Binding Errors[Practice.Speeds]}">
                 <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.PracticeSpeeds, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <app:SettingRow Title="Speed-up file" Description="Also one file per part that plays the part once at each speed, slowest first; needs at least two speeds.">
+              <app:SettingRow Title="Speed-up file" Description="Also one file per part that plays the part once at each speed, slowest first; needs at least two speeds."
+                              IsEnabled="{Binding Settings.UsesSpeedUp}" Reason="{Binding Settings.Texts.SpeedUpReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SpeedUpFile}" />
               </app:SettingRow>
               </StackPanel>

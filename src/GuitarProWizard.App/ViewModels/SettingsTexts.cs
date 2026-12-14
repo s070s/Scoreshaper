@@ -61,6 +61,8 @@ public sealed class SettingsTexts : ObservableObject
 
     public string RetuneTracksReason => owner.Retunes ? "" : "Not used while New tuning is Off or Same frets.";
 
+    public string SpeedUpReason => owner.UsesSpeedUp ? "" : "Needs at least two speeds above.";
+
     public string FolderPerTrackReason => owner.UsesFilePerTrack ? "" : "Used with \"File per track\" or \"File per family\" (Tracks page).";
 
     public string SheetsReason => owner.UsesSheets ? ""

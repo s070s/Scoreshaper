@@ -118,6 +118,17 @@ public class ResultSentencesTests
     }
 
     [Fact]
+    public void Pitch_AddsTheSpeedUpFileOnlyWithSeveralSpeeds()
+    {
+        Assert.EndsWith(
+            "Files are made at 70, 100 % of the tempo and one speed-up file per part.",
+            ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "70, 100", SpeedUpFile = true }));
+        Assert.DoesNotContain("speed-up", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "100", SpeedUpFile = true }));
+        Assert.True(PracticeSpeeds.HasSeveral("70, 100"));
+        Assert.False(PracticeSpeeds.HasSeveral("100, 100"));
+    }
+
+    [Fact]
     public void Notation_SaysWhatIsKeptAndWhetherSheetsAreMade()
     {
         var keep = new KeepSettings { Lyrics = false, PlayingTechniques = false };

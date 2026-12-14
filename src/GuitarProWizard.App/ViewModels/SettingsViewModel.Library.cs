@@ -76,8 +76,17 @@ public sealed partial class SettingsViewModel
     public string PracticeSpeeds
     {
         get => settings.Practice.Speeds;
-        set => SetProperty(settings.Practice.Speeds, value, settings.Practice, (practice, newValue) => practice.Speeds = newValue);
+        set
+        {
+            if (SetProperty(settings.Practice.Speeds, value, settings.Practice, (practice, newValue) => practice.Speeds = newValue))
+            {
+                OnPropertyChanged(nameof(UsesSpeedUp));
+            }
+        }
     }
+
+    /// <summary>The speed-up file plays a part at each speed, so the row needs at least two speeds.</summary>
+    public bool UsesSpeedUp => GuitarProWizard.Core.Settings.PracticeSpeeds.HasSeveral(PracticeSpeeds);
 
     public bool SpeedUpFile
     {
