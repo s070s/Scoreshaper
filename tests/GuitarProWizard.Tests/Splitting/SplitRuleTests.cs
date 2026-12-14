@@ -16,9 +16,8 @@ public class SplitRuleTests
     /// <summary>One part of the whole song, so the minimum and maximum rules can be tested alone.</summary>
     private static SplitSettings OnePart()
     {
-        var settings = Settings(SplitMethod.EqualParts);
-        settings.NumberOfParts = 1;
-        return settings;
+        // "By sections" on a song without sections; "Equal parts" never cuts below its own part length.
+        return Settings(SplitMethod.BySections);
     }
 
     [Fact]

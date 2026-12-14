@@ -47,6 +47,10 @@ public sealed class SettingsTexts : ObservableObject
 
     public string PartRulesReason => owner.PartRulesAreUsed ? "" : "Not used by Every N beats: its parts are as short as asked.";
 
+    public string LongestPartReason => owner.LongestPartIsUsed || !owner.PartRulesAreUsed
+        ? PartRulesReason
+        : "Not used by Equal parts: it makes the number of parts asked for.";
+
     public string ByRepeatsReason => owner.CanUseByRepeats ? "" : "Not available while \"Write out repeats\" is on.";
 
     public string SectionNamesReason => owner.IsBySections ? "" : "Used when the method is By sections.";

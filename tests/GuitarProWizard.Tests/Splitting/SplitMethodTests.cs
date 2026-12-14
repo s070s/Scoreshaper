@@ -91,6 +91,19 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void EqualParts_LongSong_KeepsTheAskedPartsAndIgnoresTheLongestPart()
+    {
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 4;
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(140), settings);
+
+        Assert.Equal([35, 35, 35, 35], PartSizes(result));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
     public void EqualParts_MorePartsThanBars_OnePartPerBar()
     {
         var settings = Settings(SplitMethod.EqualParts);

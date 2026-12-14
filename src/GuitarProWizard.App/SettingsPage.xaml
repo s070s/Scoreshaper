@@ -309,7 +309,7 @@
                     <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MinimumBarsPerPart" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </app:SettingRow>
                   <app:SettingRow Title="Longest part (bars)" Description="A longer part is cut at the best place inside it."
-                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}" Error="{Binding Errors[Split.MaximumBarsPerPart]}">
+                                  IsEnabled="{Binding Settings.LongestPartIsUsed}" Reason="{Binding Settings.Texts.LongestPartReason}" Error="{Binding Errors[Split.MaximumBarsPerPart]}">
                     <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MaximumBarsPerPart" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </app:SettingRow>
                   <app:SettingRow Title="Move cuts (bars)" Description="Not used any more: cuts are not moved to nearby sections. Kept so older settings still load."

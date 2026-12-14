@@ -188,6 +188,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>"Every N beats" makes parts as short as asked, so the part rules (shortest, longest, keep repeats whole, short last part) are not used.</summary>
     public bool PartRulesAreUsed => Method != SplitMethod.EveryNBeats;
 
+    /// <summary>"Equal parts" makes the number of parts asked for, so "Longest part" is not used either.</summary>
+    public bool LongestPartIsUsed => PartRulesAreUsed && Method != SplitMethod.EqualParts;
+
     private string methodSwitchNote = "";
 
     /// <summary>Says why the method changed by itself (ticking "Write out repeats" with "By repeats" chosen); "" when it did not.</summary>

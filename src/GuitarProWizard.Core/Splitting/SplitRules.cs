@@ -124,12 +124,25 @@ public static class SplitRules
 
     /// <summary>
     /// "Longest part", except that "Every N bars" never cuts a part it just made: N bars (and the pickup bar counted
-    /// with the first part) are what was asked for.
+    /// with the first part) are what was asked for. "Equal parts" keeps its asked number of parts the same way: its parts
+    /// are never cut below their own length (kept bars divided by the number of parts, rounded up).
     /// </summary>
-    public static int LongestPart(SplitSettings settings, int pickupOffset)
+    public static int LongestPart(SplitContext context, int pickupOffset)
     {
+        var settings = context.Settings;
         int longest = Math.Max(1, settings.MaximumBarsPerPart);
-        return settings.Method == SplitMethod.EveryNBars ? Math.Max(longest, Math.Max(1, settings.BarsPerPart) + pickupOffset) : longest;
+        return settings.Method switch
+        {
+            SplitMethod.EveryNBars => Math.Max(longest, Math.Max(1, settings.BarsPerPart) + pickupOffset),
+            SplitMethod.EqualParts => Math.Max(longest, EqualPartLength(context)),
+            _ => longest,
+        };
+    }
+
+    private static int EqualPartLength(SplitContext context)
+    {
+        int partCount = Math.Max(1, context.Settings.NumberOfParts);
+        return (context.KeptBars.Count + partCount - 1) / partCount;
     }
 
     /// <summary>A short part joins the previous part (the first joins the next); a short last part stays when allowed.</summary>
@@ -171,14 +184,14 @@ public static class SplitRules
         foreach (var part in parts)
         {
             var remaining = part;
-            int maximum = LongestPart(context.Settings, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
+            int maximum = LongestPart(context, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
             while (remaining.Bars.Count > maximum)
             {
                 var cut = FindBestCutInside(remaining.Bars, context, maximum);
                 WarnIfRepeatBlockIsCut(remaining.Bars, cut.Position, context, warnings);
                 result.Add(new PartDraft(remaining.Bars.GetRange(0, cut.Position), remaining.StartReason));
                 remaining = new PartDraft(remaining.Bars.GetRange(cut.Position, remaining.Bars.Count - cut.Position), cut.Reason);
-                maximum = LongestPart(context.Settings, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
+                maximum = LongestPart(context, CutRules.PickupOffset(context.Analysis, remaining.Bars[0]));
             }
 
             result.Add(remaining);
@@ -198,7 +211,7 @@ public static class SplitRules
         return slice;
     }
 
-    private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > LongestPart(context.Settings, 0);
+    private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > LongestPart(context, 0);
 
     /// <summary>Warns once per block when a cut really lands inside a repeat block that should be kept whole.</summary>
     private static void WarnIfRepeatBlockIsCut(List<int> bars, int position, SplitContext context, List<string> warnings)
@@ -309,7 +322,7 @@ public static class SplitRules
     private static bool IsInsideShortBlock(int previousBar, int bar, SplitContext context)
     {
         var block = context.Boundaries.SharedRepeatBlock(previousBar, bar);
-        return block != null && block.BarCount <= LongestPart(context.Settings, 0);
+        return block != null && block.BarCount <= LongestPart(context, 0);
     }
 
     private static BoundaryReason ReasonForPriority(List<int> bars, int position, SplitContext context, int priority)
