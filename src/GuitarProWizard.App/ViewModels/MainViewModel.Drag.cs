@@ -155,6 +155,10 @@ public sealed partial class MainViewModel
 
     private bool HasSelectedRows() => selectedRows.Count > 0;
 
+    /// <summary>The toast after "Copy as MIDI": how many files are on the clipboard and what to do with them.</summary>
+    public static string CopiedAsMidiText(int fileCount) =>
+        $"Copied {(fileCount == 1 ? "1 MIDI file" : $"{fileCount} MIDI files")}. Paste {(fileCount == 1 ? "it" : "them")} into a folder or your music program.";
+
     /// <summary>Ctrl+C and "Copy as MIDI": puts the selected parts' MIDI files on the clipboard, to paste into a folder or a music program.</summary>
     [RelayCommand(CanExecute = nameof(HasSelectedRows))]
     private void CopyAsMidi()
@@ -170,6 +174,7 @@ public sealed partial class MainViewModel
         {
             Clipboard.SetDataObject(FileDataOf(list.Paths), true);
             ShowDragNotice(list.LeftOutText);
+            ToastRequested?.Invoke(CopiedAsMidiText(list.Paths.Count), false);
         }
         catch (ExternalException)
         {

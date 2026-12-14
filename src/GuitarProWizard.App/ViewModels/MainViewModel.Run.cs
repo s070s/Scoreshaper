@@ -991,7 +991,13 @@ public sealed partial class MainViewModel
     /// <summary>The folder with the newest report and log ("" until a run saved one).</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenLastReportCommand))]
+    [NotifyPropertyChangedFor(nameof(OpenLastReportHint))]
     private string lastReportFolder = "";
+
+    /// <summary>What "Open last report" and "Open report folder" do, or why they are off.</summary>
+    public string OpenLastReportHint => HasLastReport()
+        ? "Open the folder with the newest report and log."
+        : "No report yet: Process saves one in the save folder's _reports folder.";
 
     [RelayCommand(CanExecute = nameof(HasLastReport))]
     private void OpenLastReport()

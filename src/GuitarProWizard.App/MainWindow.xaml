@@ -490,7 +490,7 @@
             <app:InfoBar.Action>
               <StackPanel Orientation="Horizontal">
                 <Button Content="Open last report" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open last report"
-                        ToolTip="Open the folder with the newest report and log." ToolTipService.ShowOnDisabled="True" />
+                        ToolTip="{Binding OpenLastReportHint}" ToolTipService.ShowOnDisabled="True" />
                 <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
                         ToolTip="Stop watching the songs folder." />
               </StackPanel>
@@ -532,7 +532,7 @@
             <!-- Header: the sentence (while running "Making files: song 15 of 40", after it the summary), the progress bar, the chips and the two filters. -->
             <StackPanel x:Name="ResultsHeader" Grid.Row="0" Margin="16,12,16,8">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open results" Command="{Binding OpenOutputFolderCommand}"
+                <Button DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Open folder" Command="{Binding OpenOutputFolderCommand}"
                         ToolTip="{Binding OpenResultsHint}" ToolTipService.ShowOnDisabled="True">
                   <StackPanel Orientation="Horizontal">
                     <app:IconText Style="{StaticResource ButtonLabel}" Text="&#xE838;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -705,7 +705,19 @@
                   </DataGrid.CommandBindings>
                   <DataGrid.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
-                      <MenuItem Icon="&#xE768;" Header="Play" InputGestureText="{app:KeyText App=PlayOrStop}" Command="{Binding PlayCommand}" />
+                      <!-- Says Stop, with the stop icon, while the part plays, like the button in the Now playing bar. -->
+                      <MenuItem Header="{Binding PlayButtonText}" InputGestureText="{app:KeyText App=PlayOrStop}" Command="{Binding PlayCommand}">
+                        <MenuItem.Style>
+                          <Style TargetType="MenuItem" BasedOn="{StaticResource IconMenuItem}">
+                            <Setter Property="Icon" Value="&#xE768;" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding PlayButtonText}" Value="Stop">
+                                <Setter Property="Icon" Value="&#xE71A;" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </MenuItem.Style>
+                      </MenuItem>
                       <MenuItem Icon="&#xE70F;" Header="Open in the Editor" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
                       <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="{app:KeyText App=CopyAsMidi}" Command="{Binding CopyAsMidiCommand}" />
                       <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowInFolderCommand}" />
