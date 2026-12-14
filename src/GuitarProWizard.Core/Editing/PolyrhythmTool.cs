@@ -61,6 +61,9 @@ public static class PolyrhythmTool
     /// <summary>The settings a saved polyrhythm holds: everything.</summary>
     private static readonly string[] SettingKeys = [NotesAKey, NotesBKey, SpanKey, LinesKey, PitchAKey, PitchBKey, DrumAKey, DrumBKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Polyrhythm, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>
     /// Writes the line (or both lines) over the selected bars (with the settings of the library pattern they name, when asked), as one undo step; the settings can be
     /// saved to the Pattern Library first. A success message names what could not be written.

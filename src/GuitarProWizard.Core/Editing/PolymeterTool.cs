@@ -56,6 +56,9 @@ public static class PolymeterTool
     /// <summary>The settings a saved polymeter holds: everything but the seed.</summary>
     private static readonly string[] SettingKeys = [CycleKey, GridKey, SourceKey, HitsKey, RotationKey, DensityKey, PitchKey, DrumKey, TracksKey];
 
+    /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
+    public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Polymeter, LibraryFolder, Fields, SettingKeys);
+
     /// <summary>
     /// Writes the cycle over the selected bars or into a new track (with the settings of the library pattern they name, when asked), as one undo step; the settings
     /// can be saved to the Pattern Library first. A success message names what could not be written.

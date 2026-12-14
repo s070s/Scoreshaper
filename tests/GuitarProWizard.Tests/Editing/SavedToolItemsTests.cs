@@ -62,4 +62,20 @@ public sealed class SavedToolItemsTests : IDisposable
         Assert.Equal("", saved.Delete("Drive"));
         Assert.Empty(saved.Names);
     }
+
+    [Theory]
+    [InlineData("polymeter")]
+    [InlineData("polyrhythm")]
+    public void PolymeterAndPolyrhythm_HaveSavedPatternsLikeTheOtherGenerators_AndHideTheTwoOldRows(string id)
+    {
+        var tool = Tool(id);
+        var saved = tool.SavedItems!;
+
+        Assert.NotNull(saved);
+        Assert.Equal(["libraryAction", "libraryName"], saved.ReplacedKeys);
+        Assert.Equal("", saved.Save("Mine", ToolValues.Defaults(tool.Fields)));
+        Assert.Equal(["Mine"], saved.Names);
+        Assert.Equal("", saved.Rename("Mine", "Yours"));
+        Assert.Equal("", saved.Delete("Yours"));
+    }
 }

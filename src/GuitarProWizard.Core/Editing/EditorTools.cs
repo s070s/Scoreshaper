@@ -407,6 +407,7 @@ public static class EditorTools
             PolymeterTool.Run)
         {
             Fields = PolymeterTool.Fields,
+            SavedItems = PolymeterTool.Saved,
             Preview = PolymeterTool.Preview,
         })
         // Polyrhythm: two lines divide a beat or a bar evenly, line A into some notes and line B into others (3 against 2); a line whose notes are not a written value is written as tuplet beats (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8), a ratio no tuplet can write is refused and named; one line, or both lines as two voices of the track or with line B on a new track, written into the selected bars (replaced); the settings can be saved to the Pattern Library. One undo step.
@@ -415,6 +416,7 @@ public static class EditorTools
             PolyrhythmTool.Run)
         {
             Fields = PolyrhythmTool.Fields,
+            SavedItems = PolyrhythmTool.Saved,
             Preview = PolyrhythmTool.Preview,
         })
         // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord Builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern Library. One undo step.
