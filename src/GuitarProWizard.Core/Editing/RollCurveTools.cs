@@ -60,7 +60,7 @@ public static class RollCurveTools
     public static IReadOnlyList<ToolField> CopyPasteFields { get; } = [ToolField.Choice(ActionKey, "What to do", CopyChoice, CopyChoice, PasteChoice).WithKeys("copy", "paste")];
 
     /// <summary>The setting of Bend preset (FR-F19): the name of a preset saved with the Bend and Vibrato tool.</summary>
-    public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.Text(PresetKey, "Preset name", "")];
+    public static IReadOnlyList<ToolField> PresetFields { get; } = [ToolField.LiveChoice(PresetKey, "Preset name", () => BendTool.Store.Names)];
 
     /// <summary>The settings of the vibrato (FR-G03): shape, depth, speed and fade. The defaults are a sine, a quarter tone and 4 swings in a beat.</summary>
     public static IReadOnlyList<ToolField> VibratoFields { get; } =
@@ -92,7 +92,7 @@ public static class RollCurveTools
         string name = values.Text(PresetKey);
         if (BendTool.Store.Find(name) is not { } preset)
         {
-            return EditResult.Refused(name.Trim().Length == 0 ? "Type the name of a saved bend preset." : $"There is no saved preset called {name.Trim()}.");
+            return EditResult.Refused(name.Trim().Length == 0 ? "Choose a saved bend preset." : $"There is no saved preset called {name.Trim()}.");
         }
 
         return Apply(screen, items => new RollBendPresetCommand(items, preset));

@@ -80,6 +80,13 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Choice(string key, string label, string defaultChoice, IReadOnlyList<string> choices) =>
         new(key, label, ToolFieldKind.Choice, defaultChoice, Choices: choices);
 
+    /// <summary>
+    /// A drop-down of names the program keeps as data (saved presets) that are read again each time the dialog opens; only one of them may be chosen, none at first.
+    /// The names are what is saved (<see cref="ChoicesAreNames"/>).
+    /// </summary>
+    public static ToolField LiveChoice(string key, string label, Func<IReadOnlyList<string>> names) =>
+        new(key, label, ToolFieldKind.Choice, "") { ChoicesSource = names, ChoicesAreNames = true };
+
     public static ToolField Toggle(string key, string label, bool defaultValue) =>
         new(key, label, ToolFieldKind.Toggle, defaultValue ? On : Off);
 
@@ -238,7 +245,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     {
         ToolFieldKind.Number when !IsWholeNumberInRange(text) => $"{Label}: type a whole number from {Min} to {Max}.",
         ToolFieldKind.NoteSet when !IsWholeNumberInRange(text) => $"{Label}: pick at least one note.",
-        ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
+        ToolFieldKind.Choice when !CurrentChoices().Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: pick a note up to {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.",
         ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList

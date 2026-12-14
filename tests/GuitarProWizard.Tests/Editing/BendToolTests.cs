@@ -106,6 +106,31 @@ public class BendToolTests
     }
 
     [Fact]
+    public void BendPresetField_IsADropDownOfTheSavedNames_ThatOnlyTakesASavedName()
+    {
+        using var folder = new TempFolder("bendpresetfield");
+        var oldStore = BendTool.Store;
+        BendTool.Store = new BendPresetStore(folder.Path);
+        try
+        {
+            var field = EditorTools.Registry.ForAction(EditorAction.ApplyBendPreset)!.Fields.Single();
+            Assert.Equal(ToolFieldKind.Choice, field.Kind);
+            Assert.Empty(field.CurrentChoices());
+            Assert.NotEqual("", field.Problem(""));
+
+            Assert.Equal("", BendTool.Store.Save("Slow", new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480)));
+
+            Assert.Equal(["Slow"], field.CurrentChoices());
+            Assert.Equal("", field.Problem("Slow"));
+            Assert.NotEqual("", field.Problem("Fast"));
+        }
+        finally
+        {
+            BendTool.Store = oldStore;
+        }
+    }
+
+    [Fact]
     public void SavedPresets_LoadPutsEverySettingOfThePresetInTheRows_AndDeleteRemovesIt()
     {
         using var folder = new TempFolder("bendsaved");

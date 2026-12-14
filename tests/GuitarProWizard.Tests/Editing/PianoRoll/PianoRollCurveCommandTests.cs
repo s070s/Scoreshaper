@@ -345,7 +345,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         var screen = OpenSelected(OneNote);
 
         AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset, ("presetName", "Nothing")), "There is no saved preset called Nothing.");
-        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset), "Type the name of a saved bend preset.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset), "Choose a saved bend preset.");
 
         RunAndUndo(screen, () => Run(screen, EditorAction.ApplyBendPreset, ("presetName", "slow bend")), () =>
             Assert.Equal(BendCurve.Points(settings, Quarter).Select(point => (point.Tick, point.Value)), Wheel(Notes(screen)[0])));

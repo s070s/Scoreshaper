@@ -1501,7 +1501,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve
   of the notes, a vibrato too. **Copy curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
-  **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool. **Tension curve**
+  **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and Vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
   turns two neighbouring notes into one note that slides from the first pitch to the second. They are in the right-click menu, the **Tools** menu
   (**Pitch Bend**) and **Find a tool**, one undo step each, and greyed out on a drum track.
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
