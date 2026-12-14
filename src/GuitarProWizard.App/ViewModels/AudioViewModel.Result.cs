@@ -152,7 +152,7 @@ public sealed partial class AudioViewModel
     private void StartOver()
     {
         Result = null;
-        Back();
+        ClearFile();
         Page = AudioPage.Choose;
     }
 

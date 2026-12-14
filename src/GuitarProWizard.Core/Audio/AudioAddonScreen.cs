@@ -29,7 +29,7 @@ public sealed class AudioAddonScreen
     public const string CheckAgainButton = "Check again";
     public const string WindowsWarning = "Windows may say it protected your PC the first time. Click More info, then Run anyway.";
     public const string Privacy = "Works offline and sends nothing anywhere. Full band recordings are not supported yet.";
-    public const string AreaTitle = "Bring in audio";
+    public const string AreaTitle = "Audio";
 
     /// <summary>The four stages of bringing in a sound file, in order, each with its grey line.</summary>
     public static IReadOnlyList<AudioStage> Stages { get; } =

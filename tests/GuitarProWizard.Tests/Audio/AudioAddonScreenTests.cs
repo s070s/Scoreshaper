@@ -143,6 +143,7 @@ public sealed class AudioAddonScreenTests
         Assert.Equal("https://s070s.itch.io/scoreshaper", AudioAddonScreen.DownloadUrl);
         Assert.Equal(["Sound file", "What is in it", "Find the notes", "Check the notes"], AudioAddonScreen.StageNames);
         Assert.Equal("Audio input needs the free Audio Add-on", AudioAddonScreen.MissingTitle);
+        Assert.Equal("Audio", AudioAddonScreen.AreaTitle);
         Assert.DoesNotContain('_', string.Concat(AudioAddonScreen.StageNames));
     }
 }

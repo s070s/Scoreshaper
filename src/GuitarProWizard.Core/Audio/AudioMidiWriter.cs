@@ -26,7 +26,7 @@ public static class AudioMidiWriter
     {
         AudioKind.Guitar => "Guitar (from audio)",
         AudioKind.Bass => "Bass (from audio)",
-        AudioKind.Voice => "Vocals (from audio)",
+        AudioKind.Voice => "Voice (from audio)",
         _ => "Drums (from audio)",
     };
 

@@ -32,7 +32,7 @@ public sealed class AudioSongBuilderTests
     [Theory]
     [InlineData(AudioKind.Guitar, "Guitar (from audio)", 27)]
     [InlineData(AudioKind.Bass, "Bass (from audio)", 33)]
-    [InlineData(AudioKind.Voice, "Vocals (from audio)", 54)]
+    [InlineData(AudioKind.Voice, "Voice (from audio)", 54)]
     public void Build_NamesTheTrackAndGivesItsSound(AudioKind kind, string name, int program)
     {
         var result = Result([Note(52, 0), Note(55, 0.5), Note(59, 1.0)]);

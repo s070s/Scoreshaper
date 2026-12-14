@@ -24,7 +24,7 @@ public sealed partial class AudioViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFile), nameof(ShowDropText), nameof(FileName), nameof(CurrentStage), nameof(ChooseButtonText))]
-    [NotifyCanExecuteChangedFor(nameof(FindNotesCommand), nameof(BackCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FindNotesCommand))]
     private string soundFilePath = "";
 
     [ObservableProperty]
@@ -90,8 +90,8 @@ public sealed partial class AudioViewModel
     /// <summary>A sound file dropped on the screen.</summary>
     public void DropFile(string path) => _ = SetFileAsync(path);
 
-    [RelayCommand(CanExecute = nameof(HasFile))]
-    private void Back()
+    /// <summary>Takes the chosen file away; Start over on the result screen uses it (screen 08 has no button for it, Change replaces the file).</summary>
+    private void ClearFile()
     {
         SoundFilePath = "";
         LengthText = "";

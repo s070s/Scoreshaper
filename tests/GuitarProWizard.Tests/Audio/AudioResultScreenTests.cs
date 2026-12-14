@@ -182,7 +182,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("Key: not clear", screen.KeyText);
         Assert.Null(screen.Key);
-        Assert.Equal("The song fits C Major or A Minor, F Major or D Minor and G Major or E Minor equally. Choose one, or leave it to the editor.", screen.KeyHint);
+        Assert.Equal("The song fits C Major or A Minor, F Major or D Minor and G Major or E Minor equally. Choose one, or leave it to the Editor.", screen.KeyHint);
         Assert.Null(screen.PickedKey);
         Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
     }
