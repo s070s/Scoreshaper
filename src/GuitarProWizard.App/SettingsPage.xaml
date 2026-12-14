@@ -465,7 +465,7 @@
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFilesModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.OutputFiles}" />
               </app:SettingRow>
 
-              <TextBlock Text="Track changes" Style="{StaticResource GroupTitle}" ToolTip="Changes are done from top to bottom." />
+              <TextBlock Text="Track changes" Style="{StaticResource GroupTitle}" />
               <TextBlock Style="{StaticResource SettingsHint}" Text="Changes are done from top to bottom." />
               <!-- Shown only while the list below has no rows. -->
               <TextBlock Text="None yet. Examples: take out the drums, merge two guitar tracks, put vocals first.">
@@ -575,7 +575,7 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
-              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Change the key or the tuning. Every changed song is checked note by note." />
+              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Change the key or the tuning." />
 
               <TextBlock Text="Transpose" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Mode" Description="Move every pitched note (drums stay): by semitones, the same step for every song; to key, each song moves to the key.">
