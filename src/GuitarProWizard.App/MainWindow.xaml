@@ -428,7 +428,7 @@
                         Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
                 <Button Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
                         Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}"
-                        ToolTip="Stop after the part being written; files already written stay." />
+                        ToolTip="{Binding StopRunHint}" />
               </StackPanel>
               <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More"

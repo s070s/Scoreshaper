@@ -372,10 +372,16 @@ public sealed partial class MainViewModel
     /// <summary>True while Delete results moves the files; closing the window then asks about that, not about a run.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StoppingText))]
+    [NotifyPropertyChangedFor(nameof(StopRunHint))]
     private bool isMovingResults;
 
     /// <summary>What the stop label says: Delete results stops after its current group of files, a run after its current part.</summary>
     public string StoppingText => IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
+
+    /// <summary>The Stop run tooltip: what stopping keeps, which differs between a run and Delete results.</summary>
+    public string StopRunHint => IsMovingResults
+        ? "Stop after the current group of files; files already moved stay in the Recycle Bin."
+        : "Stop after the part being written; files already written stay.";
 
     /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
     public string EmptyTableText => IsWatching ? WaitingForSongsText : FilterHidesEverything ? NothingShownText : EmptyResultsText;
