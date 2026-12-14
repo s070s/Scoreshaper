@@ -52,7 +52,6 @@ public partial class MainWindow : Window
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
-
     public MainWindow()
     {
         InitializeComponent();
@@ -77,6 +76,7 @@ public partial class MainWindow : Window
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         GettingStartedBody.SizeChanged += (_, _) => QueueFitCompactPage();
         Closing += OnClosing;
+        Application.Current.SessionEnding += OnSessionEnding;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
@@ -863,6 +863,32 @@ public partial class MainWindow : Window
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Windows is shutting down or logging off: WPF does not raise Closing then, so the closing steps run here. The Editor question
+    /// can cancel the shutdown; a run and watching are stopped, and the settings and window place are saved either way.
+    /// </summary>
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs eventArgs)
+    {
+        if (!viewModel.Editor.ConfirmLeave())
+        {
+            eventArgs.Cancel = true;
+            return;
+        }
+
+        if (viewModel.IsWatching)
+        {
+            viewModel.ToggleWatchCommand.Execute(null);
+        }
+
+        if (viewModel.IsRunning)
+        {
+            viewModel.CancelCommand.Execute(null);
+        }
+
+        viewModel.SaveLastSettings();
+        WindowPlacementKeeper.Save(this, windowStore);
     }
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
