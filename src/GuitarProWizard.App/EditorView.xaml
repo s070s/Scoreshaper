@@ -20,7 +20,7 @@
         <Grid>
           <TextBox Tag="{Binding Field}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextKeyDown" AutomationProperties.Name="{Binding Label}"
                    Visibility="{Binding ShowsText, Converter={StaticResource ShowWhenTrue}}" />
-          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelChoiceKeyDown"
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Text}" KeyDown="OnPanelChoiceKeyDown"
                     DropDownClosed="OnPanelChoiceClosed" LostKeyboardFocus="OnPanelChoiceFocusLost"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
           <!-- The text gets the whole width and the button goes under it, so a name such as "Standard" is never broken inside a word. -->
@@ -208,15 +208,15 @@
             </Button.ContextMenu>
           </Button>
         </StackPanel>
-        <!-- Hide or show the two side panels, to give the music more room. -->
+        <!-- Hide or show the panels, to give the music more room. Plain toggles like Loop and Metronome, so each has a visible edge. -->
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,8,0">
-          <ToggleButton x:Name="FilesTextToggle" Style="{StaticResource TextToggle}" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
+          <ToggleButton x:Name="FilesTextToggle" Content="Files" IsChecked="{Binding IsFilesPanelShown}" Margin="0,0,4,0" AutomationProperties.Name="Files panel"
                         ToolTip="{local:KeyText Text='Show or hide the files panel', Editor=ToggleFiles}" />
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Fretboard" IsChecked="{Binding IsFretboardShown}" Margin="0,0,4,0" AutomationProperties.Name="Fretboard pane"
+          <ToggleButton Content="Fretboard" IsChecked="{Binding IsFretboardShown}" Margin="0,0,4,0" AutomationProperties.Name="Fretboard pane"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the fretboard and keyboard under the music', Editor=ToggleFretboard}" />
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Percussion" IsChecked="{Binding IsPercussionShown}" Margin="0,0,4,0" AutomationProperties.Name="Percussion pane"
+          <ToggleButton Content="Percussion" IsChecked="{Binding IsPercussionShown}" Margin="0,0,4,0" AutomationProperties.Name="Percussion pane"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the drum buttons under the music', Editor=TogglePercussion}" />
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
+          <ToggleButton Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the panel with this note, the track and the bar', Editor=ToggleDetails}" />
         </StackPanel>
         <!-- The layout choice sits here so the second row, which the side panel makes narrow, stays one row. -->
@@ -478,52 +478,52 @@
           </DockPanel>
         </Border>
 
-        <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo and its menu (...). Mute and Solo last for this session. -->
-        <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" Margin="0,8,0,0" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border x:Name="TrackCard" Margin="0,0,6,6" Padding="6,4" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
-                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                <StackPanel Orientation="Horizontal">
-                  <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                          CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track.">
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                  </Button>
-                  <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
-                  <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
-                                ToolTip="Mute: this track is silent when playing (until the song is closed)." />
-                  <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
-                                ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
-                  <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
-                </StackPanel>
-              </Border>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                  <Setter TargetName="TrackCard" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                </DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo and its menu (...). Mute and Solo last for this session.
+             One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
+          <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
+                        ItemsPanel="{StaticResource HorizontalPanel}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border x:Name="TrackCard" Margin="0,0,6,6" Padding="6,4" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                  <StackPanel Orientation="Horizontal">
+                    <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Put the cursor in this track.">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                    <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
+                    <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
+                                  ToolTip="Mute: this track is silent when playing (until the song is closed)." />
+                    <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
+                                  ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
+                    <Button Content="..." MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
+                  </StackPanel>
+                </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter TargetName="TrackCard" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
 
         <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
         <Border Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                 AutomationProperties.Name="Status line">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-            <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" />
-          </StackPanel>
+          <!-- A DockPanel: the hint gets what is left and is cut short (its tooltip has all of it) instead of running under the Details panel. -->
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverHint}" />
+          </DockPanel>
         </Border>
       </StackPanel>
 
