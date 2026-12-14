@@ -1675,7 +1675,7 @@ shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars a
 part is never longer than Bars per part. A part longer than the longest part is cut at the best place inside it.
 Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Move cuts
-is not used any more and stays only so older settings still load. Every N beats counts beats, not bars; parts never
+is not used any more and stays only so older settings still load. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
 cross a bar line.
 
 **Repeats** – music that comes back inside a song is a repeat (P1, P2 … in the results). **Match by** compares notes

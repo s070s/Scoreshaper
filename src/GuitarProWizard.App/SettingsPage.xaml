@@ -205,7 +205,7 @@
                         <TextBlock Text="beats" VerticalAlignment="Center" />
                       </StackPanel>
                       <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap"
-                                 Text="Cut every bar into pieces of a few beats, for short practice loops. Parts never cross a bar line, and a held note is never cut." />
+                                 Text="Cut every bar into pieces of a few beats, for short practice loops. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Parts never cross a bar line, and a held note is never cut." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
                     </StackPanel>
                   </RadioButton>

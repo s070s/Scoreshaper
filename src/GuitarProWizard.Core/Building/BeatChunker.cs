@@ -3,8 +3,8 @@ using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Building;
 
-/// <summary>Where one bar of a cut song came from: its original bar and the stretch of it, in ticks.</summary>
-public sealed record BeatChunk(int OriginalBar, int StartTick, int EndTick, bool IsWholeBar)
+/// <summary>Where one bar of a cut song came from: its original bar and the stretch of it, in ticks. BeatTicks = the length of one beat in that bar.</summary>
+public sealed record BeatChunk(int OriginalBar, int StartTick, int EndTick, bool IsWholeBar, int BeatTicks = BeatChunker.TicksPerQuarter)
 {
     /// <summary>"beats 3-4" for a piece of a bar, "" for a whole bar.</summary>
     public string Label
@@ -17,8 +17,8 @@ public sealed record BeatChunk(int OriginalBar, int StartTick, int EndTick, bool
             }
 
             // Beats are counted from 1; a piece that ends inside a beat (for example in 7/8) counts that beat too.
-            int first = StartTick / BeatChunker.TicksPerQuarter + 1;
-            int last = (EndTick + BeatChunker.TicksPerQuarter - 1) / BeatChunker.TicksPerQuarter;
+            int first = StartTick / BeatTicks + 1;
+            int last = (EndTick + BeatTicks - 1) / BeatTicks;
             return first == last ? $"beat {first}" : $"beats {first}-{last}";
         }
     }
@@ -33,7 +33,7 @@ public sealed class ChunkedSong
 }
 
 /// <summary>
-/// "Every N beats": cuts every bar into pieces of N quarter beats, each piece becoming a short bar of its own (for
+/// "Every N beats": cuts every bar into pieces of N beats (a quarter note; a dotted quarter in 6/8, 9/8 and 12/8), each piece becoming a short bar of its own (for
 /// example 2/4), so the usual bar-based steps (patterns, duplicates, parts) work on them unchanged.
 /// A held note is never cut: when a note of an output track sounds across a cut, or is tied, slid or hammered across
 /// it, that cut is left out and the piece is longer. Rests across a cut are split into shorter rests, which sound the same.
@@ -48,6 +48,9 @@ public static class BeatChunker
     /// <summary>alphaTab's ticks per quarter note.</summary>
     public const int TicksPerQuarter = 960;
     internal const int TicksPerWhole = TicksPerQuarter * 4;
+
+    /// <summary>The beat of 6/8, 9/8 and 12/8 as a musician counts it: a dotted quarter.</summary>
+    public const int TicksPerDottedQuarter = TicksPerQuarter * 3 / 2;
     // The shortest rest that can be written (a 128th note); every rest piece is made of these.
     private const int ShortestRestTicks = TicksPerWhole / 128;
     private static readonly int[] Denominators = [4, 8, 16, 32, 64];
@@ -61,10 +64,17 @@ public static class BeatChunker
         (60, Duration.SixtyFourth, 0), (30, Duration.OneHundredTwentyEighth, 0),
     ];
 
+    /// <summary>The length of one beat in a bar of this time signature: a dotted quarter in 6/8, 9/8 and 12/8, else a quarter.</summary>
+    public static int BeatTicksFor(int numerator, int denominator)
+    {
+        bool isCompound = denominator == 8 && numerator is 6 or 9 or 12;
+        return isCompound ? TicksPerDottedQuarter : TicksPerQuarter;
+    }
+
     /// <summary>Cuts the score in place. outputTracks = tracks whose notes must never be cut.</summary>
     public static ChunkedSong Cut(Score score, int beatsPerPart, IReadOnlyList<int> outputTracks)
     {
-        int chunkTicks = Math.Max(1, beatsPerPart) * TicksPerQuarter;
+        int beatsInPart = Math.Max(1, beatsPerPart);
         var outputSet = outputTracks.ToHashSet();
         ClearUnwrittenTracks(score, outputSet);
         var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
@@ -78,6 +88,7 @@ public static class BeatChunker
         for (int barIndex = 0; barIndex < oldMasterBars.Count; barIndex++)
         {
             var barsOfStaves = oldBars.Select(bars => bars[barIndex]).ToList();
+            int chunkTicks = beatsInPart * BeatTicksOf(oldMasterBars[barIndex]);
             cutsPerBar.Add(ChooseCuts(barTicks[barIndex], barsOfStaves, chunkTicks, outputSet, ref leftOutCuts));
         }
 
@@ -87,7 +98,7 @@ public static class BeatChunker
         {
             var barsOfStaves = oldBars.Select(bars => bars[barIndex]).ToList();
             var edges = Edges(cutsPerBar[barIndex], barTicks[barIndex]);
-            AddChunks(score, staves, oldMasterBars[barIndex], barsOfStaves, barIndex, edges, song.Chunks);
+            AddChunks(score, staves, oldMasterBars[barIndex], barsOfStaves, barIndex, edges, song.Chunks, BeatTicksOf(oldMasterBars[barIndex]));
         }
 
         if (leftOutCuts > 0)
@@ -98,6 +109,9 @@ public static class BeatChunker
         ScoreFacts.FinishChanges(score);
         return song;
     }
+
+    private static int BeatTicksOf(MasterBar masterBar) =>
+        BeatTicksFor((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator);
 
     /// <summary>
     /// Tracks that are not written lose their notes in this copy, so nothing in them (a triplet, a long note) can
@@ -242,13 +256,13 @@ public static class BeatChunker
     // ----- Building the pieces -----
 
     /// <summary>edges = 0, the cuts, then the bar length.</summary>
-    private static void AddChunks(Score score, List<Staff> staves, MasterBar oldMasterBar, List<Bar> oldBars, int barIndex, List<int> edges, List<BeatChunk> chunks)
+    private static void AddChunks(Score score, List<Staff> staves, MasterBar oldMasterBar, List<Bar> oldBars, int barIndex, List<int> edges, List<BeatChunk> chunks, int beatTicks)
     {
         int barTicks = edges[^1];
         if (edges.Count == 2)
         {
             AddWholeBar(score, staves, oldMasterBar, oldBars);
-            chunks.Add(new BeatChunk(barIndex, 0, barTicks, IsWholeBar: true));
+            chunks.Add(new BeatChunk(barIndex, 0, barTicks, IsWholeBar: true, beatTicks));
             return;
         }
 
@@ -267,7 +281,7 @@ public static class BeatChunker
 
         for (int piece = 0; piece + 1 < edges.Count; piece++)
         {
-            chunks.Add(new BeatChunk(barIndex, edges[piece], edges[piece + 1], IsWholeBar: false));
+            chunks.Add(new BeatChunk(barIndex, edges[piece], edges[piece + 1], IsWholeBar: false, beatTicks));
         }
     }
 

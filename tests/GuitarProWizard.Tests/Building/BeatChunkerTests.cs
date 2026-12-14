@@ -28,6 +28,47 @@ public class BeatChunkerTests
         Assert.Empty(song.Warnings);
     }
 
+    [Theory]
+    [InlineData(6, 8, 1440)]
+    [InlineData(9, 8, 1440)]
+    [InlineData(12, 8, 1440)]
+    [InlineData(3, 8, 960)]
+    [InlineData(7, 8, 960)]
+    [InlineData(4, 4, 960)]
+    [InlineData(6, 4, 960)]
+    public void BeatTicksFor_IsADottedQuarterOnlyIn6_8And9_8And12_8(int numerator, int denominator, int expectedTicks)
+    {
+        Assert.Equal(expectedTicks, BeatChunker.BeatTicksFor(numerator, denominator));
+    }
+
+    [Fact]
+    public void Cut_OneBeatInSixEight_MakesTwoDottedQuarterPartsPerBar()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 6 8 :8 0.6 2.6 3.6 5.6 7.6 8.6 | 0.6 2.6 3.6 5.6 7.6 8.6 |");
+        var before = NoteTimes(score);
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.All(score.MasterBars, masterBar => Assert.Equal((3.0, 8.0), (masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator)));
+        Assert.Equal(["beat 1", "beat 2", "beat 1", "beat 2"], song.Chunks.Select(chunk => chunk.Label));
+        Assert.Equal(before, NoteTimes(score));
+    }
+
+    [Fact]
+    public void Cut_TwoBeatsInTwelveEight_MakesTwoSixEightParts()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 12 8 :8 0.6 2.6 3.6 5.6 7.6 8.6 0.6 2.6 3.6 5.6 7.6 8.6 |");
+        var before = NoteTimes(score);
+
+        var song = BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.All(score.MasterBars, masterBar => Assert.Equal((6.0, 8.0), (masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator)));
+        Assert.Equal(["beats 1-2", "beats 3-4"], song.Chunks.Select(chunk => chunk.Label));
+        Assert.Equal(before, NoteTimes(score));
+    }
+
     [Fact]
     public void Cut_ThreeBeatsInFourFour_LastBeatJoinsThePartBeforeIt()
     {
