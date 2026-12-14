@@ -14,6 +14,9 @@ public static class GuideLink
     /// <summary>The id of the Piano roll chapter in the guide (the heading "Piano roll"); F1 opens it while the roll has the keyboard.</summary>
     public const string PianoRollChapter = "piano-roll";
 
+    /// <summary>The id of the Settings reference chapter in the guide; F1 opens it while the All settings page is shown.</summary>
+    public const string SettingsChapter = "settings-reference";
+
     /// <summary>The guide file itself for no chapter, otherwise a file address that ends in "#chapter", so the browser scrolls to it.</summary>
     public static string Address(string guidePath, string chapter)
     {

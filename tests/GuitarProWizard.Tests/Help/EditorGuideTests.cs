@@ -113,6 +113,15 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void GuideLink_SettingsChapter_IsTheIdOfTheSettingsReferenceHeading()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        Assert.Equal("settings-reference", GuideLink.SettingsChapter);
+        Assert.Contains("\n## Settings reference", guide, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GuideLink_NoChapter_IsTheFileItself()
     {
         Assert.Equal(@"C:\Help\Guide.html", GuideLink.Address(@"C:\Help\Guide.html", ""));
