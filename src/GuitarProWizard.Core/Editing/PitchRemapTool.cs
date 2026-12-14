@@ -42,7 +42,7 @@ public static class PitchRemapTool
     /// <summary>The settings of the Remap Pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.PairList(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "D>G", CheckRules),
+        ToolField.PairList(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "", CheckRules),
         ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable).WithKeys("use-rules", "load-table", "save-table", "rename-table"),
         ToolField.Text(NameKey, "Table name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
@@ -120,10 +120,16 @@ public static class PitchRemapTool
             }
         }
 
+        // The dialog starts with no rule: until a row is changed, no note changes (the run and the preview say so).
+        if (values.Text(ActionKey) == UseRules && rules.Trim().Length == 0)
+        {
+            return (PitchRemap.Empty, "");
+        }
+
         return PitchRemap.TryParse(rules, out var table, out string error) ? (table, "") : (null, error);
     }
 
-    /// <summary>An empty text passes (a loaded table needs no rules); the run says when rules are missing.</summary>
+    /// <summary>An empty text passes (a loaded table needs no rules, and no rule changes nothing).</summary>
     private static string CheckRules(string text) =>
         text.Trim().Length == 0 || PitchRemap.TryParse(text, out _, out string error) ? "" : error;
 }

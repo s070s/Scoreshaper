@@ -43,6 +43,22 @@ public sealed class PitchRemapToolTests : IDisposable
     }
 
     [Fact]
+    public void TheDialogStartsWithNoRule_SoOkWithNoRowChangedChangesNothing()
+    {
+        var screen = Open(FourNotes);
+        SelectBar(screen, 0);
+        var defaults = ToolValues.Defaults(Tool().Fields);
+
+        Assert.Equal("", defaults.Text("rules"));
+        Assert.StartsWith("0 notes change pitch.", Tool().Preview!(screen, defaults));
+        var result = Tool().Run(screen, defaults);
+
+        Assert.False(result.Success);
+        Assert.Equal("No selected note changes with this table.", result.Message);
+        Assert.Equal([40, 45, 50, 55], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
     public void Rows_OnePerPitchFound_ShowWhatTheTableGivesThem_AndKeepTheRulesNoRowShows()
     {
         var (rows, kept) = RemapRows.Read("D>G, D2>A2, M3>P4, B5>C6", [38, 40, 50]);
