@@ -456,5 +456,43 @@ public class EditorScreenTests(ITestOutputHelper output)
         Assert.True(settings.Display.Resources.TablatureFont.Size >= 12);
     }
 
+    [Fact]
+    public void MovingATrack_MovesItsShownFlagWithIt_AndItsUndoBringsItBack()
+    {
+        using var screen = OpenScreen(Band(2, extraGuitars: 1));
+        screen.SetTracks([0, 1]);
+        screen.ActiveTrack = 1;
+
+        screen.Apply(new MoveTrackCommand(1, 1));
+        Assert.Equal([0, 2], screen.ShownTracks);
+
+        screen.Undo();
+        Assert.Equal([0, 1], screen.ShownTracks);
+    }
+
+    [Fact]
+    public void ChoosingAHiddenTrack_ShowsItAgain()
+    {
+        using var screen = OpenScreen(Band(2));
+        screen.SetTracks([0]);
+
+        screen.ActiveTrack = 1;
+
+        Assert.Equal([0, 1], screen.ShownTracks);
+        Assert.Equal(1, screen.Cursor.Track);
+    }
+
+    [Fact]
+    public void TrackKeys_ShowAHiddenTrackTheCursorGoesTo()
+    {
+        using var screen = OpenScreen(Band(2));
+        screen.SetTracks([0]);
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+
+        keys.Do(EditorKeys.All.First(row => row.Action == EditorAction.NextTrack), "Down");
+
+        Assert.Equal([0, 1], screen.ShownTracks);
+    }
+
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
 }

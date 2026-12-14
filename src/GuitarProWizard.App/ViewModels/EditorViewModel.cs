@@ -616,9 +616,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var before = screen.Cursor.Position;
         bool wasPlaying = transport?.IsPlaying == true;
+        int shownTracksBefore = screen.ShownTracks.Count;
         var result = keys.Do(key, keyName);
         Message = result.Success ? "" : result.Message;
         ShowActiveTrack(screen.Cursor.Track);
+        bool isTrackShownAgain = screen.ShownTracks.Count != shownTracksBefore;
+        if (isTrackShownAgain)
+        {
+            ShowTrackStates();
+            UpdateSilentTracks();
+        }
+
         bool isPaging = key.Action is EditorAction.PageUp or EditorAction.PageDown;
         if (result.Success && isPaging)
         {
@@ -639,7 +647,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             }
         }
 
-        if (result.Success && (isPaging || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
+        if (result.Success && (isPaging || isTrackShownAgain || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
         {
             Redraw();
             return true;
@@ -1067,7 +1075,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        int shownTracksBefore = screen.ShownTracks.Count;
         screen.ActiveTrack = value;
+        if (screen.ShownTracks.Count != shownTracksBefore)
+        {
+            // The cursor went to a hidden track: it is shown again.
+            ShowTrackStates();
+            UpdateSilentTracks();
+            Redraw();
+        }
+
         pointer = null;
         ShowCursorMove();
         RestartIfPlaying();
@@ -1212,7 +1229,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         for (int index = 0; index < TrackChoices.Count; index++)
         {
-            TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track);
+            TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index));
         }
     }
 

@@ -32,6 +32,7 @@ public sealed class EditorScreen : IDisposable
 
     private readonly Score score;
     private List<int> shownTracks;
+    private List<Track> knownTracks;
     private EditorPage? page;
     private bool needsSettle;
     private bool problemLogged;
@@ -53,6 +54,7 @@ public sealed class EditorScreen : IDisposable
         LengthProblems = BarRules.FindLengthProblems(score);
         Review = StartReview(song.AudioCheck);
         shownTracks = Enumerable.Range(0, score.Tracks.Count).ToList();
+        knownTracks = [.. score.Tracks];
         Mixer = new TrackMixer(score);
     }
 
@@ -104,6 +106,7 @@ public sealed class EditorScreen : IDisposable
 
             Selection.Clear();
             Cursor.GoToTrack(value);
+            ShowCursorTrack();
         }
     }
 
@@ -167,7 +170,35 @@ public sealed class EditorScreen : IDisposable
     {
         var chosen = tracks.Where(track => track >= 0 && track < score.Tracks.Count).Distinct().Order().ToList();
         shownTracks = chosen.Count > 0 ? chosen : shownTracks;
+        knownTracks = [.. score.Tracks];
         Forget();
+    }
+
+    /// <summary>Shows the cursor's track again when it was hidden (the cursor was sent there: the musician works in that track).</summary>
+    public void ShowCursorTrack()
+    {
+        if (!shownTracks.Contains(Cursor.Track))
+        {
+            SetTracks([.. shownTracks, Cursor.Track]);
+        }
+    }
+
+    /// <summary>After a move of a track (or its undo): the shown flags go with their tracks, not with their places in the list.</summary>
+    private void KeepShownTracksWithTheirTracks()
+    {
+        var current = score.Tracks.ToList();
+        bool isReordered = current.Count == knownTracks.Count && !current.SequenceEqual(knownTracks);
+        if (isReordered && current.All(knownTracks.Contains))
+        {
+            var shownObjects = shownTracks.Where(index => index < knownTracks.Count).Select(index => knownTracks[index]).ToHashSet();
+            shownTracks = [.. current.Select((track, index) => (track, index)).Where(pair => shownObjects.Contains(pair.track)).Select(pair => pair.index)];
+            Forget();
+        }
+
+        if (current.Count == knownTracks.Count)
+        {
+            knownTracks = current;
+        }
     }
 
     public void SetLayout(EditorLayout layout)
@@ -424,6 +455,7 @@ public sealed class EditorScreen : IDisposable
     {
         if (result.Success)
         {
+            KeepShownTracksWithTheirTracks();
             NoteChanged(result.ChangedBars);
             Cursor.Refresh();
             Selection.Refresh(score);

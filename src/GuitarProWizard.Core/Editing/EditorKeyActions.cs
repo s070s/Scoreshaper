@@ -154,6 +154,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     {
         screen.Selection.Clear();
         move();
+        screen.ShowCursorTrack();
         return EditResult.Done([]);
     }
 

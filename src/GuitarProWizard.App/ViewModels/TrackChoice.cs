@@ -35,13 +35,19 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     /// <summary>The track was renamed (a rename in the side panel, or its undo).</summary>
     public void Rename(string newName) => Name = newName;
 
-    partial void OnIsShownChanged(bool value) => shownChanged(this);
+    partial void OnIsShownChanged(bool value)
+    {
+        if (!isShowingMixer)
+        {
+            shownChanged(this);
+        }
+    }
 
-    /// <summary>Shows the mixer and cursor state of the song (a menu line, an undo or a move changed it) without switching anything back.</summary>
-    public void ShowState(bool muted, bool soloed, bool active)
+    /// <summary>Shows the mixer, cursor and shown state of the song (a menu line, an undo, a move or a hidden track the cursor went to changed it) without switching anything back.</summary>
+    public void ShowState(bool muted, bool soloed, bool active, bool shown)
     {
         isShowingMixer = true;
-        (IsMuted, IsSoloed, IsActive) = (muted, soloed, active);
+        (IsMuted, IsSoloed, IsActive, IsShown) = (muted, soloed, active, shown);
         isShowingMixer = false;
     }
 
