@@ -317,7 +317,7 @@
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
       <StackPanel Grid.Row="3" Grid.Column="1">
         <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous unsure note, Next unsure note and Accept all unsure notes. -->
-        <local:InfoBar Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
+        <local:InfoBar x:Name="CheckBar" Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">
               <Button Content="Previous unsure note" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous unsure note" ToolTip="{local:KeyText Text='Go to the unsure note before', Editor=PreviousToCheck}" />
@@ -476,7 +476,7 @@
         </Border>
 
         <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo and its menu (...). Mute and Solo last for this session. -->
-        <ItemsControl ItemsSource="{Binding TrackChoices}" Margin="0,8,0,0" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local">
+        <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" Margin="0,8,0,0" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <WrapPanel />

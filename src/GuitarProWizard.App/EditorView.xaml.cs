@@ -1103,7 +1103,7 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
-    /// F6 and Shift+F6 move between the files panel, the toolbar, the music and the side panel, so the keyboard reaches every
+    /// F6 and Shift+F6 move between the files panel, the toolbar, the check bar, the music, the fretboard and percussion panes, the track strip and the side panel, so the keyboard reaches every
     /// part (Tab inside the music switches tab and staff). A panel that is hidden is left out.
     /// </summary>
     private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
@@ -1134,10 +1134,14 @@ public partial class EditorView : UserControl
         [
             ([FilesPanel], SongSearchBox.Focus),
             ([ToolbarFile, ToolbarOptions, MenuBar], OpenSongButton.Focus),
+            ([CheckBar], () => FocusFirstControl(CheckBar)),
             ([ScorePane], MusicArea.Focus),
             ([RollView], () => RollView.Focus()),
             ([Overview], Overview.Focus),
-            ([SidePanel], () => SidePanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
+            ([FretboardPanel], () => FocusFirstControl(FretboardPanel)),
+            ([PercussionPanel], () => FocusFirstControl(PercussionPanel)),
+            ([TrackStrip], () => FocusFirstControl(TrackStrip)),
+            ([SidePanel], () => FocusFirstControl(SidePanel)),
         ];
         var areas = allAreas.Where(area => area.Inside[0].IsVisible).ToArray();
         int current = Array.FindIndex(areas, area => area.Inside.Any(part => part.IsKeyboardFocusWithin));
@@ -1145,4 +1149,7 @@ public partial class EditorView : UserControl
         areas[(current + step + areas.Length) % areas.Length].Focus();
         eventArgs.Handled = true;
     }
+
+    /// <summary>Puts the keyboard on the first control inside a part (the part itself takes no focus).</summary>
+    private static bool FocusFirstControl(FrameworkElement part) => part.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 }
