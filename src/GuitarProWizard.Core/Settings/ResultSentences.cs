@@ -91,7 +91,13 @@ public static class ResultSentences
     {
         string rule = tracks.KeepTracks.Trim();
         bool keepsAll = rule.Length == 0 || rule.Equals("All", StringComparison.OrdinalIgnoreCase);
-        string kept = keepsAll ? "every track goes into the new files." : $"only {rule} go into the new files.";
+        string files = tracks.OutputFiles switch
+        {
+            OutputFilesMode.OnePerTrack => ", one file per track",
+            OutputFilesMode.OnePerFamily => ", one file per instrument family",
+            _ => "",
+        };
+        string kept = keepsAll ? $"every track goes into the new files{files}." : $"only {rule} go into the new files{files}.";
         int changes = tracks.Operations.Count;
         string follow = changes == 1 ? "1 track change follows" : $"{changes} track changes follow";
         return changes == 0 ? kept : $"{kept} {follow} in the order shown.";

@@ -83,6 +83,15 @@ public class ResultSentencesTests
         Assert.Equal("every track goes into the new files.", ResultSentences.Tracks(new TrackSettings()));
     }
 
+    [Theory]
+    [InlineData(OutputFilesMode.AllTogether, "every track goes into the new files.")]
+    [InlineData(OutputFilesMode.OnePerTrack, "every track goes into the new files, one file per track.")]
+    [InlineData(OutputFilesMode.OnePerFamily, "every track goes into the new files, one file per instrument family.")]
+    public void Tracks_SaysHowTheKeptTracksAreSplitIntoFiles(OutputFilesMode mode, string expected)
+    {
+        Assert.Equal(expected, ResultSentences.Tracks(new TrackSettings { OutputFiles = mode }));
+    }
+
     [Fact]
     public void Pitch_SaysTheMoveTheTuningAndTheSpeeds()
     {
