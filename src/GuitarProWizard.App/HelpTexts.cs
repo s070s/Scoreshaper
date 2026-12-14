@@ -71,7 +71,7 @@ public static class HelpTexts
         }
         catch (Win32Exception error)
         {
-            return $"Could not open {target}: {error.Message}";
+            return OpenProblemText.For(target, error.NativeErrorCode, error.Message);
         }
     }
 
