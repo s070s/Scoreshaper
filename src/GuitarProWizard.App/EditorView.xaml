@@ -254,9 +254,9 @@
           <ToggleButton Content="Loop" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{x:Static vm:EditorViewModel.LoopToolTip}" />
           <ToggleButton Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{x:Static vm:EditorViewModel.MetronomeToolTip}" />
           <ToggleButton Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{x:Static vm:EditorViewModel.CountInToolTip}" />
-          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}{0} %" MinWidth="80" Margin="0,0,4,0"
+          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}{0} %" DropDownClosed="OnToolbarChoiceClosed" MinWidth="80" Margin="0,0,4,0"
                     AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
-          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.LineDelayChoices}" SelectedItem="{Binding LineDelayMilliseconds}" ItemStringFormat="Line +{0} ms" MinWidth="110" Margin="0,0,4,0"
+          <ComboBox ItemsSource="{x:Static vm:EditorViewModel.LineDelayChoices}" SelectedItem="{Binding LineDelayMilliseconds}" ItemStringFormat="Line +{0} ms" DropDownClosed="OnToolbarChoiceClosed" MinWidth="110" Margin="0,0,4,0"
                     AutomationProperties.Name="Play line timing" ToolTip="{x:Static vm:EditorViewModel.LineDelayToolTip}" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />

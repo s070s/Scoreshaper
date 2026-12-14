@@ -293,8 +293,34 @@ public partial class EditorView : UserControl
         }
     }
 
-    private void OnPanelChoiceClosed(object sender, EventArgs eventArgs) =>
-        (sender as ComboBox)?.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+    /// <summary>A choice made in the list's drop-down counts when it closes, and the keyboard goes back to the music (only when the list still had it: a click elsewhere keeps its own target).</summary>
+    private void OnPanelChoiceClosed(object sender, EventArgs eventArgs)
+    {
+        if (sender is not ComboBox box)
+        {
+            return;
+        }
+
+        box.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+        GiveKeyboardBackAfterChoice(box);
+    }
+
+    /// <summary>The speed list and the line timing list give the keyboard back to the music once their drop-down closes, so Space and the arrows play and move again.</summary>
+    private void OnToolbarChoiceClosed(object sender, EventArgs eventArgs)
+    {
+        if (sender is ComboBox box)
+        {
+            GiveKeyboardBackAfterChoice(box);
+        }
+    }
+
+    private void GiveKeyboardBackAfterChoice(ComboBox box)
+    {
+        if (box.IsKeyboardFocusWithin)
+        {
+            FocusMusic();
+        }
+    }
 
     private void OnPanelChoiceFocusLost(object sender, KeyboardFocusChangedEventArgs eventArgs)
     {
