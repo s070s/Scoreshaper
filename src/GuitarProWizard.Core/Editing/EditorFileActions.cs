@@ -19,8 +19,8 @@ public interface IFileQuestions
 /// <summary>What a rename or delete did.</summary>
 public enum FileOutcomeKind { Unchanged, Renamed, Deleted, Failed }
 
-/// <summary>Message is the plain sentence of what was done, or of the failure. NewPath is the renamed file. OpenSongAffected: the song open in the Editor was renamed, replaced or deleted.</summary>
-public sealed record FileOutcome(FileOutcomeKind Kind, string Message = "", string NewPath = "", bool OpenSongAffected = false);
+/// <summary>Message is the plain sentence of what was done, or of the failure. NewPath is the renamed file. OpenSongAffected: the song open in the Editor was renamed, replaced or deleted. OpenSongRenamed: it was the renamed file itself, so the Editor keeps it as it is under the new name.</summary>
+public sealed record FileOutcome(FileOutcomeKind Kind, string Message = "", string NewPath = "", bool OpenSongAffected = false, bool OpenSongRenamed = false);
 
 /// <summary>
 /// Rename, Delete and Show in folder for a song of the files panel (ED-FILES): the words of the questions, the order of asking and what
@@ -105,7 +105,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         // Backup copies are named after the old path, so they would never be found again.
         backups?.RemoveFor(path);
-        return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong);
+        return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: IsOpenSong(openSongPath, path));
     }
 
     /// <summary>Delete: asks, asks about unsaved changes of the open song, then moves the file to the Recycle Bin (for good only on a drive without one).</summary>
@@ -143,12 +143,13 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         return new FileOutcome(FileOutcomeKind.Deleted, DeletedLine(path, hasBin), OpenSongAffected: affectsOpenSong);
     }
 
-    /// <summary>The Recent and Pinned lists after the outcome: a renamed song under its new name, a deleted one gone.</summary>
+    /// <summary>The Recent and Pinned lists and the remembered views after the outcome: a renamed song under its new name, a deleted one gone.</summary>
     public static void UpdateLists(EditorSettings editor, string path, FileOutcome outcome)
     {
         if (outcome.Kind == FileOutcomeKind.Renamed)
         {
             RecentSongs.Rename(editor, path, outcome.NewPath);
+            RollSongViews.Rename(editor, path, outcome.NewPath);
         }
         else if (outcome.Kind == FileOutcomeKind.Deleted)
         {

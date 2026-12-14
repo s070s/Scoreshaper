@@ -39,6 +39,19 @@ public static class RollSongViews
         }
     }
 
+    /// <summary>A renamed song keeps its remembered view under the new name (a view remembered for a song the rename replaced goes).</summary>
+    public static void Rename(EditorSettings editor, string oldPath, string newPath)
+    {
+        var remembered = editor.SongViews.FirstOrDefault(entry => IsSame(entry.Path, oldPath));
+        if (remembered is null)
+        {
+            return;
+        }
+
+        editor.SongViews.RemoveAll(entry => IsSame(entry.Path, newPath));
+        remembered.Path = Path.GetFullPath(newPath);
+    }
+
     private static bool IsSame(string first, string second) =>
         Path.GetFullPath(first).Equals(Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
 }

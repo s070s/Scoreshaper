@@ -60,7 +60,20 @@ public sealed partial class EditorViewModel
         ShowSongInFolderCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Asks and does the change; the Recent and Pinned lists follow it, and the open song is closed (deleted) or opened again under its new name (renamed or replaced).</summary>
+    /// <summary>
+    /// The open song was renamed: only its path and place change, as after Save as. The music, the cursor, the Undo list and the view stay; the backup copies the rename
+    /// removed (they were named after the old path) are made again under the new name when the song has unsaved changes.
+    /// </summary>
+    private void MoveOpenSongTo(string newPath)
+    {
+        var (songsFolder, saveFolder) = folders();
+        openSong = SongSaver.MovedTo(openSong!, newPath, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+        FileLocation = PlaceName(openSong.Place);
+        changedSinceBackup = screen?.History.IsModified ?? false;
+        RefreshFileCommands();
+    }
+
+    /// <summary>Asks and does the change; the Recent and Pinned lists follow it, and the open song is closed (deleted), kept under its new name (renamed) or opened again (replaced).</summary>
     private void ChangeFile(string path, Func<EditorFileActions, FileOutcome> change)
     {
         var outcome = change(new EditorFileActions(new WindowQuestions(ConfirmLeave), backups: backups));
@@ -77,7 +90,11 @@ public sealed partial class EditorViewModel
 
         EditorFileActions.UpdateLists(editorSettings(), path, outcome);
         saveSettings();
-        if (outcome.OpenSongAffected)
+        if (outcome.OpenSongRenamed)
+        {
+            MoveOpenSongTo(outcome.NewPath);
+        }
+        else if (outcome.OpenSongAffected)
         {
             CloseWithoutAsking();
             if (outcome.Kind == FileOutcomeKind.Renamed)

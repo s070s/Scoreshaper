@@ -149,6 +149,36 @@ public class EditorFileActionsTests
 
         Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
         Assert.Equal((FileOutcomeKind.Renamed, true), (renamed.Kind, renamed.OpenSongAffected));
+        Assert.True(renamed.OpenSongRenamed);
+    }
+
+    [Fact]
+    public void Rename_OfAnotherSongOverTheOpenOne_IsNotTheOpenSongRenamed_SoTheEditorReopensIt()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        string open = SongFile(folder, "b.gp");
+
+        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, open);
+
+        Assert.True(outcome.OpenSongAffected);
+        Assert.False(outcome.OpenSongRenamed);
+    }
+
+    [Fact]
+    public void Rename_MovesTheRememberedViewOfTheSongToTheNewName()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, path);
+        var editor = new EditorSettings();
+        RollSongViews.Remember(editor, path, MusicViewKind.Split);
+
+        EditorFileActions.UpdateLists(editor, path, outcome);
+
+        Assert.Equal(MusicViewKind.Split, RollSongViews.ViewOf(editor, outcome.NewPath));
+        Assert.Null(RollSongViews.ViewOf(editor, path));
+        Assert.Single(editor.SongViews);
     }
 
     [Fact]
