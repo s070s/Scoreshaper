@@ -179,7 +179,7 @@
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsWholeSong}" AutomationProperties.Name="Whole song">
                     <StackPanel>
                       <TextBlock Text="Whole song" />
-                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="One part per song: conversion, track changes and leaving out repeats." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="The song is not cut: use it to convert, change tracks or leave out repeats." />
                     </StackPanel>
                   </RadioButton>
                   <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsEveryNBars}" AutomationProperties.Name="Every N bars">
@@ -190,7 +190,7 @@
                                  app:NumberBoxCheck.Field="Split.BarsPerPart" Text="{Binding Settings.BarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="bars" VerticalAlignment="Center" />
                       </StackPanel>
-                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Cut every few bars." />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Each part has this many bars; a song with a short first bar counts it with the next." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BarsPerPart]}" />
                       <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Settings.ShortestPartNote}"
                                  Visibility="{Binding Settings.HasShortestPartNote, Converter={StaticResource ShowWhenTrue}}" />
@@ -399,7 +399,7 @@
                               IsEnabled="{Binding Settings.UsesRepeatRows}" Reason="{Binding Settings.Texts.RepeatsReason}" Error="{Binding Errors[Duplicates.CopiesToKeep]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Duplicates.CopiesToKeep" Text="{Binding Settings.CopiesToKeep, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <app:SettingRow Title="Which repeats" Description="Keep the first or the last times each repeat comes."
+              <app:SettingRow Title="Which repeats" Description="Keep the first ones or the last ones."
                               IsEnabled="{Binding Settings.UsesRepeatRows}" Reason="{Binding Settings.Texts.RepeatsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.KeepCopies}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.KeepCopies}" />
               </app:SettingRow>

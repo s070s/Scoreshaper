@@ -47,6 +47,14 @@ public class ResultSentencesTests
         Assert.Equal("repeated music stays in; nothing is left out.", ResultSentences.Duplicates(new WizardSettings { Duplicates = { Mode = DuplicateRemovalMode.Off } }));
 
     [Fact]
+    public void Duplicates_RepeatedParts_StartsInLowerCase_LikeTheOtherPages()
+    {
+        var settings = new WizardSettings { Duplicates = { Mode = DuplicateRemovalMode.RepeatedParts } };
+
+        Assert.StartsWith("a part with the same music as another part is written only once", ResultSentences.Duplicates(settings));
+    }
+
+    [Fact]
     public void Duplicates_OffWithAcrossSongs_SaysRepeatsInsideASongStayAndSameMusicOfAnotherSongIsNotWritten()
     {
         var settings = new WizardSettings { Duplicates = { Mode = DuplicateRemovalMode.Off, AcrossSongs = true } };

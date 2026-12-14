@@ -225,8 +225,9 @@ public static class SplitRules
 
     private static void AddBlockCutWarning(RepeatBlock block, SplitContext context, List<string> warnings)
     {
-        string warning = $"Repeat block bars {block.StartBar + 1}-{block.EndBar + 1} was cut, because a part may have at "
-            + $"most {context.Settings.MaximumBarsPerPart} bars.";
+        // The real limit, not the Longest part setting: "Every N bars" and "Equal parts" never cut a part they just made.
+        string warning = $"Bars {block.StartBar + 1}-{block.EndBar + 1} (between repeat signs) were cut, because a part may have at "
+            + $"most {LongestPart(context, 0)} bars.";
         if (!warnings.Contains(warning))
         {
             warnings.Add(warning);

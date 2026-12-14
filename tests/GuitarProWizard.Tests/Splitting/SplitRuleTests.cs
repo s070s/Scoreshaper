@@ -255,6 +255,20 @@ public class SplitRuleTests
     }
 
     [Fact]
+    public void KeepRepeatBlocksWhole_Warning_UsesPlainWordsAndTheRealLimit()
+    {
+        var analysis = Analysis(24);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 9, 2)];
+        var settings = EveryN(6);
+        settings.MaximumBarsPerPart = 4;
+
+        var result = Split(analysis, settings);
+
+        // Every 6 bars never cuts a part it just made, so the limit is 6 and not the Longest part setting of 4.
+        Assert.Equal("Bars 1-10 (between repeat signs) were cut, because a part may have at most 6 bars.", Assert.Single(result.Warnings));
+    }
+
+    [Fact]
     public void EveryN_IgnoresTheOldSnapRange_CutsStayExactlyEveryN()
     {
         var analysis = Analysis(12);
