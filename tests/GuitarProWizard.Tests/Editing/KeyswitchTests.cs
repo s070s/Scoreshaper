@@ -189,7 +189,7 @@ public sealed class KeyswitchTests : IDisposable
         Assert.Equal("Ctrl+F10", barLine.KeyText);
         Assert.Equal(EditorAction.Keyswitch, EditorKeys.Find("F10", true, false)!.Action);
         Assert.Equal("Ctrl+F10", line.Shortcut);
-        Assert.False(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true)));
+        Assert.True(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true)));
         Assert.True(EditorMenuBar.IsEnabled(barLine, new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true)));
 
         Assert.True(new ToolRunner(new ToolSettingsStore(folder.Path), _ => null).Run(Tool(), screen).Success);
@@ -237,5 +237,18 @@ public sealed class KeyswitchTests : IDisposable
         Assert.True(Tool().Run(screen, Values("Delete the saved map", name: "Strings")).Success);
         Assert.Empty(KeyswitchTool.Store.Names);
         Assert.Equal("There is no saved map called Strings.", Tool().Run(screen, Values("Add with the saved map", name: "Strings")).Message);
+    }
+
+    [Fact]
+    public void Tool_NeedsOnlyASong_SetTheMapWorksWithNoSelection_AddAndRemoveSayNoNoteIsSelected()
+    {
+        var screen = Open(Techniques);
+        var tool = EditorTools.Registry.ForId("keyswitch")!;
+
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.True(EditorTools.IsEnabled(tool, new EditorMenuState(true, false, false, false, false, false, false, false, false)));
+        Assert.True(tool.Run(screen, Values("Only set the track's map", "Palm Mute=C1")).Success);
+        Assert.False(tool.Run(screen, Values("Add keyswitches", "Palm Mute=C1")).Success);
+        Assert.False(tool.Run(screen, Values("Remove keyswitches", "Palm Mute=C1")).Success);
     }
 }

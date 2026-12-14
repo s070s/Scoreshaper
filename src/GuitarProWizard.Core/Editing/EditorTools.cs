@@ -455,6 +455,7 @@ public static class EditorTools
             Key(EditorAction.Keyswitch, "F10", true, false, "Add keyswitch notes from a technique map"),
             KeyswitchTool.Run)
         {
+            Needs = ToolNeeds.Song, // Only set the track's map touches no note; Add and Remove refuse with a sentence when no note is selected
             Fields = KeyswitchTool.Fields,
             SavedItems = KeyswitchTool.Saved,
             Preview = KeyswitchTool.Preview,

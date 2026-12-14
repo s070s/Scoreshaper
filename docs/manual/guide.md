@@ -418,8 +418,8 @@ The **score tools** change many notes at once: move them to another scale, make 
 arpeggios, fill bars with a pattern and more. They are in the **Tools** menu of the menu bar (after **Check**) and in the
 right-click menu under **Tools**. Both list the tools in the same groups, with the key beside each tool. A tool that has
 settings ends in "..." and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
-tools, selected music. The tools that only need a song are the ones that select, **Pattern Library**, **Tuning** and **Pitch
-Range**.
+tools, selected music. The tools that only need a song are the ones that select, **Pattern Library**, **Tuning**, **Pitch
+Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
 
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.5.0-tools-menu.png)
 
