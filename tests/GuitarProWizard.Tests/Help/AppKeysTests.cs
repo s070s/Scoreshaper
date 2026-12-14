@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.Tests.Help;
@@ -67,7 +68,7 @@ public class AppKeysTests
 
         Assert.Equal(AppKeys.Groups(), rows.Select(row => row.Group).Distinct());
         Assert.Equal([AppKeys.EverywhereGroup, AppKeys.StartGroup], AppKeys.Groups().Take(2));
-        Assert.Equal(EditorKeys.All.Count(EditorKeys.HasKey) + AppKeys.EditorPartRows.Count, rows.Count(row => !AppKeys.All.Any(key => key.Group == row.Group)));
+        Assert.Equal(EditorKeys.All.Count(EditorKeys.HasKey) + AppKeys.EditorPartRows.Count + RollHelp.MouseRows.Count, rows.Count(row => !AppKeys.All.Any(key => key.Group == row.Group)));
         Assert.Contains(rows, row => row.Caption == "F6");
         Assert.Contains(rows, row => row.Caption == "Shift+F6");
         Assert.Contains(rows, row => row.Group == "File" && row.Caption == "Ctrl+S");
@@ -81,11 +82,12 @@ public class AppKeysTests
     {
         var groups = AppKeys.Groups();
 
-        Assert.Equal(EditorKeys.RollGroup, groups[^1]);
+        Assert.Equal([EditorKeys.RollGroup, RollHelp.MouseGroup], groups.TakeLast(2));
         Assert.Equal("", AppKeys.SectionOf(AppKeys.StartGroup));
         Assert.Equal("In the Editor", AppKeys.SectionOf("Notes"));
         Assert.Equal("In the Editor", AppKeys.SectionOf(EditorTools.KeyGroup));
         Assert.Equal("In the piano roll (click the roll first)", AppKeys.SectionOf(EditorKeys.RollGroup));
+        Assert.Equal("In the piano roll (click the roll first)", AppKeys.SectionOf(RollHelp.MouseGroup));
     }
 
     [Fact]

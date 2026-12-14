@@ -226,9 +226,10 @@ public static class Dialogs
         window.ShowDialog();
     }
 
-    public static void ShowShortcuts()
+    /// <param name="search">Text to type in the search box at once, such as "Piano roll".</param>
+    public static void ShowShortcuts(string search = "")
     {
-        var window = new ShortcutsWindow { Owner = CurrentOwner() };
+        var window = new ShortcutsWindow(search) { Owner = CurrentOwner() };
         window.ShowDialog();
     }
 

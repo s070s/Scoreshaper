@@ -1123,6 +1123,30 @@ program uses.
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
 | `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato |
 
+**Piano roll: mouse**
+
+| Key | What it does |
+|---|---|
+| `Click an empty place` | Pencil: put a note there, as long as the grid step |
+| `Drag a note` | Move it up, down, earlier or later |
+| `Drag the start or end of a note` | Change its length |
+| `Shift + drag a note` | Move a copy and leave the first note where it was |
+| `Drag a box` | Select the notes in it (Select tool, or Ctrl + drag with any tool) |
+| `Ctrl + click a note` | Add the note to the selection, or take it away |
+| `Right-drag` | Erase the notes dragged over, with any tool |
+| `Middle-drag` | Move the view |
+| `Double-click an empty place` | Add a note |
+| `Double-click a note` | Select every note of that pitch in the bar |
+| `Esc, or a right-click, while dragging` | Put the notes back as they were |
+| `Click a faint note` | Make its track the active track |
+| `Click a key of the keyboard` | Hear its note |
+| `Click the ruler` | Put the cursor there |
+| `Drag along the ruler` | Make a time selection |
+| `Right-click the ruler` | Loop, time signature, key and bar menu for the bar under the mouse |
+| `Ctrl + mouse wheel` | Zoom in time |
+| `Alt + mouse wheel` | Zoom the rows |
+| `Shift + mouse wheel` | Scroll sideways |
+
 <!-- keys:end -->
 
 **F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
@@ -1535,9 +1559,11 @@ techniques and exact values, and you can paste into another song. Pasted notes g
 
 ### Find a key: the roll's help
 
-**Piano roll help** (the roll's right-click menu, **Tools**, **Roll view**, or **Find a tool**) opens a list of the keys of the roll and the things the mouse does in it.
-Type in the box at the top to narrow the list: every word you type must be in the line, so **double click** finds the two double-click lines
-and **pencil** finds the key of the Pencil. Press **Esc** or click outside the list to close it. Tools that have no key are found with **Find a tool** (**Ctrl+Q**).
+**Piano roll help** (the roll's right-click menu, **Tools**, **Roll view**, or **Find a tool**) opens the **Keyboard shortcuts** window
+with **Piano roll** already typed, so it lists the keys of the roll and the things the mouse does in it (under **Piano roll: mouse**).
+It is the same window as **Ctrl+/**. Type in the box at the top to narrow the list: every word you type must be in the line, so
+**double click** finds the two double-click lines and **pencil** finds the key of the Pencil. Press **Esc** to close the window.
+Tools that have no key are found with **Find a tool** (**Ctrl+Q**).
 
 ### The roll and your Guitar Pro file
 

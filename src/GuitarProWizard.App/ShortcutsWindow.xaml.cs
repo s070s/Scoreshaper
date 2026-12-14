@@ -4,18 +4,21 @@ using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.App;
 
-/// <summary>The keyboard shortcuts window: Everywhere, Start and results, and the Editor, each line with a key cap; the search box narrows the lines.</summary>
+/// <summary>The keyboard shortcuts window: Everywhere, Start and results, the Editor and the piano roll (keys and mouse), each line with a key cap; the search box narrows the lines.</summary>
 public partial class ShortcutsWindow : Window
 {
     private const double CapHeight = 24;
+    private const double CapMaxWidth = 230;
     private const double LineGap = 6;
 
     private readonly IReadOnlyList<ShortcutRow> allRows = AppKeys.Rows();
 
-    public ShortcutsWindow()
+    /// <param name="search">Text typed in the search box when the window opens (the piano roll's help opens it with "Piano roll").</param>
+    public ShortcutsWindow(string search = "")
     {
         InitializeComponent();
-        ShowRows(allRows);
+        SearchBox.Text = search;
+        ShowRows(AppKeys.Filter(allRows, search));
         Loaded += (sender, eventArgs) => SearchBox.Focus();
     }
 
@@ -96,15 +99,17 @@ public partial class ShortcutsWindow : Window
     private static Border BuildLine(ShortcutRow row)
     {
         var words = new TextBlock { Text = row.Words, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        // A mouse gesture is a sentence ("Drag the start or end of a note"), so the cap may wrap.
         var cap = new Border
         {
             MinWidth = CapHeight,
-            Height = CapHeight,
+            MinHeight = CapHeight,
+            MaxWidth = CapMaxWidth,
             Padding = new Thickness(7, 0, 7, 0),
             CornerRadius = new CornerRadius(4),
             BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = row.Caption, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = row.Caption, FontSize = 12, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
         cap.SetResourceReference(Border.BorderBrushProperty, "ControlStrongStrokeColorDefaultBrush");
         cap.SetResourceReference(Border.BackgroundProperty, "ControlFillColorDefaultBrush");

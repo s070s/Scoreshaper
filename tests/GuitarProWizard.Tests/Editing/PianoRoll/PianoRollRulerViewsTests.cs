@@ -2,6 +2,7 @@ using System.Text.Json;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
@@ -281,38 +282,43 @@ public class PianoRollRulerViewsTests
         Assert.All(RollBarTools.KeyChoices, choice => Assert.NotNull(GuitarProWizard.Core.Pitch.KeyPick.Parse(choice)));
     }
 
-    // ----- The help list with search (FR-P11) -----
+    // ----- The roll's help is the Shortcuts window (FR-P11) -----
 
     [Fact]
-    public void Help_ListsTheRollsKeysWithAKey_ThenTheMouseGestures()
+    public void Help_TheMouseGesturesAreLinesOfTheShortcutsList_AfterTheRollsKeys()
     {
-        var rows = RollHelp.All;
+        var rows = AppKeys.Rows();
 
-        Assert.Contains(rows, row => row.Group == RollHelp.KeysGroup && row.Keys == "V" && row.Words.Contains("Pencil", StringComparison.Ordinal));
-        Assert.Contains(rows, row => row.Group == RollHelp.MouseGroup && row.Keys == "Right-drag");
-        Assert.DoesNotContain(rows, row => row.Keys == EditorKeys.ShortcutOf(EditorAction.GhostNote) && row.Group == RollHelp.KeysGroup);
-        Assert.True(rows.Select((row, index) => (row, index)).Where(pair => pair.row.Group == RollHelp.MouseGroup).Min(pair => pair.index)
-            > rows.Select((row, index) => (row, index)).Where(pair => pair.row.Group == RollHelp.KeysGroup).Max(pair => pair.index));
+        Assert.Contains(rows, row => row.Group == RollHelp.MouseGroup && row.Caption == "Right-drag");
+        Assert.Contains(rows, row => row.Group == EditorKeys.RollGroup && row.Caption == "V" && row.Words.Contains("Pencil", StringComparison.Ordinal));
+        Assert.DoesNotContain(rows, row => row.Caption.StartsWith("NoKey", StringComparison.Ordinal));
+        Assert.True(rows.ToList().FindIndex(row => row.Group == RollHelp.MouseGroup) > rows.ToList().FindLastIndex(row => row.Group == EditorKeys.RollGroup));
     }
 
     [Fact]
     public void Help_SearchKeepsTheRowsThatHoldEveryTypedWord_WhateverTheCapitals()
     {
-        Assert.Equal(RollHelp.All, RollHelp.Search("  "));
-        Assert.Contains(RollHelp.Search("PENCIL"), row => row.Keys == "V");
-        var gestures = RollHelp.Search("double click").Where(row => row.Group == RollHelp.MouseGroup).ToList();
+        var rows = AppKeys.Rows();
+
+        Assert.Equal(rows.Count, AppKeys.Filter(rows, "  ").Count);
+        Assert.Contains(AppKeys.Filter(rows, "PENCIL"), row => row.Caption == "V");
+        var gestures = AppKeys.Filter(rows, "double click").Where(row => row.Group == RollHelp.MouseGroup).ToList();
         Assert.Equal(2, gestures.Count);
-        Assert.All(gestures, row => Assert.Contains("Double-click", row.Keys, StringComparison.Ordinal));
-        Assert.Empty(RollHelp.Search("zzzz"));
-        Assert.Empty(RollHelp.Search("pencil zzzz"));
+        Assert.All(gestures, row => Assert.Contains("Double-click", row.Caption, StringComparison.Ordinal));
+        Assert.Empty(AppKeys.Filter(rows, "zzzz"));
+        Assert.Empty(AppKeys.Filter(rows, "pencil zzzz"));
     }
 
     [Fact]
-    public void Help_SearchFindsAKeyByItsKeyWords()
+    public void Help_SearchFindsAGestureByItsKeyWords_AndTheRollByItsGroupName()
     {
-        var found = RollHelp.Search("ctrl wheel");
+        var rows = AppKeys.Rows();
 
-        Assert.Contains(found, row => row.Keys == "Ctrl + mouse wheel");
+        Assert.Contains(AppKeys.Filter(rows, "ctrl wheel"), row => row.Caption == "Ctrl + mouse wheel");
+        Assert.DoesNotContain(AppKeys.Filter(rows, "drag"), row => row.Group == "Everywhere");
+        var pianoRoll = AppKeys.Filter(rows, EditorKeys.RollGroup);
+        Assert.All(rows.Where(row => row.Group is EditorKeys.RollGroup or RollHelp.MouseGroup), row => Assert.Contains(row, pianoRoll));
+        Assert.Contains(AppKeys.Filter(rows, "."), row => row.Caption == "Shift+.");
     }
 
     [Fact]

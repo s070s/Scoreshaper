@@ -1,5 +1,4 @@
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
@@ -8,8 +7,8 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// The song structure from the ruler's right-click menu (FR-S17 to FR-S19: a time signature, a key signature, bars put in or taken out from the bar under the mouse),
-/// the roll's help list with its search (FR-P11) and the menu line that opens a song in the roll (FR-T15). The rules are in Core (<see cref="RollBarTools"/>,
-/// <see cref="RollHelp"/>); the Editor applies each bar command like any other edit (one undo step), so this part only builds the menu lines and holds the help's state.
+/// the menu line that opens the roll's help (FR-P11: the Shortcuts window, typed with "Piano roll") and the menu line that opens a song in the roll (FR-T15). The rules are in Core (<see cref="RollBarTools"/>,
+/// <see cref="RollHelp"/>); the Editor applies each bar command like any other edit (one undo step), so this part only builds the menu lines.
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
@@ -23,44 +22,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>The time signatures the ruler's menu lists: the Editor's ready choices, then two more that songs often use.</summary>
     private static readonly IReadOnlyList<(int Beats, int Unit)> RulerSignatures = [.. TimeSignatureCommand.Presets, (5, 4), (7, 8)];
 
-    private bool isHelpOpen;
-    private string helpSearchText = "";
-
-    /// <summary>The help list is open (a popup over the roll).</summary>
-    public bool IsHelpOpen
-    {
-        get => isHelpOpen;
-        set
-        {
-            isHelpOpen = value;
-            if (value)
-            {
-                HelpSearchText = "";
-            }
-
-            OnPropertyChanged();
-        }
-    }
-
-    /// <summary>What was typed in the help list's search box; the list shows the keys and gestures that hold every typed word.</summary>
-    public string HelpSearchText
-    {
-        get => helpSearchText;
-        set
-        {
-            helpSearchText = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(HelpRows));
-        }
-    }
-
-    public IReadOnlyList<RollHelpRow> HelpRows => RollHelp.Search(helpSearchText);
-
-    /// <summary>Esc in the help list's search box closes the list.</summary>
-    [RelayCommand]
-    private void CloseHelp() => IsHelpOpen = false;
-
-    EditResult IRollViewHost.ShowHelp() => OpenPopup(Model is null || !isShown ? NoRollShown : "", () => IsHelpOpen = true);
+    /// <summary>Opens the Shortcuts window with "Piano roll" typed, so it lists the roll's keys and mouse gestures.</summary>
+    EditResult IRollViewHost.ShowHelp() => OpenPopup(Model is null || !isShown ? NoRollShown : "", () => Dialogs.ShowShortcuts(EditorKeys.RollGroup));
 
     /// <summary>Opens the Editor's song dialog a moment later: the song that opens replaces the one this tool runs in.</summary>
     EditResult IRollViewHost.OpenSongInRoll()

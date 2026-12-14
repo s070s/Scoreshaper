@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Help;
 
@@ -38,6 +39,8 @@ public static class AppKeys
     /// <summary>The larger headings of the shortcuts window and the guide: where the keys below them work.</summary>
     public const string EditorSection = "In the Editor";
     public const string RollSection = "In the piano roll (click the roll first)";
+
+    private static readonly char[] WordBreaks = [' ', ',', '.', '-'];
 
     public static readonly IReadOnlyList<AppKey> All =
     [
@@ -88,34 +91,48 @@ public static class AppKeys
         new("Move", "To the part before", "Shift+F6"),
     ];
 
-    /// <summary>Every line of the shortcuts window, in the order of <see cref="Groups"/>: Everywhere, Start and results, the Editor's groups (Notes, Move, File, Check ...), then the piano roll's.</summary>
+    /// <summary>Every line of the shortcuts window, in the order of <see cref="Groups"/>: Everywhere, Start and results, the Editor's groups (Notes, Move, File, Check ...), then the piano roll's keys and mouse gestures.</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
         var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
         List<string> order = [.. Groups()];
-        return [.. appRows.Concat(editorRows).Concat(EditorPartRows).OrderBy(row => order.IndexOf(row.Group))];
+        return [.. appRows.Concat(editorRows).Concat(EditorPartRows).Concat(RollHelp.MouseRows).OrderBy(row => order.IndexOf(row.Group))];
     }
 
-    /// <summary>The headings of the shortcuts window in their order: the two main-window groups, the Editor's groups in the order of EditorKeys, then the piano roll's group (it works only while the roll has the keyboard).</summary>
+    /// <summary>The headings of the shortcuts window in their order: the two main-window groups, the Editor's groups in the order of EditorKeys, then the piano roll's keys (they work only while the roll has the keyboard) and its mouse gestures.</summary>
     public static IReadOnlyList<string> Groups()
     {
         var editorGroups = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => key.Group).Distinct().ToList();
-        return [EverywhereGroup, StartGroup, .. editorGroups.Where(group => group != EditorKeys.RollGroup), .. editorGroups.Where(group => group == EditorKeys.RollGroup)];
+        return [EverywhereGroup, StartGroup, .. editorGroups.Where(group => group != EditorKeys.RollGroup), .. editorGroups.Where(group => group == EditorKeys.RollGroup), RollHelp.MouseGroup];
     }
 
     /// <summary>The larger heading a group sits under ("In the Editor"), or "" for the main-window groups, which need none.</summary>
     public static string SectionOf(string group) => group switch
     {
         EverywhereGroup or StartGroup => "",
-        EditorKeys.RollGroup => RollSection,
+        EditorKeys.RollGroup or RollHelp.MouseGroup => RollSection,
         _ => EditorSection,
     };
 
-    /// <summary>The lines whose action or key contains the search text (letters of any case); an empty search keeps every line.</summary>
+    /// <summary>
+    /// The lines that hold every typed word in their action, key or group (letters of any case); an empty search keeps every line.
+    /// Words are split at spaces, commas, dots and hyphens; a search of only such signs ("." or "+") is looked for as typed.
+    /// </summary>
     public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)
     {
         string text = search.Trim();
-        return [.. rows.Where(row => row.Words.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Caption.Contains(text, StringComparison.OrdinalIgnoreCase))];
+        string[] typedWords = text.Split(WordBreaks, StringSplitOptions.RemoveEmptyEntries);
+        if (typedWords.Length == 0)
+        {
+            typedWords = text.Length == 0 ? [] : [text];
+        }
+
+        return [.. rows.Where(row => typedWords.All(word => Holds(row, word)))];
     }
+
+    private static bool Holds(ShortcutRow row, string word) =>
+        row.Words.Contains(word, StringComparison.OrdinalIgnoreCase)
+        || row.Caption.Contains(word, StringComparison.OrdinalIgnoreCase)
+        || row.Group.Contains(word, StringComparison.OrdinalIgnoreCase);
 }
