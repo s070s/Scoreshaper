@@ -239,6 +239,23 @@ public sealed class RollGuitarToolsTests
     }
 
     [Fact]
+    public void TieToNext_WithTwoSelectedNotesOfAChord_TiesOnlyThoseAndLeavesTheBassAlone()
+    {
+        var screen = Open(":4 (5.6 7.5 7.4) (3.6 7.5 7.4) r r | r.1 |");
+        var firstChord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        screen.Selection.SelectNotes(firstChord.Notes.Where(note => note.Fret == 7).ToList());
+
+        var result = Run(screen, "tie-to-next");
+
+        Assert.True(result.Success, result.Message);
+        var secondChord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1];
+        var bass = secondChord.Notes.Single(note => note.Fret == 3);
+        Assert.Equal(3, bass.Fret);
+        Assert.False(bass.IsTieDestination);
+        Assert.All(secondChord.Notes.Where(note => note.Fret == 7), note => Assert.True(note.IsTieDestination));
+    }
+
+    [Fact]
     public void TieToNext_WithNoSamePitchNoteAfter_SaysSo()
     {
         var screen = Open(TwoNotesOnAString);

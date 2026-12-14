@@ -116,8 +116,8 @@ public static class RollTies
     private const string NothingSelected = "Select a note first.";
 
     /// <summary>
-    /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. With one note selected only that string of the
-    /// next beat is tied; with several, every note of each next beat is.
+    /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. Only the strings of the found notes are tied: the other
+    /// notes of the next beat stay as they are.
     /// </summary>
     public static RollInPlaceEdit TieToNext(RollModel model, IEnumerable<SelectedItem> selection)
     {
@@ -141,8 +141,9 @@ public static class RollTies
             targets.Add(next);
         }
 
-        int? onlyString = notes.Count == 1 ? notes[0].StringNumber : null;
-        return new RollInPlaceEdit(new TieCommand(targets.Select(target => target.Position).Distinct().ToList(), onlyString), "");
+        var stringsPerBeat = targets.GroupBy(target => target.Position)
+            .ToDictionary(group => group.Key, group => (IReadOnlyCollection<int>)group.Select(target => target.StringNumber).OfType<int>().ToList());
+        return new RollInPlaceEdit(new TieCommand(stringsPerBeat.Keys.ToList(), null, stringsPerBeat), "");
     }
 
     /// <summary>Takes every tie off the selected notes' chains, so each piece is a note of its own again (the pieces keep their pitch and time).</summary>

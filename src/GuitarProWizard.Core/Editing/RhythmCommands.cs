@@ -773,9 +773,10 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 /// <summary>
 /// Ties each beat to the beat before it (also across a barline): each note takes the string and fret of the note before
 /// it on its string, or a rest takes over the notes before as tied notes. <paramref name="onlyString"/> (a chord's string
-/// the cursor is on) ties only the note on that string. alphaTab's finishing links the tie and gives the note its pitch.
+/// the cursor is on) ties only the note on that string; <paramref name="stringsPerBeat"/> (the roll's selected notes) ties only the listed strings of each beat.
+/// alphaTab's finishing links the tie and gives the note its pitch.
 /// </summary>
-public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null) : IEditCommand
+public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null, IReadOnlyDictionary<BeatPosition, IReadOnlyCollection<int>>? stringsPerBeat = null) : IEditCommand
 {
     private BeatSnapshot? snapshot;
 
@@ -841,7 +842,8 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         }
 
         // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch).
-        var notes = beat.Notes.Where(note => onlyString is null || note.String == onlyString).ToList();
+        var strings = stringsPerBeat?.GetValueOrDefault(BeatPosition.Of(beat));
+        var notes = beat.Notes.Where(note => (onlyString is null || note.String == onlyString) && (strings is null || strings.Contains((int)note.String))).ToList();
         if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
         {
             return "There is no note on this string before it to tie to.";
