@@ -769,6 +769,26 @@ public class PianoRollTracksTests
     }
 
     [Fact]
+    public void MoveToTrack_OffersTheOtherPitchedTracksByNumberAndName_StartingAtTheFirstOne()
+    {
+        var tool = EditorTools.Registry.ForId("move-to-track")!;
+        var threeTracks = Open(ThreeTracks);
+        threeTracks.Cursor.GoToTrack(1);
+        var withDrums = Open(GuitarAndDrums);
+
+        Assert.Equal(["1: A", "3: C"], tool.SongChoices!(threeTracks)["track"]);
+        Assert.Equal([("track", "1: A")], tool.StartWith!(threeTracks));
+        Assert.Empty(tool.SongChoices!(withDrums)["track"]);
+        Assert.Empty(tool.StartWith!(withDrums));
+
+        var twoGuitars = Open(TwoGuitars);
+        SelectBeatNotes(twoGuitars, 0, 1);
+        Assert.Equal("Choose the track the notes move to.", tool.Preview!(twoGuitars, ToolValues.Defaults(tool.Fields)));
+        Assert.Equal("2 notes move to track 2 (B).", tool.Preview!(twoGuitars, ToolValues.Defaults(tool.Fields).With("track", "2: B")));
+        Assert.True(Run(twoGuitars, "move-to-track", ("track", "2: B")).Success);
+    }
+
+    [Fact]
     public void MoveToTrack_FromADrumTrack_IsRefused_AndWithNothingSelectedAsksForNotes()
     {
         var drums = Open(GuitarAndDrums);

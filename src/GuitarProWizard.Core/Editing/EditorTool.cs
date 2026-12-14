@@ -42,6 +42,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>The settings the dialog opens with in place of the saved ones for the same keys, read from the song (Pitch Range opens with the cursor's track range); null: the saved ones.</summary>
     public Func<EditorScreen, IReadOnlyList<(string Key, string Text)>>? StartWith { get; init; }
 
+    /// <summary>The choices of each <see cref="ToolField.SongChoice"/> of the dialog (by the field's key), read from the song when the dialog opens; null: none.</summary>
+    public Func<EditorScreen, IReadOnlyDictionary<string, IReadOnlyList<string>>>? SongChoices { get; init; }
+
     /// <summary>The id of another tool whose saved settings this tool runs with, at once and with no dialog (the roll's quick keys, such as the vibrato quick key); null: its own.</summary>
     public string? SettingsFromTool { get; init; }
 

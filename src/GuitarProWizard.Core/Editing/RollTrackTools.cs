@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
@@ -11,18 +12,39 @@ public static class RollTrackTools
 {
     private const string TrackKey = "track";
     private const int FirstTrackNumber = 1;
-    private const int MostTrackNumber = 999;
+    private const string ChooseTrack = "Choose the track the notes move to.";
     private const string NoPedalRange = "Select notes, or choose a stretch of time on the ruler, for the pedal.";
 
-    /// <summary>The setting of Move to another track: the number of the track, counted from 1 as the track list counts.</summary>
-    public static IReadOnlyList<ToolField> MoveFields { get; } = [ToolField.Number(TrackKey, "Move to track (number)", FirstTrackNumber, FirstTrackNumber, MostTrackNumber)];
+    /// <summary>The setting of Move to another track: a drop-down of the other tracks, by number and name (<see cref="SongChoices"/>).</summary>
+    public static IReadOnlyList<ToolField> MoveFields { get; } = [ToolField.SongChoice(TrackKey, "Move to track")];
 
-    /// <summary>Move to another track: the selected notes leave the active track and go to the typed track, one undo step; the notes in their new track are the selection.</summary>
+    /// <summary>The tracks the notes may move to, by number (counted from 1 as the track list counts) and name: every track but the active one and the drum tracks.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
+    {
+        var tracks = screen.Score.Tracks;
+        var choices = Enumerable.Range(0, tracks.Count)
+            .Where(index => index != screen.ActiveTrack && !RollDrumRows.IsDrumView(tracks[index].Staves[0]))
+            .Select(index => $"{index + FirstTrackNumber}: {tracks[index].Name}")
+            .ToList();
+        return new Dictionary<string, IReadOnlyList<string>> { [TrackKey] = choices };
+    }
+
+    /// <summary>The dialog opens on the first track the notes may move to, not the track typed last (that one may be the active track now).</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
+        SongChoices(screen)[TrackKey] is { Count: > 0 } choices ? [(TrackKey, choices[0])] : [];
+
+    /// <summary>Move to another track: the selected notes leave the active track and go to the chosen track, one undo step; the notes in their new track are the selection.</summary>
     public static EditResult MoveToTrack(EditorScreen screen, ToolValues values)
     {
+        int target = TargetTrack(values);
+        if (target < 0)
+        {
+            return EditResult.Refused(ChooseTrack);
+        }
+
         var model = RollNoteTools.ModelOf(screen);
         var made = RollOperations.MoveToTrack(
-            screen.Score, model, RollNoteTools.SelectedItems(screen, model), values.Int(TrackKey) - FirstTrackNumber, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet);
+            screen.Score, model, RollNoteTools.SelectedItems(screen, model), target, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet);
         if (made.Command is not { } command)
         {
             return EditResult.Refused(made.Refusal);
@@ -44,7 +66,7 @@ public static class RollTrackTools
     {
         var model = RollNoteTools.ModelOf(screen);
         int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
-        int target = values.Int(TrackKey) - FirstTrackNumber;
+        int target = TargetTrack(values);
         if (count == 0)
         {
             return RollOperationSupport.NoneSelected;
@@ -52,7 +74,14 @@ public static class RollTrackTools
 
         return target >= 0 && target < screen.Score.Tracks.Count
             ? $"{RollOperationSupport.Plural(count, "note")} move to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name})."
-            : $"The song has no track {target + FirstTrackNumber}.";
+            : ChooseTrack;
+    }
+
+    /// <summary>The place (from 0) of the track the setting names: its text starts with the track number ("2: Bass", or just "2"); -1 when it does not.</summary>
+    private static int TargetTrack(ToolValues values)
+    {
+        string digits = new([.. values.Text(TrackKey).Trim().TakeWhile(char.IsAsciiDigit)]);
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number >= FirstTrackNumber ? number - FirstTrackNumber : -1;
     }
 
     /// <summary>

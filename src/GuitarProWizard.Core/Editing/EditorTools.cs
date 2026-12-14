@@ -1075,6 +1075,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollTrackTools.MoveFields,
+            SongChoices = RollTrackTools.SongChoices,
+            StartWith = RollTrackTools.StartWith,
             Preview = RollTrackTools.PreviewMove,
         })
         // Sustain pedal (keyboard tracks): put the pedal down over the time selection or the selected notes, or take it away there; one undo step each.

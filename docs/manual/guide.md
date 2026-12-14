@@ -1453,7 +1453,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
   active track.
-- **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track whose number you type, at the same time and pitch; a
+- **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks.
 - **New Track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and

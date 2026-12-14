@@ -160,7 +160,8 @@ public partial class ToolDialog : Window
 
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeChoice(ToolField field, string text)
     {
-        var box = new ComboBox { ItemsSource = field.CurrentChoices(), SelectedItem = text };
+        var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : field.CurrentChoices();
+        var box = new ComboBox { ItemsSource = choices, SelectedItem = text };
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
         return (box, box, () => box.SelectedItem as string ?? "", text => box.SelectedItem = text);
     }

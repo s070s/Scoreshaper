@@ -87,6 +87,16 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField LiveChoice(string key, string label, Func<IReadOnlyList<string>> names) =>
         new(key, label, ToolFieldKind.Choice, "") { ChoicesSource = names, ChoicesAreNames = true };
 
+    /// <summary>
+    /// A drop-down whose choices come from the open song each time the dialog opens (<see cref="EditorTool.SongChoices"/>), such as the tracks. The tool reads the
+    /// chosen text and refuses a wrong one, so the field itself checks nothing.
+    /// </summary>
+    public static ToolField SongChoice(string key, string label) =>
+        new(key, label, ToolFieldKind.Choice, "") { ChoicesFromSong = true, ChoicesAreNames = true };
+
+    /// <summary>True for a <see cref="SongChoice"/>: the choices are not known to the field.</summary>
+    public bool ChoicesFromSong { get; init; }
+
     public static ToolField Toggle(string key, string label, bool defaultValue) =>
         new(key, label, ToolFieldKind.Toggle, defaultValue ? On : Off);
 
@@ -245,7 +255,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     {
         ToolFieldKind.Number when !IsWholeNumberInRange(text) => $"{Label}: type a whole number from {Min} to {Max}.",
         ToolFieldKind.NoteSet when !IsWholeNumberInRange(text) => $"{Label}: pick at least one note.",
-        ToolFieldKind.Choice when !CurrentChoices().Contains(text) => $"{Label}: pick one of the choices.",
+        ToolFieldKind.Choice when !ChoicesFromSong && !CurrentChoices().Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: pick a note up to {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.",
         ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList
