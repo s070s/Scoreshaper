@@ -35,7 +35,7 @@ public sealed class TuningToolTests : IDisposable
     {
         var saved = EditorTools.Registry.ForId("tuning")!.SavedItems!;
 
-        Assert.Equal("Type the tuning's notes first (lowest string first), then save it.", saved.Save("My D", Values()));
+        Assert.Equal("Add the strings with + first, then save.", saved.Save("My D", Values()));
         Assert.Equal("", saved.Save("My D", Values(tuning: "D2 A2 D3 G3 B3 E4")));
         var (loaded, problem) = saved.Load("my d", Values(strings: "7"));
         Assert.Equal("", problem);

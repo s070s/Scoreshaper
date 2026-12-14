@@ -240,7 +240,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         ToolFieldKind.NoteSet when !IsWholeNumberInRange(text) => $"{Label}: pick at least one note.",
         ToolFieldKind.Choice when Choices is null || !Choices.Contains(text) => $"{Label}: pick one of the choices.",
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
-        ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: type a note name such as E3 or C#4.",
+        ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: pick a note up to {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.",
         ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList
             or ToolFieldKind.ChordList or ToolFieldKind.SavedName => Check?.Invoke(text) ?? "",
         _ => "",

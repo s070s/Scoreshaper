@@ -45,6 +45,6 @@ public class ChordProgressionTests
         Assert.Null(ChordProgression.Parse("I V", Key("Major Pentatonic", CRoot), out string scaleProblem));
         Assert.Equal("Roman numerals need a scale of seven notes: Major Pentatonic has 5.", scaleProblem);
         Assert.Null(ChordProgression.Parse("  ", Key("Major", CRoot), out string emptyProblem));
-        Assert.Equal("Type the chords of the progression, such as I-vi-IV-V.", emptyProblem);
+        Assert.Equal("Add a chord with + Chord.", emptyProblem);
     }
 }

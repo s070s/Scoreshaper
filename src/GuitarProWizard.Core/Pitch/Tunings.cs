@@ -216,7 +216,7 @@ public static class Tunings
         string[] names = (text ?? "").Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
         if (names.Length < MinimumStrings || names.Length > MostStrings)
         {
-            error = $"Write {MinimumStrings} to {MostStrings} notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4.";
+            error = $"A tuning needs {MinimumStrings} to {MostStrings} notes with octave numbers, lowest string first, for example D2 A2 D3 G3 B3 E4.";
             return false;
         }
 

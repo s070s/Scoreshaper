@@ -25,7 +25,7 @@ public static class ChordProgression
         var words = ChordToken.Words(typed);
         if (words.Count == 0)
         {
-            problem = "Type the chords of the progression, such as I-vi-IV-V.";
+            problem = "Add a chord with + Chord.";
             return null;
         }
 
@@ -52,5 +52,5 @@ public static class ChordProgression
     public static string TypedProblem(string text) =>
         ChordToken.Words(text) is { Count: > 0 } words
             ? BarChords.TypedProblem(string.Join(' ', words))
-            : "Type the chords of the progression, such as I-vi-IV-V.";
+            : "Add a chord with + Chord.";
 }

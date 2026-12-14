@@ -123,7 +123,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         if (typed.Length == 0)
         {
-            return "Type the map first, such as Palm Mute=C1, Staccato=D1, then save it.";
+            return "Tick a technique under Map first, then save.";
         }
 
         return KeyswitchMap.TryParse(typed, values.Int(LeadKey), out var map, out string error) ? Store.Save(name, map) : error;

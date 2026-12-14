@@ -107,7 +107,7 @@ public static class TuningTool
         string typed = values.Text(TuningKey).Trim();
         if (typed.Length == 0)
         {
-            return "Type the tuning's notes first (lowest string first), then save it.";
+            return "Add the strings with + first, then save.";
         }
 
         return Tunings.TryParseCustom(typed, out int[] lowToHigh, out string error) ? Store.Save(name, lowToHigh) : error;
