@@ -46,4 +46,26 @@ public sealed class ProblemLogTextTests
 
         Assert.Equal("The problem log could not be read.", text);
     }
+
+    [Fact]
+    public void TakeUnseenCloseLog_BackgroundCloseLog_IsReportedOnceAtTheNextStart()
+    {
+        using var temp = new TempFolder("problem-log-close");
+        File.WriteAllText(Path.Combine(temp.Path, "problem-2026-12-14_10-00-00-000.txt"), $"Time: now\r\nWhere: {CrashLog.BackgroundCloseWhere}\r\n");
+
+        string first = CrashLog.TakeUnseenCloseLog(temp.Path);
+        string second = CrashLog.TakeUnseenCloseLog(temp.Path);
+
+        Assert.EndsWith("problem-2026-12-14_10-00-00-000.txt", first, StringComparison.Ordinal);
+        Assert.Equal("", second);
+    }
+
+    [Fact]
+    public void TakeUnseenCloseLog_OrdinaryProblemLog_IsNotReported()
+    {
+        using var temp = new TempFolder("problem-log-ordinary");
+        File.WriteAllText(Path.Combine(temp.Path, "problem-2026-12-14_10-00-00-000.txt"), "Time: now\r\nWhere: the window\r\n");
+
+        Assert.Equal("", CrashLog.TakeUnseenCloseLog(temp.Path));
+    }
 }

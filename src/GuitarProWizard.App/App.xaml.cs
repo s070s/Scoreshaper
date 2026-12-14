@@ -48,7 +48,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnexpectedError;
         // Problems on background threads cannot be shown or survived, but their details are saved before the app ends.
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
-            CrashLog.Write((Exception)eventArgs.ExceptionObject, "background work (the app had to close)");
+            CrashLog.Write((Exception)eventArgs.ExceptionObject, CrashLog.BackgroundCloseWhere);
         TaskScheduler.UnobservedTaskException += (_, eventArgs) =>
         {
             CrashLog.Write(eventArgs.Exception, "background task");

@@ -15,6 +15,10 @@ public static class CrashLog
     public const int LogsToKeep = 20;
     private const string LogsFolderName = "logs";
     private const string FilePrefix = "problem-";
+    private const string LastStartFileName = "last-start.txt";
+
+    /// <summary>The "where" of a log written when a background problem ends the app; the next start looks for it.</summary>
+    public const string BackgroundCloseWhere = "background work (the app had to close)";
 
     public static string Folder { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name, LogsFolderName);
@@ -33,6 +37,32 @@ public static class CrashLog
         }
 
         return LocalAppDataName + folder[localAppData.Length..];
+    }
+
+    /// <summary>
+    /// At start: the path of the newest problem log when it is newer than the last start and says the app had to close, else "".
+    /// Marks this start, so the same log is reported once; never throws.
+    /// </summary>
+    public static string TakeUnseenCloseLog() => TakeUnseenCloseLog(Folder);
+
+    public static string TakeUnseenCloseLog(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            string markerPath = Path.Combine(folder, LastStartFileName);
+            DateTime lastStart = File.Exists(markerPath) ? File.GetLastWriteTimeUtc(markerPath) : DateTime.MinValue;
+            string newestLog = Directory.GetFiles(folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).LastOrDefault() ?? "";
+            SafeFile.WriteAllText(markerPath, DateTime.Now.ToString("O", CultureInfo.InvariantCulture), new UTF8Encoding(false));
+            bool isUnseenClose = newestLog.Length > 0
+                && File.GetLastWriteTimeUtc(newestLog) > lastStart
+                && File.ReadLines(newestLog).Take(3).Any(line => line.Contains(BackgroundCloseWhere, StringComparison.Ordinal));
+            return isUnseenClose ? newestLog : "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
     }
 
     /// <summary>Writes one log and returns its path, or "" when it could not be saved; never throws.</summary>

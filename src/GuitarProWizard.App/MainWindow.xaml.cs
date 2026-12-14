@@ -114,6 +114,11 @@ public partial class MainWindow : Window
         // What the first window does not need is made now, beside it: the Editor's key table (about 40 ms) and the look for MIDI keyboards (about 100 ms).
         _ = Task.Run(() => EditorKeys.All);
         viewModel.Midi.StartLooking();
+        if (CrashLog.TakeUnseenCloseLog().Length > 0)
+        {
+            Dialogs.ShowClosedLastTime();
+        }
+
         viewModel.OfferBackups();
     }
 

@@ -257,6 +257,17 @@ public static class Dialogs
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
     }
 
+    /// <summary>Shown at start when the last run ended because of a problem on a background thread (no window could be shown then).</summary>
+    public static void ShowClosedLastTime()
+    {
+        Show(
+            $"{AppTitle} closed because of a problem",
+            "ScoreShaper closed because of a problem last time. Nothing in your songs was changed.",
+            new DialogButton("Support", OnClick: _ => SupportPage.Show()),
+            new DialogButton("Open log folder", OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem log folder"))),
+            new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
+    }
+
     /// <summary>Puts the text on the clipboard and shows "Copied" on the button; tells the musician when another program holds the clipboard.</summary>
     public static void CopyText(string text, Button button)
     {
