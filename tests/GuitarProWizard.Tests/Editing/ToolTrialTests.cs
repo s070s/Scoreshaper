@@ -40,6 +40,27 @@ public class ToolTrialTests
     }
 
     [Fact]
+    public void TakeBackShown_PutsBackTheSong_KeepsTheRedoList_AndTheNextTryShowsTheChangeAgain()
+    {
+        var screen = OpenSelected();
+        screen.Apply(new InsertBarsCommand(0, 1));
+        screen.Undo();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        var trial = new ToolTrial(screen, Sample);
+        trial.Try(Bar(2));
+
+        trial.TakeBackShown();
+
+        Assert.Equal(2, screen.Score.MasterBars.Count);
+        Assert.Null(trial.Shown);
+        Assert.Equal(0, screen.History.RedoSteps);
+        trial.Try(Bar(2));
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+        trial.Cancel();
+        Assert.Equal(1, screen.History.RedoSteps);
+    }
+
+    [Fact]
     public void Keep_WithTheShownSettings_LeavesTheChangeAsOneUndoStep_AndWithOtherSettingsTakesItBack()
     {
         var screen = OpenSelected();

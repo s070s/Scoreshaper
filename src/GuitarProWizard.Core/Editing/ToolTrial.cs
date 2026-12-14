@@ -51,6 +51,12 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         return result;
     }
 
+    /// <summary>
+    /// Takes the shown change back and keeps the redo list held, so the song is as it was when the dialog opened (the dialog's sentence is
+    /// worked out on that song) and the next <see cref="Try"/> shows the change again.
+    /// </summary>
+    public void TakeBackShown() => TakeBack();
+
     /// <summary>OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown).</summary>
     public bool Keep(ToolValues values)
     {

@@ -232,6 +232,8 @@ public partial class ToolDialog : Window
             row.Shown.Visibility = row.Field.IsShown(values) ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        // The sentence describes the music as it was when the dialog opened, not the change shown a moment ago; the timer shows the change again.
+        request.Trial?.TakeBackShown();
         bool isReady = values.Problem(request.Tool.Fields).Length == 0;
         PreviewText.Text = isReady ? request.Preview(values) : "";
         ProblemText.Text = "";
