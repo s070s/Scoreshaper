@@ -1598,20 +1598,22 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
 
    The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
-   you check the notes in the editor before the song can go into a run.
+   you check the notes in the editor before the song can go into a run (not with **Drums**, which can go into runs straight away).
 3. **Find the notes.** Press **Find the notes**. Finding takes about 30 seconds for each minute of sound; a progress bar
    and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
-   **sure** (both checks agree) and how many are **to check in the editor**. It also shows the **tempo** and the **key**:
+   **sure** (both checks agree) and how many are **to check in the editor**; a caution line names notes that were left out because
+   the instrument cannot play them. With **Drums** it shows only the number of drum hits found, and the song can go into runs
+   straight away. It also shows the **tempo** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
      happens often.
    - The key is suggested from the notes. Change it here or later in the editor.
 
-   The song is saved in **Your songs \ From audio**, named after the sound file (a number is added when that name is
+   **Later** and **Check the notes** save the song in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
 
    ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.5.0-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
-   **Start over** goes back to the first stage.
+   **Start over** goes back to the first stage and saves nothing.
 
 ### Checking the notes
 

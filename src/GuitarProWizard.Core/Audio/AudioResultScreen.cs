@@ -38,11 +38,25 @@ public sealed class AudioResultScreen
         song = AudioSongBuilder.Build(job, kind);
     }
 
-    public int NotesFound => job.Notes.Count;
+    // The numbers count the notes of the built song (the ones the editor will show), not the raw found notes: a notes found
+    // together on one song note count once, and a note left out of the song is not counted.
+    public int NotesFound => song.Marks.Count;
 
-    public int NotesToCheck => job.Notes.Count(note => !note.Sure);
+    public int NotesToCheck => song.UnsureMarks.Count();
 
     public int NotesSure => NotesFound - NotesToCheck;
+
+    /// <summary>True for the Drums kind: one count of hits, with no sure / to check split (a drum hit has no second method to check it).</summary>
+    public bool IsDrums => kind == AudioKind.Drums;
+
+    /// <summary>The sure and to-check cards show for notes only (Drums gives one count).</summary>
+    public bool ShowsCheckCards => !IsDrums;
+
+    /// <summary>The line under the number of the first card.</summary>
+    public string FoundLabel => IsDrums ? "drum hits found" : "notes found";
+
+    /// <summary>The sentence about found notes that have no place on the instrument and were left out, or "" when none were.</summary>
+    public string LeftOutNotice => song.LeftOutNotice;
 
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 
@@ -111,7 +125,7 @@ public sealed class AudioResultScreen
         get
         {
             string name = Path.GetFileNameWithoutExtension(soundFilePath);
-            string where = $"Saved in {AudioChoice.SavePlace}, named {name}.gp (a number is added when that name is taken).";
+            string where = $"Later or {CheckButton} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
             return NotesToCheck == 0
                 ? where
                 : $"{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked.";

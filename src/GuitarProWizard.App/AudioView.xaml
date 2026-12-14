@@ -194,7 +194,7 @@
           </Grid>
 
           <Border CornerRadius="4" Padding="14,10" Margin="0,18,0,0" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
-            <TextBlock Text="{x:Static audio:AudioChoice.CheckLine}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Audio.CheckLine}" TextWrapping="Wrap" />
           </Border>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding Audio.AsksForSongsFolder, Converter={StaticResource ShowWhenTrue}}">
             <TextBlock Text="{x:Static audio:AudioChoice.NoSongsFolder}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
@@ -228,7 +228,7 @@
       <!-- Screen 10: the result. The song is written once, by Check the notes or Later. -->
       <DockPanel Visibility="{Binding Audio.ShowFinished, Converter={StaticResource ShowWhenTrue}}">
         <DockPanel DockPanel.Dock="Bottom">
-          <Button DockPanel.Dock="Left" Content="Start over" Command="{Binding Audio.StartOverCommand}" AutomationProperties.Name="Start over" />
+          <Button DockPanel.Dock="Left" Content="Start over" Command="{Binding Audio.StartOverCommand}" AutomationProperties.Name="Start over" ToolTip="Nothing is saved" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Later" Command="{Binding Audio.LaterCommand}" Margin="0,0,8,0" AutomationProperties.Name="Later" />
             <Button Style="{StaticResource AccentButtonStyle}" Content="Check the notes" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="Check the notes" />
@@ -250,22 +250,24 @@
             <Border Style="{StaticResource Card}">
               <StackPanel AutomationProperties.Name="Notes found">
                 <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesFound}" />
-                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="notes found" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="{Binding Audio.Result.FoundLabel}" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Style="{StaticResource Card}">
+            <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes sure">
                 <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesSure}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
                 <TextBlock Style="{StaticResource LargeNumberLabel}" Text="sure: both checks agree" />
               </StackPanel>
             </Border>
-            <Border Grid.Column="4" Style="{StaticResource Card}">
+            <Border Grid.Column="4" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes to check">
                 <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesToCheck}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                 <TextBlock Style="{StaticResource LargeNumberLabel}" Text="to check in the editor" />
               </StackPanel>
             </Border>
           </Grid>
+          <TextBlock Text="{Binding Audio.LeftOutNotice}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+                     Visibility="{Binding Audio.HasLeftOutNotice, Converter={StaticResource ShowWhenTrue}}" />
 
           <Border Style="{StaticResource Card}" Margin="0,16,0,0">
             <DockPanel>

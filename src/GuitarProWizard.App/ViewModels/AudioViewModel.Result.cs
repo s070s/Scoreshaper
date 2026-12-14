@@ -32,6 +32,11 @@ public sealed partial class AudioViewModel
 
     public bool HasSavedNotice => SavedNotice.Length > 0;
 
+    /// <summary>The sentence about notes left out of the song, shown under the three numbers; "" when none were.</summary>
+    public string LeftOutNotice => Result?.LeftOutNotice ?? "";
+
+    public bool HasLeftOutNotice => LeftOutNotice.Length > 0;
+
     public string TempoLine => $"Tempo: {Result?.TempoText}";
 
     public string FoundTempoNumber => Result?.FoundTempoNumber ?? "";
@@ -93,6 +98,8 @@ public sealed partial class AudioViewModel
         OnPropertyChanged(nameof(KeyHint));
         OnPropertyChanged(nameof(SelectedKey));
         OnPropertyChanged(nameof(SaveLine));
+        OnPropertyChanged(nameof(LeftOutNotice));
+        OnPropertyChanged(nameof(HasLeftOutNotice));
     }
 
     /// <summary>Writes the song and opens it in the Editor to check the unsure notes.</summary>

@@ -53,9 +53,17 @@ public sealed class AudioChoiceTests
     }
 
     [Fact]
+    public void CheckLine_ForDrumsSaysTheSongCanGoIntoRunsStraightAway()
+    {
+        Assert.Contains("straight away", AudioChoice.CheckLineFor(isDrums: true));
+        Assert.DoesNotContain("You check the notes", AudioChoice.CheckLineFor(isDrums: true));
+        Assert.Equal(AudioChoice.CheckLine, AudioChoice.CheckLineFor(isDrums: false));
+    }
+
+    [Fact]
     public void Texts_HaveNoAccessKeyUnderscores()
     {
-        string all = string.Concat(AudioChoice.OneInstrumentTitle, AudioChoice.OneInstrumentText, AudioChoice.DrumsTitle, AudioChoice.DrumsText, AudioChoice.DropText, AudioChoice.CheckLine);
+        string all = string.Concat(AudioChoice.OneInstrumentTitle, AudioChoice.OneInstrumentText, AudioChoice.DrumsTitle, AudioChoice.DrumsText, AudioChoice.DropText, AudioChoice.CheckLine, AudioChoice.DrumsCheckLine);
 
         Assert.DoesNotContain('_', all);
     }

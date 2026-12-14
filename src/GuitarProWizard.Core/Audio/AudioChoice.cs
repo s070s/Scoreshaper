@@ -25,9 +25,17 @@ public static class AudioChoice
     public static string SavePlace { get; } = $"Your songs \\ {EditorFiles.FromAudioFolder}";
 
     /// <summary>The line under the choices: checking comes before any run, and the Demo's limit when this is the Demo.</summary>
-    public static string CheckLine { get; } = ProductInfo.SongsPerRunLimit is int limit
-        ? $"You check the notes in the editor before the song can go into a run. Demo: up to {limit} songs per run, as with files."
-        : "You check the notes in the editor before the song can go into a run.";
+    public static string CheckLine { get; } = WithDemoLimit("You check the notes in the editor before the song can go into a run.");
+
+    /// <summary>The same line for Drums: the hits are not checked, so the song can go into runs straight away.</summary>
+    public static string DrumsCheckLine { get; } = WithDemoLimit("The drum hits are not checked one by one, so the song can go into runs straight away.");
+
+    /// <summary>The line under the choices for the card that is chosen.</summary>
+    public static string CheckLineFor(bool isDrums) => isDrums ? DrumsCheckLine : CheckLine;
+
+    private static string WithDemoLimit(string sentence) => ProductInfo.SongsPerRunLimit is int limit
+        ? $"{sentence} Demo: up to {limit} songs per run, as with files."
+        : sentence;
 
     /// <summary>True when the path ends in a sound file type the add-on reads (WAV, MP3, FLAC or M4A).</summary>
     public static bool IsSoundFile(string path) =>

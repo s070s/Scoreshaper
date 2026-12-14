@@ -39,6 +39,7 @@ public sealed partial class AudioViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOneInstrument))]
+    [NotifyPropertyChangedFor(nameof(CheckLine))]
     private bool isDrums;
 
     [ObservableProperty]
@@ -52,6 +53,9 @@ public sealed partial class AudioViewModel
 
 
     public IReadOnlyList<string> InstrumentNames => AudioChoice.InstrumentNames;
+
+    /// <summary>The line under the choices; for Drums it says no checking comes first.</summary>
+    public string CheckLine => AudioChoice.CheckLineFor(IsDrums);
 
     public bool HasFile => SoundFilePath.Length > 0;
 

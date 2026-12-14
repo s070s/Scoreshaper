@@ -42,6 +42,38 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal((8, 7, 1), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
     }
 
+    private AudioResultScreen ScreenOf(AudioKind kind, params (int Pitch, bool Sure)[] found)
+    {
+        var notes = found.Select((note, index) =>
+            new FoundNote(note.Pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, note.Sure, note.Pitch, AfterBend: false)).ToList();
+        var job = new AudioJobResult(notes, Beats(16, FoundBeat), 120,
+            new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
+        return new AudioResultScreen(job, kind, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    [Fact]
+    public void Numbers_CountTheNotesOfTheSongAndTheNoticeNamesTheOnesLeftOut()
+    {
+        var screen = ScreenOf(AudioKind.Guitar, (52, true), (110, false), (55, true));
+
+        Assert.Equal((2, 2, 0), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
+        Assert.Equal("1 note outside the guitar's range was left out.", screen.LeftOutNotice);
+        Assert.Equal("", ScreenOf(AudioKind.Guitar, (52, true)).LeftOutNotice);
+    }
+
+    [Fact]
+    public void Drums_GiveOneCountOfHitsAndNoCheckCards()
+    {
+        var drums = ScreenOf(AudioKind.Drums, (36, true), (38, true));
+
+        Assert.True(drums.IsDrums);
+        Assert.False(drums.ShowsCheckCards);
+        Assert.Equal("drum hits found", drums.FoundLabel);
+        Assert.Equal(2, drums.NotesFound);
+        Assert.Equal("notes found", Screen().FoundLabel);
+        Assert.True(Screen().ShowsCheckCards);
+    }
+
     [Theory]
     [InlineData(AudioTempo.Half, 60)]
     [InlineData(AudioTempo.Found, 120)]
@@ -206,7 +238,7 @@ public sealed class AudioResultScreenTests : IDisposable
     public void SaveLine_SaysWhereAndThatTheSongStaysOutOfRuns()
     {
         Assert.Equal(
-            "Saved in Your songs \\ From audio, named Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked.",
+            "Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked.",
             Screen().SaveLine);
     }
 }
