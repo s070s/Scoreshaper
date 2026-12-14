@@ -431,7 +431,7 @@
               <WrapPanel>
                 <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleName}" DropDownClosed="OnPaneChoiceClosed" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale"
-                          ToolTip="Mark the notes of a scale. Song key marks the major scale of the key the notes suggest." />
+                          ToolTip="Mark the notes of a scale. Song key marks the scale of the key the notes suggest (major, or natural minor for a minor song)." />
                 <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ScaleRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="56" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale root"
                           ToolTip="The first note of the scale (not used for Song key)." />
                 <Button Content="My scales…" Click="OnMyScalesClick" Margin="0,0,16,0" AutomationProperties.Name="My scales"

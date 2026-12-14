@@ -266,7 +266,7 @@ Nothing changes in a song file until you save.
   Editor.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
-  it and press Enter, to open it. Right-click a song for **Open**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
+  it and press Enter, to open it. Right-click a song for **Open**, **Open in roll**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
@@ -286,6 +286,7 @@ Nothing changes in a song file until you save.
 - The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
   are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar.
+  **Fit width** (page view only) makes the page fill the width of the music area and follow the window's size; zooming ends it.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
@@ -387,7 +388,7 @@ a guitar or bass gets its usual strings and the tab (a guitar that stays a guita
 clef, any other instrument a standard staff without strings. On a track with notes ScoreShaper asks first, and only the
 sound changes.
 
-- **This note**: **String**, **Fret**, **Pitch**, **Octave** and **Length**. **Pitch** shows the note name as the key
+- **This note**: **String**, **Fret**, **Pitch**, **Octave**, **Length** and **Velocity**. **Pitch** shows the note name as the key
   spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
   where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
