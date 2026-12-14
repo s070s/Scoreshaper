@@ -356,6 +356,7 @@ public static class EditorKeys
         new("F7", false, false, EditorAction.SelectionMode, SelectGroup, "Selection mode: New, Add or Subtract"),
         new("Z", true, false, EditorAction.Undo, EditGroup, "Undo"),
         new("Y", true, false, EditorAction.Redo, EditGroup, "Redo"),
+        new("Z", true, true, EditorAction.Redo, EditGroup, "Redo, as Ctrl+Y does"),
         new("C", true, false, EditorAction.Copy, EditGroup, "Copy"),
         new("X", true, false, EditorAction.Cut, EditGroup, "Cut"),
         new("V", true, false, EditorAction.Paste, EditGroup, "Paste"),

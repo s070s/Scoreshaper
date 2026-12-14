@@ -380,7 +380,7 @@ cursor: choose a track in **Active track** (the cursor goes there, in the same b
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
   is not possible the paste is refused.
 - **Delete** turns the selected beats into rests and takes selected notes out of their chord.
-- **Ctrl+Z** undoes and **Ctrl+Y** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
+- **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
   what the step is. The cursor goes to the place of the change and the music scrolls to it.
 
 ### Tracks, bars and repeats
@@ -935,6 +935,7 @@ program uses.
 |---|---|
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
+| `Ctrl+Shift+Z` | Redo, as Ctrl+Y does |
 | `Ctrl+C` | Copy |
 | `Ctrl+X` | Cut |
 | `Ctrl+V` | Paste |

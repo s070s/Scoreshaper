@@ -420,6 +420,19 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void CtrlShiftZ_RedoesAsCtrlYDoes_AndCtrlYStaysTheShownKey()
+    {
+        var (screen, keys) = Open();
+        Assert.True(Press(keys, "Delete").Success);
+        Assert.True(Press(keys, "Z", ctrl: true).Success);
+
+        Assert.True(Press(keys, "Z", ctrl: true, shift: true).Success);
+
+        Assert.Empty(BeatAt(screen, 0, 0).Notes);
+        Assert.Equal("Ctrl+Y", EditorKeys.ShortcutOf(EditorAction.Redo));
+    }
+
+    [Fact]
     public void CopyCutPasteDeleteUndoRedo_WorkFromTheKeyboard()
     {
         var (screen, keys) = Open();
