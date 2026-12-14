@@ -17,8 +17,11 @@ public static class ProductInfo
     /// </summary>
     public const string PriceText = "one payment, free updates, 14-day refund";
 
+    /// <summary>What the Demo does not do, in one sentence: the About window and the Buy button's tooltip both start with it.</summary>
+    public static string DemoLimitsLine { get; } = $"This is the free Demo: Process saves {DemoSongsPerRun} songs per run, and the Editor does not save.";
+
     /// <summary>The tooltip of the Demo's Buy button.</summary>
-    public static string BuyTooltip { get; } = $"The Demo saves {DemoSongsPerRun} songs per run; the full version processes every song at once ({PriceText}).";
+    public static string BuyTooltip { get; } = $"{DemoLimitsLine} The full version has no limits ({PriceText}).";
 
 #if DEMO
     /// <summary>True in the free demo, built with <c>-p:Edition=Demo</c> (see Directory.Build.props).</summary>

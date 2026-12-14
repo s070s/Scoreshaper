@@ -18,7 +18,7 @@ public partial class AboutWindow : Window
         }
     }
 
-    /// <summary>"This is the free Demo: it saves 10 songs per run. Buy the full version" with the last part as a link.</summary>
+    /// <summary>"This is the free Demo: Process saves 10 songs per run, and the Editor does not save. Buy the full version" with the last part as a link.</summary>
     private void ShowDemoLine()
     {
         var buyLink = new Hyperlink(new Run("Buy the full version")) { NavigateUri = new Uri(ProductInfo.StoreLink), ToolTip = ProductInfo.BuyTooltip };
@@ -27,7 +27,7 @@ public partial class AboutWindow : Window
             eventArgs.Handled = true;
             OpenInBrowser(ProductInfo.StoreLink);
         };
-        DemoLine.Inlines.Add(new Run($"This is the free Demo: it saves {ProductInfo.DemoSongsPerRun} songs per run. "));
+        DemoLine.Inlines.Add(new Run($"{ProductInfo.DemoLimitsLine} "));
         DemoLine.Inlines.Add(buyLink);
         DemoLine.Visibility = Visibility.Visible;
     }

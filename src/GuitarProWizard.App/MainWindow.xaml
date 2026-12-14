@@ -50,7 +50,7 @@
                 Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
         <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
                 AutomationProperties.Name="Help"
-                ToolTip="{app:KeyText Text='Help: user guide, quick start, keyboard shortcuts, what is new, license, support and About', App=Guide}"
+                ToolTip="{app:KeyText Text='Help, guides and About', App=Guide}"
                 Click="OnMenuButtonClick">
           <Button.ContextMenu>
             <ContextMenu>
@@ -74,7 +74,7 @@
         </Button>
         <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
                 AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
-                ToolTip="{app:KeyText Text='All settings: songs and folders, splitting, repeats, tracks, pitch, notation, output, library, look and MIDI input', App=Settings}" />
+                ToolTip="{app:KeyText Text='All settings', App=Settings}" />
       </StackPanel>
     </Grid>
 

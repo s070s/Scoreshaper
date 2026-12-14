@@ -885,7 +885,7 @@ from the same table the program uses.
 |---|---|
 | `F5` | Preview |
 | `Ctrl+Enter` | Process |
-| `Space` | Play or stop |
+| `Space` | Play or stop a part; open or close a song |
 | `Enter` | Open in the Editor |
 | `Ctrl+C` | Copy as MIDI |
 | `Ctrl+F` | Find a song |
@@ -1868,9 +1868,8 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
 | Library catalog only | Catalog of all songs, no new song files |
 
-Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file) and the command line
-option `--preset "<old name>"` still work with them and give the same files as before; the command line prints
-one line that says which new name to use. The three old "Split ... separately" presets became the one preset
+Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file)
+still works with them and gives the same files as before. The three old "Split ... separately" presets became the one preset
 **Practice parts of about 16 bars, one set of files per instrument**; the old
 names "Split guitar, bass and drums separately" and "Split every track separately" still set the matching
 choices (only guitars, bass and drums; one file per track). A saved setup with one of these two old names opens
