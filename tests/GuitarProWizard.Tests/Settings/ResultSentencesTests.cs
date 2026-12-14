@@ -89,7 +89,7 @@ public class ResultSentencesTests
         var pitch = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = -2, Retune = RetuneTarget.DropD };
 
         Assert.Equal(
-            "every song moves 2 semitones down and the tracks Guitars, Bass are retuned to Drop D. Files are also made at 70, 100 % of the tempo.",
+            "every song moves 2 semitones down and the tracks Guitars, Bass are retuned to Drop D. Files are made at 70, 100 % of the tempo.",
             ResultSentences.Pitch(pitch, new PracticeSettings { Speeds = "70, 100" }));
         Assert.Equal("the notes and the tuning stay as they are.", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings()));
     }
@@ -104,6 +104,17 @@ public class ResultSentencesTests
         Assert.Equal(
             "every song moves 2 semitones up and the strings move with the notes, so every fret stays.",
             ResultSentences.Pitch(sameFrets, new PracticeSettings()));
+    }
+
+    [Fact]
+    public void Pitch_SaysWhenNoNormalSpeedFilesAreMade()
+    {
+        Assert.Equal(
+            "the notes and the tuning stay as they are. Files are made at 70, 85 % of the tempo (no normal-speed files).",
+            ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "85, 70" }));
+        Assert.Equal(
+            "the notes and the tuning stay as they are.",
+            ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "100" }));
     }
 
     [Fact]

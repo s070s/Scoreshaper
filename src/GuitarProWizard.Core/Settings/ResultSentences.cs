@@ -125,7 +125,9 @@ public static class ResultSentences
             return pitchSentence;
         }
 
-        return $"{pitchSentence} Files are also made at {string.Join(", ", speeds)} % of the tempo.";
+        string files = $"Files are made at {string.Join(", ", speeds)} % of the tempo";
+        files = speeds.Contains(PracticeSpeeds.FullSpeed) ? files : $"{files} (no normal-speed files)";
+        return $"{pitchSentence} {files}.";
     }
 
     private static string RetuneTracksText(string rule, string target)
