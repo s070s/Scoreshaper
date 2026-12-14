@@ -149,11 +149,33 @@ public sealed class SettingsStore
     }
 
     /// <summary>A settings file given to the command line tool; never changed or copied.</summary>
-    public static WizardSettings? LoadFile(string path)
+    public static WizardSettings? LoadFile(string path) => LoadFile(path, out _);
+
+    /// <summary>As <see cref="LoadFile(string)"/>; when it gives null, <paramref name="problem"/> says why: not found, could not be read, or not a settings file.</summary>
+    public static WizardSettings? LoadFile(string path, out string problem)
     {
+        problem = "";
+        if (!File.Exists(path))
+        {
+            problem = $"The settings file \"{path}\" was not found.";
+            return null;
+        }
+
         string? json = ReadText(path);
-        WizardSettings? settings = json == null ? null : ReadSettings(json, path, keepCopies: false);
-        return settings != null && settings.HasAllParts() ? settings : null;
+        if (json == null)
+        {
+            problem = $"The settings file \"{path}\" could not be read.";
+            return null;
+        }
+
+        WizardSettings? settings = ReadSettings(json, path, keepCopies: false);
+        if (settings == null || !settings.HasAllParts())
+        {
+            problem = $"\"{path}\" is not a ScoreShaper settings file.";
+            return null;
+        }
+
+        return settings;
     }
 
     /// <summary>

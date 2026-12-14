@@ -130,6 +130,20 @@ public class SettingsCompatibilityTests
     }
 
     [Fact]
+    public void SettingsFile_GivenToTheCommandLine_SaysWhyItWasNotLoaded()
+    {
+        using var temp = new TempFolder("compat");
+        string missing = Path.Combine(temp.Path, "missing.json");
+        string wrong = Path.Combine(temp.Path, "wrong.json");
+        File.WriteAllText(wrong, "not a settings file");
+
+        Assert.Null(SettingsStore.LoadFile(missing, out string notFound));
+        Assert.Null(SettingsStore.LoadFile(wrong, out string notSettings));
+        Assert.EndsWith("was not found.", notFound, StringComparison.Ordinal);
+        Assert.EndsWith("is not a ScoreShaper settings file.", notSettings, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SettingsFile_WithoutAPresetName_IsStillRejectedAsDamaged()
     {
         using var temp = new TempFolder("compat");

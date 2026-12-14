@@ -39,6 +39,12 @@ public static class Program
 
     private static async Task<int> RunCommandAsync(string[] args)
     {
+        if (args.Any(CommandLineOptions.IsHelpRequest))
+        {
+            Console.WriteLine(CommandLineOptions.Usage);
+            return ExitSuccess;
+        }
+
         var options = CommandLineOptions.Parse(args, out string error);
         if (options == null)
         {
@@ -78,10 +84,9 @@ public static class Program
         WizardSettings? settings;
         if (options.SettingsFile.Length > 0)
         {
-            settings = SettingsStore.LoadFile(options.SettingsFile);
+            settings = SettingsStore.LoadFile(options.SettingsFile, out error);
             if (settings == null)
             {
-                error = $"Could not read the settings file \"{options.SettingsFile}\".";
                 return null;
             }
         }
@@ -116,7 +121,8 @@ public static class Program
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
         {
-            eventArgs.Cancel = true;
+            // The first Ctrl+C stops the run after the current song; a second one, while it is stopping, ends the program.
+            eventArgs.Cancel = !cancellation.IsCancellationRequested;
             cancellation.Cancel();
         };
 
@@ -180,7 +186,22 @@ public sealed class CommandLineOptions
 {
     public const string Usage =
         "Usage: ScoreShaper.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]\n" +
-        "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys]";
+        "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys]\n" +
+        "\n" +
+        "Options:\n" +
+        "  --input <folder>        the folder with the songs (required)\n" +
+        "  --output <folder>       the folder for the results (required)\n" +
+        "  --preset \"<name>\"      a built-in preset (default \"Practice parts of about 16 bars, repeats left out\")\n" +
+        "  --settings <file>       a saved settings file, used instead of a preset\n" +
+        "  --dry-run               show what would be made, write nothing\n" +
+        "  --key \"<song>=<key>\"   the key of a song whose key is unclear, like \"Some Song.gp5=G/Em\"; repeat it for more songs\n" +
+        "  --only-chosen-keys      process only the songs given a key with --key\n" +
+        "  --help, -h, /?          show this text\n" +
+        "\n" +
+        "Exit codes: 0 all fine, 1 some files failed, 2 wrong options or settings, 3 stopped with Ctrl+C, 4 an unexpected problem.";
+
+    /// <summary>True for --help, -h and /?: the usage is printed and nothing runs.</summary>
+    public static bool IsHelpRequest(string argument) => argument is "--help" or "-h" or "/?";
 
     private const string OptionPrefix = "--";
     private const string DryRunOption = "--dry-run";
