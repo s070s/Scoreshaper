@@ -3,8 +3,8 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One note of a placed chord: its pitch and the string (alphaTab's number, 1 = lowest) and fret that play it.</summary>
-internal sealed record ChordPlace(int Pitch, int String, int Fret);
+/// <summary>One note of a placed chord: its pitch and the string (alphaTab's number, 1 = lowest) and fret that play it. <paramref name="IsTied"/>: it continues the same note of the beat before.</summary>
+internal sealed record ChordPlace(int Pitch, int String, int Fret, bool IsTied = false);
 
 /// <summary>The guitar shapes <see cref="ChordPlacement"/> found for a staff and a chord (null = none can be played), so a command searches each once.</summary>
 public sealed class ShapeCache

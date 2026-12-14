@@ -49,6 +49,30 @@ public class HarmonizeToolTests
     }
 
     [Fact]
+    public void Run_OnATiedNote_HoldsTheHarmonyNoteWithATie_ButOnlyWhenTheBeatBeforeGotIt()
+    {
+        var screen = Open("\\title \"H\" . :4 3.6 -.6 5.6 5.6 |");
+        var source = BeatOf(screen, 0, 0).Notes.Single();
+        var values = ToolValues.Defaults(Tool().Fields);
+        SelectBar(screen, 0);
+
+        var result = Tool().Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        var first = BeatOf(screen, 0, 0).Notes.Single(note => note.String != source.String);
+        var held = BeatOf(screen, 0, 1).Notes.Single(note => note.String == first.String);
+        Assert.True(held.IsTieDestination);
+        Assert.Same(first, held.TieOrigin);
+        Assert.DoesNotContain(BeatOf(screen, 0, 2).Notes, note => note.IsTieDestination);
+
+        Assert.True(screen.Undo().Success);
+        screen.Selection.SelectBeat(BeatOf(screen, 0, 1));
+        Assert.True(Tool().Run(screen, values).Success);
+        Assert.Single(BeatOf(screen, 0, 1).Notes, note => note.IsTieDestination);
+        Assert.Equal(2, BeatOf(screen, 0, 1).Notes.Count);
+    }
+
+    [Fact]
     public void Run_WithTheDefaultScale_InASongWrittenInAMinor_HarmonizesInTheMinorKey()
     {
         var screen = Open(InC);

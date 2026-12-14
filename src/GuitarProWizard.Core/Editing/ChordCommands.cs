@@ -65,6 +65,7 @@ internal static class ChordWriting
             foreach (var place in add)
             {
                 var added = NoteCommand.AddNote(beat, place.String, place.Fret, ids);
+                added.IsTieDestination = place.IsTied;
                 if (soundFrom is null)
                 {
                     added.Dynamics = beat.Dynamics;

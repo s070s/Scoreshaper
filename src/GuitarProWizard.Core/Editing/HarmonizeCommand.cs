@@ -10,6 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 /// near the hand. A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
 /// note is harmonized and the chord's other notes are taken out. A beat where a new note has no playable string or fret, or a note to take out is
 /// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed.
+/// A note held by a tie gets its harmony note held by a tie too, when the beat before got that harmony note; otherwise the new note is untied.
 /// </summary>
 public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
 {
@@ -27,6 +28,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         var plan = new List<BeatChange>();
+        var planned = new Dictionary<Note, IReadOnlyList<ChordPlace>>(ReferenceEqualityComparer.Instance);
         var skipped = new List<Beat>();
         int left = 0;
         foreach (var (beat, notes) in notesByBeat)
@@ -37,7 +39,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
                 continue;
             }
 
-            var change = Plan(beat, notes);
+            var change = Plan(beat, notes, planned);
             if (change is null)
             {
                 skipped.Add(beat);
@@ -45,6 +47,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             else if (change.Add.Count > 0)
             {
                 plan.Add(change);
+                planned[change.SoundFrom!] = change.Add;
             }
         }
 
@@ -67,7 +70,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     }
 
     /// <summary>What the beat gets, or null when it cannot take it (no strings, a tied note to take out, a new note with no place).</summary>
-    private BeatChange? Plan(Beat beat, List<Note> selected)
+    private BeatChange? Plan(Beat beat, List<Note> selected, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
     {
         var staff = beat.Voice.Bar.Staff;
         var source = selected.OrderByDescending(note => note.RealValue).First();
@@ -85,14 +88,46 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             return null;
         }
 
-        var strings = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int> { (int)source.String }, StaffPitch.HandPositionBefore(beat));
+        // A harmony note the beat before already has on a string is held by a tie when the source note is held, not struck again.
+        var tiedStrings = TiedStrings(source, pitches, planned);
+        var freePitches = pitches.Where(pitch => !tiedStrings.ContainsKey(pitch)).ToList();
+        var usedStrings = tiedStrings.Values.Append((int)source.String).ToHashSet();
+        var strings = StaffPitch.ChooseStrings(staff, freePitches, usedStrings, StaffPitch.HandPositionBefore(beat));
         if (strings.Any(stringNumber => stringNumber is null))
         {
             return null;
         }
 
-        var places = pitches.Select((pitch, index) => new ChordPlace(pitch, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitch))).ToList();
+        var places = new List<ChordPlace>();
+        foreach (int pitch in pitches)
+        {
+            bool isTied = tiedStrings.TryGetValue(pitch, out int stringNumber);
+            if (!isTied)
+            {
+                stringNumber = strings[freePitches.IndexOf(pitch)]!.Value;
+            }
+
+            places.Add(new ChordPlace(pitch, stringNumber, StaffPitch.FretFor(staff, stringNumber, pitch), isTied));
+        }
+
         return new BeatChange(beat, remove, places, source);
+    }
+
+    /// <summary>For a source note that is tied to the note before it: the string of each of these pitches that note got in the beat before (none when that beat was not harmonized).</summary>
+    private static Dictionary<int, int> TiedStrings(Note source, List<int> pitches, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
+    {
+        var tied = new Dictionary<int, int>();
+        if (!source.IsTieDestination || source.TieOrigin is null || !planned.TryGetValue(source.TieOrigin, out var before))
+        {
+            return tied;
+        }
+
+        foreach (var place in before.Where(place => pitches.Contains(place.Pitch) && place.String != source.String))
+        {
+            tied[place.Pitch] = place.String;
+        }
+
+        return tied;
     }
 
     /// <summary>The skipped beats and the left chords in plain words ("" when there are none).</summary>
