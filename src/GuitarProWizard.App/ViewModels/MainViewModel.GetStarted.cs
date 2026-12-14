@@ -59,12 +59,20 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ShowGetStartedAgain()
     {
+        // The list lives on the Start page; from the Editor or Audio area it must take the musician there.
+        ShowArea(AppArea.Start);
+        if (SelectedArea != AppArea.Start)
+        {
+            return;
+        }
+
         GetStartedList.Reopen(Settings.CurrentSettings);
         OnPropertyChanged(nameof(ShowGetStarted));
         SaveLastSettings();
 
         // With results on screen the list has no room; say where it went so the menu item never seems to do nothing.
-        if (Results.Count > 0)
+        bool noticeAlreadyShown = RunNotices.Any(notice => notice.Text == GetStartedBackText);
+        if (Results.Count > 0 && !noticeAlreadyShown)
         {
             RunNotices.Add(new NoticeItem(GetStartedBackText, NoticeKind.Info));
         }
