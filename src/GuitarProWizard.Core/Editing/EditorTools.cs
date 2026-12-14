@@ -432,6 +432,7 @@ public static class EditorTools
             TuningTool.Run)
         {
             Needs = ToolNeeds.Song,
+            RunAsking = TuningTool.RunAsking,
             Fields = TuningTool.Fields,
             SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,

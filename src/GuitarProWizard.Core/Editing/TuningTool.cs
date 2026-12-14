@@ -67,7 +67,15 @@ public static class TuningTool
     /// Sets the strings of the cursor's track, as one undo step. The saved-tunings action can instead load a saved tuning into the track, save the
     /// tuning as set, or rename or delete a saved one (the song is not changed by those three).
     /// </summary>
-    public static EditResult Run(EditorScreen screen, ToolValues dialogValues)
+    public static EditResult Run(EditorScreen screen, ToolValues dialogValues) => Run(screen, dialogValues, null);
+
+    /// <summary>
+    /// Like <see cref="Run(EditorScreen, ToolValues)"/>, but when some notes cannot keep their sound it asks the window's question (keep the frets instead?)
+    /// and on yes writes the tuning keeping the frets.
+    /// </summary>
+    public static EditResult RunAsking(EditorScreen screen, ToolValues dialogValues, Func<string, bool> askKeepFrets) => Run(screen, dialogValues, askKeepFrets);
+
+    private static EditResult Run(EditorScreen screen, ToolValues dialogValues, Func<string, bool>? askKeepFrets)
     {
         string action = dialogValues.Text(SavedKey);
         string name = dialogValues.Text(NameKey);
@@ -82,7 +90,12 @@ public static class TuningTool
         var planned = loadProblem.Length > 0 ? EditResult.Refused(loadProblem) : Plan(state, values);
         if (!planned.Success || action == UseSettings || action == LoadTuning)
         {
-            return planned.Success ? state.ApplyWithoutQuestion(screen) : planned;
+            if (!planned.Success)
+            {
+                return planned;
+            }
+
+            return askKeepFrets is null ? state.ApplyWithoutQuestion(screen) : state.Apply(screen, askKeepFrets);
         }
 
         string saveProblem = Store.Save(name, state.Pitches);

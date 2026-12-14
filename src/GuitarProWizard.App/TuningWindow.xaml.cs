@@ -137,6 +137,23 @@ public partial class TuningWindow : Window, IDisposable
         }
     }
 
+    /// <summary>Keeps the strings as typed under the name in the box; the named tunings then list it.</summary>
+    private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!CommitAll())
+        {
+            return;
+        }
+
+        var result = state.SaveAs(SaveNameBox.Text);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            NamedBox.ItemsSource = state.NamedTunings;
+            ShowTuning();
+        }
+    }
+
     private void OnApplyClick(object sender, RoutedEventArgs eventArgs)
     {
         if (!CommitAll())

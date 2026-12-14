@@ -23,6 +23,11 @@
     </DockPanel>
     <StackPanel x:Name="StringRows" />
     <TextBlock x:Name="TuningNameText" Style="{StaticResource Caption}" Margin="0,2,0,0" AutomationProperties.Name="Tuning name" />
+    <DockPanel Margin="0,8,0,0">
+      <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save as my tuning" Margin="8,0,0,0" Click="OnSaveClick" AutomationProperties.Name="Save as my tuning"
+              ToolTip="Keep the strings above under the name you type, so you can choose them from the named tunings later." />
+      <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my tuning" ToolTip="The name of the tuning to save." />
+    </DockPanel>
     <TextBlock Text="Notes" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
     <RadioButton x:Name="KeepSoundButton" GroupName="TuningKeep" Content="Keep the sound" IsChecked="True" AutomationProperties.Name="Keep the sound"
                  ToolTip="Frets and strings move, so every note sounds the same." />

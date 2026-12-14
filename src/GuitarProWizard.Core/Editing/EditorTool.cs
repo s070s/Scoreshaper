@@ -52,6 +52,12 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<ToolValues, (string Question, string Button)?>? Question { get; init; }
 
     /// <summary>
+    /// The run that may ask a yes-or-no question while it works (the Tuning tool asks whether to keep the frets); it gets the asking function, which
+    /// says whether the answer is yes. Used for the run after the dialog is closed, never for the try shown while the dialog is open. Null: <see cref="Run"/> is used.
+    /// </summary>
+    public Func<EditorScreen, ToolValues, Func<string, bool>, EditResult>? RunAsking { get; init; }
+
+    /// <summary>
     /// Whether a run with these settings changes the song (null: it always does). A run that does not (the library actions of the Pattern Library)
     /// is not recorded as the last tool, so Repeat Last Tool never repeats it.
     /// </summary>

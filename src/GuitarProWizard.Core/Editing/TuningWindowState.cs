@@ -141,6 +141,13 @@ public sealed class TuningWindowState
         return true;
     }
 
+    /// <summary>Keeps the strings as set now under the typed name (<see cref="TuningTool.Store"/>); refused with the store's sentence, and nothing saved, when the name or the tuning is not usable.</summary>
+    public EditResult SaveAs(string name)
+    {
+        string problem = TuningTool.Store.Save(name, pitches);
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+    }
+
     /// <summary>The saved tunings that have this track's number of strings.</summary>
     private IEnumerable<string> SavedNames() => TuningTool.Store.Names.Where(name => TuningTool.Store.Find(name)?.Length == StringCount);
 

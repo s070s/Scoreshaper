@@ -402,10 +402,10 @@ sound changes.
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
   where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
 - **Track**: **Name**, **Instrument**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
-  named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed at the **Low end** or the
-  **High end**, then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
-  (every note stays where it is and sounds different), and press **Apply**. A capo goes on fret 1 to 12, or **None**. When the
-  sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead.
+  named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
+  (every note stays where it is and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings
+  among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
+  sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead; the **Tuning** score tool asks the same question.
 - **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major/minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
   **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into Bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.

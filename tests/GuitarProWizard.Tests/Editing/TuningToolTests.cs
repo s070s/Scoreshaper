@@ -109,6 +109,41 @@ public sealed class TuningToolTests : IDisposable
     }
 
     [Fact]
+    public void RunAsking_AsksTheWindowsQuestion_YesKeepsTheFrets_NoChangesNothing()
+    {
+        string asked = "";
+        var screen = Open(LowSong);
+
+        var no = TuningTool.RunAsking(screen, Values(tuning: "A2 D3 G3 C4 E4 A4"), question => { asked = question; return false; });
+
+        Assert.False(no.Success);
+        Assert.EndsWith("Keep the frets instead?", asked);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var yes = TuningTool.RunAsking(screen, Values(tuning: "A2 D3 G3 C4 E4 A4"), _ => true);
+
+        Assert.True(yes.Success);
+        Assert.Equal([45, 45, 52, 55], Pitches(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ToolRunner_RunOfTheTuningTool_AsksThroughItsConfirm()
+    {
+        var screen = Open(LowSong);
+        string button = "";
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("tuning", "A2 D3 G3 C4 E4 A4"))
+        {
+            Confirm = (_, buttonText) => { button = buttonText; return true; },
+        };
+
+        Assert.True(runner.Run(EditorTools.Registry.ForId("tuning")!, screen).Success);
+
+        Assert.Equal("Keep the frets", button);
+        Assert.Equal([45, 45, 52, 55], Pitches(screen.Score));
+    }
+
+    [Fact]
     public void Run_RefusesAStringCountThatDisagreesWithTheTypedNotes_AndAnInstrumentWithoutStrings()
     {
         var screen = Open(Song);

@@ -146,7 +146,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
     private EditResult RunWith(EditorTool tool, EditorScreen screen, ToolValues values)
     {
-        var result = tool.Run(screen, values);
+        var result = tool.RunAsking is { } runAsking ? runAsking(screen, values, AskKeepFrets) : tool.Run(screen, values);
         if (result.Success)
         {
             RecordIfSongChanged(tool, values);
@@ -154,6 +154,8 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
         return result;
     }
+
+    private bool AskKeepFrets(string question) => Confirm(question, "Keep the frets");
 
     private void RecordIfSongChanged(EditorTool tool, ToolValues values)
     {

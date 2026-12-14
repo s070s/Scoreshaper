@@ -57,6 +57,21 @@ public class TuningWindowStateTests
     }
 
     [Fact]
+    public void SaveAs_KeepsTheStringsUnderTheName_AndRefusesAnEmptyName()
+    {
+        using var folder = new TempFolder("tuningwindowsave");
+        TuningTool.Store = new TuningStore(folder.Path);
+        var state = new TuningWindowState(Open(Song).Score, 0);
+        SetAll(state, ["D2", "A2", "D3", "G3", "B3", "E4"]);
+
+        Assert.False(state.SaveAs("  ").Success);
+        Assert.Empty(TuningTool.Store.Names);
+        Assert.True(state.SaveAs("My D").Success);
+        Assert.Equal("My D", state.NamedTunings[^1]);
+        Assert.Equal([38, 45, 50, 55, 59, 64], TuningTool.Store.Find("My D")!);
+    }
+
+    [Fact]
     public void SetString_TakesANoteName_AndRefusesAnythingElse()
     {
         var state = new TuningWindowState(Open(Song).Score, 0);
