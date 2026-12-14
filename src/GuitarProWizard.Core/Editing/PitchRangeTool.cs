@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -19,6 +21,10 @@ public static class PitchRangeTool
         ToolField.Pitch(LowKey, "Lowest note", "E2").ShownOnlyWhen(ActionKey, SetRange),
         ToolField.Pitch(HighKey, "Highest note", "E6").ShownOnlyWhen(ActionKey, SetRange),
     ];
+
+    /// <summary>The dialog opens with the cursor's track range in the two note rows (nothing for a drum track, which has none), not the range typed last for any track.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
+        TrackRanges.Of(screen.Score.Tracks[screen.ActiveTrack]) is { } range ? [(LowKey, NoteNames.ToName(range.Low)), (HighKey, NoteNames.ToName(range.High))] : [];
 
     /// <summary>Gives the cursor's track the range, or its default, as one undo step.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new SetPitchRangeCommand(screen.ActiveTrack, RangeOf(values)));
@@ -42,7 +48,8 @@ public static class PitchRangeTool
         int outside = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
             .Count(note => !note.IsDead && !range.Contains((int)note.RealValue));
         string notes = outside == 0 ? "No note is outside it." : $"{outside} {(outside == 1 ? "note is" : "notes are")} outside it (drawn red).";
-        return $"{track.Name}: {range.Words}. {notes}";
+        string now = TrackRanges.Of(track) is { } current ? $"Now: {current.Words}. " : "";
+        return $"{now}{track.Name}: {range.Words}. {notes}";
     }
 
     private static PitchRange? RangeOf(ToolValues values) => values.Text(ActionKey) == UseDefault ? null : new PitchRange(values.Pitch(LowKey), values.Pitch(HighKey));

@@ -795,7 +795,7 @@ These tools change the track under the cursor and need only an open song.
 - **Tuning**: **Strings** (as now, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
   lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
   **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes chosen there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
-- **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, or **Use the instrument's default**). Notes
+- **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
 - **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: tick it and pick its keyswitch note and octave; none ticked = the track's map), **Lead time (ticks before

@@ -130,7 +130,7 @@ public sealed class PitchRangeTests : IDisposable
         var tool = EditorTools.Registry.ForAction(EditorAction.PitchRange)!;
         var values = ToolValues.Defaults(tool.Fields).With("low", "A2").With("high", "C3");
 
-        Assert.Equal("Guitar: A2 to C3. 4 notes are outside it (drawn red).", tool.Preview!(screen, values));
+        Assert.Equal("Now: E2 to E6. Guitar: A2 to C3. 4 notes are outside it (drawn red).", tool.Preview!(screen, values));
         Assert.True(tool.Run(screen, values).Success);
         Assert.Equal(new PitchRange(45, 48), TrackRanges.Custom(screen.Score.Tracks[0]));
 
@@ -140,5 +140,30 @@ public sealed class PitchRangeTests : IDisposable
         var refused = tool.Run(screen, values.With("low", "E5").With("high", "E2"));
         Assert.False(refused.Success);
         Assert.StartsWith("The lowest note must not be above the highest", refused.Message);
+    }
+
+    [Fact]
+    public void Tool_OpensWithTheCursorTracksRange_NotTheLastOneTyped_AndThePreviewSaysWhatItHasNow()
+    {
+        var screen = Open(Song());
+        screen.ActiveTrack = 1;
+        var tool = EditorTools.Registry.ForAction(EditorAction.PitchRange)!;
+        var store = new ToolSettingsStore(folder.Path);
+        store.Save(tool, ToolValues.Defaults(tool.Fields).With("low", "A2").With("high", "C3"));
+        ToolValues? opened = null;
+        var runner = new ToolRunner(store, request =>
+        {
+            opened = request.Values;
+            return null;
+        });
+
+        runner.Run(tool, screen);
+
+        Assert.Equal("E1", opened!.Text("low"));
+        Assert.Equal("G4", opened.Text("high"));
+        Assert.StartsWith("Now: E1 to G4. Bass:", tool.Preview!(screen, opened));
+
+        screen.ActiveTrack = 3;
+        Assert.Empty(PitchRangeTool.StartWith(screen));
     }
 }

@@ -76,7 +76,8 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingSelected);
         }
 
-        var values = startWith.Aggregate(SavedValues(tool), (current, start) => current.With(start.Key, start.Text));
+        var fromSong = tool.StartWith?.Invoke(screen) ?? [];
+        var values = fromSong.Concat(startWith).Aggregate(SavedValues(tool), (current, start) => current.With(start.Key, start.Text));
         if (tool.Fields.Count == 0)
         {
             return RunWith(tool, screen, values);
