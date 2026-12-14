@@ -905,7 +905,7 @@ from the same table the program uses.
 | `T` | Triplet |
 | `L` | Tie |
 | `S` | Split the note into two of half the length |
-| `J` | Join the notes in a row into one |
+| `J` | Join the notes in a row into one; the roll's twin is Join notes |
 | `H` | Halve the length of every selected note |
 | `Shift+H` | Double the length of every selected note |
 | `Shift+.` | Double dot |
@@ -1089,19 +1089,19 @@ from the same table the program uses.
 | `Ctrl+F7` | Tuning: change the strings and tuning of the track |
 | `Ctrl+F8` | Pitch Range: set the lowest and highest note of the track |
 | `Ctrl+F10` | Keyswitch: add keyswitch notes from a technique map |
-| `Shift+F3` | Change Durations: set or scale how long the notes sound |
-| `Shift+F4` | Remove Overlap: stop the notes from ringing past the next note |
-| `Shift+F5` | Lengthen into Gaps: make each note last until the next note |
+| `Shift+F3` | Change Durations: set or scale how long the notes sound; the roll's twin is Fixed length percent |
+| `Shift+F4` | Remove Overlap: stop the notes from ringing past the next note; the roll's twin is Shorten overlaps |
+| `Shift+F5` | Lengthen into Gaps: make each note last until the next note; the roll's twin is Legato |
 | `Ctrl+F12` | Close Gaps: delete the rests and pull the music earlier |
 | `Shift+F7` | Soloize: keep one note where notes sound together |
-| `Shift+F11` | Split Notes: cut the notes into shorter notes |
+| `Shift+F11` | Split Notes: cut the notes into shorter notes; the roll's twin is Split at grid |
 | `Shift+F12` | Arrange into Bars: lay the music out in the bars again |
 | `Ctrl+4` | Fill with Rests: fill the empty end of the bars with rests |
-| `Ctrl+5` | Repeat Selected: put copies of the selection straight after it |
+| `Ctrl+5` | Repeat Selected: put copies of the selection straight after it; the roll's twin is Duplicate after |
 | `Ctrl+6` | Repeat Last Tool: run the last tool again on the selection |
 | `Ctrl+7` | New Track: copy the selection into a new track |
 | `Ctrl+8` | New Part: save the selection as a new song |
-| `Ctrl+D` | Duplicate after: copy the selected notes right after themselves |
+| `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat Selected |
 
 #### In the piano roll (click the roll first)
 
@@ -1133,9 +1133,9 @@ from the same table the program uses.
 | `Shift+G` | Strum settings: open the Chord to Strum tool with its settings |
 | `-` | Keyboard piano: play an octave lower (Minus) |
 | `+` | Keyboard piano: play an octave higher (Equals) |
-| `J` | Join notes: join the selected notes of one pitch into one longer note |
+| `J` | Join notes: join the selected notes of one pitch into one longer note; the score's twin is Join |
 | `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
-| `K` | Chop notes: slice the selected notes into even parts |
+| `K` | Chop notes: slice the selected notes into even parts; the score's twin is Split Notes |
 | `T` | Tap tempo: tap to the beat to set the tempo of the cursor's bar |
 | `Shift+P` | Curve points: show or hide the points of the pitch curves |
 | `R` | Ramp note: add a pitch glide at the start or end of the selected notes |
@@ -1497,7 +1497,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   **Move to string**, **Set fret**, **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead note**, **Natural harmonic**, **Other harmonics**,
   **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. **Accent** and **Staccato**
   stay lines of the right-click menu, because they work on any track. The other note tools of the right-click menu are in submenus named like the
-  groups of the **Tools** menu: **Rhythm and timing**, **Pitch** and **Pitch Bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
+  groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch Bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
 - **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes; the note keeps its pitch and moves to the fret
@@ -1546,7 +1546,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 **Find a tool** (**Ctrl+Q**) and the **Tools** menu list the roll's own tools next to the score tools. They work on the selected
 notes, and each is one undo step. With no notes selected they say **Select notes first**.
 
-- **Rhythm and timing**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
+- **Roll rhythm**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
@@ -1555,6 +1555,9 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
+  Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into Gaps**,
+  **Shorten overlaps** and **Remove Overlap**, **Fixed length percent** and **Change Durations**, **Split at grid** or **Chop notes** and **Split Notes**,
+  **Duplicate after** and **Repeat Selected**, **Join notes** and **Join** (**J** in the score). The roll's tool works on the notes selected in the roll.
   **Groove and swing** gives the part a swing (50 to 75 percent, 50 = straight, as in **Apply Swing**; the off-beat eighths or sixteenths start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
   It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to Arpeggio** tool has the same

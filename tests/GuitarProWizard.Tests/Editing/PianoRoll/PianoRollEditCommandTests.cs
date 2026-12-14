@@ -643,13 +643,13 @@ public class PianoRollEditCommandTests
     // ----- The tools -----
 
     [Theory]
-    [InlineData("duplicate-before", "Rhythm and timing", "")]
-    [InlineData("duplicate-into-time", "Rhythm and timing", "")]
+    [InlineData("duplicate-before", "Roll rhythm", "")]
+    [InlineData("duplicate-into-time", "Roll rhythm", "")]
     [InlineData("flip-upside-down", "Pitch", "")]
-    [InlineData("flip-back-to-front", "Rhythm and timing", "")]
-    [InlineData("stretch-to-tempo", "Rhythm and timing", "")]
-    [InlineData("exact-nudge", "Rhythm and timing", "Shift+A")]
-    [InlineData("fixed-length-percent", "Rhythm and timing", "")]
+    [InlineData("flip-back-to-front", "Roll rhythm", "")]
+    [InlineData("stretch-to-tempo", "Roll rhythm", "")]
+    [InlineData("exact-nudge", "Roll rhythm", "Shift+A")]
+    [InlineData("fixed-length-percent", "Roll rhythm", "")]
     public void EditTools_AreRegistered_WithTheirGroupAndKeyInTheRollScope(string toolId, string group, string keyWords)
     {
         var tool = EditorTools.Registry.ForId(toolId);

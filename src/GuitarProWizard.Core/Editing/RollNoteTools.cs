@@ -13,7 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class RollNoteTools
 {
-    public const string TimingGroup = "Rhythm and timing";
+    public const string TimingGroup = "Roll rhythm";
     public const string PitchGroup = "Pitch";
     public const string EditGroup = "Edit";
     public const string SelectionGroup = "Selection";

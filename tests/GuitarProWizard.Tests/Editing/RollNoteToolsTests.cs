@@ -24,12 +24,12 @@ public sealed class RollNoteToolsTests
     private static List<RollNote> NotesOf(EditorScreen screen) => [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0, 0))];
 
     [Theory]
-    [InlineData("duplicate-after", "Rhythm and timing", "Ctrl+D", EditorKeyScope.Editor)]
-    [InlineData("join-notes", "Rhythm and timing", "J", EditorKeyScope.Roll)]
-    [InlineData("split-at-grid", "Rhythm and timing", "", EditorKeyScope.Roll)]
-    [InlineData("legato", "Rhythm and timing", "", EditorKeyScope.Roll)]
-    [InlineData("shorten-overlaps", "Rhythm and timing", "", EditorKeyScope.Roll)]
-    [InlineData("set-length", "Rhythm and timing", "", EditorKeyScope.Roll)]
+    [InlineData("duplicate-after", "Roll rhythm", "Ctrl+D", EditorKeyScope.Editor)]
+    [InlineData("join-notes", "Roll rhythm", "J", EditorKeyScope.Roll)]
+    [InlineData("split-at-grid", "Roll rhythm", "", EditorKeyScope.Roll)]
+    [InlineData("legato", "Roll rhythm", "", EditorKeyScope.Roll)]
+    [InlineData("shorten-overlaps", "Roll rhythm", "", EditorKeyScope.Roll)]
+    [InlineData("set-length", "Roll rhythm", "", EditorKeyScope.Roll)]
     [InlineData("set-pitch", "Pitch", "", EditorKeyScope.Roll)]
     [InlineData("build-chord", "Pitch", "", EditorKeyScope.Roll)]
     [InlineData("remove-duplicates", "Edit", "", EditorKeyScope.Roll)]
@@ -43,6 +43,23 @@ public sealed class RollNoteToolsTests
         Assert.Equal(keyWords, EditorKeys.ShortcutOf(tool.Action));
         Assert.Equal(scope, tool.Key.Scope);
         Assert.NotEmpty(tool.Key.Words);
+    }
+
+    [Theory]
+    [InlineData("duplicate-after", "repeat-selected")]
+    [InlineData("split-at-grid", "split-notes")]
+    [InlineData("chop-notes", "split-notes")]
+    [InlineData("legato", "lengthen-gaps")]
+    [InlineData("shorten-overlaps", "remove-overlap")]
+    [InlineData("fixed-length-percent", "change-durations")]
+    public void TheRollsRhythmTools_NameTheirScoreTwinInTheirWords_AndTheTwinNamesTheRollTool(string rollId, string scoreId)
+    {
+        var roll = EditorTools.Registry.ForId(rollId)!;
+        var score = EditorTools.Registry.ForId(scoreId)!;
+
+        Assert.Equal("Roll rhythm", roll.Group);
+        Assert.Contains(score.Label, roll.Key.Words, StringComparison.Ordinal);
+        Assert.Contains("twin", score.Key.Words, StringComparison.Ordinal);
     }
 
     [Fact]

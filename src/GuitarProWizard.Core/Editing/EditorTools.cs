@@ -462,7 +462,7 @@ public static class EditorTools
         })
         // Change Durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.
         .Register(new EditorTool("change-durations", "Change Durations", NoteLength.Group,
-            Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound"),
+            Key(EditorAction.ChangeDurations, "F3", false, true, "Set or scale how long the notes sound; the roll's twin is Fixed length percent"),
             ChangeDurationTool.Run)
         {
             Fields = ChangeDurationTool.Fields,
@@ -470,11 +470,11 @@ public static class EditorTools
         })
         // Remove Overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let Ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
         .Register(new EditorTool("remove-overlap", "Remove Overlap", NoteLength.Group,
-            Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note"),
+            Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note; the roll's twin is Shorten overlaps"),
             (screen, _) => screen.Apply(new RemoveOverlapCommand(screen.Selection.Items))))
         // Lengthen into Gaps: each selected note or chord lasts until the next note of its voice starts; the rests after it (over bar lines) are taken into its length, so notes stay where they are and the rests disappear; a length that is not one note value is written as tied pieces; tuplets and grace notes in the range are refused. No dialog. One undo step.
         .Register(new EditorTool("lengthen-gaps", "Lengthen into Gaps", NoteLength.Group,
-            Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note"),
+            Key(EditorAction.LengthenGaps, "F5", false, true, "Make each note last until the next note; the roll's twin is Legato"),
             (screen, _) => screen.Apply(new LengthenIntoGapsCommand(screen.Selection.Items))))
         // Close Gaps: the rests from the first to the last selected beat of each voice are deleted and the music after them moves earlier up to the next empty bar or the song end, so the passage gets shorter; the bars are laid out again on the same bar lines (a beat is cut at a bar line into tied pieces) and the opened end gets rests; tuplets and grace notes in the range are refused. No dialog. One undo step.
         .Register(new EditorTool("close-gaps", "Close Gaps", NoteLength.Group,
@@ -490,7 +490,7 @@ public static class EditorTools
         })
         // Split Notes: each selected note or chord that lasts across a split point is cut there into shorter notes that together last as long as it did; the points are the cursor beat start, every beat of the bar or every grid point (1/4 to 1/64) from the bar start; the pieces are new attacks (default) or tied; a beat that cannot be cut (tied note, tuplet, grace note, drums, unwritable length) is skipped and named; the MIDI sound length of a cut note is cleared. One undo step.
         .Register(new EditorTool("split-notes", "Split Notes", NoteLength.Group,
-            Key(EditorAction.SplitNotes, "F11", false, true, "Cut the notes into shorter notes"),
+            Key(EditorAction.SplitNotes, "F11", false, true, "Cut the notes into shorter notes; the roll's twin is Split at grid"),
             SplitNotesTool.Run)
         {
             Fields = SplitNotesTool.Fields,
@@ -506,7 +506,7 @@ public static class EditorTools
             (screen, _) => screen.Apply(new FillRestsCommand(screen.Selection.Items))))
         // Repeat Selected: 1 to 64 copies of the selected music (each voice of each selected track, from its first to its last selected beat) go straight after it, and the music after the selection moves on by their length, laid out again in the bars (a beat over a bar line is cut and tied); bars are added at the end of the song when needed. Only the selected tracks move. Notes, strings, frets and MIDI values are copied exactly. Tuplets and grace notes from the selection to the song end are refused. One undo step.
         .Register(new EditorTool("repeat-selected", "Repeat Selected", RepeatTool.Group,
-            Key(EditorAction.RepeatSelected, "5", true, false, "Put copies of the selection straight after it"),
+            Key(EditorAction.RepeatSelected, "5", true, false, "Put copies of the selection straight after it; the roll's twin is Duplicate after"),
             RepeatTool.Run)
         {
             Fields = RepeatTool.Fields,
@@ -527,35 +527,35 @@ public static class EditorTools
         // The piano roll's note operations (RollNoteTools): each builds the roll's model of the active track (staff 0, voice 0) for the selected notes and applies one RollChangeCommand, so each is one undo step. With nothing selected they refuse with "Select notes first".
         // Duplicate after: copies of the selected notes right after the selection (the next grid line), the originals kept; refused when the copies would not fit in the song.
         .Register(new EditorTool("duplicate-after", "Duplicate after", RollNoteTools.TimingGroup,
-            Key(EditorAction.DuplicateAfter, "D", true, false, "Copy the selected notes right after themselves"),
+            Key(EditorAction.DuplicateAfter, "D", true, false, "Copy the selected notes right after themselves; the score's twin is Repeat Selected"),
             RollNoteTools.DuplicateAfter)
         {
             Needs = ToolNeeds.Song,
         })
         // Join notes: selected notes of the same pitch that touch or overlap become one longer note.
         .Register(new EditorTool("join-notes", "Join notes", RollNoteTools.TimingGroup,
-            RollKey(EditorAction.JoinRollNotes, "J", "Join the selected notes of one pitch into one longer note"),
+            RollKey(EditorAction.JoinRollNotes, "J", "Join the selected notes of one pitch into one longer note; the score's twin is Join"),
             RollNoteTools.Join)
         {
             Needs = ToolNeeds.Song,
         })
         // Split notes at the grid: each selected note longer than one grid step is cut at every grid line it crosses.
         .Register(new EditorTool("split-at-grid", "Split at grid", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.SplitAtGrid, "Cut the selected notes into pieces of the grid step"),
+            RollNoKey(EditorAction.SplitAtGrid, "Cut the selected notes into pieces of the grid step; the score's twin is Split Notes"),
             RollNoteTools.SplitAtGrid)
         {
             Needs = ToolNeeds.Song,
         })
         // Legato: each selected note is stretched to the start of the next note of the voice.
         .Register(new EditorTool("legato", "Legato", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.Legato, "Stretch each selected note to the start of the next one"),
+            RollNoKey(EditorAction.Legato, "Stretch each selected note to the start of the next one; the score's twin is Lengthen into Gaps"),
             RollNoteTools.Legato)
         {
             Needs = ToolNeeds.Song,
         })
         // Shorten overlaps: a selected note that runs into the next note of the same pitch ends where that note starts.
         .Register(new EditorTool("shorten-overlaps", "Shorten overlaps", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch"),
+            RollNoKey(EditorAction.ShortenOverlaps, "Cut notes that run into the next note of the same pitch; the score's twin is Remove Overlap"),
             RollNoteTools.ShortenOverlaps)
         {
             Needs = ToolNeeds.Song,
@@ -650,7 +650,7 @@ public static class EditorTools
         })
         // Fixed length percent: the selected notes sound a percentage of their written length, from staccato to legato.
         .Register(new EditorTool("fixed-length-percent", "Fixed length percent", RollNoteTools.TimingGroup,
-            RollNoKey(EditorAction.FixedLengthPercent, "Make the selected notes a percentage of their written length"),
+            RollNoKey(EditorAction.FixedLengthPercent, "Make the selected notes a percentage of their written length; the score's twin is Change Durations"),
             RollEditTools.SetGate)
         {
             Needs = ToolNeeds.Song,
@@ -737,7 +737,7 @@ public static class EditorTools
         // The piano roll's rhythm and grace-note tools (RollRhythmTools): each is one undo step.
         // Chop notes: each selected note is sliced into 2 to 256 even parts (new attacks); parts shorter than a 64th note are refused. The new parts are the selection afterwards.
         .Register(new EditorTool("chop-notes", "Chop notes", RollNoteTools.TimingGroup,
-            RollKey(EditorAction.ChopNotes, "K", "Slice the selected notes into even parts"),
+            RollKey(EditorAction.ChopNotes, "K", "Slice the selected notes into even parts; the score's twin is Split Notes"),
             RollRhythmTools.ChopNotes)
         {
             Needs = ToolNeeds.Song,

@@ -86,7 +86,7 @@ public class PianoRollRhythmGraceTests
         Assert.NotEqual("", parts.Problem("1"));
         Assert.NotEqual("", parts.Problem("257"));
         Assert.Equal(EditorAction.ChopNotes, EditorKeys.Find("K", false, false, EditorKeyScope.Roll)?.Action);
-        Assert.Equal("Rhythm and timing", tool.Group);
+        Assert.Equal("Roll rhythm", tool.Group);
     }
 
     [Fact]
@@ -494,8 +494,8 @@ public class PianoRollRhythmGraceTests
     // ----- The tools in the lists -----
 
     [Theory]
-    [InlineData("chop-notes", "Rhythm and timing", EditorAction.ChopNotes)]
-    [InlineData("groove-and-swing", "Rhythm and timing", EditorAction.GrooveAndSwing)]
+    [InlineData("chop-notes", "Roll rhythm", EditorAction.ChopNotes)]
+    [InlineData("groove-and-swing", "Roll rhythm", EditorAction.GrooveAndSwing)]
     [InlineData("add-grace-note", "Pitch", EditorAction.AddGraceNote)]
     public void Tools_AreRegisteredInTheirGroupWithOneAction(string id, string group, EditorAction action)
     {
