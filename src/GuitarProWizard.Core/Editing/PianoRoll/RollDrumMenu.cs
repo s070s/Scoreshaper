@@ -1,0 +1,18 @@
+namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>
+/// Which lines of the roll's note menu make no sense on a drum track (BR-GC18): the pitch-curve tools (a drum hit has no pitch curve, see
+/// <see cref="RollCurveCommand.DrumRefusal"/>) and the techniques only a string has. The menu greys them out, as it does the Curve points line.
+/// </summary>
+public static class RollDrumMenu
+{
+    private static readonly HashSet<EditorAction> GreyedOnDrums =
+    [
+        EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
+        EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
+        EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.PickStroke, EditorAction.SlapAndPop,
+    ];
+
+    /// <summary>True when the note menu's line for <paramref name="action"/> is greyed out on a drum track.</summary>
+    public static bool IsGreyedOut(EditorAction? action, bool isDrumTrack) => isDrumTrack && action is { } known && GreyedOnDrums.Contains(known);
+}

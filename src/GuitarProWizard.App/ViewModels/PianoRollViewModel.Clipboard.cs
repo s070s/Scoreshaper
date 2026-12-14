@@ -142,7 +142,10 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>The Editor's lines for the menu, where Copy, Cut, Paste and Select all are the roll's own (they work on the roll's notes and its clipboard).</summary>
     private List<RollMenuLine> MenuLines(bool onNote, long? pasteTick) =>
-        host.RollMenuEntries(onNote).Select(entry => OwnLineFor(entry, pasteTick) ?? RollMenuLine.From(entry)).ToList();
+        host.RollMenuEntries(onNote).Select(entry => OwnLineFor(entry, pasteTick) ?? DrumAwareLine(entry)).ToList();
+
+    /// <summary>The Editor's line for the entry, greyed out when the roll shows a drum track and the line is a pitch-curve or string-only tool.</summary>
+    private RollMenuLine DrumAwareLine(MenuEntry entry) => RollMenuLine.From(entry) with { IsEnabled = !RollDrumMenu.IsGreyedOut(entry.Action, IsDrumTrack) };
 
     private RollMenuLine? OwnLineFor(MenuEntry entry, long? pasteTick) => entry.Action switch
     {
