@@ -333,7 +333,7 @@
                 </StackPanel>
               </Button>
               <Button Content="Accept all unsure notes" Command="{Binding AcceptAllUnsureCommand}" AutomationProperties.Name="Accept all unsure notes"
-                      ToolTip="{local:KeyText Text='Make every unsure note sure without checking it. Your choice', Editor=AcceptAllUnsure}" />
+                      ToolTip="{local:KeyText Text='Make every unsure note sure without checking it. Undo takes it back.', Editor=AcceptAllUnsure}" />
             </StackPanel>
           </local:InfoBar.Action>
           <local:NoticeText Message="{Binding ReviewLine}" />
@@ -545,9 +545,9 @@
                        Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}" />
             <ItemsControl ItemsSource="{Binding NoteFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
-              <Button Content="Keep" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
-                      AutomationProperties.Name="Keep" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />
-              <Button Content="Delete" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete unsure note"
+              <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
+                      AutomationProperties.Name="Keep note" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />
+              <Button Content="Delete note" Command="{Binding DataContext.DeleteUnsureCommand, ElementName=EditorRoot}" AutomationProperties.Name="Delete note"
                       ToolTip="{local:KeyText Text='This note is wrong: take it out of the song', Editor=DeleteUnsure}" />
             </StackPanel>
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />

@@ -306,7 +306,7 @@ public static class EditorMenuBar
             Line("Previous unsure note", EditorAction.PreviousToCheck),
             Line("Keep note", EditorAction.KeepUnsure),
             Line("Delete note", EditorAction.DeleteUnsure),
-            Line("Accept all", EditorAction.AcceptAllUnsure),
+            Line("Accept all unsure notes", EditorAction.AcceptAllUnsure),
         ]),
     ];
 

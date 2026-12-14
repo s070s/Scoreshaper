@@ -1043,8 +1043,8 @@ from the same table the program uses.
 |---|---|
 | `F8` | Next unsure note |
 | `Shift+F8` | Previous unsure note |
-| `F9` | Keep the unsure note |
-| `Shift+F9` | Delete the unsure note |
+| `F9` | Keep note |
+| `Shift+F9` | Delete note |
 | `Ctrl+F9` | Accept all unsure notes |
 
 **Tools**
@@ -1705,8 +1705,8 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 ![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.5.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
-- **Keep the unsure note** (**F9**) makes the note sure as it is; **Delete the unsure note** (**Shift+F9**) removes it. The
-  **Check** menu in the menu bar has the same lines and **Accept all** (**Ctrl+F9**).
+- **Keep note** (**F9**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
+  **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
 - **Accept all unsure notes** makes every note sure at once, without checking it. That is your choice: ScoreShaper has not

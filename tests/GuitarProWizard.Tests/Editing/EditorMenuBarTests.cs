@@ -66,6 +66,9 @@ public class EditorMenuBarTests
     [InlineData(EditorAction.NextBar, "Next bar")]
     [InlineData(EditorAction.PreviousToCheck, "Previous unsure note")]
     [InlineData(EditorAction.NextToCheck, "Next unsure note")]
+    [InlineData(EditorAction.KeepUnsure, "Keep note")]
+    [InlineData(EditorAction.DeleteUnsure, "Delete note")]
+    [InlineData(EditorAction.AcceptAllUnsure, "Accept all unsure notes")]
     public void AMove_HasOneNameInTheMenuAndInTheKeyWords(EditorAction action, string name)
     {
         Assert.Equal(name, EditorMenuBar.LabelOf(action));
