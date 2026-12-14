@@ -205,7 +205,7 @@ public sealed class SettingsValidatorTests : IDisposable
 
         var problem = Assert.Single(ProblemsOf(settings, "Output.FileNameTemplate"));
 
-        Assert.Equal("{sng} is not a name I know. Did you mean {song}? {sectoin} is not a name I know. Did you mean {section}?", problem.Message);
+        Assert.Equal("{sng} cannot be used in a file name. Did you mean {song}? {sectoin} cannot be used in a file name. Did you mean {section}?", problem.Message);
         settings.Output.FileNameTemplate = "{song} - {part:00} - {section}";
         Assert.Empty(ProblemsOf(settings, "Output.FileNameTemplate"));
     }
@@ -333,6 +333,17 @@ public sealed class SettingsValidatorTests : IDisposable
         Assert.DoesNotContain("Library.MinimumLevel", fields);
         Assert.DoesNotContain("Library.MaximumLevel", fields);
         Assert.DoesNotContain("Library.Keys", fields);
+    }
+
+    [Fact]
+    public void KeyAndFileNameErrors_UseTheAppsOwnWords()
+    {
+        var settings = SettingsWith("", "");
+        settings.Library.Keys = "H Major";
+        settings.Output.FileNameTemplate = "";
+
+        Assert.Equal("\"H Major\" is not a key. Write keys like C/Am, G/Em or Bb/Gm.", Assert.Single(ProblemsOf(settings, "Library.Keys")).Message);
+        Assert.Equal("Type a file name, for example {song} - {part:00}.", Assert.Single(ProblemsOf(settings, "Output.FileNameTemplate")).Message);
     }
 
     [Fact]

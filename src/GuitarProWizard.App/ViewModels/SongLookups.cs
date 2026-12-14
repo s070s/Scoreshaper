@@ -320,6 +320,7 @@ public sealed partial class SongLookups : ObservableObject
         WizardSettings current = settings.ToSettings();
         if (!Directory.Exists(current.Input.InputFolder))
         {
+            ReadingSongsText = "Choose a songs folder to see its tunings and keys.";
             return;
         }
 
@@ -335,7 +336,7 @@ public sealed partial class SongLookups : ObservableObject
                 return;
             }
 
-            string doneText = files.Count == MostSongsRead ? $"Read the first {MostSongsRead:N0} songs." : $"Found in {files.Count:N0} songs.";
+            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {files.Count:N0} songs.";
             finishedReadings[key] = (found, doneText);
             ShowFoundValues(found);
             ReadingSongsText = doneText;

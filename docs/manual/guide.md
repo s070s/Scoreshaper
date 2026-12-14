@@ -235,8 +235,8 @@ where they can be restored. Of identical files the one with the shortest name st
 Process asks before it moves anything. **Skip same music** leaves out songs whose music equals an earlier song, even in another
 file type. **Write catalog** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
 difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
-**Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key can be
-written C Major or A Minor (the same notes, so both match the same songs); the older C/Am and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
+**Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key is
+written like C/Am (a major key and its relative minor share the notes, so both match the same songs); C Major, A Minor and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
 
 ### Practice speeds
 
@@ -1805,7 +1805,7 @@ track, instrument folders (Guitars, Bass…), the file name pattern (`{song}`, `
 **Library** – **Identical files** (files with exactly the same content: Keep, Skip, or Recycle Bin, where Process asks first and
 one file always stays: the shortest name, then the oldest, then the first by path), **Skip same music**, catalog and filters.
 The tuning and key filters are drop-downs of the values found in your songs, read in the background when the page opens
-("Reading songs…", with a **Stop** button); a typed value still works, and keys are written as C Major or A Minor. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
+("Reading songs…", with a **Stop** button); a typed value still works, and keys are written like C/Am. The tempo filters use the tempo a song plays the longest; the level filters use the level from 1 (easy) to 10 (hard), worked
 out from the speed and variety of the busiest track.
 
 **Look** – the **Theme** (light or dark window, or as Windows has it), the **Main colour** (of Process, the play line and selected notes) and **Motion** (whether notices fade in).

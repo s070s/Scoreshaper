@@ -735,7 +735,7 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultOutput, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
-              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="File type and file names of the new files." />
+              <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="File type and file names of the new files. Folders inside your songs folder are made again in the save folder." />
 
               <TextBlock Text="Files" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program.">
@@ -749,7 +749,7 @@
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.OnePdfPerSongReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OnePdfPerSong}" />
               </app:SettingRow>
-              <app:SettingRow Title="Folder per song" Description="Put the parts of each song in their own folder, keeping the input subfolders."
+              <app:SettingRow Title="Folder per song" Description="Put the parts of each song in a folder named after the song."
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerSong}" />
               </app:SettingRow>
@@ -757,7 +757,7 @@
                               IsEnabled="{Binding Settings.UsesFolderPerTrack}" Reason="{Binding Settings.Texts.FolderPerTrackReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerTrack}" />
               </app:SettingRow>
-              <app:SettingRow Title="Instrument folders (Guitars, Bass...)" Description="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together."
+              <app:SettingRow Title="Instrument folders (Guitars, Bass…)" Description="The first folder is the instrument (Guitars, Bass, Drums …), so for example all guitar riffs of all songs are together."
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.FolderPerInstrument}" />
               </app:SettingRow>
@@ -831,7 +831,7 @@
                 <app:FilterListBox ListName="tunings" Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundTunings}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>
-              <app:SettingRow Title="Keys" Description="For example: C Major, E Minor. A minor key matches the songs in its relative major (A Minor = C Major). Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
+              <app:SettingRow Title="Keys" Description="For example: C/Am or G/Em. A major key and its relative minor share the notes, so C/Am matches C Major and A Minor songs. Songs whose key is unclear never match." Error="{Binding Errors[Library.Keys]}">
                 <app:FilterListBox ListName="keys" Text="{Binding Settings.FilterKeys, UpdateSourceTrigger=PropertyChanged}"
                                    Choices="{Binding Settings.Songs.FoundKeys}" StatusText="{Binding Settings.Songs.ReadingSongsText}" />
               </app:SettingRow>

@@ -355,7 +355,7 @@ public static class SettingsValidator
     {
         if (string.IsNullOrWhiteSpace(output.FileNameTemplate))
         {
-            problems.Add(new("Output.FileNameTemplate", "Enter a file name template."));
+            problems.Add(new("Output.FileNameTemplate", "Type a file name, for example {song} - {part:00}."));
             return;
         }
 
@@ -370,8 +370,8 @@ public static class SettingsValidator
     {
         string? suggestion = FileNamer.SuggestName(name);
         return suggestion == null
-            ? $"{{{name}}} is not a name I know."
-            : $"{{{name}}} is not a name I know. Did you mean {{{suggestion}}}?";
+            ? $"{{{name}}} cannot be used in a file name."
+            : $"{{{name}}} cannot be used in a file name. Did you mean {{{suggestion}}}?";
     }
 
     private static void CheckRule(List<SettingsProblem> problems, string field, string rule)
