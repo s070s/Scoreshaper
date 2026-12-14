@@ -31,6 +31,26 @@ public sealed partial class PianoRollViewModel
     /// <summary>The words of the Scale drop-down: no scale, the song's key, then every scale of the list (the built-in ones and "My scales").</summary>
     public IReadOnlyList<string> ScaleChoices => [ScaleOffChoice, ScaleFollowChoice, .. ScaleCatalog.Names];
 
+    /// <summary>
+    /// My scales closed: the Scale list is read again, so a scale saved or renamed there is offered and a deleted one is not. A chosen scale that is gone
+    /// falls back to Song key, with a sentence, instead of lighting nothing.
+    /// </summary>
+    public void RefreshScaleChoices()
+    {
+        OnPropertyChanged(nameof(ScaleChoices));
+        var settings = editorSettings();
+        if (settings.RollScaleMode != RollScaleMode.Chosen || ScaleCatalog.Find(settings.RollScaleName) is not null)
+        {
+            OnPropertyChanged(nameof(ScaleChoice));
+            return;
+        }
+
+        string goneName = settings.RollScaleName;
+        settings.RollScaleMode = RollScaleMode.FollowSong;
+        ScaleChanged();
+        host.ShowMessage($"The scale {goneName} is gone, so the roll uses {ScaleFollowChoice}.");
+    }
+
     public IReadOnlyList<string> ScaleRoots => RootNames;
 
     public string ScaleChoice

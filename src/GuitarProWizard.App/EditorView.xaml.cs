@@ -425,6 +425,7 @@ public partial class EditorView : UserControl
 
         new MyScalesWindow(store) { Owner = Window.GetWindow(this) }.ShowDialog();
         Model?.FretboardPane.RefreshScaleChoices();
+        Model?.PianoRoll.RefreshScaleChoices();
         FocusMusic();
     }
 
