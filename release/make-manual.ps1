@@ -28,29 +28,27 @@ if ($body -match 'src="images/') {
     throw 'A picture in the guide is missing its alt text.'
 }
 
-# Every chapter gets a line in the table of contents and a link back to it; the tutorials are a second level.
+# Every chapter gets a line in the table of contents and a link back to it; the headings under a chapter are a second level.
 $contents = [Text.StringBuilder]::new()
 $script:chapterOpen = $false
-$script:tutorialsOpen = $false
+$script:sectionsOpen = $false
 $body = [regex]::Replace($body, '<h([23]) id="([^"]*)">(.+?)</h\1>', {
     param($match)
     $level = $match.Groups[1].Value
     $id = $match.Groups[2].Value
     $title = $match.Groups[3].Value
     if ($level -eq '3') {
-        if ($script:chapterId -ne 'tutorials') { return $match.Value }
-        if (-not $script:tutorialsOpen) { [void]$contents.Append('<ul>'); $script:tutorialsOpen = $true }
+        if (-not $script:sectionsOpen) { [void]$contents.Append('<ul>'); $script:sectionsOpen = $true }
         [void]$contents.Append("<li><a href=`"#$id`">$title</a></li>")
         return $match.Value
     }
-    if ($script:tutorialsOpen) { [void]$contents.Append('</ul>'); $script:tutorialsOpen = $false }
+    if ($script:sectionsOpen) { [void]$contents.Append('</ul>'); $script:sectionsOpen = $false }
     if ($script:chapterOpen) { [void]$contents.Append('</li>') }
     [void]$contents.Append("<li><a href=`"#$id`">$title</a>")
     $script:chapterOpen = $true
-    $script:chapterId = $id
     "<h2 id=`"$id`">$title <a class=`"top`" href=`"#contents`">Contents</a></h2>"
 })
-if ($script:tutorialsOpen) { [void]$contents.Append('</ul>') }
+if ($script:sectionsOpen) { [void]$contents.Append('</ul>') }
 if ($script:chapterOpen) { [void]$contents.Append('</li>') }
 if ($contents.Length -eq 0) {
     $index = 0
