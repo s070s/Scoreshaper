@@ -119,9 +119,9 @@ public static class RollTies
     /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. Only the strings of the found notes are tied: the other
     /// notes of the next beat stay as they are.
     /// </summary>
-    public static RollInPlaceEdit TieToNext(RollModel model, IEnumerable<SelectedItem> selection)
+    public static RollInPlaceEdit TieToNext(Score score, RollModel model, IEnumerable<SelectedItem> selection)
     {
-        var notes = SelectedNotes(model, selection);
+        var notes = SelectedNotes(score, model, selection);
         if (notes.Count == 0)
         {
             return RollInPlaceEdit.Refused(NothingSelected);
@@ -149,7 +149,7 @@ public static class RollTies
     /// <summary>Takes every tie off the selected notes' chains, so each piece is a note of its own again (the pieces keep their pitch and time).</summary>
     public static RollInPlaceEdit Untie(Score score, RollModel model, IEnumerable<SelectedItem> selection)
     {
-        var notes = SelectedNotes(model, selection);
+        var notes = SelectedNotes(score, model, selection);
         if (notes.Count == 0)
         {
             return RollInPlaceEdit.Refused(NothingSelected);
@@ -174,6 +174,6 @@ public static class RollTies
         return new RollInPlaceEdit(new UntieCommand(pieces.Select(piece => piece.Position).Distinct().ToList(), pieces), "");
     }
 
-    private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>
-        selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
+    /// <summary>The selected notes, a note that is the later piece of a tie found through the first note of its chain like the other roll tools do.</summary>
+    private static List<RollNote> SelectedNotes(Score score, RollModel model, IEnumerable<SelectedItem> selection) => RollOperationSupport.SelectedNotes(score, model, selection);
 }

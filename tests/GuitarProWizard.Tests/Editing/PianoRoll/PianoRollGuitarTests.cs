@@ -406,7 +406,7 @@ public class PianoRollGuitarTests
     public void Tie_JoinsTheNoteToTheSamePitchRightAfterIt_AndUntieBreaksTheChain()
     {
         var screen = Guitar("5.6 5.6 r r |");
-        var tie = RollTies.TieToNext(ModelOf(screen), [Item(0, 0)]);
+        var tie = RollTies.TieToNext(screen.Score, ModelOf(screen), [Item(0, 0)]);
         AssertDone(screen.Apply(tie.Command!));
 
         var tied = ModelOf(screen).NotesInBar(0).Single();
@@ -420,11 +420,23 @@ public class PianoRollGuitarTests
     }
 
     [Fact]
+    public void Untie_OfTheSelectedSecondNoteOfATie_FindsTheChainThroughItsFirstNote()
+    {
+        var screen = Guitar("5.6 5.6 r r |");
+        AssertDone(screen.Apply(RollTies.TieToNext(screen.Score, ModelOf(screen), [Item(0, 0)]).Command!));
+
+        var untie = RollTies.Untie(screen.Score, ModelOf(screen), [Item(0, 1)]);
+
+        AssertDone(screen.Apply(untie.Command!));
+        Assert.All(ModelOf(screen).NotesInBar(0), note => Assert.False(note.IsTiedChain));
+    }
+
+    [Fact]
     public void Tie_WithNoSamePitchRightAfterIsRefused_AndUntieOfAPlainNoteToo()
     {
         var screen = Guitar("5.6 7.6 r r |");
 
-        Assert.Null(RollTies.TieToNext(ModelOf(screen), [Item(0, 0)]).Command);
+        Assert.Null(RollTies.TieToNext(screen.Score, ModelOf(screen), [Item(0, 0)]).Command);
         Assert.Contains("not tied", RollTies.Untie(screen.Score, ModelOf(screen), [Item(0, 0)]).Message);
     }
 

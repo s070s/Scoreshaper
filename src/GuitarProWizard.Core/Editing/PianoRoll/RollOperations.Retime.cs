@@ -123,12 +123,14 @@ public static partial class RollOperations
     /// </summary>
     public static RollOperationResult NudgeTo(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long tick, RollNudgePart part)
     {
-        var selected = RollOperationSupport.SelectedNotes(score, model, selection);
-        if (selected.Count == 0)
+        // The reference is the earliest of the notes that will move: tuplets and grace notes stay where they are, so they cannot set the place.
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
         {
-            return RollOperationResult.Refused(RollOperationSupport.NoneSelected);
+            return RollOperationResult.Refused(chosen.Refusal);
         }
 
+        var selected = chosen.Notes;
         long reference = part == RollNudgePart.EndOnly
             ? selected.Min(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
             : selected.Min(note => note.Start);

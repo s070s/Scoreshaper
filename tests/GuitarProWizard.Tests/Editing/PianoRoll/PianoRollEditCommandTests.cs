@@ -484,6 +484,16 @@ public class PianoRollEditCommandTests
     }
 
     [Fact]
+    public void NudgeTo_MeasuresFromTheEarliestNoteThatMoves_NotFromAGraceNoteThatStays()
+    {
+        var screen = Open(":4 r 3.5.8 {gr} 5.4 r r | 7.6 r r r | r r r r |");
+        var graceAndLaterNote = Pick(screen.Score, 0, 2);
+
+        // The note of bar 2 is the only one that moves and it stands at the bar's start already, so the grace note before it must not count as the reference.
+        AssertRefused(RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), graceAndLaterNote, BarTicks, RollNudgePart.WholeNote), "at that place already");
+    }
+
+    [Fact]
     public void NudgeBy_IsOneUndoStepThatRestoresTheSong_AlsoTheExactValue()
     {
         var screen = Open(":4 0.6 -.6 5.6 r |");

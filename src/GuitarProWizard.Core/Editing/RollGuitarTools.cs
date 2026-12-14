@@ -63,7 +63,7 @@ public static class RollGuitarTools
     public static EditResult TieToNext(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);
-        return Apply(screen, RollTies.TieToNext(model, RollNoteTools.SelectedItems(screen, model)));
+        return Apply(screen, RollTies.TieToNext(screen.Score, model, RollNoteTools.SelectedItems(screen, model)));
     }
 
     public static EditResult Untie(EditorScreen screen, ToolValues values)
