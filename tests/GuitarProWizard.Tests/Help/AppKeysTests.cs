@@ -62,6 +62,19 @@ public class AppKeysTests
     }
 
     [Fact]
+    public void Rows_ListTheTableAndStripKeys_AndNameTheSearchKeyFindASongOrPart()
+    {
+        var startRows = AppKeys.Rows().Where(row => row.Group == AppKeys.StartGroup).ToList();
+
+        Assert.Contains(startRows, row => row.Caption == "Right");
+        Assert.Contains(startRows, row => row.Caption == "Left");
+        Assert.Contains(startRows, row => row.Caption == "Left / Right");
+        Assert.Contains(startRows, row => row.Caption == "Shift+Left / Shift+Right");
+        Assert.Contains(startRows, row => row.Caption == "Esc");
+        Assert.Contains(startRows, row => row.Caption == "Ctrl+F" && row.Words == "Find a song or part");
+    }
+
+    [Fact]
     public void Rows_HaveTheMainWindowGroupsThenTheEditorGroups_AndEveryEditorKey()
     {
         var rows = AppKeys.Rows();

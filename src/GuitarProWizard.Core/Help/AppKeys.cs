@@ -55,7 +55,20 @@ public static class AppKeys
         new("Space", false, AppKeyAction.PlayOrStop, StartGroup, "Play or stop a part; open or close a song"),
         new("Enter", false, AppKeyAction.OpenInEditor, StartGroup, "Open in the Editor"),
         new("C", true, AppKeyAction.CopyAsMidi, StartGroup, "Copy as MIDI"),
-        new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song"),
+        new("F", true, AppKeyAction.FindSong, StartGroup, "Find a song or part"),
+    ];
+
+    /// <summary>
+    /// The Start keys the window runs itself in the results table and on the notes strip (they depend on which row or strip has the
+    /// keyboard, so they are no <see cref="AppKey"/> rows); they are listed so the shortcuts window and the guide show them.
+    /// </summary>
+    public static readonly IReadOnlyList<ShortcutRow> StartTableRows =
+    [
+        new(StartGroup, "Show the parts of a song (a song row of the results table)", "Right"),
+        new(StartGroup, "Hide the parts of a song; on a part, go back to its song row", "Left"),
+        new(StartGroup, "Move the play line one beat (click the notes strip first)", "Left / Right"),
+        new(StartGroup, "Mark bars from the play line (click the notes strip first)", "Shift+Left / Shift+Right"),
+        new(StartGroup, "Clear the marked bars (click the notes strip first)", "Esc"),
     ];
 
     /// <summary>The row for a pressed key, or null when the key has no job in the main window.</summary>
@@ -94,7 +107,7 @@ public static class AppKeys
     /// <summary>Every line of the shortcuts window, in the order of <see cref="Groups"/>: Everywhere, Start and results, the Editor's groups (Notes, Move, File, Check ...), then the piano roll's keys and mouse gestures.</summary>
     public static IReadOnlyList<ShortcutRow> Rows()
     {
-        var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key)));
+        var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key))).Concat(StartTableRows);
         var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
         List<string> order = [.. Groups()];
         return [.. appRows.Concat(editorRows).Concat(EditorPartRows).Concat(RollHelp.CtrlKeyRows).Concat(RollHelp.MouseRows).OrderBy(row => order.IndexOf(row.Group))];

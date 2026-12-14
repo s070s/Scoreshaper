@@ -888,7 +888,12 @@ from the same table the program uses.
 | `Space` | Play or stop a part; open or close a song |
 | `Enter` | Open in the Editor |
 | `Ctrl+C` | Copy as MIDI |
-| `Ctrl+F` | Find a song |
+| `Ctrl+F` | Find a song or part |
+| `Right` | Show the parts of a song (a song row of the results table) |
+| `Left` | Hide the parts of a song; on a part, go back to its song row |
+| `Left / Right` | Move the play line one beat (click the notes strip first) |
+| `Shift+Left / Shift+Right` | Mark bars from the play line (click the notes strip first) |
+| `Esc` | Clear the marked bars (click the notes strip first) |
 
 #### In the Editor
 

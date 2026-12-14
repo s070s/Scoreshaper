@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -77,17 +76,10 @@ public partial class DetailsWindow : Window
         return null;
     }
 
-    /// <summary>Copies every line of the log; another program may hold the clipboard, then the buyer is told to select the text instead.</summary>
+    /// <summary>Copies every line of the log and shows "Copied" on the button; another program may hold the clipboard, then the buyer is told to try again.</summary>
     private void OnCopyClick(object sender, RoutedEventArgs eventArgs)
     {
-        try
-        {
-            Clipboard.SetText(string.Join(Environment.NewLine, viewModel.LogLines));
-        }
-        catch (COMException)
-        {
-            Dialogs.ShowProblem("Could not copy. Select the lines and press Ctrl+C instead.");
-        }
+        Dialogs.CopyText(string.Join(Environment.NewLine, viewModel.LogLines), (Button)sender);
     }
 
     /// <summary>A double-click on the log's "Report saved in ..." line opens that report folder.</summary>
