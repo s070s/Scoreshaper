@@ -134,7 +134,7 @@ public sealed partial class PianoRollViewModel
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
                 break;
             case ExtrasDrag.RepeatButton:
-                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick);
+                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick, RollOperations.RepeatDistance(screen!.Score, Model!, SelectedNotes(), step.Ticks));
                 ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks));
                 StatusText = repeatCopies == 1 ? "Repeat: 1 copy. Drag right for more." : $"Repeat: {repeatCopies} copies.";
                 break;

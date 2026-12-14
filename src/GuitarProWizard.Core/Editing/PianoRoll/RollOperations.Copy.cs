@@ -132,6 +132,13 @@ public static partial class RollOperations
         return [.. Enumerable.Range(1, copies).SelectMany(round => chosen.Notes.Select(note => new RollGhost(note.Start + (span * round), note.SoundTicks, note.Pitch, IsErase: false)))];
     }
 
+    /// <summary>The distance between a note and its copy that <see cref="Repeat"/> and <see cref="RepeatGhosts"/> use; 0 when the selection cannot be repeated.</summary>
+    public static long RepeatDistance(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        return chosen.Refusal.Length > 0 ? 0 : RoundedSpan(model, chosen.Notes, stepTicks);
+    }
+
     // ----- Helpers -----
 
     /// <summary>

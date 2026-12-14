@@ -190,13 +190,14 @@ public static class RollSelectionExtras
 
     /// <summary>
     /// How many copies a drag of the repeat button makes when it ends at the tick: one copy (a click) up to the end of the first copy, then one more for
-    /// every box length the mouse is further right; never more than <see cref="MostRepeats"/>.
+    /// every distance between a note and its copy (<see cref="RollOperations.RepeatDistance"/>, the one the copies use) the mouse is further right; never
+    /// more than <see cref="MostRepeats"/>.
     /// </summary>
-    public static int RepeatCount(RollNoteBox box, long tick)
+    public static int RepeatCount(RollNoteBox box, long tick, long distance)
     {
-        long length = Math.Max(1, box.EndTick - box.StartTick);
+        long step = Math.Max(1, distance);
         long beyond = tick - box.EndTick;
-        long copies = beyond <= 0 ? 1 : (beyond + length - 1) / length;
+        long copies = beyond <= 0 ? 1 : (beyond + step - 1) / step;
         return (int)Math.Clamp(copies, 1, MostRepeats);
     }
 
