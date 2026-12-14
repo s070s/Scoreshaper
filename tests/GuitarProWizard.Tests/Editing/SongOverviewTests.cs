@@ -31,6 +31,29 @@ public class SongOverviewTests(ITestOutputHelper output)
         ((bar + 0.5) * StripWidth / overview.BarCount, overview.RowTop(track) + (overview.RowHeight / 2));
 
     [Fact]
+    public void Move_StepsTheCursorByBarAndTrack_StaysInTheSong_AndEndsTheSelection()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 2);
+
+        Assert.True(overview.Move(OverviewMove.NextBar));
+        Assert.Equal((0, 1), (overview.CursorTrack, overview.CursorBar));
+        Assert.True(screen.Selection.IsEmpty);
+        overview.Move(OverviewMove.PreviousBar);
+        overview.Move(OverviewMove.PreviousBar);
+        Assert.Equal(0, overview.CursorBar);
+        overview.Move(OverviewMove.LastBar);
+        overview.Move(OverviewMove.NextBar);
+        Assert.Equal(4, overview.CursorBar);
+        overview.Move(OverviewMove.TrackBelow);
+        overview.Move(OverviewMove.TrackBelow);
+        Assert.Equal((1, 4), (overview.CursorTrack, overview.CursorBar));
+        overview.Move(OverviewMove.TrackAbove);
+        overview.Move(OverviewMove.FirstBar);
+        Assert.Equal((0, 0), (overview.CursorTrack, overview.CursorBar));
+    }
+
+    [Fact]
     public void Rebuild_HasOneRowPerTrackAndOneCellPerBar_FilledWhereTheBarHasNotes()
     {
         var (_, overview) = Open(TwoTracks);

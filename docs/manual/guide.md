@@ -841,7 +841,7 @@ preview. **Follow** scrolls with the play line again after you scrolled away. Un
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
 before the music, on the song's own beats even when you start in the middle of a bar, and the speed list plays at 50 to 150 % of the song's tempo (**Ctrl+Shift+Page Down** slower,
 **Ctrl+Shift+Page Up** faster). The Play menu has the same lines; the Editor remembers them. When the play line runs ahead
-of the sound you hear (wireless headphones, some sound cards), choose a delay under **More**, **Play line later** (**No delay**, **25 ms later**, and so on). Each play
+of the sound you hear (wireless headphones, some sound cards), choose a delay under **More**, **Play line later** (**No delay**, **25 ms later**, and so on). Under **More**, **Metronome volume** (**Off**, **25 %** to **100 %**) sets how loud the metronome and the count-in click. Each play
 adds a line to sound.log in the logs folder: how many notes were played and how many came too late on a busy PC.
 
 ### Save, rename and delete

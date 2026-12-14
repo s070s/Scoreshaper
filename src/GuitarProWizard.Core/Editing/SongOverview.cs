@@ -15,6 +15,17 @@ public enum OverviewMarks
 /// <summary>One cell of the overview: a track (row) and a bar (column), both 0-based.</summary>
 public readonly record struct OverviewCell(int Track, int Bar);
 
+/// <summary>A key step on the strip: one bar back or on, the first or last bar, the track above or below.</summary>
+public enum OverviewMove
+{
+    PreviousBar,
+    NextBar,
+    FirstBar,
+    LastBar,
+    TrackAbove,
+    TrackBelow,
+}
+
 /// <summary>A run of neighbouring bars (ends included), so the strip draws one rectangle for many cells.</summary>
 public readonly record struct BarRun(int FirstBar, int LastBar);
 
@@ -147,6 +158,34 @@ public sealed class SongOverview(EditorScreen screen)
         anchor = cell;
         screen.Selection.Clear();
         screen.Cursor.GoToBar(cell.Bar, cell.Track);
+        RefreshSelection();
+        return true;
+    }
+
+    /// <summary>A key on the strip: the cursor goes one bar back or on, to the first or last bar, or to the track above or below, and the selection ends (as after a click). False when the song has no cell.</summary>
+    public bool Move(OverviewMove move)
+    {
+        if (BarCount == 0 || TrackCount == 0)
+        {
+            return false;
+        }
+
+        int bar = move switch
+        {
+            OverviewMove.PreviousBar => CursorBar - 1,
+            OverviewMove.NextBar => CursorBar + 1,
+            OverviewMove.FirstBar => 0,
+            OverviewMove.LastBar => BarCount - 1,
+            _ => CursorBar,
+        };
+        int track = move switch
+        {
+            OverviewMove.TrackAbove => CursorTrack - 1,
+            OverviewMove.TrackBelow => CursorTrack + 1,
+            _ => CursorTrack,
+        };
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(bar, track);
         RefreshSelection();
         return true;
     }

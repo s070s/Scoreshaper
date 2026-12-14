@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -53,7 +51,6 @@ public sealed class EditorOverview : FrameworkElement
             return;
         }
 
-        var timer = Stopwatch.StartNew();
         double unit = ActualWidth / model.BarCount;
         Brush note = ResourceBrush("ScoreNoteBrush", Brushes.Black);
         Brush line = ResourceBrush("ScoreStaffLineBrush", Brushes.Gray);
@@ -87,7 +84,7 @@ public sealed class EditorOverview : FrameworkElement
         DrawMarks(drawingContext, model, box, unit);
         double cursorWidth = Math.Max(unit, CursorThickness);
         drawingContext.DrawRectangle(null, new Pen(box, CursorThickness), new Rect(model.CursorBar * unit, 0, cursorWidth, model.Height));
-        AutomationProperties.SetItemStatus(this, $"Drawn in {timer.Elapsed.TotalMilliseconds.ToString("0.0", CultureInfo.InvariantCulture)} ms");
+        AutomationProperties.SetItemStatus(this, $"Bar {model.CursorBar + 1} of {model.BarCount}");
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new OverviewPeer(this);

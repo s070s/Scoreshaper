@@ -40,7 +40,8 @@ public partial class EditorView : UserControl
     {
         InitializeComponent();
         BuildMenuBar();
-        BuildLineDelayMenu();
+        BuildChoiceMenu(LineDelayMenu, EditorViewModel.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
+        BuildChoiceMenu(MetronomeVolumeMenu, EditorViewModel.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
@@ -632,31 +633,29 @@ public partial class EditorView : UserControl
         }
     }
 
-    /// <summary>Fills the More menu's "Play line later" list with one tick line per delay; the ticks follow the song's setting each time it opens.</summary>
-    private void BuildLineDelayMenu()
+    /// <summary>Fills a list of the More menu ("Play line later", "Metronome volume") with one tick line per choice; the ticks follow the setting each time the list opens.</summary>
+    private void BuildChoiceMenu(MenuItem list, IEnumerable<int> choices, Func<int, string> labelOf, Func<EditorViewModel, int> current, Action<EditorViewModel, int> change)
     {
-        foreach (int milliseconds in EditorViewModel.LineDelayChoices)
+        foreach (int choice in choices)
         {
-            var line = new MenuItem { Header = EditorMenuBar.LineDelayLabel(milliseconds), Tag = milliseconds, IsCheckable = true, StaysOpenOnClick = false };
-            line.Click += OnLineDelayClick;
-            LineDelayMenu.Items.Add(line);
+            var line = new MenuItem { Header = labelOf(choice), Tag = choice, IsCheckable = true, StaysOpenOnClick = false };
+            line.Click += (sender, eventArgs) =>
+            {
+                if (Model is { } model)
+                {
+                    change(model, choice);
+                }
+            };
+            list.Items.Add(line);
         }
 
-        LineDelayMenu.SubmenuOpened += (_, _) =>
+        list.SubmenuOpened += (_, _) =>
         {
-            foreach (MenuItem line in LineDelayMenu.Items)
+            foreach (MenuItem line in list.Items)
             {
-                line.IsChecked = Model is { } model && line.Tag is int milliseconds && milliseconds == model.LineDelayMilliseconds;
+                line.IsChecked = Model is { } model && line.Tag is int choice && choice == current(model);
             }
         };
-    }
-
-    private void OnLineDelayClick(object sender, RoutedEventArgs eventArgs)
-    {
-        if (sender is MenuItem { Tag: int milliseconds } && Model is { } model)
-        {
-            model.LineDelayMilliseconds = milliseconds;
-        }
     }
 
     private void OnMoreClick(object sender, RoutedEventArgs eventArgs)
@@ -913,6 +912,18 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    /// <summary>Left and Right move one bar, Home and End go to the first and last bar, Up and Down to the track above and below.</summary>
+    private static OverviewMove? OverviewMoveOf(Key key) => key switch
+    {
+        Key.Left => OverviewMove.PreviousBar,
+        Key.Right => OverviewMove.NextBar,
+        Key.Home => OverviewMove.FirstBar,
+        Key.End => OverviewMove.LastBar,
+        Key.Up => OverviewMove.TrackAbove,
+        Key.Down => OverviewMove.TrackBelow,
+        _ => null,
+    };
+
     /// <summary>The menu key or Shift+F10 on the strip opens the menu of the cursor's track, at its row.</summary>
     private void OnOverviewKeyDown(object sender, KeyEventArgs eventArgs)
     {
@@ -920,7 +931,12 @@ public partial class EditorView : UserControl
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var action = EditorKeys.Find(keyName, ctrl, shift)?.Action;
-        if (action == EditorAction.GoToBar)
+        if (!ctrl && !shift && OverviewMoveOf(eventArgs.Key) is { } move)
+        {
+            Model?.OverviewKey(move);
+            eventArgs.Handled = true;
+        }
+        else if (action == EditorAction.GoToBar)
         {
             Model?.OpenGoTo();
             eventArgs.Handled = true;

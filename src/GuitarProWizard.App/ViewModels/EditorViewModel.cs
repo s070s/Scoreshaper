@@ -462,7 +462,23 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ShowActiveTrack(songOverview.CursorTrack);
+        ShowOverviewCursor();
+    }
+
+    /// <summary>A key on the overview strip (arrows, Home and End): the cursor moves as after a click on that bar and track.</summary>
+    public void OverviewKey(OverviewMove move)
+    {
+        if (screen is null || songOverview is null || !songOverview.Move(move))
+        {
+            return;
+        }
+
+        ShowOverviewCursor();
+    }
+
+    private void ShowOverviewCursor()
+    {
+        ShowActiveTrack(songOverview!.CursorTrack);
         pointer = null;
         ShowCursorMove();
         ScrollRollToCursor();
@@ -1036,8 +1052,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void NewSong()
     {
+        // The question about unsaved changes comes first, as when a song is opened.
+        if (!ConfirmLeave())
+        {
+            return;
+        }
+
         var result = Dialogs.AskNewSong(NewSongTitle);
-        if (result is not null && ConfirmLeave())
+        if (result is not null)
         {
             // A song still being read would replace this new song when it arrives.
             openings.DropAll();
@@ -1712,6 +1734,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         get => Math.Clamp(editorSettings().MetronomeVolumePercent, ClickTrack.SilentVolumePercent, ClickTrack.LoudestVolumePercent);
         set => ChangePlaySetting(nameof(MetronomeVolumePercent), settings => settings.MetronomeVolumePercent = value);
     }
+
+    /// <summary>The volumes of the More menu's Metronome volume list (the roll's tool takes any value from 0 to 100).</summary>
+    public static IReadOnlyList<int> MetronomeVolumeChoices { get; } = [ClickTrack.SilentVolumePercent, 25, 50, 75, ClickTrack.LoudestVolumePercent];
+
+    public const string MetronomeVolumeToolTip = "Metronome volume: how loud the metronome and the count-in click.";
 
     public bool HasCountIn
     {

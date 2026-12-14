@@ -238,4 +238,14 @@ public class EditorMenuBarTests
         Assert.False(EditorMenuBar.IsEnabled(AllItems().Single(item => item.Action == EditorAction.ToggleFretboard), noSong));
         Assert.Equal("Selection mode: Add", EditorMenuBar.SelectionModeLine(SelectionMode.Add));
     }
+
+    [Theory]
+    [InlineData(0, "Off")]
+    [InlineData(25, "25 %")]
+    [InlineData(100, "100 %")]
+    public void MetronomeVolumeLabel_NamesEachChoiceOfTheMetronomeVolumeList(int percent, string expected)
+    {
+        Assert.Equal("Metronome volume", EditorMenuBar.MetronomeVolumeMenuLine);
+        Assert.Equal(expected, EditorMenuBar.MetronomeVolumeLabel(percent));
+    }
 }

@@ -143,6 +143,12 @@ public static class EditorMenuBar
     /// <summary>The line of one choice of the Play line later list: "No delay", "25 ms later", ...</summary>
     public static string LineDelayLabel(int milliseconds) => milliseconds <= 0 ? "No delay" : $"{milliseconds} ms later";
 
+    /// <summary>The More menu list that sets how loud the metronome and the count-in click (the piano roll's Metronome volume tool sets the same value).</summary>
+    public const string MetronomeVolumeMenuLine = "Metronome volume";
+
+    /// <summary>The line of one choice of the Metronome volume list: "Off", "25 %", ...</summary>
+    public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent} %";
+
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
 
