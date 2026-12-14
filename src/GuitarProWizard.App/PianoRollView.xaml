@@ -114,6 +114,15 @@
                     ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid" AutomationProperties.Name="Snap to the grid" />
       <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
                 ToolTip="The grid step: where notes snap to, and the lines the roll draws" AutomationProperties.Name="Grid step" />
+      <!-- The bend limit of this track (how far a pitch curve may go up and down); shown while the Point tool is chosen. Each track keeps its own. -->
+      <StackPanel Orientation="Horizontal" Margin="12,0,0,0" Visibility="{Binding IsPointTool, Converter={StaticResource ShowWhenTrue}}">
+        <TextBlock Text="Bend up" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding BendSemitoneChoices}" SelectedItem="{Binding BendUp}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
+                  ToolTip="How many semitones a pitch curve of this track may go up" AutomationProperties.Name="Bend up" />
+        <TextBlock Text="down" Margin="8,0,0,0" VerticalAlignment="Center" />
+        <ComboBox ItemsSource="{Binding BendSemitoneChoices}" SelectedItem="{Binding BendDown}" MinWidth="56" Margin="6,0,0,0" VerticalAlignment="Center"
+                  ToolTip="How many semitones a pitch curve of this track may go down" AutomationProperties.Name="Bend down" />
+      </StackPanel>
       <!-- The Stamp's chord: its type (grouped in families), inversion and voicing; shown while the Stamp tool is chosen. -->
       <ComboBox ItemsSource="{Binding StampChordItems}" SelectedValue="{Binding StampChordName}" SelectedValuePath="Name" DisplayMemberPath="Name" MinWidth="110" Margin="12,0,0,0"
                 VerticalAlignment="Center" Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"

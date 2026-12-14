@@ -384,6 +384,8 @@ public sealed class EditorSettings
     public RollTool RollTool { get; set; } = RollTool.Pencil;
     /// <summary>The piano roll's grid step, by its name in the grid list ("1/16", "1/8 triplet").</summary>
     public string RollGridStep { get; set; } = RollChoices.DefaultGridStepName;
+    /// <summary>The bend limit of each track name (how far a pitch curve may go up and down), the newest at the end; <see cref="GuitarProWizard.Core.Editing.RollBendLimits"/> works on it.</summary>
+    public List<TrackBendLimitEntry> RollBendLimits { get; set; } = [];
     /// <summary>The piano roll's notes snap to the grid.</summary>
     public bool RollSnaps { get; set; } = true;
     /// <summary>On a drum track the piano roll lists only the drums the track has hits on (FR-R16); off lists the whole kit.</summary>
@@ -436,6 +438,14 @@ public sealed class SongViewEntry
 {
     public string Path { get; set; } = "";
     public MusicViewKind View { get; set; } = MusicViewKind.Score;
+}
+
+/// <summary>How far the piano roll's pitch curves may go on the tracks of this name (see RollBendLimits).</summary>
+public sealed class TrackBendLimitEntry
+{
+    public string TrackName { get; set; } = "";
+    public int UpSemitones { get; set; } = 2;
+    public int DownSemitones { get; set; } = 1;
 }
 
 public sealed class RunSettings

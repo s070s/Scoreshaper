@@ -374,6 +374,32 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         AssertRefusedWithoutChange(one, Run(one, EditorAction.TensionCurve), "Select two neighbouring notes.");
     }
 
+    [Fact]
+    public void Tension_And_Ramp_KeepInsideTheBendLimitOfTheActiveTrack()
+    {
+        var askedFor = new List<string>();
+        var oldLimits = RollBendLimits.OfTrack;
+        RollBendLimits.OfTrack = name =>
+        {
+            askedFor.Add(name);
+            return new RollCurveLimit(12, 12);
+        };
+        try
+        {
+            var far = OpenSelected(Header + ":4 0.6 5.6 r r | r.1 |");
+            Assert.True(Run(far, EditorAction.TensionCurve).Success);
+            Assert.Equal(5 * Semitone, Wheel(Notes(far)[0])[^1].Value);
+
+            var ramp = OpenSelected(OneNote);
+            Assert.True(Run(ramp, EditorAction.RampNote).Success);
+            Assert.Equal([far.Score.Tracks[far.ActiveTrack].Name, ramp.Score.Tracks[ramp.ActiveTrack].Name], askedFor);
+        }
+        finally
+        {
+            RollBendLimits.OfTrack = oldLimits;
+        }
+    }
+
     // ----- Drums are refused (every command) -----
 
     [Fact]

@@ -83,7 +83,7 @@ public static class RollCurveTools
     public static EditResult RampNote(EditorScreen screen, ToolValues values)
     {
         var end = values.Text(WhereKey) == EndChoice ? RollRampEnd.End : RollRampEnd.Start;
-        return Apply(screen, items => new RollCurveRampCommand(items, end, ShapeOf(values), RollCurveLimit.Guitar));
+        return Apply(screen, items => new RollCurveRampCommand(items, end, ShapeOf(values), RollBendLimits.OfActiveTrack(screen)));
     }
 
     /// <summary>Bend preset: the preset saved under the typed name goes on the selected notes.</summary>
@@ -109,7 +109,7 @@ public static class RollCurveTools
     public static EditResult TensionCurve(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);
-        var made = RollTension.Make(screen.Score, model, RollNoteTools.SelectedItems(screen, model), RollCurveLimit.Guitar);
+        var made = RollTension.Make(screen.Score, model, RollNoteTools.SelectedItems(screen, model), RollBendLimits.OfActiveTrack(screen));
         if (made.Command is not { } command)
         {
             return EditResult.Refused(made.Refusal);

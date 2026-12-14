@@ -60,6 +60,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         saveTimer.Tick += (_, _) => SaveZoom();
         autoScrollTimer.Tick += (_, _) => OnAutoScrollTick();
         StartMidiInput();
+        ShareBendLimitsWithTools();
     }
 
     /// <summary>True while the keyboard is in the roll (set by its view): F1 then opens the guide's Piano roll chapter (BR-GI14).</summary>

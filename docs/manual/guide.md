@@ -1522,7 +1522,9 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - **Curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **Roll view**) hides the dots and their labels so
   you can read the curves alone. It changes only what you see.
 - The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
-  while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most 2 semitones up and 1 down. **Double-click** or
+  while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most as far as the track's bend limit: **Bend up** and
+  **down**, next to the tools while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
+  string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. **Double-click** or
   **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
 - **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve

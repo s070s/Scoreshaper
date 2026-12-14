@@ -409,6 +409,7 @@ public sealed partial class PianoRollViewModel
         gestures.TripletGrid = step.IsTriplet;
         gestures.PencilTicks = host.PencilTicks;
         gestures.VibratoSettings = host.VibratoSettings;
+        gestures.CurveLimit = CurrentBendLimit;
         ShareStampWith(gestures);
         return gestures;
     }
