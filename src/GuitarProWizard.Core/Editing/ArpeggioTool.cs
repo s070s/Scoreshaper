@@ -14,14 +14,14 @@ public static class ArpeggioTool
     internal const string CustomKey = "custom";
     internal const string VelocityKey = "velocity";
     internal const string VelocityValueKey = "velocityValue";
-    internal const string SwingKey = "swing";
+    internal const string SwingKey = "swingAmount";
     private const string LibraryFolder = "Arpeggios";
     private const string DefaultCustom = "1 3 2 3";
     private const string FromSourceWords = "From the source notes";
     private const string FixedWords = "Fixed";
     private const string AccentedWords = "Accented";
     private const int DefaultVelocityValue = 100;
-    private const int DefaultSwing = 0;
+    private const int DefaultSwing = SwingMarks.Straight;
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
     [
@@ -50,7 +50,7 @@ public static class ArpeggioTool
         ToolField.OrderList(CustomKey, "Custom order (note numbers, 1 is the lowest)", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).ShownOnlyWhen(PatternKey, "Custom"),
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords).WithKeys("from-source", "fixed", "accented"),
         ToolField.Number(VelocityValueKey, "Velocity of the notes (the accented ones)", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
-        ToolField.Number(SwingKey, "Swing (percent, 0 = straight)", DefaultSwing, 0, SwingMarks.RollMostPercent),
+        ToolField.Number(SwingKey, "Swing amount (percent, 50 = straight)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest),
         HumanizeNotes.SeedField,
         .. ToolLibrary.Fields,
     ];

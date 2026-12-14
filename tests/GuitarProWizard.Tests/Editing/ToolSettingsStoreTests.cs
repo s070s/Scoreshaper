@@ -27,6 +27,18 @@ public class ToolSettingsStoreTests
     }
 
     [Fact]
+    public void Load_AnOldRollSwingOf0To66IsConvertedOnceToTheAmountOf50To75()
+    {
+        using var folder = new TempFolder("tools");
+        File.WriteAllText(Path.Combine(folder.Path, "tool-settings.json"), "{\"arpeggio\":{\"swing\":\"66\"},\"groove-and-swing\":{\"swing\":\"0\"}}");
+
+        var store = new ToolSettingsStore(folder.Path);
+
+        Assert.Equal(66, store.Load(EditorTools.Registry.ForId("arpeggio")!).Int("swingAmount"));
+        Assert.Equal(50, store.Load(EditorTools.Registry.ForId("groove-and-swing")!).Int("swingAmount"));
+    }
+
+    [Fact]
     public void SaveThenLoad_RestoresTheValuesPerTool_AlsoInANewStore()
     {
         using var folder = new TempFolder("tools");

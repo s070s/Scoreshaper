@@ -48,10 +48,10 @@ public sealed record ArpeggioVelocity(ArpeggioVelocityMode Mode, int Value)
 /// and named. Beat effects other than the notes' own stay on the first note; a brush is taken off.
 /// The velocity (<see cref="ArpeggioVelocity"/>) is the chord's own by default; fixed, every note gets the value; accented, the first note of each pass
 /// through the chord's notes gets the value and the others are <see cref="AccentDrop"/> softer (never below 1).
-/// The swing (0 to <see cref="SwingMarks.RollMostPercent"/> percent, FR-J03) starts the second note of each pair of notes later, as Apply Swing does: the delay is added to the
+/// The swing (<see cref="SwingMarks.Straight"/> = straight to <see cref="SwingMarks.Hardest"/> percent, as in Apply Swing, FR-J03) starts the second note of each pair of notes later, as Apply Swing does: the delay is added to the
 /// note's MIDI timing offset, so the notation stays as it is (a Guitar Pro save rounds it and warns once).
 /// </summary>
-public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed, ArpeggioVelocity? velocity = null, int swingPercent = 0) : IEditCommand
+public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed, ArpeggioVelocity? velocity = null, int swingAmount = SwingMarks.Straight) : IEditCommand
 {
     /// <summary>The highest note number of a custom pattern.</summary>
     public const int MostCustomNumber = 12;
@@ -72,9 +72,9 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
             return EditResult.Refused("Type the note numbers of the custom pattern, such as 1 3 2 4.");
         }
 
-        if (swingPercent is < 0 or > SwingMarks.RollMostPercent)
+        if (swingAmount is < SwingMarks.Straight or > SwingMarks.Hardest)
         {
-            return EditResult.Refused($"Swing is 0 to {SwingMarks.RollMostPercent} percent.");
+            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest} percent.");
         }
 
         var random = new Random(seed);
@@ -158,7 +158,7 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         // The chord's notes by pitch, each as its index in the beat's own list.
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
         var order = Order(pattern, lowestFirst.Count, slots, custom, random);
-        int swingDelay = SwingCommand.DelayTicks(noteTicks, SwingMarks.AmountOfRollPercent(swingPercent));
+        int swingDelay = SwingCommand.DelayTicks(noteTicks, swingAmount);
         return [.. order.Select((note, slot) => new BeatSlice([length], [lowestFirst[note]], Style: null,
             EveryPiece: piece => PlainNote(piece, slot % lowestFirst.Count == 0, slot % 2 == 1 ? swingDelay : 0)))];
     }

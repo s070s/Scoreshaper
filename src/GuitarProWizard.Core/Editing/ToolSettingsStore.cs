@@ -13,6 +13,9 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class ToolSettingsStore
 {
     private const string FileName = "tool-settings.json";
+    private const string OldSwingKey = "swing";
+    private const string NewSwingKey = "swingAmount";
+    private static readonly string[] ToolsWithRollSwing = ["arpeggio", "groove-and-swing"];
 
     private readonly string folder;
     private readonly Dictionary<string, Dictionary<string, string>> saved;
@@ -49,13 +52,35 @@ public sealed class ToolSettingsStore
         try
         {
             string path = Path.Combine(folder, FileName);
-            return File.Exists(path)
+            var read = File.Exists(path)
                 ? JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(path)) ?? []
                 : [];
+            ConvertOldSwing(read);
+            return read;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
             return [];
+        }
+    }
+
+    /// <summary>
+    /// Chord to Arpeggio and Groove and swing used to keep their swing as 0 (straight) to 66 percent; they now use Apply Swing's scale, 50 (straight) to 75.
+    /// The old value moves to the new key on the new scale, once: the old key is gone afterwards.
+    /// </summary>
+    private static void ConvertOldSwing(Dictionary<string, Dictionary<string, string>> read)
+    {
+        foreach (var texts in ToolsWithRollSwing.Select(id => read.GetValueOrDefault(id)).OfType<Dictionary<string, string>>())
+        {
+            if (!texts.Remove(OldSwingKey, out string? oldText))
+            {
+                continue;
+            }
+
+            if (int.TryParse(oldText, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int oldPercent) && oldPercent is >= 0 and <= SwingMarks.RollMostPercent)
+            {
+                texts[NewSwingKey] = SwingMarks.AmountOfRollPercent(oldPercent).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
         }
     }
 

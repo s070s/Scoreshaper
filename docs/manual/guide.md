@@ -584,7 +584,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Slides... | **Ctrl+F11** | Adds or removes slides. |
 
 - **Chord to Arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Seed**, or **Custom** with
-  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer). The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer). **Swing amount** (50 = straight, up to 75, as in **Apply Swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
 - **Chord to Strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a rest, **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
@@ -1528,7 +1528,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
-  **Groove and swing** gives the part a swing (0 to 66 percent, as the off-beat eighths or sixteenths start later), an accent
+  **Groove and swing** gives the part a swing (50 to 75 percent, 50 = straight, as in **Apply Swing**; the off-beat eighths or sixteenths start later), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
   It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to Arpeggio** tool has the same
   swing setting.

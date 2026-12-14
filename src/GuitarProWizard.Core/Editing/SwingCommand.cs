@@ -23,7 +23,7 @@ public static class SwingMarks
     public const int Straight = 50;
     public const int Hardest = 75;
 
-    /// <summary>The most swing the roll's settings give (Groove and swing, arpeggio swing), in percent: 0 is straight, this is the triplet feel (amount 66).</summary>
+    /// <summary>The most swing the roll's settings gave on their old scale (percent: 0 was straight, this the triplet feel, amount 66); kept to convert old saved settings.</summary>
     public const int RollMostPercent = 66;
 
     private const double TripletAmount = 200.0 / 3;
@@ -37,7 +37,7 @@ public static class SwingMarks
 
     private static readonly ConditionalWeakTable<MasterBar, Box> Table = [];
 
-    /// <summary>The swing amount (50 to 66) of the roll's swing setting: 0 percent is straight (50), <see cref="RollMostPercent"/> is the triplet feel (66).</summary>
+    /// <summary>The swing amount (50 to 66) of an old saved roll swing setting: 0 percent is straight (50), <see cref="RollMostPercent"/> is the triplet feel (66).</summary>
     public static int AmountOfRollPercent(int percent) => Straight + (percent * (RollMostPercent - Straight) / RollMostPercent);
 
     public static SwingMark? Get(MasterBar bar) => Table.TryGetValue(bar, out var box) ? box.Value : null;

@@ -10,13 +10,13 @@ namespace GuitarProWizard.Core.Editing;
 public static class RollRhythmTools
 {
     private const string PartsKey = "parts";
-    private const string SwingKey = "swing";
+    private const string SwingKey = "swingAmount";
     private const string UnitKey = "unit";
     private const string AccentKey = "accent";
     private const string FeelKey = "feel";
 
     private const int DefaultParts = 2;
-    private const int DefaultSwing = 0;
+    private const int DefaultSwing = SwingMarks.Straight;
     private const int DefaultAccent = 0;
 
     private const string EighthsChoice = "Eighth notes";
@@ -32,7 +32,7 @@ public static class RollRhythmTools
     /// <summary>The settings of Groove and swing: the swing and the unit it swings, the accent on the beat and the feel of the whole part.</summary>
     public static IReadOnlyList<ToolField> GrooveFields { get; } =
     [
-        ToolField.Number(SwingKey, "Swing (percent, 0 = straight)", DefaultSwing, 0, SwingMarks.RollMostPercent),
+        ToolField.Number(SwingKey, "Swing amount (percent, 50 = straight)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest),
         ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
         ToolField.Number(AccentKey, "Accent on the beat (velocity added)", DefaultAccent, 0, GrooveCommand.MostAccent),
         ToolField.Choice(FeelKey, "Feel", EvenChoice, EvenChoice, LaidBackChoice, PushingChoice).WithKeys("even", "laid-back", "pushing"),

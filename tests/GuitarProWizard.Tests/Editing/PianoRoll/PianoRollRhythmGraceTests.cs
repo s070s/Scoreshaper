@@ -197,7 +197,7 @@ public class PianoRollRhythmGraceTests
         var screen = Open(Eighths);
         var before = EditTestHelper.SavedContent(screen.Score);
 
-        var result = Run(screen, "groove-and-swing", ("swing", "66"));
+        var result = Run(screen, "groove-and-swing", ("swingAmount", "66"));
 
         Assert.True(result.Success, result.Message);
         int delay = TripletSwingDelayOfEighths;
@@ -216,7 +216,7 @@ public class PianoRollRhythmGraceTests
         var defaults = ToolValues.Defaults(tool.Fields);
         var screen = Open(Eighths);
 
-        Assert.Equal("0", defaults.Text("swing"));
+        Assert.Equal("50", defaults.Text("swingAmount"));
         Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var result = tool.Run(screen, defaults);
 
@@ -231,7 +231,7 @@ public class PianoRollRhythmGraceTests
         var screen = Open(Eighths);
         SelectFirstBeatNote(screen, 1);
 
-        var result = Run(screen, "groove-and-swing", ("swing", "66"));
+        var result = Run(screen, "groove-and-swing", ("swingAmount", "66"));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([0, TripletSwingDelayOfEighths, 0, 0, 0, 0, 0, 0], OffsetsOf(screen));
@@ -259,13 +259,13 @@ public class PianoRollRhythmGraceTests
     {
         using var folder = new TempFolder("groovegp");
         var screen = Open(Eighths);
-        Assert.True(Run(screen, "groove-and-swing", ("swing", "40"), ("accent", "10")).Success);
+        Assert.True(Run(screen, "groove-and-swing", ("swingAmount", "60"), ("accent", "10")).Success);
 
         Assert.Equal("", SaveAs(screen.Score, Path.Combine(folder.Path, "groove.gp"), out string warning));
 
         Assert.Equal(1, warning.Split("rounded").Length - 1);
         Assert.NotEqual("", NotePerformances.RoundingWarning(screen.Score));
-        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(Eighths), new GrooveCommand(AllBeats(8), SwingUnit.Eighth, 40, 10, GrooveFeel.LaidBack));
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(Eighths), new GrooveCommand(AllBeats(8), SwingUnit.Eighth, 60, 10, GrooveFeel.LaidBack));
     }
 
     private static List<SelectedItem> AllBeats(int count) => [.. Enumerable.Range(0, count).Select(beat => new SelectedItem(NoteCommandTests.Beat(0, beat), null))];
@@ -276,10 +276,11 @@ public class PianoRollRhythmGraceTests
     public void ArpeggioSwing_DelaysTheSecondNoteOfEachPair_AndStartsAtZero()
     {
         var tool = EditorTools.Registry.ForAction(EditorAction.Arpeggio)!;
-        var swingField = tool.Fields.Single(field => field.Key == "swing");
-        Assert.Equal("0", swingField.Default);
-        Assert.Equal("", swingField.Problem("66"));
-        Assert.NotEqual("", swingField.Problem("67"));
+        var swingField = tool.Fields.Single(field => field.Key == "swingAmount");
+        Assert.Equal("50", swingField.Default);
+        Assert.Equal("", swingField.Problem("75"));
+        Assert.NotEqual("", swingField.Problem("76"));
+        Assert.NotEqual("", swingField.Problem("49"));
 
         var straight = Open(ChordHalf);
         straight.Selection.SelectBars(straight.Score, 0, 0, 0, 0);
@@ -289,7 +290,7 @@ public class PianoRollRhythmGraceTests
         var swung = Open(ChordHalf);
         var before = EditTestHelper.SavedContent(swung.Score);
         swung.Selection.SelectBars(swung.Score, 0, 0, 0, 0);
-        var result = tool.Run(swung, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth").With("swing", "66"));
+        var result = tool.Run(swung, ToolValues.Defaults(tool.Fields).With("subdivision", "Eighth").With("swingAmount", "66"));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths, 0, 0], OffsetsOf(swung));
@@ -299,15 +300,15 @@ public class PianoRollRhythmGraceTests
     }
 
     [Fact]
-    public void ArpeggioSwing_MoreThan66Percent_IsRefused()
+    public void ArpeggioSwing_MoreThan75Percent_IsRefused()
     {
         var score = TestSongs.FromAlphaTex(ChordHalf);
-        var command = new ArpeggioCommand([new SelectedItem(NoteCommandTests.Beat(0, 0), null)], ArpeggioPattern.Up, ArpeggioSubdivision.Eighth, [], 0, null, 67);
+        var command = new ArpeggioCommand([new SelectedItem(NoteCommandTests.Beat(0, 0), null)], ArpeggioPattern.Up, ArpeggioSubdivision.Eighth, [], 0, null, 76);
 
         var result = command.Apply(score);
 
         Assert.False(result.Success);
-        Assert.Contains("66", result.Message, StringComparison.Ordinal);
+        Assert.Contains("75", result.Message, StringComparison.Ordinal);
     }
 
     // ----- Grace notes shown (FR-H19) -----

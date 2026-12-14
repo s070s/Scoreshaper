@@ -11,13 +11,13 @@ public enum GrooveFeel
 }
 
 /// <summary>
-/// Groove and swing (FR-H08): over the given notes, the off-beat notes of the unit swing (<see cref="SwingCommand"/>, with the roll's 0 to
-/// <see cref="SwingMarks.RollMostPercent"/> percent as <see cref="SwingMarks.AmountOfRollPercent"/>), the notes on a quarter-note beat get <paramref name="accent"/> more
+/// Groove and swing (FR-H08): over the given notes, the off-beat notes of the unit swing (<see cref="SwingCommand"/>, <see cref="SwingMarks.Straight"/> = straight
+/// to <see cref="SwingMarks.Hardest"/> percent), the notes on a quarter-note beat get <paramref name="accent"/> more
 /// velocity (kept to 1-127), and the feel moves every note <see cref="FeelTicks"/> ticks later (laid back) or earlier (pushing). All of it is MIDI timing and
 /// velocity (<see cref="NotePerformances"/>): the notation stays as it is, so no beat can be skipped, and a Guitar Pro save rounds the values and warns once.
 /// Refused when nothing would change. One undo step: undo puts every note's earlier values and every bar's earlier swing mark back.
 /// </summary>
-public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int swingPercent, int accent, GrooveFeel feel) : IEditCommand
+public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int swingAmount, int accent, GrooveFeel feel) : IEditCommand
 {
     /// <summary>The most velocity the accent adds to a note on the beat.</summary>
     public const int MostAccent = 60;
@@ -35,9 +35,9 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
 
     public EditResult Apply(Score score)
     {
-        if (swingPercent is < 0 or > SwingMarks.RollMostPercent || accent is < 0 or > MostAccent)
+        if (swingAmount is < SwingMarks.Straight or > SwingMarks.Hardest || accent is < 0 or > MostAccent)
         {
-            return EditResult.Refused($"Swing is 0 to {SwingMarks.RollMostPercent} percent and the accent 0 to {MostAccent}.");
+            return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest} percent and the accent 0 to {MostAccent}.");
         }
 
         string problem = VelocityNotes.Collect(score, items, out var notes);
@@ -49,9 +49,9 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
         var bars = new List<int>();
         swing = null;
         changes.Clear();
-        if (swingPercent > 0)
+        if (swingAmount > SwingMarks.Straight)
         {
-            var swung = new SwingCommand(items, unit, SwingMarks.AmountOfRollPercent(swingPercent));
+            var swung = new SwingCommand(items, unit, swingAmount);
             if (swung.Apply(score) is { Success: true } swingResult)
             {
                 swing = swung;
