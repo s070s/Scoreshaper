@@ -216,6 +216,9 @@ public class EditorMenuBarTests
             Assert.False(EditorMenuBar.IsEnabled(line, noSong));
             Assert.True(EditorMenuBar.IsEnabled(line, OpenSong));
         });
+        var fitWidth = AllItems().First(item => item.Setting == MenuSetting.FitWidth);
+        Assert.False(EditorMenuBar.IsEnabled(fitWidth, OpenSong with { IsPageLayout = false }));
+        Assert.True(EditorMenuBar.IsEnabled(fitWidth, OpenSong with { IsPageLayout = true }));
         Assert.All(playPreferences, setting => Assert.True(EditorMenuBar.IsEnabled(AllItems().First(item => item.Setting == setting), noSong)));
     }
 

@@ -106,7 +106,8 @@ public sealed record EditorMenuState(
     bool IsStringedTrack,
     bool HasSelection = false,
     bool HasLastTool = false,
-    bool HasLaneValues = false);
+    bool HasLaneValues = false,
+    bool IsPageLayout = true);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -333,7 +334,13 @@ public static class EditorMenuBar
     public static bool IsEnabled(MenuBarItem item, EditorMenuState state)
     {
         // The track and view switches need a song; the Play and More switches are preferences and stay on.
-        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.FitWidth or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
+        // Fit width works only in the page layout, as the toolbar's Fit button does.
+        if (item.Setting == MenuSetting.FitWidth)
+        {
+            return state.HasSong && state.IsPageLayout;
+        }
+
+        if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
             or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout)
         {
             return state.HasSong;

@@ -378,7 +378,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FitsWidth));
     }
 
-    /// <summary>A song opens at the saved zoom (or Fit width) and layout.</summary>
+    /// <summary>A song opens at the saved zoom (or Fit width), layout and Hide empty staves.</summary>
     private void ShowSavedView()
     {
         var settings = editorSettings();
@@ -386,6 +386,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen!.SetLayout(usesPage ? EditorLayout.Page : EditorLayout.HorizontalLine);
         screen.SetZoom(settings.ZoomPercent / 100.0);
         screen.SetFitsWidth(settings.FitsWidth);
+        screen.SetHideEmptyStaves(settings.HideEmptyStaves);
+        HideEmptyStaves = settings.HideEmptyStaves;
         IsPageLayout = usesPage;
         OnPropertyChanged(nameof(FitsWidth));
     }
@@ -1072,6 +1074,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     partial void OnHideEmptyStavesChanged(bool value)
     {
         screen?.SetHideEmptyStaves(value);
+        var settings = editorSettings();
+        if (settings.HideEmptyStaves != value)
+        {
+            settings.HideEmptyStaves = value;
+            saveSettings();
+        }
+
         Redraw();
     }
 
@@ -1203,7 +1212,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         };
         ShowActiveTrack(0);
         ShowSavedView();
-        HideEmptyStaves = false;
         ShowFirstUnsureNote();
         ApplyRememberedView(result.Song.FilePath);
         OnPropertyChanged(nameof(HasSong));

@@ -292,7 +292,7 @@ Nothing changes in a song file until you save.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
-  **Hide empty staves** leaves a track out of a line where all its bars are empty. **+ Add track...** opens **Add track**
+  **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name). **+ Add track...** opens **Add track**
   (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any General MIDI sound, or **Drums**), the
   **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes
   last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and

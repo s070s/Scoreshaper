@@ -373,6 +373,8 @@ public sealed class EditorSettings
     public bool FitsWidth { get; set; }
     /// <summary>The music is one long line to scroll sideways instead of wrapped pages.</summary>
     public bool UsesLineLayout { get; set; }
+    /// <summary>The Editor leaves a track out of a line where all its bars are empty (its own choice, apart from the sheets' Hide empty staves).</summary>
+    public bool HideEmptyStaves { get; set; }
     /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
     public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
     /// <summary>The view each song was last edited in (FR-T16), the newest at the end; <see cref="RollSongViews"/> works on it.</summary>

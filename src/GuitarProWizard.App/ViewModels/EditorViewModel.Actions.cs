@@ -145,7 +145,8 @@ public sealed partial class EditorViewModel
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed,
         screen is not null && !screen.Selection.IsEmpty,
         toolRunner.Last.Last is not null,
-        screen is not null && screen.LaneClipboard.Count > 0);
+        screen is not null && screen.LaneClipboard.Count > 0,
+        IsPageLayout);
 
     /// <summary>The words of the Selection mode line: the mode that is on.</summary>
     public string SelectionModeLine => EditorMenuBar.SelectionModeLine(screen?.Selection.Mode ?? SelectionMode.New);

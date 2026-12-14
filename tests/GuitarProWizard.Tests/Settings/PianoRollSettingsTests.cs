@@ -37,6 +37,22 @@ public sealed class PianoRollSettingsTests
     }
 
     [Fact]
+    public void HideEmptyStaves_IsTheEditorsOwnSetting_OffAtFirst_AndSavedAndReadBack()
+    {
+        using var temp = new TempFolder("hidestaves");
+        var settings = new WizardSettings();
+        Assert.False(settings.Editor.HideEmptyStaves);
+        settings.Editor.HideEmptyStaves = true;
+        settings.Sheets.HideEmptyStaves = false;
+
+        new SettingsStore(temp.Path).SaveLast(settings);
+        var read = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.True(read.Editor.HideEmptyStaves);
+        Assert.False(read.Sheets.HideEmptyStaves);
+    }
+
+    [Fact]
     public void SettingsFile_WithoutTheRollSettings_LoadsTheDefaults()
     {
         using var temp = new TempFolder("rollsettings");
