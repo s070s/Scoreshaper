@@ -6,8 +6,8 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// Practice controls of the Now playing bar: marked bars, a loop over them, a speed of 70, 85 or 100 percent and a
-/// count-in bar. Speed and count-in are read when a part starts to play (they apply from the next Play); the loop starts
-/// the part again, because its start and end come from the practice file that Play makes.
+/// count-in bar. Count-in is read when a part starts to play (it applies from the next Play); a new speed or a change of the loop
+/// starts the part again, because its speed, start and end come from the practice file that Play makes.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -79,11 +79,24 @@ public sealed partial class MainViewModel
         return beginsAtBarOne || clicksFirst ? TimeSpan.Zero : result.Loop.Start;
     }
 
+    /// <summary>A new speed while the selected part plays starts it again at the same place with that speed.</summary>
+    partial void OnPracticeSpeedIndexChanged(int value) => RestartPlaying();
+
     /// <summary>A change of the mark or of the loop button while a part plays starts that part again, from the loop's start or the line.</summary>
     private void RestartForLoop()
     {
+        if (activeLoop == null && !IsLooping)
+        {
+            return;
+        }
+
+        RestartPlaying();
+    }
+
+    private void RestartPlaying()
+    {
         ResultRow? row = PlayingRow;
-        if (row == null || row != SelectedResult || (activeLoop == null && !IsLooping))
+        if (row == null || row != SelectedResult)
         {
             return;
         }
