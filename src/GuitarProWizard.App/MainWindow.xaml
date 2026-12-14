@@ -472,7 +472,7 @@
         <StackPanel Grid.Row="0">
           <app:InfoBar Kind="Error" Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
             <StackPanel>
-              <TextBlock Text="Please fix these settings before Preview or Process:" FontWeight="SemiBold" />
+              <TextBlock Text="Fix these settings before Preview or Process:" FontWeight="SemiBold" />
               <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
                          Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
                          Text="Some of them are on the All settings page: press the gear at the top right to see them." />

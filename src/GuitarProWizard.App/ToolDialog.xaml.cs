@@ -113,6 +113,11 @@ public partial class ToolDialog : Window
         bool isDrawnAsRows = field.Kind == ToolFieldKind.PairList && field.Choices is not { Count: > 0 } && request.Found.Count + request.FoundDrums.Count > 0;
         row.Children.Add(new TextBlock { Text = isDrawnAsRows ? RowsLabel : field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(element, seedBox) : element);
+        if (!string.IsNullOrEmpty(field.Explanation))
+        {
+            // The explanation is a line under the row, so it is read without hovering (as on the settings page).
+            row.Children.Add(new TextBlock { Text = field.Explanation, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        }
         FieldRows.Children.Add(row);
         return new Row(field, row, focus, read, write);
     }

@@ -24,6 +24,6 @@ public class RollMenuNamesTests
         var button = RollSideBar.Offered.Single(offered => offered.Action == EditorAction.RemoveDuplicates);
 
         Assert.Equal(EditorTools.Registry.ForAction(EditorAction.RemoveDuplicates)!.Label, button.Label);
-        Assert.Equal("Hear the notes I enter", EditorMenuBar.HearNotesLine);
+        Assert.Equal("Hear notes while entering them", EditorMenuBar.HearNotesLine);
     }
 }

@@ -21,10 +21,10 @@ public static class DiatonicTransposeTool
     /// <summary>The settings of the Transpose diatonically tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(StepsKey, "Scale steps (negative = down)", DefaultSteps, -MostSteps, MostSteps),
+        ToolField.Number(StepsKey, "Scale steps", DefaultSteps, -MostSteps, MostSteps).Explained("A negative number moves down."),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData(),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
-        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down"),
     ];
 

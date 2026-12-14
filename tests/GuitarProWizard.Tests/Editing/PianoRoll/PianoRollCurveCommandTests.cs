@@ -331,7 +331,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.StartsWith("1 note gets a straight glide out of the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("where", "End of the note")), StringComparison.Ordinal);
         Assert.Equal("1 note gets a quarter-tone sine vibrato, 4 swings in a beat.", vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields)));
         Assert.Equal("The curve of this note is copied.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
-        Assert.Equal("Leave out bends (notes only)", RollMidiExportTool.Fields.Single(field => field.Kind == ToolFieldKind.Toggle).Label);
+        Assert.Equal("Leave out bends", RollMidiExportTool.Fields.Single(field => field.Kind == ToolFieldKind.Toggle).Label);
     }
 
     [Fact]

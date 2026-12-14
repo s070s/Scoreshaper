@@ -52,7 +52,7 @@ public class HiddenRowsTests
     public void ChordBuilder_HidesTheRootOctaveForTheGuitarShape()
     {
         var defaults = ToolValues.Defaults(ChordBuilderTool.Fields);
-        var octave = Field(ChordBuilderTool.Fields, "Root octave (middle C is C4)");
+        var octave = Field(ChordBuilderTool.Fields, "Root octave");
 
         Assert.False(IsShown(octave, defaults));
         Assert.True(IsShown(octave, defaults.With("voicing", "Close")));

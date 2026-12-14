@@ -21,8 +21,8 @@ public static class ChangeVelocityTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ModeKey, "Change by", PointsChoice, PointsChoice, PercentChoice).WithKeys("points", "percent"),
-        ToolField.Number(PointsKey, "Points (negative = softer)", DefaultPoints, -MostPoints, MostPoints).ShownOnlyWhen(ModeKey, PointsChoice),
-        ToolField.Number(PercentKey, "Percent (100 = the same)", DefaultPercent, LeastPercent, MostPercent).ShownOnlyWhen(ModeKey, PercentChoice),
+        ToolField.Number(PointsKey, "Points", DefaultPoints, -MostPoints, MostPoints).Explained("A negative number makes the notes softer.").ShownOnlyWhen(ModeKey, PointsChoice),
+        ToolField.Number(PercentKey, "Percent", DefaultPercent, LeastPercent, MostPercent).Explained("100 keeps the velocities as they are.").ShownOnlyWhen(ModeKey, PercentChoice),
     ];
 
     /// <summary>Changes the selected velocities by the dialog's amount, as one undo step.</summary>

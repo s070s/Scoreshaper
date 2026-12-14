@@ -49,7 +49,7 @@ public static class EuclidTool
         ToolField.Number(RotationKey, "Rotation", 0, -MostSteps, MostSteps).Explained("Steps later; a negative number is steps earlier."),
         ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
         ToolField.Pitch(PitchKey, "Pitch of a hit", "E2"),
-        ToolField.Choice(DrumKey, "Drum sound (in a drum track)", DrumSounds[0].Words, [.. DrumSounds.Select(sound => sound.Words)]).WithKeys(EuclidTool.DrumKeys),
+        ToolField.Choice(DrumKey, "Drum sound", DrumSounds[0].Words, [.. DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,
     ];

@@ -70,9 +70,9 @@ public sealed class SettingsValidatorTests : IDisposable
     [Fact]
     public void UnreadableNumber_AsksForAWholeNumberInTheBoxsOwnRange()
     {
-        Assert.Equal("Please type a whole number from 1 to 999.", SettingsValidator.UnreadableNumberProblem("Split.BarsPerPart")!.Message);
-        Assert.Equal("Please type a whole number from 1 to 64.", SettingsValidator.UnreadableNumberProblem("Split.BeatsPerPart")!.Message);
-        Assert.Equal("Please type a whole number from -24 to 24.", SettingsValidator.UnreadableNumberProblem("Pitch.Semitones")!.Message);
+        Assert.Equal("Type a whole number from 1 to 999.", SettingsValidator.UnreadableNumberProblem("Split.BarsPerPart")!.Message);
+        Assert.Equal("Type a whole number from 1 to 64.", SettingsValidator.UnreadableNumberProblem("Split.BeatsPerPart")!.Message);
+        Assert.Equal("Type a whole number from -24 to 24.", SettingsValidator.UnreadableNumberProblem("Pitch.Semitones")!.Message);
         Assert.Equal("Split.BarsPerPart", SettingsValidator.UnreadableNumberProblem("Split.BarsPerPart")!.Field);
         Assert.Null(SettingsValidator.UnreadableNumberProblem("Output.OutputFolder"));
     }
@@ -96,7 +96,7 @@ public sealed class SettingsValidatorTests : IDisposable
         SettingsProblem problem = SettingsValidator.UnreadableCopiesProblem(2);
 
         Assert.Equal(SettingsProblem.OperationField(2), problem.Field);
-        Assert.Equal("Please type a whole number from 1 to 10.", problem.Message);
+        Assert.Equal("Type a whole number from 1 to 10.", problem.Message);
     }
 
     [Fact]
@@ -370,7 +370,7 @@ public sealed class SettingsValidatorTests : IDisposable
         var fields = SettingsValidator.Validate(settings, checkFolders: false).Select(problem => problem.Field).ToList();
 
         Assert.Equal(isRejected, fields.Contains("Output.BackupMinutes"));
-        Assert.Equal("Please type a whole number from 1 to 30.", SettingsValidator.UnreadableNumberProblem("Output.BackupMinutes")!.Message);
+        Assert.Equal("Type a whole number from 1 to 30.", SettingsValidator.UnreadableNumberProblem("Output.BackupMinutes")!.Message);
     }
 
     [Fact]

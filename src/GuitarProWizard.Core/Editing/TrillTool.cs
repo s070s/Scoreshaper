@@ -39,11 +39,11 @@ public static class TrillTool
     [
         ToolField.Choice(SecondKey, "Second note", Seconds[0].Words, [.. Seconds.Select(entry => entry.Words)])
             .WithKeys("scale-step-up", "scale-step-down", "semitone-up", "semitone-down", "fret"),
-        ToolField.Number(FretKey, "Fret (for the chosen fret)", DefaultFret, 0, MusicLimits.HighestFret).ShownOnlyWhen(SecondKey, "Chosen fret"),
+        ToolField.Number(FretKey, "Fret", DefaultFret, 0, MusicLimits.HighestFret).Explained("Used when the second note is a chosen fret.").ShownOnlyWhen(SecondKey, "Chosen fret"),
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("sixteenth", "thirty-second", "sixty-fourth"),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
-        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
-        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).Explained("Used for scale steps.").NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).Explained("Used for scale steps.").WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
     ];
 
     /// <summary>Turns the selected notes into trills with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>

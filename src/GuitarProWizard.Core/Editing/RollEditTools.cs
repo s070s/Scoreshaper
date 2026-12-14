@@ -45,8 +45,8 @@ public static class RollEditTools
     public static IReadOnlyList<ToolField> NudgeFields { get; } =
     [
         ToolField.Choice(UnitKey, "Unit", GridStepsUnit, MillisecondsUnit, TicksUnit, GridStepsUnit, ExactPositionUnit).WithKeys("milliseconds", "ticks", "grid-steps", "exact-position"),
-        ToolField.Number(AmountKey, "Amount (minus moves earlier)", 1, -MostAmount, MostAmount).ShownOnlyWhen(values => values.Text(UnitKey) != ExactPositionUnit),
-        ToolField.Text(PositionKey, "Place (bar.beat.tick)", DefaultPosition, PositionProblem).ShownOnlyWhen(UnitKey, ExactPositionUnit),
+        ToolField.Number(AmountKey, "Amount", 1, -MostAmount, MostAmount).Explained("A minus sign moves the notes earlier.").ShownOnlyWhen(values => values.Text(UnitKey) != ExactPositionUnit),
+        ToolField.Text(PositionKey, "Place", DefaultPosition, PositionProblem).Explained("Type bar.beat.tick, for example 3.1.0.").ShownOnlyWhen(UnitKey, ExactPositionUnit),
         ToolField.Choice(PartKey, "What moves", WholeNotePart, WholeNotePart, StartOnlyPart, EndOnlyPart).WithKeys("whole-note", "start-only", "end-only"),
     ];
 

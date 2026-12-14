@@ -70,7 +70,7 @@ public static class RollCurveTools
     [
         ToolField.Choice(ShapeKey, "Shape", VibratoShapes[0].Words, [.. VibratoShapes.Select(entry => entry.Words)]).WithKeys("sine", "triangle", "square", "saw"),
         ToolField.Choice(DepthKey, "Depth", Depths[1].Words, [.. Depths.Select(entry => entry.Words)]).WithKeys("eighth-tone", "quarter-tone", "semitone", "whole-tone"),
-        ToolField.Number(SpeedKey, "Speed (swings in a beat)", RollVibratoSettings.Default.CyclesPerBeat, RollVibratoSettings.FewestCyclesPerBeat, RollVibratoSettings.MostCyclesPerBeat),
+        ToolField.Number(SpeedKey, "Speed", RollVibratoSettings.Default.CyclesPerBeat, RollVibratoSettings.FewestCyclesPerBeat, RollVibratoSettings.MostCyclesPerBeat).Explained("How many swings fit in a beat."),
         ToolField.Choice(FadeKey, "Fade", NoFadeChoice, NoFadeChoice, FadeInChoice, FadeOutChoice).WithKeys("none", "in", "out"),
     ];
 

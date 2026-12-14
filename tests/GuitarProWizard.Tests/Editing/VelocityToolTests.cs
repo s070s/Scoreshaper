@@ -48,7 +48,7 @@ public class VelocityToolTests
 
         Assert.Equal(2, labels.Count(label => label == "Influence (%)"));
         Assert.Contains("Ratio (%)", labels);
-        Assert.Contains("Root note (for scale steps)", labels);
+        Assert.Contains("Root note", labels);
         Assert.DoesNotContain(labels, label => label.EndsWith(" %", StringComparison.Ordinal));
     }
 

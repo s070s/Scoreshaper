@@ -42,10 +42,10 @@ public static class PitchRemapTool
     /// <summary>The settings of the Remap pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.PairList(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "", CheckRules),
+        ToolField.PairList(RulesKey, "Rules", "", CheckRules).Explained("For example D>G, D2>G2 or M3>P4."),
         ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable).WithKeys("use-rules", "load-table", "save-table", "rename-table"),
         ToolField.Text(NameKey, "Table name", ""),
-        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+        ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),
     ];
 
     /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>

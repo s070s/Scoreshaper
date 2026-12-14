@@ -17,8 +17,8 @@ public static class TransposeTool
     /// <summary>The settings of the Transpose tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(OctavesKey, "Octaves (negative = down)", 0, -MostOctaves, MostOctaves),
-        ToolField.Number(SemitonesKey, "Semitones (negative = down)", DefaultSemitones, -MusicLimits.SemitonesPerOctave, MusicLimits.SemitonesPerOctave),
+        ToolField.Number(OctavesKey, "Octaves", 0, -MostOctaves, MostOctaves).Explained("A negative number moves down."),
+        ToolField.Number(SemitonesKey, "Semitones", DefaultSemitones, -MusicLimits.SemitonesPerOctave, MusicLimits.SemitonesPerOctave).Explained("A negative number moves down."),
     ];
 
     /// <summary>Moves the selected notes by the dialog's amount, as one undo step. A success message names the beats that were skipped.</summary>

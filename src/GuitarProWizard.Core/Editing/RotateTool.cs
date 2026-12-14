@@ -14,7 +14,7 @@ public static class RotateTool
     /// <summary>The settings of the Rotate pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(PlacesKey, "Places (negative = back)", 1, -MostPlaces, MostPlaces),
+        ToolField.Number(PlacesKey, "Places", 1, -MostPlaces, MostPlaces).Explained("A negative number turns the other way."),
     ];
 
     /// <summary>Rotates the selected pitches by the dialog's number of places, as one undo step. A success message names the beats that were skipped.</summary>

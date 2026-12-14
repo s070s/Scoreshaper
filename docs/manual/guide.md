@@ -537,7 +537,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   Every rule reads the original pitches, so `C>D, D>C` swaps them. **Saved tables** keeps a table for next time: pick or type a name, then
   **Load** (puts its rules in **Rules**), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. A note that lands on a note of the
   same pitch goes to another string, or to voice 2.
-- **Transpose diatonically**: **Scale steps (negative = down)**, **Scale**, **Root note**, **Custom notes** and **Notes outside
+- **Transpose diatonically**: **Scale steps** (a negative number moves down), **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E.
 - **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
   otherwise it takes a free string.
@@ -562,7 +562,7 @@ These tools turn a melody round. A chord moves as one unit.
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
   bar line is cut into tied pieces. **Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped**; the
   message says so.
-- **Rotate pitches**: **Places (negative = back)**. Places 1 moves the last pitch to the front; the rhythm stays.
+- **Rotate pitches**: **Places** (a negative number turns the other way). Places 1 moves the last pitch to the front; the rhythm stays.
 
 #### Harmony
 
@@ -594,13 +594,13 @@ These tools turn a melody round. A chord moves as one unit.
 
 - **Chord to arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
   **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (eighth to thirty-second, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. The pattern repeats to fill exactly the chord's length. A beat that is not a chord is left alone.
-- **Chord to strum**: **Direction (without a rhythm)** (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
+- **Chord to strum**: **Direction** (used when no strum rhythm is typed) (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
   Guitar Pro brush.
 - **To trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
-  (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note (for scale steps)** and **Custom notes** for the scale steps. The second note is on the
+  (sixteenth, thirty-second or sixty-fourth) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
 - **Convert to tremolo**: **Speed** (**1/8**, **1/16** or **1/32**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
@@ -615,9 +615,9 @@ These tools turn a melody round. A chord moves as one unit.
 | Bend and vibrato… | **Ctrl+Shift+F7** | Gives notes a bend or vibrato curve. |
 | Pitch bend ramp… | **Ctrl+Shift+F8** | Fades the bend from one amount to another. |
 
-- **Bend and vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Depth (cents, 100 = a semitone)** (up to 1600; the MIDI file sets the bend range itself), **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
-  **Envelope attack** and **release**), **Cycle length** (**Whole** to **1/32**), **Repeats (0 = to the end of the note)** and
-  **Delay (percent of the note)**. **Saved presets** keeps the settings under a name: **Load** puts a preset's settings in the
+- **Bend and vibrato**: **Direction** (**Up**, **Down**, **Up and down**), **Depth (cents)** (100 cents are one semitone) (up to 1600; the MIDI file sets the bend range itself), **Shape** (**Sine**, **Triangle**, **Square**, **Saw**, **Envelope** with
+  **Envelope attack** and **release**), **Cycle length** (**Whole** to **1/32**), **Repeats** (0 repeats to the end of the note) and
+  **Delay (%)**. **Saved presets** keeps the settings under a name: **Load** puts a preset's settings in the
   rows (change the depth after it if you like), **Save**, **Rename…** and **Delete** act at once, before OK. A deep bend with a slow cycle is a bend; a small one with a fast cycle is vibrato.
 - **Pitch bend ramp**: **Start bend (cents)**, **End bend (cents)**, **Curve** (**Straight**, **Slow start**, **Fast start**) and **Influence
   percent** (0 leaves the notes as they are, 100 is the pure ramp, between blends). A note that already bends keeps its shape at the new amount.
@@ -640,14 +640,14 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 
 - **Change velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
 - **Set velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
-- **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (percent)**, as in **Pitch bend ramp**, by the notes' time.
-- **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (percent)**.
+- **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (%)**, as in **Pitch bend ramp**, by the notes' time.
+- **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (%)**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
-- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks; 960 = one beat)** and
-  **Random pattern number (New random picks another)**. The notation stays on the grid; only the sound is moved.
-- **Randomize**: each property has an on/off box and its own amount: **Randomize length** (**Length changes by up to (percent)**),
-  **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks; 960 = one beat)**, **Ends
+- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks)** (960 ticks are one beat) and
+  **Random pattern number** (**New random** picks another). The notation stays on the grid; only the sound is moved.
+- **Randomize**: each property has an on/off box and its own amount: **Randomize length** (**Length changes by up to (%)**),
+  **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks)** (960 ticks are one beat), **Ends
   move by up to (ticks; 960 = one beat)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
   and **Root note** for the scale steps), with the **Random pattern number**. A pitch stays playable; a beat that cannot be is skipped.
 
@@ -661,10 +661,10 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Half/double time… | **Ctrl+Shift+V** | Doubles or halves the lengths. |
 | Map to subdivision… | **Shift+F2** | Writes each note as one short note and rests. |
 
-- **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (percent)** (100 puts the note exactly on the grid, less moves it part of the
+- **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (%)** (100 puts the note exactly on the grid, less moves it part of the
   way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
-- **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (percent, 50 = straight)** up to 75 (about 67 is a
+- **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (%)** (50 is straight) up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
   same unit (the amount you set is the amount you hear), so 50 takes the swing away.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
@@ -755,7 +755,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 
 The generators write notes into the **selected bars** (they replace what is there) or into a **New track** (**Write into**). A new
 track copies the sound and the tuning of the selected guitar or bass track; a new drum track is refused. In a drum track a hit
-is a drum sound (**Drum sound (in a drum track)**). In a string track a hit is a note of the **Pitch of a hit**.
+is a drum sound (**Drum sound** (used in a drum track)). In a string track a hit is a note of the **Pitch of a hit**.
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -775,7 +775,7 @@ All of them (except the **Pattern library** itself) have **Saved patterns**: pic
   (with **Scale**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
   pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes. The patterns that come
   with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat last tool** never repeats a save, rename, move or delete.
-- **Random pattern**: **Step length** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
+- **Random pattern**: **Step length** (quarter to thirty-second), **Density (%)**, **Longest note (steps)**, **Lowest
   note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Random pattern number**. It works on string tracks only. A pitch the track cannot play is never chosen.
 - **Euclidean pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
@@ -840,7 +840,7 @@ that continue a tie carry no values of their own. A negative timing shift on the
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
-preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear the notes I enter** and
+preview. **Follow** scrolls with the play line again after you scrolled away. Under **More** (and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes while entering them** and
 **Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
@@ -1183,7 +1183,7 @@ from the same table the program uses.
 | `Double-click a note` | Select every note of that pitch in the bar |
 | `Esc, or a right-click, while dragging` | Put the notes back as they were |
 | `Click a faint note` | Make its track the active track |
-| `Click a key of the keyboard` | Hear its note, whatever Hear the notes I enter says |
+| `Click a key of the keyboard` | Hear its note, whatever Hear notes while entering them says |
 | `Double-click a key of the keyboard` | Select every note of that pitch |
 | `Click the ruler` | Put the cursor there |
 | `Double-click the ruler` | Select the notes that start in that bar |
@@ -1227,7 +1227,7 @@ the other way round. Nothing changes in a song file until you save.
   changes, and the chord names of the song (see **The ruler**).
 - The **status line** under the roll says where the mouse is (bar and beat, and the note name; C4 is middle C) and what
   the last edit did or why it did not work.
-- The **keyboard** at the left names every C. Click a key to hear its note (it sounds even when **Hear the notes I enter** is off).
+- The **keyboard** at the left names every C. Click a key to hear its note (it sounds even when **Hear notes while entering them** is off).
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
   **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that the selected notes, else all the notes of the track, fit. Drag with the
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
@@ -1382,7 +1382,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 ### Hear notes
 
-With **Hear the notes I enter** on (under **More**, and in the **Play** menu), a note is heard when you draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
+With **Hear notes while entering them** on (under **More**, and in the **Play** menu), a note is heard when you draw it, drag it or move it with the keys. Notes that were changed while the song plays are heard on the next pass. A chord
 sounds as one. A click on a key of the keyboard always sounds, because it asks to hear.
 
 ### Play notes with the computer keyboard
@@ -1448,7 +1448,7 @@ Its window has three choices, and it keeps them for the next time:
 
 - **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
 - **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
-- **Leave out bends (notes only)**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
+- **Leave out bends**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
 
 The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
 The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.

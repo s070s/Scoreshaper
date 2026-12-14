@@ -56,9 +56,9 @@ public static class ChordBuilderTool
         ToolField.Toggle(OmitFifthKey, "Leave out the fifth", false),
         ToolField.Choice(AddedKey, "Add interval", ChordQualities.NoAddition, [.. ChordQualities.AdditionNames]).NamesAreData(),
         ToolField.Choice(BassKey, "Bass note", RootAsBass, BassChoices).WithKeys(["chord-root", .. ScaleRemapTool.RootKeys.Skip(1)]),
-        ToolField.Number(InversionKey, "Inversion (0 = root lowest)", 0, 0, MostInversion),
+        ToolField.Number(InversionKey, "Inversion", 0, 0, MostInversion).Explained("0 keeps the root lowest."),
         ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]).WithKeys(VoicingKeys),
-        ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave).ShownOnlyWhen(values => values.Text(VoicingKey) != Voicings[0].Words),
+        ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4.").ShownOnlyWhen(values => values.Text(VoicingKey) != Voicings[0].Words),
         ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel).WithKeys(LabelKeys),
     ];
 

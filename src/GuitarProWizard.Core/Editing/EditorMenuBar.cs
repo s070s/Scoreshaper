@@ -139,7 +139,7 @@ public static class EditorMenuBar
 
     /// <summary>The three play switches: the same words in the Play menu and in the More menu.</summary>
     public const string PlayLineAsBarLine = "Play line as a bar";
-    public const string HearNotesLine = "Hear the notes I enter";
+    public const string HearNotesLine = "Hear notes while entering them";
     public const string MuteHiddenTracksLine = "Mute hidden tracks";
 
     /// <summary>The More menu list that draws the play line later, for sound that reaches the ears late.</summary>

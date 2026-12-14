@@ -30,7 +30,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const string NoTrackHint = "Add a track first";
     private const string NoDrumRow = "No drum";
     private const string EmptyTrackHint = "Click with the Pencil to add notes";
-    private const string FirstTimeTip = "Tip: press F1 for the piano roll guide, and right-click a note for its tools.";
+    private const string FirstTimeTip = "Press F1 for the piano roll guide, and right-click a note for its tools.";
 
     private readonly IPianoRollHost host;
     private readonly Func<EditorSettings> editorSettings;

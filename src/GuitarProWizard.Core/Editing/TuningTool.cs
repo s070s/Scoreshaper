@@ -70,7 +70,7 @@ public static class TuningTool
         ToolField.Choice(KeepKey, "Existing notes", KeepSound, KeepSound, KeepFrets).WithKeys("sound", "frets"),
         ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning).WithKeys("use-settings", "load", "save", "rename", "delete"),
         ToolField.Text(NameKey, "Saved tuning name", ""),
-        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+        ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),
     ];
 
     /// <summary>

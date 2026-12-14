@@ -191,9 +191,9 @@ public class EditorMenuBarTests
         var labels = EditorMenuBar.Menus.Single(menu => menu.Title == "Play").Lines.Select(item => item.Label).ToList();
 
         Assert.Contains("Play line as a bar", labels);
-        Assert.Contains("Hear the notes I enter", labels);
+        Assert.Contains("Hear notes while entering them", labels);
         Assert.Contains("Mute hidden tracks", labels);
-        Assert.Equal(["Play line as a bar", "Hear the notes I enter", "Mute hidden tracks"],
+        Assert.Equal(["Play line as a bar", "Hear notes while entering them", "Mute hidden tracks"],
             [EditorMenuBar.PlayLineAsBarLine, EditorMenuBar.HearNotesLine, EditorMenuBar.MuteHiddenTracksLine]);
     }
 

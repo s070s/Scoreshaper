@@ -47,10 +47,10 @@ public static class ArpeggioTool
     [
         ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]).WithKeys("up", "down", "up-down", "down-up", "random", "custom"),
         ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "eighth-triplet", "sixteenth-triplet"),
-        ToolField.OrderList(CustomKey, "Custom order (note numbers, 1 is the lowest)", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).ShownOnlyWhen(PatternKey, "Custom"),
+        ToolField.OrderList(CustomKey, "Custom order", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).Explained("Type note numbers; 1 is the lowest note.").ShownOnlyWhen(PatternKey, "Custom"),
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords).WithKeys("from-source", "fixed", "accented"),
-        ToolField.Number(VelocityValueKey, "Velocity (of the accented notes for Accented)", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
-        ToolField.Number(SwingKey, "Swing amount (percent, 50 = straight)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest),
+        ToolField.Number(VelocityValueKey, "Velocity", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).Explained("The velocity of the accented notes when Accented is chosen.").ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
+        ToolField.Number(SwingKey, "Swing amount (%)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 is straight."),
         HumanizeNotes.SeedField.ShownOnlyWhen(PatternKey, Patterns[4].Words),
         .. ToolLibrary.Fields,
     ];

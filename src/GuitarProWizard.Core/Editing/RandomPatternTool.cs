@@ -39,14 +39,14 @@ public static class RandomPatternTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(GridKey, "Step length", RandomRhythm.Grids[1].Words, [.. RandomRhythm.Grids.Select(grid => grid.Words)]).WithKeys(RandomRhythm.GridKeys),
-        ToolField.Number(DensityKey, "Density (percent of steps with a note)", DefaultDensity, 0, 100),
+        ToolField.Number(DensityKey, "Density (%)", DefaultDensity, 0, 100).Explained("The percent of steps that get a note."),
         ToolField.Number(LongestKey, "Longest note (steps)", DefaultLongest, 1, MostSteps),
         ToolField.Pitch(LowestKey, "Lowest note", "E2"),
         ToolField.Pitch(HighestKey, "Highest note", "E4"),
         ToolField.Choice(SourceKey, "Notes allowed", ScaleNotes, SourceChoices).WithKeys("scale", "chord-tones", "any"),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SourceKey, ScaleNotes),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes),
-        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(SourceKey, ScaleNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SourceKey, ScaleNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords for chord tones", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used.").ShownOnlyWhen(SourceKey, ChordNotes),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,

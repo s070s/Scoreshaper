@@ -13,7 +13,7 @@ public static class SwingTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
-        ToolField.Number(AmountKey, "Amount (percent, 50 = straight)", DefaultAmount, SwingMarks.Straight, SwingMarks.Hardest),
+        ToolField.Number(AmountKey, "Amount (%)", DefaultAmount, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 is straight."),
     ];
 
     /// <summary>Swings the selected notes, as one undo step.</summary>

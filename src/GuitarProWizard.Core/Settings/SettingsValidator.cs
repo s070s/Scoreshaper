@@ -52,13 +52,13 @@ public static class SettingsValidator
             return null;
         }
 
-        return new SettingsProblem(field, $"Please type a whole number from {range.Minimum} to {range.Maximum}.");
+        return new SettingsProblem(field, $"Type a whole number from {range.Minimum} to {range.Maximum}.");
     }
 
     /// <summary>The same for the "Copies" box of the track operation in row "operationIndex" (shown next to that row).</summary>
     public static SettingsProblem UnreadableCopiesProblem(int operationIndex) =>
         new(SettingsProblem.OperationField(operationIndex),
-            $"Please type a whole number from {DuplicateOperation.MinimumCopies} to {DuplicateOperation.MaximumCopies}.");
+            $"Type a whole number from {DuplicateOperation.MinimumCopies} to {DuplicateOperation.MaximumCopies}.");
 
     private static void CheckFolders(WizardSettings settings, List<SettingsProblem> problems)
     {

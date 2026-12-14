@@ -41,13 +41,13 @@ public static class StrumTool
     /// <summary>The settings of the Chord to strum dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(DirectionKey, "Direction (without a rhythm)", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("downstroke", "upstroke", "no-brush", "keep-brush").ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
+        ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).Explained("Used when no strum rhythm is typed.").WithKeys("downstroke", "upstroke", "no-brush", "keep-brush").ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length == 0),
         // The speed is the brush's length: it counts with a rhythm or a down or up stroke, and changes nothing for No brush or Keep the brush.
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("fast", "medium", "slow", "very-slow")
             .ShownOnlyWhen(values => values.Text(RhythmKey).Trim().Length > 0 || values.Text(DirectionKey) == Directions[0].Words || values.Text(DirectionKey) == Directions[1].Words),
         ToolField.Choice(RingKey, "Let ring", Rings[0].Words, [.. Rings.Select(entry => entry.Words)]).WithKeys("leave", "on", "off"),
-        ToolField.StepPattern(RhythmKey, "Strum rhythm (D down, U up, - hold, > accent; none = one strum)", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem),
-        ToolField.OrderList(OrderKey, "String order (1 is the highest string; none = by direction)", "", StrumRhythm.MostStrings, StrumRhythm.OrderProblem),
+        ToolField.StepPattern(RhythmKey, "Strum rhythm", "", ["D", "U", "-", "D>", "U>"], StrumRhythm.MostSlots, StrumRhythm.Problem).Explained("D is down, U is up, - holds and > accents. Type none for one strum."),
+        ToolField.OrderList(OrderKey, "String order", "", StrumRhythm.MostStrings, StrumRhythm.OrderProblem).Explained("1 is the highest string. Type none to order the strings by direction."),
         .. ToolLibrary.Fields,
     ];
 

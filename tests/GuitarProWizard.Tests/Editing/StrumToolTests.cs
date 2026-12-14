@@ -28,7 +28,7 @@ public class StrumToolTests
     [Fact]
     public void Rhythm_CallsTheDashAHold_AndAHoldMakesTheStrumBeforeItTwiceAsLongWithNoRest()
     {
-        Assert.Equal("Strum rhythm (D down, U up, - hold, > accent; none = one strum)", Tool().Fields.Single(field => field.Key == "rhythm").Label);
+        Assert.Equal("Strum rhythm", Tool().Fields.Single(field => field.Key == "rhythm").Label);
         var screen = Open(WithChord);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
 

@@ -17,7 +17,7 @@ public static class HumanizeNotes
     private const int DefaultSeed = 1;
 
     /// <summary>The seed setting of a tool dialog: the same seed on the same notes gives the same result.</summary>
-    public static ToolField SeedField { get; } = ToolField.Number(SeedKey, "Random pattern number (New random picks another)", DefaultSeed, 0, HighestSeed);
+    public static ToolField SeedField { get; } = ToolField.Number(SeedKey, "Random pattern number", DefaultSeed, 0, HighestSeed).Explained("Press New random to pick another number.");
 
     /// <summary>A new seed for the Roll button.</summary>
     public static int RollSeed(Random random) => random.Next(HighestSeed + 1);

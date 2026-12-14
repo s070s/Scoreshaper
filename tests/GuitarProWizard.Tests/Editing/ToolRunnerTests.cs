@@ -36,7 +36,7 @@ public class ToolRunnerTests
         var custom = Field("transpose-diatonically", "custom");
         Assert.False(custom.IsShown(Defaults("transpose-diatonically")));
         Assert.True(custom.IsShown(Defaults("transpose-diatonically").With("scale", GuitarProWizard.Core.Pitch.ScaleTable.CustomName)));
-        Assert.Equal("Custom notes (the steps above the root): pick at least one note.", custom.Problem("0"));
+        Assert.Equal("Custom notes: pick at least one note.", custom.Problem("0"));
         Assert.False(Field("bend-vibrato", "attack").IsShown(Defaults("bend-vibrato")));
         Assert.True(Field("bend-vibrato", "attack").IsShown(Defaults("bend-vibrato").With("shape", "Envelope")));
         Assert.True(Field("strum", "direction").IsShown(Defaults("strum")));

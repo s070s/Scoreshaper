@@ -40,10 +40,10 @@ public static class ScaleRemapTool
     [
         ToolField.Choice(SourceScaleKey, "From scale", SongKeyChoice, ScaleNames).NamesAreData(),
         ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices).WithKeys(RootKeys),
-        ToolField.NoteSet(SourceCustomKey, "From custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(SourceScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(SourceCustomKey, "From custom notes", MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SourceScaleKey, ScaleTable.CustomName),
         ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames).NamesAreData(),
         ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices).WithKeys(RootKeys),
-        ToolField.NoteSet(TargetCustomKey, "To custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(TargetScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(TargetCustomKey, "To custom notes", MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(TargetScaleKey, ScaleTable.CustomName),
         ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)).WithKeys("nearest", "keep"),
         ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames).WithKeys("automatic", "step-by-step", "nearest-note"),
     ];

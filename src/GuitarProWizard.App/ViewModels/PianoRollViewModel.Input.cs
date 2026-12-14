@@ -16,7 +16,7 @@ public sealed partial class PianoRollViewModel
 {
     private const string MergeTitle = "Choose a MIDI file to merge into the track";
     private const string KeyboardPianoOnNotice = "Keyboard piano is on: click the roll, then play Z to M and Q to U. Minus and Equals move the octave.";
-    private const string HearNotesOffSentence = "Hear the notes I enter is off, so nothing sounds.";
+    private const string HearNotesOffSentence = "Hear notes while entering them is off, so nothing sounds.";
 
     private readonly RollComputerKeyboard computerKeyboard = new();
     private readonly RollStepEntry stepEntry = new();
@@ -53,7 +53,7 @@ public sealed partial class PianoRollViewModel
 
         if (computerKeyboard.KeyDown(keyName) is { } pitch)
         {
-            // The live voice of the MIDI keyboard: heard also while the song plays, whatever "Hear the notes I enter" says.
+            // The live voice of the MIDI keyboard: heard also while the song plays, whatever "Hear notes while entering them" says.
             MidiInputHub.PlayLive(MidiInputEvent.NoteOn(pitch, computerKeyboard.Velocity, MidiInputHub.NowMilliseconds));
             ShowHeldChord();
         }

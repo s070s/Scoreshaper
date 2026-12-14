@@ -292,7 +292,7 @@ public sealed partial class MainViewModel : ObservableObject
         string problem = CheckPresetName(newName);
         if (problem.Length == 0 && userPresets.ContainsKey(newName))
         {
-            problem = $"A saved preset named \"{newName}\" already exists. Please choose another name.";
+            problem = $"A saved preset named \"{newName}\" already exists. Choose another name.";
         }
 
         if (problem.Length > 0)
@@ -346,13 +346,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (presetName.Length == 0)
         {
-            return "Please enter a name for the preset.";
+            return "Type a name for the preset.";
         }
 
         bool isReservedName = BuiltInPresets.IsReservedName(presetName);
         if (isReservedName)
         {
-            return "That name belongs to a built-in preset. Please choose another name.";
+            return "That name belongs to a built-in preset. Choose another name.";
         }
 
         return "";

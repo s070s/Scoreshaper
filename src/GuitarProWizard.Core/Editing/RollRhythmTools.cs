@@ -32,9 +32,9 @@ public static class RollRhythmTools
     /// <summary>The settings of Groove and swing: the swing and the unit it swings, the accent on the beat and the feel of the whole part.</summary>
     public static IReadOnlyList<ToolField> GrooveFields { get; } =
     [
-        ToolField.Number(SwingKey, "Swing amount (percent, 50 = straight)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest),
+        ToolField.Number(SwingKey, "Swing amount (%)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 is straight."),
         ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
-        ToolField.Number(AccentKey, "Accent on the beat (velocity added)", DefaultAccent, 0, GrooveCommand.MostAccent),
+        ToolField.Number(AccentKey, "Accent on the beat", DefaultAccent, 0, GrooveCommand.MostAccent).Explained("The velocity added on the beat."),
         ToolField.Choice(FeelKey, "Feel", EvenChoice, EvenChoice, LaidBackChoice, PushingChoice).WithKeys("even", "laid-back", "pushing"),
     ];
 

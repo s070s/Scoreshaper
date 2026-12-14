@@ -43,14 +43,14 @@ public static class RandomizeTool
         ToolField.Toggle(VelocityOnKey, "Randomize velocity", true),
         ToolField.Number(VelocityKey, "Velocity changes by up to", DefaultVelocityPoints, 1, MostVelocityPoints).ShownOnlyWhen(VelocityOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(StartsOnKey, "Randomize note starts", false),
-        ToolField.Number(StartsKey, "Starts move by up to (ticks; 960 = one beat)", DefaultTicks, 1, MostTicks).ShownOnlyWhen(StartsOnKey, ToolField.ToggleText(true)),
+        ToolField.Number(StartsKey, "Starts move by up to (ticks)", DefaultTicks, 1, MostTicks).Explained("960 ticks are one beat.").ShownOnlyWhen(StartsOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(EndsOnKey, "Randomize note ends", false),
-        ToolField.Number(EndsKey, "Ends move by up to (ticks; 960 = one beat)", DefaultTicks, 1, MostTicks).ShownOnlyWhen(EndsOnKey, ToolField.ToggleText(true)),
+        ToolField.Number(EndsKey, "Ends move by up to (ticks)", DefaultTicks, 1, MostTicks).Explained("960 ticks are one beat.").ShownOnlyWhen(EndsOnKey, ToolField.ToggleText(true)),
         ToolField.Toggle(PitchOnKey, "Randomize pitch", false),
         ToolField.Choice(PitchUnitKey, "Pitch range in", SemitonesChoice, SemitonesChoice, ScaleStepsChoice).WithKeys("semitones", "scale-steps").ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)),
         ToolField.Number(PitchKey, "Pitch moves by up to", DefaultPitchRange, 1, MostPitchRange).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)),
-        ToolField.Choice(ScaleKey, "Scale (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleCatalog.Listed([ScaleRemapTool.SongKeyChoice], [])).NamesAreData().ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
-        ToolField.Choice(RootKey, "Root note (for scale steps)", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
+        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleCatalog.Listed([ScaleRemapTool.SongKeyChoice], [])).Explained("Used for scale steps.").NamesAreData().ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).Explained("Used for scale steps.").WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(PitchOnKey, ToolField.ToggleText(true)).ShownOnlyWhen(PitchUnitKey, ScaleStepsChoice),
         HumanizeNotes.SeedField,
     ];
 

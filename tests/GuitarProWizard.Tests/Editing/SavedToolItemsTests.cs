@@ -39,6 +39,15 @@ public sealed class SavedToolItemsTests : IDisposable
     }
 
     [Fact]
+    public void EveryToolRow_KeepsOnlyAUnitInBrackets_TheExplanationIsAHintLine()
+    {
+        string[] units = ["%", "cents", "ticks", "steps", "grid steps", "BPM"];
+        var bracketed = EditorTools.Registry.All.SelectMany(tool => tool.Fields).Select(field => field.Label).Where(label => label.Contains('(')).Distinct().ToList();
+
+        Assert.All(bracketed, label => Assert.Contains(units, unit => label.EndsWith($"({unit})", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void SavedMaps_SaveTheTypedMapWithItsLeadTime_AndLoadPutsBoth_AndTheDoRowKeepsOnlyTheSongActions()
     {
         var tool = Tool("keyswitch");

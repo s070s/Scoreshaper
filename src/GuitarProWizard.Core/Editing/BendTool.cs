@@ -76,17 +76,17 @@ public static class BendTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(DirectionKey, "Direction", Directions[0].Words, [.. Directions.Select(entry => entry.Words)]).WithKeys("up", "down", "both"),
-        ToolField.Number(DepthKey, "Depth (cents, 100 = a semitone)", 100, 1, BendSettings.HighestRange * BendSettings.CentsPerSemitone),
+        ToolField.Number(DepthKey, "Depth (cents)", 100, 1, BendSettings.HighestRange * BendSettings.CentsPerSemitone).Explained("100 cents are one semitone."),
         ToolField.Choice(ShapeKey, "Shape", Shapes[0].Words, [.. Shapes.Select(entry => entry.Words)]).WithKeys("sine", "triangle", "square", "saw", "envelope"),
         ToolField.Choice(CycleKey, "Cycle length", Cycles[2].Words, [.. Cycles.Select(entry => entry.Words)]).WithKeys("whole", "half", "quarter", "eighth", "sixteenth", "thirty-second"),
-        ToolField.Number(RepeatsKey, "Repeats (0 = to the end of the note)", 0, 0, BendSettings.MostRepeats),
-        ToolField.Number(DelayKey, "Delay (percent of the note)", 0, 0, BendSettings.LongestDelayPercent),
-        ToolField.Number(AttackKey, "Envelope attack (percent of the cycle)", 25, 0, 100).ShownOnlyWhen(ShapeKey, "Envelope"),
-        ToolField.Number(ReleaseKey, "Envelope release (percent of the cycle)", 25, 0, 100).ShownOnlyWhen(ShapeKey, "Envelope"),
+        ToolField.Number(RepeatsKey, "Repeats", 0, 0, BendSettings.MostRepeats).Explained("0 repeats to the end of the note."),
+        ToolField.Number(DelayKey, "Delay (%)", 0, 0, BendSettings.LongestDelayPercent).Explained("The percent of the note's length."),
+        ToolField.Number(AttackKey, "Envelope attack (%)", 25, 0, 100).Explained("The percent of the cycle.").ShownOnlyWhen(ShapeKey, "Envelope"),
+        ToolField.Number(ReleaseKey, "Envelope release (%)", 25, 0, 100).Explained("The percent of the cycle.").ShownOnlyWhen(ShapeKey, "Envelope"),
         ToolField.Choice(ActionKey, "Presets", UseSettings, UseSettings, LoadPreset, LoadPresetDepth, SavePreset, RenamePreset)
             .WithKeys("use-settings", "load-preset", "load-preset-depth", "save-preset", "rename-preset"),
         ToolField.Text(NameKey, "Preset name", ""),
-        ToolField.Text(NewNameKey, "New name (to rename)", ""),
+        ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),
     ];
 
     /// <summary>Gives the selected notes the curve of the dialog settings, as one undo step.</summary>

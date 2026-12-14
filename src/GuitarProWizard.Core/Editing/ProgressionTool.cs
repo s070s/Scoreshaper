@@ -40,11 +40,11 @@ public static class ProgressionTool
         ToolField.ChordList(ChordsKey, "Chords", DefaultProgression, ChordProgression.TypedProblem, (ScaleKey, RootKey, CustomKey), false),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData(),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
-        ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Number(PerBarKey, "Chords per bar", 1, 1, MostChordsPerBar),
         ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat).WithKeys("held", "each-beat", "each-half-beat"),
         ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]).WithKeys(ChordBuilderTool.VoicingKeys),
-        ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
+        ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4."),
         ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel).WithKeys(ChordBuilderTool.LabelKeys),
         .. ToolLibrary.Fields,
     ];
