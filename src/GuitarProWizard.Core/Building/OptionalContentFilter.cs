@@ -120,7 +120,6 @@ public static class OptionalContentFilter
         note.IsPalmMute = false;
         note.HarmonicType = HarmonicType.None;
         note.IsGhost = false;
-        note.IsDead = false;
         note.Accentuated = AccentuationType.None;
         note.IsStaccato = false;
         note.Vibrato = VibratoType.None;

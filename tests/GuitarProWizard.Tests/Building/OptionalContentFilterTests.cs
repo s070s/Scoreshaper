@@ -21,4 +21,16 @@ public class OptionalContentFilterTests
         Assert.Equal(BendType.None, notes[0].BendType);
         Assert.Null(notes[1].BendOrigin);
     }
+
+    [Fact]
+    public void RemovingTechniques_KeepsAMutedNoteMuted()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 x.3 3.3 r r |");
+        var mutedNote = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.True(mutedNote.IsDead);
+
+        OptionalContentFilter.Apply(score, new KeepSettings { PlayingTechniques = false });
+
+        Assert.True(mutedNote.IsDead);
+    }
 }
