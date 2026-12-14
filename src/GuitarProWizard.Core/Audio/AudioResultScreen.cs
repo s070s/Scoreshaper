@@ -93,20 +93,34 @@ public sealed class AudioResultScreen
     /// <summary>The key the song gets: the one the user chose, else the suggestion when it is clear; null for a tie nobody has settled.</summary>
     public MusicalKey? Key => chosenKey?.Key ?? Suggestion.Key;
 
-    /// <summary>The key as picked ("E Minor"); a suggestion shows as its major key; null for a tie nobody has settled.</summary>
-    public KeyPick? PickedKey => chosenKey ?? (Suggestion.Key is MusicalKey suggested ? KeyPick.Of(suggested.Signature, isMinor: false) : null);
+    /// <summary>The key as picked ("E Minor"); null while only a suggestion or a tie stands, so keeping a suggestion does not quietly pick the major key.</summary>
+    public KeyPick? PickedKey => chosenKey;
 
     public bool KeyIsChosen => chosenKey is not null;
 
     public string KeyText => chosenKey is KeyPick chosen
         ? $"Key: {chosen.Text}"
         : Key is MusicalKey key
-        ? $"Key: {key.Text} (suggested)"
+        ? $"Key: {KeyPhrase(key)} (suggested)"
         : Suggestion.HasNotes ? "Key: not clear" : "Key: not found";
 
     public string KeyHint => Key is not null
         ? "From the notes found. You can change it here or in the editor."
-        : Suggestion.HasNotes ? $"The song {Suggestion.FitText}. Choose one, or leave it to the editor." : "Choose a key, or leave it to the editor.";
+        : Suggestion.HasNotes ? $"The song {TiedKeysText()}. Choose one, or leave it to the editor." : "Choose a key, or leave it to the editor.";
+
+    /// <summary>A key as the key picker names it: "G Major or E Minor".</summary>
+    private static string KeyPhrase(MusicalKey key) => $"{KeyPick.Of(key.Signature, isMinor: false).Text} or {KeyPick.Of(key.Signature, isMinor: true).Text}";
+
+    private string TiedKeysText()
+    {
+        if (Suggestion.Candidates.Count == KeyNames.KeyCount)
+        {
+            return Suggestion.FitText;
+        }
+
+        var names = Suggestion.Candidates.Select(KeyPhrase).ToList();
+        return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} equally";
+    }
 
     /// <summary>Takes the key the user chose ("E Minor", or the older "G/Em"); false when the text is no key.</summary>
     public bool ChooseKey(string? text)

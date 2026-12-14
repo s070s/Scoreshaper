@@ -106,7 +106,7 @@ public sealed class AudioResultScreenTests : IDisposable
     {
         var screen = Screen();
 
-        Assert.Equal("Key: G/Em (suggested)", screen.KeyText);
+        Assert.Equal("Key: G Major or E Minor (suggested)", screen.KeyText);
         var reopened = ScoreReader.LoadFile(screen.Leave().Path);
 
         Assert.Equal(Gmajor, (int)reopened.MasterBars[0].KeySignature);
@@ -130,8 +130,8 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = Screen();
 
         Assert.False(screen.ChooseKey("H/Xm"));
-        Assert.Equal("Key: G/Em (suggested)", screen.KeyText);
-        Assert.Equal("G Major", screen.PickedKey?.Text);
+        Assert.Equal("Key: G Major or E Minor (suggested)", screen.KeyText);
+        Assert.Null(screen.PickedKey);
     }
 
     /// <summary>C D E G A: every note is in C, F and G major, so no key is the best one.</summary>
@@ -152,7 +152,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("Key: not clear", screen.KeyText);
         Assert.Null(screen.Key);
-        Assert.Equal("The song fits C/Am, F/Dm and G/Em equally. Choose one, or leave it to the editor.", screen.KeyHint);
+        Assert.Equal("The song fits C Major or A Minor, F Major or D Minor and G Major or E Minor equally. Choose one, or leave it to the editor.", screen.KeyHint);
         Assert.Null(screen.PickedKey);
         Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
     }
