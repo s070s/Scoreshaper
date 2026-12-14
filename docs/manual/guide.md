@@ -1058,11 +1058,11 @@ from the same table the program uses.
 | Key | What it does |
 |---|---|
 | `Ctrl+Q` | Find a tool by its name |
+| `Ctrl+Shift+L` | Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0) |
 | `Ctrl+I` | Invert Selection: select the notes that are not selected |
 | `Ctrl+Shift+P` | Select by Pitch: select the notes above, below or between pitches |
 | `Ctrl+Shift+H` | Select by Criteria: select the notes that match your criteria |
 | `Ctrl+Shift+O` | Select Odd/Even Beats: select the notes on odd or even beats |
-| `Ctrl+Shift+L` | Select with Offset: select every Nth beat (opens set to Every Nth, Offset 0) |
 | `Ctrl+Shift+K` | Select with Offset: select odd, even or every Nth beat after an offset |
 | `Ctrl+Shift+M` | Remap to Scale: remap the notes to another scale |
 | `Ctrl+Shift+R` | Remap Pitches: remap the notes' pitches by a table of rules |
