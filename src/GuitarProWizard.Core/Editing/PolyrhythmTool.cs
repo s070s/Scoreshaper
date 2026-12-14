@@ -126,11 +126,21 @@ public static class PolyrhythmTool
         }
 
         bool perBeat = values.Text(SpanKey) == BeatSpan;
-        int? soundA = SoundOf(span.Staff, values, PitchAKey, DrumAKey, out problem);
-        int? soundB = soundA is null ? null : SoundOf(span.Staff, values, PitchBKey, DrumBKey, out problem);
-        var stepsA = soundB is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(NotesAKey), soundA!.Value, "A", out problem);
-        var stepsB = stepsA is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(NotesBKey), soundB!.Value, "B", out problem);
-        return stepsB is null ? null : (Notes(span, isDrum, stepsA!), Notes(span, isDrum, stepsB), span);
+        string lines = values.Text(LinesKey);
+        bool needA = lines != LineBOnly;
+        bool needB = lines != LineAOnly;
+        List<PatternStep> noSteps = [];
+        problem = "";
+        var stepsA = needA ? LineSteps(span, values, perBeat, PitchAKey, DrumAKey, NotesAKey, "A", out problem) : noSteps;
+        var stepsB = stepsA is null || !needB ? noSteps : LineSteps(span, values, perBeat, PitchBKey, DrumBKey, NotesBKey, "B", out problem);
+        return stepsA is null || stepsB is null ? null : (Notes(span, isDrum, stepsA), Notes(span, isDrum, stepsB), span);
+    }
+
+    /// <summary>One line over every bar: its sound first, then its notes; null and the sentence when either cannot be made.</summary>
+    private static List<PatternStep>? LineSteps(GeneratorSpan span, ToolValues values, bool perBeat, string pitchKey, string drumKey, string notesKey, string line, out string problem)
+    {
+        int? sound = SoundOf(span.Staff, values, pitchKey, drumKey, out problem);
+        return sound is null ? null : LineSteps(span.BarTicks, perBeat, values.Int(notesKey), sound.Value, line, out problem);
     }
 
     private static PatternNotes Notes(GeneratorSpan span, bool isDrum, List<PatternStep> steps) => new(span.Ticks, isDrum, 0, "Major", steps);

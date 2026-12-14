@@ -198,4 +198,14 @@ public class PolyrhythmToolTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    [Theory]
+    [InlineData("Line A only", "pitchB")]
+    [InlineData("Line B only", "pitchA")]
+    public void OnlyTheLineTheWriteChoiceUses_IsChecked(string lines, string unusedPitchKey)
+    {
+        var screen = Open();
+
+        Assert.True(PolyrhythmTool.Run(screen, Values(("lines", lines), (unusedPitchKey, "E0"))).Success);
+    }
 }
