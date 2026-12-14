@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -321,11 +322,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         Operations.Remove(row);
     }
 
-    [RelayCommand]
+    private int IndexOfOperation(TrackOperationViewModel? row) => row is null ? -1 : Operations.IndexOf(row);
+
+    private bool CanMoveOperationUp(TrackOperationViewModel? row) => OperationOrder.CanMoveUp(IndexOfOperation(row));
+
+    private bool CanMoveOperationDown(TrackOperationViewModel? row) => OperationOrder.CanMoveDown(IndexOfOperation(row), Operations.Count);
+
+    [RelayCommand(CanExecute = nameof(CanMoveOperationUp))]
     private void MoveOperationUp(TrackOperationViewModel? row)
     {
-        int index = row is null ? -1 : Operations.IndexOf(row);
-        if (index <= 0)
+        int index = IndexOfOperation(row);
+        if (!OperationOrder.CanMoveUp(index))
         {
             return;
         }
@@ -333,11 +340,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         Operations.Move(index, index - 1);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanMoveOperationDown))]
     private void MoveOperationDown(TrackOperationViewModel? row)
     {
-        int index = row is null ? -1 : Operations.IndexOf(row);
-        if (index < 0 || index >= Operations.Count - 1)
+        int index = IndexOfOperation(row);
+        if (!OperationOrder.CanMoveDown(index, Operations.Count))
         {
             return;
         }
@@ -378,6 +385,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(Operations));
+        MoveOperationUpCommand.NotifyCanExecuteChanged();
+        MoveOperationDownCommand.NotifyCanExecuteChanged();
     }
 
     private void OnOperationRowChanged(object? sender, PropertyChangedEventArgs eventArgs)
