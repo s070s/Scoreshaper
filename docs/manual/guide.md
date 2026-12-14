@@ -1534,7 +1534,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
   bar.beat.tick; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
-  of the grid step), **Legato** (stretches each note to the start of the next), **Shorten overlaps** (cuts a note that runs
+  of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
   into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 64th note are refused.
   **Groove and swing** gives the part a swing (50 to 75 percent, 50 = straight, as in **Apply Swing**; the off-beat eighths or sixteenths start later), an accent

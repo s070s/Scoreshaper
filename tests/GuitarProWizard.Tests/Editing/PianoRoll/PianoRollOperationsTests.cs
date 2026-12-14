@@ -266,6 +266,17 @@ public class PianoRollOperationsTests
     }
 
     [Fact]
+    public void Legato_LengthensTheLastSelectedNoteToTheEndOfItsBarOnly_NotThroughEmptyBarsToTheSongEnd()
+    {
+        var screen = Open(":4 0.6 r 2.6 r | r.1 | r.1 | :4 3.6 r r r |");
+        var picked = Pick(screen.Score, 0, 1);
+
+        AssertDone(screen, RollOperations.Legato(screen.Score, ModelOf(screen.Score), picked));
+
+        Assert.StartsWith($"0+{2 * Quarter}:40 {2 * Quarter}+{2 * Quarter}:42", Text(screen.Score), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Legato_ANoteThatAlreadyReachesTheNextNote_IsRefused()
     {
         var score = Open(":4 0.6 2.6 3.6 0.6 |").Score;
