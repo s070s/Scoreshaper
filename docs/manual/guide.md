@@ -1718,8 +1718,7 @@ nothing), and write out repeats as plain bars. The closed group **Fine tuning** 
 shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars a
 part is never longer than Bars per part. A part longer than the longest part is cut at the best place inside it.
-Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Move cuts
-is not used any more and stays only so older settings still load. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
+Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
 cross a bar line. **Use section markers** and **Detect sections** (group **Sections**) work for every method except Whole song
 and Every N beats: markers written in Guitar Pro name the parts (with By sections they also start a new part), and sections
 found from the music are used by By sections and to choose where a long part is cut.

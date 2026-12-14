@@ -486,7 +486,7 @@ public sealed partial class MainViewModel : ObservableObject
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
-        HasFineTuningProblem = shownProblems.Any(problem => problem.Field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart" or "Split.SnapWithinBars");
+        HasFineTuningProblem = shownProblems.Any(problem => problem.Field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart");
         Settings.ShowOperationErrors(shownProblems);
         // Each problem is shown once: next to its field, or in the list when its field is not on screen.
         List<SettingsProblem> listedProblems = shownProblems.Where(problem => !IsOnScreen(problem.Field)).ToList();

@@ -263,12 +263,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => SetProperty(settings.Split.MaximumBarsPerPart, value, settings.Split, (split, newValue) => split.MaximumBarsPerPart = newValue);
     }
 
-    public int SnapWithinBars
-    {
-        get => settings.Split.SnapWithinBars;
-        set => SetProperty(settings.Split.SnapWithinBars, value, settings.Split, (split, newValue) => split.SnapWithinBars = newValue);
-    }
-
     public bool KeepRepeatBlocksWhole
     {
         get => settings.Split.KeepRepeatBlocksWhole;
