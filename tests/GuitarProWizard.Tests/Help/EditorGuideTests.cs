@@ -21,17 +21,17 @@ public sealed class EditorGuideTests
     }
 
     /// <summary>
-    /// The guide's key tables written from <see cref="AppKeys.Rows"/> (the Shortcuts window's list): a larger heading where the keys work
-    /// ("In the Editor"), then a bold group name and a table of keys for each group.
+    /// The guide's key tables written from <see cref="AppKeys.Rows"/> (the Shortcuts window's list): a bold group name and a table of keys
+    /// for each group, with a larger heading where the keys work ("In the Editor") above the Editor's and the piano roll's groups.
     /// </summary>
     private static string KeyTablesFromHelpText()
     {
         var rows = AppKeys.Rows();
         var blocks = new List<string>();
         string section = "";
-        foreach (string group in AppKeys.Groups().Where(group => AppKeys.SectionOf(group).Length > 0))
+        foreach (string group in AppKeys.Groups())
         {
-            if (AppKeys.SectionOf(group) != section)
+            if (AppKeys.SectionOf(group).Length > 0 && AppKeys.SectionOf(group) != section)
             {
                 section = AppKeys.SectionOf(group);
                 blocks.Add($"#### {section}");

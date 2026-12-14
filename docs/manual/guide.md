@@ -872,10 +872,32 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 
 ### All the keys
 
-These keys work in the Editor. Mouse and menu entries that have a key show it too. This list comes from the same table the
-program uses.
+These keys work in ScoreShaper; the Editor's keys follow. Mouse and menu entries that have a key show it too. This list comes
+from the same table the program uses.
 
 <!-- keys:start -->
+
+**Everywhere**
+
+| Key | What it does |
+|---|---|
+| `F1` | Help |
+| `Ctrl+,` | All settings |
+| `Ctrl+1` | Start |
+| `Ctrl+2` | Editor |
+| `Ctrl+3` | Audio |
+| `Ctrl+/` | This list |
+
+**Start and results**
+
+| Key | What it does |
+|---|---|
+| `F5` | Preview |
+| `Ctrl+Enter` | Process |
+| `Space` | Play or stop |
+| `Enter` | Open in the editor |
+| `Ctrl+C` | Copy as MIDI |
+| `Ctrl+F` | Find a song |
 
 #### In the Editor
 
@@ -1149,7 +1171,7 @@ program uses.
 
 <!-- keys:end -->
 
-**F1** opens this chapter from the Editor, and **Ctrl+1** and **Ctrl+2** switch between **Start** and the **Editor**.
+**F1** opens this chapter from the Editor, and **Ctrl+1**, **Ctrl+2** and **Ctrl+3** switch between **Start**, the **Editor** and **Audio**.
 
 ## Piano roll
 
@@ -1164,6 +1186,7 @@ the other way round. Nothing changes in a song file until you save.
   view** in the **View** menu shows the roll under the score; **F3** then goes to the roll alone, and a second **F3** brings the score back. The line between the two
   can be dragged to give one of them more room.
 - In the split view **F6** moves the keyboard to the other half, and **Tab** in the roll goes back to the score.
+- **F1** opens this chapter while the roll has the keyboard, and the chapter of the Editor otherwise.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
 - Every song reopens in the view it was last edited in: the score, the roll or the split view. In the files panel, right-click a song
