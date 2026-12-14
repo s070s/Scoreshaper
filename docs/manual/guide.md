@@ -783,7 +783,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
 - **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern**), **Scale**, **Root note**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with
-  **Density** and the **Random pattern number**, or the **First selected bar**) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
+  **Density** and the **Random pattern number**, or the **First selected bar**, which brings its own notes, so **Pitch of a hit** and **Drum sound** are shown only for the other two) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
   repeats without regard to the bar lines, so it shifts against the bar: a cycle of 5 steps in 4/4 comes back to the bar's start only after five bars.
 - **Polyrhythm**: **Line A notes in the span**, **Line B notes in the span** and **Span** (**One beat** or **One bar**), so 3 against 2 is a triplet over two
   notes. **Write into** (**Line A only**, **Line B only**, **Both lines: two voices of the track** or **Both lines: line B on a new track**) and the pitches or drum sounds of each line. A line that is not a written note value is written as tuplets

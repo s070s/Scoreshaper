@@ -25,6 +25,21 @@ public class PolymeterToolTests
         [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => ((int)beat.DisplayDuration, beat.Notes.Count > 0 ? MusicReader.SoundingPitch(beat.Notes[0]) : -1))];
 
     [Fact]
+    public void SeedShowsOnlyForARandomRhythm_AndPitchAndDrumRowsOnlyWhereTheCycleIsMadeHere()
+    {
+        var seed = PolymeterTool.Fields.Single(field => field.Key == "seed");
+        var pitch = PolymeterTool.Fields.Single(field => field.Key == "pitch");
+        var drum = PolymeterTool.Fields.Single(field => field.Key == "drum");
+        var euclid = Values(("source", "Euclidean rhythm"));
+        var random = Values(("source", "Random rhythm"));
+        var selection = Values(("source", "First selected bar"));
+
+        Assert.Equal([false, true, false], new[] { euclid, random, selection }.Select(seed.IsShown));
+        Assert.Equal([true, true, false], new[] { euclid, random, selection }.Select(pitch.IsShown));
+        Assert.Equal([true, true, false], new[] { euclid, random, selection }.Select(drum.IsShown));
+    }
+
+    [Fact]
     public void FiveStepCycleOverFourFour_Euclidean_WrapsAcrossTheBarLine()
     {
         var screen = Open();

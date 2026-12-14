@@ -26,6 +26,17 @@ public class EditorMenuBarTests
     }
 
     [Fact]
+    public void OffReason_SaysToOpenASongFirst_WithNoSong_AndToSelectMusic_WithASongOpen()
+    {
+        var line = new MenuBarItem("Quantize...", EditorAction.Quantize);
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+
+        Assert.Equal("Open a song first.", EditorMenuBar.OffReason(line, noSong));
+        Assert.Equal("Select some music first.", EditorMenuBar.OffReason(line, OpenSong));
+        Assert.Equal(RepeatLastTool.NoToolYet, EditorMenuBar.OffReason(new MenuBarItem("Repeat Last Tool", EditorAction.RepeatLast), OpenSong with { HasLastTool = false }));
+    }
+
+    [Fact]
     public void ViewMenu_EndsWithTheKeyboardShortcutsLine_ShowingItsKey()
     {
         var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items[^1];

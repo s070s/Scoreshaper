@@ -10,8 +10,6 @@ public sealed record ToolFinderRow(EditorAction Action, string Label, string Gro
 /// <summary>"Find a tool" (Ctrl+Q, first line of the Tools menu): a box under the menu bar; typing narrows the list of tools, Enter runs the chosen one.</summary>
 public sealed partial class EditorViewModel
 {
-    private const string NeedsSelectionReason = "Select some music first.";
-
     [ObservableProperty]
     private bool isToolFinderOpen;
 
@@ -75,7 +73,7 @@ public sealed partial class EditorViewModel
         {
             bool isEnabled = EditorTools.IsEnabled(tool, state);
             var line = new MenuBarItem(tool.MenuLabel, tool.Action);
-            string offReason = EditorMenuBar.DisabledTip(line, state) is { Length: > 0 } tip ? tip : NeedsSelectionReason;
+            string offReason = EditorMenuBar.OffReason(line, state);
             FoundTools.Add(new ToolFinderRow(tool.Action, tool.MenuLabel, tool.Group, line.KeyText, isEnabled, isEnabled ? "" : offReason));
         }
 

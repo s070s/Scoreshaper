@@ -395,6 +395,13 @@ public static class EditorMenuBar
         };
     }
 
+    public const string NeedsSongReason = "Open a song first.";
+    public const string NeedsSelectionReason = "Select some music first.";
+
+    /// <summary>Why a tool's line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), no song open, or no music selected.</summary>
+    public static string OffReason(MenuBarItem item, EditorMenuState state) =>
+        DisabledTip(item, state) is { Length: > 0 } tip ? tip : state.HasSong ? NeedsSelectionReason : NeedsSongReason;
+
     /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat Last Tool, no lane values copied for Paste lane values); "" for every other line.</summary>
     public static string DisabledTip(MenuBarItem item, EditorMenuState state) => item.Action switch
     {
