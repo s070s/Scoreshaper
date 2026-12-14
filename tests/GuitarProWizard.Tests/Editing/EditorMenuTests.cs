@@ -166,6 +166,23 @@ public class EditorMenuTests
     }
 
     [Fact]
+    public void Spell_OnABarSelectionSpellsEveryNoteOfTheBar_NotOnlyTheCursorsNote()
+    {
+        var (screen, menu) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Find(menu.Items(MenuTarget.Note), "Accidental", "Spell sharp").Run!();
+        var barNotes = Enumerable.Range(0, 4).SelectMany(beat => BeatAt(screen, 1, beat).Notes).ToList();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(4, barNotes.Count);
+        Assert.All(barNotes, note => Assert.Equal(NoteAccidentalMode.ForceSharp, note.AccidentalMode));
+    }
+
+    [Fact]
     public void NoteMenu_ATiedNoteOffersUntie_AndATripletOffersRemove()
     {
         var (screen, menu) = Open();

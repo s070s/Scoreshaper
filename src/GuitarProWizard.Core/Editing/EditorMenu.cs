@@ -290,7 +290,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>Spells the selected notes (else the note under the cursor) as sharp, flat or natural; the sound stays the same.</summary>
     private EditResult Spell(NoteAccidentalMode mode)
     {
-        var targets = screen.Selection.Items.Where(item => item.NoteKey is not null).Select(item => (item.Position, String: item.NoteKey!.Value)).ToList();
+        // A bar, range or song selection holds whole beats: they count by their notes.
+        var targets = Selection.Atoms(screen.Score, screen.Selection.Items).Where(item => item.NoteKey is not null).Select(item => (item.Position, String: item.NoteKey!.Value)).ToList();
         var note = Cursor.MatchingNote;
         if (targets.Count == 0 && note is not null)
         {

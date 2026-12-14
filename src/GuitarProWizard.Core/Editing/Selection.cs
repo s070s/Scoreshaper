@@ -301,7 +301,7 @@ public sealed class Selection
     }
 
     /// <summary>The items note by note: a whole beat with notes becomes one item per note; a rest or note item stays; items no longer in the song are dropped.</summary>
-    private static List<SelectedItem> Atoms(Score score, IEnumerable<SelectedItem> source)
+    internal static List<SelectedItem> Atoms(Score score, IEnumerable<SelectedItem> source)
     {
         var atoms = new List<SelectedItem>();
         // The set tells at once whether an item is in the list already (a search of the list for each item is slow for a whole song).
