@@ -93,6 +93,20 @@ public class ChordLabelTests
     }
 
     [Fact]
+    public void NoLabel_TakesOffTheOldNameOfARebuiltBeat_AndUndoPutsItBack()
+    {
+        var screen = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new ChordBuilderCommand(screen.Selection.Items, Spec("Major", 7), "G")).Success);
+
+        Assert.True(screen.Apply(new ChordBuilderCommand(screen.Selection.Items, Spec("Major", 0))).Success);
+
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.Null(BeatOf(screen.Score, 0, beat).ChordId));
+        Assert.True(screen.Undo().Success);
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.Equal("G", LabelOf(BeatOf(screen.Score, 0, beat))));
+    }
+
+    [Fact]
     public void AGuitarProSaveAndReopen_KeepsTheChordLabels()
     {
         var screen = Open();

@@ -103,7 +103,8 @@ internal static class ChordWriting
 /// Builds the chord of a <see cref="ChordSpec"/> on each selected beat: the beat's own notes are taken out and the chord's notes put
 /// in (a rest becomes the chord), the rhythm stays. A beat where the chord cannot be played on the track (no strings, a tied note, no voicing
 /// that fits the tuning) is skipped whole and named in the result's message; the other beats are built. Nothing is written when every beat is skipped.
-/// A <paramref name="label"/> (the chord name or Roman numeral) is written above every built beat as the staff's chord of that name, without a diagram.
+/// A <paramref name="label"/> (the chord name or Roman numeral) is written above every built beat as the staff's chord of that name, without a diagram;
+/// without one, the name the beat showed before is taken off (it would name the old chord over the new one).
 /// A command that builds many chords one after another (the chord progression) hands them one <paramref name="sharedIds"/> and one
 /// <paramref name="sharedShapes"/>, so the song is scanned for the next free note id once and each guitar shape is searched once.
 /// </summary>
@@ -152,7 +153,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         }
 
         addedChords.Clear();
-        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? null : WriteLabel, sharedIds);
+        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, sharedIds);
         snapshot = before;
         if (!result.Success)
         {
@@ -183,6 +184,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 
         beat.ChordId = id;
     }
+
+    /// <summary>The rebuilt beat shows no chord name (the snapshot puts the old one back on undo).</summary>
+    private static void ClearLabel(Beat beat) => beat.ChordId = null;
 
     /// <summary>Takes the chords this command added out of their staffs again (the beats' own copies are put back by the snapshot).</summary>
     private void RemoveAddedChords()
