@@ -89,9 +89,21 @@ public class ResultSentencesTests
         var pitch = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = -2, Retune = RetuneTarget.DropD };
 
         Assert.Equal(
-            "every song moves 2 semitones down and guitar and bass are retuned to Drop D. Files are also made at 70, 100 % of the tempo.",
+            "every song moves 2 semitones down and the tracks Guitars, Bass are retuned to Drop D. Files are also made at 70, 100 % of the tempo.",
             ResultSentences.Pitch(pitch, new PracticeSettings { Speeds = "70, 100" }));
         Assert.Equal("the notes and the tuning stay as they are.", ResultSentences.Pitch(new PitchSettings(), new PracticeSettings()));
+    }
+
+    [Fact]
+    public void Pitch_NamesTheRetuneTracksOrEveryTrack()
+    {
+        var all = new PitchSettings { Retune = RetuneTarget.DropD, RetuneTracks = "All" };
+        var sameFrets = new PitchSettings { Retune = RetuneTarget.SameFrets, Mode = TransposeMode.BySemitones, Semitones = 2 };
+
+        Assert.Equal("every track is retuned to Drop D.", ResultSentences.Pitch(all, new PracticeSettings()));
+        Assert.Equal(
+            "every song moves 2 semitones up and the strings move with the notes, so every fret stays.",
+            ResultSentences.Pitch(sameFrets, new PracticeSettings()));
     }
 
     [Fact]

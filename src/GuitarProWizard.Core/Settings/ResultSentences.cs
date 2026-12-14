@@ -110,15 +110,29 @@ public static class ResultSentences
         }
 
         string retune = RetuneText(pitch.Retune);
-        if (retune.Length > 0)
+        if (pitch.Retune == RetuneTarget.SameFrets)
         {
-            parts.Add($"guitar and bass are retuned to {retune}");
+            parts.Add("the strings move with the notes, so every fret stays");
+        }
+        else if (retune.Length > 0)
+        {
+            parts.Add(RetuneTracksText(pitch.RetuneTracks, retune));
         }
 
         string pitchSentence = parts.Count == 0 ? "the notes and the tuning stay as they are." : string.Join(" and ", parts) + ".";
-        return PracticeSpeeds.TryParse(practice.Speeds, out List<int> speeds, out _) && speeds.Any(speed => speed != PracticeSpeeds.FullSpeed)
-            ? $"{pitchSentence} Files are also made at {string.Join(", ", speeds)} % of the tempo."
-            : pitchSentence;
+        if (!PracticeSpeeds.TryParse(practice.Speeds, out List<int> speeds, out _) || speeds.All(speed => speed == PracticeSpeeds.FullSpeed))
+        {
+            return pitchSentence;
+        }
+
+        return $"{pitchSentence} Files are also made at {string.Join(", ", speeds)} % of the tempo.";
+    }
+
+    private static string RetuneTracksText(string rule, string target)
+    {
+        string trimmed = rule.Trim();
+        bool allTracks = trimmed.Length == 0 || trimmed.Equals("All", StringComparison.OrdinalIgnoreCase);
+        return allTracks ? $"every track is retuned to {target}" : $"the tracks {trimmed} are retuned to {target}";
     }
 
     public static string Notation(KeepSettings keep, SheetSettings sheets, bool formatWritesSongs)
