@@ -25,6 +25,19 @@ public class EuclidToolTests
         [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => ((int)beat.DisplayDuration, beat.Notes.Count > 0 ? MusicReader.SoundingPitch(beat.Notes[0]) : -1))];
 
     [Fact]
+    public void InAThreeFourSong_EveryBarStartsThePatternAgain_SoTheBarsAreAlike()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" \\ts 3 4 :4 0.6 2.6 3.6 | 0.6 2.6 3.6 | 0.6 2.6 3.6 |", 0, 2);
+
+        Assert.True(EuclidTool.Run(screen, Values(("hits", "3"), ("steps", "8"))).Success);
+
+        var first = Bar(screen, 0, 0);
+        Assert.Equal(first, Bar(screen, 0, 1));
+        Assert.Equal(first, Bar(screen, 0, 2));
+        Assert.Equal([(480, 40), (960, -1), (480, 40), (960, -1)], first);
+    }
+
+    [Fact]
     public void ThreeInEight_WritesEighthNotesAtTheHits_RestsBetween_RepeatedOverEveryBar()
     {
         var screen = Open();

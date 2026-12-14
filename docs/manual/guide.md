@@ -764,7 +764,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
   pitch**, **Highest pitch**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Seed**. It works on string tracks only. A pitch the track cannot play is never chosen.
 - **Euclidean Pattern**: **Hits**, **Steps**, **Rotation (steps later, negative = earlier)** and **Step length**. The hits are spread as evenly as
-  possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern repeats over the bars. Each hit is a note of one step, each miss a rest.
+  possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
 - **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern name**), **Scale of the key**, **Root note of the key**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with

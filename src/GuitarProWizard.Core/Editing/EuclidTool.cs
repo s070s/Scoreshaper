@@ -120,15 +120,14 @@ public static class EuclidTool
         return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span);
     }
 
-    /// <summary>A note for each hit of the repeating pattern, one step long, cut short at the end of its bar.</summary>
+    /// <summary>A note for each hit of the pattern, one step long, cut short at the end of its bar. The pattern starts again at every bar, so a bar that is not 8 steps long ends it early.</summary>
     private static List<PatternStep> HitNotes(IReadOnlyList<int> barTicks, int stepTicks, bool[] hitsByStep, int sound)
     {
         var notes = new List<PatternStep>();
         int barStart = 0;
-        int step = 0;
         foreach (int ticks in barTicks)
         {
-            for (int start = barStart; start < barStart + ticks; start += stepTicks, step++)
+            for (int start = barStart, step = 0; start < barStart + ticks; start += stepTicks, step++)
             {
                 if (hitsByStep[step % hitsByStep.Length])
                 {
