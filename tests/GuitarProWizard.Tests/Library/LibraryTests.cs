@@ -127,6 +127,43 @@ public sealed class LibraryTests
     }
 
     [Fact]
+    public void Catalog_SortsLengthBySecondsAndReadsOnlyWholeNumbers()
+    {
+        using var temp = new TempFolder("catalogsort");
+        var report = new FileReport { RelativePath = "01 Intro.gp", Facts = SongFacts.Read(TrackSongs.GuitarBassDrums()) };
+
+        CatalogWriter.Write(temp.Path, [report]);
+
+        string html = File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName));
+        Assert.Contains($"<td data-sort=\"{(int)Math.Round(report.Facts!.LengthSeconds)}\">{report.Facts.LengthText}</td>", html);
+        Assert.Contains("Number(text)", html);
+        Assert.DoesNotContain("parseFloat", html);
+    }
+
+    [Fact]
+    public void Catalog_CsvKeepsAFormulaLikeTitleAsText()
+    {
+        using var temp = new TempFolder("catalogformula");
+        var titles = new[] { "=1+1", "+1", "-1", "@SUM(A1)", "\tTab", "\rReturn" };
+        var reports = titles.Select(title => new FileReport { RelativePath = "a.gp", Facts = SongFacts.Read(SongWithTitle(title)) }).ToList();
+
+        CatalogWriter.Write(temp.Path, reports);
+
+        string csv = File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.CsvFileName));
+        foreach (string title in titles)
+        {
+            Assert.Contains("\"'" + title + "\"", csv);
+        }
+    }
+
+    private static AlphaTab.Model.Score SongWithTitle(string title)
+    {
+        var score = TrackSongs.GuitarBassDrums();
+        score.Title = title;
+        return score;
+    }
+
+    [Fact]
     public void ExactCopies_KeepTheShortestNameNotTheFirstByPath()
     {
         using var temp = new TempFolder("keptcopy");
@@ -229,7 +266,10 @@ public sealed class LibraryTests
         var copy = new FileReport { RelativePath = "b.gp", Facts = facts, Status = FileStatus.Success, ExactCopyOf = "a.gp" };
         var leftOut = new FileReport
         {
-            RelativePath = "c.gp", Facts = facts, Status = FileStatus.Skipped, Reason = "Left out by the tuning filter (tuning: Standard).",
+            RelativePath = "c.gp",
+            Facts = facts,
+            Status = FileStatus.Skipped,
+            Reason = "Left out by the tuning filter (tuning: Standard).",
         };
         var sameMusic = new FileReport { RelativePath = "d.gp", Facts = facts, Status = FileStatus.Skipped, SameMusicAs = "a.gp", Reason = "Same music as a.gp." };
         var skippedCopy = new FileReport { RelativePath = "e.gp", Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = "Exact copy of a.gp." };
@@ -255,7 +295,11 @@ public sealed class LibraryTests
         var facts = SongFacts.Read(TrackSongs.GuitarBassDrums());
         var existsSkip = new FileReport
         {
-            RelativePath = "b.gp", Facts = facts, Status = FileStatus.Skipped, ExactCopyOf = "a.gp", Reason = PartWriter.ExistsReason,
+            RelativePath = "b.gp",
+            Facts = facts,
+            Status = FileStatus.Skipped,
+            ExactCopyOf = "a.gp",
+            Reason = PartWriter.ExistsReason,
         };
 
         CatalogWriter.Write(temp.Path, [existsSkip]);
@@ -289,7 +333,9 @@ public sealed class LibraryTests
         string[] names = ["Alpha copy.gp", "Alpha.gp"];
         var reports = names.Select(name => new FileReport
         {
-            SourcePath = Path.Combine(temp.Path, name), RelativePath = name, Facts = SongFacts.Read(score),
+            SourcePath = Path.Combine(temp.Path, name),
+            RelativePath = name,
+            Facts = SongFacts.Read(score),
         }).ToArray();
         reports.ToList().ForEach(report => File.WriteAllBytes(report.SourcePath, GuitarProWizard.Core.Export.GuitarProWriter.ToBytes(score)));
         reports[0].ExactCopyOf = "Alpha.gp";

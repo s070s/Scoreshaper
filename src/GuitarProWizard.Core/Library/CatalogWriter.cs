@@ -21,6 +21,12 @@ public static class CatalogWriter
         "Notes per second", "Techniques", "Level", "Same music as", "Exact copy of", "Status",
     ];
 
+    // A spreadsheet runs a cell that starts with one of these as a formula; an apostrophe in front makes it plain text.
+    private static readonly char[] FormulaStarts = ['=', '+', '-', '@', '\t', '\r'];
+
+    private static readonly int LengthColumn = Array.IndexOf(Header, "Length");
+    private static readonly int LengthSecondsColumn = Array.IndexOf(Header, "Length (s)");
+
     public static void Write(string reportFolder, IEnumerable<FileReport> files)
     {
         var rows = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Select(Cells).ToList();
@@ -89,7 +95,11 @@ public static class CatalogWriter
         return csv.ToString();
     }
 
-    private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+    private static string Quote(string value)
+    {
+        string safe = value.Length > 0 && Array.IndexOf(FormulaStarts, value[0]) >= 0 ? "'" + value : value;
+        return "\"" + safe.Replace("\"", "\"\"") + "\"";
+    }
 
     private static string BuildHtml(List<string[]> rows)
     {
@@ -110,9 +120,11 @@ public static class CatalogWriter
         foreach (var row in rows)
         {
             html.Append("<tr>");
-            foreach (string cell in row)
+            for (int column = 0; column < row.Length; column++)
             {
-                html.Append("<td>").Append(WebUtility.HtmlEncode(cell)).Append("</td>");
+                // Length shows m:ss, which sorts by its seconds; the sort script reads whole numbers from the other cells itself.
+                html.Append(column == LengthColumn ? $"<td data-sort=\"{row[LengthSecondsColumn]}\">" : "<td>");
+                html.Append(WebUtility.HtmlEncode(row[column])).Append("</td>");
             }
 
             html.AppendLine("</tr>");
@@ -150,9 +162,10 @@ public static class CatalogWriter
             heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
             const body = document.querySelector("tbody");
             const rows = Array.from(body.rows);
-            const value = row => row.cells[column].textContent;
+            const value = row => row.cells[column].dataset.sort ?? row.cells[column].textContent;
+            const asNumber = text => text.trim() === "" ? NaN : Number(text);
             rows.sort((a, b) => {
-              const first = parseFloat(value(a)), second = parseFloat(value(b));
+              const first = asNumber(value(a)), second = asNumber(value(b));
               const order = !isNaN(first) && !isNaN(second) ? first - second : value(a).localeCompare(value(b), undefined, { sensitivity: "base" });
               return ascending ? order : -order;
             });
