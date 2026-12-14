@@ -286,7 +286,7 @@ public class PianoRollSelectionExtrasTests
         AssertDone(duplicated, RollOperations.DuplicateAfter(duplicated.Score, ModelOf(duplicated.Score), PickAll(duplicated.Score), Quarter));
 
         Assert.Equal(Text(duplicated.Score), Text(repeated.Score));
-        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(repeated.Score));
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {BarTicks}+{Quarter}:40 {BarTicks + Quarter}+{Quarter}:42", Text(repeated.Score));
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public class PianoRollSelectionExtrasTests
 
         Assert.Equal(6, result.Command!.Placed.Count);
         Assert.Equal(8, Sorted(ModelOf(screen.Score)).Count);
-        Assert.Equal(7 * Quarter, Sorted(ModelOf(screen.Score))[^1].Start);
+        Assert.Equal((3 * BarTicks) + Quarter, Sorted(ModelOf(screen.Score))[^1].Start);
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public class PianoRollSelectionExtrasTests
     [Fact]
     public void Repeat_NoCopiesNothingSelectedOrPastTheSongEnd_AreRefused()
     {
-        var screen = Open(":4 0.6 2.6 r r |");
+        var screen = Open(":4 r 0.6 2.6 r |");
         var model = ModelOf(screen.Score);
 
         var none = RollOperations.Repeat(screen.Score, model, PickAll(screen.Score), 0, Quarter);
@@ -348,7 +348,7 @@ public class PianoRollSelectionExtrasTests
 
         var ghosts = RollOperations.RepeatGhosts(screen.Score, model, PickAll(screen.Score), 2, Quarter);
 
-        Assert.Equal([2 * Quarter, 3 * Quarter, 4 * Quarter, 5 * Quarter], ghosts.Select(ghost => ghost.Start));
+        Assert.Equal([BarTicks, BarTicks + Quarter, 2 * BarTicks, (2 * BarTicks) + Quarter], ghosts.Select(ghost => ghost.Start));
         Assert.Empty(RollOperations.RepeatGhosts(screen.Score, model, [], 2, Quarter));
     }
 

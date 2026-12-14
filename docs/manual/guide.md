@@ -1257,6 +1257,7 @@ More ways to work:
   new pitch plays there, and drum hits cannot be stretched.
 - The **repeat button** beside the selected notes copies them: click it for one copy right after the selection, or drag it to the right
   for more copies. It is one undo step.
+- **Duplicate after**, **Duplicate before** and the repeat button put a copy as far from the notes as they are long, rounded up to the grid. When the selected notes start on a bar line, the copy goes to a bar line too: the distance is rounded up to whole bars, so a riff that fills a bar keeps lining up with the bars.
 - The selection is the same as in the score: select notes in the roll and use any score tool on them.
 
 ### Snap and the grid step

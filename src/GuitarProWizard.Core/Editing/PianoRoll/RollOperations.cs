@@ -24,7 +24,7 @@ public static partial class RollOperations
 
         long selectionStart = chosen.Notes.Min(note => note.Start);
         long selectionEnd = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
-        long shift = RollOperationSupport.RoundUpToGrid(model.Time, selectionEnd, stepTicks) - selectionStart;
+        long shift = RoundedSpan(model, chosen.Notes, stepTicks);
         long copiesEnd = selectionEnd + shift;
         if (copiesEnd > model.Time.SongEnd)
         {

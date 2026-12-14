@@ -83,23 +83,33 @@ public class PianoRollOperationsTests
     [Fact]
     public void DuplicateAfter_CopiesTheSelectionRightAfterItself_AndKeepsTheOriginals()
     {
-        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        var screen = Open(":4 r 0.6 2.6 r | r r r r |");
         var result = RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter);
 
         AssertDone(screen, result);
 
-        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:40 {3 * Quarter}+{Quarter}:42", Text(screen.Score));
+        Assert.Equal($"{Quarter}+{Quarter}:40 {2 * Quarter}+{Quarter}:42 {3 * Quarter}+{Quarter}:40 {4 * Quarter}+{Quarter}:42", Text(screen.Score));
         Assert.Equal(2, result.Command!.Placed.Count);
     }
 
     [Fact]
     public void DuplicateAfter_RoundsTheSelectionEndUpToTheGridStep()
     {
-        var screen = Open(":4 0.6 r r r | r r r r |");
+        var screen = Open(":8 r 0.6 r r r r r r | r r r r |");
 
         AssertDone(screen, RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 2 * Quarter));
 
-        Assert.Equal($"0+{Quarter}:40 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+        Assert.Equal($"{Eighth}+{Eighth}:40 {2 * Quarter}+{Eighth}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void DuplicateAfter_OfNotesThatStartOnABarLine_PutsTheCopyOnTheNextBarLine()
+    {
+        var screen = Open(":4 0.6 2.6 3.6 r | r r r r | r r r r |");
+
+        AssertDone(screen, RollOperations.DuplicateAfter(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:42 {2 * Quarter}+{Quarter}:43 {BarTicks}+{Quarter}:40 {BarTicks + Quarter}+{Quarter}:42 {BarTicks + (2 * Quarter)}+{Quarter}:43", Text(screen.Score));
     }
 
     [Fact]

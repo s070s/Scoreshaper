@@ -562,13 +562,13 @@ public class PianoRollReviewFixTests
     [Fact]
     public void DuplicateAfter_OfAStrummedChord_KeepsBothChordsOneBeatWithTheirOffsets()
     {
-        var screen = StrummedSong($"{Chord} r r r | r r r r |", 0);
+        var screen = StrummedSong($"r {Chord} r r | r r r r |", 1);
         var model = ModelOf(screen);
 
         AssertDone(screen.Apply(RollOperations.DuplicateAfter(screen.Score, model, AllItems(model), GridStep).Command!));
 
-        AssertStrummedChordAt(screen.Score, 0, Quarter);
-        AssertStrummedChordAt(screen.Score, 1200, Quarter);
+        AssertStrummedChordAt(screen.Score, Quarter, Quarter);
+        AssertStrummedChordAt(screen.Score, Quarter + 1200, Quarter);
     }
 
     [Fact]

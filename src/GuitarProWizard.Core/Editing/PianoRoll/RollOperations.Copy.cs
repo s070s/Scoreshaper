@@ -57,7 +57,8 @@ public static partial class RollOperations
         }
 
         long selectionStart = chosen.Notes.Min(note => note.Start);
-        long span = RoundedSpan(model, chosen.Notes, stepTicks);
+        // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars.
+        long span = RoundedSpan(model, chosen.Notes, stepTicks, keepsBars: false);
         long rounds = (windowEnd - windowStart + span - 1) / span;
         if (rounds * chosen.Notes.Count > MostNotesIntoTime)
         {
@@ -133,11 +134,22 @@ public static partial class RollOperations
 
     // ----- Helpers -----
 
-    /// <summary>How far the selection reaches from its first start to its last end, rounded up to the grid: the distance between a note and its copy.</summary>
-    private static long RoundedSpan(RollModel model, IReadOnlyList<RollNote> notes, int stepTicks)
+    /// <summary>
+    /// How far the selection reaches from its first start to its last end, rounded up to the grid: the distance between a note and its copy. A selection
+    /// that starts on a bar line is a bar-long idea, so its distance is rounded up to whole bars (the length of its first bar) and the copy starts on a bar line.
+    /// </summary>
+    private static long RoundedSpan(RollModel model, IReadOnlyList<RollNote> notes, int stepTicks, bool keepsBars = true)
     {
         long start = notes.Min(note => note.Start);
         long end = notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        int firstBar = model.Time.BarAt(start);
+        long barTicks = model.Time.BarEnd(firstBar) - model.Time.BarStart(firstBar);
+        if (keepsBars && start == model.Time.BarStart(firstBar) && barTicks > 0)
+        {
+            long wholeBars = Math.Max(1, (end - start + barTicks - 1) / barTicks);
+            return wholeBars * barTicks;
+        }
+
         return RollOperationSupport.RoundUpToGrid(model.Time, end, stepTicks) - start;
     }
 
