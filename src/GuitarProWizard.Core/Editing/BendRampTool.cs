@@ -20,8 +20,8 @@ public static class BendRampTool
     /// <summary>The settings of the Pitch Bend Ramp dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(StartKey, "Start bend (cents)", DefaultStart, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
-        ToolField.Number(EndKey, "End bend (cents)", DefaultEnd, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
+        ToolField.Number(StartKey, "Start bend (cents, 100 = a semitone)", DefaultStart, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
+        ToolField.Number(EndKey, "End bend (cents, 100 = a semitone)", DefaultEnd, -BendRampCommand.LargestCents, BendRampCommand.LargestCents),
         ToolField.Choice(CurveKey, "Curve", StraightChoice, StraightChoice, SlowStartChoice, FastStartChoice).WithKeys("straight", "slow-start", "fast-start"),
         ToolField.Number(InfluenceKey, "Influence percent", FullInfluence, 0, FullInfluence),
     ];

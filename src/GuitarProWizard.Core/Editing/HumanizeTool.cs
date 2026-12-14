@@ -17,7 +17,7 @@ public static class HumanizeTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(VelocityKey, "Velocity changes by up to", DefaultVelocityRange, 0, MostVelocityRange),
-        ToolField.Number(TimingKey, "Starts move by up to (ticks)", DefaultTimingTicks, 0, MostTimingTicks),
+        ToolField.Number(TimingKey, "Starts move by up to (ticks, 960 = a quarter note)", DefaultTimingTicks, 0, MostTimingTicks),
         HumanizeNotes.SeedField,
     ];
 
