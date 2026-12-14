@@ -146,7 +146,8 @@ public sealed partial class PianoRollViewModel
         host.RollMenuEntries(onNote).Select(entry => OwnLineFor(entry, pasteTick) ?? DrumAwareLine(entry)).ToList();
 
     /// <summary>The Editor's line for the entry, greyed out when the roll shows a drum track and the line is a pitch-curve or string-only tool.</summary>
-    private RollMenuLine DrumAwareLine(MenuEntry entry) => RollMenuLine.From(entry) with { IsEnabled = !RollDrumMenu.IsGreyedOut(entry.Action, IsDrumTrack) };
+    private RollMenuLine DrumAwareLine(MenuEntry entry) =>
+        RollMenuLine.From(entry) with { Children = entry.Children?.Select(DrumAwareLine).ToList(), IsEnabled = !RollDrumMenu.IsGreyedOut(entry.Action, IsDrumTrack) };
 
     private RollMenuLine? OwnLineFor(MenuEntry entry, long? pasteTick) => entry.Action switch
     {

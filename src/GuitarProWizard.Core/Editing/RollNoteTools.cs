@@ -20,6 +20,37 @@ public static class RollNoteTools
     public const string TechniqueGroup = "Guitar techniques";
     public const string CurveGroup = BendTool.Group;
 
+    /// <summary>
+    /// The groups of the Tools menu that the note menu shows as submenus of their own, in this order; the note tools of any other group are lines of the
+    /// note menu itself.
+    /// </summary>
+    public static readonly IReadOnlyList<string> NoteMenuSubmenuGroups = [TimingGroup, PitchGroup, CurveGroup];
+
+    /// <summary>The guitar tools in the order the note menu's "Guitar" submenu lists them (it shows only on a track with strings; Accent and Staccato work on any track and stay lines of the note menu).</summary>
+    public static readonly IReadOnlyList<EditorAction> GuitarMenuActions =
+    [
+        EditorAction.ChangeStringUp, EditorAction.ChangeStringDown, EditorAction.MoveToString, EditorAction.SetFret,
+        EditorAction.HammerPullOff, EditorAction.PalmMute, EditorAction.LetRing, EditorAction.DeadNote,
+        EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
+        EditorAction.PickStroke, EditorAction.SlapAndPop,
+        EditorAction.RollSlide, EditorAction.TieToNext, EditorAction.Untie,
+    ];
+
+    /// <summary>The roll's note tools that the note menu lists as lines of their own, as well as in the Tools submenu (the guitar tools are in <see cref="GuitarMenuActions"/>).</summary>
+    public static readonly IReadOnlyList<EditorAction> NoteMenuActions =
+    [
+        EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
+        EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
+        EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
+        EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
+        EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
+        EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
+        EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
+        EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
+        EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.ShowOnlyTechnique,
+        EditorAction.HearStampChord, EditorAction.ArpeggioLast, EditorAction.RecordWhilePlaying,
+    ];
+
     private const int RollStaff = 0;
     private const int RollVoice = 0;
     private const string PitchKey = "pitch";

@@ -19,14 +19,6 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     private const string GuitarMenuTitle = "Guitar";
     private const string DialogMark = "…";
 
-    /// <summary>The guitar tools in the order the "Guitar" submenu lists them.</summary>
-    private static readonly EditorAction[] GuitarMenuTools =
-    [
-        EditorAction.ChangeStringUp, EditorAction.ChangeStringDown, EditorAction.MoveToString, EditorAction.SetFret,
-        EditorAction.HammerPullOff, EditorAction.PalmMute, EditorAction.LetRing, EditorAction.DeadNote,
-        EditorAction.RollSlide, EditorAction.TieToNext, EditorAction.Untie,
-    ];
-
     /// <summary>The sentence the last roll edit left (techniques dropped); the status line keeps it until the next edit.</summary>
     private string editNotice = "";
 
@@ -43,7 +35,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         }
 
         var lines = new List<RollMenuLine>();
-        foreach (var action in GuitarMenuTools)
+        foreach (var action in RollNoteTools.GuitarMenuActions)
         {
             var tool = EditorTools.Registry.ForAction(action);
             if (tool is not null)

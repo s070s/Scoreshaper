@@ -17,22 +17,6 @@ public sealed partial class EditorViewModel : IPianoRollHost
     /// <summary>The score's first bar as the roll last scrolled to it (or the score to the roll), so only a real scroll of the score moves the roll.</summary>
     private int syncedFirstBar = -1;
 
-    /// <summary>The roll's note tools that the note menu lists as lines of their own, as well as in the Tools submenu.</summary>
-    private static readonly EditorAction[] RollNoteMenuTools =
-    [
-        EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
-        EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
-        EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
-        EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
-        EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
-        EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
-        EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
-        EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
-        EditorAction.NaturalHarmonic, EditorAction.OtherHarmonics, EditorAction.RollTapping, EditorAction.RollTremoloPicking, EditorAction.RollTrill,
-        EditorAction.RollAccent, EditorAction.RollStaccato, EditorAction.PickStroke, EditorAction.SlapAndPop, EditorAction.ShowOnlyTechnique,
-        EditorAction.HearStampChord, EditorAction.ArpeggioLast, EditorAction.RecordWhilePlaying,
-    ];
-
     /// <summary>The roll's lane and ghost-note tools (FR-K19, FR-L02) that the note menu lists as lines of their own, after the note tools above.</summary>
     private static readonly EditorAction[] RollLaneMenuTools = [EditorAction.GhostNote, EditorAction.CopyLaneValues, EditorAction.PasteLaneValues];
 
@@ -473,7 +457,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         EditorAction[] actions = onNote
-            ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. RollNoteMenuTools, .. RollLaneMenuTools]
+            ? [EditorAction.Delete, EditorAction.Copy, EditorAction.Cut, EditorAction.Paste, EditorAction.SelectAll, .. NoteMenuLineActions(), .. RollLaneMenuTools]
             : [EditorAction.Paste, EditorAction.SelectAll, EditorAction.RemoveDuplicates, EditorAction.ChordProgression, EditorAction.HearStampChord];
         var entries = actions.Select(menu.EntryFor).OfType<MenuEntry>().ToList();
         if (!onNote)
@@ -481,6 +465,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return entries;
         }
 
+        entries.AddRange(NoteMenuSubmenus(menu));
         entries.AddRange(RollToolMenuActions.Select(menu.RollEntryFor).OfType<MenuEntry>());
         var tools = menu.Items(MenuTarget.Note).FirstOrDefault(entry => entry.Label == EditorMenuBar.ToolsMenuTitle);
         if (tools is not null)
@@ -490,6 +475,25 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         return entries;
     }
+
+    /// <summary>The note tools that are lines of the note menu itself: those whose group is not one of the submenus of <see cref="NoteMenuSubmenus"/>.</summary>
+    private static IEnumerable<EditorAction> NoteMenuLineActions() =>
+        RollNoteTools.NoteMenuActions.Where(action => !RollNoteTools.NoteMenuSubmenuGroups.Contains(GroupOf(action)));
+
+    /// <summary>The note tools of the Rhythm and timing, Pitch and Pitch Bend groups as one submenu each, named like the Tools menu's groups; an empty group has none.</summary>
+    private static IEnumerable<MenuEntry> NoteMenuSubmenus(EditorMenu menu)
+    {
+        foreach (string group in RollNoteTools.NoteMenuSubmenuGroups)
+        {
+            var lines = RollNoteTools.NoteMenuActions.Where(action => GroupOf(action) == group).Select(menu.EntryFor).OfType<MenuEntry>().ToList();
+            if (lines.Count > 0)
+            {
+                yield return new MenuEntry(group, Children: lines);
+            }
+        }
+    }
+
+    private static string? GroupOf(EditorAction action) => EditorTools.Registry.ForAction(action)?.Group;
 
     /// <summary>F3 and the Piano roll line: the roll alone (from the score or the split view), or the score again when the roll is alone.</summary>
     private void SwitchPianoRoll() => MusicView = MusicView == MusicViewKind.Roll ? MusicViewKind.Score : MusicViewKind.Roll;
