@@ -225,6 +225,8 @@ public sealed partial class MainViewModel : ObservableObject
         // The look is the person's own, like the tips: a preset never changes it.
         presetSettings.Look = Settings.CurrentSettings.Look;
         presetSettings.MidiInput = Settings.CurrentSettings.MidiInput;
+        // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
+        PersonalSettings.CopyInto(presetSettings, Settings.CurrentSettings);
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
