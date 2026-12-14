@@ -9,6 +9,7 @@ namespace GuitarProWizard.Core.Watching;
 public sealed class WatchSession
 {
     private readonly Dictionary<string, FileReport> files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FileReport> seededFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> logLines = [];
     private readonly Dictionary<string, HashSet<string>> ownedPaths = new(StringComparer.OrdinalIgnoreCase);
 
@@ -16,6 +17,9 @@ public sealed class WatchSession
     public string ReportFolder { get; private set; } = "";
 
     public IReadOnlyList<FileReport> Files => [.. files.Values];
+
+    /// <summary>The songs a new song can be compared with for the same music: the run before watching, then the songs of this session (the newer run of a song wins).</summary>
+    public IReadOnlyList<FileReport> SongsForComparison => [.. seededFiles.Values.Where(file => !files.ContainsKey(file.RelativePath)), .. files.Values];
 
     public IReadOnlyList<string> LogLines => logLines;
 
@@ -47,6 +51,7 @@ public sealed class WatchSession
     {
         foreach (FileReport file in earlierFiles)
         {
+            seededFiles[file.RelativePath] = file;
             Remember(file);
         }
     }

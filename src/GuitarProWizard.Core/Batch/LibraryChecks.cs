@@ -22,13 +22,17 @@ public static class LibraryChecks
     /// <summary>
     /// Marks exact copies as skipped (and in Process moves them to the Recycle Bin when chosen, after the window's
     /// question). Returns the indexes of the reports that must not be processed. With "Keep" nothing is left out; the
-    /// copies only name their original, for the catalog.
+    /// copies only name their original, for the catalog. A watch batch holds only the new songs, so it gives
+    /// <paramref name="allSongs"/> (every song of the songs folder, with the folder it was scanned from): a new song
+    /// is a copy when any song of the folder has the same bytes, and only the songs of <paramref name="reports"/> are marked.
     /// </summary>
-    public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log)
+    public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log, IReadOnlyList<string>? allSongs = null, string inputFolder = "")
     {
         var skipped = new HashSet<int>();
-        var copies = ExactCopies.Find(reports.Select(report => report.SourcePath).ToList());
         var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
+        var copies = ExactCopies.Find(allSongs ?? reports.Select(report => report.SourcePath).ToList())
+            .Where(copy => relativeByPath.ContainsKey(copy.Key))
+            .ToDictionary(copy => copy.Key, copy => copy.Value, StringComparer.OrdinalIgnoreCase);
         bool mayMove = mode != CopyMode.RecycleBin || previewOnly || MayMoveCopies(copies);
         for (int index = 0; index < reports.Length; index++)
         {
@@ -38,7 +42,7 @@ public static class LibraryChecks
                 continue;
             }
 
-            report.ExactCopyOf = relativeByPath[original];
+            report.ExactCopyOf = relativeByPath.TryGetValue(original, out string? relative) ? relative : Path.GetRelativePath(inputFolder, original);
             if (mode == CopyMode.Keep)
             {
                 continue;
@@ -98,20 +102,25 @@ public static class LibraryChecks
     /// and comparing their full music text, so only songs that truly sound the same are marked. With skipSameMusic,
     /// such a song counts as skipped and, in Process, the files it wrote in this run are deleted. Preview never deletes:
     /// its file list only names the files Process would write, which may be older files already on disk.
+    /// A watch batch also gives <paramref name="earlierSongs"/> (the songs the watch session already processed): they can be the
+    /// original of a song of the batch, and they are never changed.
     /// </summary>
-    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log, bool acrossSongsFollows = false)
+    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log, bool acrossSongsFollows = false, IReadOnlyList<FileReport>? earlierSongs = null)
     {
-        var groups = reports
+        var batch = reports.ToHashSet();
+        var batchNames = reports.Select(report => report.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var earlier = (earlierSongs ?? []).Where(song => song.Status == FileStatus.Success && !batchNames.Contains(song.RelativePath));
+        var groups = reports.Concat(earlier)
             .Where(report => report.Facts != null && report.Facts.MusicFingerprint.Length > 0)
             .GroupBy(report => report.Facts!.MusicFingerprint)
             .Where(group => group.Count() > 1);
         foreach (var group in groups)
         {
             // An exact copy comes after its original, whatever the names are ("Alpha copy.gp" sorts before "Alpha.gp").
-            var ordered = group.OrderBy(report => report.ExactCopyOf.Length > 0)
+            var ordered = group.OrderBy(batch.Contains).ThenBy(report => report.ExactCopyOf.Length > 0)
                 .ThenBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
             string? originalText = MusicTextOrNull(ordered[0].SourcePath);
-            foreach (var report in ordered.Skip(1))
+            foreach (var report in ordered.Skip(1).Where(batch.Contains))
             {
                 // A song skipped before it was written was already confirmed against its earlier twin.
                 bool decidedBeforeWriting = report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0;

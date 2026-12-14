@@ -97,6 +97,46 @@ public sealed class WatchBatchTests : IDisposable
     }
 
     [Fact]
+    public async Task WatchBatch_NewSongThatIsAnExactCopyOfAnyFolderSong_IsSkipped_AndTheOriginalIsNotMarked()
+    {
+        WriteSong("Song.gp", FirstTab);
+        WriteSong("Other.gp", OtherTab);
+        File.Copy(Path.Combine(input, "Song.gp"), Path.Combine(input, "Song copy.gp"));
+        var settings = WatchSettings();
+        settings.Library.ExactCopies = CopyMode.Skip;
+
+        var result = await Run(settings, ["Song copy.gp", "Other.gp"], new WatchSession());
+
+        var copy = result.Files.Single(file => file.RelativePath == "Song copy.gp");
+        Assert.Equal(FileStatus.Skipped, copy.Status);
+        Assert.Equal("Song.gp", copy.ExactCopyOf);
+        Assert.StartsWith(LibraryChecks.ExactCopyReasonStart, copy.Reason);
+        Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "Other.gp").Status);
+    }
+
+    [Fact]
+    public async Task WatchBatch_NewSongWithTheSameMusicAsASongOfTheSession_IsSkippedWhenSkipSameMusicIsOn()
+    {
+        WriteSong("Riff.gp", OtherTab);
+        var settings = Settings();
+        settings.Library.SkipSameMusic = true;
+        var firstRun = await Run(settings);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files);
+        WriteSong("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
+        var watchSettings = WatchSettings();
+        watchSettings.Library.SkipSameMusic = true;
+
+        var skipped = await Run(watchSettings, ["Riff again.gp"], session);
+        var processed = await Run(watchSettings, ["Riff again.gp"], new WatchSession());
+
+        Assert.Equal(FileStatus.Skipped, skipped.Files.Single().Status);
+        Assert.StartsWith(LibraryChecks.SameMusicReasonStart, skipped.Files.Single().Reason);
+        Assert.Equal("Riff.gp", skipped.Files.Single().SameMusicAs);
+        Assert.Equal(FileStatus.Success, processed.Files.Single().Status);
+    }
+
+    [Fact]
     public async Task WatchBatch_OtherSongWithTheSameOutputName_NeverOverwritesTheFirstSongsFiles()
     {
         var settings = Settings();

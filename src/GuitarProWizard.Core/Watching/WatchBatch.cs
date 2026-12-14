@@ -9,6 +9,7 @@ public static class WatchBatch
     /// Changes the settings copy of a watch batch. "If file exists" stays as the musician set it; a changed song writes
     /// over the files it made itself earlier in the session (see WatchSession), never over another song's files.
     /// Nobody may be watching the screen, so exact copies are only skipped, never moved to the Recycle Bin.
+    /// A new song is still compared with the whole songs folder for exact copies, and with the songs of the session for the same music.
     /// </summary>
     public static void Apply(WizardSettings settings)
     {

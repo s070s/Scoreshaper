@@ -207,7 +207,7 @@ written C Major or A Minor (the same notes, so both match the same songs); the o
    the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
-   while watching.
+   while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**.
 
 ## The results
 

@@ -106,6 +106,8 @@ public sealed class BatchProcessor
             Send("Scanning the input folder…", null);
             var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: CancellationToken.None);
             unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
+            // A watch batch is compared with the whole songs folder for exact copies, so the full list is kept.
+            var allFiles = files;
             if (onlyFiles != null)
             {
                 files = files.Where(file => onlyFiles.Contains(Path.GetRelativePath(settings.Input.InputFolder, file))).ToList();
@@ -124,7 +126,7 @@ public sealed class BatchProcessor
             if (settings.Library.ExactCopies != CopyMode.Keep || (WantsCatalog && !previewOnly) || settings.Library.SkipSameMusic)
             {
                 Send("Looking for exact copies…", null);
-                notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log);
+                notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder);
                 sameMusicClaims?.SetExactCopies(reports.Where(report => report.ExactCopyOf.Length > 0).Select(report => report.RelativePath));
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
@@ -141,7 +143,7 @@ public sealed class BatchProcessor
             }
 
             var statusesBefore = reports.Select(report => report.Status).ToArray();
-            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log, register != null);
+            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log, register != null, watchSession?.SongsForComparison);
             if (register != null)
             {
                 LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, register, previewOnly, log);
