@@ -325,7 +325,7 @@ public sealed partial class PianoRollViewModel
 
         if (tapTempo.Tap(Environment.TickCount64) is not { } tempo)
         {
-            host.ShowMessage("Tap tempo: keep tapping to the beat.");
+            host.ShowMessage("Tap tempo: keep tapping T or the Tap button to the beat.");
             return EditResult.Done([]);
         }
 

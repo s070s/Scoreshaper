@@ -1126,6 +1126,7 @@ from the same table the program uses.
 | `J` | Join notes: join the selected notes of one pitch into one longer note |
 | `Shift+A` | Exact timing nudge: move the selected notes by an exact time |
 | `K` | Chop notes: slice the selected notes into even parts |
+| `T` | Tap tempo: tap to the beat to set the tempo of the cursor's bar |
 | `Shift+P` | Curve points: show or hide the points of the pitch curves |
 | `R` | Ramp note: add a pitch glide at the start or end of the selected notes |
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
@@ -1544,7 +1545,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Selection**: **Select note underneath**.
 - **Roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
   starts at its first beat), **Metronome volume** (0 to 100 percent of the usual click, for
-  the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (also the **Tap** button next to the tempo: tap to
+  the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap to
   the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
 - **Roll view**: **Piano roll help**, **Open in roll**, **Hide empty rows**, **Top three keys**, **Fold to scale**, **Curve points**,

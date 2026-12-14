@@ -837,7 +837,7 @@ public static class EditorTools
             NoTrial = true,
         })
         .Register(new EditorTool("tap-tempo", "Tap tempo", RollViewTools.PlaybackGroup,
-            RollNoKey(EditorAction.TapTempo, "Tap to the beat to set the tempo of the cursor's bar"),
+            RollKey(EditorAction.TapTempo, "T", "Tap to the beat to set the tempo of the cursor's bar"),
             RollViewTools.TapTempo)
         {
             Needs = ToolNeeds.Song,

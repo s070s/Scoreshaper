@@ -242,6 +242,14 @@ public class PianoRollPlaybackTests : IDisposable
         Assert.Equal(1, roll.Taps);
     }
 
+    [Fact]
+    public void TapTempo_HasTheRollKeyT_SoARhythmCanBeTapped()
+    {
+        var key = EditorTools.Registry.ForAction(EditorAction.TapTempo)!.Key;
+
+        Assert.Equal(("T", EditorKeyScope.Roll), (key.Keys, key.Scope));
+    }
+
     // ----- FR-M25: a new loop on an empty song -----
 
     [Fact]
