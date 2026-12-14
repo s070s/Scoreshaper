@@ -119,6 +119,15 @@ public class ResultSentencesTests
         Assert.StartsWith(expected, ResultSentences.Look(new LookSettings { Theme = theme }, windowsIsDark: true, windowsAnimates: true));
 
     [Fact]
+    public void Look_HighContrast_SaysWindowsColoursAreUsed()
+    {
+        string text = ResultSentences.Look(new LookSettings { Theme = LookTheme.Light }, windowsIsDark: false, windowsAnimates: true, highContrast: true);
+
+        Assert.StartsWith("High contrast is on, so Windows' colours are used. Notices fade in.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("light", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Look_WindowsColour_AndMotion_AreNamed()
     {
         var look = new LookSettings { MainColour = LookColour.Windows, Motion = LookMotion.Off };

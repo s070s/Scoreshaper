@@ -41,7 +41,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultLibrary => ResultSentences.Library(Current.Library);
 
-    public string ResultLook => ResultSentences.Look(Current.Look, AppLook.WindowsIsDark, AppLook.WindowsAnimates);
+    public string ResultLook => ResultSentences.Look(Current.Look, AppLook.WindowsIsDark, AppLook.WindowsAnimates, System.Windows.SystemParameters.HighContrast);
 
     // ----- Why a setting is greyed ("" when it is not) -----
 

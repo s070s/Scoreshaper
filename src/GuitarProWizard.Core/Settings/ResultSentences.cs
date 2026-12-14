@@ -157,7 +157,7 @@ public static class ResultSentences
     }
 
     /// <summary>What the Look page does now; Windows' own dark or light setting and animation setting are given, so the sentence can say what "follows Windows" means today.</summary>
-    public static string Look(LookSettings look, bool windowsIsDark, bool windowsAnimates)
+    public static string Look(LookSettings look, bool windowsIsDark, bool windowsAnimates, bool highContrast = false)
     {
         string theme = look.Theme switch
         {
@@ -165,13 +165,19 @@ public static class ResultSentences
             LookTheme.Dark => "the window is always dark.",
             _ => $"the window follows Windows: {(windowsIsDark ? "dark" : "light")} now, {(windowsIsDark ? "light" : "dark")} when Windows switches.",
         };
-        string colour = look.MainColour == LookColour.Windows
+        string colour = look.MainColour == LookColour.Windows || highContrast
             ? "Buttons, the play line and selected notes use your Windows colour."
             : "Buttons, the play line and selected notes are ScoreShaper blue.";
         string motion = LookChoices.AnimationsAreOn(look.Motion, windowsAnimates)
             ? "Notices fade in."
             : look.Motion == LookMotion.Off ? "Nothing moves." : "Nothing moves, because Windows has animations off.";
-        return $"{theme} {colour} {motion} Changes show at once.";
+        if (highContrast)
+        {
+            theme = "High contrast is on, so Windows' colours are used.";
+            colour = "";
+        }
+
+        return $"{theme} {colour} {motion} Changes show at once.".Replace("  ", " ", StringComparison.Ordinal);
     }
 
     private static string IfExists(ExistingFileMode mode) => mode switch

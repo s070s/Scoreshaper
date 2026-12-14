@@ -13,6 +13,17 @@ public class LookChoicesTests
         Assert.Equal(expected, LookChoices.FluentDictionary(theme));
 
     [Theory]
+    [InlineData(LookTheme.Windows)]
+    [InlineData(LookTheme.Light)]
+    [InlineData(LookTheme.Dark)]
+    public void FluentDictionary_HighContrast_AlwaysFollowsWindows(LookTheme theme) =>
+        Assert.Equal("Fluent.xaml", LookChoices.FluentDictionary(theme, highContrast: true));
+
+    [Fact]
+    public void FluentDictionary_NoHighContrast_KeepsTheChosenTheme() =>
+        Assert.Equal("Fluent.Dark.xaml", LookChoices.FluentDictionary(LookTheme.Dark, highContrast: false));
+
+    [Theory]
     [InlineData(LookTheme.Windows, true, true)]
     [InlineData(LookTheme.Windows, false, false)]
     [InlineData(LookTheme.Light, true, false)]

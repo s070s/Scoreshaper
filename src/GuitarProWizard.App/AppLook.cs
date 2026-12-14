@@ -66,14 +66,24 @@ internal static class AppLook
     public static void Refresh()
     {
         ResourceDictionary resources = Application.Current.Resources;
+        // High contrast wins over every Look choice: Windows' own colours show everywhere, as in the piano roll and the notices.
+        bool highContrast = SystemParameters.HighContrast;
         bool isDark = LookChoices.IsDark(current.Theme, WindowsIsDark);
-        UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme));
+        UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme, highContrast));
 
-        Rgb? mainColour = LookChoices.MainColourFor(current.MainColour, isDark);
-        Color windowsAccent = isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
+        Rgb? mainColour = highContrast ? null : LookChoices.MainColourFor(current.MainColour, isDark);
+        Color windowsAccent = highContrast ? SystemColors.HighlightColor : isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
         UseAccentBrushes(resources, mainColour, windowsAccent);
         Color accent = mainColour is { } rgb ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue) : windowsAccent;
-        UseScoreColours(resources, isDark, accent);
+        if (highContrast)
+        {
+            UseHighContrastScoreColours(resources, accent);
+        }
+        else
+        {
+            UseScoreColours(resources, isDark, accent);
+        }
+
         ScoreColoursChanged?.Invoke();
     }
 
@@ -122,6 +132,18 @@ internal static class AppLook
         resources["ScoreStaffLineBrush"] = resources[$"ScoreStaffLine{suffix}Brush"];
         resources["ScoreSheetBrush"] = resources[$"ScoreSheet{suffix}Brush"];
         resources["ScoreUnsureBrush"] = resources[$"ScoreUnsure{suffix}Brush"];
+        resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
+        resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
+        resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);
+    }
+
+    /// <summary>High contrast: the score is drawn with the system's window, text and grey-text colours only.</summary>
+    private static void UseHighContrastScoreColours(ResourceDictionary resources, Color accent)
+    {
+        resources["ScoreNoteBrush"] = FrozenBrush(SystemColors.WindowTextColor, 1);
+        resources["ScoreStaffLineBrush"] = FrozenBrush(SystemColors.WindowTextColor, 1);
+        resources["ScoreSheetBrush"] = FrozenBrush(SystemColors.WindowColor, 1);
+        resources["ScoreUnsureBrush"] = FrozenBrush(SystemColors.GrayTextColor, 1);
         resources["ScorePlayingBrush"] = FrozenBrush(accent, 1);
         resources["ScoreCursorBoxBrush"] = FrozenBrush(accent, 1);
         resources["ScoreCursorFillBrush"] = FrozenBrush(accent, CursorFillOpacity);

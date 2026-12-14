@@ -42,6 +42,10 @@ public static class LookChoices
     public const double HoverStrength = 0.94;
     public const double PressedStrength = 0.88;
 
+    /// <summary>Under Windows high contrast the app always follows Windows, whatever Theme says, so the high-contrast colours show.</summary>
+    public static string FluentDictionary(LookTheme theme, bool highContrast) =>
+        highContrast ? FluentFollowingWindows : FluentDictionary(theme);
+
     public static string FluentDictionary(LookTheme theme) => theme switch
     {
         LookTheme.Light => FluentLight,
