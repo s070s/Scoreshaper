@@ -33,7 +33,7 @@ public static partial class RollOperations
         var tooShort = chosen.Notes.FirstOrDefault(note => note.SoundTicks / parts < ShortestPieceTicks);
         if (tooShort is not null)
         {
-            return RollOperationResult.Refused($"A note of {tooShort.SoundTicks} ticks cannot be cut into {parts} parts: each part would be shorter than the shortest note the roll writes (a 64th note, {ShortestPieceTicks} ticks). Choose fewer parts.");
+            return RollOperationResult.Refused($"A note this short cannot be cut into {parts} parts: each part would be shorter than the shortest note the piano roll writes (a 1/64 note). Choose fewer parts.");
         }
 
         var removals = chosen.Notes.Select(note => note.Item).ToList();

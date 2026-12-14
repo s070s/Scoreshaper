@@ -346,7 +346,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             && velocity >= NotePerformance.MinVelocity && velocity <= NotePerformance.MaxVelocity;
         if (!isGood)
         {
-            return EditResult.Refused($"A velocity goes from {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}.");
+            return EditResult.Refused(NotePerformance.VelocityWords);
         }
 
         return screen.Apply(new SetVelocityCommand([new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))], velocity));

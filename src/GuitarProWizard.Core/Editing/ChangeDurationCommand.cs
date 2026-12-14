@@ -24,7 +24,7 @@ public sealed class ChangeDurationCommand(IReadOnlyList<SelectedItem> items, boo
     {
         if (amount < 1)
         {
-            return EditResult.Refused(isPercent ? "Give a percentage of 1 or more." : "Give a length of 1 tick or more.");
+            return EditResult.Refused(isPercent ? "Give a percentage of 1 or more." : "Give a length of 1 tick or more (960 = one beat).");
         }
 
         string problem = VelocityNotes.Collect(score, items, out var notes);

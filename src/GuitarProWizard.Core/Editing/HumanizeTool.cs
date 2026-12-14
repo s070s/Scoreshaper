@@ -41,6 +41,6 @@ public static class HumanizeTool
             return "Nothing changes: give velocity or timing an amount.";
         }
 
-        return $"{notes.Count} {(notes.Count == 1 ? "note moves" : "notes move")} by up to {velocity} velocity and {timing} ticks.";
+        return $"{notes.Count} {(notes.Count == 1 ? "note moves" : "notes move")} by up to {velocity} velocity and {timing} ticks (960 = one beat).";
     }
 }

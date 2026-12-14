@@ -149,7 +149,7 @@ public static class EditorSongs
 /// </summary>
 public sealed class AddMidiTracksCommand(Score midi) : IEditCommand
 {
-    private const string NoChannels = "All MIDI channels of this song are used: delete a track first.";
+    private const string NoChannels = "There are too many tracks for one MIDI file (16 at most): delete a track first.";
 
     private List<Track> added = [];
     private InsertBarsCommand? insertedBars;

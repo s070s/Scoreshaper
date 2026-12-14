@@ -15,7 +15,7 @@ public static class GuitarProWriter
     {
         try
         {
-            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro writer (alphaTab) did not finish for this part");
+            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.");
             // alphaTab's zip writer stores a wrong CRC-32 for every entry (7-Zip and unzip say "bad CRC"); packing the same
             // entries again stores the right ones and changes no content.
             return ScoreReader.Repack(written, CompressionLevel.Optimal);
@@ -23,9 +23,9 @@ public static class GuitarProWriter
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
         {
             string hint = HasPitchOutsideMidiRange(score)
-                ? " A note in this part sounds outside the normal pitch range (0-127)."
+                ? " A note in this part is higher or lower than a MIDI file can hold (notes go from 0 to 127)."
                 : "";
-            throw new InvalidDataException($"The Guitar Pro writer (alphaTab) could not save this part.{hint}", error);
+            throw new InvalidDataException($"The Guitar Pro file of this part could not be written.{hint} Try again; if it happens again, send log.txt through Help > Support.", error);
         }
     }
 
@@ -74,7 +74,7 @@ public static class MidiWriter
 {
     public const string Extension = ".mid";
 
-    private const string WriterStuck = "The MIDI writer (alphaTab) did not finish for this part";
+    private const string WriterStuck = "The MIDI file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.";
 
     public static byte[] ToBytes(Score score) => TimeLimit.Run(() => Generate(score), WriterStuck);
 

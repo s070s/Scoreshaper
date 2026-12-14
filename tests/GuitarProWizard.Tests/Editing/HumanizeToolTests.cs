@@ -37,7 +37,7 @@ public class HumanizeToolTests
         Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var defaults = ToolValues.Defaults(tool.Fields);
 
-        Assert.Equal("4 notes move by up to 8 velocity and 15 ticks.", tool.Preview!(screen, defaults));
+        Assert.Equal("4 notes move by up to 8 velocity and 15 ticks (960 = one beat).", tool.Preview!(screen, defaults));
         Assert.Equal("Nothing changes: give velocity or timing an amount.", tool.Preview!(screen, defaults.With("velocity", "0").With("timing", "0")));
     }
 

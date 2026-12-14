@@ -98,7 +98,7 @@ public static class RollLane
         command = null;
         if (velocity < LowestVelocity || velocity > HighestVelocity)
         {
-            return $"A velocity goes from {LowestVelocity} to {HighestVelocity}.";
+            return NotePerformance.VelocityWords;
         }
 
         if (selection.Count == 0)

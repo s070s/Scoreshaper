@@ -33,6 +33,9 @@ public sealed record NotePerformance(
     public const int MaxWheel = 8191;
     public const int MaxKeyswitch = 127;
 
+    /// <summary>The sentence for a velocity out of range, in words a player knows.</summary>
+    public static readonly string VelocityWords = $"Velocity goes from {MinVelocity} (softest) to {MaxVelocity} (loudest).";
+
     /// <summary>The wheel points; never null.</summary>
     public IReadOnlyList<PitchWheelPoint> Wheel => PitchWheel ?? [];
 
@@ -44,12 +47,12 @@ public sealed record NotePerformance(
     {
         if (Velocity is < MinVelocity or > MaxVelocity)
         {
-            return $"Velocity must be {MinVelocity} to {MaxVelocity}.";
+            return VelocityWords;
         }
 
         if (LengthTicks is <= 0)
         {
-            return "Sound length must be more than 0 ticks.";
+            return "Sound length must be more than 0 ticks (960 = one beat).";
         }
 
         if (Keyswitch is < 0 or > MaxKeyswitch)
@@ -59,7 +62,7 @@ public sealed record NotePerformance(
 
         bool wheelOutOfRange = Wheel.Any(point => point.Tick < 0 || point.Value is < MinWheel or > MaxWheel);
         bool wheelOutOfOrder = Wheel.Zip(Wheel.Skip(1)).Any(pair => pair.Second.Tick < pair.First.Tick);
-        return wheelOutOfRange || wheelOutOfOrder ? "Pitch-wheel points need a tick of 0 or more, a value of -8192 to 8191, and time order." : "";
+        return wheelOutOfRange || wheelOutOfOrder ? "Pitch-bend points need a position of 0 or more, a bend from -8192 (all the way down) to 8191 (all the way up), and time order." : "";
     }
 }
 

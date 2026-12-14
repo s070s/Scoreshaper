@@ -279,7 +279,7 @@ public sealed class RollChangeCommand(
         var badVelocity = additions.FirstOrDefault(change => change.Velocity is < NotePerformance.MinVelocity or > NotePerformance.MaxVelocity);
         if (badVelocity is not null)
         {
-            return $"A velocity must be {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}: {badVelocity.Velocity} is not.";
+            return $"{NotePerformance.VelocityWords} {badVelocity.Velocity} is not.";
         }
 
         var removed = new List<PlacedNote>();

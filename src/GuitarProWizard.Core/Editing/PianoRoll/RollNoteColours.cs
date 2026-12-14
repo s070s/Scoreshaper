@@ -68,7 +68,7 @@ public static class RollNoteColours
         (RollNoteColourMode.Velocity, "Velocity"),
         (RollNoteColourMode.Pitch, "Pitch"),
         (RollNoteColourMode.String, "String"),
-        (RollNoteColourMode.Controller, "Controller (pitch bend)"),
+        (RollNoteColourMode.Controller, "Pitch bend"),
     ];
 
     /// <summary>The mode the tool and the settings start with (FR-K24).</summary>

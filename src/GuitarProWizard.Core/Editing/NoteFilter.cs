@@ -122,7 +122,7 @@ public sealed record NoteFilter
 
         if (LowestVelocity < NotePerformance.MinVelocity || HighestVelocity > NotePerformance.MaxVelocity)
         {
-            return $"Velocity must be {NotePerformance.MinVelocity} to {NotePerformance.MaxVelocity}.";
+            return NotePerformance.VelocityWords;
         }
 
         if (Keyswitch is < 0 or > NotePerformance.MaxKeyswitch)

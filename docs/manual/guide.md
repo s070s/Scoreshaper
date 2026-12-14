@@ -806,8 +806,8 @@ These tools change the track under the cursor and need only an open song.
 - **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
-- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: tick it and pick its keyswitch note and octave; none ticked = the track's map), **Lead time (ticks before
-  the note)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
+- **Keyswitch**: **Do** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: check it and pick its keyswitch note and octave; none checked = the track's map), **Lead time (ticks before
+  the note; 960 = one beat)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
 
 #### What a Guitar Pro save keeps
 
@@ -1317,7 +1317,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning; a MIDI file keeps them.
 - **Colour notes by** (**Tools**, **Roll view**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
   notes: **Velocity** (the usual: the louder, the darker), **Pitch** (each note name has its own colour), **String** (each string of a guitar or
-  bass has its own colour) or **Controller (pitch bend)** (the more a note bends, the more it takes the marker colour). Nothing is saved in the song;
+  bass has its own colour) or **Pitch bend** (the more a note bends, the more it takes the marker colour). Nothing is saved in the song;
   the choice is kept.
 - **Ghost note** (right-click menu or **Tools**, **Drums and tracks**) marks the selected notes as Guitar Pro ghost notes, which are soft and written in brackets;
   run it again on notes that are all ghost notes to take the mark away. It is one undo step, and a Guitar Pro file keeps it.

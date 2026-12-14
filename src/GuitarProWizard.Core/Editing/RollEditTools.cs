@@ -155,7 +155,7 @@ public static class RollEditTools
         var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
         double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.Start)));
         ticks = RollOperations.MillisecondsToTicks(amount, tempo);
-        return ticks == 0 && amount != 0 ? $"{amount} ms is less than one tick at {Math.Round(tempo)} bpm. Type a bigger number." : "";
+        return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} bpm. Type a bigger number." : "";
     }
 
     /// <summary>"" when the text reads as bar.beat.tick (the tick may be left out), else the sentence that says what to type.</summary>

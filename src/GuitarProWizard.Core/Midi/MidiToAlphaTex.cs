@@ -90,7 +90,7 @@ public static class MidiToAlphaTex
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>
-        part.IsDrums ? "drum sounds alphaTab does not know" : $"outside {tuning.OpenStrings.Length} strings and {MusicLimits.HighestFret} frets";
+        part.IsDrums ? "drum sounds the program does not know" : $"outside {tuning.OpenStrings.Length} strings and {MusicLimits.HighestFret} frets";
 
     /// <summary>The bar (0-based) a step of the song falls in.</summary>
     private static int BarAt(List<BarSlot> bars, int step)

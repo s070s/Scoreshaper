@@ -79,7 +79,7 @@ public class TrackCommandTests
     [Fact]
     public void AddTrack_RefusesAWrongSoundAndABlankName()
     {
-        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Bass, OverdrivenGuitar, "Bass"), "Instrument 29 is not a Bass sound.");
+        AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Bass, OverdrivenGuitar, "Bass"), "Sound 29 is not a Bass sound.");
         AssertRefused(TwoBars, new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, " "), "Give the track a name.");
     }
 

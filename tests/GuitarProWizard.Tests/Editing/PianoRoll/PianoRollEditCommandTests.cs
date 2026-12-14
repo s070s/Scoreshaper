@@ -468,7 +468,7 @@ public class PianoRollEditCommandTests
 
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, -7, RollNudgePart.WholeNote), "before the beginning");
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, BarTicks, RollNudgePart.WholeNote), "run past the end of the song");
-        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, Quarter, RollNudgePart.StartOnly), "shorter than one tick");
+        AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, Quarter, RollNudgePart.StartOnly), "too short to write");
         AssertRefused(RollOperations.NudgeBy(screen.Score, model, selection, 0, RollNudgePart.WholeNote), "Choose how far");
         Assert.Equal(0, screen.History.UndoSteps);
     }

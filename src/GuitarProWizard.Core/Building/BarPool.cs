@@ -188,7 +188,7 @@ public static class ScoreFacts
                 score.Finish(settings);
                 return true;
             },
-            "The finish step (alphaTab) did not finish after bars or tracks moved",
+            "The finishing step did not finish after bars or tracks moved. Try again; if it happens again, send log.txt through Help > Support.",
             limit);
     }
 

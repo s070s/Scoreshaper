@@ -49,8 +49,8 @@ public static class KeyswitchTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(ActionKey, "Do", AddKeyswitches, AddKeyswitches, RemoveKeyswitches, SetMapOnly).WithKeys("add", "remove", "set-map-only"),
-        ToolField.NamedNotes(MapKey, "Map", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap).Explained("Tick a technique and pick its keyswitch note. With no technique ticked the track's own map is used.").ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
-        ToolField.Number(LeadKey, "Lead time (ticks before the note)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks).ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
+        ToolField.NamedNotes(MapKey, "Map", "", [.. KeyswitchMap.Techniques.Select(entry => entry.Words)], CheckMap).Explained("Check a technique and pick its keyswitch note. With no technique checked the track's own map is used.").ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
+        ToolField.Number(LeadKey, "Lead time (ticks before the note; 960 = one beat)", KeyswitchMap.DefaultLeadTicks, KeyswitchMap.ShortestLeadTicks, KeyswitchMap.LongestLeadTicks).ShownOnlyWhen(ActionKey, AddKeyswitches, SetMapOnly),
         ToolField.Text(NameKey, "Saved map name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
     ];
@@ -115,7 +115,7 @@ public static class KeyswitchTool
         }
 
         int given = notes.Count(note => !note.IsTieDestination && map.PitchFor(note) is not null);
-        return $"{given} {(given == 1 ? "note gets a keyswitch" : "notes get a keyswitch")} {map.LeadTicks} ticks before the note.";
+        return $"{given} {(given == 1 ? "note gets a keyswitch" : "notes get a keyswitch")} {map.LeadTicks} ticks before the note (960 = one beat).";
     }
 
     private static string SaveTyped(string name, ToolValues values)
@@ -123,7 +123,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         if (typed.Length == 0)
         {
-            return "Tick a technique under Map first, then save.";
+            return "Check a technique under Map first, then save.";
         }
 
         return KeyswitchMap.TryParse(typed, values.Int(LeadKey), out var map, out string error) ? Store.Save(name, map) : error;
@@ -161,7 +161,7 @@ public static class KeyswitchTool
         string typed = values.Text(MapKey).Trim();
         string text = typed.Length > 0 ? typed : KeyswitchMaps.Of(screen.Score.Tracks[screen.ActiveTrack])?.Text ?? "";
         bool isGood = KeyswitchMap.TryParse(text, values.Int(LeadKey), out _, out string error);
-        return isGood ? "Tick a technique under Map and pick its keyswitch note: the track has no map yet." : error;
+        return isGood ? "Check a technique under Map and pick its keyswitch note: the track has no map yet." : error;
     }
 
     private static string CheckMap(string text) => KeyswitchMap.TryParse(text, KeyswitchMap.DefaultLeadTicks, out _, out string error) ? "" : error;

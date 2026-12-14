@@ -43,7 +43,7 @@ public class TimeLimitTests
         int before = TimeLimit.StuckCount;
 
         var error = Assert.Throws<InvalidDataException>(() => ScoreFacts.FinishWithinLimit(score, TimeSpan.FromMilliseconds(200)));
-        Assert.StartsWith("The finish step (alphaTab) did not finish", error.Message);
+        Assert.StartsWith("The finishing step did not finish", error.Message);
         Assert.Equal(before + 1, TimeLimit.StuckCount);
 
         // Breaking the loop lets the stuck finish end, so it does not keep a core busy for the rest of the tests.

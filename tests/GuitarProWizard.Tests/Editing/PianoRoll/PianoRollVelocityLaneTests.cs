@@ -291,9 +291,9 @@ public class PianoRollVelocityLaneTests
 
         Assert.Equal("", RollLane.TypedVelocity(selection, 1, out _));
         Assert.Equal("", RollLane.TypedVelocity(selection, 127, out _));
-        Assert.Equal("A velocity goes from 1 to 127.", RollLane.TypedVelocity(selection, 0, out var zero));
+        Assert.Equal("Velocity goes from 1 (softest) to 127 (loudest).", RollLane.TypedVelocity(selection, 0, out var zero));
         Assert.Null(zero);
-        Assert.Equal("A velocity goes from 1 to 127.", RollLane.TypedVelocity(selection, 128, out var tooLoud));
+        Assert.Equal("Velocity goes from 1 (softest) to 127 (loudest).", RollLane.TypedVelocity(selection, 128, out var tooLoud));
         Assert.Null(tooLoud);
         Assert.Equal("Nothing is selected.", RollLane.TypedVelocity([], 50, out _));
     }

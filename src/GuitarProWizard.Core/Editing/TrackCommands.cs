@@ -65,7 +65,7 @@ internal static class TrackLayout
 
         bool inFamily = program >= MusicLimits.LowestMidiNumber && program <= MusicLimits.HighestMidiNumber
             && InstrumentFamilies.OfProgram(program) == family;
-        return inFamily ? "" : $"Instrument {program} is not a {family} sound.";
+        return inFamily ? "" : $"Sound {program} is not a {family} sound.";
     }
 
     /// <summary>"" when every note of the track is inside the family's range, else the first note that is not.</summary>
@@ -187,7 +187,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
         var channels = TrackLayout.ChannelsFor(score, family);
         if (problem.Length == 0 && channels is null)
         {
-            problem = "All MIDI channels of this song are used: delete a track first.";
+            problem = "There are too many tracks for one MIDI file (16 at most): delete a track first.";
         }
 
         if (problem.Length > 0)

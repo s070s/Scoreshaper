@@ -93,7 +93,7 @@ public static class SheetRenderer
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
-                throw new InvalidDataException($"alphaTab could not draw this part: {failure.Message}", failure);
+                throw new InvalidDataException($"This part could not be drawn: {failure.Message}", failure);
             }
 
             var missing = renderer.Canvas is SheetCanvas canvas ? canvas.MissingSymbols : [];

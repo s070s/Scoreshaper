@@ -41,7 +41,7 @@ public sealed class KeyswitchTests : IDisposable
     [InlineData("Banjo=C1", 11, "\"Banjo=C1\": write a technique and a note")]
     [InlineData("Slide=H9", 11, "\"Slide=H9\": write a technique and a note")]
     [InlineData("Slide=C1, slide=D1", 11, "Slide is in the map twice.")]
-    [InlineData("Slide=C1", 1, "The lead time is 2 to 960 ticks.")]
+    [InlineData("Slide=C1", 1, "The lead time is 2 to 960 ticks (960 = one beat).")]
     public void Map_ABadTextOrLeadSaysWhy(string text, int lead, string start)
     {
         Assert.False(KeyswitchMap.TryParse(text, lead, out _, out string error));
@@ -205,9 +205,9 @@ public sealed class KeyswitchTests : IDisposable
     {
         var screen = Open(Techniques);
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        Assert.StartsWith("Tick a technique under Map", Tool().Run(screen, Values("Add keyswitches")).Message);
+        Assert.StartsWith("Check a technique under Map", Tool().Run(screen, Values("Add keyswitches")).Message);
 
-        Assert.Equal("2 notes get a keyswitch 20 ticks before the note.", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));
+        Assert.Equal("2 notes get a keyswitch 20 ticks before the note (960 = one beat).", Tool().Preview!(screen, Values("Add keyswitches", "Palm Mute=C1, Staccato=D1", "20")));
         Assert.True(Tool().Run(screen, Values("Only set the track's map", "Palm Mute=C1", "20")).Success);
         Assert.Equal(20, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
         Assert.True(Tool().Run(screen, Values("Add keyswitches", lead: "30")).Success);

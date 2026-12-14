@@ -237,7 +237,7 @@ public sealed class EditorPage : IDisposable
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
-                throw new InvalidDataException($"alphaTab could not draw these bars: {failure.Message}", failure);
+                throw new InvalidDataException($"These bars could not be drawn: {failure.Message}", failure);
             }
 
             return LinesOf(pieces, renderer.BoundsLookup!);

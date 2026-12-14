@@ -97,7 +97,7 @@ public static partial class RollOperations
             var moved = NudgedNote(note, ticks, part);
             if (moved is null)
             {
-                return RollOperationResult.Refused("A note would be shorter than one tick, so nothing was changed. Move less, or move the whole note.");
+                return RollOperationResult.Refused("A note would become too short to write, so nothing was changed. Move less, or move the whole note.");
             }
 
             changes.Add(moved);

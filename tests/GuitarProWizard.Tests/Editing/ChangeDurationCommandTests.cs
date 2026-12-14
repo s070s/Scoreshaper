@@ -132,7 +132,7 @@ public class ChangeDurationCommandTests
     public void Refuses_AnEmptySelection_AGivenLengthOfZero_AndASettingThatChangesNothing()
     {
         AssertRefused(Song(FourQuarters), SetLength(Eighth), "Nothing is selected.");
-        AssertRefused(Song(FourQuarters), SetLength(0, 0), "Give a length of 1 tick or more.");
+        AssertRefused(Song(FourQuarters), SetLength(0, 0), "Give a length of 1 tick or more (960 = one beat).");
         AssertRefused(Song(FourQuarters), Percent(0, 0), "Give a percentage of 1 or more.");
         AssertRefused(Song(FourQuarters), SetLength(Quarter, 0), "No selected note changes with these settings.");
         AssertRefused(Song(FourQuarters), Percent(100, 0, 1), "No selected note changes with these settings.");

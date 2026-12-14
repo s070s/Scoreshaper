@@ -175,14 +175,14 @@ public static class PolyrhythmTool
             int unit = perBeat ? BeatTicks : ticks;
             if (perBeat && ticks % BeatTicks != 0)
             {
-                problem = $"A bar of {ticks} ticks is not a whole number of beats: choose one bar as the span.";
+                problem = "A bar here is not a whole number of beats: choose one bar as the span.";
                 return null;
             }
 
             var shape = ShapeOf(unit, notes);
             if (shape is null)
             {
-                string span = perBeat ? "a beat" : $"a bar of {ticks} ticks";
+                string span = perBeat ? "a beat" : "the bar";
                 problem = $"Line {line}: {notes} notes in {span} cannot be written (a tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8): change the ratio.";
                 return null;
             }

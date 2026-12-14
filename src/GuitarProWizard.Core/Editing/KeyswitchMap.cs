@@ -68,7 +68,7 @@ public sealed class KeyswitchMap
     public static bool TryParse(string? text, int leadTicks, out KeyswitchMap map, out string error)
     {
         map = new KeyswitchMap([], leadTicks);
-        error = leadTicks < ShortestLeadTicks || leadTicks > LongestLeadTicks ? $"The lead time is {ShortestLeadTicks} to {LongestLeadTicks} ticks." : "";
+        error = leadTicks < ShortestLeadTicks || leadTicks > LongestLeadTicks ? $"The lead time is {ShortestLeadTicks} to {LongestLeadTicks} ticks (960 = one beat)." : "";
         var entries = new List<(NoteTechnique, int)>();
         string[] parts = error.Length > 0 ? [] : (text ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         foreach (string part in parts)

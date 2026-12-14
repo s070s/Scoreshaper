@@ -66,7 +66,7 @@ public sealed record BendSettings(
 
         if (CycleTicks is < ShortestCycle or > LongestCycle)
         {
-            return $"A cycle is {ShortestCycle} to {LongestCycle} ticks long.";
+            return $"A cycle is {ShortestCycle} to {LongestCycle} ticks long (960 = one beat).";
         }
 
         if (Repeats is < 0 or > MostRepeats)

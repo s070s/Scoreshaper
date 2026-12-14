@@ -105,7 +105,7 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
             bool velocityGood = step.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity);
             if (!fits || !pitchesGood || !velocityGood)
             {
-                return "A pattern's notes must start one after the other, inside its length, with pitches 0-127 and velocity 1-127.";
+                return "A pattern's notes must start one after the other, inside its length, with MIDI pitches 0 (lowest) to 127 (highest) and a velocity from 1 (softest) to 127 (loudest).";
             }
 
             previousStart = step.Start;
