@@ -765,7 +765,7 @@ All of them (except the **Pattern Library** itself) have **Saved patterns**: pic
 - **Random Pattern**: **Step length** (quarter to thirty-second), **Density (percent of steps with a note)**, **Longest note (steps)**, **Lowest
   note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
   (such as `Am F C G`; empty uses the song's chord names) and the **Seed**. It works on string tracks only. A pitch the track cannot play is never chosen.
-- **Euclidean Pattern**: **Hits**, **Steps**, **Rotation (steps later, negative = earlier)** and **Step length**. The hits are spread as evenly as
+- **Euclidean Pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
   possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
 - **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern name**), **Scale**, **Root note**, **Custom
   notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
@@ -794,7 +794,7 @@ These tools change the track under the cursor and need only an open song.
 | Pitch Range... | **Ctrl+F8** | Sets the lowest and highest note of the track. |
 | Keyswitch... | **Ctrl+F10** | Adds keyswitch notes from a technique map. |
 
-- **Tuning**: **Strings** (as now, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
+- **Tuning**: **Strings** (**As now**, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
   lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
   **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes chosen there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
 - **Pitch Range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes

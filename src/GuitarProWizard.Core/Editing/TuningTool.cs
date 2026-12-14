@@ -29,6 +29,7 @@ public static class TuningTool
     private const string RenameTuning = "Rename the saved tuning";
     private const string DeleteTuning = "Delete the saved tuning";
     private const int AsNow = 0;
+    private const string AsNowWords = "As now";
 
     private static TuningStore? store;
 
@@ -45,18 +46,27 @@ public static class TuningTool
         () => Store.Names,
         [SavedKey, NameKey, NewNameKey],
         (name, values) => Store.Find(name) is { } saved
-            ? (values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNow.ToString(System.Globalization.CultureInfo.InvariantCulture)), "")
+            ? (values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNowWords), "")
             : (values, $"There is no saved tuning called {name.Trim()}."),
         SaveTyped,
         (name, newName) => Store.Rename(name, newName),
         name => Store.Delete(name));
 
+    /// <summary>The string count: "As now" or 3 to 10; the saved key of each choice is its number (0 for "As now"), as before it was a drop-down.</summary>
+    private static ToolField StringsField { get; } = ToolField.Choice(StringsKey, "Strings", AsNowWords,
+        [AsNowWords, .. Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).Select(count => count.ToString(System.Globalization.CultureInfo.InvariantCulture))])
+        .WithKeys(["0", .. Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).Select(count => count.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+
+    /// <summary>The number of strings the settings ask for; <see cref="AsNow"/> for "As now" (and for a text that is no number).</summary>
+    private static int StringCount(ToolValues values) =>
+        int.TryParse(values.Text(StringsKey), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int count) ? count : AsNow;
+
     /// <summary>The settings of the Tuning dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(StringsKey, $"Strings ({AsNow} = as now, else {Tunings.MinimumStrings}-{Tunings.MostStrings})", AsNow, AsNow, Tunings.MostStrings),
-        ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd).WithKeys("low", "high").ShownOnlyWhen(values => values.Int(StringsKey) != AsNow),
-        ToolField.NoteList(TuningKey, "Tuning (a note per string, lowest string first; none = as now)", "", Tunings.MostStrings, CheckTuning),
+        StringsField,
+        ToolField.Choice(EndKey, "Add or remove strings at", LowEnd, LowEnd, HighEnd).WithKeys("low", "high").ShownOnlyWhen(values => StringCount(values) != AsNow),
+        ToolField.NoteList(TuningKey, "Tuning", "", Tunings.MostStrings, CheckTuning).Explained("A note per string, lowest string first. Leave it empty to keep the tuning as it is now."),
         ToolField.Choice(KeepKey, "Notes", KeepSound, KeepSound, KeepFrets).WithKeys("sound", "frets"),
         ToolField.Choice(SavedKey, "Saved tunings", UseSettings, UseSettings, LoadTuning, SaveTuning, RenameTuning, DeleteTuning).WithKeys("use-settings", "load", "save", "rename", "delete"),
         ToolField.Text(NameKey, "Saved tuning name", ""),
@@ -129,7 +139,7 @@ public static class TuningTool
             return values;
         }
 
-        return values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNow.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return values.With(TuningKey, TuningStore.TextOf(saved)).With(StringsKey, AsNowWords);
     }
 
     /// <summary>The sentence under the settings: the strings the track gets and how the notes are kept.</summary>
@@ -166,7 +176,7 @@ public static class TuningTool
         }
 
         state.Keep = values.Text(KeepKey) == KeepFrets ? TuningKeep.Frets : TuningKeep.Sound;
-        int strings = values.Int(StringsKey);
+        int strings = StringCount(values);
         string typed = values.Text(TuningKey).Trim();
         if (typed.Length == 0)
         {

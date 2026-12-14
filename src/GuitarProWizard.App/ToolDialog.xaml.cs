@@ -103,7 +103,7 @@ public partial class ToolDialog : Window
         {
             System.Windows.Automation.AutomationProperties.SetName(focus, field.Label);
         }
-        var row = new StackPanel();
+        var row = new StackPanel { ToolTip = field.Explanation };
         row.Children.Add(new TextBlock { Text = field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(element, seedBox) : element);
         FieldRows.Children.Add(row);

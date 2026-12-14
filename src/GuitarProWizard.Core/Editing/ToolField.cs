@@ -67,6 +67,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// </summary>
     public bool ChoicesAreNames { get; init; }
 
+    /// <summary>A sentence that explains the row, shown as the row's tooltip (the label stays short); null: none.</summary>
+    public string? Explanation { get; init; }
+
     private const string On = "true";
     private const string Off = "false";
 
@@ -151,6 +154,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>A saved item's name: the drop-down lists <paramref name="names"/> (read when the dialog opens); a new name may be typed.</summary>
     public static ToolField SavedName(string key, string label, Func<IReadOnlyList<string>> names) =>
         new(key, label, ToolFieldKind.SavedName, "") { ChoicesSource = names };
+
+    /// <summary>This field with a tooltip sentence that explains it, so its label can stay short.</summary>
+    public ToolField Explained(string explanation) => this with { Explanation = explanation };
 
     /// <summary>This field, shown only while the setting <paramref name="key"/> is one of <paramref name="texts"/>.</summary>
     public ToolField ShownOnlyWhen(string key, params string[] texts) => ShownOnlyWhen(values => texts.Contains(values.Text(key)));

@@ -42,7 +42,7 @@ public static class OstinatoTool
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData(),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
-        ToolField.ChordList(ChordsKey, "Chords (none = the song's chord names)", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true),
+        ToolField.ChordList(ChordsKey, "Chords", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used."),
         GeneratorSpan.TargetField,
         .. ToolLibrary.Fields,
     ];

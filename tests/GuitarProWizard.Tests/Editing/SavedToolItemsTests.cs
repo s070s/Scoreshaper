@@ -24,6 +24,21 @@ public sealed class SavedToolItemsTests : IDisposable
     private static EditorTool Tool(string id) => EditorTools.Registry.ForId(id)!;
 
     [Fact]
+    public void SettingRows_HaveNoProgrammerNotesInTheirLabels_TheExplanationIsATooltip()
+    {
+        foreach (string id in new[] { "tuning", "keyswitch", "polymeter", "random-pattern", "ostinato", "euclid-pattern" })
+        {
+            var tool = Tool(id);
+
+            Assert.DoesNotContain(tool.Fields, field => field.Label.Contains("none =") || field.Label.Contains("not for the bar") || field.Label.Contains("Euclidean;") || field.Label.Contains("negative ="));
+        }
+
+        Assert.Equal("Pitch of a hit", Tool("polymeter").Fields.Single(field => field.Key == "pitch").Label);
+        Assert.Contains("Drum sound", Tool("polymeter").Fields.Single(field => field.Key == "pitch").Explanation);
+        Assert.Contains("keyswitch", Tool("keyswitch").Fields.Single(field => field.Key == "map").Explanation);
+    }
+
+    [Fact]
     public void SavedMaps_SaveTheTypedMapWithItsLeadTime_AndLoadPutsBoth_AndTheDoRowKeepsOnlyTheSongActions()
     {
         var tool = Tool("keyswitch");

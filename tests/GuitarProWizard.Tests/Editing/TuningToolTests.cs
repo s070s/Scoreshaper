@@ -31,6 +31,21 @@ public sealed class TuningToolTests : IDisposable
         ToolValues.Defaults(TuningTool.Fields).With("savedAction", action).With("savedName", name).With("newName", newName);
 
     [Fact]
+    public void Dialog_StringsIsADropDownOfAsNowAnd3To10_KeepsItsNumbersAsKeys_AndTheRowsHaveShortLabelsWithTheirExplanationInATooltip()
+    {
+        var strings = TuningTool.Fields.Single(field => field.Key == "strings");
+        var tuning = TuningTool.Fields.Single(field => field.Key == "tuning");
+
+        Assert.Equal(["As now", "3", "4", "5", "6", "7", "8", "9", "10"], strings.Choices);
+        Assert.Equal(["0", "3", "4", "5", "6", "7", "8", "9", "10"], strings.ChoiceKeys);
+        Assert.Equal("As now", strings.ShownTextOf("0"));
+        Assert.Equal("Strings", strings.Label);
+        Assert.Equal("Tuning", tuning.Label);
+        Assert.Contains("lowest string first", tuning.Explanation);
+        Assert.DoesNotContain(TuningTool.Fields, field => field.Label.Contains("= as now") || field.Label.Contains("none ="));
+    }
+
+    [Fact]
     public void SavedTunings_TheButtonsSaveTheTypedNotes_LoadThemIntoTheTuningRow_RenameAndDelete()
     {
         var saved = EditorTools.Registry.ForId("tuning")!.SavedItems!;
@@ -40,7 +55,7 @@ public sealed class TuningToolTests : IDisposable
         var (loaded, problem) = saved.Load("my d", Values(strings: "7"));
         Assert.Equal("", problem);
         Assert.Equal("D2 A2 D3 G3 B3 E4", loaded.Text("tuning"));
-        Assert.Equal("0", loaded.Text("strings"));
+        Assert.Equal("As now", loaded.Text("strings"));
         Assert.Equal("", saved.Rename("My D", "Low Mine"));
         Assert.Equal("", saved.Delete("Low Mine"));
         Assert.Empty(saved.Names);
