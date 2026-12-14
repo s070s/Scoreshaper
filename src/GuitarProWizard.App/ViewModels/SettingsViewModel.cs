@@ -188,8 +188,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool CanUseByRepeats => SettingRules.AllowsByRepeats(WriteOutRepeats);
 
-    /// <summary>"Every N beats" makes parts as short as asked, so the part rules (shortest, longest, keep repeats whole, short last part) are not used.</summary>
-    public bool PartRulesAreUsed => Method != SplitMethod.EveryNBeats;
+    /// <summary>"Whole song" does not cut and "Every N beats" makes parts as short as asked, so the part rules (shortest, longest, keep repeats whole, short last part) are not used.</summary>
+    public bool PartRulesAreUsed => SettingRules.UsesPartRules(Method);
 
     /// <summary>"Equal parts" makes the number of parts asked for, so "Longest part" is not used either.</summary>
     public bool LongestPartIsUsed => PartRulesAreUsed && Method != SplitMethod.EqualParts;

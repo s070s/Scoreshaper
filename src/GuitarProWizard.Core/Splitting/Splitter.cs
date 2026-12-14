@@ -37,7 +37,7 @@ public static class Splitter
         // "Whole song" is a plain conversion and "Every N beats" parts are already as short as asked, so the part rules
         // (minimum and maximum length) never change them.
         int partsFromMethod = parts.Count;
-        if (settings.Method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats))
+        if (SettingRules.UsesPartRules(settings.Method))
         {
             parts = ApplyRules(parts, context, result.Warnings);
             AddNothingFoundNote(context, partsFromMethod, parts.Count, result.Warnings);

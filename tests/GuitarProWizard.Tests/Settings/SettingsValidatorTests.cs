@@ -100,6 +100,21 @@ public sealed class SettingsValidatorTests : IDisposable
     }
 
     [Fact]
+    public void WholeSong_DoesNotCheckThePartRulesItDoesNotUse()
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Split.Method = SplitMethod.WholeSong;
+        settings.Split.MinimumBarsPerPart = 40;
+        settings.Split.MaximumBarsPerPart = 8;
+
+        Assert.Empty(ProblemsOf(settings, "Split.MaximumBarsPerPart"));
+
+        settings.Split.Method = SplitMethod.EveryNBars;
+
+        Assert.NotEmpty(ProblemsOf(settings, "Split.MaximumBarsPerPart"));
+    }
+
+    [Fact]
     public void QuotedPath_IsAccepted()
     {
         var settings = SettingsWith($"\"{songs}\"", Path.Combine(temp.Path, "out"));

@@ -191,8 +191,8 @@ public static class SettingsValidator
         CheckNumber(problems, "Split.BeatsPerPart", split.BeatsPerPart);
         CheckNumber(problems, "Split.NumberOfParts", split.NumberOfParts);
         CheckNumber(problems, "Split.EmptyBarsInRow", split.EmptyBarsInRow);
-        // "Every N beats" never uses the part rules (they are greyed in the window), so they cannot block a run.
-        if (split.Method != SplitMethod.EveryNBeats)
+        // "Whole song" and "Every N beats" never use the part rules (they are greyed in the window), so they cannot block a run.
+        if (SettingRules.UsesPartRules(split.Method))
         {
             CheckPartRules(split, problems);
         }

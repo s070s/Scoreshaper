@@ -80,4 +80,7 @@ public static class SettingRules
 
     /// <summary>"By repeats" makes no sense once repeats are written out as plain bars.</summary>
     public static bool AllowsByRepeats(bool writeOutRepeats) => !writeOutRepeats;
+
+    /// <summary>"Whole song" is a plain conversion and "Every N beats" parts are as short as asked: the part rules (shortest, longest, keep repeats whole, short last part) never apply to them.</summary>
+    public static bool UsesPartRules(SplitMethod method) => method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats);
 }

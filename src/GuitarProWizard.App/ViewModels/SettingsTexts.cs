@@ -45,7 +45,7 @@ public sealed class SettingsTexts : ObservableObject
 
     // ----- Why a setting is greyed ("" when it is not) -----
 
-    public string PartRulesReason => owner.PartRulesAreUsed ? "" : "Not used by Every N beats: its parts are as short as asked.";
+    public string PartRulesReason => owner.PartRulesAreUsed ? "" : "Not used by Whole song or Every N beats.";
 
     public string LongestPartReason => owner.LongestPartIsUsed || !owner.PartRulesAreUsed
         ? PartRulesReason
