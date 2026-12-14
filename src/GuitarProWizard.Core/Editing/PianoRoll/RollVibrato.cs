@@ -86,10 +86,43 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
             return null;
         }
 
-        // A curve that already swings is an earlier vibrato: the new swing replaces it. Any other curve is the note's bend, which stays.
-        var bend = RollCurves.KindOf(current) == RollCurveKind.Vibrato ? [] : current;
+        // A curve that already swings has an earlier vibrato on top of its bend: the bend under the swing stays, the new swing replaces the old one.
+        var bend = RollCurves.KindOf(current) == RollCurveKind.Vibrato ? BendUnderSwing(current) : current;
         var ticks = bend.Select(point => point.Tick).Concat(wave.Select(point => point.Tick)).Distinct().Order();
         return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(bend, tick) + RollCurves.ValueAt(wave, tick))))];
+    }
+
+    /// <summary>
+    /// The bend under a swing: a swing goes as far above the bend as below it, so the bend is the middle of each neighbouring peak and trough. It starts
+    /// where the curve starts (a swing starts on the bend) and ends at the middle of the last pair. Empty when the curve has fewer than two turning points.
+    /// </summary>
+    private static List<PitchWheelPoint> BendUnderSwing(IReadOnlyList<PitchWheelPoint> swing)
+    {
+        var turns = new List<PitchWheelPoint>();
+        for (int index = 1; index < swing.Count - 1; index++)
+        {
+            long before = swing[index].Value - swing[index - 1].Value;
+            long after = swing[index + 1].Value - swing[index].Value;
+            if (before * after < 0)
+            {
+                turns.Add(swing[index]);
+            }
+        }
+
+        var bend = new List<PitchWheelPoint>();
+        for (int index = 1; index < turns.Count; index++)
+        {
+            bend.Add(new PitchWheelPoint((turns[index - 1].Tick + turns[index].Tick) / 2, (turns[index - 1].Value + turns[index].Value) / 2));
+        }
+
+        if (bend.Count == 0)
+        {
+            return [];
+        }
+
+        bend.Insert(0, swing[0]);
+        bend.Add(new PitchWheelPoint(swing[^1].Tick, bend[^1].Value));
+        return bend;
     }
 }
 

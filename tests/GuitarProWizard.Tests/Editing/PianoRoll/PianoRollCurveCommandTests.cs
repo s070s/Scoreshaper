@@ -218,6 +218,22 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.All(wheel, point => Assert.True(RollCurveLimit.Guitar.Allows(point.Value)));
     }
 
+    [Fact]
+    public void Vibrato_PressedTwiceOnABentNote_KeepsTheBend_AndHasOneSwing()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, Semitone), (Quarter, Semitone));
+        Assert.True(new RollVibratoCommand(ItemsOf(screen, 0), RollVibratoSettings.Default, RollCurveLimit.Guitar).Apply(screen.Score).Success);
+        var once = Wheel(Notes(screen)[0]);
+
+        new RollVibratoCommand(ItemsOf(screen, 0), RollVibratoSettings.Default, RollCurveLimit.Guitar).Apply(screen.Score);
+
+        var twice = Wheel(Notes(screen)[0]);
+        Assert.InRange(twice.Average(point => point.Value), Semitone * 0.9, Semitone * 1.1);
+        Assert.InRange(twice.Max(point => point.Value) - twice.Min(point => point.Value), (once.Max(point => point.Value) - once.Min(point => point.Value)) * 0.9, (once.Max(point => point.Value) - once.Min(point => point.Value)) * 1.1);
+        Assert.Equal(once.Count, twice.Count);
+    }
+
     // ----- Copy curve (FR-F15) -----
 
     private static EditResult Copy(EditorScreen screen) => Run(screen, EditorAction.CopyCurve, ("action", "Copy the curve of the selected note"));
