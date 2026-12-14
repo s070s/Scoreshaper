@@ -23,10 +23,10 @@ public static class GetStartedList
     /// <summary>Recorded by the cross on the list; Help removes it again.</summary>
     public const string ClosedName = "get-started-closed";
 
-    /// <summary>Recorded when the green notice "Your first practice parts are ready." was shown.</summary>
+    /// <summary>Recorded when the green notice "Your first files are ready." was shown.</summary>
     public const string FirstRunNoticeName = "first-run-notice";
 
-    public const string FirstRunNoticeText = "Your first practice parts are ready.";
+    public const string FirstRunNoticeText = "Your first files are ready.";
 
     private const string StepNamePrefix = "get-started-";
 

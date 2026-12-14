@@ -83,6 +83,7 @@ ignored.
   exists** (press the gear, **All settings**, to see the Output page). When you change a setting, the table
   is greyed and says the results are from the earlier settings.
 - The table has one row for each song, with its number of parts, key and level; press the arrow at its left (or the Right and Left arrow keys) to show or hide its parts.
+  **Key** shows the major key and its relative minor, for example C/Am (C Major or A Minor, the same notes).
   A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
   Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
   where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only

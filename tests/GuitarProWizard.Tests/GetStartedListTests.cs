@@ -18,6 +18,12 @@ public class GetStartedListTests
         """;
 
     [Fact]
+    public void FirstRunNotice_SaysTheFilesAreReady_WhateverTheRunMade()
+    {
+        Assert.Equal("Your first files are ready.", GetStartedList.FirstRunNoticeText);
+    }
+
+    [Fact]
     public void SettingsSavedByVersion124_LoadWithTheListOpenAndNothingDone()
     {
         using var temp = new TempFolder("getstarted");
