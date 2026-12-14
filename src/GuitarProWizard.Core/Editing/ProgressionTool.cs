@@ -40,14 +40,14 @@ public static class ProgressionTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.ChordList(ChordsKey, "Chords", DefaultProgression, ChordProgression.TypedProblem, (ScaleKey, RootKey, CustomKey), false),
-        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames),
-        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Choice(ScaleKey, "Scale of the key", "Major", ScaleRemapTool.ScaleNames).NamesAreData(),
+        ToolField.Choice(RootKey, "Root note of the key", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.Number(PerBarKey, "Chords per bar", 1, 1, MostChordsPerBar),
-        ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat),
-        ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]),
+        ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat).WithKeys("held", "each-beat", "each-half-beat"),
+        ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]).WithKeys(ChordBuilderTool.VoicingKeys),
         ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
-        ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel),
+        ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel).WithKeys(ChordBuilderTool.LabelKeys),
         .. ToolLibrary.Fields,
     ];
 

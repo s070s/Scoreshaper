@@ -15,7 +15,7 @@ public static class PitchRangeTool
     /// <summary>The settings of the Pitch Range dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ActionKey, "Range", SetRange, SetRange, UseDefault),
+        ToolField.Choice(ActionKey, "Range", SetRange, SetRange, UseDefault).WithKeys("set-range", "use-default"),
         ToolField.Pitch(LowKey, "Lowest note", "E2").ShownOnlyWhen(ActionKey, SetRange),
         ToolField.Pitch(HighKey, "Highest note", "E6").ShownOnlyWhen(ActionKey, SetRange),
     ];

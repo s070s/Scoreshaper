@@ -141,12 +141,14 @@ public static class GridSelect
     /// <summary>The settings of the Select with Offset dialog.</summary>
     public static IReadOnlyList<ToolField> OffsetFields { get; } =
     [
-        ToolField.Choice("pattern", "Pick", OddChoice, OddChoice, EvenChoice, EveryNthChoice),
+        ToolField.Choice("pattern", "Pick", OddChoice, OddChoice, EvenChoice, EveryNthChoice).WithKeys("odd", "even", "every-nth"),
         ToolField.Number("every", "Every", 2, 1, LargestEvery).ShownOnlyWhen("pattern", EveryNthChoice),
         ToolField.Number("offset", "Offset", 1, 0, LargestOffset),
-        ToolField.Choice("offsetBy", "Offset in", GridStepsChoice, GridStepsChoice, BeatsChoice, EighthsChoice, SixteenthsChoice, EighthTripletsChoice, SixteenthTripletsChoice),
-        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
-        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+        ToolField.Choice("offsetBy", "Offset in", GridStepsChoice, GridStepsChoice, BeatsChoice, EighthsChoice, SixteenthsChoice, EighthTripletsChoice, SixteenthTripletsChoice)
+            .WithKeys("grid-steps", "beats", "eighths", "sixteenths", "eighth-triplets", "sixteenth-triplets"),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice)
+            .WithKeys("beat", "eighth", "sixteenth", "eighth-triplet", "sixteenth-triplet"),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
     ];
 
     /// <summary>The offset of the dialog in ticks: the number times the length of the chosen step, with beats and grid steps of the first bar of the range (a bar's beat is its time signature's note value).</summary>
@@ -196,8 +198,9 @@ public static class GridSelect
     public static IReadOnlyList<ToolField> AlternatingFields { get; } =
     [
         ToolField.Number("every", "Every", 2, 1, LargestEvery),
-        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
-        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice)
+            .WithKeys("beat", "eighth", "sixteenth", "eighth-triplet", "sixteenth-triplet"),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
     ];
 
     /// <summary>Runs the Select Alternating tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>
@@ -231,9 +234,10 @@ public static class GridSelect
     /// <summary>The settings of the Select on Odd/Even Beats dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice("steps", "Steps", OddChoice, OddChoice, EvenChoice),
-        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice),
-        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
+        ToolField.Choice("steps", "Steps", OddChoice, OddChoice, EvenChoice).WithKeys("odd", "even"),
+        ToolField.Choice("grid", "Grid", BeatChoice, BeatChoice, EighthChoice, SixteenthChoice, EighthTripletChoice, SixteenthTripletChoice)
+            .WithKeys("beat", "eighth", "sixteenth", "eighth-triplet", "sixteenth-triplet"),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
     ];
 
     private static GridUnit UnitOf(ToolValues values) => values.Text("grid") switch

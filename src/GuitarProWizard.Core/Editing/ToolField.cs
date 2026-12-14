@@ -61,6 +61,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// </summary>
     public IReadOnlyList<string>? ChoiceKeys { get; init; }
 
+    /// <summary>
+    /// The choices are names of things the program keeps as data (scale names, note names, techniques), so the name itself is what is
+    /// saved: it is the thing's identity, not wording that a later fix rewords. See <see cref="NamesAreData"/>.
+    /// </summary>
+    public bool ChoicesAreNames { get; init; }
+
     private const string On = "true";
     private const string Off = "false";
 
@@ -148,6 +154,23 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         }
 
         return this with { ChoiceKeys = keys };
+    }
+
+    /// <summary>
+    /// This drop-down whose choices are names of data (a scale, a technique, a note name, a number): the name is saved as it is.
+    /// Not for a choice that only describes what the tool does; give that a fixed key with <see cref="WithKeys"/>.
+    /// </summary>
+    public ToolField NamesAreData() => this with { ChoicesAreNames = true };
+
+    /// <summary>This drop-down with fixed keys for its first choices (words such as "Any") and the names of data for the rest.</summary>
+    public ToolField WithKeysThenNames(params string[] firstKeys)
+    {
+        if (Choices is null || firstKeys.Length > Choices.Count)
+        {
+            throw new ArgumentException($"{Key}: more keys than choices.", nameof(firstKeys));
+        }
+
+        return this with { ChoiceKeys = [.. firstKeys, .. Choices.Skip(firstKeys.Length)] };
     }
 
     /// <summary>The text the settings file keeps for a shown text: the choice's key, or the text itself for a field without keys.</summary>

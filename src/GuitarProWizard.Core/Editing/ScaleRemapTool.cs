@@ -31,17 +31,20 @@ public static class ScaleRemapTool
 
     internal static readonly string[] RootChoices = [SongKeyChoice, .. Enumerable.Range(0, NotesPerOctave).Select(root => KeyNames.PitchClassName(root, false))];
 
+    /// <summary>The fixed keys of <see cref="RootChoices"/> a settings file keeps: the song's key, then the pitch classes counted from C.</summary>
+    internal static readonly string[] RootKeys = ["song", .. Enumerable.Range(0, NotesPerOctave).Select(root => $"pitch-class-{root}")];
+
     /// <summary>The settings of the Remap to Scale tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(SourceScaleKey, "From scale", "Major", ScaleNames),
-        ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices),
+        ToolField.Choice(SourceScaleKey, "From scale", "Major", ScaleNames).NamesAreData(),
+        ToolField.Choice(SourceRootKey, "From root note", SongKeyChoice, RootChoices).WithKeys(RootKeys),
         ToolField.NoteSet(SourceCustomKey, "From custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(SourceScaleKey, ScaleTable.CustomName),
-        ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames),
-        ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices),
+        ToolField.Choice(TargetScaleKey, "To scale", "Natural Minor", ScaleNames).NamesAreData(),
+        ToolField.Choice(TargetRootKey, "To root note", SongKeyChoice, RootChoices).WithKeys(RootKeys),
         ToolField.NoteSet(TargetCustomKey, "To custom notes (the steps above the root)", MajorScaleMask).ShownOnlyWhen(TargetScaleKey, ScaleTable.CustomName),
-        ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)),
-        ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames),
+        ToolField.Choice(RuleKey, "Notes outside the scale", nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Nearest), nameof(OutOfScaleRule.Keep)).WithKeys("nearest", "keep"),
+        ToolField.Choice(MatchKey, "Match notes by", MatchNames[0], MatchNames).WithKeys("automatic", "step-by-step", "nearest-note"),
     ];
 
     /// <summary>Remaps the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped.</summary>

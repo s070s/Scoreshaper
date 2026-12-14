@@ -43,7 +43,7 @@ public static class PitchRemapTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.PairList(RulesKey, "Rules (D>G, D2>G2, M3>P4)", "D>G", CheckRules),
-        ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable),
+        ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable).WithKeys("use-rules", "load-table", "save-table", "rename-table"),
         ToolField.Text(NameKey, "Table name", ""),
         ToolField.Text(NewNameKey, "New name (to rename)", ""),
     ];

@@ -36,13 +36,13 @@ public static class HarmonizeTool
     /// <summary>The settings of the Harmonize tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(AddKey, "Add", Additions[0].Words, [.. Additions.Select(addition => addition.Words)]),
-        ToolField.Choice(DirectionKey, "Interval goes (not for chords)", AboveChoice, AboveChoice, BelowChoice),
-        ToolField.Choice(ChordsKey, "Beats that are chords already", LeaveChoice, LeaveChoice, RebuildChoice),
-        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames),
-        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
+        ToolField.Choice(AddKey, "Add", Additions[0].Words, [.. Additions.Select(addition => addition.Words)]).WithKeys("third", "fourth", "fifth", "sixth", "octave", "triad", "seventh-chord"),
+        ToolField.Choice(DirectionKey, "Interval goes (not for chords)", AboveChoice, AboveChoice, BelowChoice).WithKeys("above", "below"),
+        ToolField.Choice(ChordsKey, "Beats that are chords already", LeaveChoice, LeaveChoice, RebuildChoice).WithKeys("leave", "rebuild"),
+        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleRemapTool.ScaleNames).NamesAreData(),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
         ToolField.NoteSet(CustomKey, "Custom notes (the steps above the root)", ScaleRemapTool.MajorScaleMask).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
-        ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)),
+        ToolField.Choice(OutsideKey, "Notes outside the scale first go", nameof(OutsideDirection.Up), nameof(OutsideDirection.Up), nameof(OutsideDirection.Down)).WithKeys("up", "down"),
     ];
 
     /// <summary>Harmonizes the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped and the chords that were left.</summary>

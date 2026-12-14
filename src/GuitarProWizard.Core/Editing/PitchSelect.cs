@@ -74,12 +74,12 @@ public static class PitchSelect
     /// <summary>The settings of the Select by Pitch tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(KindKey, "Select notes", nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Below), nameof(PitchSelectKind.Between)),
+        ToolField.Choice(KindKey, "Select notes", nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Above), nameof(PitchSelectKind.Below), nameof(PitchSelectKind.Between)).WithKeys("above", "below", "between"),
         ToolField.Pitch(FirstKey, "Reference pitch", "C4"),
         ToolField.Toggle(FromSelectedKey, "Take the reference from the selected note", false),
         ToolField.Pitch(SecondKey, "Second pitch (Between)", "C5"),
         ToolField.Toggle(InclusiveKey, "Include the reference pitches", true),
-        ToolField.Choice(ScopeKey, "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice),
+        ToolField.Choice(ScopeKey, "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice).WithKeys("active-track", "selection"),
     ];
 
     /// <summary>Runs the tool with its dialog settings: "" when the selection changed, else the sentence that says why not.</summary>

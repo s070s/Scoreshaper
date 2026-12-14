@@ -103,18 +103,25 @@ public class ToolSettingsStoreTests
     }
 
     [Fact]
-    public void EveryToolChoiceWithKeys_HasOneDistinctKeyPerChoice_ThatIsNoShownWord()
+    public void EveryToolChoiceWithKeys_HasOneDistinctKeyPerChoice_ThatIsNoOtherChoicesShownWord()
     {
-        var keyed = EditorTools.Registry.All.SelectMany(tool => tool.Fields).Where(field => field.ChoiceKeys is not null).ToList();
+        var keyed = AllChoiceFields().Where(field => field.ChoiceKeys is not null).ToList();
 
         Assert.NotEmpty(keyed);
         Assert.All(keyed, field =>
         {
             Assert.Equal(field.Choices!.Count, field.ChoiceKeys!.Count);
             Assert.Equal(field.ChoiceKeys.Count, field.ChoiceKeys.Distinct().Count());
-            Assert.Empty(field.ChoiceKeys.Intersect(field.Choices));
+            for (int index = 0; index < field.Choices.Count; index++)
+            {
+                // A key that is also a shown word of another choice would be read as that choice from a file saved before the keys.
+                Assert.DoesNotContain(field.Choices.Where((_, other) => other != index), word => word == field.ChoiceKeys[index]);
+            }
         });
     }
+
+    private static IEnumerable<ToolField> AllChoiceFields() =>
+        EditorTools.Registry.All.SelectMany(tool => tool.Fields).Where(field => field.Kind == ToolFieldKind.Choice);
 
     [Theory]
     [InlineData("steps", "0", false)]

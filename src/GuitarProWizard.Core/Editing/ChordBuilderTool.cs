@@ -42,20 +42,24 @@ public static class ChordBuilderTool
 
     private static readonly string[] BassChoices = [RootAsBass, .. ScaleRemapTool.RootChoices.Skip(1)];
 
+    /// <summary>The fixed keys of <see cref="Voicings"/> and of the three labels, which the progression tool shares.</summary>
+    internal static readonly string[] VoicingKeys = ["guitar-shape", "close", "open", "drop-2", "drop-3"];
+    internal static readonly string[] LabelKeys = ["chord-name", "roman-numeral", "none"];
+
     /// <summary>The settings of the Chord Builder tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices),
-        ToolField.Choice(QualityKey, "Chord", ChordQualities.All[0].Name, [.. ChordQualities.All.Select(quality => quality.Name)]),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys),
+        ToolField.Choice(QualityKey, "Chord", ChordQualities.All[0].Name, [.. ChordQualities.All.Select(quality => quality.Name)]).NamesAreData(),
         ToolField.Toggle(OmitRootKey, "Leave out the root", false),
         ToolField.Toggle(OmitThirdKey, "Leave out the third", false),
         ToolField.Toggle(OmitFifthKey, "Leave out the fifth", false),
-        ToolField.Choice(AddedKey, "Add interval", ChordQualities.NoAddition, [.. ChordQualities.AdditionNames]),
-        ToolField.Choice(BassKey, "Bass note", RootAsBass, BassChoices),
+        ToolField.Choice(AddedKey, "Add interval", ChordQualities.NoAddition, [.. ChordQualities.AdditionNames]).NamesAreData(),
+        ToolField.Choice(BassKey, "Bass note", RootAsBass, BassChoices).WithKeys(["chord-root", .. ScaleRemapTool.RootKeys.Skip(1)]),
         ToolField.Number(InversionKey, "Inversion (0 = root lowest)", 0, 0, MostInversion),
-        ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]),
+        ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]).WithKeys(VoicingKeys),
         ToolField.Number(OctaveKey, "Root octave (middle C is C4)", 3, 0, HighestOctave),
-        ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel),
+        ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel).WithKeys(LabelKeys),
     ];
 
     /// <summary>Builds the chord on the selected beats, as one undo step. A success message names the beats that were skipped.</summary>

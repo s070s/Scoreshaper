@@ -150,22 +150,22 @@ public static class SelectBy
     /// <summary>The settings of the Select by Criteria dialog. Each one left at its default asks nothing: the ends of a range, "Any", "Not used".</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice),
-        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]),
-        ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices),
+        ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
+        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]).WithKeysThenNames("any"),
+        ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices).WithKeysThenNames("any"),
         ToolField.Pitch("lowestPitch", "Lowest pitch", NoteNames.ToName(MusicLimits.LowestMidiNumber)),
         ToolField.Pitch("highestPitch", "Highest pitch", NoteNames.ToName(MusicLimits.HighestMidiNumber)),
         ToolField.Number("lowestVelocity", "Lowest velocity", NotePerformance.MinVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
         ToolField.Number("highestVelocity", "Highest velocity", NotePerformance.MaxVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
-        ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices),
+        ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices).WithKeys("not-used", "up", "down", "either"),
         ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber),
         ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber),
-        ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices),
-        ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices),
-        ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices),
-        ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice),
+        ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
+        ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices).WithKeysThenNames("any"),
+        ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices).WithKeysThenNames("any"),
+        ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice).WithKeys("any", "has-one", "has-none", "this-note"),
         ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)),
-        ToolField.Choice("scope", "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice),
+        ToolField.Choice("scope", "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice).WithKeys("active-track", "selection"),
     ];
 
     /// <summary>The criteria a dialog's settings stand for. The ends of a range ask nothing, so they are left out (a rest has no pitch or velocity to compare).</summary>
