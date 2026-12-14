@@ -38,6 +38,11 @@ internal sealed class MergeOperation : ITrackOperation
         var copiedScore = ScoreCopier.DeepCopy(score);
         var sourceTracks = selectedInOrder.Select(index => copiedScore.Tracks[index]).ToList();
         var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count);
+        if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
+        {
+            KeptTracks.MarkTrack(mergedTrack);
+        }
+
         if (!string.IsNullOrWhiteSpace(settings.NewName))
         {
             mergedTrack.Name = settings.NewName.Trim();

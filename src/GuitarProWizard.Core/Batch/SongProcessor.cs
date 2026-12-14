@@ -122,7 +122,7 @@ public sealed partial class SongProcessor
 
         reportProgress(LoadShare);
         report.Warnings.AddRange(SoundRemarkWarnings(song.Score));
-        var outputTracks = TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score);
+        var outputTracks = KeptTracks.Select(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks));
         if (outputTracks.Count == 0)
         {
             // For example "Drums only" on a song without drums: nothing to save, which is not an error.
@@ -472,7 +472,9 @@ public sealed partial class SongProcessor
             return song;
         }
 
+        // Keep tracks names tracks of the song as it was loaded: they are marked before the changes, which may rename or remove tracks.
         var changed = song.Source.LoadFresh();
+        KeptTracks.Mark(changed, TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score));
         report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit));
         // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
         var changedSource = ScoreSource.SnapshotOf(changed);

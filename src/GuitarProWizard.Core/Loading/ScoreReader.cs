@@ -174,13 +174,12 @@ public static class ScoreCopier
     /// </summary>
     public static Score DeepCopy(Score score)
     {
-        if (UnchangedSources.TryGetValue(score, out byte[]? bytes))
-        {
-            return ScoreReader.Load(bytes);
-        }
-
         // The safe writer: a time limit and a clear reason when alphaTab cannot save the score.
-        return ScoreReader.Load(Export.GuitarProWriter.ToBytes(score));
+        Score copy = UnchangedSources.TryGetValue(score, out byte[]? bytes)
+            ? ScoreReader.Load(bytes)
+            : ScoreReader.Load(Export.GuitarProWriter.ToBytes(score));
+        Music.KeptTracks.CopyMarks(score, copy);
+        return copy;
     }
 
     public static void RememberSourceBytes(Score score, byte[] bytes) => UnchangedSources.AddOrUpdate(score, bytes);

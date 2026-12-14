@@ -116,12 +116,73 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task KeepTracks_NamesTheTracksAsLoaded_SoARenameBeforeTheSplitNeverDropsAKeptTrack()
+    {
+        string songFolder = Path.Combine(root, "renamed");
+        Directory.CreateDirectory(songFolder);
+        var song = Tracks.TrackSongs.Build("\\track \"Lead Guitar\" :1 0.6 |", "\\track \"Bass\" :1 3.6 |");
+        File.WriteAllBytes(Path.Combine(songFolder, "two.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songFolder;
+        settings.Tracks.KeepTracks = "\"Lead Guitar\"";
+        settings.Tracks.Operations.Add(new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Rename,
+            Rule = "All",
+            ReplaceText = "Lead",
+            WithText = "Solo",
+            When = OperationTiming.BeforeSplit,
+        });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        Assert.Equal("Solo Guitar", part.Tracks);
+    }
+
+    [Fact]
+    public async Task KeepTracks_ACopyOfAKeptTrackStaysKept_ButANewlyNamedOtherTrackIsNot()
+    {
+        string songFolder = Path.Combine(root, "copied");
+        Directory.CreateDirectory(songFolder);
+        var song = Tracks.TrackSongs.Build("\\track \"Lead\" :1 0.6 |", "\\track \"Bass\" :1 3.6 |");
+        File.WriteAllBytes(Path.Combine(songFolder, "two.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songFolder;
+        settings.Tracks.KeepTracks = "\"Lead\"";
+        settings.Tracks.Operations.Add(new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Duplicate,
+            Rule = "\"Lead\"",
+            Copies = 1,
+            When = OperationTiming.BeforeSplit,
+        });
+        settings.Tracks.Operations.Add(new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.Rename,
+            Rule = "\"Bass\"",
+            ReplaceText = "Bass",
+            WithText = "Lead Bass",
+            When = OperationTiming.BeforeSplit,
+        });
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        Assert.Equal("Lead, Lead (copy)", part.Tracks);
+    }
+
+    [Fact]
     public async Task AfterSplitOperationThatLeavesNoTracks_SkipsLikeBeforeSplit()
     {
         var settings = SettingsFor("Every 8 bars");
         settings.Tracks.Operations.Add(new TrackOperationSettings
         {
-            Kind = TrackOperationKind.KeepOnly, Rule = "Drums", When = OperationTiming.AfterSplit,
+            Kind = TrackOperationKind.KeepOnly,
+            Rule = "Drums",
+            When = OperationTiming.AfterSplit,
         });
 
         var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);

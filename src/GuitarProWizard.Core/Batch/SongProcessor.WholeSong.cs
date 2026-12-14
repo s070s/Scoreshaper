@@ -44,7 +44,7 @@ public sealed partial class SongProcessor
             return false;
         }
 
-        var keptTracks = TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score);
+        var keptTracks = KeptTracks.Select(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks));
         if (keptTracks.Count == 0)
         {
             problem = "No track matches the \"Keep tracks\" rule, so there is nothing to save.";
