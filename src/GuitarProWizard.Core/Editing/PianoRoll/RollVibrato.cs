@@ -68,8 +68,9 @@ public sealed record RollVibratoSettings(BendShape Shape = BendShape.Sine, int D
 /// <summary>
 /// Add vibrato to the selected notes (FR-G01, G02, G03): each note gets a vibrato curve of the settings over its own length, written as its exact MIDI wheel; a Guitar
 /// Pro save rounds it to a slight or a wide vibrato mark and warns once. A note too short to swing is left alone, and so is a drum hit (it is refused).
+/// The swing is added to the bend the note has, point by point, and kept inside the bend limit (FR-F12); an earlier swing is replaced, not added to.
 /// </summary>
-public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVibratoSettings settings) : RollCurveCommand(items)
+public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVibratoSettings settings, RollCurveLimit limit) : RollCurveCommand(items)
 {
     public override string Description => "Add vibrato";
 
@@ -80,7 +81,15 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current)
     {
         var wave = settings.Wave(curveTicks);
-        return wave.Count == 0 ? null : wave;
+        if (wave.Count == 0)
+        {
+            return null;
+        }
+
+        // A curve that already swings is an earlier vibrato: the new swing replaces it. Any other curve is the note's bend, which stays.
+        var bend = RollCurves.KindOf(current) == RollCurveKind.Vibrato ? [] : current;
+        var ticks = bend.Select(point => point.Tick).Concat(wave.Select(point => point.Tick)).Distinct().Order();
+        return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(bend, tick) + RollCurves.ValueAt(wave, tick))))];
     }
 }
 

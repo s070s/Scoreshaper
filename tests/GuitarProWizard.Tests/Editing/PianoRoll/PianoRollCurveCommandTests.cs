@@ -201,6 +201,23 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         });
     }
 
+    [Fact]
+    public void Vibrato_OnABentNote_KeepsTheBendHeight_AndAddsTheSwing_InsideTheLimit()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, Semitone), (Quarter, Semitone));
+        var command = new RollVibratoCommand(ItemsOf(screen, 0), RollVibratoSettings.Default, RollCurveLimit.Guitar);
+
+        var result = command.Apply(screen.Score);
+
+        Assert.True(result.Success, result.Message);
+        var wheel = Wheel(Notes(screen)[0]);
+        Assert.Equal(RollCurveKind.Vibrato, RollCurves.KindOf([.. wheel.Select(point => new PitchWheelPoint(point.Tick, point.Value))]));
+        Assert.InRange(wheel.Average(point => point.Value), Semitone * 0.9, Semitone * 1.1);
+        Assert.True(wheel.Max(point => point.Value) > Semitone && wheel.Min(point => point.Value) < Semitone);
+        Assert.All(wheel, point => Assert.True(RollCurveLimit.Guitar.Allows(point.Value)));
+    }
+
     // ----- Copy curve (FR-F15) -----
 
     private static EditResult Copy(EditorScreen screen) => Run(screen, EditorAction.CopyCurve, ("action", "Copy the curve of the selected note"));

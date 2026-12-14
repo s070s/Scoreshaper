@@ -35,5 +35,5 @@ public sealed partial class RollGestures
     private string VibratoStatus() => vibratoDepth == 0 ? "" : $"Vibrato {vibratoDepth} cents";
 
     private RollVibratoEdit? VibratoResult() =>
-        vibratoDepth == 0 ? null : new RollVibratoEdit(new RollVibratoCommand(vibratoItems, VibratoSettings with { DepthCents = vibratoDepth }));
+        vibratoDepth == 0 ? null : new RollVibratoEdit(new RollVibratoCommand(vibratoItems, VibratoSettings with { DepthCents = vibratoDepth }, CurveLimit));
 }

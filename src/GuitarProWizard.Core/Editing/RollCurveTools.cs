@@ -100,7 +100,7 @@ public static class RollCurveTools
 
     /// <summary>Vibrato settings and the vibrato quick key: the selected notes get the vibrato of the settings.</summary>
     public static EditResult Vibrato(EditorScreen screen, ToolValues values) =>
-        Apply(screen, items => new RollVibratoCommand(items, VibratoOf(values)));
+        Apply(screen, items => new RollVibratoCommand(items, VibratoOf(values), RollBendLimits.OfActiveTrack(screen)));
 
     public static EditResult CopyOrPasteCurve(EditorScreen screen, ToolValues values) =>
         values.Text(ActionKey) == PasteChoice ? PasteCurve(screen) : CopyCurve(screen);

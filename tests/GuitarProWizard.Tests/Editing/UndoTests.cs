@@ -182,7 +182,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new RollCurvePasteCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RollCopiedCurve([new(0, 0), new(RollQuarter / 2, BendCurve.WheelPerSemitone)], RollQuarter))),
         OnThreeTracks(() => new RollCurveRampCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollRampEnd.End, RampCurve.FastStart, RollCurveLimit.Guitar)),
         OnThreeTracks(() => new RollBendPresetCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480))),
-        OnThreeTracks(() => new RollVibratoCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollVibratoSettings.Default)),
+        OnThreeTracks(() => new RollVibratoCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), RollVibratoSettings.Default, RollCurveLimit.Guitar)),
         On(NoteCommandTests.Song("14.3 3.5 r.2 |"), () => new RollMarkCommand(At(0).Select(position => new SelectedItem(position, null)).ToList(), RollMark.ArtificialHarmonic, true)),
         On(NoteCommandTests.Song("19.6 3.5 r.2 |"), () => new RollMarkCommand(At(0).Select(position => new SelectedItem(position, null)).ToList(), RollMark.NaturalHarmonic, true)),
         On(NoteCommandTests.Song("0.6{tt} 3.5 r.2 |"), () => new RollMarkCommand(At(0).Select(position => new SelectedItem(position, null)).ToList(), RollMark.Slap, true)),
