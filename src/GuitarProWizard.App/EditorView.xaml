@@ -95,7 +95,9 @@
             <TreeView.ItemContainerStyle>
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource FileTreeItem}">
                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                 <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                <EventSetter Event="Selected" Handler="OnSongTreeItemSelected" />
               </Style>
             </TreeView.ItemContainerStyle>
             <TreeView.Resources>

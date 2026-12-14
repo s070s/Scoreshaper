@@ -507,6 +507,15 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    /// <summary>A row selected again after the tree was updated is brought into view (a row the user clicked is already in view).</summary>
+    private void OnSongTreeItemSelected(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is TreeViewItem item && ReferenceEquals(eventArgs.OriginalSource, item))
+        {
+            item.BringIntoView();
+        }
+    }
+
     private void OnSongTreeDoubleClick(object sender, MouseButtonEventArgs eventArgs)
     {
         if ((eventArgs.OriginalSource as FrameworkElement)?.DataContext is SongEntry song)

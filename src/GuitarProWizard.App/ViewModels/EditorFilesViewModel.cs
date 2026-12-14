@@ -71,6 +71,10 @@ public sealed partial class EditorFilesViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value) => Rebuild();
 
+    /// <summary>
+    /// Brings the tree to the songs and groups wanted now without throwing it away: a group or a song that is still wanted stays the same row (so a
+    /// group the user closed stays closed, the scroll place stays and a pin changes only its icon), and the row that was selected is selected again.
+    /// </summary>
     private void Rebuild()
     {
         var editor = editorSettings();
@@ -87,15 +91,57 @@ public sealed partial class EditorFilesViewModel : ObservableObject
             yourSongs.Items.Add(fromAudio);
         }
 
-        Groups.Clear();
-        foreach (var group in new[] { recent, yourSongs, Group("Made by ScoreShaper", lists.MadeByScoreShaper) }.Where(group => group.Items.Count > 0))
-        {
-            Groups.Add(group);
-        }
+        var wanted = new[] { recent, yourSongs, Group("Made by ScoreShaper", lists.MadeByScoreShaper) }.Where(group => group.Items.Count > 0).Cast<FileNode>().ToList();
+        var selected = SongsIn(Groups).FirstOrDefault(song => song.IsSelected);
+        MergeNodes(Groups, wanted);
+        SelectAgain(selected);
 
         HasGroups = Groups.Count > 0;
         HasRecent = editor.RecentSongs.Count > 0;
     }
+
+    /// <summary>Groups are the same by name and merge their rows; songs are the same by path and take the new pin and check count.</summary>
+    private static void MergeNodes(ObservableCollection<FileNode> shown, IReadOnlyList<FileNode> wanted) =>
+        ListMerge.Sync(
+            shown,
+            wanted,
+            (current, next) => current switch
+            {
+                FileGroup group => next is FileGroup nextGroup && group.Name == nextGroup.Name,
+                SongEntry song => next is SongEntry nextSong && song.Path == nextSong.Path,
+                _ => false,
+            },
+            (current, next) =>
+            {
+                if (current is FileGroup group && next is FileGroup nextGroup)
+                {
+                    MergeNodes(group.Items, nextGroup.Items);
+                }
+                else if (current is SongEntry song && next is SongEntry nextSong)
+                {
+                    song.IsPinned = nextSong.IsPinned;
+                    song.ToCheck = nextSong.ToCheck;
+                }
+            });
+
+    /// <summary>The row that was selected stays selected: the same row when it is still there, else the same song's first row.</summary>
+    private void SelectAgain(SongEntry? selected)
+    {
+        if (selected is null)
+        {
+            return;
+        }
+
+        var songs = SongsIn(Groups).ToList();
+        var target = songs.Contains(selected) ? selected : songs.FirstOrDefault(song => song.Path == selected.Path);
+        if (target is { IsSelected: false })
+        {
+            target.IsSelected = true;
+        }
+    }
+
+    private static IEnumerable<SongEntry> SongsIn(IEnumerable<FileNode> nodes) =>
+        nodes.SelectMany(node => node is FileGroup group ? SongsIn(group.Items) : node is SongEntry song ? [song] : []);
 
     /// <param name="countsNotesToCheck">Reads each song's check entry for the "N to check" label (only the songs made from audio have one).</param>
     private FileGroup Group(string name, IEnumerable<string> paths, bool countsNotesToCheck = false)

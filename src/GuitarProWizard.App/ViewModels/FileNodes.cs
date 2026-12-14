@@ -9,6 +9,10 @@ public abstract partial class FileNode : ObservableObject
 {
     [ObservableProperty]
     private bool isExpanded = true;
+
+    /// <summary>Whether the tree has this row selected (the tree row binds it, so a rebuilt tree can select the row again).</summary>
+    [ObservableProperty]
+    private bool isSelected;
 }
 
 /// <summary>A group of the tree ("Your songs", "From audio" inside it, "Made by ScoreShaper", "Recent"): songs and other groups.</summary>
@@ -19,17 +23,32 @@ public sealed class FileGroup(string name) : FileNode
     public ObservableCollection<FileNode> Items { get; } = [];
 }
 
-/// <summary>A song file of the tree; Path is its full path (the tooltip). <paramref name="toCheck"/> is how many notes of a song made from audio are still to check.</summary>
-public sealed class SongEntry(string path, bool isPinned, int toCheck = 0) : FileNode
+/// <summary>A song file of the tree; Path is its full path (the tooltip). <paramref name="toCheck"/> is how many notes of a song made from audio are still to check. The pin and the check count change in place.</summary>
+public sealed partial class SongEntry : FileNode
 {
-    public string Path { get; } = path;
+    public SongEntry(string path, bool isPinned, int toCheck = 0)
+    {
+        Path = path;
+        Name = System.IO.Path.GetFileName(path);
+        this.isPinned = isPinned;
+        this.toCheck = toCheck;
+    }
 
-    public string Name { get; } = System.IO.Path.GetFileName(path);
+    public string Path { get; }
 
-    public bool IsPinned { get; } = isPinned;
+    public string Name { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PinText))]
+    private bool isPinned;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToCheckText))]
+    [NotifyPropertyChangedFor(nameof(HasToCheck))]
+    private int toCheck;
 
     /// <summary>"12 to check" beside the name; "" when the song has nothing to check.</summary>
-    public string ToCheckText { get; } = AudioReviewText.FilesLabel(toCheck);
+    public string ToCheckText => AudioReviewText.FilesLabel(ToCheck);
 
     public bool HasToCheck => ToCheckText.Length > 0;
 
