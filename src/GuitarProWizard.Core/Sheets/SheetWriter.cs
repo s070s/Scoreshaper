@@ -64,7 +64,7 @@ public static class SheetWriter
 
         double width = SheetPdfWriter.MusicWidth(sheet.Paper) / DrawingScale(sheet);
         var drawing = DrawWithFallback(source, copy, sheet, width);
-        if (sheet.FitTwoBarsPerLine && sheet.BarsPerLine == 0)
+        if (SheetRules.FitTwoBarsApplies(sheet))
         {
             drawing = FitTwoBarsPerLine(source, copy, sheet, width, drawing);
         }

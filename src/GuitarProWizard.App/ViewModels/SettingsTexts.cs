@@ -74,6 +74,8 @@ public sealed class SettingsTexts : ObservableObject
     public string SheetsReason => owner.UsesSheets ? ""
         : owner.MakeSheets ? NoSongFilesReason : "PDF sheets is off. Turn it on under Output.";
 
+    public string FitTwoBarsReason => owner.UsesFitTwoBars ? "" : owner.UsesSheets ? "Used when Bars per line is 0." : SheetsReason;
+
     public string OnePdfPerSongReason => owner.UsesSheets ? ""
         : owner.MakeSheets ? NoSongFilesReason : "PDF sheets is off. Turn it on above.";
 }

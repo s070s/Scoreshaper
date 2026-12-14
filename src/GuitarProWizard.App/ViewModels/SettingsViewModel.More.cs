@@ -210,6 +210,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Output.Format, value, settings.Output, (output, newValue) => output.Format = newValue))
             {
                 OnPropertyChanged(nameof(UsesSheets));
+                OnPropertyChanged(nameof(UsesFitTwoBars));
                 OnPropertyChanged(nameof(WritesSongFiles));
                 OnPropertyChanged(nameof(UsesFolderPerTrack));
             }

@@ -684,8 +684,8 @@
               </app:SettingRow>
               <TextBlock Style="{StaticResource SettingsHint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
                          Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
-              <app:SettingRow Title="Fit at least 2 bars per line" Description="On by default: busy songs get 2 bars per line instead of 1, so fewer pages. Only used when Bars per line is 0."
-                              IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
+              <app:SettingRow Title="Fit at least 2 bars per line" Description="Busy songs get 2 bars per line instead of 1, so fewer pages."
+                              IsEnabled="{Binding Settings.UsesFitTwoBars}" Reason="{Binding Settings.Texts.FitTwoBarsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}" />
               </app:SettingRow>
 

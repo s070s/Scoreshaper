@@ -14,12 +14,16 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Sheets.MakeSheets, value, settings.Sheets, (sheets, newValue) => sheets.MakeSheets = newValue))
             {
                 OnPropertyChanged(nameof(UsesSheets));
+                OnPropertyChanged(nameof(UsesFitTwoBars));
             }
         }
     }
 
     /// <summary>The sheet settings only matter when sheets are made (and songs are written at all).</summary>
     public bool UsesSheets => MakeSheets && Format != OutputFormat.CatalogOnly;
+
+    /// <summary>Fit at least 2 bars per line is used only while Bars per line is 0.</summary>
+    public bool UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0;
 
     public bool OnePdfPerSong
     {
@@ -47,6 +51,7 @@ public sealed partial class SettingsViewModel
             if (SetProperty(settings.Sheets.BarsPerLine, value, settings.Sheets, (sheets, newValue) => sheets.BarsPerLine = newValue))
             {
                 OnPropertyChanged(nameof(SheetBarsPerLineIsHigh));
+                OnPropertyChanged(nameof(UsesFitTwoBars));
             }
         }
     }
