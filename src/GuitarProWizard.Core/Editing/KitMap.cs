@@ -57,12 +57,20 @@ public static class KitMap
         foreach (var (words, sound) in EuclidTool.DrumSounds)
         {
             var standard = DrumKitFixer.StandardDrumPlaying(sound);
-            int source = current.ToList().FindIndex(piece => piece.Sound == sound);
+            int source = PlainDrumPlace(track, sound);
             pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : LineOf(standard), standard is null ? KitHead.Normal : HeadOf(standard), source));
         }
 
         var kept = current.Where(piece => pieces.TrueForAll(standard => standard.Source != piece.Source) && UsedCount(track, piece.Source) > 0);
         return [.. pieces.Concat(kept)];
+    }
+
+    /// <summary>The place in the track's drum list of the plain drum for a number: the drum whose id is the number (the open hi-hat, not the half-open one that plays 46 too), else the first drum with the number; -1 when there is none.</summary>
+    private static int PlainDrumPlace(Track track, int sound)
+    {
+        var drums = track.PercussionArticulations.ToList();
+        int plain = drums.FindIndex(drum => (int)drum.Id == sound && (int)drum.OutputMidiNumber == sound);
+        return plain >= 0 ? plain : drums.FindIndex(drum => (int)drum.OutputMidiNumber == sound);
     }
 
     /// <summary>The words of the heads, in the order of <see cref="KitHead"/>.</summary>

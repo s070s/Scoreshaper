@@ -144,11 +144,10 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
         /// <summary>The drum track's list index of each drum sound of the step, or null when the track has no such sound. An empty list means the sound number itself is the index.</summary>
         private static List<int>? DrumArticulations(Staff staff, PatternStep step)
         {
-            var articulations = staff.Track.PercussionArticulations;
             var indexes = new List<int>();
             foreach (int sound in step.Pitches)
             {
-                int index = articulations.Count == 0 ? sound : articulations.ToList().FindIndex(articulation => (int)articulation.OutputMidiNumber == sound);
+                int index = DrumKit.IndexOf(staff, sound);
                 if (index < 0)
                 {
                     return null;

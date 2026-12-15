@@ -30,7 +30,7 @@ public static class DrumKitFixer
 
     /// <summary>The standard list's drum that plays this sound number (a copy of it is the start of a new Kit map piece); null when alphaTab's list has none.</summary>
     internal static InstrumentArticulation? StandardDrumPlaying(int sound) =>
-        StandardKit.Value.Find(drum => (int)drum.OutputMidiNumber == sound);
+        StandardKit.Value.Find(drum => (int)drum.Id == sound && (int)drum.OutputMidiNumber == sound) ?? StandardKit.Value.Find(drum => (int)drum.OutputMidiNumber == sound);
 
     /// <summary>The standard list's drum with this id (the half-open hi-hat is id 92, which plays 46 like the open one); null when alphaTab's list has none.</summary>
     internal static InstrumentArticulation? StandardDrumWithId(int id) =>
