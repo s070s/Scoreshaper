@@ -203,6 +203,43 @@ public sealed class SoundFixStopLoopPlaybackTests(ITestOutputHelper output)
         output.WriteLine($"SOUND-FIX L03-006 Loop drag: a drag over bars 3 to 8 restarts the sound {restartsAtRelease} time (all-notes-off bursts in the log: {resetsAtRelease}); marking on every bar crossed gave {restartsPerBar} restarts ({resetsPerBar} bursts)");
     }
 
+    // ----- Leaving an area (QA-X18-007) -----
+
+    [Fact]
+    public void X18_007_LeavingTheStartArea_StopsTheResultsSound_AndStayingDoesNot()
+    {
+        // MainViewModel.OnSelectedAreaChanged asks AreaSound and, when it says yes, stops the results' player (StopPlaying): the engine's Stop.
+        int stopped = 0;
+        int hangingAfter = 0;
+        int silencedChannels = 0;
+        foreach (bool isStartAreaShown in new[] { true, false })
+        {
+            var (probe, engine) = NewProbe();
+            engine.Play(HeldOnThreeChannels(), 0);
+            probe.Advance(1000, engine);
+            int before = probe.Messages.Count;
+
+            if (AreaSound.StopsResultsSound(isStartAreaShown, engine.IsPlaying))
+            {
+                engine.Stop();
+                stopped++;
+                hangingAfter = probe.HangingNotes();
+                silencedChannels = probe.Messages.Skip(before).Where(message => message.IsController(AllNotesOff)).Select(message => message.Channel).Distinct().Count();
+            }
+            else
+            {
+                Assert.Equal(before, probe.Messages.Count);
+                Assert.Equal(3, probe.HangingNotes());
+            }
+        }
+
+        Assert.Equal(1, stopped);
+        Assert.Equal(0, hangingAfter);
+        Assert.Equal(ChannelCount, silencedChannels);
+        Assert.False(AreaSound.StopsResultsSound(isStartAreaShown: false, resultsSoundPlays: false));
+        output.WriteLine($"SOUND-FIX X18-007 Area change: moving from Start to another area ended the 3 sounding notes (0 hanging) and sent all-notes-off on {silencedChannels} of {ChannelCount} channels; staying on Start sent 0 messages and left 3 notes sounding; with nothing playing no stop is asked for");
+    }
+
     // ----- X18 playback findings -----
 
     [Fact]

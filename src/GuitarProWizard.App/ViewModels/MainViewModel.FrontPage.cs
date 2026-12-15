@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -439,7 +440,7 @@ public sealed partial class MainViewModel
     partial void OnSelectedAreaChanged(AppArea value)
     {
         // The results' sound has its controls on the Start page only; the Editor's song pauses by itself when its page is hidden (EditorView).
-        if (value != AppArea.Start && PlayingRow is not null)
+        if (AreaSound.StopsResultsSound(value == AppArea.Start, PlayingRow is not null))
         {
             StopPlaying("");
         }
