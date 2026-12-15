@@ -329,8 +329,29 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>The next free beat id of the song: one more than the highest one (0 when the song has no beat).</summary>
     internal static double NextBeatId(Score score)
     {
-        return score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices).SelectMany(other => other.Beats).Select(beat => beat.Id).DefaultIfEmpty(-1).Max() + 1;
+        // This scan runs on every edit of a long song: plain loops, one track on each thread (the scan only reads).
+        double highest = score.Tracks.AsParallel().Select(HighestBeatId).DefaultIfEmpty(-1).Max();
+        return highest + 1;
+    }
+
+    private static double HighestBeatId(Track track)
+    {
+        double highest = -1;
+        foreach (var staff in track.Staves)
+        {
+            foreach (var bar in staff.Bars)
+            {
+                foreach (var voice in bar.Voices)
+                {
+                    foreach (var beat in voice.Beats)
+                    {
+                        highest = Math.Max(highest, beat.Id);
+                    }
+                }
+            }
+        }
+
+        return highest;
     }
 
     protected internal static void Renumber(Voice voice, int fromIndex)

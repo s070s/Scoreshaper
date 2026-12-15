@@ -129,10 +129,32 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// <summary>The next free note id of the song: one more than the highest one (0 when the song has no note).</summary>
     internal static double NextNoteId(Score score)
     {
-        double highest = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
-            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(other => other.Notes)
-            .Select(note => note.Id).DefaultIfEmpty(-1).Max();
+        // This scan runs on every edit of a long song: plain loops, one track on each thread (the scan only reads).
+        double highest = score.Tracks.AsParallel().Select(HighestNoteId).DefaultIfEmpty(-1).Max();
         return highest + 1;
+    }
+
+    private static double HighestNoteId(Track track)
+    {
+        double highest = -1;
+        foreach (var staff in track.Staves)
+        {
+            foreach (var bar in staff.Bars)
+            {
+                foreach (var voice in bar.Voices)
+                {
+                    foreach (var beat in voice.Beats)
+                    {
+                        foreach (var note in beat.Notes)
+                        {
+                            highest = Math.Max(highest, note.Id);
+                        }
+                    }
+                }
+            }
+        }
+
+        return highest;
     }
 
     /// <summary>
