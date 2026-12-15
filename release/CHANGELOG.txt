@@ -26,6 +26,12 @@ Piano roll
 - Pencil clicks and the Stamp make notes as long as the grid step; Ctrl while dragging frees a note from Scale Lock.
 - The key and scale controls have one name each (Likeliest keys, Off scale notes, Fold to scale), and all the roll's tools sit in one Piano roll submenu of the Tools menu.
 
+Playback
+- Stop ends every held note at once, also with the sustain pedal down, and leaving an area while a song plays stops its sound.
+- A start or a loop strikes the note that begins there, the end of a range or loop no longer strikes the next note, and dragging a loop restarts the sound once, when you let go.
+- A bend sends its range first, so a bend sounds as deep as written; the count-in from the middle of a bar clicks on the beats.
+- The computer keyboard piano plays chords, also while the song plays, and a sound output that closes and opens again keeps its settings.
+
 Audio
 - The result names the suggested key as the picker does (G major, E minor), the song folder is asked for before Find the notes, and an Audio Add-on folder extracted one level too deep is named with what to move.
 
