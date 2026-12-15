@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -10,6 +11,12 @@ public enum OverviewMarks
     Key = 1,
     Time = 2,
     Tempo = 4,
+
+    /// <summary>The bar has a section marker (a letter, a name, or a Segno, Coda, Fine or Double Coda sign).</summary>
+    Section = 8,
+
+    /// <summary>The bar has a jump (D.C., D.S., To Coda).</summary>
+    Jump = 16,
 }
 
 /// <summary>One cell of the overview: a track (row) and a bar (column), both 0-based.</summary>
@@ -38,8 +45,11 @@ public readonly record struct BarRun(int FirstBar, int LastBar);
 /// </summary>
 public sealed class SongOverview(EditorScreen screen)
 {
-    /// <summary>The strip's top band, where the change marks are drawn (device-independent units).</summary>
-    public const double MarkRowHeight = 8;
+    /// <summary>The strip's top band, where the change marks are drawn, one thin lane for each kind (device-independent units).</summary>
+    public const double MarkRowHeight = 10;
+
+    /// <summary>The band under the marks that holds the marker names; it is there only while the song has a marker.</summary>
+    public const double LabelRowHeight = 10;
 
     private const double WantedRowHeight = 8;
     private const double SmallestRowHeight = 2;
@@ -48,6 +58,7 @@ public sealed class SongOverview(EditorScreen screen)
     private bool[][] filled = [];
     private bool[][] selected = [];
     private OverviewMarks[] marks = [];
+    private List<(int Bar, string Text)> labels = [];
     private OverviewCell? anchor;
     private int builtRevision = -1;
 
@@ -56,9 +67,15 @@ public sealed class SongOverview(EditorScreen screen)
     public int BarCount { get; private set; }
 
     /// <summary>The height of one track row: 8 units, less when many tracks would make the strip taller than 140.</summary>
-    public double RowHeight => TrackCount == 0 ? WantedRowHeight : Math.Clamp((MostHeight - MarkRowHeight) / TrackCount, SmallestRowHeight, WantedRowHeight);
+    public double RowHeight => TrackCount == 0 ? WantedRowHeight : Math.Clamp((MostHeight - TopHeight) / TrackCount, SmallestRowHeight, WantedRowHeight);
 
-    public double Height => MarkRowHeight + (TrackCount * RowHeight);
+    /// <summary>The band above the track rows: the marks, and the marker names when the song has markers.</summary>
+    public double TopHeight => MarkRowHeight + (labels.Count > 0 ? LabelRowHeight : 0);
+
+    public double Height => TopHeight + (TrackCount * RowHeight);
+
+    /// <summary>The name written at each bar that has a marker (letter and name), in song order.</summary>
+    public IReadOnlyList<(int Bar, string Text)> Labels => labels;
 
     /// <summary>The bar the cursor is in (the last bar when the cursor is at the end), 0-based.</summary>
     public int CursorBar => Math.Min(screen.Cursor.Bar, Math.Max(0, BarCount - 1));
@@ -73,6 +90,8 @@ public sealed class SongOverview(EditorScreen screen)
         BarCount = score.MasterBars.Count;
         filled = score.Tracks.Select(track => Enumerable.Range(0, BarCount).Select(bar => HasNotes(track, bar)).ToArray()).ToArray();
         marks = MarksOf(score);
+        labels = [.. score.MasterBars.Select(masterBar => (Bar: (int)masterBar.Index, Marker: SectionMarker.Of(masterBar)))
+            .Where(entry => entry.Marker.HasSection).Select(entry => (entry.Bar, $"{entry.Marker.Letter} {entry.Marker.Name}".Trim()))];
         builtRevision = screen.History.SongRevision;
         RefreshSelection();
     }
@@ -127,12 +146,12 @@ public sealed class SongOverview(EditorScreen screen)
         }
 
         int bar = Math.Clamp((int)Math.Floor(x / width * BarCount), 0, BarCount - 1);
-        int track = Math.Clamp((int)Math.Floor((y - MarkRowHeight) / RowHeight), 0, TrackCount - 1);
+        int track = Math.Clamp((int)Math.Floor((y - TopHeight) / RowHeight), 0, TrackCount - 1);
         return new OverviewCell(track, bar);
     }
 
     /// <summary>The top of a track's row.</summary>
-    public double RowTop(int track) => MarkRowHeight + (track * RowHeight);
+    public double RowTop(int track) => TopHeight + (track * RowHeight);
 
     /// <summary>The tooltip of the cell under the point: the track, the bar and its changes.</summary>
     public string TipAt(double x, double y, double width)
@@ -142,10 +161,26 @@ public sealed class SongOverview(EditorScreen screen)
             return "";
         }
 
-        var changes = new[] { OverviewMarks.Key, OverviewMarks.Time, OverviewMarks.Tempo }.Where(kind => marks[cell.Bar].HasFlag(kind)).Select(kind => $"{kind.ToString().ToLowerInvariant()} change");
+        var changes = new[] { OverviewMarks.Key, OverviewMarks.Time, OverviewMarks.Tempo }.Where(kind => marks[cell.Bar].HasFlag(kind)).Select(kind => $"{kind.ToString().ToLowerInvariant()} change").ToList();
+        if (labels.FirstOrDefault(label => label.Bar == cell.Bar).Text is { Length: > 0 } section)
+        {
+            changes.Add($"section {section}");
+        }
+
+        if (marks[cell.Bar].HasFlag(OverviewMarks.Jump))
+        {
+            changes.Add("jump");
+        }
+
         string tip = $"{screen.Score.Tracks[cell.Track].Name}, bar {cell.Bar + 1}";
-        return changes.Any() ? $"{tip} ({string.Join(", ", changes)})" : tip;
+        return changes.Count > 0 ? $"{tip} ({string.Join(", ", changes)})" : tip;
     }
+
+    /// <summary>
+    /// A double-click: the cursor goes to the bar and track under the point (as a click does) and the Section window should open for that bar.
+    /// Null when the point is on no cell.
+    /// </summary>
+    public EditorAction? DoubleClick(double x, double y, double width) => Press(x, y, width) ? EditorAction.Section : null;
 
     /// <summary>A click: the cursor goes to the start of the bar in that track and the selection ends. The drag that may follow starts here.</summary>
     public bool Press(double x, double y, double width)
@@ -238,6 +273,16 @@ public sealed class SongOverview(EditorScreen screen)
             {
                 found |= OverviewMarks.Tempo;
                 tempo = masterBar.TempoAutomations[^1].Value;
+            }
+
+            if (!SectionMarker.Of(masterBar).IsEmpty)
+            {
+                found |= OverviewMarks.Section;
+            }
+
+            if (JumpCheck.HasJump(masterBar))
+            {
+                found |= OverviewMarks.Jump;
             }
 
             result[index] = found;

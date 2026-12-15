@@ -45,6 +45,9 @@ public static class JumpCheck
         [Direction.TargetFine] = "Fine",
     };
 
+    /// <summary>Whether the bar carries a jump instruction (D.C., D.S., To Coda).</summary>
+    public static bool HasJump(MasterBar masterBar) => Rules.Keys.Any(jump => masterBar.Directions?.Has(jump) == true);
+
     /// <summary>The first jump that cannot be played as a plain sentence ("D.S. needs a Segno earlier in the song (bar 9)."), or "" when every jump can.</summary>
     public static string Problem(Score score) => Problems(score).FirstOrDefault()?.Text ?? "";
 

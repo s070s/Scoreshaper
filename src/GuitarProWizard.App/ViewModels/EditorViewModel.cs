@@ -490,6 +490,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowOverviewCursor();
     }
 
+    /// <summary>A double-click on the overview strip: the cursor goes to that bar and the Section window opens for it.</summary>
+    public void OverviewDoubleClick(double x, double y, double width)
+    {
+        if (screen is null || songOverview?.DoubleClick(x, y, width) is not { } action)
+        {
+            return;
+        }
+
+        ShowOverviewCursor();
+        RunAction(action);
+    }
+
     /// <summary>A key on the overview strip (arrows, Home and End): the cursor moves as after a click on that bar and track.</summary>
     public void OverviewKey(OverviewMove move)
     {

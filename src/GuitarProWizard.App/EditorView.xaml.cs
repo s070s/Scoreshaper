@@ -866,13 +866,19 @@ public partial class EditorView : UserControl
         Model?.ReleaseClick();
     }
 
-    /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars.</summary>
+    /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars; a double-click opens the Section window.</summary>
     private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
     {
         FocusMusic();
         Overview.CaptureMouse();
         Point point = eventArgs.GetPosition(Overview);
         Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
+        if (eventArgs.ClickCount == 2)
+        {
+            Overview.ReleaseMouseCapture();
+            Model?.OverviewRelease();
+            Model?.OverviewDoubleClick(point.X, point.Y, Overview.ActualWidth);
+        }
     }
 
     private void OnOverviewMove(object sender, MouseEventArgs eventArgs)
