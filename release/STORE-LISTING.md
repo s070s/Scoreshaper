@@ -491,13 +491,13 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-2.5.0-win-x64.zip: BAD5397A20538EDB9FCC573671395019003C620A77B6FF9740C7961F569CC25C
-> ScoreShaper-Demo-2.5.0-win-x64.zip: 91633CD565365D65AC477D1BB56B167B8533023D928E9956086EBC1E49FC1979
+> ScoreShaper-2.6.0-win-x64.zip: CA9F2C8036EAA55FDA21BFDE92FF2ECF16C5898FBE69E22A1C33BA4834CDD226
+> ScoreShaper-Demo-2.6.0-win-x64.zip: BDCE675AB2549D1476E0E17D2DE91BDDF9DF2053CFD363055571315AB00AE26B
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
 **Screenshots:** `screenshot-1-results.png` … `-6-library.png`, then `screenshot-8-editor-menu-bar.png` and
-`screenshot-9-editor-right-click.png` (2.0.2), then `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png`
+`screenshot-9-editor-right-click.png` (2.6.0), then `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png`
 (2.1.0); not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
