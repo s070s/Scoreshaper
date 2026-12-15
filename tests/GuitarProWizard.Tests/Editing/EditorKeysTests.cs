@@ -604,4 +604,39 @@ public class EditorKeysTests
 
         Assert.Throws<InvalidOperationException>(() => registry.Register(ToolTestSamples.Mark));
     }
+
+    [Theory]
+    [InlineData("P", true, false, "palm-mute")]
+    [InlineData("U", true, false, "let-ring")]
+    [InlineData("H", true, false, "dead-note")]
+    [InlineData("F1", true, true, "ghost-note")]
+    public void MarkToggleKeys_FindTheirTool_AreRunByTheWindow_AndShowInTheKeyList(string key, bool ctrl, bool shift, string toolId)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        var row = EditorKeys.Find(key, ctrl, shift);
+
+        Assert.Equal(tool.Action, row?.Action);
+        Assert.True(EditorKeys.IsRunByWindow(tool.Action));
+        Assert.Contains($"{EditorKeys.ShortcutOf(tool.Action)}  {tool.Label}:", EditorKeys.HelpText());
+    }
+
+    [Theory]
+    [InlineData("palm-mute")]
+    [InlineData("let-ring")]
+    [InlineData("dead-note")]
+    [InlineData("ghost-note")]
+    public void MarkToggleKeys_ASecondPress_SwitchesTheMarkOff(string toolId)
+    {
+        var (screen, _) = Open();
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        screen.Selection.SelectNote(BeatAt(screen, 0, 0).Notes[0]);
+
+        Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
+        var note = BeatAt(screen, 0, 0).Notes[0];
+        Assert.True(note.IsPalmMute || note.IsLetRing || note.IsDead || note.IsGhost);
+
+        screen.Selection.SelectNote(note);
+        Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
+        Assert.False(note.IsPalmMute || note.IsLetRing || note.IsDead || note.IsGhost);
+    }
 }

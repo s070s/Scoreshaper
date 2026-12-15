@@ -712,19 +712,19 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
         })
         .RegisterRoll(new EditorTool("palm-mute", "Palm mute", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.PalmMute, "Turn palm mute on or off for the selected notes"),
+            Key(EditorAction.PalmMute, "P", true, false, "Turn palm mute on or off for the selected notes"),
             RollGuitarTools.PalmMute)
         {
             Needs = ToolNeeds.Song,
         })
         .RegisterRoll(new EditorTool("let-ring", "Let ring", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.LetRing, "Turn let ring on or off for the selected notes"),
+            Key(EditorAction.LetRing, "U", true, false, "Turn let ring on or off for the selected notes"),
             RollGuitarTools.LetRing)
         {
             Needs = ToolNeeds.Song,
         })
         .RegisterRoll(new EditorTool("dead-note", "Dead note", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.DeadNote, "Turn the selected notes into dead (muted) notes, or back"),
+            Key(EditorAction.DeadNote, "H", true, false, "Turn the selected notes into dead (muted) notes, or back"),
             RollGuitarTools.DeadNote)
         {
             Needs = ToolNeeds.Song,
@@ -1119,7 +1119,7 @@ public static class EditorTools
         })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
-            RollNoKey(EditorAction.GhostNote, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),
+            Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),
             RollLaneTools.GhostNote)
         {
             Needs = ToolNeeds.Song,

@@ -738,7 +738,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 | Fill drum row… | no key | Puts a hit on a drum row every N grid steps. |
 | Flam | no key | Adds or removes a flam on the selected drum hits. |
 | Drum roll… | no key | Adds or removes a roll on the selected drum hits. |
-| Ghost note | no key | Marks the selected notes as ghost notes, or takes the mark away. |
+| Ghost note | **Ctrl+Shift+F1** | Marks the selected notes as ghost notes, or takes the mark away. |
 | Move to track… | no key | Moves the selected notes to another track, same time and pitch. |
 
 **New track**, **New part**, **Flam** and **Ghost note** have no dialog. The tools without a key are the piano roll's: see **Drums** and
@@ -1116,6 +1116,10 @@ from the same table the program uses.
 | `Ctrl+7` | New track: copy the selection into a new track |
 | `Ctrl+8` | New part: save the selection as a new song |
 | `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat selected |
+| `Ctrl+P` | Palm mute: turn palm mute on or off for the selected notes |
+| `Ctrl+U` | Let ring: turn let ring on or off for the selected notes |
+| `Ctrl+H` | Dead note: turn the selected notes into dead (muted) notes, or back |
+| `Ctrl+Shift+F1` | Ghost note: mark the selected notes as ghost notes (soft, in brackets), or take the mark away |
 
 #### In the piano roll (click the roll first)
 

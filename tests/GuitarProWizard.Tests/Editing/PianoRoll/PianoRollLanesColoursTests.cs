@@ -522,13 +522,13 @@ public class PianoRollLanesColoursTests
     }
 
     [Fact]
-    public void GhostNote_IsOnTheRollMenuAndFindATool_WithNoKey()
+    public void GhostNote_IsOnTheRollMenuAndFindATool_WithAToggleKey()
     {
         var tool = EditorTools.Registry.ForId("ghost-note")!;
 
         Assert.Equal(TrackTools.Group, tool.Group);
-        Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
-        Assert.StartsWith(EditorKeys.NoKey, tool.Key.Keys, StringComparison.Ordinal);
+        Assert.Equal(EditorKeyScope.Editor, tool.Key.Scope);
+        Assert.Equal("Ctrl+Shift+F1", EditorKeys.ShortcutOf(tool.Action));
     }
 
     // ----- Faint notes of the original before a tool (FR-L07) -----
