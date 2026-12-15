@@ -232,6 +232,27 @@ public class WindowPlacementTests
     }
 
     [Fact]
+    public void IsOnAScreen_SavedPlaceOnAScreen_IsTrue_ButNotWhenNothingIsSavedOrTheScreenIsUnplugged()
+    {
+        Assert.True(WindowPlacement.IsOnAScreen(Saved(100, 100, 600, 400), [MainScreen]));
+        Assert.False(WindowPlacement.IsOnAScreen(null, [MainScreen]));
+        Assert.False(WindowPlacement.IsOnAScreen(Saved(2200, 100, 600, 400), [MainScreen]));
+        Assert.False(WindowPlacement.IsOnAScreen(Saved(100, 100, 600, 400), []));
+    }
+
+    [Fact]
+    public void Store_ADialogFile_IsKeptApartFromTheMainWindowFile()
+    {
+        using var folder = new TempFolder("window");
+
+        new WindowPlacementStore(folder.Path).Save(Saved(0, 0, 1100, 700, true));
+        new WindowPlacementStore(folder.Path, "kit-map-window.json").Save(Saved(50, 60, 640, 500));
+
+        Assert.Equal(Saved(50, 60, 640, 500), new WindowPlacementStore(folder.Path, "kit-map-window.json").Load());
+        Assert.Equal(Saved(0, 0, 1100, 700, true), new WindowPlacementStore(folder.Path).Load());
+    }
+
+    [Fact]
     public void SettingsFileSavedByAnOlderVersion_StillLoadsWhenAWindowFileExists()
     {
         // The window place lives in window.json, so settings.json keeps the format every version reads.

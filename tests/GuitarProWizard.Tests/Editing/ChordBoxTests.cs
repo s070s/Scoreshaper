@@ -1,0 +1,169 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
+using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>Chord boxes: name, strings, frets, first fret and one barre on a beat, kept by a Guitar Pro save and one undo step; from the notes or from a name; deleted with the name.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class ChordBoxTests
+{
+    // Beat 1: E minor (E B E G B E), beat 2: one note, beat 3: a rest. A second, 4-string track holds one note.
+    private const string Notes = "\\title \"T\" . \\track \"G\" :4 (0.6 2.5 2.4 0.3 0.2 0.1) 5.6 r r | \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 3.4 r r r |";
+
+    private static readonly int[] BarreFrets = [5, 7, 7, 6, 5, 5];
+
+    private static Score Song() => TestSongs.FromAlphaTex(Notes);
+
+    private static Beat BeatOf(Score score, int track, int beat) => score.Tracks[track].Staves[0].Bars[0].Voices[0].Beats[beat];
+
+    private static SelectedItem Item(Score score, int track, int beat) => new(BeatPosition.Of(BeatOf(score, track, beat)), null);
+
+    private static ChordBox Barre() => new("F", BarreFrets, 5, 5);
+
+    /// <summary>The box above each beat of the first track that has one: bar and beat, name, frets (lowest string first), first fret, barre.</summary>
+    private static string Boxes(Score score) => string.Join(";", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)
+        .Select(beat => (Beat: beat, Box: ChordBox.Of(beat.Chord))).Where(entry => entry.Box is not null)
+        .Select(entry => $"{entry.Beat.Index + 1}={entry.Box!.Name} {string.Join(",", entry.Box.Frets)} first {entry.Box.FirstFret} barre {BarreText(entry.Box)}"));
+
+    private static string BarreText(ChordBox box) => box.Barre is { } fret ? $"{fret}" : "none";
+
+    [Fact]
+    public void ABox_KeepsNameStringsFretsFirstFretAndBarre_ThroughASave_AndIsUndoneByUndo()
+    {
+        var score = Song();
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new SetChordBoxCommand([Item(score, 0, 0)], Barre()), Boxes);
+
+        Assert.Equal("1=F 5,7,7,6,5,5 first 5 barre 5", applied);
+    }
+
+    [Fact]
+    public void ABarreFretListedTwiceByAlphaTab_IsOneBarre()
+    {
+        var chord = new Chord { Name = "F", FirstFret = 1, Strings = [1, 1, 2, 3, 3, 1] };
+        chord.BarreFrets.Add(1);
+        chord.BarreFrets.Add(1);
+
+        var box = ChordBox.Of(chord)!;
+
+        Assert.Equal(1, box.Barre);
+        Assert.Equal([1, 3, 3, 2, 1, 1], box.Frets);
+    }
+
+    [Fact]
+    public void FromNotes_FillsTheDotsFromTheBeatsStringsAndFrets()
+    {
+        var score = Song();
+
+        var box = ChordBox.FromNotes(BeatOf(score, 0, 0), "Em");
+
+        Assert.Equal([0, 2, 2, 0, 0, 0], box.Frets);
+        Assert.Equal((1, null), (box.FirstFret, box.Barre));
+        Assert.Equal("", box.Problem(6));
+    }
+
+    [Fact]
+    public void FromNotes_OfHighFrets_StartsTheDiagramAtTheLowestFret()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 (7.6 9.5 9.4 8.3) r r r |");
+
+        var box = ChordBox.FromNotes(BeatOf(score, 0, 0), "F#m");
+
+        Assert.Equal([7, 9, 9, 8, -1, -1], box.Frets);
+        Assert.Equal(7, box.FirstFret);
+    }
+
+    [Fact]
+    public void FromAName_IsAShapeOfTheTracksStrings_AndAnUnknownNameStaysEmpty()
+    {
+        var score = Song();
+
+        var guitar = ChordBox.FromName(score.Tracks[0].Staves[0], "Am");
+        var bass = ChordBox.FromName(score.Tracks[1].Staves[0], "Am");
+        var unknown = ChordBox.FromName(score.Tracks[0].Staves[0], "Xyz");
+
+        Assert.Equal(6, guitar.Frets.Count);
+        Assert.Contains(guitar.Frets, fret => fret >= 0);
+        Assert.Equal(4, bass.Frets.Count);
+        Assert.Equal([-1, -1, -1, -1, -1, -1], unknown.Frets);
+        Assert.Equal("Xyz", unknown.Name);
+    }
+
+    [Fact]
+    public void AChordBoxOfAShape_PutsTheShapeOnTheBeat_AndTheNotesAreNotChanged()
+    {
+        var score = Song();
+        var box = ChordBox.FromName(score.Tracks[0].Staves[0], "Am");
+        var notesBefore = BeatOf(score, 0, 0).Notes.Select(note => (int)note.RealValue).ToList();
+
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], box).Apply(score).Success);
+
+        Assert.Equal("Am", BeatOf(score, 0, 0).Chord!.Name);
+        Assert.Equal(notesBefore, BeatOf(score, 0, 0).Notes.Select(note => (int)note.RealValue));
+    }
+
+    [Fact]
+    public void ABoxNeverChanges_WhenTheNotesChange()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromNotes(BeatOf(score, 0, 0), "Em")).Apply(score).Success);
+
+        Assert.True(new TransposeNotesCommand([Item(score, 0, 0)], 2).Apply(score).Success);
+
+        // The name moves with the notes; the drawing stays as it was.
+        Assert.Equal("1=F#m 0,2,2,0,0,0 first 1 barre none", Boxes(score));
+    }
+
+    [Fact]
+    public void AnEmptyName_IsRefused_AndSoIsABoxThatDoesNotFitTheTrack()
+    {
+        var score = Song();
+
+        Assert.Equal("A chord box needs a chord name: type the name first.", new SetChordBoxCommand([Item(score, 0, 0)], Barre() with { Name = "  " }).Apply(score).Message);
+        Assert.Equal("This track has 6 strings, so the chord box needs 6 frets.", new SetChordBoxCommand([Item(score, 0, 0)], Barre() with { Frets = [0, 0, 0, 0] }).Apply(score).Message);
+        Assert.Equal("The first fret of a chord box is from 1 to 24.", new SetChordBoxCommand([Item(score, 0, 0)], Barre() with { FirstFret = 25 }).Apply(score).Message);
+        Assert.Equal("The first fret of a chord box is from 1 to 24.", new SetChordBoxCommand([Item(score, 0, 0)], Barre() with { FirstFret = 0 }).Apply(score).Message);
+        Assert.Equal("A fret of a chord box is from 0 (open) to 24.", new SetChordBoxCommand([Item(score, 0, 0)], Barre() with { Frets = [25, 0, 0, 0, 0, 0] }).Apply(score).Message);
+        Assert.Equal("", Boxes(score));
+    }
+
+    [Fact]
+    public void ABeatWithNoNotes_IsRefused_AndOtherBeatsOfTheSelectionGetTheBox()
+    {
+        var score = Song();
+
+        Assert.Equal("A chord box goes on a beat with notes. Select a beat with notes.", new SetChordBoxCommand([Item(score, 0, 2)], Barre()).Apply(score).Message);
+        var result = new SetChordBoxCommand([Item(score, 0, 0), Item(score, 0, 2)], Barre()).Apply(score);
+
+        Assert.True(result.Success);
+        Assert.Equal("1 beat has no notes and got no chord box.", result.Message);
+        Assert.Equal("1=F 5,7,7,6,5,5 first 5 barre 5", Boxes(score));
+    }
+
+    [Fact]
+    public void DeletingTheChordName_DeletesTheBoxToo_AndUndoPutsBothBack()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], Barre()).Apply(score).Success);
+        var deleting = new SetChordNameCommand([Item(score, 0, 0)], "");
+
+        Assert.True(deleting.Apply(score).Success);
+
+        Assert.Null(BeatOf(score, 0, 0).Chord);
+        deleting.Undo(score);
+        Assert.Equal("1=F 5,7,7,6,5,5 first 5 barre 5", Boxes(score));
+    }
+
+    [Fact]
+    public void ABoxOnATrackWithFourStrings_NeedsFourFrets()
+    {
+        var score = Song();
+        var box = ChordBox.FromNotes(BeatOf(score, 1, 0), "C");
+
+        Assert.Equal(4, box.Frets.Count);
+        Assert.True(new SetChordBoxCommand([Item(score, 1, 0)], box).Apply(score).Success);
+        Assert.Equal(box.Frets, ChordBox.Of(BeatOf(TestSongs.RoundTrip(score), 1, 0).Chord)!.Frets);
+    }
+}

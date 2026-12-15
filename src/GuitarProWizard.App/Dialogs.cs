@@ -100,6 +100,13 @@ public static class Dialogs
         return window.ShowDialog() == true;
     }
 
+    /// <summary>The Chord box window: true when the musician pressed OK (the state then holds the box to write).</summary>
+    public static bool AskChordBox(ChordBoxWindowState state)
+    {
+        var window = new ChordBoxWindow(state) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true;
+    }
+
     /// <summary>The Kit map window: true when OK was pressed. <paramref name="changed"/> draws the music again after the window changed the kit it shows.</summary>
     public static bool AskKitMap(KitMapWindowState state, Action changed)
     {

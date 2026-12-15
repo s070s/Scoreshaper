@@ -1,0 +1,145 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>Chord boxes and tuning: a box drawn from the notes moves with them when the tuning changes (Keep the sound), any other box is kept as a drawing and flagged "Tuning changed", a paste across other strings keeps the name and asks for From notes, and each beat has its own box.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class ChordBoxTuningTests
+{
+    private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
+
+    // Track 1: E minor on beat 1 and the same notes on beat 2. Track 2 (standard) and track 3 (drop D) hold rests.
+    private const string Notes = "\\title \"T\" . \\track \"G\" :4 (0.6 2.5 2.4 0.3 0.2 0.1) (0.6 2.5 2.4 0.3 0.2 0.1) r r | \\track \"S\" :4 r r r r | \\track \"D\" \\tuning E4 B3 G3 D3 A2 D2 :4 r r r r |";
+
+    private static Score Song() => TestSongs.FromAlphaTex(Notes);
+
+    private static Beat BeatOf(Score score, int track, int beat) => score.Tracks[track].Staves[0].Bars[0].Voices[0].Beats[beat];
+
+    private static SelectedItem Item(Score score, int track, int beat) => new(BeatPosition.Of(BeatOf(score, track, beat)), null);
+
+    private static string FretsOf(Beat beat) => string.Join(",", ChordBox.Of(beat.Chord)?.Frets ?? []);
+
+    private static string NoteFrets(Beat beat) => string.Join(",", Enumerable.Range(1, 6).Select(number => beat.GetNoteOnString(number) is { } note ? (int)note.Fret : -1));
+
+    [Fact]
+    public void KeepTheSound_MovesTheDotsOfABoxDrawnFromTheNotes_WithTheNotes_AndUndoPutsThemBack()
+    {
+        var score = Song();
+        var beat = BeatOf(score, 0, 0);
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromNotes(beat, "Em")).Apply(score).Success);
+        Assert.Equal("0,2,2,0,0,0", FretsOf(beat));
+        var tuning = new SetTuningCommand(0, DropD, 0, TuningKeep.Sound);
+
+        Assert.True(tuning.Apply(score).Success);
+
+        Assert.Equal(NoteFrets(beat), FretsOf(beat));
+        Assert.NotEqual("0,2,2,0,0,0", FretsOf(beat));
+        Assert.Equal("Em", beat.Chord!.Name);
+        Assert.False(new ChordBoxWindowState(beat).TuningChanged);
+        Assert.Equal(NoteFrets(beat), FretsOf(BeatOf(TestSongs.RoundTrip(score), 0, 0)));
+
+        tuning.Undo(score);
+        Assert.Equal("0,2,2,0,0,0", FretsOf(beat));
+    }
+
+    [Fact]
+    public void ABoxThatDoesNotComeFromTheNotes_IsKeptAsADrawing_AndFlaggedUntilItIsEdited()
+    {
+        var score = Song();
+        var beat = BeatOf(score, 0, 0);
+        var drawn = ChordBox.FromName(score.Tracks[0].Staves[0], "Am");
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], drawn).Apply(score).Success);
+        var tuning = new SetTuningCommand(0, DropD, 0, TuningKeep.Sound);
+
+        Assert.True(tuning.Apply(score).Success);
+
+        Assert.Equal(string.Join(",", drawn.Frets), FretsOf(beat));
+        Assert.True(new ChordBoxWindowState(beat).TuningChanged);
+
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], drawn).Apply(score).Success);
+        Assert.False(new ChordBoxWindowState(beat).TuningChanged);
+    }
+
+    [Fact]
+    public void UndoOfTheTuning_TakesTheFlagOff_AndTheChordsItAddedOutOfTheList()
+    {
+        var score = Song();
+        var beat = BeatOf(score, 0, 0);
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromName(score.Tracks[0].Staves[0], "Am")).Apply(score).Success);
+        var chords = score.Tracks[0].Staves[0].Chords!;
+        int chordsBefore = chords.Count();
+        string idBefore = beat.ChordId!;
+        var tuning = new SetTuningCommand(0, DropD, 0, TuningKeep.Sound);
+        Assert.True(tuning.Apply(score).Success);
+
+        tuning.Undo(score);
+
+        Assert.Equal(idBefore, beat.ChordId);
+        Assert.Equal(chordsBefore, chords.Count());
+        Assert.False(new ChordBoxWindowState(beat).TuningChanged);
+    }
+
+    [Fact]
+    public void ABeatWithOnlyAName_IsNotTouchedByATuningChange()
+    {
+        var score = Song();
+        Assert.True(new SetChordNameCommand([Item(score, 0, 0)], "Em").Apply(score).Success);
+
+        Assert.True(new SetTuningCommand(0, DropD, 0, TuningKeep.Sound).Apply(score).Success);
+
+        Assert.Equal("Em", BeatOf(score, 0, 0).Chord!.Name);
+        Assert.Null(ChordBox.Of(BeatOf(score, 0, 0).Chord));
+    }
+
+    [Fact]
+    public void PasteToATrackWithTheSameStrings_KeepsTheBox()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromName(score.Tracks[0].Staves[0], "Am")).Apply(score).Success);
+        var copied = ClipboardContent.Copy(score, [Item(score, 0, 0)], out string problem);
+        Assert.Equal("", problem);
+
+        var result = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal(FretsOf(BeatOf(score, 0, 0)), FretsOf(BeatOf(score, 1, 0)));
+        Assert.Equal("Am", BeatOf(score, 1, 0).Chord!.Name);
+    }
+
+    [Fact]
+    public void PasteToATrackWithAnotherTuning_KeepsTheNameOnly_AndSaysTuningDiffers()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromName(score.Tracks[0].Staves[0], "Am")).Apply(score).Success);
+        var copied = ClipboardContent.Copy(score, [Item(score, 0, 0)], out _);
+        var paste = new PasteCommand(copied!, new BeatPosition(2, 0, 0, 0, 0));
+
+        var result = paste.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Tuning differs: 1 chord box was not copied, only the chord name. Open Chord box… and choose From notes to draw it on these strings.", result.Message);
+        Assert.Equal("Am", BeatOf(score, 2, 0).Chord!.Name);
+        Assert.Null(ChordBox.Of(BeatOf(score, 2, 0).Chord));
+        int chordsAfter = score.Tracks[2].Staves[0].Chords!.Count();
+        paste.Undo(score);
+        Assert.True(chordsAfter > score.Tracks[2].Staves[0].Chords!.Count());
+        Assert.Null(BeatOf(score, 2, 0).Chord);
+    }
+
+    [Fact]
+    public void EachBeatHasItsOwnBox_EditingOneNeverChangesAnotherWithTheSameName()
+    {
+        var score = Song();
+        var staff = score.Tracks[0].Staves[0];
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0), Item(score, 0, 1)], ChordBox.FromName(staff, "Am")).Apply(score).Success);
+        string second = FretsOf(BeatOf(score, 0, 1));
+
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromNotes(BeatOf(score, 0, 0), "Am")).Apply(score).Success);
+
+        Assert.Equal(second, FretsOf(BeatOf(score, 0, 1)));
+        Assert.NotEqual(second, FretsOf(BeatOf(score, 0, 0)));
+    }
+}

@@ -1286,6 +1286,33 @@ public static class EditorTools
             ForgottenKeys = ChordNameTool.ForgottenKeys,
             Continue = ChordNameTool.GoOn,
         })
+        // Name from notes: no settings, so it runs at once; its line is in the Note menu.
+        .Register(new EditorTool("name-from-notes", "Name from notes", ChordNameTool.Group,
+            Key(EditorAction.NameFromNotes, EditorKeys.NoKey + EditorAction.NameFromNotes, false, false, "Write the chord name that fits the notes of the selected beats"),
+            ChordNameTool.RunNameFromNotes)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Chord box: a window with a grid of the track's strings and five frets (ChordBoxWindowState); the runner shows it. Its line is in the Note menu.
+        .Register(new EditorTool(ChordBoxTool.Id, "Chord box", ChordBoxTool.Group,
+            Key(EditorAction.ChordBox, EditorKeys.NoKey + EditorAction.ChordBox, false, false, "Draw the chord box of a beat: dots, open and muted strings, first fret and a barre"),
+            (_, _) => EditResult.Refused("Choose Chord box… in the Note menu to open the window."))
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+            OpensOwnWindow = true,
+        })
+        // Lyrics: the track's lyrics as one text from a bar on; OK writes it on the notes, Clear lyrics takes it off. Its line is in the Note menu.
+        .Register(new EditorTool("lyrics", "Lyrics", LyricsTool.Group,
+            Key(EditorAction.Lyrics, EditorKeys.NoKey + EditorAction.Lyrics, false, false, "Type the lyrics of the track as text; each syllable goes on the next note"),
+            LyricsTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = LyricsTool.Fields,
+            StartWith = LyricsTool.StartWith,
+            Preview = LyricsTool.Preview,
+            ForgottenKeys = LyricsTool.ForgottenKeys,
+        })
         // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
         .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
             Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),

@@ -67,6 +67,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
     private ToolValues? lastChosen;
 
+    /// <summary>Shows the Chord box window and says whether OK was pressed (the window supplies it; unset, the window is never shown and nothing is written).</summary>
+    public Func<ChordBoxWindowState, bool> ShowChordBox { get; set; } = _ => false;
+
     /// <summary>
     /// Runs the tool; a tool that goes on (<see cref="EditorTool.Continue"/>, the Chord name window's Next) opens its dialog again after each OK that
     /// worked, with the settings the tool gives, until the musician cancels or the tool has nowhere to go on.
@@ -92,6 +95,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         if (tool.Id == RepeatLastTool.Id)
         {
             return RepeatLast(screen, EditorTools.Registry);
+        }
+
+        if (tool.Id == ChordBoxTool.Id)
+        {
+            return RunChordBox(screen);
         }
 
         if (IsMissingSelection(tool, screen))
@@ -169,6 +177,17 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     }
 
     private static bool IsMissingSelection(EditorTool tool, EditorScreen screen) => tool.Needs == ToolNeeds.Selection && screen.Selection.IsEmpty;
+
+    /// <summary>The Chord box window: OK writes its box on the selected beats as one undo step; Cancel changes nothing.</summary>
+    private EditResult RunChordBox(EditorScreen screen)
+    {
+        if (ChordBoxTool.Open(screen, out string problem) is not { } state)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        return ShowChordBox(state) ? ChordBoxTool.Write(screen, state) : EditResult.Done([]);
+    }
 
     private EditResult RunWith(EditorTool tool, EditorScreen screen, ToolValues values)
     {

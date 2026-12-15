@@ -43,7 +43,7 @@
       <DockPanel Margin="0,12,0,0">
         <Button DockPanel.Dock="Right" Content="Save as my kit" Margin="8,0,0,0" Click="OnSaveClick" AutomationProperties.Name="Save as my kit"
                 ToolTip="Keep the drums above under the name you type, so you can load them into another song." />
-        <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my kit" ToolTip="The name of the kit to save." />
+        <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" KeyDown="OnSaveNameKeyDown" AutomationProperties.Name="Name for my kit" ToolTip="The name of the kit to save." />
       </DockPanel>
       <DockPanel Margin="0,8,0,0">
         <Button DockPanel.Dock="Right" Content="Delete kit" Margin="8,0,0,0" Click="OnDeleteKitClick" AutomationProperties.Name="Delete kit" ToolTip="Delete the saved kit picked in the list." />
@@ -55,7 +55,7 @@
     </StackPanel>
     <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="OK" MinWidth="90" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />
+        <Button Content="OK" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />
         <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
       </StackPanel>
     </Border>

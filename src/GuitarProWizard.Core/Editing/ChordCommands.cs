@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -38,6 +39,9 @@ internal static class ChordWriting
 
     /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+
+    /// <summary>Whether the chord has a diagram (some string is played), not only a name.</summary>
+    public static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
 
     /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
     public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, ShapeCache? shapes = null) => PlaceOn(beat, spec, out _, shapes);
@@ -212,5 +216,175 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         {
             staff.Chords!.Delete(id);
         }
+    }
+}
+
+/// <summary>
+/// A chord box (a chord diagram) on one beat: the chord name, the fret of each string, the fret the diagram starts at and one barre. <see cref="Frets"/> lists the
+/// strings lowest first, as the track's tuning does: -1 is a string that is not played (muted or left out), 0 an open string, 1 to 24 a fret. A box is a drawing: it
+/// never changes unless it is edited, whatever the notes do. alphaTab keeps the barre as a fret only, so it has no string range.
+/// </summary>
+public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFret, int? Barre)
+{
+    public const int NotPlayed = -1;
+    public const int LowestFirstFret = 1;
+    public const int MostFirstFret = MusicLimits.HighestFret;
+
+    /// <summary>The frets one diagram shows below its nut.</summary>
+    public const int ShownFrets = 5;
+
+    private const int ShownFretsAfterFirst = ShownFrets - 1;
+
+    /// <summary>A box for a track with this many strings with no dot: every string not played, first fret 1, no barre.</summary>
+    public static ChordBox Empty(string name, int stringCount) => new(name, Enumerable.Repeat(NotPlayed, stringCount).ToList(), LowestFirstFret, null);
+
+    /// <summary>The box a chord of the staff's chord list says, or null when it has no diagram. A barre listed twice is one barre.</summary>
+    public static ChordBox? Of(Chord? chord) =>
+        chord is null || !ChordWriting.HasDiagram(chord)
+            ? null
+            : new ChordBox(chord.Name, [.. chord.Strings.Select(fret => (int)fret).Reverse()], Math.Max((int)chord.FirstFret, LowestFirstFret), chord.BarreFrets.Select(fret => (int)fret).Cast<int?>().FirstOrDefault());
+
+    /// <summary>The box that holds the frets the beat's notes are played on (strings with no note are not played); the diagram starts at the lowest fret when the notes reach beyond the first five.</summary>
+    public static ChordBox FromNotes(Beat beat, string name)
+    {
+        int stringCount = beat.Voice.Bar.Staff.Tuning.Count;
+        var frets = Enumerable.Range(1, stringCount).Select(number => beat.GetNoteOnString(number) is { } note ? (int)note.Fret : NotPlayed).ToList();
+        return new ChordBox(name, frets, FirstFretFor(frets), null);
+    }
+
+    /// <summary>The box of the chord the name says, as a shape on the staff's tuning and capo (<see cref="ChordShapes"/>); a name the chord tools do not read, or a chord this tuning cannot play, gives an empty box.</summary>
+    public static ChordBox FromName(Staff staff, string name)
+    {
+        var empty = Empty(name, staff.Tuning.Count);
+        if (BarChords.Parse(name) is not { } spec || ChordPlacement.Shape(staff, spec) is not { } places)
+        {
+            return empty;
+        }
+
+        var frets = empty.Frets.ToList();
+        foreach (var place in places)
+        {
+            frets[place.String - 1] = place.Fret;
+        }
+
+        return empty with { Frets = frets, FirstFret = FirstFretFor(frets) };
+    }
+
+    /// <summary>"" when the box can be written on a track with this many strings, else the plain sentence that says why not.</summary>
+    public string Problem(int stringCount)
+    {
+        string nameProblem = Name.Trim().Length == 0 ? "A chord box needs a chord name: type the name first." : ChordName.Problem(Name);
+        if (nameProblem.Length > 0)
+        {
+            return nameProblem;
+        }
+
+        if (Frets.Count != stringCount)
+        {
+            return $"This track has {stringCount} strings, so the chord box needs {stringCount} frets.";
+        }
+
+        if (Frets.Any(fret => fret < NotPlayed || fret > MusicLimits.HighestFret))
+        {
+            return $"A fret of a chord box is from 0 (open) to {MusicLimits.HighestFret}.";
+        }
+
+        if (FirstFret < LowestFirstFret || FirstFret > MostFirstFret)
+        {
+            return $"The first fret of a chord box is from {LowestFirstFret} to {MostFirstFret}.";
+        }
+
+        return Barre is { } barre && (barre < LowestFirstFret || barre > MostFirstFret) ? $"The barre of a chord box is on a fret from {LowestFirstFret} to {MostFirstFret}." : "";
+    }
+
+    /// <summary>The first fret a diagram of these frets starts at: 1 when the frets fit the first five, else the lowest fretted note.</summary>
+    public static int FirstFretFor(IReadOnlyList<int> frets)
+    {
+        var fretted = frets.Where(fret => fret > 0).ToList();
+        return fretted.Count == 0 || fretted.Max() <= ShownFrets ? LowestFirstFret : Math.Min(fretted.Min(), MostFirstFret);
+    }
+
+    /// <summary>The chord for the staff's chord list, with this box's name.</summary>
+    internal Chord ToChord()
+    {
+        var chord = new Chord { Name = ChordName.Normalised(Name), FirstFret = FirstFret, ShowName = true, ShowDiagram = true, ShowFingering = false };
+        foreach (int fret in Frets.Reverse())
+        {
+            chord.Strings.Add(fret);
+        }
+
+        if (Barre is { } barre)
+        {
+            chord.BarreFrets.Add(barre);
+        }
+
+        return chord;
+    }
+}
+
+/// <summary>
+/// Puts a chord box (<see cref="ChordBox"/>) on every selected beat that has notes, with the box's name as the beat's chord name, as one undo step named "Add chord box Am"
+/// or "Change chord box Am". The name must not be empty. A beat with no notes is skipped (the writer would drop its box) and named; a track with no strings is refused.
+/// </summary>
+public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordBox box) : IEditCommand
+{
+    private readonly List<(Beat Beat, string? ChordId)> before = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private string name = "Chord box";
+
+    public string Description => name;
+
+    public EditResult Apply(Score score)
+    {
+        var beats = new List<Beat>();
+        string problem = ChordWriting.CollectBeats(score, items, beats);
+        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
+        problem = problem.Length > 0 ? problem : CheckBeats(beats, withNotes);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var written = box with { Name = ChordName.Normalised(box.Name) };
+        name = $"{(withNotes.Any(beat => ChordWriting.HasDiagram(beat.Chord)) ? "Change" : "Add")} chord box {written.Name}";
+        before.Clear();
+        addedChords.Clear();
+        foreach (var beat in withNotes)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, written.ToChord(), addedChords);
+        }
+
+        int skipped = beats.Count - withNotes.Count;
+        string message = skipped > 0 ? $"{skipped} {(skipped == 1 ? "beat has" : "beats have")} no notes and got no chord box." : "";
+        return new EditResult(true, message, withNotes.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (beat, chordId) in before)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+    }
+
+    private string CheckBeats(List<Beat> beats, List<Beat> withNotes)
+    {
+        if (withNotes.Count == 0)
+        {
+            return "A chord box goes on a beat with notes. Select a beat with notes.";
+        }
+
+        if (withNotes.Any(beat => !beat.Voice.Bar.Staff.IsStringed))
+        {
+            return "A chord box needs a track with strings.";
+        }
+
+        return withNotes.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
     }
 }

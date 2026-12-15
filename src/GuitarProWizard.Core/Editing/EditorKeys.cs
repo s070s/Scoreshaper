@@ -302,6 +302,9 @@ public enum EditorAction
     DuplicateSection,
     RenumberMarkers,
     ChordName,
+    NameFromNotes,
+    ChordBox,
+    Lyrics,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>

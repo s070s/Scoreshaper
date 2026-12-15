@@ -1,0 +1,54 @@
+<Window x:Class="GuitarProWizard.App.ChordBoxWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
+        Title="Chord box"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="360">
+      <TextBlock x:Name="TrackText" Margin="0,0,0,6" />
+      <TextBlock Text="Chord name" Margin="0,6,0,6" />
+      <TextBox x:Name="NameBox" AutomationProperties.Name="Chord name" TextChanged="OnNameChanged"
+               ToolTip="Such as Am7 or C/G. A chord box needs a name." />
+      <DockPanel Margin="0,12,0,0">
+        <ComboBox x:Name="BarreBox" DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" AutomationProperties.Name="Barre" SelectionChanged="OnBarreChanged"
+                  ToolTip="A barre on one of the frets shown: one finger across the strings." />
+        <TextBox x:Name="FirstFretBox" DockPanel.Dock="Right" Width="56" VerticalContentAlignment="Center" AutomationProperties.Name="First fret" LostFocus="OnFirstFretCommit"
+                 ToolTip="The fret of the top row of the grid, 1 to 24." />
+        <TextBlock Text="First fret" VerticalAlignment="Center" />
+      </DockPanel>
+      <!-- Click a cell to set a dot and again to remove it; click above the nut for open or muted; arrow keys move the cell and Space does the same as a click. -->
+      <Border Margin="0,12,0,0" Padding="8" HorizontalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+        <app:ChordBoxGrid x:Name="BoxGrid" AutomationProperties.Name="Chord box grid"
+                          ToolTip="Click a cell to set a dot, and again to remove it. Click above the nut for an open or a muted string. Arrow keys move, Space clicks." />
+      </Border>
+      <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.Name="Looks like" />
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="From notes" MinWidth="90" Click="OnFromNotesClick" AutomationProperties.Name="From notes"
+                ToolTip="Fill the dots from the strings and frets of the beat's notes." />
+        <Button Content="From name" MinWidth="90" Margin="8,0,0,0" Click="OnFromNameClick" AutomationProperties.Name="From name"
+                ToolTip="Fill the dots with a common shape of the typed name on this track's tuning." />
+        <Button Content="Hear" MinWidth="64" Margin="8,0,0,0" Click="OnHearClick" AutomationProperties.Name="Hear"
+                ToolTip="Play the shape with the track's sound." />
+      </StackPanel>
+      <TextBlock x:Name="TuningText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"
+                 Text="Tuning changed: this box was drawn for other strings. It is kept as a drawing until you edit it." />
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="OK" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

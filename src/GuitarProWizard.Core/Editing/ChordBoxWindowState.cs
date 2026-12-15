@@ -1,0 +1,227 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What the mark above the nut of a string says: nothing, an open string or a muted string. A box stores a muted string and a string with nothing as "not played".</summary>
+public enum NutMark
+{
+    None,
+    Open,
+    Muted,
+}
+
+/// <summary>
+/// What the Chord box window holds for the beat it opened on: the name, the strings of the track (lowest first, the way the grid shows them), the dot (fret) of each string
+/// or its mark above the nut, the fret the grid starts at (it shows <see cref="ChordBox.ShownFrets"/> frets) and one barre, the cell the keyboard is on, the "Looks like"
+/// line and the "Hear" sound. Clicking above the nut cycles none, open, muted; clicking a cell sets the dot, and again removes it; the arrow keys move the cell and Space does
+/// the same as a click. The window only shows this; OK writes <see cref="ToBox"/> with <see cref="SetChordBoxCommand"/>.
+/// </summary>
+public sealed class ChordBoxWindowState
+{
+    /// <summary>The row of the marks above the nut; the rows 1 to <see cref="ChordBox.ShownFrets"/> are the frets.</summary>
+    public const int NutRow = 0;
+
+    private readonly Beat beat;
+    private readonly Staff staff;
+    private int[] frets;
+    private NutMark[] marks;
+
+    /// <param name="beat">The first beat the box goes on: the grid follows its track's strings, and "From notes" reads its notes.</param>
+    public ChordBoxWindowState(Beat beat)
+    {
+        this.beat = beat;
+        staff = beat.Voice.Bar.Staff;
+        StringCount = staff.Tuning.Count;
+        frets = Enumerable.Repeat(ChordBox.NotPlayed, StringCount).ToArray();
+        marks = new NutMark[StringCount];
+        Name = beat.Chord?.Name ?? "";
+        var drawn = ChordBox.Of(beat.Chord);
+        TuningChanged = beat.ChordId?.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal) == true || (drawn is not null && drawn.Frets.Count != StringCount);
+        Show(drawn ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
+    }
+
+    public string Name { get; set; }
+
+    /// <summary>The number of strings of the track: the grid has a column for each.</summary>
+    public int StringCount { get; }
+
+    /// <summary>The fret of the top row of the grid (1 to 24).</summary>
+    public int FirstFret { get; private set; }
+
+    /// <summary>The fret of the barre, or null.</summary>
+    public int? Barre { get; private set; }
+
+    /// <summary>The string the keyboard is on (0 = the lowest).</summary>
+    public int CursorString { get; private set; }
+
+    /// <summary>The row the keyboard is on: <see cref="NutRow"/> or a fret row.</summary>
+    public int CursorRow { get; private set; }
+
+    /// <summary>The track's name, for the window's title.</summary>
+    public string TrackName => staff.Track.Name;
+
+    /// <summary>True when the box was drawn for other strings than the track has now (the tuning changed after it was drawn): the window says so.</summary>
+    public bool TuningChanged { get; }
+
+    /// <summary>The fret a row of the grid stands for.</summary>
+    public int FretOfRow(int row) => FirstFret + row - 1;
+
+    /// <summary>The row of the dot on a string, or null when it has none (an open, muted or empty string, or a dot above or below the five frets shown).</summary>
+    public int? DotRow(int stringIndex)
+    {
+        int row = frets[stringIndex] - FirstFret + 1;
+        return frets[stringIndex] > 0 && row is >= 1 and <= ChordBox.ShownFrets ? row : null;
+    }
+
+    /// <summary>The mark above the nut of a string: a string with a dot shows none.</summary>
+    public NutMark MarkOf(int stringIndex) => frets[stringIndex] > 0 ? NutMark.None : marks[stringIndex];
+
+    /// <summary>Fills the grid from a box (the name stays as typed).</summary>
+    private void Show(ChordBox box)
+    {
+        bool isPlayed = box.Frets.Any(fret => fret >= 0);
+        frets = [.. Enumerable.Range(0, StringCount).Select(index => index < box.Frets.Count ? box.Frets[index] : ChordBox.NotPlayed)];
+        marks = [.. frets.Select(fret => fret == 0 ? NutMark.Open : fret < 0 && isPlayed ? NutMark.Muted : NutMark.None)];
+        FirstFret = Math.Clamp(box.FirstFret, ChordBox.LowestFirstFret, ChordBox.MostFirstFret);
+        Barre = box.Barre;
+        CursorString = Math.Min(CursorString, StringCount - 1);
+    }
+
+    /// <summary>A click on a cell: above the nut it goes on to the next mark (none, open, muted); on a fret it sets the dot of the string there, and a click on that dot takes it off.</summary>
+    public void Click(int stringIndex, int row)
+    {
+        CursorString = Math.Clamp(stringIndex, 0, StringCount - 1);
+        CursorRow = Math.Clamp(row, NutRow, ChordBox.ShownFrets);
+        if (CursorRow == NutRow)
+        {
+            CycleMark(CursorString);
+            return;
+        }
+
+        int fret = FretOfRow(CursorRow);
+        bool hasDot = frets[CursorString] == fret;
+        frets[CursorString] = hasDot ? ChordBox.NotPlayed : fret;
+        marks[CursorString] = NutMark.None;
+    }
+
+    /// <summary>Space: the same as a click on the cell the keyboard is on.</summary>
+    public void ToggleCursorCell() => Click(CursorString, CursorRow);
+
+    /// <summary>An arrow key: the keyboard cell moves by this many strings and rows and stops at the edge of the grid.</summary>
+    public void MoveCursor(int strings, int rows)
+    {
+        CursorString = Math.Clamp(CursorString + strings, 0, StringCount - 1);
+        CursorRow = Math.Clamp(CursorRow + rows, NutRow, ChordBox.ShownFrets);
+    }
+
+    private void CycleMark(int stringIndex)
+    {
+        var next = frets[stringIndex] > 0 ? NutMark.Open : marks[stringIndex] switch { NutMark.None => NutMark.Open, NutMark.Open => NutMark.Muted, _ => NutMark.None };
+        frets[stringIndex] = next == NutMark.Open ? 0 : ChordBox.NotPlayed;
+        marks[stringIndex] = next;
+    }
+
+    /// <summary>Sets the fret the grid starts at; refused with a plain sentence outside 1 to 24.</summary>
+    public EditResult SetFirstFret(int fret)
+    {
+        if (fret < ChordBox.LowestFirstFret || fret > ChordBox.MostFirstFret)
+        {
+            return EditResult.Refused($"The first fret of a chord box is from {ChordBox.LowestFirstFret} to {ChordBox.MostFirstFret}.");
+        }
+
+        FirstFret = fret;
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The frets the barre can be on: the frets the grid shows.</summary>
+    public IReadOnlyList<int> BarreChoices => [.. Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= ChordBox.MostFirstFret)];
+
+    public void SetBarre(int? fret) => Barre = fret;
+
+    /// <summary>"From notes": the dots come from the strings and frets of the notes of the beat the window opened on (the name and the first fret follow).</summary>
+    public void FillFromNotes() => Show(ChordBox.FromNotes(beat, Name));
+
+    /// <summary>"From name": the dots come from the shape of the typed name on the track's tuning; a name the chord tools do not read empties the grid.</summary>
+    public void FillFromName() => Show(ChordBox.FromName(staff, Name));
+
+    /// <summary>The box the grid shows now.</summary>
+    public ChordBox ToBox() => new(Name, [.. frets], FirstFret, Barre);
+
+    /// <summary>"" when OK can write the box, else the plain sentence that says what to fix (the name first).</summary>
+    public string Problem()
+    {
+        var box = ToBox();
+        string problem = box.Problem(StringCount);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        int? outside = box.Frets.Where(fret => fret > 0 && (fret < FirstFret || fret >= FirstFret + ChordBox.ShownFrets)).Cast<int?>().FirstOrDefault();
+        if (outside is { } fretOutside)
+        {
+            return $"The dot on fret {fretOutside} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}: change the first fret.";
+        }
+
+        return Barre is { } barre && !BarreChoices.Contains(barre) ? $"The barre on fret {barre} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}." : "";
+    }
+
+    /// <summary>The one line "Looks like: Am" for the dots now, or the words that say no chord fits (a chord needs at least three different notes).</summary>
+    public string LooksLike()
+    {
+        var pitches = PlayedPitches();
+        bool useFlats = ChordBuilderTool.SongKey(staff.Track.Score).UseFlats;
+        string? name = ChordFit.NameOf(pitches, useFlats);
+        return name is null ? "Looks like: no chord I know" : $"Looks like: {name}";
+    }
+
+    /// <summary>The sounding pitch of each played string, lowest first.</summary>
+    private List<int> PlayedPitches() =>
+        [.. Enumerable.Range(0, StringCount).Where(index => frets[index] >= 0).Select(index => StaffPitch.OpenPitch(staff, index + 1) - (int)staff.TranspositionPitch + frets[index])];
+
+    /// <summary>"Hear": a short MIDI of the played strings together, on the track's own instrument; null when no string is played.</summary>
+    public byte[]? HearMidi() => PlayedPitches() is { Count: > 0 } pitches ? EditorPlayback.PreviewPitchesMidi(staff.Track, pitches) : null;
+}
+
+/// <summary>Opens the Chord box window on the beat under the cursor (or the first selected beat) and writes its box on the selected beats.</summary>
+public static class ChordBoxTool
+{
+    /// <summary>The id of the tool; the runner shows the window for it instead of a settings dialog.</summary>
+    public const string Id = "chord-box";
+
+    /// <summary>The tool's group in the Tools menus.</summary>
+    public const string Group = ChordNameTool.Group;
+
+    /// <summary>The window's state for the first beat, or null with the sentence that says why there is none.</summary>
+    public static ChordBoxWindowState? Open(EditorScreen screen, out string problem)
+    {
+        problem = "";
+        var positions = ChordNameTool.Positions(screen);
+        if (positions.Count == 0)
+        {
+            problem = "Place the cursor on a beat first.";
+            return null;
+        }
+
+        var beat = positions.Select(position => Selection.Find(screen.Score, position)).FirstOrDefault(found => found is { Notes.Count: > 0 });
+        if (beat is null)
+        {
+            problem = "A chord box goes on a beat with notes. Select a beat with notes.";
+            return null;
+        }
+
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            problem = "A chord box needs a track with strings.";
+            return null;
+        }
+
+        return new ChordBoxWindowState(beat);
+    }
+
+    /// <summary>Writes the window's box on the selected beats as one undo step.</summary>
+    public static EditResult Write(EditorScreen screen, ChordBoxWindowState state) =>
+        screen.Apply(new SetChordBoxCommand([.. ChordNameTool.Positions(screen).Select(position => new SelectedItem(position, null))], state.ToBox()));
+}

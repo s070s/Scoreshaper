@@ -95,12 +95,19 @@ public static class NewPart
         return "";
     }
 
-    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and no note is tied.</summary>
+    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and no note is tied; a beat that is not selected keeps no text, chord name, chord box or lyrics.</summary>
     private static void ClearUnselected(Track track, Dictionary<BeatPosition, List<SelectedItem>> places)
     {
         foreach (var beat in track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
         {
             places.TryGetValue(BeatPosition.Of(beat), out var place);
+            if (place is null)
+            {
+                beat.Text = null; // the text, chord name and box and lyrics of a beat that is not selected stay behind
+                beat.ChordId = null;
+                beat.Lyrics = null;
+            }
+
             for (int index = beat.Notes.Count - 1; index >= 0; index--)
             {
                 var note = beat.Notes[index];

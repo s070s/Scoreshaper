@@ -47,13 +47,11 @@ public static class ChordName
 /// <summary>
 /// Puts a chord name on every selected beat that has notes, or takes the name off (an empty name), as one undo step named "Add chord name Am7", "Change chord name Am7"
 /// or "Delete chord name". The name is the beat's own (<see cref="Beat.ChordId"/> and the staff's chord list): a name alone is a chord with no diagram; a beat that has
-/// a chord diagram keeps it, with the new name. A name the chord tools cannot read is kept as typed and the result says so. Beats with no notes are skipped (the writer
+/// a chord diagram (chord box) keeps it, with the new name; an empty name deletes the name and its box together. A name the chord tools cannot read is kept as typed and the result says so. Beats with no notes are skipped (the writer
 /// would drop their name) and named.
 /// </summary>
 public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, string typedName) : IEditCommand
 {
-    private const string IdStart = "ss:";
-
     private readonly List<(Beat Beat, string? ChordId)> before = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private string name = "Chord name";
@@ -89,7 +87,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         foreach (var beat in changing)
         {
             before.Add((beat, beat.ChordId));
-            beat.ChordId = chordName.Length == 0 && !HasDiagram(beat.Chord) ? null : ChordIdFor(beat, chordName);
+            beat.ChordId = chordName.Length == 0 ? null : ChordIdFor(beat, chordName); // the chord box goes with the name
         }
 
         return new EditResult(true, MessageFor(chordName, beats.Count - withNotes.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
@@ -135,25 +133,54 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         return string.Join(" ", parts);
     }
 
-    private static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
+    private string? ChordIdFor(Beat beat, string chordName) => ChordNaming.IdFor(beat, chordName, addedChords);
+}
 
-    /// <summary>The staff's chord of this name for the beat: its diagram (when it has one) with the new name, else a name alone; added to the staff the first time.</summary>
-    private string? ChordIdFor(Beat beat, string chordName)
+/// <summary>What the commands that write a beat's chord name share (the chord name window, Transpose and Paste).</summary>
+internal static class ChordNaming
+{
+    private const string IdStart = "ss:";
+    private const string BoxIdStart = "ss:box:";
+
+    /// <summary>The end of the id of a chord box that was drawn for other strings than its track has now (the tuning changed after it was drawn).</summary>
+    public const string BoxTuningFlag = ":tuning";
+
+    /// <summary>
+    /// The staff's chord of this name for the beat: its diagram (when it has one) with the new name, else a name alone; added to the staff the first time
+    /// (and listed in <paramref name="added"/> so an undo can take it out).
+    /// </summary>
+    public static string IdFor(Beat beat, string chordName, List<(Staff Staff, string Id)> added)
     {
         var staff = beat.Voice.Bar.Staff;
         var old = beat.Chord;
-        bool keepsDiagram = HasDiagram(old);
+        bool keepsDiagram = ChordWriting.HasDiagram(old);
         string id = keepsDiagram ? $"{IdStart}{chordName}:{beat.ChordId}" : IdStart + chordName;
         if (staff.Chords is null || !staff.Chords.Has(id))
         {
             staff.AddChord(id, keepsDiagram ? Renamed(old!, chordName) : new Chord { Name = chordName, ShowDiagram = false });
-            addedChords.Add((staff, id));
+            added.Add((staff, id));
         }
 
         return id;
     }
 
-    private static Chord Renamed(Chord chord, string chordName)
+    /// <summary>Adds the chord to the staff's chord list under a new id ("ss:box:" and the first free number, then <paramref name="suffix"/>), lists it in <paramref name="added"/> and returns the id: each beat has a chord box of its own.</summary>
+    public static string AddBoxChord(Staff staff, Chord chord, List<(Staff Staff, string Id)> added, string suffix = "")
+    {
+        int number = 1;
+        while (staff.Chords is not null && staff.Chords.Has($"{BoxIdStart}{number}{suffix}"))
+        {
+            number++;
+        }
+
+        string id = $"{BoxIdStart}{number}{suffix}";
+        staff.AddChord(id, chord);
+        added.Add((staff, id));
+        return id;
+    }
+
+    /// <summary>A copy of the chord with another name.</summary>
+    public static Chord Renamed(Chord chord, string chordName)
     {
         var copy = new Chord { Name = chordName, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram, ShowFingering = chord.ShowFingering };
         foreach (double fret in chord.Strings)
@@ -237,6 +264,15 @@ public static class ChordNameTool
             : screen.Apply(new SetChordNameCommand([.. positions.Select(position => new SelectedItem(position, null))], NameOf(values)));
     }
 
+    /// <summary>Name from notes: the selected beats, or the beat under the cursor.</summary>
+    public static EditResult RunNameFromNotes(EditorScreen screen, ToolValues values)
+    {
+        var positions = Positions(screen);
+        return positions.Count == 0
+            ? EditResult.Refused("Place the cursor on a beat first.")
+            : screen.Apply(new NameFromNotesCommand([.. positions.Select(position => new SelectedItem(position, null))]));
+    }
+
     /// <summary>After a name was written with Next ticked: the cursor goes to the next beat with notes and the window opens again there; null when Next is off or no beat with notes follows.</summary>
     public static IReadOnlyList<(string Key, string Text)>? GoOn(EditorScreen screen, ToolValues values)
     {
@@ -266,7 +302,7 @@ public static class ChordNameTool
     /// <summary>The typed name, else the name picked from the song's list.</summary>
     private static string NameOf(ToolValues values) => values.Text(NameKey).Trim().Length > 0 ? values.Text(NameKey) : values.Text(UsedKey);
 
-    private static List<BeatPosition> Positions(EditorScreen screen)
+    internal static List<BeatPosition> Positions(EditorScreen screen)
     {
         if (!screen.Selection.IsEmpty)
         {
@@ -277,4 +313,76 @@ public static class ChordNameTool
     }
 
     private static Beat? FirstBeat(EditorScreen screen) => Positions(screen).FirstOrDefault() is { } position ? Selection.Find(screen.Score, position) : null;
+}
+
+/// <summary>
+/// Writes the chord name that fits the notes of each selected beat (<see cref="ChordFit.NameOf"/>), spelled with the song key's sharps or flats, as one undo step named
+/// "Name chord from notes". A beat whose notes fit no chord kind, or has no notes, is left as it is and counted in the result; when no beat fits, nothing changes and the
+/// result says so in a plain sentence.
+/// </summary>
+public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+{
+    private readonly List<(Beat Beat, string? ChordId)> before = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+
+    public string Description => "Name chord from notes";
+
+    public EditResult Apply(Score score)
+    {
+        var beats = new List<Beat>();
+        string problem = ChordWriting.CollectBeats(score, items, beats);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        bool useFlats = ChordBuilderTool.SongKey(score).UseFlats;
+        var named = new List<(Beat Beat, string Name)>();
+        foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
+        {
+            string? name = ChordFit.NameOf([.. beat.Notes.Select(note => (int)note.RealValue)], useFlats);
+            if (name is not null)
+            {
+                named.Add((beat, name));
+            }
+        }
+
+        int unfitted = beats.Count - named.Count;
+        if (named.Count == 0)
+        {
+            return EditResult.Refused(beats.Any(beat => beat.Notes.Count > 0)
+                ? "No chord fits the selected notes, so no name was written. A chord needs at least three different notes."
+                : "A chord name goes on a beat with notes. Select a beat with notes.");
+        }
+
+        var changing = named.Where(entry => (entry.Beat.Chord?.Name ?? "") != entry.Name).ToList();
+        if (changing.Count == 0)
+        {
+            return EditResult.Refused("These beats have the chord names that fit their notes already.");
+        }
+
+        before.Clear();
+        addedChords.Clear();
+        foreach (var (beat, name) in changing)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = ChordNaming.IdFor(beat, name, addedChords);
+        }
+
+        string left = unfitted == 0 ? "" : $"{unfitted} {(unfitted == 1 ? "beat has" : "beats have")} no notes or notes that fit no chord and got no name.";
+        return new EditResult(true, left, changing.Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (beat, chordId) in before)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+    }
 }
