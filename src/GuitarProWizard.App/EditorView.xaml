@@ -475,14 +475,17 @@
               <Button Content="Next beat" Command="{Binding NextStepCommand}" AutomationProperties.Name="Percussion next beat"
                       ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
             </StackPanel>
-            <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" AutomationProperties.Name="Drums">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <!-- The standard kit has 18 drums: two rows of up to nine. -->
-                  <UniformGrid Rows="2" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-            </ItemsControl>
+            <!-- A kit of many drums (a song may have 47) scrolls sideways. -->
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
+              <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" AutomationProperties.Name="Drums">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <!-- The standard kit has 18 drums: two rows of up to nine. -->
+                    <UniformGrid Rows="2" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </ScrollViewer>
             <TextBlock Text="The cursor is not in a drum track." Style="{StaticResource Hint}" VerticalAlignment="Center"
                        Visibility="{Binding HasNoDrums, Converter={StaticResource ShowWhenTrue}}" />
           </DockPanel>

@@ -13,9 +13,34 @@ public sealed record DrumPiece(string Name, int Sound);
 /// </summary>
 public static class DrumKit
 {
-    /// <summary>The kit pieces of the staff that a click can enter, in the order of the standard kit (Kick first). None for a staff that is not a drum staff.</summary>
-    public static IReadOnlyList<DrumPiece> PiecesOf(Staff staff) =>
-        !staff.IsPercussion ? [] : [.. EuclidTool.DrumSounds.Where(entry => IndexOf(staff, entry.Sound) >= 0).Select(entry => new DrumPiece(entry.Words, entry.Sound))];
+    /// <summary>
+    /// The kit pieces of the staff that a click can enter: the standard kit's pieces the track has, in the order of the standard kit (Kick first), then the pieces
+    /// the Kit map or the file added, in list order; each with the name the Kit map gives it. None for a staff that is not a drum staff.
+    /// </summary>
+    public static IReadOnlyList<DrumPiece> PiecesOf(Staff staff)
+    {
+        if (!staff.IsPercussion)
+        {
+            return [];
+        }
+
+        var list = staff.Track.PercussionArticulations;
+        if (list.Count == 0)
+        {
+            return [.. EuclidTool.DrumSounds.Select(entry => new DrumPiece(entry.Words, entry.Sound))];
+        }
+
+        var listed = list.Select(drum => (Piece: new DrumPiece(KitMap.NameOf(drum), (int)drum.OutputMidiNumber), IsNamedByUser: KitMap.IsTypedName(drum))).DistinctBy(entry => entry.Piece.Sound).ToList();
+        var standardSounds = EuclidTool.DrumSounds.Select(entry => entry.Sound).ToList();
+        var standard = listed.Where(entry => standardSounds.Contains(entry.Piece.Sound)).OrderBy(entry => standardSounds.IndexOf(entry.Piece.Sound));
+        // alphaTab's own list holds 51 drums that the pane never showed; a drum outside the standard kit is a piece of the pane only when a Kit map or a Guitar Pro file named it.
+        var added = listed.Where(entry => !standardSounds.Contains(entry.Piece.Sound) && entry.IsNamedByUser);
+        return [.. standard.Concat(added).Select(entry => entry.Piece)];
+    }
+
+    /// <summary>The words of a drum sound in this track: the name its Kit map gives it, else <see cref="NameOf(int)"/>.</summary>
+    public static string NameOf(Staff staff, int sound) =>
+        staff.Track.PercussionArticulations.Where(drum => (int)drum.OutputMidiNumber == sound).Select(KitMap.NameOf).FirstOrDefault() ?? NameOf(sound);
 
     /// <summary>What a note of the track stores for a drum sound: its place in the track's drum list, the sound number itself when the track has no list, or -1 when the list has no such drum.</summary>
     public static int IndexOf(Staff staff, int sound)

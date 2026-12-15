@@ -51,7 +51,7 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
     private ToolbarChoice Choice(DrumPiece piece) => new(
         piece.Name,
         piece.Name,
-        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away",
+        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away (MIDI {piece.Sound})",
         () => hits.Contains(piece.Sound),
         () => AddOrToggle(piece.Sound));
 

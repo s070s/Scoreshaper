@@ -121,6 +121,8 @@ public class EditorMenuBarTests
         Assert.True(On("Redo", demo));
         Assert.True(On("Show in folder", demo));
         Assert.False(On("Tuning", demo with { IsStringedTrack = false }));
+        Assert.False(On(EditorMenuBar.KitMapLine, demo));
+        Assert.True(On(EditorMenuBar.KitMapLine, demo with { IsStringedTrack = false, IsDrumTrack = true }));
         Assert.True(On("Staff only", demo with { IsStringedTrack = false }));
         Assert.False(On("Mute track", noSong));
         Assert.True(On("Solo track", demo));
@@ -136,7 +138,7 @@ public class EditorMenuBarTests
         var toolbar = new EditorToolbar(screen);
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
 
-        var lines = AllItems().Where(item => item.TrackLine.Length > 0).ToList();
+        var lines = AllItems().Where(item => item.TrackLine.Length > 0 && item.TrackLine != EditorMenuBar.KitMapLine).ToList();
 
         Assert.NotEmpty(lines);
         Assert.All(lines, item => Assert.NotNull(menu.TrackEntry(item.TrackLine)));

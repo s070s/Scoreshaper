@@ -44,7 +44,7 @@ public static class KitMap
 
     /// <summary>The pieces of the track's drum list, in list order. Empty for a track without a drum list.</summary>
     public static IReadOnlyList<KitPiece> Read(Track track) =>
-        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, (int)drum.StaffLine + StaffLineOffset, HeadOf(drum), index))];
+        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, LineOf(drum), HeadOf(drum), index))];
 
     /// <summary>
     /// The standard kit of 18 with each piece's standard number, staff line and head. A piece the track has keeps its place in the list (so its hits stay);
@@ -58,12 +58,29 @@ public static class KitMap
         {
             var standard = DrumKitFixer.StandardDrumPlaying(sound);
             int source = current.ToList().FindIndex(piece => piece.Sound == sound);
-            pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : (int)standard.StaffLine + StaffLineOffset, standard is null ? KitHead.Normal : HeadOf(standard), source));
+            pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : LineOf(standard), standard is null ? KitHead.Normal : HeadOf(standard), source));
         }
 
         var kept = current.Where(piece => pieces.TrueForAll(standard => standard.Source != piece.Source) && UsedCount(track, piece.Source) > 0);
         return [.. pieces.Concat(kept)];
     }
+
+    /// <summary>The words of the heads, in the order of <see cref="KitHead"/>.</summary>
+    public static IReadOnlyList<string> HeadWords { get; } = ["Normal", "x", "Circled x", "Diamond", "Triangle"];
+
+    /// <summary>The head for its words ("Circled x"); the normal head for words that are none of them.</summary>
+    public static KitHead HeadFrom(string words)
+    {
+        int index = HeadWords.ToList().FindIndex(candidate => string.Equals(candidate, words, StringComparison.OrdinalIgnoreCase));
+        return index < 0 ? KitHead.Normal : (KitHead)index;
+    }
+
+    /// <summary>A piece to add for a drum sound: the staff line and head of alphaTab's standard drum for that sound, else the middle of the staff with the normal head.</summary>
+    public static KitPiece NewPieceFor(string name, int sound, InstrumentArticulation? standard) =>
+        new(name, sound, standard is null ? UnknownStaffLine : LineOf(standard), standard is null ? KitHead.Normal : HeadOf(standard));
+
+    /// <summary>The refusal for a piece that cannot go while the song has hits of it.</summary>
+    public static string UsedSentence(string name, int used) => $"{name} has {used} {(used == 1 ? "hit" : "hits")} in the song, so it stays in the kit. Remove its hits first.";
 
     /// <summary>How many hits of the track play the drum at this place of its drum list.</summary>
     public static int UsedCount(Track track, int index) =>
@@ -72,7 +89,8 @@ public static class KitMap
     /// <summary>The piece's name: the one typed (stored as the drum's name), else the pane's word, else the General MIDI name, else "Drum 31".</summary>
     public static string NameOf(InstrumentArticulation drum) => IsTypedName(drum) ? drum.ElementType : RollDrumRows.NameOf((int)drum.OutputMidiNumber);
 
-    private static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardElementType(drum.ElementType);
+    /// <summary>True when the drum has a name somebody gave it (the Kit map, or a Guitar Pro file) and not one of alphaTab's standard names.</summary>
+    public static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardElementType(drum.ElementType);
 
     /// <summary>"" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both).</summary>
     public static string Check(IReadOnlyList<KitPiece> pieces)
@@ -107,6 +125,9 @@ public static class KitMap
         return "";
     }
 
+    /// <summary>The drum's staff line on the kit map's scale; a line of alphaTab's list that is farther out than the scale goes (a ledger line far above the staff) shows at the end of it.</summary>
+    private static int LineOf(InstrumentArticulation drum) => Math.Clamp((int)drum.StaffLine + StaffLineOffset, 0, HighestStaffLine);
+
     private static KitHead HeadOf(InstrumentArticulation drum) => drum.NoteHeadDefault switch
     {
         MusicFontSymbol.NoteheadXBlack or MusicFontSymbol.NoteheadXHalf or MusicFontSymbol.NoteheadXWhole or MusicFontSymbol.NoteheadHeavyX or MusicFontSymbol.NoteheadHeavyXHat => KitHead.X,
@@ -123,7 +144,7 @@ public static class KitMap
         {
             Id = from?.Id ?? piece.Sound,
             ElementType = from is not null && piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from) ? from.ElementType : piece.Name,
-            StaffLine = piece.StaffLine - StaffLineOffset,
+            StaffLine = from is not null && piece.StaffLine == LineOf(from) ? from.StaffLine : piece.StaffLine - StaffLineOffset,
             OutputMidiNumber = piece.Sound,
             NoteHeadDefault = from?.NoteHeadDefault ?? MusicFontSymbol.NoteheadBlack,
             NoteHeadHalf = from?.NoteHeadHalf ?? MusicFontSymbol.NoteheadBlack,
@@ -222,7 +243,7 @@ public sealed class SetKitMapCommand(int trackIndex, IReadOnlyList<KitPiece> pie
             int used = KitMap.UsedCount(track, gone.Source);
             if (used > 0)
             {
-                return $"{gone.Name} has {used} {(used == 1 ? "hit" : "hits")} in the song, so it stays in the kit. Remove its hits first.";
+                return KitMap.UsedSentence(gone.Name, used);
             }
         }
 

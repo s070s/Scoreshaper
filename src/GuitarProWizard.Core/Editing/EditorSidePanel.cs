@@ -302,7 +302,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     }
 
     private string PitchName(Note note) =>
-        CurrentStaff.IsPercussion ? DrumKit.NameOf(MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, note.Beat.Voice.Bar);
+        CurrentStaff.IsPercussion ? DrumKit.NameOf(CurrentStaff, MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, note.Beat.Voice.Bar);
 
     private IReadOnlyList<string> PitchChoices()
     {

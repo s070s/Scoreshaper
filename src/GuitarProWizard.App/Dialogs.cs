@@ -100,6 +100,13 @@ public static class Dialogs
         return window.ShowDialog() == true;
     }
 
+    /// <summary>The Kit map window: true when OK was pressed. <paramref name="changed"/> draws the music again after the window changed the kit it shows.</summary>
+    public static bool AskKitMap(KitMapWindowState state, Action changed)
+    {
+        var window = new KitMapWindow(state, changed) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true;
+    }
+
     /// <summary>The tool dialog of a score tool: the settings the musician chose with OK, or null for Cancel (ToolRunner asks through here).</summary>
     public static ToolValues? AskTool(ToolRequest request)
     {

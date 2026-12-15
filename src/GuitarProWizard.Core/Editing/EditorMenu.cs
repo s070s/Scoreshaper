@@ -24,7 +24,7 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
 /// <param name="tools">Runs the score tools of the Tools submenu; null leaves the submenu out.</param>
 /// <param name="registry">The tools to list; the registered ones (<see cref="EditorTools.Registry"/>) when null.</param>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null)
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
 
@@ -255,6 +255,11 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             items.Add(new("Capo", Opens: PanelField.Capo));
         }
 
+        if (!isStringed)
+        {
+            items.Add(new(EditorMenuBar.KitMapLine, Run: () => ChangeKitMap(track)));
+        }
+
         var views = new List<MenuEntry> { new("Staff only", Run: () => SetView(track, true, false)) };
         if (isStringed)
         {
@@ -274,6 +279,24 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(new(isMuted ? "Unmute track" : "Mute track", Run: () => SwitchMixer(() => screen.Mixer.SetMuted(track, !isMuted))));
         items.Add(new(isSoloed ? "Unsolo track" : "Solo track", Run: () => SwitchMixer(() => screen.Mixer.SetSoloed(track, !isSoloed))));
         return items;
+    }
+
+    /// <summary>The Kit map window of a drum track: OK keeps the kit as one undo step; Cancel leaves the song as it was.</summary>
+    private EditResult ChangeKitMap(int track)
+    {
+        if (showKitMap is null || !screen.Score.Tracks[track].Staves[0].IsPercussion)
+        {
+            return EditResult.Refused("The kit map belongs to a drum track.");
+        }
+
+        var state = new KitMapWindowState(screen, track);
+        if (showKitMap(state))
+        {
+            return state.Commit();
+        }
+
+        state.Cancel();
+        return EditResult.Done([]);
     }
 
     /// <summary>Mute and Solo change no music, so they make no undo step.</summary>
