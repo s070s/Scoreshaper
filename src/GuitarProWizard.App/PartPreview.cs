@@ -93,7 +93,7 @@ public sealed class PartPreview : FrameworkElement
     private double pressX;
     private int pressBar;
     // The band shown while a drag is on; MarkedBars (and so the practice loop) changes only when the drag ends.
-    private BarRange? dragRange;
+    private readonly BarMarkDrag markDrag = new();
     private readonly BarMarker marker = new();
     // A held arrow key moves the line on its own, like a drag, until the key comes up.
     private bool isKeyHeld;
@@ -237,7 +237,7 @@ public sealed class PartPreview : FrameworkElement
             drawingContext.DrawImage(picture, size);
         }
 
-        BarRange? shownMark = dragRange ?? MarkedBars;
+        BarRange? shownMark = markDrag.Shown ?? MarkedBars;
         if (shownMark != null && Preview != null && MarkBrush != null)
         {
             BandEdges band = StripBars.EdgesOf(Preview, shownMark, ActualWidth);
@@ -395,26 +395,25 @@ public sealed class PartPreview : FrameworkElement
     private void ShowMark(int fromBar, int toBar)
     {
         marker.Set(fromBar, toBar);
-        dragRange = marker.Range;
+        markDrag.Move(marker.Range!);
         InvalidateVisual();
     }
 
     private void CommitDragMark()
     {
-        if (dragRange == null)
+        if (markDrag.Finish() is not { } reached)
         {
             return;
         }
 
-        MarkedBars = dragRange;
-        dragRange = null;
+        MarkedBars = reached;
         InvalidateVisual();
     }
 
     private void ClearMark()
     {
         marker.Clear();
-        dragRange = null;
+        markDrag.Finish();
         MarkedBars = null;
     }
 

@@ -6,6 +6,26 @@ namespace GuitarProWizard.Core.Playback;
 /// <summary>Bars the musician marked to practise, both ends included, counted from 1 like the strip's "Bar N".</summary>
 public sealed record BarRange(int FirstBar, int LastBar);
 
+/// <summary>
+/// A drag over the strip that marks bars: the band shows while the mouse moves (<see cref="Shown"/>), but the marked bars, and so the practice loop and its restarts,
+/// change once, when the drag ends (<see cref="Finish"/>).
+/// </summary>
+public sealed class BarMarkDrag
+{
+    /// <summary>The bars the drag has reached so far, null when no drag is on.</summary>
+    public BarRange? Shown { get; private set; }
+
+    public void Move(BarRange range) => Shown = range;
+
+    /// <summary>Ends the drag: the bars it reached, or null when it never moved.</summary>
+    public BarRange? Finish()
+    {
+        var reached = Shown;
+        Shown = null;
+        return reached;
+    }
+}
+
 /// <summary>Where a mark is on the strip: the x positions of its left and right edge.</summary>
 public readonly record struct BandEdges(double Left, double Right);
 

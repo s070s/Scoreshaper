@@ -51,6 +51,15 @@ internal sealed class SoundProbe : ISoundOutput, IPlaybackClock
 
     public IReadOnlyList<ProbeMessage> Messages => messages;
 
+    /// <summary>False while the output is said to be closed (a device switched off): the engine then waits, and gives up after <see cref="PlaybackEngine.OutputLostMilliseconds"/>.</summary>
+    public bool IsOpen { get; set; } = true;
+
+    /// <summary>False while the output cannot be opened again.</summary>
+    public bool IsAvailable { get; set; } = true;
+
+    /// <summary>How often the device was opened; the probe's user raises it to say the device was opened again.</summary>
+    public int Opened { get; set; }
+
     public void Send(int message) =>
         messages.Add(new ProbeMessage(Milliseconds, message & 0xFF, (message >> 8) & 0x7F, (message >> 16) & 0x7F));
 
