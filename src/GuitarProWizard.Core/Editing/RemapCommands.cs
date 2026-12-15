@@ -107,12 +107,27 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             BarRules.Finish(before.Bars);
             NoteCommand.RefreshBars(before.Bars);
         }
+        else
+        {
+            WrittenBeats([.. plan.Select(entry => entry.Beat).Where(beat => notesByBeat.TryGetValue(beat, out var notes) && notes.Count == beat.Notes.Count)]);
+        }
 
         return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
     }
 
+    /// <summary>Called after the notes were written, with the beats whose notes were all selected and moved, for a command that moves more with them (the chord names).</summary>
+    private protected virtual void WrittenBeats(IReadOnlyList<Beat> beats)
+    {
+    }
+
+    /// <summary>Called by an undo, before the notes are put back.</summary>
+    private protected virtual void UndoWrittenBeats()
+    {
+    }
+
     public void Undo(Score score)
     {
+        UndoWrittenBeats();
         snapshot!.Restore();
         secondVoice!.Undo();
         BarRules.Finish(snapshot.Bars);
@@ -239,11 +254,51 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 /// <summary>
 /// Moves the selected notes by a number of semitones (12 = an octave, negative = down) like <see cref="TransposeSelectionCommand"/>, but
 /// a beat with a note that has no playable string and fret is skipped and named, as the other tools do, instead of refusing everything.
-/// A note keeps its string when the new fret fits, else goes to a free string.
+/// A note keeps its string when the new fret fits, else goes to a free string. The chord name above a beat whose notes all moved moves with them (a chord diagram stays
+/// as a hidden drawing, since its dots no longer fit the name); an undo puts the names back.
 /// </summary>
 public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items)
 {
+    private readonly List<(Beat Beat, string? ChordId)> namesBefore = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+
     public override string Description => TransposeSelectionCommand.MoveWords(semitones);
+
+    private protected override void WrittenBeats(IReadOnlyList<Beat> beats)
+    {
+        namesBefore.Clear();
+        addedChords.Clear();
+        if (semitones % MusicLimits.SemitonesPerOctave == 0)
+        {
+            return;
+        }
+
+        foreach (var beat in beats.Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)))
+        {
+            string moved = ChordNames.Transpose(beat.Chord!.Name, semitones, null);
+            if (moved != beat.Chord.Name)
+            {
+                namesBefore.Add((beat, beat.ChordId));
+                beat.ChordId = ChordNaming.IdFor(beat, moved, addedChords, hideDiagram: true);
+            }
+        }
+    }
+
+    private protected override void UndoWrittenBeats()
+    {
+        foreach (var (beat, chordId) in namesBefore)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+
+        namesBefore.Clear();
+        addedChords.Clear();
+    }
 
     protected override string NothingChangesSentence => "No selected note changes with this amount.";
 

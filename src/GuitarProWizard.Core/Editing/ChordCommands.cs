@@ -39,6 +39,9 @@ internal static class ChordWriting
     /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
 
+    /// <summary>Whether the chord has a diagram (some string is played), not only a name.</summary>
+    public static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
+
     /// <summary>Where the chord's notes go on the beat's staff; null when the beat cannot take the chord (no strings, a tied note, no voicing the tuning can play).</summary>
     public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, ShapeCache? shapes = null) => PlaceOn(beat, spec, out _, shapes);
 

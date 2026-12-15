@@ -4,8 +4,8 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch.</summary>
-internal sealed record ClipBeat(Beat Copy, int[] Pitches);
+/// <summary>One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch, and the chord name written above it ("" for none).</summary>
+internal sealed record ClipBeat(Beat Copy, int[] Pitches, string ChordName = "");
 
 /// <summary>The strings of the staff the music was copied from; equal strings let a paste keep every string and fret.</summary>
 internal sealed record ClipStaff(bool IsStringed, bool IsPercussion, int Transposition, int[] OpenPitches)
@@ -125,8 +125,8 @@ public sealed class ClipboardContent
             note.TieDestination = null;
         }
 
-        copy.ChordId = null; // a chord diagram belongs to the track it was written in
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray());
+        copy.ChordId = null; // a chord diagram belongs to the track it was written in; only the name travels with the beat
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), beat.Chord?.Name ?? "");
     }
 
     private static List<ClipGroup> BuildGroups(List<Piece> pieces)
@@ -168,6 +168,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private List<MasterBar> markedBars = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
@@ -177,6 +178,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         addedBars = null;
         snapshot = null;
         markedBars = [];
+        addedChords.Clear();
         var cursorBeat = Selection.Find(score, cursor);
         if (cursorBeat is null)
         {
@@ -218,7 +220,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         var ids = new IdSource(score);
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids);
+            problem = Write(target, pasted, ids, addedChords);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -258,6 +260,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         markedBars = [];
         if (snapshot is not null)
         {
+            foreach (var (staff, id) in addedChords)
+            {
+                staff.Chords!.Delete(id);
+            }
+
+            addedChords.Clear();
             foreach (var (voice, beatCount) in voiceSizes)
             {
                 while (voice.Beats.Count > beatCount)
@@ -337,7 +345,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     }
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, List<(Staff Staff, string Id)> addedChords)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -368,6 +376,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
             beat.Id = ids.TakeBeatId();
             SetNoteIds(beat, _ => ids.TakeNoteId());
             NoteCommand.NumberNotes(beat);
+            if (clip.ChordName.Length > 0 && beat.Notes.Count > 0)
+            {
+                beat.ChordId = ChordNaming.IdFor(beat, clip.ChordName, addedChords);
+            }
+
             written.Add((beat, clip.Pitches));
             at++;
         }
