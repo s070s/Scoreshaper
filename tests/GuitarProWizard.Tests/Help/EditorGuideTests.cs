@@ -95,6 +95,105 @@ public sealed class EditorGuideTests
         Assert.True(missing.Count == 0, "The Piano roll chapter of the guide does not name these roll tools: " + string.Join(", ", missing));
     }
 
+    private static string ReadGuide() =>
+        File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))).Replace("\r\n", "\n");
+
+    /// <summary>The text from a heading to the next heading of the same or a higher level (or the guide's end).</summary>
+    private static string PartOf(string guide, string heading)
+    {
+        int start = guide.IndexOf("\n" + heading + "\n", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"The guide has no part '{heading}'.");
+        int level = heading.IndexOf(' ');
+        int end = start + 1;
+        while (true)
+        {
+            end = guide.IndexOf("\n#", end + 1, StringComparison.Ordinal);
+            if (end < 0)
+            {
+                return guide[start..];
+            }
+
+            int headingLevel = guide.AsSpan(end + 1).IndexOf(' ');
+            if (headingLevel <= level)
+            {
+                return guide[start..end];
+            }
+        }
+    }
+
+    [Fact]
+    public void Guide_EditorChapter_KeepsTheSentenceAboutFullNotationPrograms()
+    {
+        string guide = ReadGuide();
+
+        Assert.Contains("It does not yet have\neverything a full notation program has, and it is not meant to replace one.", guide, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Guide_HasTheStage2Parts_WhereTheOwnerSettledThem()
+    {
+        string guide = ReadGuide();
+
+        int enter = guide.IndexOf("\n### Enter notes\n", StringComparison.Ordinal);
+        int marks = guide.IndexOf("\n#### Marks on notes\n", StringComparison.Ordinal);
+        int drums = guide.IndexOf("\n### Drums\n", StringComparison.Ordinal);
+        int select = guide.IndexOf("\n### Select, copy and delete\n", StringComparison.Ordinal);
+        int tracks = guide.IndexOf("\n### Tracks, bars and repeats\n", StringComparison.Ordinal);
+        int structure = guide.IndexOf("\n#### Song structure and information\n", StringComparison.Ordinal);
+        int lyrics = guide.IndexOf("\n### Lyrics, chord names and texts\n", StringComparison.Ordinal);
+        int score = guide.IndexOf("\n### Score tools\n", StringComparison.Ordinal);
+
+        Assert.True(enter >= 0 && enter < marks && marks < drums && drums < select, "Marks on notes comes in Enter notes and Drums right after it.");
+        Assert.True(tracks >= 0 && tracks < structure && structure < lyrics && lyrics < score, "Song structure and information is under Tracks, bars and repeats, and Lyrics, chord names and texts comes after it.");
+    }
+
+    [Fact]
+    public void Guide_MarksOnNotes_NamesEveryLineOfTheTechniqueMenu()
+    {
+        string part = PartOf(ReadGuide(), "#### Marks on notes");
+        string drumsPart = PartOf(ReadGuide(), "### Drums");
+
+        var missing = TechniqueMenu.Groups
+            .SelectMany(group => group.ToolIds)
+            .Select(id => EditorTools.Registry.ForId(id))
+            .OfType<EditorTool>()
+            .Where(tool => !part.Contains(tool.Label, StringComparison.Ordinal) && !drumsPart.Contains(tool.Label, StringComparison.Ordinal))
+            .Select(tool => tool.Label)
+            .ToList();
+
+        Assert.True(missing.Count == 0, "Marks on notes does not name these Technique lines: " + string.Join(", ", missing));
+        foreach (var group in TechniqueMenu.Groups)
+        {
+            Assert.Contains(group.Title, part + drumsPart, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Guide_NamesEveryStage2MenuLine()
+    {
+        string guide = ReadGuide();
+        string[] lines =
+        [
+            EditorMenuBar.SongInformationLine, EditorMenuBar.BeatTextLine, EditorMenuBar.SectionLine, EditorMenuBar.JumpLine, EditorMenuBar.ChordNameLine,
+            EditorMenuBar.NameFromNotesLine, EditorMenuBar.ChordBoxLine, EditorMenuBar.LyricsLine, EditorMenuBar.DuplicateSectionLine,
+            EditorMenuBar.RenumberMarkersLine, EditorMenuBar.KitMapLine, "Clear techniques", "Previous section", "Next section",
+        ];
+
+        var missing = lines.Where(line => !guide.Contains("**" + line + "**", StringComparison.Ordinal)).ToList();
+
+        Assert.True(missing.Count == 0, "The guide does not name these menu lines in bold: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Guide_PianoRollChapter_PointsToMarksOnNotes()
+    {
+        string guide = ReadGuide();
+        int start = guide.IndexOf("\n## Piano roll", StringComparison.Ordinal);
+        int end = guide.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+
+        Assert.Contains("**Marks on notes**", guide[start..end], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Guide_HasAnAudioInputChapter_ThatGuideLinkNames()
     {

@@ -307,8 +307,8 @@ Nothing changes in a song file until you save.
   window (1366 pixels) the panel floats over the music instead of taking room from it.
 - **Fretboard** (**Ctrl+9**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
   menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous beat** and **Next beat**
-  buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing, and does not
-  play the note.
+  buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
+  **Fretboard** pane does not play the note; a click on a drum button of the **Percussion** pane plays the drum first (see **Drums**).
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
     notes at the cursor. **Scale** and its root drop-down mark the tones of a scale, **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
@@ -316,10 +316,12 @@ Nothing changes in a song file until you save.
     own: a name and the notes above the root, ticked; they are listed after the built-in scales here and in every tool. Click a fret or a key to put that note at the cursor; click it again to take it away. A
     track without strings (piano, strings, flute) has no fretboard and says so, but its keyboard still puts notes in; a
     drum track takes its hits from the **Percussion** pane.
-  - The **Percussion** pane has a button for each drum of the active drum track (the common pieces of a drum kit). A button
+  - The **Percussion** pane has a button for each drum of the active drum track (the 18 pieces of the standard kit, and any piece
+    the **Kit map…** adds). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
     other track the pane says "The cursor is not in a drum track." With the keyboard, **Up** and **Down** choose the drum
-    (the cursor sits on its line of the drum staff) and any number key puts its hit at the cursor or takes it away.
+    (the cursor sits on its line of the drum staff) and any number key puts its hit at the cursor or takes it away. The **Drums**
+    part below says more about the kit, the hits and the drum marks.
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
   staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
   that are not saved.
@@ -365,6 +367,78 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 - A note that cannot be played is refused with a plain sentence and nothing changes; a click on the music clears the
   sentence. The status line says the beat by the time signature (in 6/8 two beats to a bar), and the Undo and Redo
   tooltips and messages use plain words, for example "Rename track".
+
+#### Marks on notes
+
+A **mark** is a playing sign on a note or a beat: a bend, a slide, a palm mute, an accent and the like. Select the notes (or
+leave the cursor on one), then choose the mark in **Note**, **Technique**, or right-click and choose **Technique**. The same lines
+are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has groups, and a group that does not suit the track is greyed.
+
+- A line that says on or off is a switch: it turns the mark on, and takes it off again when every selected note has it already.
+  A line with a dialog ends in "…"; the dialog opens with the choice you made last time, and its **None** (or **No bend**, **No slide**) takes the mark off.
+- Every line is **one undo step** for the whole selection. A beat that cannot take the mark is skipped and named in the message
+  under the music; the other beats still get it. A mark that makes no sense on the track is refused with a plain sentence and
+  nothing changes. Marks that cannot be on together replace each other (a slide and a bend on one note, or an accent and a tenuto).
+- On a **drum track** only the **Accents**, **Grace notes** and **Drums** groups work; on any other track the **Drums** group is greyed.
+- The **Technique** drop-down in the **Details** panel (under **This note**) lists every mark with a tick on the ones the note under the cursor
+  has; a click on a line turns that mark on or off. **Clear techniques** (**Edit** menu) takes every playing mark off the selected notes
+  in one step; the notes, texts and lyrics stay. **Select by criteria** can select notes by a technique (see **Score tools**).
+- The marks that most players use most have keys: **Ctrl+P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
+  **Ctrl+Shift+F1** (**Ghost note**). The other lines have no key; use the menu or **Find a tool**.
+
+The groups of the **Technique** submenu:
+
+- **Pitch**: **Bend…** gives the selected notes a Guitar Pro bend. Choose the **Type** (**Bend**, **Bend and release**, **Pre-bend**,
+  **Pre-bend and release**, **Release**, **Hold**, **Unison bend** or **No bend**) and the **Height**, from 1/4 tone (a slight bend) to 3 tones; a
+  pre-bend is offered at 1/2, 1 and 1 1/2 tones. A **Release** or **Hold** goes on a note that is tied after a bent note and takes its height from
+  where that bend ended. A **Unison bend** needs two selected notes of one chord on neighbouring strings: the lower one bends up to
+  the pitch of the other. A bend higher than the track's bend limit (see **Pitch curves** in the roll chapter), a note shorter than 1/16 and a
+  drum or piano track are refused. A new bend is played once so you hear it (when **Hear notes while entering them** is on). **Shape in piano roll** opens the roll on the note with the **Point** tool, so you
+  can drag the points of its bend. **Bend and vibrato** and **Pitch bend ramp** are the score tools of the same names (exact pitch-wheel curves, see **Pitch bend**). **Hammer-on/pull-off**,
+  **Slide** (the **Slides** lines below), **Vibrato** (slight, then wide, then none, one press after another) and **Vibrato settings** work as in the roll.
+  **Whammy bar…** gives the beat a **Type** (**Dive**, **Dip**, **Rise**, **Scoop**, **Slack**, **Continue** or **None**) and a **Height**, from 3 tones down to 1 tone up, over the whole beat.
+- **Slides**: **Shift slide** (to the next note on the string, played again), **Legato slide** (to the next note on the string, not played again),
+  **Slide in from below**, **Slide in from above**, **Slide out down** (a fall), **Slide out up** (a doit) and **No slide**. A shift or legato slide needs a note after it on the
+  same string; a beat without one is skipped and named.
+- **Right hand**: **Tapping**, **Tremolo picking, last speed** (the speed the **Tremolo picking** dialog of the **Tools** menu had last: 1/8, 1/16 or 1/32),
+  **Slap and pop**, **Pick stroke** (down or up), **Chord to strum** (the score tool, **Ctrl+Shift+F3**; see **Strum and trill**), **Golpe…**
+  (a tap on the body of the guitar, with the **Thumb** or a **Finger**) and **Rasgueado…** (a pattern of the flamenco strum). Golpe and Rasgueado mark the whole beat of the selected notes.
+- **Touch**: **Palm mute**, **Let ring**, **Dead note** (written as an x), **Ghost note** (soft, in brackets), **Natural harmonic**, **Other harmonics**,
+  **Harmonic…** and **Wah-wah…**. **Harmonic…** chooses **Natural**, **Artificial**, **Pinch**, **Tapped**, **Semi**, **Feedback** or **None**; for the kinds
+  **Artificial** and **Tapped** there is a **Fret** above the note (3 to 24; 12 is the octave). **Wah-wah…** marks the beat as played with the pedal **Open** or **Closed**, or **None**.
+- **Accents**: **Accent**, **Heavy accent**, **Staccato** and **Tenuto**. They also work on a track without strings and on drum hits. Accent, heavy accent and tenuto replace each other; staccato can go with any of them.
+- **Grace notes…**: gives each selected note up to four grace notes, in order. Choose the **Kind** (**Acciaccatura**, on the beat, or **Appoggiatura**, before
+  the beat), the length (1/8, 1/16 or 1/32) and for each grace note its **Semitones from the note**. A drum hit gets grace hits on the same drum.
+- **Fingering**: **Fingering…** types the finger of each selected note, one character each, in time order (a chord from low to high): **1** to **4** and **T** for
+  the left hand, **p**, **i**, **m**, **a** and **c** for the right hand, and **-** for none. There must be as many characters as selected notes; a drum track has no fingering. **Barre line…**
+  draws a **Full** or **Half** barre line with its **Fret** over the beat; **Circled string number** shows the string of the note in a circle.
+- **Drums** (drum tracks only): **Flam**, **Drum roll**, **Hi-hat state** and **Rim shot**, as in **Drums** below.
+
+Most marks are kept by a Guitar Pro save and read back; see **What a Guitar Pro save keeps** under **Score tools** for the few that are rounded and for the one
+check that refuses a save which would lose a mark. The piano roll's menu and the roll chapter describe the marks of the roll (**Guitar and bass**, **Pitch curves**).
+
+### Drums
+
+A drum track draws its hits on a drum staff, one line or space for each drum of the kit. The standard kit has **18 pieces** (Kick, Snare, Closed hi-hat,
+Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song**
+with the **Drums** instrument.
+
+- **Enter hits**: with the cursor on a drum track, a click on a drum button of the **Percussion** pane (**Ctrl+0**) puts that hit at the cursor, and
+  a second click takes it away; you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
+  cursor sits on its line) and a number key puts its hit in or takes it out. Hold the pointer
+  over the staff to see the drum and its MIDI number, for example "Snare, MIDI 38". A beat holds up to **6 hits** (one for each drum), and a drum hit cannot be tied.
+- **Kit map…** (**Track** menu and the track's menu, on a drum track) shows the drums of the kit in a list. Edit a cell to change a drum's **Name**, **MIDI number**,
+  **Staff line** (0 to 12) or **Head**; **Used** says how many hits of the song play it. **Add piece** adds a General MIDI drum to the end, **Delete piece** takes the picked drum out
+  (a drum that has hits stays), and **Standard kit** sets the 18 drums with their usual numbers, lines and heads. **Save as my kit** keeps the list under a name and
+  **Load kit** puts a saved kit in the list: the hits of the song follow their drums by name, and a drum the saved kit does not have stays as it is. **Delete kit** asks first.
+  **OK** is one undo step; **Cancel** leaves the song as it was, and the staff shows the change while the window is open.
+- **Hi-hat state** (**Technique**, **Drums**) changes the selected hi-hat hits to the next state: closed, half open, open. **Rim shot** turns the
+  selected snare hits into rim shots, or back. **Flam** adds or removes a flam, **Drum roll** a roll. **Ghost note** and **Grace notes…** work on drum hits too, and so do the **Accents**.
+  Each is one undo step. They are described under **Drums** in the roll chapter as well.
+- **Paste** keeps the rhythm between drum and other tracks. Melodic music pasted into a drum track asks **Piece**: the rhythm becomes hits of the drum you choose (a chord
+  is one hit, rests stay rests). Drum music pasted into a track with strings or keys becomes rests of the same lengths. Drum music pasted into another drum track keeps its
+  drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks.
+- A Guitar Pro save keeps the kit, the heads, flams, rim shots and hi-hat states; a roll in the buzz style comes back as a normal roll (see **What a Guitar Pro save keeps** under **Score tools**).
 
 ### Select, copy and delete
 
@@ -415,6 +489,52 @@ first ending of its repeat; on a bar that has an ending it says **Remove ending*
 asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
+
+#### Song structure and information
+
+- **Song information…** (**File** menu) opens one window for the words about the song: **Title**, **Subtitle**, **Artist**, **Album**, **Words**, **Music**,
+  **Copyright**, **Transcriber**, and the boxes **Notice** and **Instructions**, which may have several lines. A Guitar Pro file keeps all of them, and the sheet header
+  prints them. **OK** is one undo step. A field has a longest length, and a longer text is refused with a sentence. There is no **Arranger**: ScoreShaper cannot keep one
+  in a Guitar Pro file. On the **Settings** page, **Transcriber** and **Copyright** are written into every new song you start in the Editor (songs you
+  open keep their own). The name a track's tuning has in the **Tuning** window is printed above its tab.
+- **Section…** (**Bar** menu) opens the window of the **section marker** of a bar: the **Bar** (another number moves the marker there), the **Letter** (the rehearsal mark, up
+  to 4 characters), the **Name** (such as Verse; **By sections** and **Each section once** read the names) and the signs **Segno**, **Coda**, **Fine** and **Double Coda** (one of each
+  kind on a bar). **Delete marker** takes the marker off. A bar has one marker. Using a letter twice only gives a warning on a save. The marker of the bar under the cursor
+  is shown in the **Details** panel, under **Bar**.
+- The **overview strip** shows each marker's letter and name in a band under its marks. A double-click on the strip opens **Section…** for that bar.
+  **Previous section** and **Next section** (**View** menu, **Ctrl+Alt+Left** and **Ctrl+Alt+Right**) move the cursor from marker to marker, and **Go to** (**Ctrl+G**)
+  takes a bar number, a marker's letter or its name.
+- **Duplicate section** (**Bar** menu) copies the section of the cursor's bar (from its marker to the bar before the next marker, or to the end of the song) in every
+  track right after it, with its time signatures, keys, tempos and repeat signs. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
+  of its own. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
+- A marker stays with its music: when bars are added, deleted or laid out again (a new time signature, **Arrange into bars**), each marker goes to the bar that
+  holds the start of its old bar, and a deleted bar takes its marker with it.
+- **Jump…** (**Bar** menu) gives a bar a **jump** (**Instruction**: **D.C.**, **D.S.**, **D.S.S.**, each also **al Coda**, **al Double Coda** or **al Fine**, **To Coda** or **To Double Coda**) and
+  sets the **Target** sign of the bar (**Segno**, **Segno Segno**, **Coda**, **Double Coda** or **Fine**). **Keep as it is** leaves a choice alone and **None** takes it off. A bar has
+  one jump, and the jump is always taken once, even without a repeat. A jump needs its places: a **D.S.** needs its **Segno** in an earlier bar, a **To Coda** its **Coda** in a later
+  bar, an **al** jump its **Fine** or **Coda** somewhere, and a **D.C.** in bar 1 would never end. A jump that cannot be played is named in plain words, and a **save refuses it until it is fixed**. A song that
+  already had such a jump when you opened it only warns on a save, and a batch run never refuses a song for its jumps. Playback and a **.mid** save play the
+  jumps out in order; a **.gp** save keeps them as marks.
+
+### Lyrics, chord names and texts
+
+- **Text…** (**Note** menu) writes a line of free text on the beat under the cursor, or on the first selected beat (up to 100 characters, one line). An empty text deletes it. The status line
+  shows the first 30 characters. The text is a Guitar Pro beat text.
+- **Chord name…** (**Note** menu) writes the name of a chord above each selected beat that has notes, for example **Am7**, **F#m7b5** or **C/G**. **-** or **N.C.** means no chord. A first letter
+  from a to g becomes a capital. **Names in this song** lists the names written already. **Then go to the next beat with notes** opens the window again on the next beat, so you can
+  name a whole song in turn. A name the chord tools do not read as a chord is still kept as typed, and they ignore it. An empty name takes it off. **Name from notes** (**Note** menu) writes the name that fits
+  the notes of the selected beats, spelled with the key's sharps or flats; a beat with fewer than three different notes, or notes that fit no chord, is left as it is. Chord names move with **Transpose**, and
+  **Copy**, **Paste** and **New part** carry them, with the texts, boxes and lyrics.
+- **Chord box…** (**Note** menu) draws a chord diagram above the beat. Give it a **Chord name**, then click a cell of the grid to set a dot on a string, and again to remove it; click above the
+  nut for an open or a muted string; the arrow keys move and **Space** clicks. **First fret** (1 to 24) is the top row of the grid, and a **barre** is one finger across the strings on a fret shown.
+  **From notes** fills the dots from the strings and frets of the beat's notes, **From name** fills them with a common shape of the typed name on this track's tuning, and **Hear** plays the shape.
+  When the tuning changes after a box was drawn, the window says the box was drawn for other strings; it stays a drawing until you edit it. A box needs a name.
+- **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
+  to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
+  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. The verse is
+  replaced from that bar to the end of the song, an empty box clears it, and the other verses stay.
+- **A Guitar Pro save** keeps texts, chord names, chord boxes and lyrics on beats with notes or a written rest. A text or chord name on an empty beat, and a chord name on a box with no fret, are left out and the
+  warning names the bars (see **What a Guitar Pro save keeps** under **Score tools**).
 
 ### Score tools
 
@@ -834,6 +954,7 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 - A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
 - A **bend in the fast style** comes back as a normal bend, and a **drum roll in the buzz style** as a normal roll.
 - **Text on an empty beat**, and a **chord name on an empty beat or on a chord box with no fret**, are left out (the warning names the bars). Text and chord names on a beat with notes or a written rest are kept.
+- A **jump** that cannot be played (see **Song structure and information** under **Tracks, bars and repeats**) refuses the save; a broken jump the song already had when you opened it only adds a line to the warning.
 
 Every Guitar Pro save is also opened again and compared with the song for every mark (bends, harmonics, slides, drum sounds, song info,
 section markers, chords, lyrics and the rest). If the file would lose a mark, nothing is saved and one sentence names the mark and the bar.
@@ -1525,7 +1646,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Guitar** submenu of the roll's right-click menu (it shows only on a track with strings) holds **Change string up**, **Change string down**,
   **Move to string**, **Set fret**, **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead note**, **Natural harmonic**, **Other harmonics**,
   **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. **Accent** and **Staccato**
-  stay lines of the right-click menu, because they work on any track. The other note tools of the right-click menu are in submenus named like the
+  stay lines of the roll's right-click menu, because they work on any track. The score's **Technique** submenu has them too, in its **Accents** group with **Heavy
+  accent** and **Tenuto**, and has more marks (bends, slides, harmonics, grace notes, fingering and others) that the roll does not: see **Marks on notes** under **Enter notes**. The other note tools of the right-click menu are in submenus named like the
   groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
@@ -1601,7 +1723,8 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
-- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track** and **New track**.
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track** and **New track**. The kit, the
+  drum staff and the other drum marks are described under **Drums** in the Editor chapter.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
