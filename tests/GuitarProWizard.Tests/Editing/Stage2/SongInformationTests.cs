@@ -9,10 +9,11 @@ namespace GuitarProWizard.Tests.Editing.Stage2;
 [Collection(AlphaTabCollection.Name)]
 public class SongInformationTests
 {
-    private static readonly SongInformation Everything = new("A title", "A subtitle", "An artist", "An album", "The words", "The music", "(c) 2026 Me", "The transcriber");
+    private static readonly SongInformation Everything = new("A title", "A subtitle", "An artist", "An album", "The words", "The music", "(c) 2026 Me", "The transcriber",
+        "First line\nSecond line", "Play it loud\nTwice");
 
     private static string Fields(Score score) =>
-        string.Join("|", score.Title, score.SubTitle, score.Artist, score.Album, score.Words, score.Music, score.Copyright, score.Tab);
+        string.Join("|", score.Title, score.SubTitle, score.Artist, score.Album, score.Words, score.Music, score.Copyright, score.Tab, score.Notices, score.Instructions);
 
     private static EditorScreen Open() => new(new EditorSong(Song(), "", SongPlace.New, [], []));
 
@@ -21,7 +22,7 @@ public class SongInformationTests
     {
         string applied = AssertKeptByASaveAndUndoneByUndo(Song(), new SongInformationCommand(Everything), Fields);
 
-        Assert.Equal("A title|A subtitle|An artist|An album|The words|The music|(c) 2026 Me|The transcriber", applied);
+        Assert.Equal("A title|A subtitle|An artist|An album|The words|The music|(c) 2026 Me|The transcriber|First line\nSecond line|Play it loud\nTwice", applied);
     }
 
     [Fact]
@@ -33,7 +34,7 @@ public class SongInformationTests
         var result = new SongInformationCommand(Everything with { Subtitle = "", Album = "" }).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("A title||An artist||The words|The music|(c) 2026 Me|The transcriber", Fields(TestSongs.RoundTrip(score)));
+        Assert.Equal("A title||An artist||The words|The music|(c) 2026 Me|The transcriber|First line\nSecond line|Play it loud\nTwice", Fields(TestSongs.RoundTrip(score)));
     }
 
     [Fact]
@@ -88,6 +89,19 @@ public class SongInformationTests
 
         Assert.Equal("", field.Problem(new string('c', 200)));
         Assert.Equal("Copyright can have at most 200 characters; this one has 201.", field.Problem(new string('c', 201)));
+    }
+
+    [Fact]
+    public void NoticeAndInstructions_TakeLineBreaks_AndAreLongerThanTheOneLineFields()
+    {
+        var fields = EditorTools.Registry.ForAction(EditorAction.SongInformation)!.Fields;
+
+        Assert.Equal(["notice", "instructions"], fields.Where(field => field.IsMultiline).Select(field => field.Key));
+        var notice = fields.Single(field => field.Key == "notice");
+        Assert.Equal("", notice.Problem(new string('n', 2000)));
+        Assert.Equal("Notice can have at most 2000 characters; this one has 2001.", notice.Problem(new string('n', 2001)));
+        var refused = new SongInformationCommand(Everything with { Instructions = new string('i', 2001) }).Apply(Song());
+        Assert.Equal("Instructions can have at most 2000 characters; this one has 2001.", refused.Message);
     }
 
     [Fact]

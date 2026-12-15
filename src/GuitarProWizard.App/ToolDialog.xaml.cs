@@ -21,6 +21,7 @@ public partial class ToolDialog : Window
     private const int FallbackPitch = 40;
     private const double HighestShareOfScreen = 0.9;
     private const double EdgeGap = 16;
+    private const double MultilineBoxHeight = 72;
     private const double TopGap = 80;
     private static readonly TimeSpan TrialWait = TimeSpan.FromMilliseconds(250);
 
@@ -103,7 +104,7 @@ public partial class ToolDialog : Window
             ToolFieldKind.ChordList => MakeChordList(field, text),
             ToolFieldKind.PairList when field.Choices is { Count: > 0 } => MakeNamedNotes(field, text),
             ToolFieldKind.PairList when request.Found.Count + request.FoundDrums.Count > 0 => MakePairList(field, text),
-            _ => MakeText(text),
+            _ => MakeText(field, text),
         };
         if (string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(focus)))
         {
@@ -138,11 +139,21 @@ public partial class ToolDialog : Window
         return panel;
     }
 
-    private (FrameworkElement, Control, Func<string>, Action<string>) MakeText(string text)
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeText(ToolField field, string text)
     {
         var box = new TextBox { Text = text };
         box.TextChanged += (sender, eventArgs) => OnChanged();
-        return (box, box, () => box.Text.Trim(), text => box.Text = text);
+        if (!field.IsMultiline)
+        {
+            return (box, box, () => box.Text.Trim(), text => box.Text = text);
+        }
+
+        // Enter starts a new line here; the one-line boxes refuse it. Line breaks are kept as \n, as the song holds them.
+        box.AcceptsReturn = true;
+        box.TextWrapping = TextWrapping.Wrap;
+        box.MinHeight = MultilineBoxHeight;
+        box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        return (box, box, () => box.Text.Replace("\r\n", "\n").Trim(), text => box.Text = text);
     }
 
     /// <summary>A number box with − and + beside it; the buttons step by one inside the field's range.</summary>

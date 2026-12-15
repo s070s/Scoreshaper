@@ -3,17 +3,21 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The text fields of a song that the sheet header and the Guitar Pro file hold (alphaTab 1.8.4 stores no Arranger, so the window has none).
+/// The text fields of a song that the sheet header and the Guitar Pro file hold (Notice and Instructions may have several lines) (alphaTab 1.8.4 stores no Arranger, so the window has none).
 /// Transcriber is Guitar Pro's "tab" author. An empty field is written as an empty value.
 /// </summary>
-public sealed record SongInformation(string Title, string Subtitle, string Artist, string Album, string Words, string Music, string Copyright, string Transcriber)
+public sealed record SongInformation(string Title, string Subtitle, string Artist, string Album, string Words, string Music, string Copyright, string Transcriber,
+    string Notice = "", string Instructions = "")
 {
-    /// <summary>The longest a field may be.</summary>
+    /// <summary>The longest a one-line field may be.</summary>
     public const int MostCharacters = 200;
+
+    /// <summary>The longest the Notice and Instructions boxes (several lines) may be.</summary>
+    public const int MostLongCharacters = 2000;
 
     /// <summary>What the song holds now (a field alphaTab leaves unset reads as empty).</summary>
     public static SongInformation Of(Score score) => new(score.Title ?? "", score.SubTitle ?? "", score.Artist ?? "", score.Album ?? "", score.Words ?? "", score.Music ?? "",
-        score.Copyright ?? "", score.Tab ?? "");
+        score.Copyright ?? "", score.Tab ?? "", score.Notices ?? "", score.Instructions ?? "");
 }
 
 /// <summary>
@@ -56,6 +60,8 @@ public sealed class SongInformationCommand(SongInformation information) : IEditC
         score.Music = text.Music;
         score.Copyright = text.Copyright;
         score.Tab = text.Transcriber;
+        score.Notices = text.Notice;
+        score.Instructions = text.Instructions;
     }
 }
 
@@ -73,10 +79,15 @@ public static class SongInformationTool
     internal const string MusicKey = "music";
     internal const string CopyrightKey = "copyright";
     internal const string TranscriberKey = "transcriber";
+    internal const string NoticeKey = "notice";
+    internal const string InstructionsKey = "instructions";
 
     private static ToolField TextField(string key, string label) => ToolField.Text(key, label, "", text => TooLong(label, text));
 
-    /// <summary>The settings of the window: one single-line box per field.</summary>
+    private static ToolField LongTextField(string key, string label) =>
+        ToolField.MultilineText(key, label, "", text => TooLong(label, text, SongInformation.MostLongCharacters));
+
+    /// <summary>The settings of the window: one single-line box per field, then the two boxes that take line breaks (Enter).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         TextField(TitleKey, "Title"),
@@ -87,6 +98,8 @@ public static class SongInformationTool
         TextField(MusicKey, "Music"),
         TextField(CopyrightKey, "Copyright"),
         TextField(TranscriberKey, "Transcriber"),
+        LongTextField(NoticeKey, "Notice"),
+        LongTextField(InstructionsKey, "Instructions"),
     ];
 
     /// <summary>The window never remembers what was typed: it always opens with the song's own text.</summary>
@@ -100,17 +113,18 @@ public static class SongInformationTool
         [
             (TitleKey, now.Title), (SubtitleKey, now.Subtitle), (ArtistKey, now.Artist), (AlbumKey, now.Album),
             (WordsKey, now.Words), (MusicKey, now.Music), (CopyrightKey, now.Copyright), (TranscriberKey, now.Transcriber),
+            (NoticeKey, now.Notice), (InstructionsKey, now.Instructions),
         ];
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new SongInformationCommand(Read(values)));
 
     private static SongInformation Read(ToolValues values) => new(values.Text(TitleKey), values.Text(SubtitleKey), values.Text(ArtistKey), values.Text(AlbumKey),
-        values.Text(WordsKey), values.Text(MusicKey), values.Text(CopyrightKey), values.Text(TranscriberKey));
+        values.Text(WordsKey), values.Text(MusicKey), values.Text(CopyrightKey), values.Text(TranscriberKey), values.Text(NoticeKey), values.Text(InstructionsKey));
 
     /// <summary>"" when the text fits, else the plain sentence for the field.</summary>
-    internal static string TooLong(string label, string text) =>
-        text.Length > SongInformation.MostCharacters ? $"{label} can have at most {SongInformation.MostCharacters} characters; this one has {text.Length}." : "";
+    internal static string TooLong(string label, string text, int most = SongInformation.MostCharacters) =>
+        text.Length > most ? $"{label} can have at most {most} characters; this one has {text.Length}." : "";
 
     /// <summary>"" when every field fits, else the sentence for the first one that does not.</summary>
     internal static string TooLong(SongInformation information)
@@ -120,6 +134,9 @@ public static class SongInformationTool
             ("Title", information.Title), ("Subtitle", information.Subtitle), ("Artist", information.Artist), ("Album", information.Album),
             ("Words", information.Words), ("Music", information.Music), ("Copyright", information.Copyright), ("Transcriber", information.Transcriber),
         };
-        return fields.Select(field => TooLong(field.Item1, field.Item2)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
+        var longFields = new[] { ("Notice", information.Notice), ("Instructions", information.Instructions) };
+        return fields.Select(field => TooLong(field.Item1, field.Item2))
+            .Concat(longFields.Select(field => TooLong(field.Item1, field.Item2, SongInformation.MostLongCharacters)))
+            .FirstOrDefault(sentence => sentence.Length > 0) ?? "";
     }
 }
