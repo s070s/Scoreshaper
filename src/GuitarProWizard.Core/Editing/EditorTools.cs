@@ -1121,6 +1121,13 @@ public static class EditorTools
         .Register(new EditorTool("clear-techniques", "Clear techniques", "Techniques",
             Key(EditorAction.ClearTechniques, EditorKeys.NoKey + EditorAction.ClearTechniques, false, false, "Take every technique mark off the selected notes"),
             (screen, _) => screen.Apply(new ClearTechniquesCommand(screen.Selection.Items))))
+        // Vibrato (Technique menu): the selected notes go one step along slight vibrato, wide vibrato and none; one undo step. The roll's Vibrato settings keep the drawn vibrato.
+        .Register(new EditorTool("vibrato-mark", "Vibrato", "Techniques",
+            Key(EditorAction.VibratoMark, EditorKeys.NoKey + EditorAction.VibratoMark, false, false, "Set slight vibrato, then wide vibrato, then none on the selected notes"),
+            VibratoMarkTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

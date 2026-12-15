@@ -15,7 +15,7 @@ public static class TechniqueMenu
     /// <summary>The groups, in menu order. The drum group is on only for a drum track; every other group is off there.</summary>
     public static readonly IReadOnlyList<TechniqueGroup> Groups =
     [
-        new("Pitch", ["bend-vibrato", "bend-ramp", "roll-slide", RollCurveTools.VibratoSettingsId]),
+        new("Pitch", ["bend-vibrato", "bend-ramp", "roll-slide", "vibrato-mark", RollCurveTools.VibratoSettingsId]),
         new("Right hand", ["roll-tapping", "slap-and-pop", "pick-stroke", "strum"]),
         new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics"]),
         new("Accents", ["roll-accent", "roll-staccato"]),
