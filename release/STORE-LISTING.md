@@ -566,6 +566,19 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 > Buyers get it free (every update is free). The free demo has every setting; its Editor never saves. I made
 > ScoreShaper myself and answer every comment here.
 
+**Devlog 6 – title:** ScoreShaper 2.6.0: tidier menus, cleaner playback, a faster start (type "Release")
+
+> Version 2.6.0 is out. I went through every screen, tool and menu and fixed what felt rough:
+> - **One transport:** the Start area and the Editor share Play, Pause, Stop, Loop, Count-in and one speed list.
+> - **Cleaner playback:** Stop ends every held note, a loop starts on its first note, and bends sound as deep as written.
+> - **Notes kept right in more tools:** tied notes stay whole in Randomize and Quantize, and Tie to next ties only the
+>   selected notes.
+> - **Tidier menus:** one name for each tool, a tick on every on/off line, and the piano roll's tools in one submenu.
+> - **Faster:** a quicker start, and a big song opens without freezing the window.
+>
+> Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
+> The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.
+
 ### 9c. YouTube texts (YouTube Studio → Upload; Shorts use the 9x16 files, the same title and the first line)
 
 Description footer for every video (paste under the 3 lines). Of the two "Made by one developer" lines, the demo
