@@ -37,7 +37,9 @@ public sealed class ChordBoxWindowState
         frets = Enumerable.Repeat(ChordBox.NotPlayed, StringCount).ToArray();
         marks = new NutMark[StringCount];
         Name = beat.Chord?.Name ?? "";
-        Show(ChordBox.Of(beat.Chord) ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
+        var drawn = ChordBox.Of(beat.Chord);
+        TuningChanged = beat.ChordId?.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal) == true || (drawn is not null && drawn.Frets.Count != StringCount);
+        Show(drawn ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
     }
 
     public string Name { get; set; }
@@ -61,7 +63,7 @@ public sealed class ChordBoxWindowState
     public string TrackName => staff.Track.Name;
 
     /// <summary>True when the box was drawn for other strings than the track has now (the tuning changed after it was drawn): the window says so.</summary>
-    public bool TuningChanged { get; init; }
+    public bool TuningChanged { get; }
 
     /// <summary>The fret a row of the grid stands for.</summary>
     public int FretOfRow(int row) => FirstFret + row - 1;

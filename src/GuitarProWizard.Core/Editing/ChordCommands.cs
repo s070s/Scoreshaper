@@ -328,8 +328,6 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
 /// </summary>
 public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordBox box) : IEditCommand
 {
-    private const string IdStart = "ss:box:";
-
     private readonly List<(Beat Beat, string? ChordId)> before = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private string name = "Chord box";
@@ -354,7 +352,7 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
         foreach (var beat in withNotes)
         {
             before.Add((beat, beat.ChordId));
-            beat.ChordId = AddChord(beat.Voice.Bar.Staff, written);
+            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, written.ToChord(), addedChords);
         }
 
         int skipped = beats.Count - withNotes.Count;
@@ -388,20 +386,5 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
         }
 
         return withNotes.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
-    }
-
-    /// <summary>Adds the box as a chord of its own to the staff's chord list (each beat has its own box, whatever the other beats hold) and returns its id.</summary>
-    private string AddChord(Staff staff, ChordBox written)
-    {
-        int number = 1;
-        while (staff.Chords is not null && staff.Chords.Has($"{IdStart}{number}"))
-        {
-            number++;
-        }
-
-        string id = $"{IdStart}{number}";
-        staff.AddChord(id, written.ToChord());
-        addedChords.Add((staff, id));
-        return id;
     }
 }

@@ -140,6 +140,10 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
 internal static class ChordNaming
 {
     private const string IdStart = "ss:";
+    private const string BoxIdStart = "ss:box:";
+
+    /// <summary>The end of the id of a chord box that was drawn for other strings than its track has now (the tuning changed after it was drawn).</summary>
+    public const string BoxTuningFlag = ":tuning";
 
     /// <summary>
     /// The staff's chord of this name for the beat: its diagram (when it has one) with the new name, else a name alone; added to the staff the first time
@@ -160,7 +164,23 @@ internal static class ChordNaming
         return id;
     }
 
-    private static Chord Renamed(Chord chord, string chordName)
+    /// <summary>Adds the chord to the staff's chord list under a new id ("ss:box:" and the first free number, then <paramref name="suffix"/>), lists it in <paramref name="added"/> and returns the id: each beat has a chord box of its own.</summary>
+    public static string AddBoxChord(Staff staff, Chord chord, List<(Staff Staff, string Id)> added, string suffix = "")
+    {
+        int number = 1;
+        while (staff.Chords is not null && staff.Chords.Has($"{BoxIdStart}{number}{suffix}"))
+        {
+            number++;
+        }
+
+        string id = $"{BoxIdStart}{number}{suffix}";
+        staff.AddChord(id, chord);
+        added.Add((staff, id));
+        return id;
+    }
+
+    /// <summary>A copy of the chord with another name.</summary>
+    public static Chord Renamed(Chord chord, string chordName)
     {
         var copy = new Chord { Name = chordName, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram, ShowFingering = chord.ShowFingering };
         foreach (double fret in chord.Strings)

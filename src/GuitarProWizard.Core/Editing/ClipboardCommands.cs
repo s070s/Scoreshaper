@@ -4,8 +4,8 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch, and the chord name written above it ("" for none).</summary>
-internal sealed record ClipBeat(Beat Copy, int[] Pitches, string ChordName = "");
+/// <summary>One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch, the chord name written above it ("" for none) and its chord box (null for none; a box is a drawing for the strings of the track it was copied from).</summary>
+internal sealed record ClipBeat(Beat Copy, int[] Pitches, string ChordName = "", ChordBox? Box = null);
 
 /// <summary>The strings of the staff the music was copied from; equal strings let a paste keep every string and fret.</summary>
 internal sealed record ClipStaff(bool IsStringed, bool IsPercussion, int Transposition, int[] OpenPitches)
@@ -126,7 +126,7 @@ public sealed class ClipboardContent
         }
 
         copy.ChordId = null; // a chord diagram belongs to the track it was written in; only the name travels with the beat
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), beat.Chord?.Name ?? "");
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord));
     }
 
     private static List<ClipGroup> BuildGroups(List<Piece> pieces)
@@ -169,6 +169,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     private List<Bar> bars = [];
     private List<MasterBar> markedBars = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private int boxesNotKept;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
@@ -179,6 +180,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         snapshot = null;
         markedBars = [];
         addedChords.Clear();
+        boxesNotKept = 0;
         var cursorBeat = Selection.Find(score, cursor);
         if (cursorBeat is null)
         {
@@ -220,7 +222,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         var ids = new IdSource(score);
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids, addedChords);
+            problem = Write(target, pasted, ids, addedChords, ref boxesNotKept);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -237,7 +239,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
 
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
+        return boxesNotKept == 0 ? EditResult.Done(barsChanged) : new EditResult(true, NotKeptSentence(boxesNotKept), barsChanged);
     }
 
     /// <summary>The copied bars' markers go on the bars they were pasted into, where those have none.</summary>
@@ -345,7 +348,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     }
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, List<(Staff Staff, string Id)> addedChords)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -363,6 +366,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
             voice.Beats.RemoveAt(start);
         }
 
+        bool hasSameStrings = group.Source.SameStringsAs(ClipStaff.Of(voice.Bar.Staff));
         int at = start;
         var written = new List<(Beat Beat, int[] Pitches)>();
         foreach (var clip in group.Beats)
@@ -378,7 +382,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
             NoteCommand.NumberNotes(beat);
             if (clip.ChordName.Length > 0 && beat.Notes.Count > 0)
             {
-                beat.ChordId = ChordNaming.IdFor(beat, clip.ChordName, addedChords);
+                boxesNotKept += WriteChord(beat, clip, hasSameStrings, addedChords);
             }
 
             written.Add((beat, clip.Pitches));
@@ -392,8 +396,24 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         }
 
         pasted.AddRange(written);
-        return group.Source.SameStringsAs(ClipStaff.Of(voice.Bar.Staff)) ? "" : PlaceOnStrings(written, barNumber);
+        return hasSameStrings ? "" : PlaceOnStrings(written, barNumber);
     }
+
+    /// <summary>The beat gets the copied chord: its box when the strings are the same (a box is a drawing for those strings), else only its name. 1 when a box was left out because the tuning differs.</summary>
+    private static int WriteChord(Beat beat, ClipBeat clip, bool hasSameStrings, List<(Staff Staff, string Id)> addedChords)
+    {
+        if (clip.Box is not null && hasSameStrings)
+        {
+            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, clip.Box.ToChord(), addedChords);
+            return 0;
+        }
+
+        beat.ChordId = ChordNaming.IdFor(beat, clip.ChordName, addedChords);
+        return clip.Box is null ? 0 : 1;
+    }
+
+    private static string NotKeptSentence(int count) =>
+        $"Tuning differs: {count} chord {(count == 1 ? "box was" : "boxes were")} not copied, only the chord name. Open Chord box… and choose From notes to draw {(count == 1 ? "it" : "them")} on these strings.";
 
     private static void SetNoteIds(Beat beat, Func<Beat, double> idFor)
     {

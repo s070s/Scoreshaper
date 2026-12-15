@@ -27,6 +27,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     private const int MostPlacesListed = 8;
     private const string KeepFretsQuestion = "Keep the frets instead?";
 
+    private readonly ChordBoxTuning boxes = new();
     private BeatSnapshot? snapshot;
     private Tuning? oldTuning;
     private double oldCapo;
@@ -62,6 +63,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         var soundBefore = beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => (int)note.RealValue);
+        boxes.Plan(staff);
         snapshot = BeatSnapshot.Take(beats);
         (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);
         if (placements is not null)
@@ -85,11 +87,13 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         NoteCommand.RefreshBars(snapshot.Bars);
+        boxes.Write(staff);
         return result;
     }
 
     public void Undo(Score score)
     {
+        boxes.Undo();
         Revert(score.Tracks[trackIndex].Staves[0]);
         NoteCommand.RefreshBars(snapshot!.Bars);
     }
@@ -209,6 +213,81 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         SetStaff(staff, oldTuning!, oldCapo);
         staff.DisplayTranspositionPitch = oldShift;
         BarRules.Finish(snapshot.Bars);
+    }
+}
+
+/// <summary>
+/// What a change of tuning does to the chord boxes of the track. A box that was drawn from the beat's notes (its frets are the notes' frets, with no barre) follows the notes:
+/// it is drawn again from them on the new strings ("Keep the sound" moves the dots with the notes). Any other box is kept as a drawing and flagged
+/// (<see cref="ChordNaming.BoxTuningFlag"/>): its window says "Tuning changed" until the box is edited. Boxes are written after the notes moved; an undo puts every box back.
+/// </summary>
+internal sealed class ChordBoxTuning
+{
+    private readonly List<(Beat Beat, string Name)> followingNotes = [];
+    private readonly List<Beat> keptAsDrawing = [];
+    private readonly List<(Beat Beat, string? ChordId)> before = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+
+    /// <summary>Sorts the beats with a chord box by how the box was made; call before the tuning changes.</summary>
+    public void Plan(Staff staff)
+    {
+        followingNotes.Clear();
+        keptAsDrawing.Clear();
+        var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+        foreach (var beat in beats.Where(beat => ChordBox.Of(beat.Chord) is not null))
+        {
+            var box = ChordBox.Of(beat.Chord)!;
+            bool isFromNotes = beat.Notes.Count > 0 && box.Barre is null && box.Frets.SequenceEqual(ChordBox.FromNotes(beat, box.Name).Frets);
+            if (isFromNotes)
+            {
+                followingNotes.Add((beat, beat.Chord!.Name));
+            }
+            else
+            {
+                keptAsDrawing.Add(beat);
+            }
+        }
+    }
+
+    /// <summary>Writes the boxes after the tuning changed.</summary>
+    public void Write(Staff staff)
+    {
+        before.Clear();
+        addedChords.Clear();
+        foreach (var (beat, name) in followingNotes)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = ChordNaming.AddBoxChord(staff, ChordBox.FromNotes(beat, name).ToChord(), addedChords);
+        }
+
+        var flaggedIds = new Dictionary<string, string>();
+        foreach (var beat in keptAsDrawing.Where(beat => !beat.ChordId!.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal)))
+        {
+            if (!flaggedIds.TryGetValue(beat.ChordId!, out string? flaggedId))
+            {
+                flaggedId = ChordNaming.AddBoxChord(staff, ChordNaming.Renamed(beat.Chord!, beat.Chord!.Name), addedChords, ChordNaming.BoxTuningFlag);
+                flaggedIds[beat.ChordId!] = flaggedId;
+            }
+
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = flaggedId;
+        }
+    }
+
+    public void Undo()
+    {
+        foreach (var (beat, chordId) in before)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+
+        before.Clear();
+        addedChords.Clear();
     }
 }
 
