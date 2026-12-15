@@ -698,7 +698,11 @@
 
       <Style x:Key="IconContextMenu" TargetType="ContextMenu">
         <Setter Property="MinWidth" Value="220" />
-        <Setter Property="ItemContainerStyle" Value="{StaticResource IconMenuItem}" />
+        <Setter Property="ItemContainerStyleSelector">
+          <Setter.Value>
+            <app:MenuLineStyleSelector LineStyle="{StaticResource IconMenuItem}" />
+          </Setter.Value>
+        </Setter>
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="app:IconMenus.Track" Value="True" />
         <Setter Property="Template">
