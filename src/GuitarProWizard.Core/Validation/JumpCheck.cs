@@ -49,6 +49,15 @@ public static class JumpCheck
         [Direction.TargetFine] = "Fine",
     };
 
+    /// <summary>The words of a jump instruction ("D.S. al Coda") or of a target sign ("Segno").</summary>
+    public static string Words(Direction direction) => Rules.TryGetValue(direction, out var rule) ? rule.Words : SignWords[direction];
+
+    /// <summary>Every jump instruction a bar can carry.</summary>
+    public static IEnumerable<Direction> Instructions => Rules.Keys;
+
+    /// <summary>Every target sign a jump goes to (Segno, Segno Segno, Coda, Double Coda, Fine).</summary>
+    public static IEnumerable<Direction> Targets => SignWords.Keys;
+
     /// <summary>Whether the bar carries a jump instruction (D.C., D.S., To Coda).</summary>
     public static bool HasJump(MasterBar masterBar) => Rules.Keys.Any(jump => masterBar.Directions?.Has(jump) == true);
 

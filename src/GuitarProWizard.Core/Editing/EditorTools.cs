@@ -1141,6 +1141,16 @@ public static class EditorTools
             StartWith = BeatTextTool.StartWith,
             ForgottenKeys = BeatTextTool.ForgottenKeys,
         })
+        // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
+        .Register(new EditorTool("jump", "Jump", BarTools.Group,
+            Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),
+            JumpTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = JumpTool.Fields,
+            StartWith = JumpTool.StartWith,
+            ForgottenKeys = JumpTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),
