@@ -46,7 +46,15 @@ public static class DrumKit
     public static int IndexOf(Staff staff, int sound)
     {
         var list = staff.Track.PercussionArticulations;
-        return list.Count == 0 ? sound : list.ToList().FindIndex(articulation => (int)articulation.OutputMidiNumber == sound);
+        if (list.Count == 0)
+        {
+            return sound;
+        }
+
+        // Guitar Pro's list holds several drums that play one number (half-open hi-hat 92 and open hi-hat 46 both play 46): the drum with that id is the plain one.
+        var drums = list.ToList();
+        int plain = drums.FindIndex(articulation => (int)articulation.OutputMidiNumber == sound && (int)articulation.Id == sound);
+        return plain >= 0 ? plain : drums.FindIndex(articulation => (int)articulation.OutputMidiNumber == sound);
     }
 
     /// <summary>The drum the cursor chooses on the staff: the sound when the kit has it, else the kit's first drum (the sound itself on a track without kit pieces).</summary>

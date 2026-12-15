@@ -247,6 +247,7 @@ public enum EditorAction
     FillDrumRow,
     Flam,
     DrumRoll,
+    HiHatState,
     SetSustainPedal,
     RemoveSustainPedal,
     MoveToTrack,

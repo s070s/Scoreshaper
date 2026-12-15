@@ -22,7 +22,7 @@ public static class TechniqueMenu
         new("Accents", ["accent-mark", "heavy-accent-mark", "staccato-mark", "tenuto-mark"], IsOnDrumsToo: true),
         new("Grace notes", ["grace-notes"], IsOnDrumsToo: true),
         new("Fingering", ["fingering", "barre-line", "string-number"]),
-        new("Drums", ["flam", "drum-roll"], IsForDrums: true),
+        new("Drums", ["flam", "drum-roll", "hi-hat-state"], IsForDrums: true),
     ];
 
     /// <summary>The groups that have at least one tool in the registry, each with its tools in order.</summary>

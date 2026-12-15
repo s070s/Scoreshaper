@@ -173,6 +173,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)])),
         On(DrumSong, () => new FlamCommand([new SelectedItem(Beat(0, 1), null)], isOn: true)),
         On(DrumSong, () => new DrumRollCommand([new SelectedItem(Beat(0, 1), null)], Duration.Sixteenth, isOn: true)),
+        On(DrumSong, () => new HiHatStateCommand([new SelectedItem(Beat(0, 1), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new PalmMuteCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new LetRingCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new DeadNoteCommand([new SelectedItem(Beat(0, 0), null)])),

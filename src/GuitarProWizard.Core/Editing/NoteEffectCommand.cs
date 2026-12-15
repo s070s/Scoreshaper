@@ -93,7 +93,7 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
         return result.Success && !skipped.IsEmpty ? result with { Message = skipped.Sentence() } : result;
     }
 
-    public void Undo(Score score)
+    public virtual void Undo(Score score)
     {
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);

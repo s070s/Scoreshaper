@@ -32,6 +32,10 @@ public static class DrumKitFixer
     internal static InstrumentArticulation? StandardDrumPlaying(int sound) =>
         StandardKit.Value.Find(drum => (int)drum.OutputMidiNumber == sound);
 
+    /// <summary>The standard list's drum with this id (the half-open hi-hat is id 92, which plays 46 like the open one); null when alphaTab's list has none.</summary>
+    internal static InstrumentArticulation? StandardDrumWithId(int id) =>
+        StandardKit.Value.Find(drum => (int)drum.Id == id);
+
     /// <summary>True when the name is one alphaTab's standard list gives its drums ("snare"), not a name somebody typed.</summary>
     internal static bool IsStandardElementType(string elementType) => StandardKit.Value.Exists(drum => drum.ElementType == elementType);
 
