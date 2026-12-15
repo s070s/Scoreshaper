@@ -24,7 +24,10 @@ public sealed record SectionMarker(string Letter, string Name, bool Segno = fals
     public bool IsEmpty => !HasSection && !Segno && !Coda && !Fine && !DoubleCoda;
 
     /// <summary>How the undo steps call it: the name, else the letter, else the signs ("Add section Verse").</summary>
-    public string Label => Name.Length > 0 ? Name : Letter.Length > 0 ? Letter : string.Join(" ", Signs.Where(sign => Has(sign.Direction)).Select(sign => sign.Words));
+    public string Label => Name.Length > 0 ? Name : Letter.Length > 0 ? Letter : string.Join(" ", SignWords);
+
+    /// <summary>The words of the signs the bar carries, in the order Segno, Coda, Fine, Double Coda.</summary>
+    public IEnumerable<string> SignWords => Signs.Where(sign => Has(sign.Direction)).Select(sign => sign.Words);
 
     /// <summary>What the bar holds now (a letter or name alphaTab leaves unset reads as empty).</summary>
     public static SectionMarker Of(MasterBar masterBar) => new(

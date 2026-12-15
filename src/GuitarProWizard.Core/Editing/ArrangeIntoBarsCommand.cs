@@ -17,6 +17,9 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     private InsertBarsCommand? insertedBars;
     private int addedBars;
 
+    /// <summary>How many bars the last Apply added after the selected bars (0 when none).</summary>
+    internal int AddedBars => addedBars;
+
     public override string Description => "Arrange into bars";
 
     protected override string Verb => "arranged";
