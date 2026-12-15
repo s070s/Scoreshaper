@@ -290,6 +290,7 @@ public enum EditorAction
     BarreLine,
     StringNumber,
     GuitarBend,
+    ShapeBendInRoll,
     SongInformation,
     BeatText,
 }

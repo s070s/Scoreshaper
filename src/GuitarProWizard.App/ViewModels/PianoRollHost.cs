@@ -100,6 +100,9 @@ public interface IPianoRollHost
     /// <summary>Asks for a song file, opens it and shows it in the piano roll alone (FR-T15).</summary>
     void OpenSongInRoll() { }
 
+    /// <summary>Shows the piano roll for shaping a bend: when only the score shows, the score and the roll show together; a view with the roll in it stays.</summary>
+    void ShowRollForShaping() { }
+
     /// <summary>Plays from the first beat of the bar (counted from 0) with the Editor's own play settings (FR-M09).</summary>
     void PlayFromBar(int bar);
 

@@ -1193,6 +1193,10 @@ public static class EditorTools
         {
             Fields = GuitarBendTool.Fields,
         })
+        // Shape in piano roll (Technique menu, under Bend): the roll opens on the first selected note with the Point tool; each point drag is one undo step and repaints its bar. No key.
+        .Register(new EditorTool(GuitarBendTool.ShapeInRollId, "Shape in piano roll", "Techniques",
+            Key(EditorAction.ShapeBendInRoll, EditorKeys.NoKey + EditorAction.ShapeBendInRoll, false, false, "Open the piano roll on the selected note to shape its bend by dragging points"),
+            GuitarBendTool.ShapeInRoll))
         // Golpe, Rasgueado, Wah-wah and Barre line dialogs and the Circled string number line (Technique menu): a Guitar Pro mark of the beat of each selected note (the writer keeps them; probe SS-ED2-PROBE), None takes it off. One undo step each; no key.
         .Register(new EditorTool("golpe", "Golpe", "Techniques",
             Key(EditorAction.Golpe, EditorKeys.NoKey + EditorAction.Golpe, false, false, "Mark the beat of the selected notes as a tap of the guitar's body with the thumb or a finger, or take it off"),
