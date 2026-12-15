@@ -140,6 +140,7 @@ public static class EditorMenuBar
     public const string SectionLine = "Section…";
     public const string JumpLine = "Jump…";
     public const string ChordNameLine = "Chord name…";
+    public const string NameFromNotesLine = "Name from notes";
     public const string DuplicateSectionLine = "Duplicate section";
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
@@ -229,6 +230,7 @@ public static class EditorMenuBar
             Line("Tab or staff", EditorAction.SwitchStaff),
             Line(BeatTextLine, EditorAction.BeatText),
             Line(ChordNameLine, EditorAction.ChordName),
+            Line(NameFromNotesLine, EditorAction.NameFromNotes),
             Separator,
             Line("Spell sharp", EditorAction.SpellSharp),
             Line("Spell flat", EditorAction.SpellFlat),

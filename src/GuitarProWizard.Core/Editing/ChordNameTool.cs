@@ -244,6 +244,15 @@ public static class ChordNameTool
             : screen.Apply(new SetChordNameCommand([.. positions.Select(position => new SelectedItem(position, null))], NameOf(values)));
     }
 
+    /// <summary>Name from notes: the selected beats, or the beat under the cursor.</summary>
+    public static EditResult RunNameFromNotes(EditorScreen screen, ToolValues values)
+    {
+        var positions = Positions(screen);
+        return positions.Count == 0
+            ? EditResult.Refused("Place the cursor on a beat first.")
+            : screen.Apply(new NameFromNotesCommand([.. positions.Select(position => new SelectedItem(position, null))]));
+    }
+
     /// <summary>After a name was written with Next ticked: the cursor goes to the next beat with notes and the window opens again there; null when Next is off or no beat with notes follows.</summary>
     public static IReadOnlyList<(string Key, string Text)>? GoOn(EditorScreen screen, ToolValues values)
     {
@@ -284,4 +293,76 @@ public static class ChordNameTool
     }
 
     private static Beat? FirstBeat(EditorScreen screen) => Positions(screen).FirstOrDefault() is { } position ? Selection.Find(screen.Score, position) : null;
+}
+
+/// <summary>
+/// Writes the chord name that fits the notes of each selected beat (<see cref="ChordFit.NameOf"/>), spelled with the song key's sharps or flats, as one undo step named
+/// "Name chord from notes". A beat whose notes fit no chord kind, or has no notes, is left as it is and counted in the result; when no beat fits, nothing changes and the
+/// result says so in a plain sentence.
+/// </summary>
+public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+{
+    private readonly List<(Beat Beat, string? ChordId)> before = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+
+    public string Description => "Name chord from notes";
+
+    public EditResult Apply(Score score)
+    {
+        var beats = new List<Beat>();
+        string problem = ChordWriting.CollectBeats(score, items, beats);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        bool useFlats = ChordBuilderTool.SongKey(score).UseFlats;
+        var named = new List<(Beat Beat, string Name)>();
+        foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
+        {
+            string? name = ChordFit.NameOf([.. beat.Notes.Select(note => (int)note.RealValue)], useFlats);
+            if (name is not null)
+            {
+                named.Add((beat, name));
+            }
+        }
+
+        int unfitted = beats.Count - named.Count;
+        if (named.Count == 0)
+        {
+            return EditResult.Refused(beats.Any(beat => beat.Notes.Count > 0)
+                ? "No chord fits the selected notes, so no name was written. A chord needs at least three different notes."
+                : "A chord name goes on a beat with notes. Select a beat with notes.");
+        }
+
+        var changing = named.Where(entry => (entry.Beat.Chord?.Name ?? "") != entry.Name).ToList();
+        if (changing.Count == 0)
+        {
+            return EditResult.Refused("These beats have the chord names that fit their notes already.");
+        }
+
+        before.Clear();
+        addedChords.Clear();
+        foreach (var (beat, name) in changing)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = ChordNaming.IdFor(beat, name, addedChords);
+        }
+
+        string left = unfitted == 0 ? "" : $"{unfitted} {(unfitted == 1 ? "beat has" : "beats have")} no notes or notes that fit no chord and got no name.";
+        return new EditResult(true, left, changing.Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (beat, chordId) in before)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+    }
 }

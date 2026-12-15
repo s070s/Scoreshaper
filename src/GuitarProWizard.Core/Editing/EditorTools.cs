@@ -1154,6 +1154,13 @@ public static class EditorTools
             ForgottenKeys = ChordNameTool.ForgottenKeys,
             Continue = ChordNameTool.GoOn,
         })
+        // Name from notes: no settings, so it runs at once; its line is in the Note menu.
+        .Register(new EditorTool("name-from-notes", "Name from notes", ChordNameTool.Group,
+            Key(EditorAction.NameFromNotes, EditorKeys.NoKey + EditorAction.NameFromNotes, false, false, "Write the chord name that fits the notes of the selected beats"),
+            ChordNameTool.RunNameFromNotes)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
         .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
             Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),

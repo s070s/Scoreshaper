@@ -40,6 +40,31 @@ public static class ChordFit
     public static IReadOnlyList<ChordToken> For(ToolField field, ToolValues values, int songRoot, string songScaleName = "Major") =>
         field.ChordScaleKeys is { } keys ? For(ScaleRemapTool.ReadChoice(values, keys.Scale, keys.Root, keys.Custom, songRoot, songScaleName)) : [];
 
+    /// <summary>
+    /// The name of the chord that sounds exactly these pitches (every chord kind of <see cref="ChordQualities"/>, each tone once or more, octaves ignored), or null when
+    /// none does. The lowest note is tried as the root first; another root gives a slash chord with the lowest note as bass ("C6" before "Am7/C").
+    /// </summary>
+    public static string? NameOf(IReadOnlyCollection<int> pitches, bool useFlats)
+    {
+        if (pitches.Count == 0)
+        {
+            return null;
+        }
+
+        var sounding = pitches.Select(ClassOf).ToHashSet();
+        int bass = ClassOf(pitches.Min());
+        foreach (int root in new[] { bass }.Concat(sounding.Where(tone => tone != bass)))
+        {
+            var quality = ChordQualities.All.FirstOrDefault(kind => kind.Offsets.Select(offset => ClassOf(root + offset)).ToHashSet().SetEquals(sounding));
+            if (quality is not null)
+            {
+                return ChordLabel.Name(new ChordSpec(root, quality) { Bass = bass }, useFlats);
+            }
+        }
+
+        return null;
+    }
+
     // A scale with a minor third and no major third is named like its relative major (D minor has B flat).
     private static bool UsesFlats(ScaleChoice key)
     {
