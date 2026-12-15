@@ -806,8 +806,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
-    public string TipAt(double x, double y) => EditorOverlay.TipAt(OverlayShapes, x, y);
+    /// <summary>The tooltip of the red bar mark under the pointer, else the drum and its MIDI number on a drum staff, or "".</summary>
+    public string TipAt(double x, double y)
+    {
+        string barTip = EditorOverlay.TipAt(OverlayShapes, x, y);
+        return barTip.Length > 0 ? barTip : screen?.DrumTipAt(x, y) ?? "";
+    }
 
     /// <summary>Applies an edit and shows the changed lines at once; the rest of the window is drawn again when the window is idle.</summary>
     public EditResult Apply(IEditCommand command)
