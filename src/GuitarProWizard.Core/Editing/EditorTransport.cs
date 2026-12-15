@@ -332,6 +332,23 @@ public sealed class EditorTransport : IDisposable
         return Selection.Find(screen.Score, position) is { } beat ? BendPreview.Midi(screen.Score, beat) : null;
     }
 
+    /// <summary>
+    /// The short MIDI to hear a click on a drum pad: the drum at the loudness of the cursor beat's hits (the usual loudness on a beat without hits) and the
+    /// track's volume, as playback sounds it. Null when "hear entered notes" is off, the song is playing, the cursor track is no drum track, or the track is muted.
+    /// </summary>
+    public byte[]? PadSound(int sound)
+    {
+        var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
+        if (!HearsEntries || IsPlaying || !staff.IsPercussion || screen.Mixer.IsMuted(screen.Cursor.Track))
+        {
+            return null;
+        }
+
+        var hits = screen.Cursor.CurrentBeat?.Notes.Where(note => note.IsPercussion).ToList() ?? [];
+        int? velocity = hits.Count == 0 ? null : hits.Max(NoteFilter.VelocityOf);
+        return EditorPlayback.PadMidi(staff.Track, sound, velocity);
+    }
+
     private Beat? LastBeatWithNotes(int track)
     {
         var bars = screen.Score.Tracks[track].Staves[0].Bars;

@@ -76,7 +76,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
-        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll);
+        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
@@ -2103,6 +2103,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void HearBend(BeatPosition? position)
     {
         byte[]? bytes = position is null ? null : transport?.BendSound(position);
+        if (bytes is not null)
+        {
+            entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
+    }
+
+    /// <summary>A click on a drum pad is heard before the hit goes in (the pad's drum at the beat's velocity and the track's volume; silent on a muted track).</summary>
+    private void HearPad(int sound)
+    {
+        byte[]? bytes = transport?.PadSound(sound);
         if (bytes is not null)
         {
             entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);

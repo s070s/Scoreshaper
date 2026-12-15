@@ -29,6 +29,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private const double WholeNoteTicks = Sheets.MeterGrid.QuarterTicks * 4;
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
+    private const int VolumeController = 7;
+    private const int VolumeStep = 8;
     private const string PrepareKind = "prepare";
 
     private SoundTimeline? timeline;
@@ -388,12 +390,30 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         return keys.Count == 0 ? null : PreviewOf(track, isDrums, keys, velocity);
     }
 
-    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys, int? velocity = null)
+    /// <summary>
+    /// The short MIDI of one pad of a drum track as playback sounds it: the drum on the drum channel at the beat's velocity (null: the usual preview loudness),
+    /// with the track's volume as the channel volume. Null for a muted track and for a sound that is no MIDI key.
+    /// </summary>
+    public static byte[]? PadMidi(Track track, int sound, int? velocity)
+    {
+        bool isSilent = track.PlaybackInfo.IsMute || sound is < 0 or > MaxKey;
+        return isSilent ? null : PreviewOf(track, isDrums: true, [(byte)sound], velocity, withTrackVolume: true);
+    }
+
+    /// <summary>The channel volume (controller 7) the song's MIDI gives the track: its Guitar Pro volume (0 to 16) on the 0 to 127 scale of the writer.</summary>
+    private static int ChannelVolumeOf(Track track) => Math.Clamp((int)track.PlaybackInfo.Volume * VolumeStep, 0, MaxKey);
+
+    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys, int? velocity = null, bool withTrackVolume = false)
     {
         var channel = (FourBitNumber)(isDrums ? PercussionChannel : (int)track.PlaybackInfo.PrimaryChannel);
         int loudness = Math.Clamp(velocity ?? PreviewVelocity, 1, MaxKey);
         var chunk = new TrackChunk();
         chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(int)track.PlaybackInfo.Program) { Channel = channel });
+        if (withTrackVolume)
+        {
+            chunk.Events.Add(new Melanchall.DryWetMidi.Core.ControlChangeEvent((SevenBitNumber)VolumeController, (SevenBitNumber)ChannelVolumeOf(track)) { Channel = channel });
+        }
+
         chunk.Events.AddRange(keys.Select(key => new Melanchall.DryWetMidi.Core.NoteOnEvent((SevenBitNumber)key, (SevenBitNumber)loudness) { Channel = channel }));
         chunk.Events.AddRange(keys.Select((key, index) =>
             new Melanchall.DryWetMidi.Core.NoteOffEvent((SevenBitNumber)key, (SevenBitNumber)0) { Channel = channel, DeltaTime = index == 0 ? PreviewTicksPerQuarter : 0 }));
