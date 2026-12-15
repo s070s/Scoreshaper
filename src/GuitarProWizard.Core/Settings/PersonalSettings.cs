@@ -7,12 +7,12 @@ namespace GuitarProWizard.Core.Settings;
 public static class PersonalSettings
 {
     /// <summary>
-    /// True for a setting (by its window property name) that a run never reads for its output: backup minutes, drag gap and processor cores.
+    /// True for a setting (by its window property name) that a run never reads for its output: backup minutes, drag gap, processor cores and the New song text.
     /// Changing it does not make the results on screen out of date. Verify files can make a run fail, and the file types and subfolders choose
     /// which songs run, so those are not listed.
     /// </summary>
     public static bool DoesNotChangeRunOutput(string? propertyName) =>
-        propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles";
+        propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright";
 
     /// <summary>Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current settings.</summary>
     public static void CopyInto(WizardSettings preset, WizardSettings current)

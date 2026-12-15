@@ -208,6 +208,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return showWindow(state) ? state.Apply(screen, askKeepFrets) : EditResult.Done([]);
     }
 
+    /// <summary>The free text of the beat under the cursor, for the read-only Text line ("" when there is none).</summary>
+    public string BeatText => screen.Cursor.CurrentBeat?.Text ?? "";
+
     /// <summary>The Technique drop-down: every mark of <see cref="NoteFlag.All"/> and whether the note under the cursor has it (off for all when there is no note).</summary>
     public IReadOnlyList<(string Name, bool IsOn)> TechniqueMarks() =>
         [.. NoteFlag.All.Select(mark => (mark.Name, CurrentNote is { } note && mark.Has(note)))];

@@ -80,9 +80,9 @@ public static class Dialogs
     }
 
     /// <summary>The New song window: returns the new song, or null when the musician cancels.</summary>
-    public static EditorSongResult? AskNewSong(string defaultTitle)
+    public static EditorSongResult? AskNewSong(string defaultTitle, string transcriber, string copyright)
     {
-        var window = new NewSongWindow(defaultTitle) { Owner = CurrentOwner() };
+        var window = new NewSongWindow(defaultTitle, transcriber, copyright) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Result : null;
     }
 

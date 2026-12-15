@@ -338,6 +338,20 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Output.DragGapBars, value, settings.Output, (output, newValue) => output.DragGapBars = newValue);
     }
 
+    // ----- New song (the Editor's start text for a new song; the Editor settings are kept when a preset is chosen) -----
+
+    public string NewSongTranscriber
+    {
+        get => settings.Editor.NewSongTranscriber;
+        set => SetProperty(settings.Editor.NewSongTranscriber, value, settings.Editor, (editor, newValue) => editor.NewSongTranscriber = newValue);
+    }
+
+    public string NewSongCopyright
+    {
+        get => settings.Editor.NewSongCopyright;
+        set => SetProperty(settings.Editor.NewSongCopyright, value, settings.Editor, (editor, newValue) => editor.NewSongCopyright = newValue);
+    }
+
     // ----- Run -----
 
     public bool ParallelFiles
@@ -386,7 +400,8 @@ public sealed partial class SettingsViewModel
         propertyName is nameof(IncludeSubfolders) or nameof(IncludeGuitarPro7) or nameof(IncludeGuitarPro6) or nameof(IncludeGuitarPro5)
             or nameof(IncludeGuitarPro4) or nameof(IncludeGuitarPro3) or nameof(IncludeMidi) or nameof(IncludeMusicXml)
             or nameof(IncludePlainXml) or nameof(IncludeCapella) or nameof(IncludeAlphaTex)
-            or nameof(BackupMinutes) or nameof(DragGapBars) or nameof(ParallelFiles) or nameof(ValidateOutputs);
+            or nameof(BackupMinutes) or nameof(DragGapBars) or nameof(ParallelFiles) or nameof(ValidateOutputs)
+            or nameof(NewSongTranscriber) or nameof(NewSongCopyright);
 
     /// <summary>True for a change of the look: it is the person's own, so it is not a change of the preset and not a change of the results.</summary>
     public static bool IsLookProperty(string? propertyName) =>

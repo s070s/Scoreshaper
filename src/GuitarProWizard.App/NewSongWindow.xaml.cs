@@ -8,10 +8,16 @@ namespace GuitarProWizard.App;
 public partial class NewSongWindow : Window
 {
     private readonly string defaultTitle;
+    private readonly string transcriber;
+    private readonly string copyright;
 
-    public NewSongWindow(string defaultTitle)
+    /// <param name="transcriber">The Transcriber of the New song settings, written into the new song.</param>
+    /// <param name="copyright">The Copyright of the New song settings, written into the new song.</param>
+    public NewSongWindow(string defaultTitle, string transcriber, string copyright)
     {
         this.defaultTitle = defaultTitle;
+        this.transcriber = transcriber;
+        this.copyright = copyright;
         InitializeComponent();
         TitleBox.Text = defaultTitle;
         InstrumentBox.ItemsSource = NewSongChoices.Instruments;
@@ -37,7 +43,7 @@ public partial class NewSongWindow : Window
         var instrument = (InstrumentChoice)InstrumentBox.SelectedItem;
         var (beats, unit) = NewSongChoices.TimeSignatures[TimeBox.SelectedIndex];
         string title = string.IsNullOrWhiteSpace(TitleBox.Text) ? defaultTitle : TitleBox.Text.Trim();
-        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo);
+        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright);
         ProblemText.Text = result.Message;
         if (result.Song is not null)
         {

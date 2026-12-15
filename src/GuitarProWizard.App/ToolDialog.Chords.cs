@@ -19,7 +19,7 @@ public partial class ToolDialog
         var tokens = ChordToken.ParseAll(text, out var unknown);
         if (unknown.Count > 0)
         {
-            return MakeText(text);
+            return MakeText(field, text);
         }
 
         var panel = new StackPanel();

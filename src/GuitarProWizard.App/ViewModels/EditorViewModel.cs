@@ -1065,7 +1065,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var result = Dialogs.AskNewSong(NewSongTitle);
+        var result = Dialogs.AskNewSong(NewSongTitle, editorSettings().NewSongTranscriber, editorSettings().NewSongCopyright);
         if (result is not null)
         {
             // A song still being read would replace this new song when it arrives.

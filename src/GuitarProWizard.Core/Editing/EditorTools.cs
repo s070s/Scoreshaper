@@ -1193,6 +1193,26 @@ public static class EditorTools
         {
             Fields = HarmonicTool.Fields,
         })
+        // Song information: the text fields of the song (title, artist, ...) in one window, one undo step. Its line is in the File menu.
+        .Register(new EditorTool("song-information", "Song information", SongInformationTool.Group,
+            Key(EditorAction.SongInformation, EditorKeys.NoKey + EditorAction.SongInformation, false, false, "Edit the title, artist and the other text fields of the song"),
+            SongInformationTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = SongInformationTool.Fields,
+            StartWith = SongInformationTool.StartWith,
+            ForgottenKeys = SongInformationTool.ForgottenKeys,
+        })
+        // Text: the free text of one beat (Guitar Pro's beat text; also the capo note on the first beat); an empty text deletes it. Its line is in the Note menu.
+        .Register(new EditorTool("beat-text", "Text", BeatTextTool.Group,
+            Key(EditorAction.BeatText, EditorKeys.NoKey + EditorAction.BeatText, false, false, "Write, change or delete the one-line text of the beat"),
+            BeatTextTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = BeatTextTool.Fields,
+            StartWith = BeatTextTool.StartWith,
+            ForgottenKeys = BeatTextTool.ForgottenKeys,
+        })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

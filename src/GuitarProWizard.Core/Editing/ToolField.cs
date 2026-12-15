@@ -109,6 +109,13 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public static ToolField Text(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Text, defaultText, Check: check);
 
+    /// <summary>Free text with line breaks (<see cref="ToolFieldKind.Text"/> drawn as a taller box where Enter starts a new line); the field's own check says whether it is good.</summary>
+    public static ToolField MultilineText(string key, string label, string defaultText, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.Text, defaultText, Check: check) { IsMultiline = true };
+
+    /// <summary>For a text: the box takes line breaks (Enter); the other text boxes are one line and refuse Enter.</summary>
+    public bool IsMultiline { get; init; }
+
     /// <summary>A set of the twelve notes from a root (<see cref="ToolFieldKind.NoteSet"/>), kept as its bit mask (bit 0 is the root).</summary>
     public static ToolField NoteSet(string key, string label, int defaultMask) =>
         new(key, label, ToolFieldKind.NoteSet, defaultMask.ToString(CultureInfo.InvariantCulture), 1, (1 << MusicLimits.SemitonesPerOctave) - 1);
