@@ -135,6 +135,7 @@ public static class EditorMenuBar
     public const string SaveAsLine = "Save as…";
     public const string SaveCopyLine = "Save a copy…";
     public const string RenameFileLine = "Rename file…";
+    public const string SongInformationLine = "Song information…";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
 
@@ -177,6 +178,7 @@ public static class EditorMenuBar
             Line(SaveAsLine, EditorAction.SaveAs),
             Line(SaveCopyLine, EditorAction.SaveCopy),
             Separator,
+            Line(SongInformationLine, EditorAction.SongInformation),
             Line(RenameFileLine, EditorAction.RenameSong),
             Line(DeleteSongLine, EditorAction.DeleteSong),
             Line("Show in folder", EditorAction.ShowInFolder),
