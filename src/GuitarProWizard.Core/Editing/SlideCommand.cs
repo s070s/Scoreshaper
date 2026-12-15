@@ -23,8 +23,8 @@ public enum SlideKind
 /// <summary>
 /// Sets one slide mark on the selected notes, or takes the slides off. A shift or legato slide needs a note after it on the same string (alphaTab looks
 /// three bars ahead); a beat where a selected note has none, or is on a track without strings, is skipped and named. A mark that leads into a note
-/// replaces the one the note had (an "in" mark replaces the "in" mark, every other mark the "out" mark). The marks are saved with the song; the MIDI
-/// file plays them as a pitch-wheel glide.
+/// replaces the one the note had (an "in" mark replaces the "in" mark, every other mark the "out" mark); a slide also replaces a Guitar Pro bend on the same
+/// note, and the message says so. The marks are saved with the song; the MIDI file plays them as a pitch-wheel glide.
 /// </summary>
 public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind kind) : NoteEffectCommand(items)
 {
@@ -51,7 +51,18 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         foreach (var note in notes)
         {
             Write(note);
+            if (kind != SlideKind.None)
+            {
+                BendSlideExclusion.ClearBend(note); // a bend and a slide exclude each other: the one set second replaces the first
+            }
         }
+    }
+
+    public override EditResult Apply(Score score)
+    {
+        var bent = BendSlideExclusion.Selected(score, SelectedItems).Where(BendSlideExclusion.HasBend).ToList();
+        var result = base.Apply(score);
+        return kind == SlideKind.None ? result : BendSlideExclusion.Say(result, bent.Count(note => !BendSlideExclusion.HasBend(note)), "slide", "bend");
     }
 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes)

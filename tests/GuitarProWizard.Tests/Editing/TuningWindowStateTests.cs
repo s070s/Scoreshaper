@@ -1,10 +1,13 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Tests.Editing;
 
+/// <summary>These tests swap the one static saved-tunings store, so they never run beside another test of it (TuningToolTests).</summary>
+[Collection(AlphaTabCollection.Name)]
 public class TuningWindowStateTests
 {
     // Standard tuning with a capo on fret 2; alphaTex writes strings from the highest (6 = the lowest).

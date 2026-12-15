@@ -3,9 +3,12 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing;
 
+/// <summary>These tests swap the one static saved-tunings store, so they never run beside another test of it (TuningWindowStateTests).</summary>
+[Collection(AlphaTabCollection.Name)]
 public sealed class TuningToolTests : IDisposable
 {
     // Standard tuning sounds E2 A2 D3 G3 B3 E4; alphaTex writes strings from the highest (6 = the lowest).

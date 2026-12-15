@@ -177,6 +177,19 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new LetRingCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new DeadNoteCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GhostNoteCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)], new GraceSettings(GraceKind.Acciaccatura, [-2, -1]))),
+        On(DrumSong, () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)], new GraceSettings(GraceKind.Appoggiatura, [-1, 1, 2]))),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new FingeringCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], "1 p")),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new WhammyCommand([new SelectedItem(Beat(0, 0), null)], new WhammySettings(WhammyKind.Dip, -4))),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GuitarBendCommand([new SelectedItem(Beat(0, 0), null)], GuitarBendSettings.Default)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GolpeCommand([new SelectedItem(Beat(0, 0), null)], GolpeType.Thumb)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new RasgueadoCommand([new SelectedItem(Beat(0, 0), null)], Rasgueado.Mi)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new WahPedalCommand([new SelectedItem(Beat(0, 0), null)], WahPedal.Open)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new BarreCommand([new SelectedItem(Beat(0, 0), null)], BarreShape.Full, 5)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new StringNumberCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new ArticulationCommand([new SelectedItem(Beat(0, 0), null)], NoteFlag.Accent)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new VibratoMarkCommand([new SelectedItem(Beat(0, 0), null)], VibratoType.Wide)),
+        On(NoteCommandTests.Song("12.6 7.6 r.2 |"), () => new HarmonicCommand([new SelectedItem(Beat(0, 0), null)], HarmonicType.Natural)),
         On(NoteCommandTests.Song("5.6{h} 7.6{pm} r.2 |"), () => new ClearTechniquesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)])),
         On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
         On(EmptyEnd, () => new RollRecordTakeCommand(0, 0, 0, new RollTake(0, 3 * RollNoteStart, [new RecordedNote(LowE + 12, 90, RollNoteStart + 250, 500, RollNoteStart + 240, 480)], []), RollQuarter / 4)),
@@ -244,6 +257,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new AddDrumHitCommand(Beat(0, 0), 42)),
         On(DrumSong, () => new RemoveDrumHitCommand(Beat(0, 1), 42)),
         On(DrumSong, () => new RemapDrumsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), Remap("F#2>D2"))),
+        new Case(DrumSong, score => new SetKitMapCommand(0, [.. KitMap.Read(score.Tracks[0]).Select(piece => piece.Sound == 42 ? piece with { Name = "Hat", Head = KitHead.Diamond } : piece)])),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>

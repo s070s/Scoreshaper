@@ -29,6 +29,9 @@ public static class SlideTool
     /// <summary>Sets the slide of the selected notes with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new SlideCommand(screen.Selection.Items, Read(values)));
 
+    /// <summary>The run of one Technique menu line: the selected notes get this slide at once, with no dialog, as one undo step.</summary>
+    public static Func<EditorScreen, ToolValues, EditResult> RunKind(SlideKind kind) => (screen, _) => screen.Apply(new SlideCommand(screen.Selection.Items, kind));
+
     /// <summary>The sentence under the settings: how many notes are selected and what they get.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {

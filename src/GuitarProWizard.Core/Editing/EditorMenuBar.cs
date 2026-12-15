@@ -128,6 +128,7 @@ public static class EditorMenuBar
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
     public const string RenameTrackLine = "Rename track…";
     public const string DuplicateTrackLine = "Duplicate track";
+    public const string KitMapLine = "Kit map…";
 
     // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
     // A line that opens a window or asks first ends in the one-sign ellipsis.
@@ -271,6 +272,7 @@ public static class EditorMenuBar
             TrackLineItem(RenameTrackLine, RenameTrackLine, takesKeyboard: true),
             TrackLineItem("Tuning", "Tuning"),
             TrackLineItem("Capo", "Capo", takesKeyboard: true),
+            TrackLineItem(KitMapLine, KitMapLine),
             Separator,
             TrackLineItem("Staff only", "Staff only"),
             TrackLineItem("Tab only", "Tab only"),
@@ -413,7 +415,7 @@ public static class EditorMenuBar
 
         if (item.Action is not { } action)
         {
-            return state.HasSong && (state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine));
+            return state.HasSong && (item.TrackLine == KitMapLine ? state.IsDrumTrack : state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine));
         }
 
         if (EditorTools.Registry.ForAction(action) is { } tool)

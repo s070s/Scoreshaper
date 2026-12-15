@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One group of the Technique submenu: its title and the ids of the registered tools that are its lines, in order.</summary>
-public sealed record TechniqueGroup(string Title, IReadOnlyList<string> ToolIds, bool IsForDrums = false);
+/// <summary>One group of the Technique submenu: its title and the ids of the registered tools that are its lines, in order. A group is on for guitar tracks only, for drum tracks only (<paramref name="IsForDrums"/>), or for both (<paramref name="IsOnDrumsToo"/>).</summary>
+public sealed record TechniqueGroup(string Title, IReadOnlyList<string> ToolIds, bool IsForDrums = false, bool IsOnDrumsToo = false);
 
 /// <summary>
 /// The Technique submenu of the Note menu and of the right-click menu: groups of lines that are registered tools (so each line is also found by
@@ -15,10 +15,13 @@ public static class TechniqueMenu
     /// <summary>The groups, in menu order. The drum group is on only for a drum track; every other group is off there.</summary>
     public static readonly IReadOnlyList<TechniqueGroup> Groups =
     [
-        new("Pitch", ["bend-vibrato", "bend-ramp", "roll-slide", RollCurveTools.VibratoSettingsId]),
-        new("Right hand", ["roll-tapping", "slap-and-pop", "pick-stroke", "strum"]),
-        new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics"]),
-        new("Accents", ["roll-accent", "roll-staccato"]),
+        new("Pitch", ["guitar-bend", GuitarBendTool.ShapeInRollId, "bend-vibrato", "bend-ramp", "hammer-pull-off", "roll-slide", "vibrato-mark", RollCurveTools.VibratoSettingsId, "whammy-bar"]),
+        new("Slides", ["slide-shift", "slide-legato", "slide-in-from-below", "slide-in-from-above", "slide-out-down", "slide-out-up", "slide-none"]),
+        new("Right hand", ["roll-tapping", "tremolo-picking-last", "slap-and-pop", "pick-stroke", "strum", "golpe", "rasgueado"]),
+        new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics", "harmonic", "wah-pedal"]),
+        new("Accents", ["accent-mark", "heavy-accent-mark", "staccato-mark", "tenuto-mark"], IsOnDrumsToo: true),
+        new("Grace notes", ["grace-notes"], IsOnDrumsToo: true),
+        new("Fingering", ["fingering", "barre-line", "string-number"]),
         new("Drums", ["flam", "drum-roll"], IsForDrums: true),
     ];
 
@@ -28,10 +31,10 @@ public static class TechniqueMenu
             .Select(group => (Group: group, Tools: (IReadOnlyList<EditorTool>)group.ToolIds.Select(registry.ForId).OfType<EditorTool>().ToList()))
             .Where(found => found.Tools.Count > 0);
 
-    /// <summary>Whether the tool is a line of the Technique submenu, and for drums only.</summary>
-    private static bool? IsDrumLine(EditorTool tool) =>
-        Groups.FirstOrDefault(group => group.ToolIds.Contains(tool.Id)) is { } found ? found.IsForDrums : null;
-
-    /// <summary>A technique line is on for a drum track only when it is a drum line, and a drum line only on a drum track; any other tool is not affected.</summary>
-    public static bool IsOnForTrack(EditorTool tool, bool isDrumTrack) => IsDrumLine(tool) is not { } isDrumLine || isDrumLine == isDrumTrack;
+    /// <summary>
+    /// A technique line is on for a drum track only when it is a drum line (or its group is on for drums too), and a drum line only on a drum track; any
+    /// other tool is not affected.
+    /// </summary>
+    public static bool IsOnForTrack(EditorTool tool, bool isDrumTrack) =>
+        Groups.FirstOrDefault(group => group.ToolIds.Contains(tool.Id)) is not { } found || found.IsOnDrumsToo || found.IsForDrums == isDrumTrack;
 }

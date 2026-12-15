@@ -1,0 +1,63 @@
+<Window x:Class="GuitarProWizard.App.KitMapWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kit map"
+        Width="640"
+        SizeToContent="Height"
+        MinHeight="420"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The drums of a drum track: name, MIDI number, staff line and head of each, and how many hits the song has on it. The staff shows the change while the window is open. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24">
+      <TextBlock x:Name="TrackText" Margin="0,0,0,6" />
+      <DataGrid x:Name="KitGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" CanUserReorderColumns="False"
+                SelectionMode="Single" SelectionUnit="FullRow" Height="260" AutomationProperties.Name="Kit map list"
+                ToolTip="Edit a cell to rename a drum or change its MIDI number, staff line (0 to 12) or head. Click a heading to sort by it."
+                CellEditEnding="OnCellEditEnding">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="*" SortMemberPath="Name" />
+          <DataGridTextColumn Header="MIDI number" Binding="{Binding Sound, UpdateSourceTrigger=LostFocus}" Width="100" SortMemberPath="Sound" />
+          <DataGridTextColumn Header="Staff line" Binding="{Binding StaffLine, UpdateSourceTrigger=LostFocus}" Width="80" CanUserSort="False" />
+          <DataGridComboBoxColumn x:Name="HeadColumn" Header="Head" SelectedItemBinding="{Binding HeadWords, UpdateSourceTrigger=PropertyChanged}" Width="110" CanUserSort="False" />
+          <DataGridTextColumn Header="Used" Binding="{Binding Used, Mode=OneWay}" IsReadOnly="True" Width="60" CanUserSort="False" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <DockPanel Margin="0,12,0,0">
+        <Button DockPanel.Dock="Right" Content="Add piece" Margin="8,0,0,0" Click="OnAddClick" AutomationProperties.Name="Add piece"
+                ToolTip="Add the General MIDI drum picked in the list to the end of the kit." />
+        <ComboBox x:Name="AddBox" AutomationProperties.Name="General MIDI drum to add" />
+      </DockPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="Delete piece" Click="OnDeleteClick" AutomationProperties.Name="Delete piece"
+                ToolTip="Take the picked drum out of the kit. A drum the song has hits on stays." />
+        <Button Content="Standard kit" Margin="8,0,0,0" Click="OnStandardClick" AutomationProperties.Name="Standard kit"
+                ToolTip="Set the 18 drums of the standard kit with their usual numbers, lines and heads. OK keeps it; Cancel leaves the song as it was." />
+      </StackPanel>
+      <DockPanel Margin="0,12,0,0">
+        <Button DockPanel.Dock="Right" Content="Save as my kit" Margin="8,0,0,0" Click="OnSaveClick" AutomationProperties.Name="Save as my kit"
+                ToolTip="Keep the drums above under the name you type, so you can load them into another song." />
+        <TextBox x:Name="SaveNameBox" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my kit" ToolTip="The name of the kit to save." />
+      </DockPanel>
+      <DockPanel Margin="0,8,0,0">
+        <Button DockPanel.Dock="Right" Content="Delete kit" Margin="8,0,0,0" Click="OnDeleteKitClick" AutomationProperties.Name="Delete kit" ToolTip="Delete the saved kit picked in the list." />
+        <Button DockPanel.Dock="Right" Content="Load kit" Margin="8,0,0,0" Click="OnLoadClick" AutomationProperties.Name="Load kit"
+                ToolTip="Put the saved kit in the list. The hits of the song follow their drums by name; a drum the saved kit does not have stays as it is." />
+        <ComboBox x:Name="SavedBox" AutomationProperties.Name="Saved kits" />
+      </DockPanel>
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="OK" MinWidth="90" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="OK" />
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

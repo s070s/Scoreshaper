@@ -1121,6 +1121,124 @@ public static class EditorTools
         .Register(new EditorTool("clear-techniques", "Clear techniques", "Techniques",
             Key(EditorAction.ClearTechniques, EditorKeys.NoKey + EditorAction.ClearTechniques, false, false, "Take every technique mark off the selected notes"),
             (screen, _) => screen.Apply(new ClearTechniquesCommand(screen.Selection.Items))))
+        // Vibrato (Technique menu): the selected notes go one step along slight vibrato, wide vibrato and none; one undo step. The roll's Vibrato settings keep the drawn vibrato.
+        .Register(new EditorTool("vibrato-mark", "Vibrato", "Techniques",
+            Key(EditorAction.VibratoMark, EditorKeys.NoKey + EditorAction.VibratoMark, false, false, "Set slight vibrato, then wide vibrato, then none on the selected notes"),
+            VibratoMarkTool.Run))
+        // Slide lines of the Technique menu (the Slides tool, one kind each, with no dialog): the selected notes get the slide at once; one undo step. A shift or legato slide needs a note after it on the string, else the beat is skipped and listed.
+        .Register(new EditorTool("slide-shift", "Shift slide", "Slides",
+            Key(EditorAction.ShiftSlide, EditorKeys.NoKey + EditorAction.ShiftSlide, false, false, "Slide each selected note to the next note on its string, which is picked again"),
+            SlideTool.RunKind(SlideKind.Shift)))
+        .Register(new EditorTool("slide-legato", "Legato slide", "Slides",
+            Key(EditorAction.LegatoSlide, EditorKeys.NoKey + EditorAction.LegatoSlide, false, false, "Slide each selected note to the next note on its string, which is not picked again"),
+            SlideTool.RunKind(SlideKind.Legato)))
+        .Register(new EditorTool("slide-in-from-below", "Slide in from below", "Slides",
+            Key(EditorAction.SlideInFromBelow, EditorKeys.NoKey + EditorAction.SlideInFromBelow, false, false, "Slide into each selected note from below"),
+            SlideTool.RunKind(SlideKind.InFromBelow)))
+        .Register(new EditorTool("slide-in-from-above", "Slide in from above", "Slides",
+            Key(EditorAction.SlideInFromAbove, EditorKeys.NoKey + EditorAction.SlideInFromAbove, false, false, "Slide into each selected note from above"),
+            SlideTool.RunKind(SlideKind.InFromAbove)))
+        .Register(new EditorTool("slide-out-down", "Slide out down", "Slides",
+            Key(EditorAction.SlideOutDown, EditorKeys.NoKey + EditorAction.SlideOutDown, false, false, "Slide out of each selected note downwards (a fall)"),
+            SlideTool.RunKind(SlideKind.OutDown)))
+        .Register(new EditorTool("slide-out-up", "Slide out up", "Slides",
+            Key(EditorAction.SlideOutUp, EditorKeys.NoKey + EditorAction.SlideOutUp, false, false, "Slide out of each selected note upwards (a doit)"),
+            SlideTool.RunKind(SlideKind.OutUp)))
+        .Register(new EditorTool("slide-none", "No slide", "Slides",
+            Key(EditorAction.NoSlide, EditorKeys.NoKey + EditorAction.NoSlide, false, false, "Take every slide off the selected notes"),
+            SlideTool.RunKind(SlideKind.None)))
+        // Tremolo picking line of the Technique menu: the selected beats get tremolo picking at once, at the speed the Tremolo picking dialog last had (1/8, 1/16 or 1/32; the dialog is the Tools menu's); one undo step.
+        .Register(new EditorTool("tremolo-picking-last", "Tremolo picking, last speed", "Techniques",
+            Key(EditorAction.TremoloPickingLast, EditorKeys.NoKey + EditorAction.TremoloPickingLast, false, false, "Set tremolo picking on the selected notes with the last Tremolo picking speed"),
+            RollMarkTools.TremoloPicking)
+        {
+            Needs = ToolNeeds.Song,
+            SettingsFromTool = "roll-tremolo-picking",
+        })
+        // Articulation lines of the Technique menu (accent, heavy accent, staccato, tenuto; drum hits too): a toggle, on for every selected note when any has none, else off; one undo step. Marcato is the heavy accent.
+        .Register(new EditorTool("accent-mark", "Accent", "Techniques",
+            Key(EditorAction.AccentMark, EditorKeys.NoKey + EditorAction.AccentMark, false, false, "Give the selected notes an accent, or take it off"),
+            ArticulationTool.RunMark(NoteFlag.Accent)))
+        .Register(new EditorTool("heavy-accent-mark", "Heavy accent", "Techniques",
+            Key(EditorAction.HeavyAccentMark, EditorKeys.NoKey + EditorAction.HeavyAccentMark, false, false, "Give the selected notes a heavy accent (marcato), or take it off"),
+            ArticulationTool.RunMark(NoteFlag.HeavyAccent)))
+        .Register(new EditorTool("staccato-mark", "Staccato", "Techniques",
+            Key(EditorAction.StaccatoMark, EditorKeys.NoKey + EditorAction.StaccatoMark, false, false, "Turn staccato on or off for the selected notes"),
+            ArticulationTool.RunMark(NoteFlag.Staccato)))
+        .Register(new EditorTool("tenuto-mark", "Tenuto", "Techniques",
+            Key(EditorAction.TenutoMark, EditorKeys.NoKey + EditorAction.TenutoMark, false, false, "Give the selected notes a tenuto, or take it off"),
+            ArticulationTool.RunMark(NoteFlag.Tenuto)))
+        // Grace notes dialog (Technique menu): the selected notes get up to 4 grace notes in order, an acciaccatura (on the beat) or an appoggiatura (before the beat), 1/8, 1/16 or 1/32 long; a drum hit gets grace hits on the same drum. One undo step; no key.
+        .Register(new EditorTool("grace-notes", "Grace notes", "Techniques",
+            Key(EditorAction.GraceNotes, EditorKeys.NoKey + EditorAction.GraceNotes, false, false, "Give the selected notes up to four grace notes: acciaccatura or appoggiatura, with their pitches and length"),
+            GraceNoteTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = GraceNoteTool.Fields,
+            Preview = GraceNoteTool.Preview,
+        })
+        // Fingering dialog (Technique menu): one typed character per selected note, in order (a chord low to high): left hand 1 to 4 and T (1 to 5 on a keyboard), 0 or O open, right hand p i m a c, - none. One undo step; no key.
+        .Register(new EditorTool("fingering", "Fingering", "Techniques",
+            Key(EditorAction.Fingering, EditorKeys.NoKey + EditorAction.Fingering, false, false, "Type the left-hand or right-hand finger of each selected note, one character each"),
+            FingeringTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = FingeringTool.Fields,
+            Preview = FingeringTool.Preview,
+        })
+        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (bend, bend and release, pre-bend, pre-bend and release, release, hold) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. One undo step; no key. The "Bend and vibrato" tool (curves) stays beside it.
+        .Register(new EditorTool("guitar-bend", "Bend", "Techniques",
+            Key(EditorAction.GuitarBend, EditorKeys.NoKey + EditorAction.GuitarBend, false, false, "Give the selected notes a Guitar Pro bend: its kind and its height in tones"),
+            GuitarBendTool.Run)
+        {
+            Fields = GuitarBendTool.Fields,
+        })
+        // Shape in piano roll (Technique menu, under Bend): the roll opens on the first selected note with the Point tool; each point drag is one undo step and repaints its bar. No key.
+        .Register(new EditorTool(GuitarBendTool.ShapeInRollId, "Shape in piano roll", "Techniques",
+            Key(EditorAction.ShapeBendInRoll, EditorKeys.NoKey + EditorAction.ShapeBendInRoll, false, false, "Open the piano roll on the selected note to shape its bend by dragging points"),
+            GuitarBendTool.ShapeInRoll))
+        // Golpe, Rasgueado, Wah-wah and Barre line dialogs and the Circled string number line (Technique menu): a Guitar Pro mark of the beat of each selected note (the writer keeps them; probe SS-ED2-PROBE), None takes it off. One undo step each; no key.
+        .Register(new EditorTool("golpe", "Golpe", "Techniques",
+            Key(EditorAction.Golpe, EditorKeys.NoKey + EditorAction.Golpe, false, false, "Mark the beat of the selected notes as a tap of the guitar's body with the thumb or a finger, or take it off"),
+            BeatMarkTools.RunGolpe)
+        {
+            Fields = BeatMarkTools.GolpeFields,
+        })
+        .Register(new EditorTool("rasgueado", "Rasgueado", "Techniques",
+            Key(EditorAction.Rasgueado, EditorKeys.NoKey + EditorAction.Rasgueado, false, false, "Give the beat of the selected notes a rasgueado pattern, or take it off"),
+            BeatMarkTools.RunRasgueado)
+        {
+            Fields = BeatMarkTools.RasgueadoFields,
+        })
+        .Register(new EditorTool("wah-pedal", "Wah-wah", "Techniques",
+            Key(EditorAction.WahPedal, EditorKeys.NoKey + EditorAction.WahPedal, false, false, "Mark the beat of the selected notes as played with the wah pedal open or closed, or take it off"),
+            BeatMarkTools.RunWah)
+        {
+            Fields = BeatMarkTools.WahFields,
+        })
+        .Register(new EditorTool("barre-line", "Barre line", "Techniques",
+            Key(EditorAction.BarreLine, EditorKeys.NoKey + EditorAction.BarreLine, false, false, "Draw a full or half barre line with its fret over the beat of the selected notes, or take it off"),
+            BeatMarkTools.RunBarre)
+        {
+            Fields = BeatMarkTools.BarreFields,
+        })
+        .Register(new EditorTool("string-number", "Circled string number", "Techniques",
+            Key(EditorAction.StringNumber, EditorKeys.NoKey + EditorAction.StringNumber, false, false, "Show the circled string number on the selected notes, or take it off"),
+            BeatMarkTools.RunStringNumber))
+        // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
+        .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
+            Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),
+            WhammyTool.Run)
+        {
+            Fields = WhammyTool.Fields,
+        })
+        // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
+        .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
+            Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
+            HarmonicTool.Run)
+        {
+            Fields = HarmonicTool.Fields,
+        })
         // Song information: the text fields of the song (title, artist, ...) in one window, one undo step. Its line is in the File menu.
         .Register(new EditorTool("song-information", "Song information", SongInformationTool.Group,
             Key(EditorAction.SongInformation, EditorKeys.NoKey + EditorAction.SongInformation, false, false, "Edit the title, artist and the other text fields of the song"),

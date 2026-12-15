@@ -87,6 +87,9 @@ public interface IRollViewHost
     /// <summary>Shows exactly these buttons (ids of <see cref="RollSideBar.Offered"/>) on the roll's side tool bar, and keeps the choice (FR-B27).</summary>
     EditResult SetSideBarButtons(IReadOnlyList<string> ids) => EditResult.Refused("The piano roll cannot show a side tool bar here.");
 
+    /// <summary>Shows the roll (with the score above it when only the score showed), gives it the Point tool and opens it on the cursor, which is on the note to shape.</summary>
+    EditResult ShapeBendInRoll() => EditResult.Refused("The piano roll cannot shape a bend here.");
+
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
 }

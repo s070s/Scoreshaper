@@ -76,7 +76,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
-        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll);
+        PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
@@ -801,6 +801,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         Finished(result);
+        if (entry.Action == EditorAction.GuitarBend)
+        {
+            HearBend(screen.Selection.Items.FirstOrDefault(item => !item.IsWholeBeat)?.Position);
+        }
     }
 
     /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
@@ -1236,7 +1240,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
         sidePanel = new EditorSidePanel(screen, toolbar);
-        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner);
+        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw));
         songOverview = new SongOverview(screen);
         Overview = songOverview;
         IsGoToOpen = false;
@@ -2094,6 +2098,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+    }
+
+    /// <summary>A bend that was just applied to the note is heard once, with its bend (only when "hear entered notes" is on and the song is not playing).</summary>
+    private void HearBend(BeatPosition? position)
+    {
+        byte[]? bytes = position is null ? null : transport?.BendSound(position);
+        if (bytes is not null)
+        {
+            entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
+    }
+
+    /// <summary>A click on a drum pad is heard before the hit goes in (the pad's drum at the beat's velocity and the track's volume; silent on a muted track).</summary>
+    private void HearPad(int sound)
+    {
+        byte[]? bytes = transport?.PadSound(sound);
+        if (bytes is not null)
+        {
+            entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
     }
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);

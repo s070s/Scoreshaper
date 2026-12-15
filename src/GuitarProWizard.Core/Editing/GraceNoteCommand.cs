@@ -10,11 +10,16 @@ namespace GuitarProWizard.Core.Editing;
 /// note on the same string one fret lower, or on a string chosen near the hand when the note is an open string; a track without strings gets the written pitch.
 /// A tied note gets its grace note before the first note of its tie. A selected grace note, a drum track and a note with no pitch a semitone below it are left
 /// and named; refused when no note can take one. Undo takes the grace beats out and puts the beats of the voice back as they were.
+/// With <see cref="GraceSettings"/> (the Grace notes dialog) each selected note gets one grace beat per chosen step, in order, of the chosen kind;
+/// a drum hit gets grace hits on the same drum, as a flam does.
 /// </summary>
-public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSettings? settings = null) : IEditCommand
 {
-    private const int SemitonesBelow = 1;
+    // alphaTab sets the length of a grace beat itself when the song is finished (1/8 for one grace note on a beat, 1/16 for two, 1/32 for three or four),
+    // so the length written here is only a start value and a length cannot be chosen.
     private const Duration GraceDuration = Duration.ThirtySecond;
+
+    private readonly GraceSettings chosen = settings ?? GraceSettings.Default;
 
     private BeatSnapshot? snapshot;
     private List<Voice> voices = [];
@@ -34,25 +39,30 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
             return EditResult.Refused(problem);
         }
 
-        if (notes.Any(note => note.Beat.Voice.Bar.Staff.IsPercussion))
+        if (settings is null && notes.Any(note => note.Beat.Voice.Bar.Staff.IsPercussion))
         {
             return EditResult.Refused("A drum track has no grace notes.");
         }
 
         var byBeat = notes.GroupBy(note => note.Beat).ToList();
         var skipped = new List<string>();
-        var plans = new List<(Beat Main, List<(int String, int Fret, int Pitch)> Places)>();
+        var plans = new List<(Beat Main, List<List<GracePlace>> Graces)>();
         foreach (var group in byBeat)
         {
-            var places = PlacesFor(group.Key, group.ToList());
-            if (places.Count == 0)
+            var graces = chosen.Steps.Select(step => PlacesFor(group.Key, group.ToList(), step)).Where(places => places.Count > 0).ToList();
+            if (graces.Count == 0)
             {
                 skipped.Add(SkipSentence(group.Key));
                 continue;
             }
 
-            plans.Add((group.Key, places));
-            int leftNotes = group.Count() - places.Count;
+            plans.Add((group.Key, graces));
+            if (settings is not null && GraceTypeFor(group.Key) != chosen.Kind.GraceType)
+            {
+                skipped.Add($"Bar {(int)group.Key.Voice.Bar.Index + 1} starts with this beat, which has no earlier beat to borrow time from, so its grace notes are on the beat.");
+            }
+
+            int leftNotes = group.Count() - graces.Min(places => places.Count);
             if (leftNotes > 0)
             {
                 skipped.Add($"Left {leftNotes} {(leftNotes == 1 ? "note" : "notes")} in bar {(int)group.Key.Voice.Bar.Index + 1} with no pitch a semitone below on the strings.");
@@ -91,21 +101,26 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
         NoteCommand.RefreshBars(bars);
     }
 
-    /// <summary>Where the grace notes of one beat go: a place for each selected note that has a note a semitone below it.</summary>
-    private static List<(int String, int Fret, int Pitch)> PlacesFor(Beat main, List<Note> selected)
+    /// <summary>Where one grace beat of a beat goes: a place for each selected note that has a note <paramref name="step"/> semitones from it (a drum hit: the same drum).</summary>
+    private static List<GracePlace> PlacesFor(Beat main, List<Note> selected, int step)
     {
-        var places = new List<(int String, int Fret, int Pitch)>();
+        var places = new List<GracePlace>();
         var staff = main.Voice.Bar.Staff;
         if (main.GraceType != GraceType.None)
         {
             return places;
         }
 
+        if (staff.IsPercussion)
+        {
+            return [.. selected.Select(hit => new GracePlace(hit, 0, 0, 0))];
+        }
+
         var taken = new HashSet<int>();
         foreach (var note in selected)
         {
-            int pitch = MusicReader.SoundingPitch(note) - SemitonesBelow;
-            if (pitch < MusicLimits.LowestMidiNumber)
+            int pitch = MusicReader.SoundingPitch(note) + step;
+            if (pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber)
             {
                 continue;
             }
@@ -118,7 +133,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
 
             taken.Add(stringNumber);
             int fret = staff.IsStringed ? StaffPitch.FretFor(staff, stringNumber, pitch) : 0;
-            places.Add((stringNumber, fret, pitch));
+            places.Add(new GracePlace(note, stringNumber, fret, pitch));
         }
 
         return places;
@@ -137,7 +152,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
         return StaffPitch.ChooseStrings(staff, [pitch], taken, StaffPitch.HandPositionBefore(main))[0] ?? 0;
     }
 
-    private void Write(List<(Beat Main, List<(int String, int Fret, int Pitch)> Places)> plans)
+    private void Write(List<(Beat Main, List<List<GracePlace>> Graces)> plans)
     {
         voices = [.. plans.Select(plan => plan.Main.Voice).Distinct()];
         bars = [.. voices.Select(voice => voice.Bar).Distinct()];
@@ -145,16 +160,20 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
         added.Clear();
         double nextBeatId = RhythmCommand.NextBeatId(plans[0].Main.Voice);
         double nextNoteId = NoteCommand.NextNoteId(plans[0].Main);
-        foreach (var (main, places) in plans)
+        foreach (var (main, graces) in plans)
         {
-            var grace = new Beat { Voice = main.Voice, Id = nextBeatId++, Duration = GraceDuration, GraceType = GraceTypeBefore(main), Dynamics = main.Dynamics };
-            foreach (var (stringNumber, fret, pitch) in places)
+            // Each grace beat goes right before the main beat, so the first one chosen ends up first.
+            foreach (var places in graces)
             {
-                AddGraceNote(grace, stringNumber, fret, pitch, nextNoteId++);
-            }
+                var grace = new Beat { Voice = main.Voice, Id = nextBeatId++, Duration = GraceDuration, GraceType = GraceTypeFor(main), Dynamics = main.Dynamics };
+                foreach (var place in places)
+                {
+                    AddGraceNote(grace, place, nextNoteId++);
+                }
 
-            main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
-            added.Add(grace);
+                main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
+                added.Add(grace);
+            }
         }
 
         foreach (var voice in voices)
@@ -167,20 +186,24 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
     /// A grace note before the beat borrows its time from the beat before it; the first beat of a bar has none in its bar, so there it would make the bar
     /// longer. That beat gets a grace note on the beat (it takes its time from the main note) instead.
     /// </summary>
-    private static GraceType GraceTypeBefore(Beat main) => main.Index == 0 ? GraceType.OnBeat : GraceType.BeforeBeat;
+    private GraceType GraceTypeFor(Beat main) => chosen.Kind.GraceType == GraceType.BeforeBeat && main.Index == 0 ? GraceType.OnBeat : chosen.Kind.GraceType;
 
-    private static void AddGraceNote(Beat grace, int stringNumber, int fret, int pitch, double noteId)
+    private static void AddGraceNote(Beat grace, GracePlace place, double noteId)
     {
         var staff = grace.Voice.Bar.Staff;
         var note = new Note { Id = noteId };
-        if (staff.IsStringed)
+        if (staff.IsPercussion)
         {
-            note.String = stringNumber;
-            note.Fret = fret;
+            note.PercussionArticulation = place.Source.PercussionArticulation;
+        }
+        else if (staff.IsStringed)
+        {
+            note.String = place.String;
+            note.Fret = place.Fret;
         }
         else
         {
-            StaffPitch.SetWrittenPitch(note, staff, pitch);
+            StaffPitch.SetWrittenPitch(note, staff, place.Pitch);
         }
 
         grace.IsEmpty = false;
@@ -188,8 +211,30 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items) : IEditC
         NoteCommand.NumberNotes(grace);
     }
 
-    private static string SkipSentence(Beat beat) =>
+    private string SkipSentence(Beat beat) =>
         beat.GraceType != GraceType.None
             ? "A grace note cannot have a grace note of its own."
-            : $"No grace note a semitone below fits in bar {(int)beat.Voice.Bar.Index + 1}.";
+            : $"No grace note {(settings is null ? "a semitone below" : "of that pitch")} fits in bar {(int)beat.Voice.Bar.Index + 1}.";
 }
+
+/// <summary>The kind of a grace note: an acciaccatura sounds on the beat (it takes its time from the main note), an appoggiatura before the beat (it borrows time from the beat before).</summary>
+public sealed record GraceKind(string Name, GraceType GraceType)
+{
+    public static readonly GraceKind Acciaccatura = new("Acciaccatura (on the beat)", GraceType.OnBeat);
+
+    public static readonly GraceKind Appoggiatura = new("Appoggiatura (before the beat)", GraceType.BeforeBeat);
+
+    public static readonly IReadOnlyList<GraceKind> All = [Acciaccatura, Appoggiatura];
+}
+
+/// <summary>What the Grace notes dialog asks: the kind and the steps in semitones from the main note, one grace beat per step in order.</summary>
+public sealed record GraceSettings(GraceKind Kind, IReadOnlyList<int> Steps)
+{
+    public const int MostGraceNotes = 4;
+
+    /// <summary>What Add grace note does: one grace note a semitone below, before the beat.</summary>
+    public static readonly GraceSettings Default = new(GraceKind.Appoggiatura, [-1]);
+}
+
+/// <summary>Where one note of a grace beat goes: the selected note it comes from, and its string, fret and pitch.</summary>
+internal sealed record GracePlace(Note Source, int String, int Fret, int Pitch);

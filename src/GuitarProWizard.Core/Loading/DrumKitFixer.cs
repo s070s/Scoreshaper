@@ -28,6 +28,13 @@ public static class DrumKitFixer
         return kit.OrderBy(drum => kindOrder.IndexOf(drum.ElementType)).ToList();
     }
 
+    /// <summary>The standard list's drum that plays this sound number (a copy of it is the start of a new Kit map piece); null when alphaTab's list has none.</summary>
+    internal static InstrumentArticulation? StandardDrumPlaying(int sound) =>
+        StandardKit.Value.Find(drum => (int)drum.OutputMidiNumber == sound);
+
+    /// <summary>True when the name is one alphaTab's standard list gives its drums ("snare"), not a name somebody typed.</summary>
+    internal static bool IsStandardElementType(string elementType) => StandardKit.Value.Exists(drum => drum.ElementType == elementType);
+
     /// <summary>The number of drums in alphaTab's standard list (for the check that it was found).</summary>
     public static int StandardKitSize => StandardKit.Value.Count;
 

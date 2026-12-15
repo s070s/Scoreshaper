@@ -277,6 +277,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         copy.Text = null;
         copy.ChordId = null;
         copy.Lyrics = null;
+        WhammyCommand.Clear(copy); // the first piece keeps the whammy bar; a later piece is plain
         copy.Voice = voice;
         copy.Duration = duration;
         copy.Dots = dots;

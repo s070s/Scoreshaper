@@ -359,6 +359,36 @@ public class Stage2WriterProbeTests
         yield return OnBar("whammy bar: pre-dive and dive", Where.Guitar, ChangeBeat(0, beat => setPoints(beat, PrediveDive)), ReadBeat(0, Read));
     }
 
+    /// <summary>SS-ED2-PROBED-EXTRAS: the marks the owner builds only when the writer stores them (golpe, rasgueado, wah, barre line, circled string number).</summary>
+    private static IEnumerable<Probe> Extras()
+    {
+        foreach (var type in Enum.GetValues<GolpeType>().Where(type => type != GolpeType.None))
+        {
+            yield return OnBar($"golpe: {type}", Where.Guitar, ChangeBeat(0, beat => beat.Golpe = type), ReadBeat(0, beat => Named(beat.Golpe)));
+        }
+
+        foreach (var type in Enum.GetValues<Rasgueado>().Where(type => type != Rasgueado.None))
+        {
+            yield return OnBar($"rasgueado: {type}", Where.Guitar, ChangeBeat(0, beat => beat.Rasgueado = type), ReadBeat(0, beat => Named(beat.Rasgueado)));
+        }
+
+        foreach (var type in Enum.GetValues<WahPedal>().Where(type => type != WahPedal.None))
+        {
+            yield return OnBar($"wah pedal: {type}", Where.Guitar, ChangeBeat(0, beat => beat.WahPedal = type), ReadBeat(0, beat => Named(beat.WahPedal)));
+        }
+
+        foreach (var shape in new[] { BarreShape.Full, BarreShape.Half })
+        {
+            yield return OnBar($"barre line: {shape}", Where.Guitar, ChangeBeat(0, beat =>
+            {
+                beat.BarreShape = shape;
+                beat.BarreFret = FirstFret;
+            }), ReadBeat(0, beat => beat.BarreShape == BarreShape.None ? Absent : $"{beat.BarreShape} fret {Number(beat.BarreFret)}"));
+        }
+
+        yield return OnBar("circled string number", Where.Guitar, ChangeNote(0, note => note.ShowStringNumber = true), ReadNote(0, note => Flag(note.ShowStringNumber)));
+    }
+
     private static IEnumerable<Probe> Fingerings()
     {
         yield return OnBar("left-hand fingering", Where.Guitar, ChangeNote(0, note => note.LeftHandFinger = Fingers.LittleFinger),
@@ -501,13 +531,14 @@ public class Stage2WriterProbeTests
     private static List<Probe> AllProbes() =>
     [
         .. SongTexts(), .. BarMarks(), .. Bends(), .. Vibratos(), .. Harmonics(), .. Slides(), .. NoteFlags(), .. Strokes(), .. Graces(), .. Whammies(),
-        .. Fingerings(), .. Drums(), .. TextAndChords(),
+        .. Fingerings(), .. Drums(), .. TextAndChords(), .. Extras(),
     ];
 
     /// <summary>Marks the alphaTab model has no field for; they cannot be put in the song, so the list names them.</summary>
     private static readonly (string Mark, string Detail)[] MarksWithoutField =
     [
         ("drum: sticking R and L", "alphaTab 1.8.4 has no sticking field (no property on Note or Beat; checked in the package)"),
+        ("pick scrape (up or down)", "alphaTab 1.8.4 has no pick scrape field (PickStroke is only Up or Down; checked in the package)"),
     ];
 
     /// <summary>The kinds of marks the brief asks for; each must appear in the list.</summary>

@@ -86,6 +86,15 @@ public sealed partial class EditorViewModel : IPianoRollHost
         });
     }
 
+    /// <summary>Shape in piano roll: only the score on screen becomes the score with the roll under it; the roll alone and the split view stay as they are.</summary>
+    public void ShowRollForShaping()
+    {
+        if (MusicView == MusicViewKind.Score)
+        {
+            MusicView = MusicViewKind.Split;
+        }
+    }
+
     /// <summary>The tool Open in roll: the file dialog, then <see cref="OpenPathInRoll"/>.</summary>
     public void OpenSongInRoll()
     {

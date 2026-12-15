@@ -12,7 +12,8 @@ namespace GuitarProWizard.App.ViewModels;
 /// <param name="runEdit">Runs an edit of the open song and shows it (a click on a drum).</param>
 /// <param name="step">The Previous beat and Next beat buttons: the cursor goes this many beats on.</param>
 /// <param name="addInRoll">Offers a click on a drum (its sound) to the piano roll first; true when the roll added the hit, false when the pane does it.</param>
-public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step, Func<int, bool> addInRoll) : ObservableObject
+/// <param name="hearPad">Plays the drum of a click that the pane handles (the roll plays its own hits).</param>
+public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step, Func<int, bool> addInRoll, Action<int> hearPad) : ObservableObject
 {
     private Staff? shownStaff;
     private IReadOnlyList<int> hits = [];
@@ -50,7 +51,7 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
     private ToolbarChoice Choice(DrumPiece piece) => new(
         piece.Name,
         piece.Name,
-        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away",
+        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away (MIDI {piece.Sound})",
         () => hits.Contains(piece.Sound),
         () => AddOrToggle(piece.Sound));
 
@@ -58,6 +59,7 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
     {
         if (!addInRoll(sound))
         {
+            hearPad(sound);
             runEdit(screen => PaneEntry.ToggleDrum(screen, sound));
         }
     }

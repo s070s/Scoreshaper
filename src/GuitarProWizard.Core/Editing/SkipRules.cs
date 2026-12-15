@@ -49,6 +49,15 @@ public enum SkipReason
 
     /// <summary>A beat on a drum track, for a mark that has no meaning on drums (palm mute, let ring).</summary>
     MarkNotOnDrums,
+
+    /// <summary>A whammy bar that continues the one before it, with no whammy bar before the beat that ends away from the pitch.</summary>
+    NoWhammyBefore,
+
+    /// <summary>A bend on a note that is tied to the note before it: only the first note of a tie carries a bend.</summary>
+    BendOnTiedNote,
+
+    /// <summary>A release or hold with no bent note tied before it to continue.</summary>
+    NoBendToContinue,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -179,6 +188,9 @@ public static class SkipRules
         SkipReason.NoHarmonicPlace => "where no harmonic of this kind sounds that pitch on its string",
         SkipReason.NotDrum => "that are not on a drum track",
         SkipReason.MarkNotOnDrums => "on a drum track",
+        SkipReason.NoWhammyBefore => "with no whammy bar before them that ends away from the pitch to continue",
+        SkipReason.BendOnTiedNote => "with a note tied to the note before it",
+        SkipReason.NoBendToContinue => "with no bent note tied before them to release or hold",
         _ => "with a note that cannot be played there",
     };
 
@@ -199,6 +211,9 @@ public static class SkipRules
         SkipReason.NoHarmonicPlace => "A natural harmonic rings only at the 12th, 7th, 5th and 4th frets, so the note must sound one of those; an artificial, pinch or tapped harmonic needs the note to sound at least an octave above its open string.",
         SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
         SkipReason.MarkNotOnDrums => "This mark does not apply to drum hits; select notes of a pitched track.",
+        SkipReason.NoWhammyBefore => "Give the beat before it a dive, rise or slack first, then continue it.",
+        SkipReason.BendOnTiedNote => "Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.",
+        SkipReason.NoBendToContinue => "A release or hold goes on a note tied after a bent note: bend the first note, tie the next note to it, then select that note.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

@@ -30,6 +30,17 @@ public sealed partial class PianoRollViewModel
     private string? BendTrackName =>
         screen is null || ModelTrack < 0 || ModelTrack >= screen.Score.Tracks.Count ? null : screen.Score.Tracks[ModelTrack].Name;
 
+    /// <summary>Shape in piano roll: the roll comes on screen, takes the Point tool and opens on the cursor, which the tool put on the note.</summary>
+    EditResult IRollViewHost.ShapeBendInRoll()
+    {
+        ChooseTool(RollTool.Point, true);
+        needsCentering = true;
+        needsPaint = true;
+        host.ShowRollForShaping();
+        Update();
+        return EditResult.Done([]);
+    }
+
     /// <summary>The curve tools of the Tools menu ask the settings too, by the name of the active track.</summary>
     private void ShareBendLimitsWithTools() => RollBendLimits.OfTrack = name => RollBendLimits.For(editorSettings(), name);
 

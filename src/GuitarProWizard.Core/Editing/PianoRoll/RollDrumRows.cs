@@ -37,7 +37,8 @@ public sealed class RollDrumRows
 
     private static readonly int[] HiHats = [42, 44, 46];
 
-    private static readonly Dictionary<int, string> GeneralMidiNames = new()
+    /// <summary>The General MIDI percussion map, notes 35 to 81, with its words (the base of the Kit map).</summary>
+    internal static readonly Dictionary<int, string> GeneralMidiNames = new()
     {
         [35] = "Acoustic bass drum",
         [36] = "Bass drum",

@@ -35,14 +35,14 @@ public class DrumPadTests
         [.. StaffOf(screen).Bars[bar].Voices[0].Beats[beat].Notes.Select(MusicReader.SoundingPitch)];
 
     [Fact]
-    public void PiecesOf_AnEmptyDrumList_IsTheCommonKit_KickFirst_AndATrackWithoutDrumsHasNone()
+    public void PiecesOf_AnEmptyDrumList_IsTheStandardKitOf18_KickFirst_AndATrackWithoutDrumsHasNone()
     {
         var screen = Open();
         StaffOf(screen).Track.PercussionArticulations.Clear();
 
         var pieces = DrumKit.PiecesOf(StaffOf(screen));
 
-        Assert.Equal(12, pieces.Count);
+        Assert.Equal(18, pieces.Count);
         Assert.Equal(new DrumPiece("Kick", Kick), pieces[0]);
         Assert.Contains(new DrumPiece("Snare", Snare), pieces);
         Assert.Contains(new DrumPiece("Ride", 51), pieces);
