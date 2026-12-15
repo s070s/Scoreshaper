@@ -10,12 +10,15 @@ namespace GuitarProWizard.Core.Settings;
 /// </summary>
 public sealed class WindowPlacementStore
 {
-    private const string FileName = "window.json";
+    private const string DefaultFileName = "window.json";
 
     private readonly string folder;
+    private readonly string fileName;
 
-    public WindowPlacementStore(string? folder = null)
+    /// <summary>The main window keeps window.json; a dialog that remembers its place passes a file name of its own.</summary>
+    public WindowPlacementStore(string? folder = null, string fileName = DefaultFileName)
     {
+        this.fileName = fileName;
         this.folder = folder ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
     }
@@ -25,7 +28,7 @@ public sealed class WindowPlacementStore
     {
         try
         {
-            string path = Path.Combine(folder, FileName);
+            string path = Path.Combine(folder, fileName);
             return File.Exists(path) ? JsonSerializer.Deserialize<WindowPlacement>(File.ReadAllText(path)) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
@@ -40,7 +43,7 @@ public sealed class WindowPlacementStore
         try
         {
             Directory.CreateDirectory(folder);
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), JsonSerializer.Serialize(placement), new UTF8Encoding(false));
+            SafeFile.WriteAllText(Path.Combine(folder, fileName), JsonSerializer.Serialize(placement), new UTF8Encoding(false));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

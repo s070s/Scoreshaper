@@ -67,6 +67,10 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
         return new Start(place, effectiveMinimumWidth, effectiveMinimumHeight);
     }
 
+    /// <summary>True when a screen shows enough of the saved place; a dialog opens at a place that is not on a screen any more where its owner is.</summary>
+    public static bool IsOnAScreen(WindowPlacement? saved, IReadOnlyList<ScreenArea> screens) =>
+        HasUsablePlace(saved) && FindScreen(saved!, screens) != null;
+
     private static bool HasUsablePlace(WindowPlacement? place) => place != null && place.Version == CurrentVersion
         && double.IsFinite(place.Left) && double.IsFinite(place.Top)
         && double.IsFinite(place.Width) && double.IsFinite(place.Height) && place.Width > 0 && place.Height > 0;

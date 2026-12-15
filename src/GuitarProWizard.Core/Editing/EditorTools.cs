@@ -1293,6 +1293,7 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             NoTrial = true,
+            OpensOwnWindow = true,
         })
         // Lyrics: the track's lyrics as one text from a bar on; OK writes it on the notes, Clear lyrics takes it off. Its line is in the Note menu.
         .Register(new EditorTool("lyrics", "Lyrics", LyricsTool.Group,

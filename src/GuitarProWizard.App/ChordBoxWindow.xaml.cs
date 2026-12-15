@@ -18,6 +18,8 @@ public partial class ChordBoxWindow : Window, IDisposable
 {
     private const string NoBarreText = "No barre";
 
+    private static readonly Core.Settings.WindowPlacementStore placeStore = new(fileName: "chord-box-window.json");
+
     private readonly ChordBoxWindowState state;
     private readonly SongPlayer player = new() { LogsPlays = false };
     private bool isRefreshing;
@@ -35,6 +37,19 @@ public partial class ChordBoxWindow : Window, IDisposable
         Closed += (sender, eventArgs) => Dispose();
         Loaded += (sender, eventArgs) => NameBox.Focus();
         Refresh();
+    }
+
+    /// <summary>The window opens where it was closed last time (see WindowPlacementKeeper).</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowPlacementKeeper.RestoreDialog(this, placeStore, restoreSize: false);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        WindowPlacementKeeper.Save(this, placeStore);
     }
 
     /// <summary>Stops a shape that is still sounding and deletes its temporary MIDI.</summary>

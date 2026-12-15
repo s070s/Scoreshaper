@@ -51,6 +51,9 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>True for a tool whose run has an effect outside the undo history (a file dialog or file, playback, a view or setting): its dialog never shows the change before OK, because Cancel could not take it back.</summary>
     public bool NoTrial { get; init; }
 
+    /// <summary>True for a tool that opens a window of its own with no settings list (Chord box): its menu line ends in "…" like the others.</summary>
+    public bool OpensOwnWindow { get; init; }
+
     /// <summary>The keys of the fields the dialog does not remember: each opening starts them on their defaults (a field whose saved value could be harmful on a plain OK).</summary>
     public IReadOnlyList<string> ForgottenKeys { get; init; } = [];
 
@@ -81,5 +84,5 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>
-    public string MenuLabel => Fields.Count > 0 ? Label + EditorMenuBar.DialogMark : Label;
+    public string MenuLabel => Fields.Count > 0 || OpensOwnWindow ? Label + EditorMenuBar.DialogMark : Label;
 }

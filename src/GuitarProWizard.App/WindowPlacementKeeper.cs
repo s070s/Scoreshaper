@@ -110,6 +110,30 @@ public static class WindowPlacementKeeper
     }
 
     /// <summary>
+    /// For a dialog, call from OnSourceInitialized: opens it where it was closed last time, kept inside the screen; with <paramref name="restoreSize"/> the size
+    /// comes back too (a window the musician can resize). Nothing saved, or a place on no screen any more: the window stays where its owner puts it.
+    /// </summary>
+    public static void RestoreDialog(Window window, WindowPlacementStore store, bool restoreSize)
+    {
+        WindowPlacement? saved = store.Load();
+        List<ScreenArea> screens = ReadScreens();
+        if (!WindowPlacement.IsOnAScreen(saved, screens))
+        {
+            return;
+        }
+
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        WindowPlacement place = WindowPlacement.Resolve(saved, screens, saved!.Width, saved.Height, window.MinWidth, window.MinHeight).Place;
+        SetWindowPos(handle, IntPtr.Zero, (int)place.Left, (int)place.Top, 0, 0, KeepSize | KeepStackingAndFocus);
+        if (restoreSize)
+        {
+            // A window that sizes itself to its content takes the size the musician gave it from now on.
+            window.SizeToContent = SizeToContent.Manual;
+            SetWindowPos(handle, IntPtr.Zero, 0, 0, (int)place.Width, (int)place.Height, KeepPosition | KeepStackingAndFocus);
+        }
+    }
+
+    /// <summary>
     /// Call when the window really closes. A maximised or minimised window keeps its normal place for the next
     /// start; a window minimised after being maximised still counts as maximised.
     /// </summary>
