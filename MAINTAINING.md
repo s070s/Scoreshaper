@@ -43,11 +43,15 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 ## Library check (before every release with a changed reader, writer or .NET)
 
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
-the failed counts with the last release. Baseline 1.2.0 (2026-10-10, 1,162 test songs; the damaged Mind Storm file was
-removed): Practice parts of about 16 bars, repeats left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per instrument: no
-failures. Songs moved to C/Am: 723 songs refused, all because notes would leave the instrument's range. Songs retuned to
-Drop D: 383 refused (270 notes below the low D string, 100 chord notes without a free string, 13 above fret 24). A
-refusal names the note and bar; a song is never written with a changed note:
+the failed counts with the last release. Baseline 2.6.0 (2026-12-15, 1,163 test songs; the damaged Joe Satriani - Mind
+Storm.gp4 is in the folder and fails in every preset as "The file is damaged"): Practice parts of about 16 bars, repeats
+left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per instrument: no other
+failures. Songs moved to C/Am: 723 songs refused (702 notes below the lowest string, 14 chord notes without a free string,
+5 above fret 24, 2 where neither direction fits). Songs retuned to Drop D: 383 refused (271 notes below the low D string,
+99 chord notes without a free string, 7 above fret 24, 6 tied or slid notes that no single string holds). The same songs
+and presets on the 2.5.0 build gave the same counts, the same reasons and the same files: MIDI files byte for byte, Guitar
+Pro files apart from the chord-diagram ids alphaTab makes new on every save. A refusal names the note and bar; a song is
+never written with a changed note:
 
 ```
 dotnet run -c Release --project src/GuitarProWizard.Cli -- --input <songs> --output <empty folder> --preset "<name>"
