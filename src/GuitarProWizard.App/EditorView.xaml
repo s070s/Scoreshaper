@@ -552,6 +552,22 @@
             <TextBlock Text="{Binding DataContext.HeardText, ElementName=EditorRoot}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6"
                        Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}" />
             <ItemsControl ItemsSource="{Binding NoteFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
+            <!-- Technique: one drop-down that lists every mark with a tick on the ones this note has; a click turns that mark on or off (one undo step). -->
+            <DockPanel Margin="0,4">
+              <TextBlock DockPanel.Dock="Left" Text="Technique" Width="92" VerticalAlignment="Center" />
+              <Menu Background="Transparent" AutomationProperties.Name="Technique">
+                <MenuItem Header="{Binding TechniqueSummary}" ItemsSource="{Binding TechniqueMarks}" ToolTip="Turn a technique mark of this note on or off.">
+                  <MenuItem.ItemContainerStyle>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                      <Setter Property="Header" Value="{Binding Name}" />
+                      <Setter Property="IsCheckable" Value="True" />
+                      <Setter Property="IsChecked" Value="{Binding IsOn, Mode=OneWay}" />
+                      <Setter Property="Command" Value="{Binding ToggleCommand}" />
+                    </Style>
+                  </MenuItem.ItemContainerStyle>
+                </MenuItem>
+              </Menu>
+            </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
                       AutomationProperties.Name="Keep note" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />

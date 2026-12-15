@@ -32,6 +32,38 @@ public class EditorSidePanelTests
     }
 
     [Fact]
+    public void Technique_ListsEveryMark_ShowsTheOnesOfTheNote_AndAChangeIsOneUndoStep()
+    {
+        var (screen, panel) = Open();
+
+        Assert.Equal(NoteFlag.All.Select(mark => mark.Name), panel.TechniqueMarks().Select(mark => mark.Name));
+        Assert.Equal("None", panel.TechniqueSummary());
+
+        Assert.True(panel.ToggleTechnique("Palm mute").Success);
+        Assert.True(panel.ToggleTechnique("Ghost note").Success);
+
+        Assert.Equal("Palm mute, Ghost note", panel.TechniqueSummary());
+        Assert.Equal(2, screen.History.UndoSteps);
+        Assert.Equal("Undo Add ghost note", screen.History.UndoText);
+        Assert.True(panel.ToggleTechnique("Palm mute").Success);
+        Assert.Equal("Ghost note", panel.TechniqueSummary());
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("Palm mute, Ghost note", panel.TechniqueSummary());
+    }
+
+    [Fact]
+    public void Technique_WithNoNoteUnderTheCursor_SaysSo()
+    {
+        var (_, panel) = Open("\\title \"Panel\" . \\track \"Guitar\" :4 r 3.6 |");
+
+        var result = panel.ToggleTechnique("Let ring");
+
+        Assert.False(result.Success);
+        Assert.Equal("Place the cursor on a note first.", result.Message);
+        Assert.Equal("None", panel.TechniqueSummary());
+    }
+
+    [Fact]
     public void Key_IsShownAsItsRootAndMajorOrMinor()
     {
         var (screen, panel) = Open();

@@ -12,8 +12,12 @@ public sealed record NoteFlag(string Name, Func<Note, bool> Has, Action<Note, bo
 
     public static readonly NoteFlag LetRing = new("Let ring", note => note.IsLetRing, (note, isOn) => note.IsLetRing = isOn, false, []);
 
+    public static readonly NoteFlag DeadNote = new("Dead note", note => note.IsDead, (note, isOn) => note.IsDead = isOn, false, []);
+
+    public static readonly NoteFlag GhostNote = new("Ghost note", note => note.IsGhost, (note, isOn) => note.IsGhost = isOn, true, []);
+
     /// <summary>Every mark, so a mark can find the marks it excludes by name.</summary>
-    public static readonly IReadOnlyList<NoteFlag> All = [PalmMute, LetRing];
+    public static readonly IReadOnlyList<NoteFlag> All = [PalmMute, LetRing, DeadNote, GhostNote];
 }
 
 /// <summary>
@@ -70,3 +74,24 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
 
 /// <summary>Palm mute on the selected notes (the proof that a mark needs only its declaration on <see cref="NoteMarkCommand"/>).</summary>
 public sealed class PalmMuteCommand(IReadOnlyList<SelectedItem> items, bool isOn = true) : NoteMarkCommand(items, NoteFlag.PalmMute, isOn);
+
+/// <summary>Let ring on the selected notes, or off.</summary>
+public sealed class LetRingCommand(IReadOnlyList<SelectedItem> items, bool isOn = true) : NoteMarkCommand(items, NoteFlag.LetRing, isOn);
+
+/// <summary>Dead (muted, written x) on the selected notes, or off.</summary>
+public sealed class DeadNoteCommand(IReadOnlyList<SelectedItem> items, bool isOn = true) : NoteMarkCommand(items, NoteFlag.DeadNote, isOn);
+
+/// <summary>Ghost note (soft, in brackets) on the selected notes, or off.</summary>
+public sealed class GhostNoteCommand(IReadOnlyList<SelectedItem> items, bool isOn = true) : NoteMarkCommand(items, NoteFlag.GhostNote, isOn);
+
+/// <summary>The command of each mark of <see cref="NoteFlag.All"/>, for a place that works with a mark by its name (the Details panel).</summary>
+public static class NoteMarkCommands
+{
+    public static NoteMarkCommand For(NoteFlag mark, IReadOnlyList<SelectedItem> items, bool isOn) => mark switch
+    {
+        _ when mark == NoteFlag.PalmMute => new PalmMuteCommand(items, isOn),
+        _ when mark == NoteFlag.LetRing => new LetRingCommand(items, isOn),
+        _ when mark == NoteFlag.DeadNote => new DeadNoteCommand(items, isOn),
+        _ => new GhostNoteCommand(items, isOn),
+    };
+}

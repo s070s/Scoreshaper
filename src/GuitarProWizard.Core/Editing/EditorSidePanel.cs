@@ -48,6 +48,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private const int NewRepeatPlays = 2;
     private const string TempoFormat = "0.##";
     private const string NoNote = "Place the cursor on a note first.";
+    private const string NoTechnique = "None";
     private const int LowestOctave = 0;
     private const int HighestOctave = 9;
 
@@ -205,6 +206,31 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
         var state = new TuningWindowState(screen.Score, screen.Cursor.Track);
         return showWindow(state) ? state.Apply(screen, askKeepFrets) : EditResult.Done([]);
+    }
+
+    /// <summary>The Technique drop-down: every mark of <see cref="NoteFlag.All"/> and whether the note under the cursor has it (off for all when there is no note).</summary>
+    public IReadOnlyList<(string Name, bool IsOn)> TechniqueMarks() =>
+        [.. NoteFlag.All.Select(mark => (mark.Name, CurrentNote is { } note && mark.Has(note)))];
+
+    /// <summary>The words of the Technique row: the marks the note has, or "None".</summary>
+    public string TechniqueSummary()
+    {
+        var present = TechniqueMarks().Where(mark => mark.IsOn).Select(mark => mark.Name).ToList();
+        return present.Count == 0 ? NoTechnique : string.Join(", ", present);
+    }
+
+    /// <summary>Turns one mark of the note under the cursor on, or off when it has it: one undo step.</summary>
+    public EditResult ToggleTechnique(string markName)
+    {
+        var note = CurrentNote;
+        if (note is null)
+        {
+            return EditResult.Refused(NoNote);
+        }
+
+        var mark = NoteFlag.All.First(flag => flag.Name == markName);
+        var items = new List<SelectedItem> { new(BeatPosition.Of(note.Beat), Selection.NoteKey(note)) };
+        return screen.Apply(NoteMarkCommands.For(mark, items, !mark.Has(note)));
     }
 
     private EditResult SetString(string text)

@@ -46,6 +46,13 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     [ObservableProperty]
     private string barText = "";
 
+    /// <summary>The Technique drop-down: its closed text (the marks the note has) and its lines (every mark).</summary>
+    [ObservableProperty]
+    private string techniqueSummary = "";
+
+    [ObservableProperty]
+    private IReadOnlyList<TechniqueMarkViewModel> techniqueMarks = [];
+
     /// <summary>Shows the song's values (null when no song is open).</summary>
     public void Show(EditorSidePanel? source)
     {
@@ -60,7 +67,11 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         }
 
         BarText = source.BarText;
+        TechniqueSummary = source.TechniqueSummary();
+        TechniqueMarks = [.. source.TechniqueMarks().Select(mark => new TechniqueMarkViewModel(mark.Name, mark.IsOn, ToggleTechnique))];
     }
+
+    private void ToggleTechnique(string markName) => run(current => current.ToggleTechnique(markName));
 
     public void Focus(PanelField field) => FocusRequested?.Invoke(field);
 
