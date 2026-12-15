@@ -192,6 +192,7 @@ public static class EditorMenuBar
             Line("Copy", EditorAction.Copy),
             Line("Paste", EditorAction.Paste),
             Line("Delete", EditorAction.Delete),
+            Line("Clear techniques", EditorAction.ClearTechniques),
             Separator,
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),

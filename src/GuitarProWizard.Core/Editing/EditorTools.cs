@@ -1117,6 +1117,10 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
         })
+        // Clear techniques: every playing technique of the selected notes goes in one undo step (texts, lyrics and the notes stay). Its line is in the Edit menu.
+        .Register(new EditorTool("clear-techniques", "Clear techniques", "Techniques",
+            Key(EditorAction.ClearTechniques, EditorKeys.NoKey + EditorAction.ClearTechniques, false, false, "Take every technique mark off the selected notes"),
+            (screen, _) => screen.Apply(new ClearTechniquesCommand(screen.Selection.Items))))
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

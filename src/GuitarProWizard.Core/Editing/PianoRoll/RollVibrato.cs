@@ -228,7 +228,7 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
         }
     }
 
-    private static void ClearBend(Note first)
+    internal static void ClearBend(Note first)
     {
         SetWheel(first, null);
         foreach (var note in TieChain(first))
@@ -250,7 +250,7 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
     }
 
     /// <summary>The vibrato marks of the note and its beat go, and an exact wheel that swings (a vibrato) goes; a bend wheel stays.</summary>
-    private static void ClearVibrato(Note note)
+    internal static void ClearVibrato(Note note)
     {
         bool isVibratoWheel = RollCurves.Of(note) is { Source: RollCurveSource.Wheel, Kind: RollCurveKind.Vibrato };
         note.Vibrato = VibratoType.None;
