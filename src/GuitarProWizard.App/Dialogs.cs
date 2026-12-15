@@ -100,6 +100,13 @@ public static class Dialogs
         return window.ShowDialog() == true;
     }
 
+    /// <summary>The Chord box window: true when the musician pressed OK (the state then holds the box to write).</summary>
+    public static bool AskChordBox(ChordBoxWindowState state)
+    {
+        var window = new ChordBoxWindow(state) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true;
+    }
+
     /// <summary>The tool dialog of a score tool: the settings the musician chose with OK, or null for Cancel (ToolRunner asks through here).</summary>
     public static ToolValues? AskTool(ToolRequest request)
     {

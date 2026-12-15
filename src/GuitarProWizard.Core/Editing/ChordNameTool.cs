@@ -282,7 +282,7 @@ public static class ChordNameTool
     /// <summary>The typed name, else the name picked from the song's list.</summary>
     private static string NameOf(ToolValues values) => values.Text(NameKey).Trim().Length > 0 ? values.Text(NameKey) : values.Text(UsedKey);
 
-    private static List<BeatPosition> Positions(EditorScreen screen)
+    internal static List<BeatPosition> Positions(EditorScreen screen)
     {
         if (!screen.Selection.IsEmpty)
         {

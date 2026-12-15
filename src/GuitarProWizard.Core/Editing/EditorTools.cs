@@ -1161,6 +1161,14 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
+        // Chord box: a window with a grid of the track's strings and five frets (ChordBoxWindowState); the runner shows it. Its line is in the Note menu.
+        .Register(new EditorTool(ChordBoxTool.Id, "Chord box", ChordBoxTool.Group,
+            Key(EditorAction.ChordBox, EditorKeys.NoKey + EditorAction.ChordBox, false, false, "Draw the chord box of a beat: dots, open and muted strings, first fret and a barre"),
+            (_, _) => EditResult.Refused("Choose Chord box… in the Note menu to open the window."))
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
         // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
         .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
             Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),
