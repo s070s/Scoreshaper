@@ -478,7 +478,8 @@
             <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" AutomationProperties.Name="Drums">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <WrapPanel />
+                  <!-- The standard kit has 18 drums: two rows of up to nine. -->
+                  <UniformGrid Rows="2" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
             </ItemsControl>
