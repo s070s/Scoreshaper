@@ -91,8 +91,40 @@ public static class RollDrumTools
     /// <summary>Hi-hat state: each selected hi-hat hit goes to the next state (closed, half open, open, closed).</summary>
     public static EditResult HiHatState(EditorScreen screen, ToolValues values)
     {
-        var items = Items(screen);
-        return items.Count == 0 ? EditResult.Refused(RollOperationSupport.NoneSelected) : screen.Apply(new HiHatStateCommand(items));
+        var notes = SelectedNotes(screen, out string problem);
+        return problem.Length > 0 ? EditResult.Refused(problem) : ApplyKeepingSelection(screen, new HiHatStateCommand(Items(screen)), notes);
+    }
+
+    /// <summary>Rim shot: the selected snare hits become rim shots, or plain snare hits again when every selected snare hit is a rim shot.</summary>
+    public static EditResult RimShot(EditorScreen screen, ToolValues values)
+    {
+        var notes = SelectedNotes(screen, out string problem);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        bool isOn = notes.Any(note => RimShots.IsSnareHit(note) && !RimShots.IsRimShotHit(note));
+        return ApplyKeepingSelection(screen, new RimShotCommand(Items(screen), isOn), notes);
+    }
+
+    /// <summary>
+    /// Applies a command that points hits at another drum of the list. A selected note is named by its drum (<see cref="Selection.NoteKey"/>), so the notes
+    /// that were selected one by one are selected again under their new drum; a selection of whole beats stays as it is.
+    /// </summary>
+    private static EditResult ApplyKeepingSelection(EditorScreen screen, IEditCommand command, List<Note> notes)
+    {
+        bool hasSingleNotes = screen.Selection.Items.Any(item => item.NoteKey is not null);
+        var result = screen.Apply(command);
+        if (!result.Success || !hasSingleNotes)
+        {
+            return result;
+        }
+
+        var again = notes.Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToList();
+        screen.Selection.Clear();
+        screen.Selection.Combine(screen.Score, again, SelectionCombine.Add);
+        return result;
     }
 
     private static List<SelectedItem> Items(EditorScreen screen) => RollNoteTools.SelectedItems(screen, RollNoteTools.ModelOf(screen));

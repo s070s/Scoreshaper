@@ -1092,6 +1092,13 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
+        // Rim shot: the selected snare hits become rim shots, or plain snare hits again when every one is a rim shot.
+        .Register(new EditorTool("rim-shot", "Rim shot", TrackTools.Group,
+            RollNoKey(EditorAction.RimShot, "Turn the selected snare hits into rim shots, or back into plain snare hits"),
+            RollDrumTools.RimShot)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // The piano roll's tools for tracks and keyboards (RollTrackTools). Move to track: the selected notes leave the active track for the typed one (not drums); one undo step.
         .Register(new EditorTool("move-to-track", "Move to track", TrackTools.Group,
             RollNoKey(EditorAction.MoveToTrack, "Move the selected notes to another track, same time and pitch"),

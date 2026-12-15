@@ -55,37 +55,17 @@ public static class HiHatStates
     });
 }
 
+
 /// <summary>
 /// Hi-hat state: each selected hi-hat hit goes one step on, closed to half open to open and back to closed, by pointing the hit at the drum of the next state
-/// in the track's drum list (Guitar Pro keeps the state that way); a track whose list lacks that drum gets it from Guitar Pro's standard list. Hits that are
-/// not hi-hat hits are left; a beat with no hi-hat hit is skipped and named, and a hit stays when the beat has its next state already (two hi-hat hits of
-/// one beat). One undo step; undo also takes an added drum out of the list.
+/// in the track's drum list (see <see cref="DrumVariantCommand"/>). Hits that are not hi-hat hits are left; a beat with no hi-hat hit is skipped and named, and
+/// a hit stays when the beat has its next state already (two hi-hat hits of one beat). One undo step.
 /// </summary>
-public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
+public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : DrumVariantCommand(items)
 {
-    private readonly List<(Track Track, InstrumentArticulation Drum)> addedDrums = [];
-
     public override string Description => "Change hi-hat state";
 
     protected override string NothingChangesSentence => "The selected hi-hat hits cannot go to the next state: the beat has that hi-hat already.";
-
-    public override EditResult Apply(Score score)
-    {
-        addedDrums.Clear();
-        var result = base.Apply(score);
-        if (!result.Success)
-        {
-            RemoveAddedDrums();
-        }
-
-        return result;
-    }
-
-    public override void Undo(Score score)
-    {
-        base.Undo(score);
-        RemoveAddedDrums();
-    }
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
@@ -100,7 +80,7 @@ public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : NoteE
             return EffectPlan.Skip;
         }
 
-        return hits.Any(hit => NextIndex(hit, isWriting: false) is not null) ? EffectPlan.Write : EffectPlan.Already;
+        return hits.Any(hit => NextPlace(hit, isWriting: false) is not null) ? EffectPlan.Write : EffectPlan.Already;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
@@ -110,50 +90,18 @@ public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : NoteE
     {
         foreach (var hit in notes.Where(note => HiHatStates.Of(note) is not null))
         {
-            if (NextIndex(hit, isWriting: true) is { } next)
+            if (NextPlace(hit, isWriting: true) is { } next)
             {
                 hit.PercussionArticulation = next;
             }
         }
     }
 
-    /// <summary>
-    /// The drum list place of the hit's next state; null when another hit of the beat plays it already. A drum the list lacks is added when writing (and counted
-    /// as the next free place when only planning).
-    /// </summary>
-    private int? NextIndex(Note hit, bool isWriting)
+    /// <summary>The drum list place of the hit's next state; null when another hit of the beat plays it already.</summary>
+    private int? NextPlace(Note hit, bool isWriting)
     {
-        var track = hit.Beat.Voice.Bar.Staff.Track;
         var next = HiHatStates.Next(HiHatStates.Of(hit)!.Value);
-        int index = HiHatStates.IndexOf(track, next);
-        if (index >= 0)
-        {
-            bool isTaken = hit.Beat.Notes.Any(other => other != hit && (int)other.PercussionArticulation == index);
-            return isTaken ? null : index;
-        }
-
-        var standard = HiHatStates.StandardDrum(next);
-        if (standard is null)
-        {
-            return null;
-        }
-
-        if (isWriting)
-        {
-            track.PercussionArticulations.Add(standard);
-            addedDrums.Add((track, standard));
-        }
-
-        return track.PercussionArticulations.Count - (isWriting ? 1 : 0);
-    }
-
-    private void RemoveAddedDrums()
-    {
-        foreach (var (track, drum) in addedDrums)
-        {
-            track.PercussionArticulations.Remove(drum);
-        }
-
-        addedDrums.Clear();
+        int? place = PlaceOf(hit.Beat.Voice.Bar.Staff.Track, drum => HiHatStates.Of(drum) == next, HiHatStates.StandardDrum(next), isWriting);
+        return place is null || IsTaken(hit, place.Value) ? null : place;
     }
 }

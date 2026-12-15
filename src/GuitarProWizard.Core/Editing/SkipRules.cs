@@ -61,6 +61,9 @@ public enum SkipReason
 
     /// <summary>A beat of a drum track with no hi-hat hit (closed, half open or open) among the selected hits.</summary>
     NotHiHat,
+
+    /// <summary>A beat of a drum track with no snare hit among the selected hits (the rim shot is a snare hit).</summary>
+    NotSnare,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -195,6 +198,7 @@ public static class SkipRules
         SkipReason.BendOnTiedNote => "with a note tied to the note before it",
         SkipReason.NoBendToContinue => "with no bent note tied before them to release or hold",
         SkipReason.NotHiHat => "with no hi-hat hit selected",
+        SkipReason.NotSnare => "with no snare hit selected",
         _ => "with a note that cannot be played there",
     };
 
@@ -219,6 +223,7 @@ public static class SkipRules
         SkipReason.BendOnTiedNote => "Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.",
         SkipReason.NoBendToContinue => "A release or hold goes on a note tied after a bent note: bend the first note, tie the next note to it, then select that note.",
         SkipReason.NotHiHat => "Select closed, half-open or open hi-hat hits (the pedal hi-hat has no state).",
+        SkipReason.NotSnare => "Select snare hits; a rim shot is a snare hit.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

@@ -206,6 +206,9 @@ public class HiHatStateTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("HalfOpen,sound 38,Closed,sound 38", States(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
+        Assert.Equal("Open,sound 38,Closed,sound 38", States(screen.Score));
+        Assert.True(screen.Undo().Success);
         Assert.True(screen.Undo().Success);
         Assert.Equal("Closed,sound 38,Closed,sound 38", States(screen.Score));
     }

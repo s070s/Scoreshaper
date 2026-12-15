@@ -248,6 +248,7 @@ public enum EditorAction
     Flam,
     DrumRoll,
     HiHatState,
+    RimShot,
     SetSustainPedal,
     RemoveSustainPedal,
     MoveToTrack,

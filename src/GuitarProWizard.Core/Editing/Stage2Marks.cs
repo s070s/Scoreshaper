@@ -302,6 +302,7 @@ internal sealed class Stage2Marks
         {
             Put($"{key}.drum", "drum sound", bar, Number(sounds[sound].OutputMidiNumber));
             PutText($"{key}.halfopen", "half-open hi-hat", bar, HiHatStates.Of(sounds[sound]) == HiHatState.HalfOpen ? "half-open" : null);
+            PutFlag($"{key}.rimshot", "rim shot", bar, RimShots.IsRimShot(sounds[sound]));
         }
     }
 }
