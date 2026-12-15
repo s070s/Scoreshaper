@@ -400,7 +400,7 @@ sound changes.
   (every note stays where it is and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings
   among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead; the **Tuning** score tool asks the same question.
-- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major/minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
+- **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major or minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
   **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
@@ -1211,7 +1211,7 @@ the other way round. Nothing changes in a song file until you save.
 - **F3** (or the **Piano roll** button in the toolbar) switches the music area between the score and the roll. **Split
   view** in the **View** menu shows the roll under the score; **F3** then goes to the roll alone, and a second **F3** brings the score back. The line between the two
   can be dragged to give one of them more room.
-- In the split view **F6** moves the keyboard to the other half, and **Tab** in the roll goes back to the score.
+- **F6** and **Shift+F6** move the keyboard from one part of the Editor to the next or the one before (files, toolbar, check bar, music, fretboard, track strip, side panel), and **Tab** in the roll goes back to the score.
 - **F1** opens this chapter while the roll has the keyboard, and the chapter of the Editor otherwise.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
@@ -1953,6 +1953,8 @@ practice that riff once. The part is shown as skipped, not as an error. The file
 
 **Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.
+
+**A save, backup or open fails with a short sentence.** ScoreShaper says in plain words what went wrong and what to do, and names the file. "It is read-only or open in another program" means: close the file in the other program (or clear its read-only mark), then try again. "The disk is full" means free up some space. "The folder or drive is not there any more" means check that it is connected, or choose another folder. "The path is too long" means choose a folder with a shorter path. Anything else says "an unexpected problem": try again, and if it happens again send `log.txt` through **Help → Support**; the technical text of the error is only in `log.txt`.
 
 **A PDF sheet is missing.** The results show "PDF sheet not made" with the reason; the part's other files are
 complete. Please send the song and the log to support.
