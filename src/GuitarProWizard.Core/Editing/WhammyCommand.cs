@@ -27,7 +27,10 @@ public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset
     /// <summary>A dip below the pitch with no return: goes to the height quickly and stays there (a slackened string).</summary>
     public static readonly WhammyKind Slack = new("Slack", height => [(0, 0), (QuickOffset, height), (EndOffset, height)]);
 
-    public static readonly IReadOnlyList<WhammyKind> All = [Dive, Dip, Rise, Scoop, Slack];
+    /// <summary>Holds the height the whammy bar of the beat before it ended at (also from the last beat of the bar before); the height is taken from there, not chosen.</summary>
+    public static readonly WhammyKind Continue = new("Continue", height => [(0, height), (EndOffset, height)]);
+
+    public static readonly IReadOnlyList<WhammyKind> All = [Dive, Dip, Rise, Scoop, Slack, Continue];
 }
 
 /// <summary>What the Whammy bar dialog asks: the shape and its height in quarter tones, or no shape to take the whammy bar off.</summary>
@@ -43,7 +46,8 @@ public sealed record WhammySettings(WhammyKind? Kind, int Quarters)
 /// <summary>
 /// Whammy bar (the Whammy bar dialog): the beat of each selected note gets one whammy bar curve over its whole length, so a chord takes it together, or loses its
 /// whammy bar. The curve is the song's own beat setting, so a Guitar Pro save keeps it and the roll draws it. A drum beat and a beat of a track without strings
-/// are skipped and named. One undo step.
+/// are skipped and named. Continue holds the height the beat before it (also the last beat of the bar before) ends at; a beat with no such whammy bar is skipped and named.
+/// One undo step.
 /// </summary>
 public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySettings settings) : NoteEffectCommand(items)
 {
@@ -52,7 +56,7 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
     protected override string NothingChangesSentence => settings.Kind is null ? "The selected notes have no whammy bar." : "The selected notes have this whammy bar already.";
 
     protected override string SettingsProblem =>
-        settings.Kind is null || (settings.Quarters is >= WhammySettings.LowestQuarters and <= WhammySettings.HighestQuarters && settings.Quarters != 0)
+        settings.Kind is null || settings.Kind == WhammyKind.Continue || (settings.Quarters is >= WhammySettings.LowestQuarters and <= WhammySettings.HighestQuarters && settings.Quarters != 0)
             ? ""
             : "The whammy bar goes from 3 tones down to 1 tone up.";
 
@@ -64,18 +68,22 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
             return EffectPlan.Skip;
         }
 
-        return IsAsAsked(beat) ? EffectPlan.Already : EffectPlan.Write;
+        if (NewPoints(beat) is not { } points)
+        {
+            return IsPlain(beat) ? EffectPlan.Already : EffectPlan.Write;
+        }
+
+        return points.Count == 0 ? EffectPlan.Skip : IsAsAsked(beat, points) ? EffectPlan.Already : EffectPlan.Write;
     }
+
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
+        beat.Voice.Bar.Staff is { IsPercussion: false, IsStringed: true } ? SkipReason.NoWhammyBefore : SkipRules.PitchReasonFor(beat);
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
+        var points = NewPoints(beat);
         Clear(beat);
-        if (settings.Kind is null)
-        {
-            return;
-        }
-
-        foreach (var (offset, value) in settings.Kind.Points(settings.Quarters))
+        foreach (var (offset, value) in points ?? [])
         {
             beat.AddWhammyBarPoint(new BendPoint(offset, value));
         }
@@ -91,15 +99,40 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
         beat.IsContinuedWhammy = false;
     }
 
-    private bool IsAsAsked(Beat beat)
+    /// <summary>The curve this beat is to get: null for None; empty for Continue when no whammy bar before the beat ends away from the pitch.</summary>
+    private IReadOnlyList<(int Offset, int Value)>? NewPoints(Beat beat)
     {
-        var have = beat.WhammyBarPoints ?? [];
         if (settings.Kind is null)
         {
-            return have.Count == 0 && beat.WhammyBarType == WhammyType.None;
+            return null;
         }
 
-        var want = settings.Kind.Points(settings.Quarters);
+        if (settings.Kind != WhammyKind.Continue)
+        {
+            return settings.Kind.Points(settings.Quarters);
+        }
+
+        double? endHeight = EndHeightBefore(beat);
+        return endHeight is null or 0 ? [] : settings.Kind.Points((int)endHeight.Value);
+    }
+
+    /// <summary>The height the whammy bar of the nearest beat before this one (also in the bar before) ends at; null when that beat has none.</summary>
+    private static double? EndHeightBefore(Beat beat)
+    {
+        var before = beat.PreviousBeat;
+        while (before is { GraceType: not GraceType.None })
+        {
+            before = before.PreviousBeat;
+        }
+
+        return before?.WhammyBarPoints is { Count: > 0 } points ? points[^1].Value : null;
+    }
+
+    private static bool IsPlain(Beat beat) => (beat.WhammyBarPoints?.Count ?? 0) == 0 && beat.WhammyBarType == WhammyType.None;
+
+    private static bool IsAsAsked(Beat beat, IReadOnlyList<(int Offset, int Value)> want)
+    {
+        var have = beat.WhammyBarPoints ?? [];
         return have.Count == want.Count && have.Zip(want).All(pair => pair.First.Offset == pair.Second.Offset && pair.First.Value == pair.Second.Value);
     }
 }

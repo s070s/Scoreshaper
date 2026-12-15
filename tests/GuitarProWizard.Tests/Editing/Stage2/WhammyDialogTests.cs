@@ -1,10 +1,12 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
 /// <summary>The Whammy bar dialog's command: every shape is kept by a save and undone by undo, a chord takes it together, None takes it off, and drums and keyboards are skipped.</summary>
+[Collection(AlphaTabCollection.Name)]
 public class WhammyDialogTests
 {
     /// <summary>A guitar bar with a chord on beat 1 and single notes after it, a piano bar, then a drum bar.</summary>
@@ -165,6 +167,90 @@ public class WhammyDialogTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("0:0 60:-4 peak -4", Curve(BeatAt(screen.Score, GuitarTrack, 2)));
         Assert.Contains("whammy-bar", TechniqueMenu.Groups.SelectMany(group => group.ToolIds));
+    }
+
+    // ---- SS-ED2-WHAMMY-EXTRA: continue into the next bar, split, the roll's curve and the MIDI pitch wheel ----
+
+    private const string TwoBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static Score MakeTwoBars() => TestSongs.FromAlphaTex(TwoBars);
+
+    private static Beat BeatOf(Score score, int bar, int beat) => score.Tracks[GuitarTrack].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    private static string TwoBarCurves(Score score) => $"{Curve(BeatOf(score, 0, 3))};{Curve(BeatOf(score, 1, 0))}";
+
+    [Fact]
+    public void Continue_HoldsTheHeightTheLastBeatOfTheBarBeforeEndedAt_IsKeptByASave_AndUndoPutsTheFileBack()
+    {
+        var score = MakeTwoBars();
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 3)], new WhammySettings(WhammyKind.Dive, -8)).Apply(score).Success);
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new WhammyCommand([Beat(GuitarTrack, 1, 0)], new WhammySettings(WhammyKind.Continue, 0)), TwoBarCurves);
+
+        Assert.Equal("0:0 60:-8 peak -8;0:-8 60:-8 peak -8", applied);
+        Assert.True(BeatOf(score, 1, 0).WhammyBarPoints is null or { Count: 0 });
+    }
+
+    [Fact]
+    public void Continue_WithNoWhammyBarBefore_OrOneThatCameBackToThePitch_IsSkippedAndNamed()
+    {
+        var score = MakeTwoBars();
+        var plain = new WhammyCommand([Beat(GuitarTrack, 1, 0)], new WhammySettings(WhammyKind.Continue, 0)).Apply(score);
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 3)], new WhammySettings(WhammyKind.Dip, -4)).Apply(score).Success);
+        var afterDip = new WhammyCommand([Beat(GuitarTrack, 1, 0)], new WhammySettings(WhammyKind.Continue, 0)).Apply(score);
+
+        Assert.False(plain.Success);
+        Assert.Contains("bar 2 beat 1", plain.Message);
+        Assert.Contains("continue", plain.Message);
+        Assert.False(afterDip.Success);
+        Assert.Equal("none", Curve(BeatOf(score, 1, 0)));
+    }
+
+    [Fact]
+    public void Splitting_ABeatWithAWhammyBar_KeepsItOnTheFirstHalf_AndTheSecondHalfIsPlain()
+    {
+        var score = MakeTwoBars();
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 0)], WhammySettings.Default).Apply(score).Success);
+
+        var result = new SplitCommand([new BeatPosition(GuitarTrack, 0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0:0 60:-4 peak -4", Curve(BeatOf(score, 0, 0)));
+        Assert.Equal("none", Curve(BeatOf(score, 0, 1)));
+        Assert.Equal(WhammyType.None, BeatOf(score, 0, 1).WhammyBarType);
+        Assert.Equal(Curve(BeatOf(score, 0, 0)), Curve(BeatOf(TestSongs.RoundTrip(score), 0, 0)));
+    }
+
+    [Fact]
+    public void TheRoll_DrawsTheWhammyBarAsAPitchCurveBelowTheNote()
+    {
+        var score = MakeTwoBars();
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 1)], new WhammySettings(WhammyKind.Dip, -4)).Apply(score).Success);
+
+        var curve = GuitarProWizard.Core.Editing.PianoRoll.RollCurves.Of(BeatOf(score, 0, 1).Notes[0])!;
+
+        Assert.Equal(GuitarProWizard.Core.Editing.PianoRoll.RollCurveSource.Whammy, curve.Source);
+        Assert.Contains(curve.Points, point => point.Value < 0);
+    }
+
+    [Fact]
+    public void AMidiSave_WritesTheWhammyBarAsPitchWheelPoints_AndNoneWithoutIt()
+    {
+        var score = MakeTwoBars();
+        int before = WheelPoints(score);
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 1)], new WhammySettings(WhammyKind.Dive, -8)).Apply(score).Success);
+
+        int withWhammy = WheelPoints(score);
+
+        Assert.Equal(0, before);
+        Assert.True(withWhammy > 0, "the MIDI file has no pitch wheel points for the whammy bar");
+    }
+
+    private static int WheelPoints(Score score)
+    {
+        var file = Melanchall.DryWetMidi.Core.MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)));
+        return Melanchall.DryWetMidi.Interaction.TimedEventsManagingUtilities.GetTimedEvents(file)
+            .Count(timed => timed.Event is Melanchall.DryWetMidi.Core.PitchBendEvent bend && bend.PitchValue != 8192);
     }
 
     [Theory]

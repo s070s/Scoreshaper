@@ -10,13 +10,13 @@ public static class WhammyTool
 
     private static readonly int[] Heights = [.. Enumerable.Range(WhammySettings.LowestQuarters, WhammySettings.HighestQuarters - WhammySettings.LowestQuarters + 1).Where(quarters => quarters != 0)];
 
-    /// <summary>The settings of the Whammy bar dialog: the type, and its height (down to 3 tones below the note and up to 1 tone above it).</summary>
+    /// <summary>The settings of the Whammy bar dialog: the type (Continue keeps the height the beat before ended at), and its height (down to 3 tones below the note and up to 1 tone above it).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(TypeKey, "Type", WhammyKind.Dive.Name, [.. WhammyKind.All.Select(kind => kind.Name), None]).WithKeys("dive", "dip", "rise", "scoop", "slack", "none"),
+        ToolField.Choice(TypeKey, "Type", WhammyKind.Dive.Name, [.. WhammyKind.All.Select(kind => kind.Name), None]).WithKeys("dive", "dip", "rise", "scoop", "slack", "continue", "none"),
         ToolField.Choice(HeightKey, "Height", HeightWords(WhammySettings.Default.Quarters), [.. Heights.Select(HeightWords)]).WithKeys([.. Heights.Select(quarters => $"quarters{quarters}")])
             .Explained("How far the bar goes from the note's pitch, in tones.")
-            .ShownOnlyWhen(values => values.Text(TypeKey) != None),
+            .ShownOnlyWhen(values => values.Text(TypeKey) != None && values.Text(TypeKey) != WhammyKind.Continue.Name),
     ];
 
     /// <summary>Gives the beats of the selected notes the whammy bar of the dialog, or takes it off, as one undo step. A success message names the beats that were skipped and left.</summary>
