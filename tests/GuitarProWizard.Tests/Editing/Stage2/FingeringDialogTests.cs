@@ -29,12 +29,12 @@ public class FingeringDialogTests
     private static string FingerWord(AlphaTab.Model.Fingers finger) => finger == AlphaTab.Model.Fingers.Unknown ? "-" : finger.ToString();
 
     [Fact]
-    public void TheFingeringGroup_HasOneLineThatOpensTheDialog()
+    public void TheFingeringGroup_HasTheFingeringDialogLine_ThenTheBarreLineAndTheStringNumber()
     {
         var group = EditorMenuBar.Menus.Single(bar => bar.Title == "Note").Items.Single(item => item.Label == TechniqueMenu.Title)
             .Children!.Single(entry => entry.Label == "Fingering");
 
-        Assert.Equal(["Fingering…"], group.Children!.Select(line => line.Label));
+        Assert.Equal(["Fingering…", "Barre line…", "Circled string number"], group.Children!.Select(line => line.Label));
     }
 
     [Fact]

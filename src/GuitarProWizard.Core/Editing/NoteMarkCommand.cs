@@ -29,6 +29,9 @@ public sealed record NoteFlag(string Name, Func<Note, bool> Has, Action<Note, bo
 
     public static readonly NoteFlag Staccato = new("Staccato", note => note.IsStaccato, (note, isOn) => note.IsStaccato = isOn, true, []);
 
+    /// <summary>The circled string number a note draws on the tab (Technique menu only, like the articulations).</summary>
+    public static readonly NoteFlag StringNumber = new("Circled string number", note => note.ShowStringNumber, (note, isOn) => note.ShowStringNumber = isOn, false, []);
+
     /// <summary>The articulation marks, the marks a <see cref="NoteMarkCommand"/> of an articulation knows to turn off.</summary>
     public static readonly IReadOnlyList<NoteFlag> Articulations = [Accent, HeavyAccent, Tenuto, Staccato];
 

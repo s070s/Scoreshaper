@@ -1186,6 +1186,34 @@ public static class EditorTools
             Fields = FingeringTool.Fields,
             Preview = FingeringTool.Preview,
         })
+        // Golpe, Rasgueado, Wah-wah and Barre line dialogs and the Circled string number line (Technique menu): a Guitar Pro mark of the beat of each selected note (the writer keeps them; probe SS-ED2-PROBE), None takes it off. One undo step each; no key.
+        .Register(new EditorTool("golpe", "Golpe", "Techniques",
+            Key(EditorAction.Golpe, EditorKeys.NoKey + EditorAction.Golpe, false, false, "Mark the beat of the selected notes as a tap of the guitar's body with the thumb or a finger, or take it off"),
+            BeatMarkTools.RunGolpe)
+        {
+            Fields = BeatMarkTools.GolpeFields,
+        })
+        .Register(new EditorTool("rasgueado", "Rasgueado", "Techniques",
+            Key(EditorAction.Rasgueado, EditorKeys.NoKey + EditorAction.Rasgueado, false, false, "Give the beat of the selected notes a rasgueado pattern, or take it off"),
+            BeatMarkTools.RunRasgueado)
+        {
+            Fields = BeatMarkTools.RasgueadoFields,
+        })
+        .Register(new EditorTool("wah-pedal", "Wah-wah", "Techniques",
+            Key(EditorAction.WahPedal, EditorKeys.NoKey + EditorAction.WahPedal, false, false, "Mark the beat of the selected notes as played with the wah pedal open or closed, or take it off"),
+            BeatMarkTools.RunWah)
+        {
+            Fields = BeatMarkTools.WahFields,
+        })
+        .Register(new EditorTool("barre-line", "Barre line", "Techniques",
+            Key(EditorAction.BarreLine, EditorKeys.NoKey + EditorAction.BarreLine, false, false, "Draw a full or half barre line with its fret over the beat of the selected notes, or take it off"),
+            BeatMarkTools.RunBarre)
+        {
+            Fields = BeatMarkTools.BarreFields,
+        })
+        .Register(new EditorTool("string-number", "Circled string number", "Techniques",
+            Key(EditorAction.StringNumber, EditorKeys.NoKey + EditorAction.StringNumber, false, false, "Show the circled string number on the selected notes, or take it off"),
+            BeatMarkTools.RunStringNumber))
         // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),

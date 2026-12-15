@@ -25,12 +25,12 @@ public class RightHandMenuTests
         EditorTools.Registry.ForId(toolId)!.Run(screen, values.Aggregate(ToolValues.Defaults(EditorTools.Registry.ForId(toolId)!.Fields), (current, value) => current.With(value.Key, value.Text)));
 
     [Fact]
-    public void TheRightHandGroup_ListsTheFiveLinesInOrder_InTheMenu()
+    public void TheRightHandGroup_ListsTheSevenLinesInOrder_InTheMenu()
     {
         var lines = EditorMenuBar.Menus.Single(bar => bar.Title == "Note").Items.Single(item => item.Label == TechniqueMenu.Title)
             .Children!.Single(group => group.Label == "Right hand").Children!.Select(line => line.Label).ToList();
 
-        Assert.Equal(["Tapping", "Tremolo picking, last speed", "Slap and pop…", "Pick stroke…", "Chord to strum…"], lines);
+        Assert.Equal(["Tapping", "Tremolo picking, last speed", "Slap and pop…", "Pick stroke…", "Chord to strum…", "Golpe…", "Rasgueado…"], lines);
     }
 
     [Theory]

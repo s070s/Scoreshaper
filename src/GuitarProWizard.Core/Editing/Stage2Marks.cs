@@ -217,6 +217,14 @@ internal sealed class Stage2Marks
         PutFlag($"{key}.pop", "pop", bar, beat.Pop);
         PutText($"{key}.vibrato", "vibrato", bar, beat.Vibrato == VibratoType.None ? null : beat.Vibrato.ToString());
         PutText($"{key}.pick", "pick stroke", bar, beat.PickStroke == PickStroke.None ? null : beat.PickStroke.ToString());
+        PutText($"{key}.golpe", "golpe", bar, beat.Golpe == GolpeType.None ? null : beat.Golpe.ToString());
+        PutText($"{key}.rasgueado", "rasgueado", bar, beat.Rasgueado == Rasgueado.None ? null : beat.Rasgueado.ToString());
+        PutText($"{key}.wah", "wah-wah", bar, beat.WahPedal == WahPedal.None ? null : beat.WahPedal.ToString());
+        if (beat.BarreShape != BarreShape.None)
+        {
+            Put($"{key}.barre", "barre line", bar, $"{beat.BarreShape} {Number(beat.BarreFret)}");
+        }
+
         PutText($"{key}.brush", "brush or arpeggio", bar, beat.BrushType == BrushType.None ? null : $"{beat.BrushType} {Number(beat.BrushDuration)}");
         PutText($"{key}.text", beat.IsEmpty ? EmptyBeatTextName : "free text", bar, beat.Text);
         if (beat.Lyrics is { } lyrics && lyrics.Any(line => !string.IsNullOrEmpty(line)))
@@ -282,6 +290,7 @@ internal sealed class Stage2Marks
         PutFlag($"{key}.ring", "let ring", bar, note.IsLetRing);
         PutFlag($"{key}.dead", "dead note", bar, note.IsDead);
         PutFlag($"{key}.ghost", "ghost note", bar, note.IsGhost);
+        PutFlag($"{key}.stringnumber", "circled string number", bar, note.ShowStringNumber);
         PutFlag($"{key}.lefttap", "left-hand tap", bar, note.IsLeftHandTapped);
         PutFlag($"{key}.staccato", "staccato", bar, note.IsStaccato);
         PutText($"{key}.accent", "accent", bar, note.Accentuated == AccentuationType.None ? null : note.Accentuated.ToString());

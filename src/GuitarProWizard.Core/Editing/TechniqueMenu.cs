@@ -17,11 +17,11 @@ public static class TechniqueMenu
     [
         new("Pitch", ["bend-vibrato", "bend-ramp", "hammer-pull-off", "roll-slide", "vibrato-mark", RollCurveTools.VibratoSettingsId, "whammy-bar"]),
         new("Slides", ["slide-shift", "slide-legato", "slide-in-from-below", "slide-in-from-above", "slide-out-down", "slide-out-up", "slide-none"]),
-        new("Right hand", ["roll-tapping", "tremolo-picking-last", "slap-and-pop", "pick-stroke", "strum"]),
-        new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics", "harmonic"]),
+        new("Right hand", ["roll-tapping", "tremolo-picking-last", "slap-and-pop", "pick-stroke", "strum", "golpe", "rasgueado"]),
+        new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics", "harmonic", "wah-pedal"]),
         new("Accents", ["accent-mark", "heavy-accent-mark", "staccato-mark", "tenuto-mark"], IsOnDrumsToo: true),
         new("Grace notes", ["grace-notes"], IsOnDrumsToo: true),
-        new("Fingering", ["fingering"]),
+        new("Fingering", ["fingering", "barre-line", "string-number"]),
         new("Drums", ["flam", "drum-roll"], IsForDrums: true),
     ];
 

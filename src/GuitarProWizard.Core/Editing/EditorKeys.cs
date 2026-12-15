@@ -284,6 +284,11 @@ public enum EditorAction
     GraceNotes,
     Fingering,
     WhammyBar,
+    Golpe,
+    Rasgueado,
+    WahPedal,
+    BarreLine,
+    StringNumber,
     SongInformation,
     BeatText,
 }
