@@ -1141,6 +1141,16 @@ public static class EditorTools
             StartWith = BeatTextTool.StartWith,
             ForgottenKeys = BeatTextTool.ForgottenKeys,
         })
+        // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
+        .Register(new EditorTool("section", "Section", BarTools.Group,
+            Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),
+            SectionTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = SectionTool.Fields,
+            StartWith = SectionTool.StartWith,
+            ForgottenKeys = SectionTool.ForgottenKeys,
+        })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

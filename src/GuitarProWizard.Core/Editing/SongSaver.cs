@@ -99,7 +99,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
                 return lost;
             }
 
-            rounding?.AddParts(marksWritten.RoundedParts(marksBack));
+            rounding?.AddParts([.. marksWritten.RoundedParts(marksBack), .. SectionLetters.DuplicateParts(score)]);
         }
 
         bool replaces = File.Exists(targetPath);

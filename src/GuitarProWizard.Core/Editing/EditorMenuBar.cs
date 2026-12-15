@@ -137,6 +137,7 @@ public static class EditorMenuBar
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
     public const string BeatTextLine = "Text…";
+    public const string SectionLine = "Section…";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
 
@@ -241,6 +242,7 @@ public static class EditorMenuBar
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
             Line("Tempo…", EditorAction.Tempo, takesKeyboard: true),
             Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
+            Line(SectionLine, EditorAction.Section),
         ]),
         new("Track",
         [
