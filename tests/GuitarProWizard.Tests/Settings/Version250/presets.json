@@ -1,0 +1,394 @@
+{
+  "My walked preset": {
+    "FormatVersion": 1,
+    "PresetName": "My walked preset",
+    "Input": {
+      "InputFolder": "x InputFolder",
+      "IncludeSubfolders": false,
+      "FileTypes": [
+        ".gp",
+        ".gpx",
+        ".gp5",
+        ".gp4",
+        ".gp3",
+        ".mid",
+        ".midi",
+        ".musicxml",
+        ".mxl",
+        ".capx",
+        ".atex",
+        ".alphatex",
+        "extra FileTypes"
+      ],
+      "KeyChoices": [
+        {
+          "File": "x.gp",
+          "Key": "D/Bm",
+          "Stamp": ""
+        }
+      ]
+    },
+    "Split": {
+      "Method": "ByRepeats",
+      "BarsPerPart": 18,
+      "BeatsPerPart": 4,
+      "UseSectionMarkers": false,
+      "FindSectionsFromMusic": false,
+      "NumberOfParts": 6,
+      "EmptyBarsInRow": 4,
+      "MinimumBarsPerPart": 6,
+      "MaximumBarsPerPart": 34,
+      "SnapWithinBars": 4,
+      "KeepRepeatBlocksWhole": false,
+      "AllowShorterLastPart": false,
+      "LeaveOutEmptyBars": false,
+      "WriteOutRepeats": true,
+      "LeaveOutSilentParts": true
+    },
+    "Match": {
+      "Compare": "NotesAndRhythm",
+      "TransposedCopiesMatch": true,
+      "OctaveCopiesMatch": true,
+      "SimilarityPercent": 102,
+      "MatchAcrossTracks": true,
+      "MinimumPatternBars": 4,
+      "MaximumPatternBars": 18
+    },
+    "Duplicates": {
+      "Mode": "Off",
+      "CopiesToKeep": 3,
+      "Keep": "First",
+      "AcrossSongs": true
+    },
+    "Tracks": {
+      "KeepTracks": "All",
+      "AnalysisMode": "TrackRule",
+      "AnalysisRule": "x AnalysisRule",
+      "OutputFiles": "OnePerFamily",
+      "Operations": []
+    },
+    "Keep": {
+      "Lyrics": false,
+      "ChordNames": false,
+      "SectionMarkers": false,
+      "Dynamics": false,
+      "PlayingTechniques": false
+    },
+    "Pitch": {
+      "Mode": "ToKey",
+      "Semitones": 4,
+      "TargetKey": "C/Am",
+      "Direction": "Down",
+      "Retune": "EbStandard",
+      "CustomTuning": "D2 A2 D3 G3 B3 E4",
+      "RetuneTracks": "Guitars, Bass"
+    },
+    "Practice": {
+      "Speeds": "100",
+      "SpeedUpFile": true
+    },
+    "Library": {
+      "ExactCopies": "RecycleBin",
+      "SkipSameMusic": true,
+      "WriteCatalog": false,
+      "Tunings": "x Tunings",
+      "Keys": "x Keys",
+      "MinimumTempo": 2,
+      "MaximumTempo": 2,
+      "MinimumLevel": 3,
+      "MaximumLevel": 12
+    },
+    "Output": {
+      "OutputFolder": "x OutputFolder",
+      "Format": "Midi",
+      "FolderPerSong": false,
+      "FolderPerTrack": false,
+      "FolderPerInstrument": true,
+      "FileNameTemplate": "{song} - {part:00} - {section}",
+      "IfFileExists": "AddNumber",
+      "BackupMinutes": 7,
+      "DragGapBars": 2
+    },
+    "Sheets": {
+      "MakeSheets": true,
+      "OnePdfPerSong": true,
+      "Paper": "A4",
+      "Staves": "NotesOnly",
+      "BarsPerLine": 2,
+      "FitTwoBarsPerLine": false,
+      "NoteSize": "Normal",
+      "TidyRests": false,
+      "HideEmptyVoices": false,
+      "MultiBarRests": false,
+      "HideEmptyStaves": false,
+      "CloseGaps": "Sixteenth"
+    },
+    "Run": {
+      "ParallelFiles": false,
+      "ValidateOutputs": false,
+      "ShowAllSettings": true
+    },
+    "SeenTips": [
+      "extra SeenTips"
+    ],
+    "Editor": {
+      "RecentSongs": [
+        "extra RecentSongs"
+      ],
+      "PinnedSongs": [
+        "extra PinnedSongs"
+      ],
+      "PlayLineIsBar": true,
+      "HearEnteredNotes": false,
+      "MuteHiddenTracks": true,
+      "PlaySpeedPercent": 102,
+      "PlayLoops": true,
+      "Metronome": true,
+      "MetronomeVolumePercent": 102,
+      "CountIn": true,
+      "LineDelayMilliseconds": 2,
+      "ToolShowsChange": false,
+      "ZoomPercent": 102,
+      "FitsWidth": true,
+      "UsesLineLayout": true,
+      "MusicView": "Split",
+      "SongViews": [],
+      "RollSplitShare": 1,
+      "RollBeatWidth": 60.5,
+      "RollRowHeight": 14.5,
+      "RollTool": "Erase",
+      "RollGridStep": "1/16",
+      "RollSnaps": false,
+      "RollHideEmptyDrumRows": true,
+      "RollLaneShown": false,
+      "RollLaneHeight": 120.5,
+      "RollLaneKind": "Velocity",
+      "RollNoteColourMode": "String",
+      "RollScaleMode": "Chosen",
+      "RollScaleRoot": 2,
+      "RollScaleName": "Major",
+      "RollScaleLock": true,
+      "RollKeyGuessed": true,
+      "RollShowDegrees": true,
+      "RollFoldToScale": true,
+      "RollShowsWrittenPitch": true,
+      "RollStampChord": "Major",
+      "RollStampInversion": 2,
+      "RollStampVoicing": "Open",
+      "RollStampBass": "ChordWithBassBelow",
+      "RollStampPreview": false,
+      "RollSideBarButtons": [
+        "strum",
+        "join",
+        "arpeggio",
+        "quantize",
+        "velocity",
+        "extra RollSideBarButtons"
+      ],
+      "RollTipShown": true
+    },
+    "Look": {
+      "Theme": "Dark",
+      "MainColour": "ScoreShaperBlue",
+      "Motion": "FollowWindows"
+    },
+    "MidiInput": {
+      "OnDevices": [
+        "extra OnDevices"
+      ],
+      "OffDevices": [
+        "extra OffDevices"
+      ],
+      "RecordOffsetMilliseconds": 2,
+      "RecordTidying": "Light"
+    },
+    "CheckedAddonVersion": "x CheckedAddonVersion"
+  },
+  "Second": {
+    "FormatVersion": 1,
+    "PresetName": "Second",
+    "Input": {
+      "InputFolder": "",
+      "IncludeSubfolders": true,
+      "FileTypes": [
+        ".gp",
+        ".gpx",
+        ".gp5",
+        ".gp4",
+        ".gp3",
+        ".mid",
+        ".midi",
+        ".musicxml",
+        ".mxl",
+        ".capx",
+        ".atex",
+        ".alphatex"
+      ],
+      "KeyChoices": []
+    },
+    "Split": {
+      "Method": "EveryNBars",
+      "BarsPerPart": 16,
+      "BeatsPerPart": 2,
+      "UseSectionMarkers": true,
+      "FindSectionsFromMusic": true,
+      "NumberOfParts": 4,
+      "EmptyBarsInRow": 2,
+      "MinimumBarsPerPart": 4,
+      "MaximumBarsPerPart": 32,
+      "SnapWithinBars": 2,
+      "KeepRepeatBlocksWhole": true,
+      "AllowShorterLastPart": true,
+      "LeaveOutEmptyBars": true,
+      "WriteOutRepeats": false,
+      "LeaveOutSilentParts": false
+    },
+    "Match": {
+      "Compare": "NotesAndRhythm",
+      "TransposedCopiesMatch": false,
+      "OctaveCopiesMatch": false,
+      "SimilarityPercent": 100,
+      "MatchAcrossTracks": false,
+      "MinimumPatternBars": 2,
+      "MaximumPatternBars": 16
+    },
+    "Duplicates": {
+      "Mode": "Both",
+      "CopiesToKeep": 1,
+      "Keep": "First",
+      "AcrossSongs": false
+    },
+    "Tracks": {
+      "KeepTracks": "All",
+      "AnalysisMode": "OutputTracks",
+      "AnalysisRule": "",
+      "OutputFiles": "AllTogether",
+      "Operations": []
+    },
+    "Keep": {
+      "Lyrics": true,
+      "ChordNames": true,
+      "SectionMarkers": true,
+      "Dynamics": true,
+      "PlayingTechniques": true
+    },
+    "Pitch": {
+      "Mode": "Off",
+      "Semitones": 2,
+      "TargetKey": "C/Am",
+      "Direction": "Nearest",
+      "Retune": "Off",
+      "CustomTuning": "D2 A2 D3 G3 B3 E4",
+      "RetuneTracks": "Guitars, Bass"
+    },
+    "Practice": {
+      "Speeds": "100",
+      "SpeedUpFile": false
+    },
+    "Library": {
+      "ExactCopies": "Keep",
+      "SkipSameMusic": false,
+      "WriteCatalog": true,
+      "Tunings": "",
+      "Keys": "",
+      "MinimumTempo": 0,
+      "MaximumTempo": 0,
+      "MinimumLevel": 1,
+      "MaximumLevel": 10
+    },
+    "Output": {
+      "OutputFolder": "",
+      "Format": "GuitarProAndMidi",
+      "FolderPerSong": true,
+      "FolderPerTrack": true,
+      "FolderPerInstrument": false,
+      "FileNameTemplate": "{song} - {part:00} - {section}",
+      "IfFileExists": "Skip",
+      "BackupMinutes": 5,
+      "DragGapBars": 0
+    },
+    "Sheets": {
+      "MakeSheets": false,
+      "OnePdfPerSong": false,
+      "Paper": "A4",
+      "Staves": "NotesAndTab",
+      "BarsPerLine": 0,
+      "FitTwoBarsPerLine": true,
+      "NoteSize": "Normal",
+      "TidyRests": true,
+      "HideEmptyVoices": true,
+      "MultiBarRests": true,
+      "HideEmptyStaves": true,
+      "CloseGaps": "Off"
+    },
+    "Run": {
+      "ParallelFiles": true,
+      "ValidateOutputs": true,
+      "ShowAllSettings": false
+    },
+    "SeenTips": [],
+    "Editor": {
+      "RecentSongs": [],
+      "PinnedSongs": [],
+      "PlayLineIsBar": false,
+      "HearEnteredNotes": true,
+      "MuteHiddenTracks": false,
+      "PlaySpeedPercent": 100,
+      "PlayLoops": false,
+      "Metronome": false,
+      "MetronomeVolumePercent": 100,
+      "CountIn": false,
+      "LineDelayMilliseconds": 0,
+      "ToolShowsChange": true,
+      "ZoomPercent": 100,
+      "FitsWidth": false,
+      "UsesLineLayout": false,
+      "MusicView": "Score",
+      "SongViews": [],
+      "RollSplitShare": 0.5,
+      "RollBeatWidth": 60,
+      "RollRowHeight": 14,
+      "RollTool": "Pencil",
+      "RollGridStep": "1/16",
+      "RollSnaps": true,
+      "RollHideEmptyDrumRows": false,
+      "RollLaneShown": true,
+      "RollLaneHeight": 120,
+      "RollLaneKind": "Velocity",
+      "RollNoteColourMode": "Velocity",
+      "RollScaleMode": "Off",
+      "RollScaleRoot": 0,
+      "RollScaleName": "Major",
+      "RollScaleLock": false,
+      "RollKeyGuessed": false,
+      "RollShowDegrees": false,
+      "RollFoldToScale": false,
+      "RollShowsWrittenPitch": false,
+      "RollStampChord": "Major",
+      "RollStampInversion": 0,
+      "RollStampVoicing": "GuitarShape",
+      "RollStampBass": "Chord",
+      "RollStampPreview": true,
+      "RollSideBarButtons": [
+        "strum",
+        "join",
+        "arpeggio",
+        "quantize",
+        "velocity"
+      ],
+      "RollTipShown": false
+    },
+    "Look": {
+      "Theme": "Windows",
+      "MainColour": "ScoreShaperBlue",
+      "Motion": "FollowWindows"
+    },
+    "MidiInput": {
+      "OnDevices": [],
+      "OffDevices": [],
+      "RecordOffsetMilliseconds": 0,
+      "RecordTidying": "Light"
+    },
+    "CheckedAddonVersion": ""
+  }
+}
