@@ -18,6 +18,36 @@ public sealed record NoteFlag(string Name, Func<Note, bool> Has, Action<Note, bo
 
     /// <summary>Every mark, so a mark can find the marks it excludes by name.</summary>
     public static readonly IReadOnlyList<NoteFlag> All = [PalmMute, LetRing, DeadNote, GhostNote];
+
+    // The articulations of the Technique menu (Technique menu only, so they are not in All, which the Details panel lists). A note has one accent type
+    // (accent, heavy accent or tenuto), so each of the three turns the other two off; staccato is a setting of its own. All of them apply to drum hits.
+    public static readonly NoteFlag Accent = Articulation("Accent", AccentuationType.Normal, ["Heavy accent", "Tenuto"]);
+
+    public static readonly NoteFlag HeavyAccent = Articulation("Heavy accent", AccentuationType.Heavy, ["Accent", "Tenuto"]);
+
+    public static readonly NoteFlag Tenuto = Articulation("Tenuto", AccentuationType.Tenuto, ["Accent", "Heavy accent"]);
+
+    public static readonly NoteFlag Staccato = new("Staccato", note => note.IsStaccato, (note, isOn) => note.IsStaccato = isOn, true, []);
+
+    /// <summary>The articulation marks, the marks a <see cref="NoteMarkCommand"/> of an articulation knows to turn off.</summary>
+    public static readonly IReadOnlyList<NoteFlag> Articulations = [Accent, HeavyAccent, Tenuto, Staccato];
+
+    private static NoteFlag Articulation(string name, AccentuationType type, IReadOnlyList<string> excludedNames) => new(
+        name,
+        note => note.Accentuated == type,
+        (note, isOn) =>
+        {
+            if (isOn)
+            {
+                note.Accentuated = type;
+            }
+            else if (note.Accentuated == type)
+            {
+                note.Accentuated = AccentuationType.None;
+            }
+        },
+        true,
+        excludedNames);
 }
 
 /// <summary>
@@ -83,6 +113,26 @@ public sealed class DeadNoteCommand(IReadOnlyList<SelectedItem> items, bool isOn
 
 /// <summary>Ghost note (soft, in brackets) on the selected notes, or off.</summary>
 public sealed class GhostNoteCommand(IReadOnlyList<SelectedItem> items, bool isOn = true) : NoteMarkCommand(items, NoteFlag.GhostNote, isOn);
+
+/// <summary>An articulation (accent, heavy accent, staccato or tenuto) on the selected notes, or off; it works on drum hits too, and an accent type turns the other two off.</summary>
+public sealed class ArticulationCommand(IReadOnlyList<SelectedItem> items, NoteFlag mark, bool isOn = true) : NoteMarkCommand(items, mark, isOn, NoteFlag.Articulations);
+
+/// <summary>The run of one articulation line of the Technique menu: the selected notes get the mark, or lose it when every one of them has it already (the toggle rule of the other marks).</summary>
+public static class ArticulationTool
+{
+    public static Func<EditorScreen, ToolValues, EditResult> RunMark(NoteFlag mark) => (screen, _) =>
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        bool isOn = !notesByBeat.Values.SelectMany(notes => notes).All(mark.Has);
+        return screen.Apply(new ArticulationCommand(screen.Selection.Items, mark, isOn));
+    };
+}
 
 /// <summary>The command of each mark of <see cref="NoteFlag.All"/>, for a place that works with a mark by its name (the Details panel).</summary>
 public static class NoteMarkCommands

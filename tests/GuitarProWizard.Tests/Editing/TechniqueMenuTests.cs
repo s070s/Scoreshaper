@@ -55,12 +55,15 @@ public class TechniqueMenuTests
     {
         var onDrums = OnGuitar with { IsDrumTrack = true };
         var drumIds = TechniqueMenu.Groups.Where(group => group.IsForDrums).SelectMany(group => group.ToolIds).ToHashSet();
+        var bothIds = TechniqueMenu.Groups.Where(group => group.IsOnDrumsToo).SelectMany(group => group.ToolIds).ToHashSet();
 
         foreach (var line in TechniqueLines())
         {
-            bool isDrumLine = drumIds.Contains(EditorTools.Registry.ForAction(line.Action!.Value)!.Id);
+            string id = EditorTools.Registry.ForAction(line.Action!.Value)!.Id;
+            bool isDrumLine = drumIds.Contains(id);
+            bool isOnBoth = bothIds.Contains(id);
 
-            Assert.Equal(isDrumLine, EditorMenuBar.IsEnabled(line, onDrums));
+            Assert.Equal(isDrumLine || isOnBoth, EditorMenuBar.IsEnabled(line, onDrums));
             Assert.Equal(!isDrumLine, EditorMenuBar.IsEnabled(line, OnGuitar));
         }
     }
@@ -85,6 +88,7 @@ public class TechniqueMenuTests
         var onDrums = menu.Items(MenuTarget.Note).Single(item => item.Label == TechniqueMenu.Title);
         Assert.True(onDrums.IsEnabled);
         Assert.False(onDrums.Children!.Single(group => group.Label == "Touch").IsEnabled);
+        Assert.All(onDrums.Children!.Single(group => group.Label == "Accents").Children!, line => Assert.True(line.IsEnabled));
         Assert.All(onDrums.Children!.Single(group => group.Label == "Drums").Children!, line => Assert.True(line.IsEnabled));
     }
 }

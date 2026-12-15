@@ -1155,6 +1155,19 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             SettingsFromTool = "roll-tremolo-picking",
         })
+        // Articulation lines of the Technique menu (accent, heavy accent, staccato, tenuto; drum hits too): a toggle, on for every selected note when any has none, else off; one undo step. Marcato is the heavy accent.
+        .Register(new EditorTool("accent-mark", "Accent", "Techniques",
+            Key(EditorAction.AccentMark, EditorKeys.NoKey + EditorAction.AccentMark, false, false, "Give the selected notes an accent, or take it off"),
+            ArticulationTool.RunMark(NoteFlag.Accent)))
+        .Register(new EditorTool("heavy-accent-mark", "Heavy accent", "Techniques",
+            Key(EditorAction.HeavyAccentMark, EditorKeys.NoKey + EditorAction.HeavyAccentMark, false, false, "Give the selected notes a heavy accent (marcato), or take it off"),
+            ArticulationTool.RunMark(NoteFlag.HeavyAccent)))
+        .Register(new EditorTool("staccato-mark", "Staccato", "Techniques",
+            Key(EditorAction.StaccatoMark, EditorKeys.NoKey + EditorAction.StaccatoMark, false, false, "Turn staccato on or off for the selected notes"),
+            ArticulationTool.RunMark(NoteFlag.Staccato)))
+        .Register(new EditorTool("tenuto-mark", "Tenuto", "Techniques",
+            Key(EditorAction.TenutoMark, EditorKeys.NoKey + EditorAction.TenutoMark, false, false, "Give the selected notes a tenuto, or take it off"),
+            ArticulationTool.RunMark(NoteFlag.Tenuto)))
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),

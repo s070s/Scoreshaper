@@ -177,6 +177,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new LetRingCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new DeadNoteCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GhostNoteCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new ArticulationCommand([new SelectedItem(Beat(0, 0), null)], NoteFlag.Accent)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new VibratoMarkCommand([new SelectedItem(Beat(0, 0), null)], VibratoType.Wide)),
         On(NoteCommandTests.Song("12.6 7.6 r.2 |"), () => new HarmonicCommand([new SelectedItem(Beat(0, 0), null)], HarmonicType.Natural)),
         On(NoteCommandTests.Song("5.6{h} 7.6{pm} r.2 |"), () => new ClearTechniquesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)])),
