@@ -1,0 +1,258 @@
+using System.Globalization;
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The stage 2 marks and fields of a song as plain text, so a Guitar Pro save can compare the song with the file read back
+/// (see <see cref="SongSaver"/>). A mark the song has but the reopened file lacks or has changed is lost; the two marks the
+/// writer is known to round (alphaTab 1.8.4: the fast bend style and the drum roll's buzz style) are counted as rounded instead.
+/// A mark this class does not list (one the Editor cannot show) is never compared, so it never refuses a save.
+/// </summary>
+internal sealed class Stage2Marks
+{
+    private const int Decimals = 3; // the reader adds noise such as 19.999999999999996
+    internal const string FastBendName = "bend fast style";
+    internal const string BuzzRollName = "drum roll buzz style";
+
+    /// <summary>One mark: its plain name, the bar it is in (0 = the song itself) and its value as text.</summary>
+    internal sealed record Mark(string Name, int Bar, string Value);
+
+    private readonly Dictionary<string, Mark> byPlace = [];
+    private readonly List<string> placeOrder = [];
+
+    private Stage2Marks()
+    {
+    }
+
+    /// <summary>Every stage 2 mark of the song, as it is now.</summary>
+    public static Stage2Marks Read(Score score)
+    {
+        var marks = new Stage2Marks();
+        marks.ReadSong(score);
+        foreach (var track in score.Tracks)
+        {
+            foreach (var staff in track.Staves)
+            {
+                marks.ReadStaff(staff, $"t{track.Index}.s{staff.Index}");
+            }
+        }
+
+        return marks;
+    }
+
+    /// <summary>"" when the reopened song has every mark, else one sentence naming the first lost mark and its bar.</summary>
+    public string LostSentence(Stage2Marks reopened)
+    {
+        foreach (string place in placeOrder)
+        {
+            var mark = byPlace[place];
+            if (IsRounded(mark.Name) || (reopened.byPlace.TryGetValue(place, out var found) && found.Value == mark.Value))
+            {
+                continue;
+            }
+
+            string where = mark.Bar > 0 ? $" in bar {mark.Bar}" : "";
+            return $"The Guitar Pro file would lose the {mark.Name}{where}, so nothing was saved.";
+        }
+
+        return "";
+    }
+
+    /// <summary>The rounded marks as warning parts ("bend fast style became normal (2 notes)"), none when nothing was rounded.</summary>
+    public List<string> RoundedParts(Stage2Marks reopened)
+    {
+        var parts = new List<string>();
+        AddRounded(parts, reopened, FastBendName, "became a normal bend", "note");
+        AddRounded(parts, reopened, BuzzRollName, "became a normal roll", "roll");
+        return parts;
+    }
+
+    private void AddRounded(List<string> parts, Stage2Marks reopened, string name, string what, string unit)
+    {
+        int count = placeOrder.Count(place => byPlace[place].Name == name
+            && !(reopened.byPlace.TryGetValue(place, out var found) && found.Value == byPlace[place].Value));
+        if (count > 0)
+        {
+            parts.Add($"{name} {what} ({count} {unit}{(count == 1 ? "" : "s")})");
+        }
+    }
+
+    private static bool IsRounded(string name) => name is FastBendName or BuzzRollName;
+
+    private void Put(string place, string name, int bar, string value)
+    {
+        if (byPlace.TryAdd(place, new Mark(name, bar, value)))
+        {
+            placeOrder.Add(place);
+        }
+    }
+
+    private void PutText(string place, string name, int bar, string? text)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            Put(place, name, bar, text);
+        }
+    }
+
+    private void PutFlag(string place, string name, int bar, bool on)
+    {
+        if (on)
+        {
+            Put(place, name, bar, "on");
+        }
+    }
+
+    private static string Number(double value) => Math.Round(value, Decimals).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// A curve as its first point, its last point and its farthest height: alphaTab merges the points between when it finishes a
+    /// song (a held height of 20:4 and 40:4 becomes one), which is no change to the curve.
+    /// </summary>
+    private static string Points(IList<BendPoint>? points)
+    {
+        if (points is null || points.Count == 0)
+        {
+            return "";
+        }
+
+        var first = points[0];
+        var last = points[^1];
+        double farthest = points.Select(point => point.Value).MaxBy(Math.Abs);
+        return $"{Number(first.Offset)}:{Number(first.Value)} {Number(last.Offset)}:{Number(last.Value)} peak {Number(farthest)}";
+    }
+
+    private void ReadSong(Score score)
+    {
+        PutText("song.title", "title", 0, score.Title);
+        PutText("song.subtitle", "subtitle", 0, score.SubTitle);
+        PutText("song.artist", "artist", 0, score.Artist);
+        PutText("song.album", "album", 0, score.Album);
+        PutText("song.words", "words", 0, score.Words);
+        PutText("song.music", "music", 0, score.Music);
+        PutText("song.copyright", "copyright", 0, score.Copyright);
+        PutText("song.tab", "tab author", 0, score.Tab);
+        PutText("song.instructions", "instructions", 0, score.Instructions);
+        PutText("song.notices", "notices", 0, score.Notices);
+        foreach (var master in score.MasterBars)
+        {
+            int bar = (int)master.Index + 1;
+            if (master.Section is { } section && (!string.IsNullOrEmpty(section.Marker) || !string.IsNullOrEmpty(section.Text)))
+            {
+                Put($"m{bar}.section", "section marker", bar, $"{section.Marker}/{section.Text}");
+            }
+
+            foreach (var direction in Enum.GetValues<Direction>().Where(direction => master.Directions?.Has(direction) == true))
+            {
+                Put($"m{bar}.direction.{direction}", "direction", bar, direction.ToString());
+            }
+        }
+    }
+
+    private void ReadStaff(Staff staff, string staffKey)
+    {
+        PutText($"{staffKey}.tuning", "tuning name", 0, staff.StringTuning?.Name);
+        foreach (var bar in staff.Bars)
+        {
+            int barNumber = (int)bar.Index + 1;
+            foreach (var voice in bar.Voices)
+            {
+                int plain = 0;
+                int grace = 0;
+                foreach (var beat in voice.Beats)
+                {
+                    string beatKey = beat.GraceType == GraceType.None ? $"b{plain++}" : $"g{grace++}";
+                    ReadBeat(beat, $"{staffKey}.r{barNumber}.v{voice.Index}.{beatKey}", barNumber);
+                }
+            }
+        }
+    }
+
+    private void ReadBeat(Beat beat, string beatKey, int bar)
+    {
+        for (int index = 0; index < beat.Notes.Count; index++)
+        {
+            var note = beat.Notes[index];
+            ReadNote(note, $"{beatKey}.{(note.IsPercussion ? $"p{index}" : $"s{note.String}")}", bar);
+        }
+
+        if (beat.GraceType != GraceType.None)
+        {
+            string fret = beat.Notes.Count > 0 ? Number(beat.Notes[0].Fret) : "";
+            Put($"{beatKey}.grace", "grace note", bar, $"{beat.GraceType} {beat.Duration} {fret}");
+        }
+
+        PutBeatMarks(beat, beatKey, bar);
+    }
+
+    private void PutBeatMarks(Beat beat, string key, int bar)
+    {
+        PutFlag($"{key}.tap", "tapping", bar, beat.Tap);
+        PutFlag($"{key}.slap", "slap", bar, beat.Slap);
+        PutFlag($"{key}.pop", "pop", bar, beat.Pop);
+        PutText($"{key}.vibrato", "vibrato", bar, beat.Vibrato == VibratoType.None ? null : beat.Vibrato.ToString());
+        PutText($"{key}.pick", "pick stroke", bar, beat.PickStroke == PickStroke.None ? null : beat.PickStroke.ToString());
+        PutText($"{key}.brush", "brush or arpeggio", bar, beat.BrushType == BrushType.None ? null : $"{beat.BrushType} {Number(beat.BrushDuration)}");
+        PutText($"{key}.text", "free text", bar, beat.Text);
+        if (beat.Lyrics is { } lyrics && lyrics.Any(line => !string.IsNullOrEmpty(line)))
+        {
+            Put($"{key}.lyrics", "lyrics", bar, string.Join("|", lyrics));
+        }
+
+        if (beat.WhammyBarType != WhammyType.None)
+        {
+            Put($"{key}.whammy", "whammy bar", bar, $"{beat.WhammyBarType} {Points(beat.WhammyBarPoints)}");
+        }
+
+        if (beat.TremoloPicking is { } tremolo)
+        {
+            bool roll = beat.Notes.Any(note => note.IsPercussion);
+            Put($"{key}.tremolo", roll ? "drum roll" : "tremolo picking", bar, Number(tremolo.Marks));
+            if (roll && tremolo.Style == TremoloPickingStyle.BuzzRoll)
+            {
+                Put($"{key}.buzz", BuzzRollName, bar, tremolo.Style.ToString());
+            }
+        }
+
+        if (beat.Chord is { } chord)
+        {
+            PutText($"{key}.chordname", "chord name", bar, chord.Name);
+            Put($"{key}.chord", "chord diagram", bar,
+                $"{string.Join(" ", chord.Strings.Select(Number))} first {Number(chord.FirstFret)} barre {string.Join(" ", chord.BarreFrets.Select(Number).Distinct())} {chord.ShowName}{chord.ShowDiagram}{chord.ShowFingering}");
+        }
+    }
+
+    private void ReadNote(Note note, string key, int bar)
+    {
+        if (note.BendPoints is { Count: > 0 } points)
+        {
+            Put($"{key}.bend", "bend", bar, Points(points));
+            if (note.BendStyle == BendStyle.Fast)
+            {
+                Put($"{key}.bendfast", FastBendName, bar, note.BendStyle.ToString());
+            }
+        }
+
+        PutText($"{key}.vibrato", "vibrato", bar, note.Vibrato == VibratoType.None ? null : note.Vibrato.ToString());
+        PutText($"{key}.harmonic", "harmonic", bar, note.HarmonicType == HarmonicType.None ? null : $"{note.HarmonicType} {Number(note.HarmonicValue)}");
+        PutText($"{key}.slidein", "slide", bar, note.SlideInType == SlideInType.None ? null : note.SlideInType.ToString());
+        PutText($"{key}.slideout", "slide", bar, note.SlideOutType == SlideOutType.None ? null : note.SlideOutType.ToString());
+        PutFlag($"{key}.hammer", "hammer-on or pull-off", bar, note.IsHammerPullOrigin);
+        PutFlag($"{key}.palm", "palm mute", bar, note.IsPalmMute);
+        PutFlag($"{key}.ring", "let ring", bar, note.IsLetRing);
+        PutFlag($"{key}.dead", "dead note", bar, note.IsDead);
+        PutFlag($"{key}.ghost", "ghost note", bar, note.IsGhost);
+        PutFlag($"{key}.lefttap", "left-hand tap", bar, note.IsLeftHandTapped);
+        PutFlag($"{key}.staccato", "staccato", bar, note.IsStaccato);
+        PutText($"{key}.accent", "accent", bar, note.Accentuated == AccentuationType.None ? null : note.Accentuated.ToString());
+        PutText($"{key}.leftfinger", "left-hand fingering", bar, note.LeftHandFinger == Fingers.Unknown ? null : note.LeftHandFinger.ToString());
+        PutText($"{key}.rightfinger", "right-hand fingering", bar, note.RightHandFinger == Fingers.Unknown ? null : note.RightHandFinger.ToString());
+        var sounds = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
+        int sound = (int)note.PercussionArticulation;
+        if (note.IsPercussion && sound >= 0 && sound < sounds.Count)
+        {
+            Put($"{key}.drum", "drum sound", bar, Number(sounds[sound].OutputMidiNumber));
+        }
+    }
+}

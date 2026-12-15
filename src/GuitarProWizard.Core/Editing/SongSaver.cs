@@ -61,9 +61,11 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
         bool isMidi = IsMidiPath(targetPath);
         byte[] bytes;
+        Stage2Marks? marksWritten = null;
         var rounding = isMidi ? null : NotePerformanceRounding.Apply(score);
         try
         {
+            marksWritten = isMidi ? null : Stage2Marks.Read(score); // as rounded for the file, before Restore
             bytes = (makeBytes ?? ((song, leaveOut) => BytesFor(song, isMidi, leaveOut))).Invoke(score, options.LeaveOutHiddenTracks);
             if (!isMidi && options.AudioCheck is not null)
             {
@@ -80,10 +82,24 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
             rounding?.Restore();
         }
 
-        string check = isMidi ? OutputValidator.CheckMidi(bytes) : OutputValidator.CheckGuitarPro(bytes, ExpectedFor(score));
+        Score? reopened = null;
+        string check = isMidi ? OutputValidator.CheckMidi(bytes) : OutputValidator.CheckGuitarPro(bytes, ExpectedFor(score), out reopened);
         if (check.Length > 0)
         {
             return $"Nothing was saved. {check}";
+        }
+
+        if (marksWritten is not null && reopened is not null)
+        {
+            // The same reopened song serves the mark compare; it runs before anything is written.
+            var marksBack = Stage2Marks.Read(reopened);
+            string lost = marksWritten.LostSentence(marksBack);
+            if (lost.Length > 0)
+            {
+                return lost;
+            }
+
+            rounding?.AddParts(marksWritten.RoundedParts(marksBack));
         }
 
         bool replaces = File.Exists(targetPath);

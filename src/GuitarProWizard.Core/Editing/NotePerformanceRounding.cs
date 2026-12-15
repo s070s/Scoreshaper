@@ -273,9 +273,38 @@ internal sealed class NotePerformanceRounding
             parts.Add($"swing became a triplet-feel mark ({counts.Swing} {(counts.Swing == 1 ? "bar" : "bars")})");
         }
 
-        return parts.Count == 0
-            ? ""
-            : $"Guitar Pro cannot hold the exact MIDI values, so they were rounded: {string.Join(", ", parts)}. A MIDI file keeps them exact.";
+        midiParts = parts.Count;
+        return Compose(parts);
+    }
+
+    private int midiParts;
+
+    /// <summary>Adds marks the file rounded (see <see cref="Stage2Marks"/>) as more parts of the same single warning.</summary>
+    internal void AddParts(List<string> markParts)
+    {
+        if (markParts.Count == 0)
+        {
+            return;
+        }
+
+        var all = new List<string>(describedParts);
+        all.AddRange(markParts);
+        Warning = Compose(all);
+    }
+
+    private List<string> describedParts = [];
+
+    private string Compose(List<string> parts)
+    {
+        describedParts = parts;
+        if (parts.Count == 0)
+        {
+            return "";
+        }
+
+        return midiParts > 0
+            ? $"Guitar Pro cannot hold the exact MIDI values, so they were rounded: {string.Join(", ", parts)}. A MIDI file keeps them exact."
+            : $"Guitar Pro cannot hold every mark exactly, so some were rounded: {string.Join(", ", parts)}.";
     }
 
     private static void AddPart(List<string> parts, int noteCount, string what)
