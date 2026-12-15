@@ -254,8 +254,8 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 /// <summary>
 /// Moves the selected notes by a number of semitones (12 = an octave, negative = down) like <see cref="TransposeSelectionCommand"/>, but
 /// a beat with a note that has no playable string and fret is skipped and named, as the other tools do, instead of refusing everything.
-/// A note keeps its string when the new fret fits, else goes to a free string. The chord name above a beat whose notes all moved moves with them (a chord diagram stays
-/// as a hidden drawing, since its dots no longer fit the name); an undo puts the names back.
+/// A note keeps its string when the new fret fits, else goes to a free string. The chord name above a beat whose notes all moved moves with them (a chord box keeps its drawing: a box
+/// never changes unless it is edited); an undo puts the names back.
 /// </summary>
 public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items)
 {
@@ -279,7 +279,7 @@ public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int
             if (moved != beat.Chord.Name)
             {
                 namesBefore.Add((beat, beat.ChordId));
-                beat.ChordId = ChordNaming.IdFor(beat, moved, addedChords, hideDiagram: true);
+                beat.ChordId = ChordNaming.IdFor(beat, moved, addedChords);
             }
         }
     }

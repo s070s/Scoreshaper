@@ -223,6 +223,7 @@ public class UndoTests(ITestOutputHelper output)
             new SetSectionCommand(0, new SectionMarker("C", "")).Apply(score);
             new SetSectionCommand(1, new SectionMarker("A", "")).Apply(score);
         }),
+        OnThreeTracks(() => new SetChordBoxCommand([new SelectedItem(Beat(0, 0), null)], new ChordBox("Am", [-1, 0, 2, 2, 1, 0], 1, null))),
         OnThreeTracks(() => new SetChordNameCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], "Am7")),
         On(Header + "\\track \"A\" :4 (0.6 2.5 2.4 0.3 0.2 0.1) 2.6.4 3.6.4 5.6.4 | 7.6.4 7.6.4 7.6.4 7.6.4 |", () => new NameFromNotesCommand([new SelectedItem(Beat(0, 0), null)])),
         OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm mute=C1, Staccato=D1", 20))),

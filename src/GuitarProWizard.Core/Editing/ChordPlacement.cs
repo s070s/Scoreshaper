@@ -92,6 +92,9 @@ internal static class ChordPlacement
         return places;
     }
 
+    /// <summary>The guitar shape of a chord on the staff's tuning and capo (only that voicing), or null when none can be played.</summary>
+    public static IReadOnlyList<ChordPlace>? Shape(Staff staff, ChordSpec spec) => FindShape(staff, spec);
+
     private static List<ChordPlace>? FindShape(Staff staff, ChordSpec spec)
     {
         // The sounding pitch of a note is its fret plus this (the open string with the capo, less the staff's transposition).

@@ -47,7 +47,7 @@ public static class ChordName
 /// <summary>
 /// Puts a chord name on every selected beat that has notes, or takes the name off (an empty name), as one undo step named "Add chord name Am7", "Change chord name Am7"
 /// or "Delete chord name". The name is the beat's own (<see cref="Beat.ChordId"/> and the staff's chord list): a name alone is a chord with no diagram; a beat that has
-/// a chord diagram keeps it, with the new name. A name the chord tools cannot read is kept as typed and the result says so. Beats with no notes are skipped (the writer
+/// a chord diagram (chord box) keeps it, with the new name; an empty name deletes the name and its box together. A name the chord tools cannot read is kept as typed and the result says so. Beats with no notes are skipped (the writer
 /// would drop their name) and named.
 /// </summary>
 public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, string typedName) : IEditCommand
@@ -87,7 +87,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         foreach (var beat in changing)
         {
             before.Add((beat, beat.ChordId));
-            beat.ChordId = chordName.Length == 0 && !ChordWriting.HasDiagram(beat.Chord) ? null : ChordIdFor(beat, chordName);
+            beat.ChordId = chordName.Length == 0 ? null : ChordIdFor(beat, chordName); // the chord box goes with the name
         }
 
         return new EditResult(true, MessageFor(chordName, beats.Count - withNotes.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
@@ -143,26 +143,26 @@ internal static class ChordNaming
 
     /// <summary>
     /// The staff's chord of this name for the beat: its diagram (when it has one) with the new name, else a name alone; added to the staff the first time
-    /// (and listed in <paramref name="added"/> so an undo can take it out). <paramref name="hideDiagram"/> keeps a diagram as a hidden drawing.
+    /// (and listed in <paramref name="added"/> so an undo can take it out).
     /// </summary>
-    public static string IdFor(Beat beat, string chordName, List<(Staff Staff, string Id)> added, bool hideDiagram = false)
+    public static string IdFor(Beat beat, string chordName, List<(Staff Staff, string Id)> added)
     {
         var staff = beat.Voice.Bar.Staff;
         var old = beat.Chord;
         bool keepsDiagram = ChordWriting.HasDiagram(old);
-        string id = keepsDiagram ? $"{IdStart}{chordName}:{beat.ChordId}{(hideDiagram ? ":hidden" : "")}" : IdStart + chordName;
+        string id = keepsDiagram ? $"{IdStart}{chordName}:{beat.ChordId}" : IdStart + chordName;
         if (staff.Chords is null || !staff.Chords.Has(id))
         {
-            staff.AddChord(id, keepsDiagram ? Renamed(old!, chordName, hideDiagram) : new Chord { Name = chordName, ShowDiagram = false });
+            staff.AddChord(id, keepsDiagram ? Renamed(old!, chordName) : new Chord { Name = chordName, ShowDiagram = false });
             added.Add((staff, id));
         }
 
         return id;
     }
 
-    private static Chord Renamed(Chord chord, string chordName, bool hideDiagram)
+    private static Chord Renamed(Chord chord, string chordName)
     {
-        var copy = new Chord { Name = chordName, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram && !hideDiagram, ShowFingering = chord.ShowFingering };
+        var copy = new Chord { Name = chordName, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram, ShowFingering = chord.ShowFingering };
         foreach (double fret in chord.Strings)
         {
             copy.Strings.Add(fret);

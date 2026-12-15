@@ -66,7 +66,7 @@ public class ChordNameLinksTests
     }
 
     [Fact]
-    public void ADiagramOnAMovedBeat_StaysAsAHiddenDrawing_WithTheMovedName()
+    public void ADiagramOnAMovedBeat_KeepsItsDrawing_WithTheMovedName()
     {
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\chord \"G\" 3 0 0 0 2 3 :4 3.6{ch \"G\"} 5.6 7.6 8.6 |");
 
@@ -74,7 +74,7 @@ public class ChordNameLinksTests
 
         var chord = BeatOf(score, 0, 0).Chord!;
         Assert.Equal("A", chord.Name);
-        Assert.False(chord.ShowDiagram);
+        Assert.True(chord.ShowDiagram);
         Assert.Equal([3, 0, 0, 0, 2, 3], chord.Strings.Select(fret => (int)fret));
     }
 
