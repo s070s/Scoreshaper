@@ -140,7 +140,8 @@ public static class KitMap
     {
         MusicFontSymbol.NoteheadXBlack or MusicFontSymbol.NoteheadXHalf or MusicFontSymbol.NoteheadXWhole or MusicFontSymbol.NoteheadHeavyX or MusicFontSymbol.NoteheadHeavyXHat => KitHead.X,
         MusicFontSymbol.NoteheadCircleX or MusicFontSymbol.NoteheadCircleXHalf or MusicFontSymbol.NoteheadCircleXWhole => KitHead.CircledX,
-        MusicFontSymbol.NoteheadDiamondBlack or MusicFontSymbol.NoteheadDiamondWhite or MusicFontSymbol.NoteheadDiamondWhole => KitHead.Diamond,
+        MusicFontSymbol.NoteheadDiamondBlack or MusicFontSymbol.NoteheadDiamondWhite or MusicFontSymbol.NoteheadDiamondWhole
+            or MusicFontSymbol.NoteheadDiamondBlackWide or MusicFontSymbol.NoteheadDiamondWhiteWide => KitHead.Diamond,
         MusicFontSymbol.NoteheadTriangleUpBlack or MusicFontSymbol.NoteheadTriangleUpHalf or MusicFontSymbol.NoteheadTriangleUpWhole => KitHead.Triangle,
         _ => KitHead.Normal,
     };
@@ -174,7 +175,8 @@ public static class KitMap
         {
             KitHead.X => (MusicFontSymbol.NoteheadXBlack, MusicFontSymbol.NoteheadXHalf, MusicFontSymbol.NoteheadXWhole),
             KitHead.CircledX => (MusicFontSymbol.NoteheadCircleX, MusicFontSymbol.NoteheadCircleXHalf, MusicFontSymbol.NoteheadCircleXWhole),
-            KitHead.Diamond => (MusicFontSymbol.NoteheadDiamondBlack, MusicFontSymbol.NoteheadDiamondWhite, MusicFontSymbol.NoteheadDiamondWhole),
+            // The wide diamonds: they are the ones alphaTab's Guitar Pro reader knows by name, so they survive a save.
+            KitHead.Diamond => (MusicFontSymbol.NoteheadDiamondBlackWide, MusicFontSymbol.NoteheadDiamondWhite, MusicFontSymbol.NoteheadDiamondWhiteWide),
             KitHead.Triangle => (MusicFontSymbol.NoteheadTriangleUpBlack, MusicFontSymbol.NoteheadTriangleUpHalf, MusicFontSymbol.NoteheadTriangleUpWhole),
             _ => (MusicFontSymbol.NoteheadBlack, MusicFontSymbol.NoteheadHalf, MusicFontSymbol.NoteheadWhole),
         };

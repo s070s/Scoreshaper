@@ -177,6 +177,15 @@ internal sealed class Stage2Marks
     private void ReadStaff(Staff staff, string staffKey)
     {
         PutText($"{staffKey}.tuning", "tuning name", 0, staff.StringTuning?.Name);
+        if (staff.IsPercussion)
+        {
+            // A drum's note head lives in the track's drum list; the writer can lose a head symbol the reader does not know.
+            foreach (var piece in KitMap.Read(staff.Track))
+            {
+                Put($"{staffKey}.head{piece.Source}", $"note head of {piece.Name}", 0, piece.Head.ToString());
+            }
+        }
+
         foreach (var bar in staff.Bars)
         {
             int barNumber = (int)bar.Index + 1;
