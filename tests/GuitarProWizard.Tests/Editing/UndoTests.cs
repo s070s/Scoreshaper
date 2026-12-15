@@ -210,6 +210,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
             new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
         OnThreeTracks(() => new SetPitchRangeCommand(0, new PitchRange(45, 76))),
+        OnThreeTracks(() => new SetBeatTextCommand(Beat(0, 0), "rit. poco a poco")),
         OnThreeTracks(() => new SongInformationCommand(new SongInformation("T", "Sub", "Artist", "Album", "Words", "Music", "Copyright", "Transcriber", "Notice\nlines", "Instructions"))),
         OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm mute=C1, Staccato=D1", 20))),
         On(KeyswitchTests.Techniques, () => new SetKeyswitchesCommand(0, At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), KeyswitchTests.Map("Palm mute=C1, Staccato=D1"))),

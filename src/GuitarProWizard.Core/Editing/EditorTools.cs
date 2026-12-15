@@ -1131,6 +1131,16 @@ public static class EditorTools
             StartWith = SongInformationTool.StartWith,
             ForgottenKeys = SongInformationTool.ForgottenKeys,
         })
+        // Text: the free text of one beat (Guitar Pro's beat text; also the capo note on the first beat); an empty text deletes it. Its line is in the Note menu.
+        .Register(new EditorTool("beat-text", "Text", BeatTextTool.Group,
+            Key(EditorAction.BeatText, EditorKeys.NoKey + EditorAction.BeatText, false, false, "Write, change or delete the one-line text of the beat"),
+            BeatTextTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = BeatTextTool.Fields,
+            StartWith = BeatTextTool.StartWith,
+            ForgottenKeys = BeatTextTool.ForgottenKeys,
+        })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

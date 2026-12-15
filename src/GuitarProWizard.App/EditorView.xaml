@@ -531,6 +531,7 @@
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Text}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverHint}" />
           </DockPanel>
         </Border>
@@ -567,6 +568,11 @@
                   </MenuItem.ItemContainerStyle>
                 </MenuItem>
               </Menu>
+            </DockPanel>
+            <!-- Text: the free text of the beat, read only here; the Note menu's Text… changes it. -->
+            <DockPanel Margin="0,4">
+              <TextBlock DockPanel.Dock="Left" Text="Text" Width="92" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding BeatText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BeatText}" VerticalAlignment="Center" AutomationProperties.Name="Text of this beat" />
             </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"

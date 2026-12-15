@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Sheets;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The words of the status line under the music (VIE-016).</summary>
-public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps);
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "");
 
 /// <summary>
 /// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and
@@ -154,8 +154,11 @@ public sealed class EditorToolbar(EditorScreen screen)
             return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo);
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo);
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat));
     }
+
+    /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>
+    private static string TextOf(Beat? beat) => string.IsNullOrEmpty(beat?.Text) ? "" : $"Text: {BeatText.Shortened(beat.Text)}";
 
     /// <summary>Enters three rests of the current length at the end of the song and makes them a triplet; when that is refused the rests are taken back.</summary>
     private EditResult NewTriplet()

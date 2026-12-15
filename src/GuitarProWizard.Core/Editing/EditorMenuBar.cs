@@ -136,6 +136,7 @@ public static class EditorMenuBar
     public const string SaveCopyLine = "Save a copy…";
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
+    public const string BeatTextLine = "Text…";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
 
@@ -221,6 +222,7 @@ public static class EditorMenuBar
             Line("Double lengths", EditorAction.DoubleLengths),
             Line("Insert mode", EditorAction.InsertMode, setting: MenuSetting.InsertMode),
             Line("Tab or staff", EditorAction.SwitchStaff),
+            Line(BeatTextLine, EditorAction.BeatText),
             Separator,
             Line("Spell sharp", EditorAction.SpellSharp),
             Line("Spell flat", EditorAction.SpellFlat),
