@@ -12,7 +12,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : RemapNotesCommand(items)
 {
-    public override string Description => "Invert intervals";
+    public override string Description => "Mirror pitches";
 
     protected override string NothingChangesSentence => "No selected note changes with this axis.";
 
