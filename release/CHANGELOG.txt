@@ -1,5 +1,41 @@
 SCORESHAPER - VERSION HISTORY
 
+2.6.0 (2026-12)
+Tidier menus, fewer rough edges and a faster start.
+
+Start
+- Play pauses and Stop returns to the start. The Start area and the Editor share one transport, with the same Loop and Count-in switches and one speed list.
+- Presets say parts and family in their names (Practice parts of 4 bars, Whole songs, one file per family). Settings and presets saved with the old names still open with the same values.
+- A wrong number left in the box of a split method you are not using no longer blocks Preview and Process, and Whole song greys the Fine tuning rules.
+- Choosing a preset keeps your backup minutes, drag gap, processor cores and Verify files, and changing them no longer turns the preset into Custom.
+- Same frets without a transpose is a problem on the New tuning row instead of writing the songs unchanged.
+- After a crash the next start says so and offers Support and the log folder, and shutting down Windows asks the Editor's save question.
+
+Editor
+- Tie to next with several notes selected rewrote the frets, and so the pitch, of other notes in the next chord. It now ties only the selected notes.
+- Notes are kept right in more tools: Randomize and Quantize keep a tied note sounding for its whole length, Rotate and Reverse pitch only move every pitch exactly once, Harmonize holds a harmony note with a tie where the melody is tied, and Legato never stretches past the bar.
+- Set length with a triplet step writes a triplet, and Bend and vibrato on a tied note work over its whole sound.
+- Select alternating is removed: Ctrl+Shift+L opens Select with offset set to Every Nth with Offset 0.
+- Renamed items: Mirror pitches (was Invert intervals), Transpose, Retrograde and Rotate pitches without "selection", and tool names in sentence case. The File and More menus use the same names, and a line that opens a window ends in an ellipsis sign.
+- Tool dialogs save their choices under fixed names, so rewording a choice keeps your saved settings; every on/off line of the menu bar shows a tick, and deleting a saved item asks first.
+- The empty Editor shows Open song and New song in the middle of the page.
+
+Piano roll
+- Each track has its own bend limit, a computer keyboard piano that sounds like the MIDI keyboard, Tap tempo on the T key, and Copy lane values and Paste lane values as two tools.
+- Pencil clicks and the Stamp make notes as long as the grid step; Ctrl while dragging frees a note from Scale Lock.
+- The key and scale controls have one name each (Likeliest keys, Off scale notes, Fold to scale), and all the roll's tools sit in one Piano roll submenu of the Tools menu.
+
+Audio
+- The result names the suggested key as the picker does (G major, E minor), the song folder is asked for before Find the notes, and an Audio Add-on folder extracted one level too deep is named with what to move.
+
+Menus and keys
+- Moved keys: Slides is Ctrl+F11, Close gaps is Ctrl+F12 (F6 and Shift+F6 move between the parts of the window), Faster and Slower play are Ctrl+Shift+Page Up and Page Down, and the shortcuts list is Ctrl+F1 (Ctrl+/ still works). Keys picked for songs in earlier versions are kept.
+- New keys: Ctrl+Shift+Z redoes, Esc clears the selection, and Ctrl+Plus zooms in.
+- Menu bar titles show no underlined letters; Alt with the menu's letter still opens them. Every menu uses one icon style.
+
+Speed
+- Start-up and editing are faster, and a big song opens without freezing the window.
+
 2.5.0 (2026-12)
 A MIDI keyboard in the piano roll.
 
