@@ -16,6 +16,9 @@ public class EditorMenuBarTests
     public void Menus_HaveEveryActionOfTheKeyListOnce_AndEachShowsItsKey()
     {
         var actions = AllItems().Where(item => item.Action is not null).Select(item => item.Action!.Value).ToList();
+        // The Technique submenu repeats lines of tools that are also in the Tools menu: those lines are checked in TechniqueMenuTests.
+        var technique = EditorMenuBar.Menus.Single(menu => menu.Title == "Note").Items.Single(item => item.Label == TechniqueMenu.Title);
+        technique.Children!.SelectMany(group => group.Children!).ToList().ForEach(line => actions.Remove(line.Action!.Value));
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.
         var editorActions = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor).Select(row => row.Action);
         var expected = editorActions.Concat(EditorTools.Registry.All.Select(tool => tool.Action)).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();

@@ -127,7 +127,7 @@ public class EditorMenuTests
     public void MenuLines_SaySameWordsAsTheMenuBar_ForEveryActionTheyShare()
     {
         var (_, menu) = Open();
-        var barLabels = EditorMenuBar.Menus.SelectMany(barMenu => barMenu.Lines).Where(item => item.Action is not null).ToDictionary(item => item.Action!.Value, item => item.Label);
+        var barLabels = EditorMenuBar.Menus.SelectMany(barMenu => barMenu.Lines).Where(item => item.Action is not null).GroupBy(item => item.Action!.Value).ToDictionary(group => group.Key, group => group.First().Label);
         var lines = Flat(menu.Items(MenuTarget.Note)).Where(entry => entry.Action is not null).ToList();
 
         Assert.NotEmpty(lines);

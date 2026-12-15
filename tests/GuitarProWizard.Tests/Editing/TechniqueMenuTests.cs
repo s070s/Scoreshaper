@@ -1,0 +1,90 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Editing.Stage2;
+
+namespace GuitarProWizard.Tests.Editing;
+
+public class TechniqueMenuTests
+{
+    private static readonly string[] GroupTitles = ["Pitch", "Right hand", "Touch", "Accents", "Drums"];
+
+    private static readonly EditorMenuState OnGuitar = new(true, true, true, true, true, true, true, true, true, HasSelection: true);
+
+    private static MenuBarItem TechniqueInNoteMenu() =>
+        EditorMenuBar.Menus.Single(menu => menu.Title == "Note").Items.Single(item => item.Label == TechniqueMenu.Title);
+
+    private static IEnumerable<MenuBarItem> TechniqueLines() => TechniqueInNoteMenu().Children!.SelectMany(group => group.Children!);
+
+    [Fact]
+    public void NoteMenu_HasATechniqueSubmenuWithTheGroups_EachLineOneRegisteredTool()
+    {
+        var technique = TechniqueInNoteMenu();
+
+        Assert.Equal(GroupTitles, technique.Children!.Select(group => group.Label));
+        Assert.All(technique.Children!, group => Assert.NotEmpty(group.Children!));
+        Assert.Equal(TechniqueMenu.Groups.Sum(group => group.ToolIds.Count), TechniqueLines().Count());
+        Assert.Contains(TechniqueLines(), line => line.Label == "Palm mute");
+        Assert.Contains(TechniqueLines(), line => line.Label == "Drum roll…");
+    }
+
+    [Fact]
+    public void EveryTechniqueLine_IsFoundByFindATool_AndNoLineHasAnAccessKey()
+    {
+        foreach (var line in TechniqueLines())
+        {
+            var found = ToolSearch.Find(EditorTools.Registry, line.Label);
+            Assert.Contains(found, tool => tool.Action == line.Action);
+            Assert.DoesNotContain('_', line.Label);
+        }
+    }
+
+    [Fact]
+    public void ALineThatOpensAWindow_HasExactlyOneEllipsis_AndOtherLinesNone()
+    {
+        foreach (var line in TechniqueLines())
+        {
+            var tool = EditorTools.Registry.ForAction(line.Action!.Value)!;
+            int marks = line.Label.Count(letter => letter == '…');
+
+            Assert.Equal(tool.Fields.Count > 0 ? 1 : 0, marks);
+            Assert.DoesNotContain("...", line.Label);
+        }
+    }
+
+    [Fact]
+    public void OnADrumTrack_OnlyTheDrumLinesAreOn_AndOnAGuitarTheDrumLinesAreOff()
+    {
+        var onDrums = OnGuitar with { IsDrumTrack = true };
+        var drumIds = TechniqueMenu.Groups.Where(group => group.IsForDrums).SelectMany(group => group.ToolIds).ToHashSet();
+
+        foreach (var line in TechniqueLines())
+        {
+            bool isDrumLine = drumIds.Contains(EditorTools.Registry.ForAction(line.Action!.Value)!.Id);
+
+            Assert.Equal(isDrumLine, EditorMenuBar.IsEnabled(line, onDrums));
+            Assert.Equal(!isDrumLine, EditorMenuBar.IsEnabled(line, OnGuitar));
+        }
+    }
+
+    [Fact]
+    public void RightClickMenu_HasTheSameTechniqueGroups_AndGreysThemByTrackKind()
+    {
+        using var folder = new TempFolder("technique");
+        var screen = new EditorScreen(new EditorSong(Stage2MarkHelper.Song(), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var toolbar = new EditorToolbar(screen);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner);
+
+        var onGuitar = menu.Items(MenuTarget.Note).Single(item => item.Label == TechniqueMenu.Title);
+        Assert.Equal(GroupTitles, onGuitar.Children!.Select(group => group.Label));
+        Assert.True(onGuitar.Children!.Single(group => group.Label == "Touch").IsEnabled);
+        Assert.False(onGuitar.Children!.Single(group => group.Label == "Drums").IsEnabled);
+
+        screen.Cursor.GoToBar(0, Stage2MarkHelper.DrumTrack);
+        var onDrums = menu.Items(MenuTarget.Note).Single(item => item.Label == TechniqueMenu.Title);
+        Assert.True(onDrums.IsEnabled);
+        Assert.False(onDrums.Children!.Single(group => group.Label == "Touch").IsEnabled);
+        Assert.All(onDrums.Children!.Single(group => group.Label == "Drums").Children!, line => Assert.True(line.IsEnabled));
+    }
+}

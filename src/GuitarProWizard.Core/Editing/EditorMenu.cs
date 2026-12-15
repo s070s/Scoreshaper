@@ -124,6 +124,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
             Key(EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
         ]),
+        .. TechniqueItems(),
         .. ToolItems(),
         new("Bar", Children: BarItems()),
         new("Track", Children: TrackItems()),
@@ -146,6 +147,24 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         }
 
         return [new MenuEntry(EditorMenuBar.ToolsMenuTitle, Children: groups)];
+    }
+
+    /// <summary>The Technique submenu (the same groups as the Note menu of the bar): a line is off when it does not suit the cursor's track (a drum track keeps only the drum lines). Nothing when no tool is registered.</summary>
+    private IEnumerable<MenuEntry> TechniqueItems()
+    {
+        var known = registry ?? EditorTools.Registry;
+        if (tools is null)
+        {
+            return [];
+        }
+
+        bool isDrumTrack = screen.Score.Tracks[Cursor.Track].Staves[0].IsPercussion;
+        var groups = TechniqueMenu.GroupsIn(known).Select(found =>
+        {
+            var lines = found.Tools.Select(tool => ToolEntry(tool) with { IsEnabled = TechniqueMenu.IsOnForTrack(tool, isDrumTrack) }).ToList();
+            return new MenuEntry(found.Group.Title, Children: lines, IsEnabled: lines.Any(line => line.IsEnabled));
+        }).ToList();
+        return groups.Count == 0 ? [] : [new MenuEntry(TechniqueMenu.Title, Children: groups, IsEnabled: groups.Any(group => group.IsEnabled))];
     }
 
     private MenuEntry GroupEntry(IGrouping<string, EditorTool> group) => new(group.Key, Children: group.Select(ToolEntry).ToList());

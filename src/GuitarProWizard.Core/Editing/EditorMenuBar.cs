@@ -109,7 +109,8 @@ public sealed record EditorMenuState(
     bool HasSelection = false,
     bool HasLastTool = false,
     bool HasLaneValues = false,
-    bool IsPageLayout = true);
+    bool IsPageLayout = true,
+    bool IsDrumTrack = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -156,6 +157,8 @@ public static class EditorMenuBar
 
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
+
+    private const string NoteMenuTitle = "Note";
 
     private static readonly string[] StringedTrackLines = ["Tuning", "Capo", "Tab only", "Staff and tab"];
 
@@ -329,6 +332,8 @@ public static class EditorMenuBar
             return BaseMenus;
         }
 
+        var menus = BaseMenus.Select(menu => menu.Title == NoteMenuTitle ? WithTechnique(menu, tools) : menu).ToList();
+
         var groups = tools.ScoreMenuGroups().Select(GroupLine).ToList();
         var rollGroups = tools.RollMenuGroups().Select(GroupLine).ToList();
         if (rollGroups.Count > 0)
@@ -336,7 +341,16 @@ public static class EditorMenuBar
             groups.Add(new MenuBarItem(ToolRegistry.PianoRollMenuTitle, Children: rollGroups));
         }
 
-        return [.. BaseMenus, new MenuBarMenu(ToolsMenuTitle, [FindToolLine, Separator, .. groups])];
+        return [.. menus, new MenuBarMenu(ToolsMenuTitle, [FindToolLine, Separator, .. groups])];
+    }
+
+    /// <summary>The Note menu with the Technique submenu (a submenu per technique group) after its lines; unchanged when the registry holds none of its tools.</summary>
+    private static MenuBarMenu WithTechnique(MenuBarMenu note, ToolRegistry tools)
+    {
+        var groups = TechniqueMenu.GroupsIn(tools)
+            .Select(found => new MenuBarItem(found.Group.Title, Children: found.Tools.Select(tool => Line(tool.MenuLabel, tool.Action)).ToList()))
+            .ToList();
+        return groups.Count == 0 ? note : note with { Items = [.. note.Items, Separator, new MenuBarItem(TechniqueMenu.Title, Children: groups)] };
     }
 
     /// <summary>The setting only shows a tick: choosing its line runs the key action of the line (the switch itself is the key's).</summary>
@@ -381,7 +395,7 @@ public static class EditorMenuBar
 
         if (EditorTools.Registry.ForAction(action) is { } tool)
         {
-            return EditorTools.IsEnabled(tool, state);
+            return EditorTools.IsEnabled(tool, state) && TechniqueMenu.IsOnForTrack(tool, state.IsDrumTrack);
         }
 
         return action switch
