@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
-using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
@@ -11,6 +12,7 @@ namespace GuitarProWizard.Tests.Editing.Stage2;
 /// mark), is saved with the app's saver, reopened with the app's reader and compared mark by mark. The result is a Markdown list in the temporary
 /// folder; a lost mark does not fail the test, only a mark missing from the list does.
 /// </summary>
+[Collection(AlphaTabCollection.Name)]
 public class Stage2WriterProbeTests
 {
     private const string Absent = "-";
@@ -571,11 +573,8 @@ public class Stage2WriterProbeTests
         var built = Build(probes);
         var before = probes.Select((probe, index) => Read(probe, built.Score, built.MasterBarOfProbe[index])).ToList();
 
-        using var folder = new TempFolder("stage2-probe");
-        string target = Path.Combine(folder.Path, "probe.gp");
-        string problem = new SongSaver(isDemo: false).Save(built.Score, target);
-        Assert.Equal("", problem);
-        var reopened = ScoreReader.LoadFile(target);
+        // The writer's bytes directly: the app's saver now refuses a song whose marks would be lost (the grace-note bend is), and this probe lists exactly those.
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(built.Score));
 
         var rows = new List<Row>();
         for (int index = 0; index < probes.Count; index++)
