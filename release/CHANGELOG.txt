@@ -36,6 +36,7 @@ Menus and keys
 
 Speed
 - Start-up and editing are faster, and a big song opens without freezing the window.
+- In a long song, Move to track and a note drawn in the piano roll take a fraction of the time they took.
 
 2.5.0 (2026-12)
 A MIDI keyboard in the piano roll.
