@@ -14,6 +14,9 @@ internal sealed class Stage2Marks
     private const int Decimals = 3; // the reader adds noise such as 19.999999999999996
     internal const string FastBendName = "bend fast style";
     internal const string BuzzRollName = "drum roll buzz style";
+    internal const string EmptyBeatTextName = "text on an empty beat";
+    internal const string EmptyChordName = "chord name on an empty beat or with an empty chord box";
+    private const int MostBarsNamed = 5;
 
     /// <summary>One mark: its plain name, the bar it is in (0 = the song itself) and its value as text.</summary>
     internal sealed record Mark(string Name, int Bar, string Value);
@@ -65,9 +68,30 @@ internal sealed class Stage2Marks
         var parts = new List<string>();
         AddRounded(parts, reopened, FastBendName, "became a normal bend", "note");
         AddRounded(parts, reopened, BuzzRollName, "became a normal roll", "roll");
+        AddLeftOut(parts, reopened, EmptyBeatTextName, "Text on an empty beat");
+        AddLeftOut(parts, reopened, EmptyChordName, "A chord name on an empty beat or with an empty chord box");
         return parts;
     }
 
+    /// <summary>
+    /// A mark of an empty beat (no notes) that the writer drops: alphaTab writes such a beat as a plain rest. The part names the bars.
+    /// </summary>
+    private void AddLeftOut(List<string> parts, Stage2Marks reopened, string name, string what)
+    {
+        var bars = placeOrder
+            .Where(place => byPlace[place].Name == name && !(reopened.byPlace.TryGetValue(place, out var found) && found.Value == byPlace[place].Value))
+            .Select(place => byPlace[place].Bar)
+            .Distinct()
+            .ToList();
+        if (bars.Count == 0)
+        {
+            return;
+        }
+
+        string named = string.Join(", ", bars.Take(MostBarsNamed));
+        string more = bars.Count > MostBarsNamed ? $" and {bars.Count - MostBarsNamed} more" : "";
+        parts.Add($"{what} is left out ({(bars.Count == 1 ? "bar" : "bars")} {named}{more})");
+    }
     private void AddRounded(List<string> parts, Stage2Marks reopened, string name, string what, string unit)
     {
         int count = placeOrder.Count(place => byPlace[place].Name == name
@@ -78,7 +102,7 @@ internal sealed class Stage2Marks
         }
     }
 
-    private static bool IsRounded(string name) => name is FastBendName or BuzzRollName;
+    private static bool IsRounded(string name) => name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName;
 
     private void Put(string place, string name, int bar, string value)
     {
@@ -194,7 +218,7 @@ internal sealed class Stage2Marks
         PutText($"{key}.vibrato", "vibrato", bar, beat.Vibrato == VibratoType.None ? null : beat.Vibrato.ToString());
         PutText($"{key}.pick", "pick stroke", bar, beat.PickStroke == PickStroke.None ? null : beat.PickStroke.ToString());
         PutText($"{key}.brush", "brush or arpeggio", bar, beat.BrushType == BrushType.None ? null : $"{beat.BrushType} {Number(beat.BrushDuration)}");
-        PutText($"{key}.text", "free text", bar, beat.Text);
+        PutText($"{key}.text", beat.IsEmpty ? EmptyBeatTextName : "free text", bar, beat.Text);
         if (beat.Lyrics is { } lyrics && lyrics.Any(line => !string.IsNullOrEmpty(line)))
         {
             Put($"{key}.lyrics", "lyrics", bar, string.Join("|", lyrics));
@@ -215,12 +239,22 @@ internal sealed class Stage2Marks
             }
         }
 
-        if (beat.Chord is { } chord)
+        if (beat.Chord is { } chord && (beat.IsEmpty || chord.Strings.All(fret => fret < 0)))
         {
-            PutText($"{key}.chordname", "chord name", bar, chord.Name);
-            Put($"{key}.chord", "chord diagram", bar,
-                $"{string.Join(" ", chord.Strings.Select(Number))} first {Number(chord.FirstFret)} barre {string.Join(" ", chord.BarreFrets.Select(Number).Distinct())} {chord.ShowName}{chord.ShowDiagram}{chord.ShowFingering}");
+            // The writer drops the chord of an empty beat and a chord box with no fret; the name goes with it.
+            PutText($"{key}.chordname", EmptyChordName, bar, chord.Name);
         }
+        else if (beat.Chord is { } shown)
+        {
+            PutChord(shown, key, bar);
+        }
+    }
+
+    private void PutChord(Chord chord, string key, int bar)
+    {
+        PutText($"{key}.chordname", "chord name", bar, chord.Name);
+        Put($"{key}.chord", "chord diagram", bar,
+            $"{string.Join(" ", chord.Strings.Select(Number))} first {Number(chord.FirstFret)} barre {string.Join(" ", chord.BarreFrets.Select(Number).Distinct())} {chord.ShowName}{chord.ShowDiagram}{chord.ShowFingering}");
     }
 
     /// <summary>Old Guitar Pro files mark "no finger" as NoOrDead; the writer leaves it out, which is no change to the song.</summary>

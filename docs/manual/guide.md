@@ -831,6 +831,7 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
 - A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
 - A **bend in the fast style** comes back as a normal bend, and a **drum roll in the buzz style** as a normal roll.
+- **Text on an empty beat**, and a **chord name on an empty beat or on a chord box with no fret**, are left out (the warning names the bars). Text and chord names on a beat with notes or a written rest are kept.
 
 Every Guitar Pro save is also opened again and compared with the song for every mark (bends, harmonics, slides, drum sounds, song info,
 section markers, chords, lyrics and the rest). If the file would lose a mark, nothing is saved and one sentence names the mark and the bar.
