@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// One Guitar Pro bend shape of the Bend dialog, as the points of a curve over the note (position 0 to 60, height in quarter tones: 4 is a whole tone, up from the
 /// note's pitch). <paramref name="Points"/> gets the height. A release and a hold continue a bend: their height is where the bend before them ended.
 /// </summary>
-public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsPreBend = false, bool IsContinuation = false)
+public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsPreBend = false, bool IsContinuation = false, bool IsUnison = false)
 {
     public const int EndOffset = 60;
     private const int RiseOffset = 15;
@@ -31,7 +31,10 @@ public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Of
     /// <summary>On the note tied after a bent note: holds where the bend ended.</summary>
     public static readonly GuitarBendKind Hold = new("Hold", height => [(0, height), (EndOffset, height)], IsContinuation: true);
 
-    public static readonly IReadOnlyList<GuitarBendKind> All = [Bend, BendAndRelease, PreBend, PreBendAndRelease, Release, Hold];
+    /// <summary>On the lower of two selected notes of one chord, on neighbouring strings: rises (as a bend does) to the pitch of the other note, whose height is that gap.</summary>
+    public static readonly GuitarBendKind Unison = new("Unison bend", height => [(0, 0), (RiseOffset, height), (EndOffset, height)], IsUnison: true);
+
+    public static readonly IReadOnlyList<GuitarBendKind> All = [Bend, BendAndRelease, PreBend, PreBendAndRelease, Release, Hold, Unison];
 }
 
 /// <summary>What the Bend dialog asks: the shape and its height in quarter tones, or no shape for "No bend".</summary>
@@ -51,10 +54,16 @@ public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
 /// the MIDI file plays it. A bend goes only on the first note of a tie; a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
 /// height above the track's Bend up limit is refused with the sentence that names the limit, a note shorter than 1/16, a drum track and a keyboard track are refused. A pre-bend is 1/2, 1 or 1 1/2 tones.
 /// A bend replaces a slide on the same note (the message says so); a vibrato stays. A beat that cannot take the bend is skipped and named. One undo step.
+/// Only the selected notes of a chord bend (the others stay), each with the same height. A unison bend needs exactly two selected notes of one chord on neighbouring strings
+/// with different pitches: the lower one bends up to the pitch of the other, and the height is that gap.
 /// </summary>
 public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarBendSettings settings) : NoteEffectCommand(items)
 {
     private const int QuartersPerSemitone = 2;
+
+    // For a unison bend: the note that bends and its height, found from the two selected notes before the run.
+    private Note? unisonNote;
+    private int quarters = settings.Quarters;
 
     public override string Description => "Add bend";
 
@@ -64,6 +73,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     {
         null => "Choose a kind of bend.",
         { IsContinuation: true } => "",
+        { IsUnison: true } => "",
         { IsPreBend: true } when !GuitarBendSettings.PreBendHeights.Contains(settings.Quarters) => "A pre-bend is 1/2, 1 or 1 1/2 tones; other heights are drawn with the Point tool in the roll.",
         _ => GuitarBendSettings.Heights.Contains(settings.Quarters) ? "" : "A bend is 1/4 to 3 tones high.",
     };
@@ -93,12 +103,17 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         }
 
         // A release or hold takes its height from the bend before it, which was already inside the limit.
-        var tooHigh = staves.Select(staff => RollBendLimits.OfTrack(staff.Track.Name)).FirstOrDefault(limit => settings.Quarters > limit.UpSemitones * QuartersPerSemitone);
+        var tooHigh = staves.Select(staff => RollBendLimits.OfTrack(staff.Track.Name)).FirstOrDefault(limit => quarters > limit.UpSemitones * QuartersPerSemitone);
         return tooHigh?.Sentence ?? "";
     }
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
+        if (settings.Kind is { IsUnison: true })
+        {
+            return PlanUnison(beat);
+        }
+
         if (!beat.Voice.Bar.Staff.IsStringed || notes.Any(note => HeightFor(note) is null))
         {
             return EffectPlan.Skip;
@@ -119,7 +134,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        foreach (var note in notes)
+        foreach (var note in settings.Kind is { IsUnison: true } ? [unisonNote!] : notes)
         {
             BendSlideExclusion.ClearBend(note);
             BendSlideExclusion.ClearSlides(note);
@@ -137,9 +152,50 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     /// <summary>A bend and a slide cannot be on the same note: the bend replaces the slide, and the message says on how many notes.</summary>
     public override EditResult Apply(Score score)
     {
-        var slid = BendSlideExclusion.Selected(score, SelectedItems).Where(BendSlideExclusion.HasSlide).ToList();
+        var selected = BendSlideExclusion.Selected(score, SelectedItems);
+        string unisonProblem = settings.Kind is { IsUnison: true } ? FindUnison(selected) : "";
+        if (unisonProblem.Length > 0)
+        {
+            return EditResult.Refused(unisonProblem);
+        }
+
+        var slid = selected.Where(BendSlideExclusion.HasSlide).ToList();
         var result = base.Apply(score);
         return BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
+    }
+
+    /// <summary>Finds the note a unison bend bends and its height; the sentence that says why not when the selection is not two notes of one chord on neighbouring strings with different pitches.</summary>
+    private string FindUnison(List<Note> selected)
+    {
+        if (selected.Count != 2 || selected[0].Beat != selected[1].Beat)
+        {
+            return "A unison bend needs exactly two selected notes of one chord.";
+        }
+
+        if (Math.Abs(selected[0].String - selected[1].String) != 1)
+        {
+            return "A unison bend needs two notes on neighbouring strings.";
+        }
+
+        int gap = (int)Math.Abs(selected[0].RealValue - selected[1].RealValue);
+        if (gap == 0)
+        {
+            return "The two notes sound the same pitch already, so there is nothing to bend.";
+        }
+
+        unisonNote = selected[0].RealValue < selected[1].RealValue ? selected[0] : selected[1];
+        quarters = gap * QuartersPerSemitone;
+        return GuitarBendSettings.Heights.Contains(quarters) ? "" : "A bend is 1/4 to 3 tones high.";
+    }
+
+    private EffectPlan PlanUnison(Beat beat)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed || unisonNote!.IsTieDestination)
+        {
+            return EffectPlan.Skip;
+        }
+
+        return IsAsAsked(unisonNote, quarters) ? EffectPlan.Already : EffectPlan.Write;
     }
 
     /// <summary>The height this note gets in quarter tones; null when the note cannot take this kind (a bend on a tied note; a release or hold with no bend before it).</summary>
@@ -147,7 +203,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     {
         if (settings.Kind is not { IsContinuation: true })
         {
-            return note.IsTieDestination ? null : settings.Quarters;
+            return note.IsTieDestination ? null : quarters;
         }
 
         double? endHeight = note.IsTieDestination && note.TieOrigin?.BendPoints is { Count: > 0 } points ? points[^1].Value : null;
