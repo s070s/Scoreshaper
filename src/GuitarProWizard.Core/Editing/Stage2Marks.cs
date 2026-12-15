@@ -202,7 +202,7 @@ internal sealed class Stage2Marks
 
         if (beat.WhammyBarType != WhammyType.None)
         {
-            Put($"{key}.whammy", "whammy bar", bar, $"{beat.WhammyBarType} {Points(beat.WhammyBarPoints)}");
+            Put($"{key}.whammy", "whammy bar", bar, Points(beat.WhammyBarPoints)); // not the type's name: alphaTab names a curve again on reading (Custom becomes Dip or Dive)
         }
 
         if (beat.TremoloPicking is { } tremolo)
@@ -223,6 +223,9 @@ internal sealed class Stage2Marks
         }
     }
 
+    /// <summary>Old Guitar Pro files mark "no finger" as NoOrDead; the writer leaves it out, which is no change to the song.</summary>
+    private static string? FingerText(Fingers finger) => finger is Fingers.Unknown or Fingers.NoOrDead ? null : finger.ToString();
+
     private void ReadNote(Note note, string key, int bar)
     {
         if (note.BendPoints is { Count: > 0 } points)
@@ -236,9 +239,11 @@ internal sealed class Stage2Marks
 
         PutText($"{key}.vibrato", "vibrato", bar, note.Vibrato == VibratoType.None ? null : note.Vibrato.ToString());
         PutText($"{key}.harmonic", "harmonic", bar, note.HarmonicType == HarmonicType.None ? null : $"{note.HarmonicType} {Number(note.HarmonicValue)}");
-        PutText($"{key}.slidein", "slide", bar, note.SlideInType == SlideInType.None ? null : note.SlideInType.ToString());
-        PutText($"{key}.slideout", "slide", bar, note.SlideOutType == SlideOutType.None ? null : note.SlideOutType.ToString());
-        PutFlag($"{key}.hammer", "hammer-on or pull-off", bar, note.IsHammerPullOrigin);
+        // A drum note has no slide or hammer-on; old Guitar Pro files carry them on drum notes (grace notes) and alphaTab drops them on writing.
+        bool pitched = !note.IsPercussion;
+        PutText($"{key}.slidein", "slide", bar, pitched && note.SlideInType != SlideInType.None ? note.SlideInType.ToString() : null);
+        PutText($"{key}.slideout", "slide", bar, pitched && note.SlideOutType != SlideOutType.None ? note.SlideOutType.ToString() : null);
+        PutFlag($"{key}.hammer", "hammer-on or pull-off", bar, pitched && note.IsHammerPullOrigin);
         PutFlag($"{key}.palm", "palm mute", bar, note.IsPalmMute);
         PutFlag($"{key}.ring", "let ring", bar, note.IsLetRing);
         PutFlag($"{key}.dead", "dead note", bar, note.IsDead);
@@ -246,8 +251,8 @@ internal sealed class Stage2Marks
         PutFlag($"{key}.lefttap", "left-hand tap", bar, note.IsLeftHandTapped);
         PutFlag($"{key}.staccato", "staccato", bar, note.IsStaccato);
         PutText($"{key}.accent", "accent", bar, note.Accentuated == AccentuationType.None ? null : note.Accentuated.ToString());
-        PutText($"{key}.leftfinger", "left-hand fingering", bar, note.LeftHandFinger == Fingers.Unknown ? null : note.LeftHandFinger.ToString());
-        PutText($"{key}.rightfinger", "right-hand fingering", bar, note.RightHandFinger == Fingers.Unknown ? null : note.RightHandFinger.ToString());
+        PutText($"{key}.leftfinger", "left-hand fingering", bar, FingerText(note.LeftHandFinger));
+        PutText($"{key}.rightfinger", "right-hand fingering", bar, FingerText(note.RightHandFinger));
         var sounds = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
         int sound = (int)note.PercussionArticulation;
         if (note.IsPercussion && sound >= 0 && sound < sounds.Count)
