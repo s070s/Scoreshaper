@@ -1,0 +1,231 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The note head a drum piece is drawn with.</summary>
+public enum KitHead
+{
+    Normal,
+    X,
+    CircledX,
+    Diamond,
+    Triangle,
+}
+
+/// <summary>
+/// One piece of a drum track's kit map: its words, its MIDI number (channel 10), its place on the staff (half spaces, 0 above the top line to 12) and its note head.
+/// <paramref name="Source"/> is the place of the piece in the track's drum list before the change, or <see cref="KitMap.NewPiece"/> for a piece that is added.
+/// </summary>
+public sealed record KitPiece(string Name, int Sound, int StaffLine, KitHead Head, int Source = KitMap.NewPiece);
+
+/// <summary>
+/// The kit map of a drum track: its drum list (alphaTab's InstrumentArticulation list, which Guitar Pro stores with each drum's name, number, staff line and head)
+/// seen as pieces. The rules for a changed kit live here: a number belongs to one piece, a staff line is 0 to 12, and the standard kit of 18 is one call.
+/// </summary>
+public static class KitMap
+{
+    public const int NewPiece = -1;
+    public const int FirstGeneralMidi = 35;
+    public const int LastGeneralMidi = 81;
+    public const int HighestSound = 127;
+    public const int HighestStaffLine = 12;
+
+    /// <summary>The kit map counts staff lines from 0 (the line above the staff where a crash sits); alphaTab's own number is 2 less (the top staff line is 0 there).</summary>
+    private const int StaffLineOffset = 2;
+    private const int UnknownStaffLine = 5;
+    internal const string NoDrumList = "This track has no drum list to change.";
+
+    /// <summary>The General MIDI percussion map, notes 35 to 81, in note order: the base of the kit map's number choice.</summary>
+    public static IReadOnlyList<DrumPiece> GeneralMidi { get; } =
+        [.. Enumerable.Range(FirstGeneralMidi, LastGeneralMidi - FirstGeneralMidi + 1).Select(sound => new DrumPiece(RollDrumRows.GeneralMidiNames[sound], sound))];
+
+    /// <summary>The pieces of the track's drum list, in list order. Empty for a track without a drum list.</summary>
+    public static IReadOnlyList<KitPiece> Read(Track track) =>
+        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, (int)drum.StaffLine + StaffLineOffset, HeadOf(drum), index))];
+
+    /// <summary>
+    /// The standard kit of 18 with each piece's standard number, staff line and head. A piece the track has keeps its place in the list (so its hits stay);
+    /// a piece of the track that is not in the standard kit but has hits is kept at the end; one without hits goes.
+    /// </summary>
+    public static IReadOnlyList<KitPiece> Standard(Track track)
+    {
+        var current = Read(track);
+        var pieces = new List<KitPiece>();
+        foreach (var (words, sound) in EuclidTool.DrumSounds)
+        {
+            var standard = DrumKitFixer.StandardDrumPlaying(sound);
+            int source = current.ToList().FindIndex(piece => piece.Sound == sound);
+            pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : (int)standard.StaffLine + StaffLineOffset, standard is null ? KitHead.Normal : HeadOf(standard), source));
+        }
+
+        var kept = current.Where(piece => pieces.TrueForAll(standard => standard.Source != piece.Source) && UsedCount(track, piece.Source) > 0);
+        return [.. pieces.Concat(kept)];
+    }
+
+    /// <summary>How many hits of the track play the drum at this place of its drum list.</summary>
+    public static int UsedCount(Track track, int index) =>
+        ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Count(note => note.IsPercussion && (int)note.PercussionArticulation == index);
+
+    /// <summary>The piece's name: the one typed (stored as the drum's name), else the pane's word, else the General MIDI name, else "Drum 31".</summary>
+    public static string NameOf(InstrumentArticulation drum) => IsTypedName(drum) ? drum.ElementType : RollDrumRows.NameOf((int)drum.OutputMidiNumber);
+
+    private static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardElementType(drum.ElementType);
+
+    /// <summary>"" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both).</summary>
+    public static string Check(IReadOnlyList<KitPiece> pieces)
+    {
+        foreach (var piece in pieces)
+        {
+            if (string.IsNullOrWhiteSpace(piece.Name))
+            {
+                return "Give every piece a name.";
+            }
+
+            if (piece.Sound is < 0 or > HighestSound)
+            {
+                return $"{piece.Name} needs a MIDI number from 0 to {HighestSound}.";
+            }
+
+            if (piece.StaffLine is < 0 or > HighestStaffLine)
+            {
+                return $"{piece.Name} needs a staff line from 0 to {HighestStaffLine}.";
+            }
+        }
+
+        for (int index = 1; index < pieces.Count; index++)
+        {
+            var other = pieces.Take(index).FirstOrDefault(earlier => earlier.Sound == pieces[index].Sound);
+            if (other is not null)
+            {
+                return $"{other.Name} and {pieces[index].Name} both use MIDI number {other.Sound}. Give one of them another number.";
+            }
+        }
+
+        return "";
+    }
+
+    private static KitHead HeadOf(InstrumentArticulation drum) => drum.NoteHeadDefault switch
+    {
+        MusicFontSymbol.NoteheadXBlack or MusicFontSymbol.NoteheadXHalf or MusicFontSymbol.NoteheadXWhole or MusicFontSymbol.NoteheadHeavyX or MusicFontSymbol.NoteheadHeavyXHat => KitHead.X,
+        MusicFontSymbol.NoteheadCircleX or MusicFontSymbol.NoteheadCircleXHalf or MusicFontSymbol.NoteheadCircleXWhole => KitHead.CircledX,
+        MusicFontSymbol.NoteheadDiamondBlack or MusicFontSymbol.NoteheadDiamondWhite or MusicFontSymbol.NoteheadDiamondWhole => KitHead.Diamond,
+        MusicFontSymbol.NoteheadTriangleUpBlack or MusicFontSymbol.NoteheadTriangleUpHalf or MusicFontSymbol.NoteheadTriangleUpWhole => KitHead.Triangle,
+        _ => KitHead.Normal,
+    };
+
+    /// <summary>A copy of the drum with the piece's words, number, staff line and head; everything else of the drum (technique symbol, its id) stays.</summary>
+    internal static InstrumentArticulation Made(KitPiece piece, InstrumentArticulation? from)
+    {
+        var drum = new InstrumentArticulation
+        {
+            Id = from?.Id ?? piece.Sound,
+            ElementType = from is not null && piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from) ? from.ElementType : piece.Name,
+            StaffLine = piece.StaffLine - StaffLineOffset,
+            OutputMidiNumber = piece.Sound,
+            NoteHeadDefault = from?.NoteHeadDefault ?? MusicFontSymbol.NoteheadBlack,
+            NoteHeadHalf = from?.NoteHeadHalf ?? MusicFontSymbol.NoteheadBlack,
+            NoteHeadWhole = from?.NoteHeadWhole ?? MusicFontSymbol.NoteheadBlack,
+            TechniqueSymbol = from?.TechniqueSymbol ?? MusicFontSymbol.None,
+            TechniqueSymbolPlacement = from?.TechniqueSymbolPlacement ?? TechniqueSymbolPlacement.Outside,
+        };
+        if (from is null || HeadOf(from) != piece.Head)
+        {
+            SetHead(drum, piece.Head);
+        }
+
+        return drum;
+    }
+
+    private static void SetHead(InstrumentArticulation drum, KitHead head)
+    {
+        (drum.NoteHeadDefault, drum.NoteHeadHalf, drum.NoteHeadWhole) = head switch
+        {
+            KitHead.X => (MusicFontSymbol.NoteheadXBlack, MusicFontSymbol.NoteheadXHalf, MusicFontSymbol.NoteheadXWhole),
+            KitHead.CircledX => (MusicFontSymbol.NoteheadCircleX, MusicFontSymbol.NoteheadCircleXHalf, MusicFontSymbol.NoteheadCircleXWhole),
+            KitHead.Diamond => (MusicFontSymbol.NoteheadDiamondBlack, MusicFontSymbol.NoteheadDiamondWhite, MusicFontSymbol.NoteheadDiamondWhole),
+            KitHead.Triangle => (MusicFontSymbol.NoteheadTriangleUpBlack, MusicFontSymbol.NoteheadTriangleUpHalf, MusicFontSymbol.NoteheadTriangleUpWhole),
+            _ => (MusicFontSymbol.NoteheadBlack, MusicFontSymbol.NoteheadHalf, MusicFontSymbol.NoteheadWhole),
+        };
+    }
+}
+
+/// <summary>
+/// Sets the kit map of a drum track to these pieces, in this order: each piece with a Source keeps that drum of the list (its hits follow it), a piece without
+/// one is added. Refused when the pieces clash (<see cref="KitMap.Check"/>) or a drum that is left out has hits (the refusal names the count). One undo step.
+/// </summary>
+public sealed class SetKitMapCommand(int trackIndex, IReadOnlyList<KitPiece> pieces) : IEditCommand
+{
+    private List<InstrumentArticulation> oldList = [];
+    private List<(Note Note, int OldIndex)> moved = [];
+
+    public string Description => "Change kit map";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = Check(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        oldList = [.. track.PercussionArticulations];
+        var newList = pieces.Select(piece => KitMap.Made(piece, piece.Source == KitMap.NewPiece ? null : oldList[piece.Source])).ToList();
+        moved = [.. ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => note.IsPercussion && (int)note.PercussionArticulation >= 0 && (int)note.PercussionArticulation < oldList.Count).Select(note => (note, (int)note.PercussionArticulation))];
+        track.PercussionArticulations.Clear();
+        newList.ForEach(track.PercussionArticulations.Add);
+        foreach (var (note, oldIndex) in moved)
+        {
+            note.PercussionArticulation = pieces.ToList().FindIndex(piece => piece.Source == oldIndex);
+        }
+
+        var bars = moved.Select(entry => (int)entry.Note.Beat.Voice.Bar.Index).Distinct().Order().ToList();
+        return EditResult.Done(bars);
+    }
+
+    public void Undo(Score score)
+    {
+        var track = score.Tracks[trackIndex];
+        track.PercussionArticulations.Clear();
+        oldList.ForEach(track.PercussionArticulations.Add);
+        foreach (var (note, oldIndex) in moved)
+        {
+            note.PercussionArticulation = oldIndex;
+        }
+    }
+
+    private string Check(Score score)
+    {
+        if (trackIndex < 0 || trackIndex >= score.Tracks.Count || !score.Tracks[trackIndex].Staves[0].IsPercussion)
+        {
+            return DrumHits.NotADrumTrack;
+        }
+
+        var track = score.Tracks[trackIndex];
+        int oldCount = track.PercussionArticulations.Count;
+        if (oldCount == 0)
+        {
+            return KitMap.NoDrumList;
+        }
+
+        if (pieces.Any(piece => piece.Source >= oldCount || piece.Source < KitMap.NewPiece) || pieces.Where(piece => piece.Source >= 0).GroupBy(piece => piece.Source).Any(group => group.Count() > 1))
+        {
+            return "The kit map does not match the track's drums.";
+        }
+
+        var oldPieces = KitMap.Read(track);
+        foreach (var gone in oldPieces.Where(old => pieces.All(piece => piece.Source != old.Source)))
+        {
+            int used = KitMap.UsedCount(track, gone.Source);
+            if (used > 0)
+            {
+                return $"{gone.Name} has {used} {(used == 1 ? "hit" : "hits")} in the song, so it stays in the kit. Remove its hits first.";
+            }
+        }
+
+        return KitMap.Check(pieces);
+    }
+}

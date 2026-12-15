@@ -254,6 +254,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new AddDrumHitCommand(Beat(0, 0), 42)),
         On(DrumSong, () => new RemoveDrumHitCommand(Beat(0, 1), 42)),
         On(DrumSong, () => new RemapDrumsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), Remap("F#2>D2"))),
+        new Case(DrumSong, score => new SetKitMapCommand(0, [.. KitMap.Read(score.Tracks[0]).Select(piece => piece.Sound == 42 ? piece with { Name = "Hat", Head = KitHead.Diamond } : piece)])),
     ];
 
     /// <summary>The review commands of the audio check; each is made over a review of two unsure notes (bar 1, beats 1 and 2).</summary>
