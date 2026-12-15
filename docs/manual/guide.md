@@ -277,7 +277,7 @@ Nothing changes in a song file until you save.
 
 ### The screen
 
-![The Editor with a song open: the files button, the toolbar, the overview strip, the music on its sheet, the Details panel and the track strip under the music](images/guide-2.5.0-editor.png)
+![The Editor with a song open: the files button, the toolbar, the overview strip, the music on its sheet, the Details panel and the track strip under the music](images/guide-2.6.0-editor.png)
 
 - The main window always opens maximized, on the screen it was last on. The size you had is kept for when you make it smaller.
 - The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
@@ -429,7 +429,7 @@ settings ends in "…" and opens a dialog. A tool is greyed when it cannot work 
 tools, selected music. The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
 
-![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.5.0-tools-menu.png)
+![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.6.0-tools-menu.png)
 
 Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
 
@@ -455,7 +455,7 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   does the rest, and the message under the music names the skipped beats. A tool that cannot do its job says why, in a plain
   sentence, and changes nothing.
 
-![The Transpose dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.5.0-tool-dialog.png)
+![The Transpose dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.6.0-tool-dialog.png)
 
 **Select mode: New, Add or Subtract**
 
@@ -1219,7 +1219,7 @@ the other way round. Nothing changes in a song file until you save.
   and choose **Open in piano roll** to open it with the roll alone; **Open in piano roll** (**Tools**, **Piano roll view**, or the roll's
   menu) asks for a song file and does the same; it works with no song open too.
 
-![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.5.0-roll.png)
+![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.6.0-roll.png)
 
 - The **tool bar** above the grid has the tools (**Pencil**, **Select**, **Erase**, **Stamp**, **Point**, **Cut** and **Brush**), **Snap**, the
   **grid step**, **Scale lock**, the scale choices and **Velocity lane**. The choices of the chosen tool (**Bend up** and **down** of **Point**, the chord, inversion, voicing and bass note of the **Stamp**) are at the end of the bar, so the rest keeps its place. On a drum track **Point**, **Stamp**, **Cut** and **Brush** are off and the **Pencil** is used.
@@ -1233,7 +1233,7 @@ the other way round. Nothing changes in a song file until you save.
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
 - The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
 
-![The piano roll in the split view: the score on top and the roll under it](images/guide-2.5.0-roll-split.png)
+![The piano roll in the split view: the score on top and the roll under it](images/guide-2.6.0-roll-split.png)
 
 ### Draw, move, resize and erase notes
 
@@ -1674,7 +1674,7 @@ ScoreShaper says so too: download the matching one.
 
 The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
 
-![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.5.0-audio.png)
+![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.6.0-audio.png)
 
 1. **Sound file.** Press **Choose** (**Change** once a file is chosen) or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
@@ -1697,7 +1697,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    **Later** and **Check the notes** save the song in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
 
-   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.5.0-audio-result.png)
+   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.6.0-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
    **Start over** goes back to the first stage and saves nothing.
 
@@ -1707,7 +1707,7 @@ A song made from audio opens in the Editor with a **check bar** at the top. It s
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
 
-![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.5.0-audio-check.png)
+![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.6.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
 - **Keep note** (**F9**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
