@@ -157,6 +157,14 @@
                               IsEnabled="{Binding Settings.KeepsBackups}" Reason="{Binding Settings.Texts.BackupReason}" Error="{Binding Errors[Output.BackupMinutes]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Output.BackupMinutes" Text="{Binding Settings.BackupMinutes, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
+
+              <TextBlock Text="New song" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Transcriber" Description="Written into every new song in the Editor. Songs you open keep their own.">
+                <TextBox Style="{StaticResource CardTextBox}" MaxLength="200" Text="{Binding Settings.NewSongTranscriber, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Transcriber for new songs" />
+              </app:SettingRow>
+              <app:SettingRow Title="Copyright" Description="Written into every new song in the Editor. Songs you open keep their own.">
+                <TextBox Style="{StaticResource CardTextBox}" MaxLength="200" Text="{Binding Settings.NewSongCopyright, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Copyright for new songs" />
+              </app:SettingRow>
               </StackPanel>
             </Grid>
           </ScrollViewer>

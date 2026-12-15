@@ -70,7 +70,7 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.RollBendLimits,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.RollBendLimits,
             MidiInput.OnDevices, MidiInput.OffDevices,
         ];
         return inner.All(part => part != null)
@@ -348,6 +348,10 @@ public sealed class EditorSettings
 {
     public List<string> RecentSongs { get; set; } = [];
     public List<string> PinnedSongs { get; set; } = [];
+    /// <summary>The Transcriber (Guitar Pro's tab author) that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>
+    public string NewSongTranscriber { get; set; } = "";
+    /// <summary>The Copyright line that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>
+    public string NewSongCopyright { get; set; } = "";
     /// <summary>The play line is the whole sounding bar highlighted, not a thin line.</summary>
     public bool PlayLineIsBar { get; set; }
     /// <summary>A note entered or changed with the keyboard is heard.</summary>

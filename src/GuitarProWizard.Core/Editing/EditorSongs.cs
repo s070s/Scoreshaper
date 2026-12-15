@@ -31,12 +31,15 @@ public static class EditorSongs
     // A one-track song with one whole rest; its track is replaced by the one the musician chose.
     private const string StartSong = "\\title \"Untitled\" . \\track \"Start\" :1 r |";
 
-    /// <summary>A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default.</summary>
+    /// <summary>A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default; the Transcriber and Copyright are the New song settings.</summary>
     public static EditorSongResult CreateEmpty(string title, InstrumentFamily family = InstrumentFamily.Guitars, int program = AcousticGuitar,
-        MusicalKey? key = null, bool isMinor = false, int beats = DefaultBeats, int unit = DefaultUnit, double tempo = DefaultTempo)
+        MusicalKey? key = null, bool isMinor = false, int beats = DefaultBeats, int unit = DefaultUnit, double tempo = DefaultTempo,
+        string transcriber = "", string copyright = "")
     {
         var score = ScoreReader.ImportAlphaTex(StartSong);
         score.Title = title;
+        score.Tab = Shortened(transcriber);
+        score.Copyright = Shortened(copyright);
         var steps = new List<IEditCommand> { new AddTrackCommand(family, program, family == InstrumentFamily.Guitars ? "Guitar" : family.ToString()), new DeleteTrackCommand(0) };
         if (beats != DefaultBeats || unit != DefaultUnit)
         {
@@ -66,6 +69,9 @@ public static class EditorSongs
         }
         return new EditorSongResult(new EditorSong(score, "", SongPlace.New, [], []), "");
     }
+
+    /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>
+    private static string Shortened(string text) => text.Length > SongInformation.MostCharacters ? text[..SongInformation.MostCharacters] : text;
 
     /// <summary>Opens any song file the batch run reads, the way the run reads it; a reading problem gives the plain sentence.</summary>
     public static EditorSongResult Open(string path, string songsFolder, string saveFolder)
