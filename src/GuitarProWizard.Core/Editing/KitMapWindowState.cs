@@ -99,6 +99,59 @@ public sealed class KitMapWindowState
         }
     }
 
+    /// <summary>The names of the saved kits, for the Load kit list.</summary>
+    public static IReadOnlyList<string> SavedKits => KitStore.Default.Names;
+
+    /// <summary>True when a saved kit has this name (saving then asks the Replace question first).</summary>
+    public static bool IsSaved(string name) => KitStore.Default.Find(name) is not null;
+
+    /// <summary>Keeps the rows as they are under the name ("Save as my kit"); refused with a sentence when the name or the rows are not usable.</summary>
+    public EditResult SaveAs(string name)
+    {
+        string problem = KitStore.Default.Save(name, Pieces);
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+    }
+
+    /// <summary>Deletes a saved kit (the window asks first).</summary>
+    public static EditResult DeleteSaved(string name)
+    {
+        string problem = KitStore.Default.Delete(name);
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+    }
+
+    /// <summary>
+    /// "Load kit": the rows become the saved kit, and the song's hits follow their pieces by name (a loaded piece takes the place of the row with the same
+    /// name, letter case ignored, so the hits of that row play it). A piece with hits that the saved kit has no name for stays as it is and the message lists
+    /// it with its hit count. Refused when there is no such saved kit.
+    /// </summary>
+    public EditResult Load(string name)
+    {
+        if (KitStore.Default.Find(name) is not { } saved)
+        {
+            return EditResult.Refused($"There is no saved kit called {name.Trim()}.");
+        }
+
+        var oldRows = Rows.ToList();
+        var loaded = new List<KitRow>();
+        foreach (var piece in saved)
+        {
+            var same = oldRows.Find(row => string.Equals(row.Name, piece.Name, StringComparison.OrdinalIgnoreCase));
+            if (same is not null)
+            {
+                oldRows.Remove(same);
+            }
+
+            loaded.Add(new KitRow(piece with { Source = same?.Source ?? KitMap.NewPiece }, same?.Used ?? 0));
+        }
+
+        var kept = oldRows.Where(row => row.Used > 0).ToList();
+        Rows.Clear();
+        loaded.Concat(kept).ToList().ForEach(Rows.Add);
+        return kept.Count == 0
+            ? EditResult.Done([])
+            : EditResult.Done([]) with { Message = $"Not in the saved kit, so they stay as they are: {string.Join(", ", kept.Select(row => $"{row.Name} ({row.Used} {(row.Used == 1 ? "hit" : "hits")})"))}." };
+    }
+
     /// <summary>Shows the rows on the staff instead of what was shown before (nothing is shown while they clash). The sentence to tell the person, or "".</summary>
     public string Show()
     {

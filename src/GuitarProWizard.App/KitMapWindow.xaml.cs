@@ -23,6 +23,7 @@ public partial class KitMapWindow : Window
         KitGrid.ItemsSource = state.Rows;
         AddBox.ItemsSource = KitMap.GeneralMidi.Select(piece => $"{piece.Name} ({piece.Sound})").ToList();
         AddBox.SelectedIndex = 0;
+        SavedBox.ItemsSource = KitMapWindowState.SavedKits;
     }
 
     /// <summary>A cell was changed: once the edit is in the row, the staff shows the new kit.</summary>
@@ -71,6 +72,57 @@ public partial class KitMapWindow : Window
     {
         state.UseStandardKit();
         ShowKit();
+    }
+
+    /// <summary>Keeps the rows under the typed name; an existing name asks the Replace question first.</summary>
+    private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
+    {
+        KitGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        string name = SaveNameBox.Text.Trim();
+        if (KitMapWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the kit {name}?\n\nA saved kit with this name already exists.", "Replace"))
+        {
+            return;
+        }
+
+        var result = state.SaveAs(name);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        SavedBox.ItemsSource = KitMapWindowState.SavedKits;
+    }
+
+    private void OnLoadClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (SavedBox.SelectedItem is not string name)
+        {
+            ProblemText.Text = "Pick a saved kit in the list first.";
+            return;
+        }
+
+        var result = state.Load(name);
+        ProblemText.Text = result.Message;
+        if (result.Success)
+        {
+            string problem = state.Show();
+            ProblemText.Text = problem.Length > 0 ? problem : result.Message;
+            changed();
+        }
+    }
+
+    private void OnDeleteKitClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (SavedBox.SelectedItem is not string name)
+        {
+            ProblemText.Text = "Pick a saved kit in the list first.";
+            return;
+        }
+
+        if (!Dialogs.Ask($"Delete the kit {name}?\n\nThis cannot be undone.", "Delete", removesFiles: true))
+        {
+            return;
+        }
+
+        var result = KitMapWindowState.DeleteSaved(name);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        SavedBox.ItemsSource = KitMapWindowState.SavedKits;
     }
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)
