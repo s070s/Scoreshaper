@@ -124,11 +124,16 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.SpellNatural, () => Spell(NoteAccidentalMode.ForceNatural)),
             Key(EditorAction.SpellAutomatic, () => Spell(NoteAccidentalMode.Default)),
         ]),
+        .. ChordNameItem(),
         .. TechniqueItems(),
         .. ToolItems(),
         new("Bar", Children: BarItems()),
         new("Track", Children: TrackItems()),
     ];
+
+    /// <summary>The Chord name line of the Note menu, in the right-click menu too; nothing when no tool is registered.</summary>
+    private IEnumerable<MenuEntry> ChordNameItem() =>
+        tools is not null && (registry ?? EditorTools.Registry).ForAction(EditorAction.ChordName) is { } tool ? [ToolEntry(tool)] : [];
 
     /// <summary>The Tools submenu: one submenu per tool group (as in the menu bar), a line per tool with its key. Nothing when no tool is registered.</summary>
     private IEnumerable<MenuEntry> ToolItems()

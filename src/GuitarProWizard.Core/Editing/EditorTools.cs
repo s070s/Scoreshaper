@@ -1141,6 +1141,19 @@ public static class EditorTools
             StartWith = BeatTextTool.StartWith,
             ForgottenKeys = BeatTextTool.ForgottenKeys,
         })
+        // Chord name: a typed name (or one used in the song) above each selected beat with notes; Next goes on to the next beat with notes. Its line is in the Note menu.
+        .Register(new EditorTool("chord-name", "Chord name", ChordNameTool.Group,
+            Key(EditorAction.ChordName, EditorKeys.NoKey + EditorAction.ChordName, false, false, "Write, change or delete the chord name above the selected beats"),
+            ChordNameTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = ChordNameTool.Fields,
+            StartWith = ChordNameTool.StartWith,
+            SongChoices = ChordNameTool.SongChoices,
+            Preview = ChordNameTool.Preview,
+            ForgottenKeys = ChordNameTool.ForgottenKeys,
+            Continue = ChordNameTool.GoOn,
+        })
         // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
         .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
             Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),

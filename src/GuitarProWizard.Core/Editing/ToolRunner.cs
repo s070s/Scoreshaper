@@ -65,7 +65,27 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// </summary>
     public void StartNextRunWith(IReadOnlyList<(string Key, string Text)>? values = null) => nextRunStart = values ?? [];
 
+    private ToolValues? lastChosen;
+
+    /// <summary>
+    /// Runs the tool; a tool that goes on (<see cref="EditorTool.Continue"/>, the Chord name window's Next) opens its dialog again after each OK that
+    /// worked, with the settings the tool gives, until the musician cancels or the tool has nowhere to go on.
+    /// </summary>
     public EditResult Run(EditorTool tool, EditorScreen screen)
+    {
+        lastChosen = null;
+        var result = RunOnce(tool, screen);
+        while (result.Success && lastChosen is { } chosen && tool.Continue?.Invoke(screen, chosen) is { } start)
+        {
+            lastChosen = null;
+            nextRunStart = start;
+            result = RunOnce(tool, screen);
+        }
+
+        return result;
+    }
+
+    private EditResult RunOnce(EditorTool tool, EditorScreen screen)
     {
         var startWith = nextRunStart;
         nextRunStart = [];
@@ -113,6 +133,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         settings.Save(tool, chosen);
+        lastChosen = chosen;
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)
         {
             RecordIfSongChanged(tool, chosen);
