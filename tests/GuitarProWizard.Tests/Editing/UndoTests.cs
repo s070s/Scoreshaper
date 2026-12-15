@@ -181,6 +181,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)], new GraceSettings(GraceKind.Appoggiatura, [-1, 1, 2]))),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new FingeringCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], "1 p")),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new WhammyCommand([new SelectedItem(Beat(0, 0), null)], new WhammySettings(WhammyKind.Dip, -4))),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GuitarBendCommand([new SelectedItem(Beat(0, 0), null)], GuitarBendSettings.Default)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GolpeCommand([new SelectedItem(Beat(0, 0), null)], GolpeType.Thumb)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new RasgueadoCommand([new SelectedItem(Beat(0, 0), null)], Rasgueado.Mi)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new WahPedalCommand([new SelectedItem(Beat(0, 0), null)], WahPedal.Open)),

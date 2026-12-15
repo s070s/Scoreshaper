@@ -1,0 +1,152 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// One Guitar Pro bend shape of the Bend dialog, as the points of a curve over the note (position 0 to 60, height in quarter tones: 4 is a whole tone, up from the
+/// note's pitch). <paramref name="Points"/> gets the height. A release and a hold continue a bend: their height is where the bend before them ended.
+/// </summary>
+public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsPreBend = false, bool IsContinuation = false)
+{
+    public const int EndOffset = 60;
+    private const int RiseOffset = 15;
+    private const int MiddleOffset = 30;
+
+    /// <summary>Rises to the height in the first quarter of the note, then holds it.</summary>
+    public static readonly GuitarBendKind Bend = new("Bend", height => [(0, 0), (RiseOffset, height), (EndOffset, height)]);
+
+    /// <summary>Rises to the height half way through the note and comes back to the pitch.</summary>
+    public static readonly GuitarBendKind BendAndRelease = new("Bend and release", height => [(0, 0), (MiddleOffset, height), (EndOffset, 0)]);
+
+    /// <summary>Starts at the height and holds it.</summary>
+    public static readonly GuitarBendKind PreBend = new("Pre-bend", height => [(0, height), (EndOffset, height)], IsPreBend: true);
+
+    /// <summary>Starts at the height, holds it half way through the note and comes back to the pitch.</summary>
+    public static readonly GuitarBendKind PreBendAndRelease = new("Pre-bend and release", height => [(0, height), (MiddleOffset, height), (EndOffset, 0)], IsPreBend: true);
+
+    /// <summary>On the note tied after a bent note: comes back from where the bend ended to the pitch.</summary>
+    public static readonly GuitarBendKind Release = new("Release", height => [(0, height), (EndOffset, 0)], IsContinuation: true);
+
+    /// <summary>On the note tied after a bent note: holds where the bend ended.</summary>
+    public static readonly GuitarBendKind Hold = new("Hold", height => [(0, height), (EndOffset, height)], IsContinuation: true);
+
+    public static readonly IReadOnlyList<GuitarBendKind> All = [Bend, BendAndRelease, PreBend, PreBendAndRelease, Release, Hold];
+}
+
+/// <summary>What the Bend dialog asks: the shape and its height in quarter tones, or no shape for "No bend".</summary>
+public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
+{
+    /// <summary>The heights the dialog lists, in quarter tones: 1/4 (a slight bend), 1/2, 3/4, 1, 1 1/2, 2, 2 1/2 and 3 tones.</summary>
+    public static readonly IReadOnlyList<int> Heights = [1, 2, 3, 4, 6, 8, 10, 12];
+
+    /// <summary>The heights a pre-bend is offered in: 1/2, 1 and 1 1/2 tones.</summary>
+    public static readonly IReadOnlyList<int> PreBendHeights = [2, 4, 6];
+
+    public static readonly GuitarBendSettings Default = new(GuitarBendKind.Bend, 4);
+}
+
+/// <summary>
+/// Bend (the Bend dialog): the selected notes get a Guitar Pro bend of one shape and height; the fret stays and alphaTab draws the bend above it, a Guitar Pro save keeps it and
+/// the MIDI file plays it. A bend goes only on the first note of a tie; a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
+/// height above the track's Bend up limit is refused with the sentence that names the limit. A pre-bend is 1/2, 1 or 1 1/2 tones. A beat that cannot take the bend is skipped and named. One undo step.
+/// </summary>
+public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarBendSettings settings) : NoteEffectCommand(items)
+{
+    private const int QuartersPerSemitone = 2;
+
+    public override string Description => "Add bend";
+
+    protected override string NothingChangesSentence => "The selected notes have this bend already.";
+
+    protected override string SettingsProblem => settings.Kind switch
+    {
+        null => "Choose a kind of bend.",
+        { IsContinuation: true } => "",
+        { IsPreBend: true } when !GuitarBendSettings.PreBendHeights.Contains(settings.Quarters) => "A pre-bend is 1/2, 1 or 1 1/2 tones; other heights are drawn with the Point tool in the roll.",
+        _ => GuitarBendSettings.Heights.Contains(settings.Quarters) ? "" : "A bend is 1/4 to 3 tones high.",
+    };
+
+    protected override string RefusalFor(IReadOnlyCollection<Beat> beats)
+    {
+        var staves = beats.Select(beat => beat.Voice.Bar.Staff).Distinct().ToList();
+        if (staves.Any(staff => staff.IsPercussion))
+        {
+            return "A drum track has no bends.";
+        }
+
+        if (staves.Any(staff => !staff.IsStringed))
+        {
+            return "A keyboard track has no strings, so it has no bends.";
+        }
+
+        if (settings.Kind is not { IsContinuation: false })
+        {
+            return "";
+        }
+
+        // A release or hold takes its height from the bend before it, which was already inside the limit.
+        var tooHigh = staves.Select(staff => RollBendLimits.OfTrack(staff.Track.Name)).FirstOrDefault(limit => settings.Quarters > limit.UpSemitones * QuartersPerSemitone);
+        return tooHigh?.Sentence ?? "";
+    }
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed || notes.Any(note => HeightFor(note) is null))
+        {
+            return EffectPlan.Skip;
+        }
+
+        return notes.All(note => IsAsAsked(note, HeightFor(note)!.Value)) ? EffectPlan.Already : EffectPlan.Write;
+    }
+
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return SkipRules.PitchReasonFor(beat);
+        }
+
+        return settings.Kind is { IsContinuation: true } ? SkipReason.NoBendToContinue : SkipReason.BendOnTiedNote;
+    }
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            Clear(note);
+            note.BendType = BendType.Custom;
+            foreach (var (offset, value) in settings.Kind!.Points(HeightFor(note)!.Value))
+            {
+                note.AddBendPoint(new BendPoint(offset, value));
+            }
+        }
+    }
+
+    /// <summary>The height this note gets in quarter tones; null when the note cannot take this kind (a bend on a tied note; a release or hold with no bend before it).</summary>
+    private int? HeightFor(Note note)
+    {
+        if (settings.Kind is not { IsContinuation: true })
+        {
+            return note.IsTieDestination ? null : settings.Quarters;
+        }
+
+        double? endHeight = note.IsTieDestination && note.TieOrigin?.BendPoints is { Count: > 0 } points ? points[^1].Value : null;
+        return endHeight is null or 0 ? null : (int)endHeight.Value;
+    }
+
+    private static void Clear(Note note)
+    {
+        note.BendType = BendType.None;
+        note.BendStyle = BendStyle.Default;
+        note.BendPoints?.Clear();
+        note.MaxBendPoint = null;
+    }
+
+    private bool IsAsAsked(Note note, int height)
+    {
+        var have = note.BendPoints ?? [];
+        var want = settings.Kind!.Points(height);
+        return have.Count == want.Count && have.Zip(want).All(pair => pair.First.Offset == pair.Second.Offset && pair.First.Value == pair.Second.Value);
+    }
+}

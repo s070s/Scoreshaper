@@ -289,6 +289,7 @@ public enum EditorAction
     WahPedal,
     BarreLine,
     StringNumber,
+    GuitarBend,
     SongInformation,
     BeatText,
 }

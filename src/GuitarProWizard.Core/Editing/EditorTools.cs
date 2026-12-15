@@ -1186,6 +1186,13 @@ public static class EditorTools
             Fields = FingeringTool.Fields,
             Preview = FingeringTool.Preview,
         })
+        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (bend, bend and release, pre-bend, pre-bend and release, release, hold) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. One undo step; no key. The "Bend and vibrato" tool (curves) stays beside it.
+        .Register(new EditorTool("guitar-bend", "Bend", "Techniques",
+            Key(EditorAction.GuitarBend, EditorKeys.NoKey + EditorAction.GuitarBend, false, false, "Give the selected notes a Guitar Pro bend: its kind and its height in tones"),
+            GuitarBendTool.Run)
+        {
+            Fields = GuitarBendTool.Fields,
+        })
         // Golpe, Rasgueado, Wah-wah and Barre line dialogs and the Circled string number line (Technique menu): a Guitar Pro mark of the beat of each selected note (the writer keeps them; probe SS-ED2-PROBE), None takes it off. One undo step each; no key.
         .Register(new EditorTool("golpe", "Golpe", "Techniques",
             Key(EditorAction.Golpe, EditorKeys.NoKey + EditorAction.Golpe, false, false, "Mark the beat of the selected notes as a tap of the guitar's body with the thumb or a finger, or take it off"),

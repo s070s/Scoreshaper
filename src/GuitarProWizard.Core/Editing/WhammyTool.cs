@@ -23,9 +23,11 @@ public static class WhammyTool
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new WhammyCommand(screen.Selection.Items, Read(values)));
 
     /// <summary>"Down 1 tone", "Up 1/4 tone", "Down 1 1/2 tones": the height in quarter tones, in words.</summary>
-    public static string HeightWords(int quarters)
+    public static string HeightWords(int quarters) => $"{(quarters < 0 ? "Down" : "Up")} {ToneWords(Math.Abs(quarters))}";
+
+    /// <summary>"1/4 tone", "1 tone", "1 1/2 tones": a size in quarter tones, in tones as fractions (the Bend dialog lists its heights the same way).</summary>
+    public static string ToneWords(int size)
     {
-        int size = Math.Abs(quarters);
         int whole = size / QuartersPerTone;
         string fraction = (size % QuartersPerTone) switch
         {
@@ -36,7 +38,7 @@ public static class WhammyTool
         };
         string amount = whole == 0 ? fraction : fraction.Length == 0 ? $"{whole}" : $"{whole} {fraction}";
         string unit = size > QuartersPerTone ? "tones" : "tone";
-        return $"{(quarters < 0 ? "Down" : "Up")} {amount} {unit}";
+        return $"{amount} {unit}";
     }
 
     private static WhammySettings Read(ToolValues values)
