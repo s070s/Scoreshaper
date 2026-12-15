@@ -49,7 +49,8 @@ public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
 /// <summary>
 /// Bend (the Bend dialog): the selected notes get a Guitar Pro bend of one shape and height; the fret stays and alphaTab draws the bend above it, a Guitar Pro save keeps it and
 /// the MIDI file plays it. A bend goes only on the first note of a tie; a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
-/// height above the track's Bend up limit is refused with the sentence that names the limit. A pre-bend is 1/2, 1 or 1 1/2 tones. A beat that cannot take the bend is skipped and named. One undo step.
+/// height above the track's Bend up limit is refused with the sentence that names the limit, a note shorter than 1/16, a drum track and a keyboard track are refused. A pre-bend is 1/2, 1 or 1 1/2 tones.
+/// A bend replaces a slide on the same note (the message says so); a vibrato stays. A beat that cannot take the bend is skipped and named. One undo step.
 /// </summary>
 public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarBendSettings settings) : NoteEffectCommand(items)
 {
@@ -78,6 +79,12 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         if (staves.Any(staff => !staff.IsStringed))
         {
             return "A keyboard track has no strings, so it has no bends.";
+        }
+
+        var tooShort = beats.FirstOrDefault(beat => beat.Duration > Duration.Sixteenth);
+        if (tooShort is not null)
+        {
+            return $"A bend needs a note of 1/16 or longer; the note in bar {tooShort.Voice.Bar.Index + 1} beat {tooShort.Index + 1} is a 1/{(int)tooShort.Duration} note.";
         }
 
         if (settings.Kind is not { IsContinuation: false })
@@ -114,13 +121,25 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     {
         foreach (var note in notes)
         {
-            Clear(note);
+            BendSlideExclusion.ClearBend(note);
+            BendSlideExclusion.ClearSlides(note);
             note.BendType = BendType.Custom;
             foreach (var (offset, value) in settings.Kind!.Points(HeightFor(note)!.Value))
             {
                 note.AddBendPoint(new BendPoint(offset, value));
             }
         }
+    }
+
+    // A slide the bend replaces links to its target note, so that note goes back with it on an undo.
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => note.SlideTarget).OfType<Note>().Select(target => target.Beat);
+
+    /// <summary>A bend and a slide cannot be on the same note: the bend replaces the slide, and the message says on how many notes.</summary>
+    public override EditResult Apply(Score score)
+    {
+        var slid = BendSlideExclusion.Selected(score, SelectedItems).Where(BendSlideExclusion.HasSlide).ToList();
+        var result = base.Apply(score);
+        return BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
     }
 
     /// <summary>The height this note gets in quarter tones; null when the note cannot take this kind (a bend on a tied note; a release or hold with no bend before it).</summary>
@@ -135,13 +154,6 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         return endHeight is null or 0 ? null : (int)endHeight.Value;
     }
 
-    private static void Clear(Note note)
-    {
-        note.BendType = BendType.None;
-        note.BendStyle = BendStyle.Default;
-        note.BendPoints?.Clear();
-        note.MaxBendPoint = null;
-    }
 
     private bool IsAsAsked(Note note, int height)
     {

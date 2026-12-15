@@ -22,6 +22,9 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     public abstract string Description { get; }
 
+    /// <summary>The selected items the command works on, for a command that looks at them before the write.</summary>
+    protected IReadOnlyList<SelectedItem> SelectedItems => items;
+
     /// <summary>The sentence for a run where every selected beat has the technique already.</summary>
     protected abstract string NothingChangesSentence { get; }
 
@@ -43,7 +46,7 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The beats a write changes besides this one (a slide also links to the beat of its target note), so the undo puts them back.</summary>
     protected virtual IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => [];
 
-    public EditResult Apply(Score score)
+    public virtual EditResult Apply(Score score)
     {
         if (SettingsProblem.Length > 0)
         {
