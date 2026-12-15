@@ -25,7 +25,7 @@ public static class LyricsTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(VerseKey, "Verse", VerseName(FirstVerse), Enumerable.Range(FirstVerse, LyricsText.MostVerses).Select(VerseName).ToArray())
-            .Explained("Each verse is one line of lyrics under the staff, with its own From bar. The window shows Verse 1; the text is written as the verse chosen here."),
+            .WithKeys("1", "2", "3", "4", "5").Explained("Each verse is one line of lyrics under the staff, with its own From bar. The window shows Verse 1; the text is written as the verse chosen here."),
         ToolField.Number(BarKey, "From bar", 1, 1, MostBars).Explained("The bar of the first syllable. It goes on the first note from this bar on; each next syllable goes on the next note."),
         ToolField.MultilineText(TextKey, "Lyrics", "", LyricsText.Problem)
             .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A line break is a space."),
