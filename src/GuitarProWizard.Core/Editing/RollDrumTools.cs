@@ -88,6 +88,13 @@ public static class RollDrumTools
         return screen.Apply(new DrumRollCommand(Items(screen), TremoloTool.Read(values), isOn));
     }
 
+    /// <summary>Hi-hat state: each selected hi-hat hit goes to the next state (closed, half open, open, closed).</summary>
+    public static EditResult HiHatState(EditorScreen screen, ToolValues values)
+    {
+        var items = Items(screen);
+        return items.Count == 0 ? EditResult.Refused(RollOperationSupport.NoneSelected) : screen.Apply(new HiHatStateCommand(items));
+    }
+
     private static List<SelectedItem> Items(EditorScreen screen) => RollNoteTools.SelectedItems(screen, RollNoteTools.ModelOf(screen));
 
     private static List<Note> SelectedNotes(EditorScreen screen, out string problem)

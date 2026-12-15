@@ -23,7 +23,12 @@ public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCo
             return "This drum track has no such drum.";
         }
 
-        return DrumHits.Find(beat, sound) is null ? "" : $"This beat has a {DrumKit.NameOf(sound)} hit already.";
+        if (DrumHits.Find(beat, sound) is not null)
+        {
+            return $"This beat has a {DrumKit.NameOf(sound)} hit already.";
+        }
+
+        return beat.Notes.Count >= DrumHits.MostHitsPerBeat ? DrumHits.TooManyHits : "";
     }
 
     protected override void Change(Beat beat)
@@ -63,6 +68,11 @@ public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : Not
 internal static class DrumHits
 {
     public const string NotADrumTrack = "The cursor is not in a drum track.";
+
+    /// <summary>A beat of a drum track holds up to 6 hits, one for each drum.</summary>
+    public const int MostHitsPerBeat = 6;
+
+    public static readonly string TooManyHits = $"A drum beat holds up to {MostHitsPerBeat} hits, one for each drum. Take one off first.";
 
     /// <summary>The note of the beat that plays this drum sound, or null.</summary>
     public static Note? Find(Beat beat, int sound) => beat.Notes.FirstOrDefault(note => MusicReader.SoundingPitch(note) == sound);

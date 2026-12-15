@@ -70,11 +70,10 @@ public class DrumKitTests
             Assert.True(added.Success, $"{piece.Name}: {added.Message}");
             var beat = DrumStaff(screen).Bars[0].Voices[0].Beats[0];
             Assert.Contains(piece.Sound, beat.Notes.Select(MusicReader.SoundingPitch));
-        }
 
-        Assert.Equal(KitSize, DrumStaff(screen).Bars[0].Voices[0].Beats[0].Notes.Count);
-        Assert.True(PaneEntry.ToggleDrum(screen, DrumKit.PiecesOf(DrumStaff(screen))[^1].Sound).Success);
-        Assert.Equal(KitSize - 1, DrumStaff(screen).Bars[0].Voices[0].Beats[0].Notes.Count);
+            Assert.True(PaneEntry.ToggleDrum(screen, piece.Sound).Success, piece.Name);
+            Assert.Empty(DrumStaff(screen).Bars[0].Voices[0].Beats[0].Notes);
+        }
     }
 
     [Fact]

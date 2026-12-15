@@ -1085,6 +1085,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = RollDrumTools.RollFields,
         })
+        // Hi-hat state: each selected hi-hat hit goes one step on, closed, half open, open, closed again.
+        .Register(new EditorTool("hi-hat-state", "Hi-hat state", TrackTools.Group,
+            RollNoKey(EditorAction.HiHatState, "Change the selected hi-hat hits to the next state: closed, half open, open"),
+            RollDrumTools.HiHatState)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // The piano roll's tools for tracks and keyboards (RollTrackTools). Move to track: the selected notes leave the active track for the typed one (not drums); one undo step.
         .Register(new EditorTool("move-to-track", "Move to track", TrackTools.Group,
             RollNoKey(EditorAction.MoveToTrack, "Move the selected notes to another track, same time and pitch"),

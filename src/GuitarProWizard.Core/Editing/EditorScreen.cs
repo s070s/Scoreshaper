@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
@@ -511,6 +512,19 @@ public sealed class EditorScreen : IDisposable
         double scale = DrawScale;
         var spot = placed.FirstOrDefault(candidate => y >= candidate.Y && y < candidate.Y + (candidate.Line.Height * scale));
         return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale);
+    }
+
+    /// <summary>The words for a point on a drum staff: the piece drawn there or the piece of the hit under it, with its MIDI number ("Snare, MIDI 38"); "" anywhere else.</summary>
+    public string DrumTipAt(double x, double y)
+    {
+        if (!shownTracks.Any(track => Score.Tracks[track].Staves[0].IsPercussion) || HitAt(x, y) is not { } hit)
+        {
+            return "";
+        }
+
+        var staff = hit.Beat.Voice.Bar.Staff;
+        int? sound = hit.Note is { } note ? MusicReader.SoundingPitch(note) : hit.Pitch;
+        return staff.IsPercussion && sound is { } found ? $"{DrumKit.NameOf(staff, found)}, MIDI {found}" : "";
     }
 
     /// <summary>The mark (tempo, time or key signature, tuning, capo, repeat dots) at the point of the last drawn bitmap, or null.</summary>

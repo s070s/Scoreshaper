@@ -846,6 +846,11 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
     /// <summary>"" when the beat is tied now, else the refusal sentence.</summary>
     private string Tie(Beat beat)
     {
+        if (beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return "Drum hits do not tie.";
+        }
+
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
             return "Notes can only be tied on a track with strings.";

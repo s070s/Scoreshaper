@@ -301,6 +301,7 @@ internal sealed class Stage2Marks
         if (note.IsPercussion && sound >= 0 && sound < sounds.Count)
         {
             Put($"{key}.drum", "drum sound", bar, Number(sounds[sound].OutputMidiNumber));
+            PutText($"{key}.halfopen", "half-open hi-hat", bar, HiHatStates.Of(sounds[sound]) == HiHatState.HalfOpen ? "half-open" : null);
         }
     }
 }
