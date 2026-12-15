@@ -1147,6 +1147,14 @@ public static class EditorTools
         .Register(new EditorTool("slide-none", "No slide", "Slides",
             Key(EditorAction.NoSlide, EditorKeys.NoKey + EditorAction.NoSlide, false, false, "Take every slide off the selected notes"),
             SlideTool.RunKind(SlideKind.None)))
+        // Tremolo picking line of the Technique menu: the selected beats get tremolo picking at once, at the speed the Tremolo picking dialog last had (1/8, 1/16 or 1/32; the dialog is the Tools menu's); one undo step.
+        .Register(new EditorTool("tremolo-picking-last", "Tremolo picking, last speed", "Techniques",
+            Key(EditorAction.TremoloPickingLast, EditorKeys.NoKey + EditorAction.TremoloPickingLast, false, false, "Set tremolo picking on the selected notes with the last Tremolo picking speed"),
+            RollMarkTools.TremoloPicking)
+        {
+            Needs = ToolNeeds.Song,
+            SettingsFromTool = "roll-tremolo-picking",
+        })
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),

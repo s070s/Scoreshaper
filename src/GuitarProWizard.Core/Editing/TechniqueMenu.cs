@@ -17,7 +17,7 @@ public static class TechniqueMenu
     [
         new("Pitch", ["bend-vibrato", "bend-ramp", "hammer-pull-off", "roll-slide", "vibrato-mark", RollCurveTools.VibratoSettingsId]),
         new("Slides", ["slide-shift", "slide-legato", "slide-in-from-below", "slide-in-from-above", "slide-out-down", "slide-out-up", "slide-none"]),
-        new("Right hand", ["roll-tapping", "slap-and-pop", "pick-stroke", "strum"]),
+        new("Right hand", ["roll-tapping", "tremolo-picking-last", "slap-and-pop", "pick-stroke", "strum"]),
         new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics", "harmonic"]),
         new("Accents", ["roll-accent", "roll-staccato"]),
         new("Drums", ["flam", "drum-roll"], IsForDrums: true),
