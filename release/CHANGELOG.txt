@@ -8,6 +8,7 @@ Start
 - Presets say parts and family in their names (Practice parts of 4 bars, Whole songs, one file per family). Settings and presets saved with the old names still open with the same values.
 - A wrong number left in the box of a split method you are not using no longer blocks Preview and Process, and Whole song greys the Fine tuning rules.
 - Choosing a preset keeps your backup minutes, drag gap, processor cores and Verify files, and changing them no longer turns the preset into Custom.
+- The key chosen for each song in earlier versions is kept.
 - Same frets without a transpose is a problem on the New tuning row instead of writing the songs unchanged.
 - After a crash the next start says so and offers Support and the log folder, and shutting down Windows asks the Editor's save question.
 
@@ -29,7 +30,7 @@ Audio
 - The result names the suggested key as the picker does (G major, E minor), the song folder is asked for before Find the notes, and an Audio Add-on folder extracted one level too deep is named with what to move.
 
 Menus and keys
-- Moved keys: Slides is Ctrl+F11, Close gaps is Ctrl+F12 (F6 and Shift+F6 move between the parts of the window), Faster and Slower play are Ctrl+Shift+Page Up and Page Down, and the shortcuts list is Ctrl+F1 (Ctrl+/ still works). Keys picked for songs in earlier versions are kept.
+- Moved keys: Slides is Ctrl+F11, Close gaps is Ctrl+F12 (F6 and Shift+F6 move between the parts of the window), Faster and Slower play are Ctrl+Shift+Page Up and Page Down, and the shortcuts list is Ctrl+F1 (Ctrl+/ still works).
 - New keys: Ctrl+Shift+Z redoes, Esc clears the selection, and Ctrl+Plus zooms in.
 - Menu bar titles show no underlined letters; Alt with the menu's letter still opens them. Every menu uses one icon style.
 
