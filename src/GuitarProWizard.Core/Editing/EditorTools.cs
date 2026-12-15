@@ -1139,10 +1139,10 @@ public static class EditorTools
             Key(EditorAction.SlideInFromAbove, EditorKeys.NoKey + EditorAction.SlideInFromAbove, false, false, "Slide into each selected note from above"),
             SlideTool.RunKind(SlideKind.InFromAbove)))
         .Register(new EditorTool("slide-out-down", "Slide out down", "Slides",
-            Key(EditorAction.SlideOutDown, EditorKeys.NoKey + EditorAction.SlideOutDown, false, false, "Slide out of each selected note downwards"),
+            Key(EditorAction.SlideOutDown, EditorKeys.NoKey + EditorAction.SlideOutDown, false, false, "Slide out of each selected note downwards (a fall)"),
             SlideTool.RunKind(SlideKind.OutDown)))
         .Register(new EditorTool("slide-out-up", "Slide out up", "Slides",
-            Key(EditorAction.SlideOutUp, EditorKeys.NoKey + EditorAction.SlideOutUp, false, false, "Slide out of each selected note upwards"),
+            Key(EditorAction.SlideOutUp, EditorKeys.NoKey + EditorAction.SlideOutUp, false, false, "Slide out of each selected note upwards (a doit)"),
             SlideTool.RunKind(SlideKind.OutUp)))
         .Register(new EditorTool("slide-none", "No slide", "Slides",
             Key(EditorAction.NoSlide, EditorKeys.NoKey + EditorAction.NoSlide, false, false, "Take every slide off the selected notes"),

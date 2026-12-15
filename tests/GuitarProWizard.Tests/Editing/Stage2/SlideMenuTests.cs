@@ -4,7 +4,7 @@ using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
-/// <summary>The Slides tool as lines of the Technique menu: each kind runs at once, is kept by a save, and is undone by undo.</summary>
+/// <summary>The Slides tool as lines of the Technique menu: each kind runs at once, is kept by a save, and is undone by undo; doit and fall are named as the slide outs.</summary>
 public class SlideMenuTests
 {
     private static readonly string[] Lines =
@@ -106,5 +106,21 @@ public class SlideMenuTests
 
         Assert.True(result.Success, result.Message);
         Assert.NotNull(NoteAt(screen.Score, GuitarTrack, 0).SlideTarget);
+    }
+
+    [Fact]
+    public void ADoitIsSlideOutUp_AndAFallIsSlideOutDown_FoundByTheirOwnNames_AndKeptBySave()
+    {
+        var up = EditorTools.Registry.ForId("slide-out-up")!;
+        var down = EditorTools.Registry.ForId("slide-out-down")!;
+
+        Assert.Contains("doit", up.Key.Words);
+        Assert.Contains("fall", down.Key.Words);
+        Assert.Contains(ToolSearch.Find(EditorTools.Registry, "doit"), tool => tool.Id == up.Id);
+        Assert.Contains(ToolSearch.Find(EditorTools.Registry, "fall"), tool => tool.Id == down.Id);
+
+        var score = Song();
+        AssertKeptByASaveAndUndoneByUndo(score, new SlideCommand(Beats(GuitarTrack, 0), SlideKind.OutUp), Slides);
+        AssertKeptByASaveAndUndoneByUndo(score, new SlideCommand(Beats(GuitarTrack, 0), SlideKind.OutDown), Slides);
     }
 }
