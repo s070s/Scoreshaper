@@ -1186,6 +1186,13 @@ public static class EditorTools
             Fields = FingeringTool.Fields,
             Preview = FingeringTool.Preview,
         })
+        // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
+        .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
+            Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),
+            WhammyTool.Run)
+        {
+            Fields = WhammyTool.Fields,
+        })
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),

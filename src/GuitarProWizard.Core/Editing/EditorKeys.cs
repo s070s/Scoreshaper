@@ -283,6 +283,7 @@ public enum EditorAction
     TenutoMark,
     GraceNotes,
     Fingering,
+    WhammyBar,
     SongInformation,
     BeatText,
 }
