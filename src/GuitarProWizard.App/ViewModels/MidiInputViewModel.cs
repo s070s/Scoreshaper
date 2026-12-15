@@ -127,4 +127,7 @@ public sealed class MidiDeviceRow(MidiInputDevice device, Action<string, bool> c
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(IsOn));
     }
+
+    /// <summary>The row's name for a screen reader: the keyboard's name, not the class name.</summary>
+    public override string ToString() => Name;
 }
