@@ -60,6 +60,12 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
 
         bool isMidi = IsMidiPath(targetPath);
+        string jumpProblem = isMidi ? "" : JumpCheck.Problem(score); // a MIDI file has no jumps; every Guitar Pro save needs jumps that can be played
+        if (jumpProblem.Length > 0)
+        {
+            return $"Nothing was saved. {jumpProblem}";
+        }
+
         byte[] bytes;
         Stage2Marks? marksWritten = null;
         var rounding = isMidi ? null : NotePerformanceRounding.Apply(score);

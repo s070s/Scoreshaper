@@ -246,11 +246,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
             return EditResult.Refused(problem);
         }
 
-        bool repeatsWereFine = OutputValidator.CheckRepeats(score).Length == 0;
+        bool repeatsWereFine = OutputValidator.CheckRepeatSigns(score).Length == 0;
         automationsBefore = BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList())).ToList();
         removed = Enumerable.Range(firstBar, last - firstBar + 1).Select(_ => BarLayout.Take(score, firstBar)).ToList();
-        if (repeatsWereFine && OutputValidator.CheckRepeats(score).Length > 0)
+        if (repeatsWereFine && OutputValidator.CheckRepeatSigns(score).Length > 0)
         {
             Undo(score);
             return EditResult.Refused("A repeat start would be left without its end: delete the whole repeat.");
@@ -724,7 +724,7 @@ internal sealed class RepeatSnapshot
 
     private static string Check(Score score)
     {
-        string problem = OutputValidator.CheckRepeats(score);
+        string problem = OutputValidator.CheckRepeatSigns(score);
         return problem.Length > 0 ? problem : CheckEndings(score.MasterBars);
     }
 
