@@ -1169,6 +1169,17 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
         })
+        // Lyrics: the track's lyrics as one text from a bar on; OK writes it on the notes, Clear lyrics takes it off. Its line is in the Note menu.
+        .Register(new EditorTool("lyrics", "Lyrics", LyricsTool.Group,
+            Key(EditorAction.Lyrics, EditorKeys.NoKey + EditorAction.Lyrics, false, false, "Type the lyrics of the track as text; each syllable goes on the next note"),
+            LyricsTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = LyricsTool.Fields,
+            StartWith = LyricsTool.StartWith,
+            Preview = LyricsTool.Preview,
+            ForgottenKeys = LyricsTool.ForgottenKeys,
+        })
         // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
         .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
             Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),
