@@ -625,7 +625,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
-    /// <summary>The Go to box's label: always "Bar number".</summary>
+    /// <summary>The Go to box's label: always "Bar number or section".</summary>
     public string GoToPrompt => EditorGoTo.Prompt;
 
     /// <summary>
@@ -644,11 +644,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
-    public bool PressKey(string keyName, bool ctrl, bool shift)
+    public bool PressKey(string keyName, bool ctrl, bool shift) => PressKey(keyName, ctrl, shift, false);
+
+    /// <summary>As the other PressKey, with Alt held (Ctrl+Alt+Left and Ctrl+Alt+Right go to the previous and next section).</summary>
+    public bool PressKey(string keyName, bool ctrl, bool shift, bool alt)
     {
         EditTiming.Begin($"key:{keyName}");
         RestartPrepareWait();
-        var key = EditorKeys.Find(keyName, ctrl, shift);
+        var key = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
             return false;

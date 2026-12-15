@@ -276,6 +276,8 @@ public static class EditorMenuBar
             Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
+            Line("Previous section", EditorAction.PreviousSection),
+            Line("Next section", EditorAction.NextSection),
             Line("Previous beat", EditorAction.PreviousBeat),
             Line("Next beat", EditorAction.NextBeat),
             Line("String up", EditorAction.Up),
