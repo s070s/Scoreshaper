@@ -173,6 +173,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)])),
         On(DrumSong, () => new FlamCommand([new SelectedItem(Beat(0, 1), null)], isOn: true)),
         On(DrumSong, () => new DrumRollCommand([new SelectedItem(Beat(0, 1), null)], Duration.Sixteenth, isOn: true)),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new PalmMuteCommand([new SelectedItem(Beat(0, 0), null)])),
         On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
         On(EmptyEnd, () => new RollRecordTakeCommand(0, 0, 0, new RollTake(0, 3 * RollNoteStart, [new RecordedNote(LowE + 12, 90, RollNoteStart + 250, 500, RollNoteStart + 240, 480)], []), RollQuarter / 4)),
         new Case(GuitarAndEmptyTrack, score => RollOperations.MoveToTrack(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], 1).Command!),

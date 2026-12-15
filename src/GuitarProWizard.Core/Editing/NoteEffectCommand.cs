@@ -28,6 +28,9 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The sentence about the settings when they cannot be written ("" when they are good).</summary>
     protected virtual string SettingsProblem => "";
 
+    /// <summary>A sentence that refuses the whole run before anything is planned (a mark that makes no sense on a drum track); "" when the run may go on. Gets every selected beat.</summary>
+    protected virtual string RefusalFor(IReadOnlyCollection<Beat> beats) => "";
+
     /// <summary>Whether this beat (with its selected notes) can take the technique, has it already, or must be skipped.</summary>
     protected abstract EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes);
 
@@ -52,6 +55,12 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
+        }
+
+        string refusal = RefusalFor(notesByBeat.Keys);
+        if (refusal.Length > 0)
+        {
+            return EditResult.Refused(refusal);
         }
 
         var writing = new List<(Beat Beat, List<Note> Notes)>();
