@@ -785,6 +785,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         Finished(result);
+        if (entry.Action == EditorAction.GuitarBend)
+        {
+            HearBend(screen.Selection.Items.FirstOrDefault(item => !item.IsWholeBeat)?.Position);
+        }
     }
 
     /// <summary>The tooltip of the red bar mark under the pointer, or "".</summary>
@@ -2078,6 +2082,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+    }
+
+    /// <summary>A bend that was just applied to the note is heard once, with its bend (only when "hear entered notes" is on and the song is not playing).</summary>
+    private void HearBend(BeatPosition? position)
+    {
+        byte[]? bytes = position is null ? null : transport?.BendSound(position);
+        if (bytes is not null)
+        {
+            entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
     }
 
     private int ScreenLines() => Math.Max(1, (screen?.Placed.Count ?? 1) - 1);

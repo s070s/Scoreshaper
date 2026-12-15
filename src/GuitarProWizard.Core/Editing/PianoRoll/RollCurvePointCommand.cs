@@ -107,6 +107,9 @@ public sealed class RollCurvePointCommand(SelectedItem item, CurveEdit edit, int
 {
     private readonly PerformanceChanges changes = new();
 
+    /// <summary>The note whose curve point is edited, so the Editor can play it with the new curve.</summary>
+    public SelectedItem Item => item;
+
     public string Description => edit switch
     {
         CurveEdit.Add => "Add curve point",

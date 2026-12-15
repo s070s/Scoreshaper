@@ -318,6 +318,20 @@ public sealed class EditorTransport : IDisposable
         return beat is null ? null : EditorPlayback.PreviewMidi(beat);
     }
 
+    /// <summary>
+    /// The short MIDI to hear a bend once after it was applied to the note of <paramref name="position"/>: the note with its bend as pitch-wheel events, or null
+    /// (the setting "hear entered notes" is off, the song is playing, or the beat has no bend).
+    /// </summary>
+    public byte[]? BendSound(BeatPosition position)
+    {
+        if (!HearsEntries || IsPlaying)
+        {
+            return null;
+        }
+
+        return Selection.Find(screen.Score, position) is { } beat ? BendPreview.Midi(screen.Score, beat) : null;
+    }
+
     private Beat? LastBeatWithNotes(int track)
     {
         var bars = screen.Score.Tracks[track].Staves[0].Bars;

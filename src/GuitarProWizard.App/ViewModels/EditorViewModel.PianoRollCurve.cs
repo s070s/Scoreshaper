@@ -29,6 +29,10 @@ public sealed partial class EditorViewModel
         {
             Finished(result);
             PlayAgainIfWasPlaying(wasPlaying);
+            if (command is RollCurvePointCommand pointEdit)
+            {
+                HearBend(pointEdit.Item.Position);
+            }
         }
     }
 }
