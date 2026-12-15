@@ -29,6 +29,9 @@ public class EditorMenuBarTests
         actions.Remove(EditorAction.Section);
         // Jump has a line in the Bar menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.Jump);
+        // Duplicate section and Renumber markers have a line in the Bar menu and, as tools, one in the Tools menu.
+        actions.Remove(EditorAction.DuplicateSection);
+        actions.Remove(EditorAction.RenumberMarkers);
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.
         var editorActions = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor).Select(row => row.Action);
         var expected = editorActions.Concat(EditorTools.Registry.All.Select(tool => tool.Action)).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();

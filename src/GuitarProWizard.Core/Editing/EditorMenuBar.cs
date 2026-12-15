@@ -139,6 +139,8 @@ public static class EditorMenuBar
     public const string BeatTextLine = "Text…";
     public const string SectionLine = "Section…";
     public const string JumpLine = "Jump…";
+    public const string DuplicateSectionLine = "Duplicate section";
+    public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
 
@@ -238,13 +240,15 @@ public static class EditorMenuBar
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
             Separator,
-            Line("Ending", EditorAction.Ending),
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
             Line("Tempo…", EditorAction.Tempo, takesKeyboard: true),
             Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
+            Line("Ending", EditorAction.Ending),
             Line(JumpLine, EditorAction.Jump),
             Line(SectionLine, EditorAction.Section),
+            Line(DuplicateSectionLine, EditorAction.DuplicateSection),
+            Line(RenumberMarkersLine, EditorAction.RenumberMarkers),
         ]),
         new("Track",
         [

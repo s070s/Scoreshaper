@@ -1,0 +1,127 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
+using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
+
+namespace GuitarProWizard.Tests.Editing.Stage2;
+
+/// <summary>Duplicate section and Renumber markers (Bar menu): the section is copied in every track right after itself with the next free letter and " 2" on its name, as one undo step; the letters are put in order.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class DuplicateSectionTests
+{
+    // Six bars on a guitar and a drum track: bar n has the fret n (guitar) and a hit of its own (drums); bar 2 has its own tempo; the sections are bars 1-3 (A, Verse) and 4-6 (B, Chorus).
+    private const string SixBars =
+        "\\title \"T\" \\tempo 120 . \\track \"G\" :4 1.6 1.6 1.6 1.6 | \\tempo 90 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 | 5.6 5.6 5.6 5.6 | 6.6 6.6 6.6 6.6 | " +
+        "\\track \"D\" \\instrument percussion :4 36 36 36 36 | 38 38 38 38 | 42 42 42 42 | 36 36 36 36 | 38 38 38 38 | 42 42 42 42 |";
+
+    private static Score Song()
+    {
+        var score = TestSongs.FromAlphaTex(SixBars);
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "Verse")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(3, new SectionMarker("B", "Chorus")).Apply(score).Success);
+        return score;
+    }
+
+    private static EditorScreen Open() => new(new EditorSong(Song(), "", SongPlace.New, [], []));
+
+    /// <summary>Every bar: its marker, tempo and, for each track, the sounds of its beats.</summary>
+    private static string Read(Score score) => string.Join(" / ", score.MasterBars.Select(bar =>
+    {
+        var marker = SectionMarker.Of(bar);
+        string tempo = bar.TempoAutomations.Count > 0 ? bar.TempoAutomations[0].Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
+        string tracks = string.Join("|", score.Tracks.Select(track => string.Join(",", track.Staves[0].Bars[(int)bar.Index].Voices[0].Beats.Select(beat =>
+            beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => EditorCursor.SoundOf(note)))))));
+        return $"{bar.Index + 1} {marker.Letter}-{marker.Name} t{tempo} {tracks}";
+    }));
+
+    [Fact]
+    public void TheSectionOfTheCursorsBar_IsCopiedInEveryTrackAfterItself_KeptByASave_AndUndoneByOneUndo()
+    {
+        var score = Song();
+        var before = Read(score);
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new DuplicateSectionCommand(1), Read);
+
+        string[] bars = applied.Split(" / ");
+        Assert.Equal(9, bars.Length);
+        Assert.Equal(before.Split(" / ")[..3], bars[..3]);
+        Assert.Equal("4 C-Verse 2 t120 41,41,41,41|36,36,36,36", bars[3]);
+        Assert.Equal("5 - t90 42,42,42,42|38,38,38,38", bars[4]);
+        Assert.Equal("6 - t- 43,43,43,43|42,42,42,42", bars[5]);
+        Assert.Equal("7 B-Chorus t- 44,44,44,44|36,36,36,36", bars[6]);
+    }
+
+    [Fact]
+    public void TheCopyHasTheNextFreeLetter_AndTheNameWithATwo_AndTheLastSectionGoesToTheSongsEnd()
+    {
+        using var screen = Open();
+        screen.Cursor.GoToBar(4);
+
+        var result = SectionDuplicateTool.DuplicateRun(screen, new ToolValues());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(9, screen.Score.MasterBars.Count);
+        Assert.Equal(("C", "Chorus 2"), (SectionMarker.Of(screen.Score.MasterBars[6]).Letter, SectionMarker.Of(screen.Score.MasterBars[6]).Name));
+        Assert.Equal("Undo Duplicate section Chorus", screen.History.UndoText);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("7 C-Chorus 2 t- 44,44,44,44|36,36,36,36", Read(screen.Score).Split(" / ")[6]);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(6, screen.Score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void ABarBeforeTheFirstMarker_IsRefusedWithAPlainSentence_AndTheSongStays()
+    {
+        var score = TestSongs.FromAlphaTex(SixBars);
+        Assert.True(new SetSectionCommand(2, new SectionMarker("A", "")).Apply(score).Success);
+
+        var result = new DuplicateSectionCommand(1).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Bar 2 is not in a section. Give the first bar of the section a marker first (Bar menu, Section).", result.Message);
+        Assert.Equal(6, score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void ASectionWithNoName_GetsOnlyTheNextFreeLetter()
+    {
+        var score = TestSongs.FromAlphaTex(SixBars);
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "")).Apply(score).Success);
+
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+
+        Assert.Equal(("B", ""), (SectionMarker.Of(score.MasterBars[6]).Letter, SectionMarker.Of(score.MasterBars[6]).Name));
+    }
+
+    [Fact]
+    public void RenumberMarkers_PutsTheLettersInOrder_KeepsTheNames_AndIsOneUndoStep()
+    {
+        var score = TestSongs.FromAlphaTex(SixBars);
+        Assert.True(new SetSectionCommand(0, new SectionMarker("C", "Intro")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(2, new SectionMarker("A", "Verse")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(4, new SectionMarker("", "Outro")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(5, new SectionMarker("Z", "End")).Apply(score).Success);
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new RenumberMarkersCommand(), Read);
+
+        Assert.Equal(["A-Intro", "B-Verse", "-Outro", "C-End"], applied.Split(" / ").Select(bar => bar.Split(' ')[1]).Where(marker => marker != "-"));
+    }
+
+    [Fact]
+    public void RenumberMarkers_RefusesWhenTheLettersAreInOrderAlready_OrThereAreNone()
+    {
+        var score = Song();
+
+        Assert.Equal("The marker letters are in order already.", new RenumberMarkersCommand().Apply(score).Message);
+        Assert.Equal("No bar has a marker letter.", new RenumberMarkersCommand().Apply(TestSongs.FromAlphaTex(SixBars)).Message);
+    }
+
+    [Fact]
+    public void TheBarMenu_HasTheLinesInTheSettledOrder()
+    {
+        var lines = EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Where(line => line.Label.Length > 0).Select(line => line.Label).ToList();
+        int repeat = lines.IndexOf("Repeat…");
+
+        Assert.Equal(["Repeat…", "Ending", "Jump…", "Section…", "Duplicate section", "Renumber markers"], lines.Skip(repeat).Take(6));
+    }
+}

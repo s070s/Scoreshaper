@@ -1141,6 +1141,19 @@ public static class EditorTools
             StartWith = BeatTextTool.StartWith,
             ForgottenKeys = BeatTextTool.ForgottenKeys,
         })
+        // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
+        .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
+            Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),
+            SectionDuplicateTool.DuplicateRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("renumber-markers", "Renumber markers", BarTools.Group,
+            Key(EditorAction.RenumberMarkers, EditorKeys.NoKey + EditorAction.RenumberMarkers, false, false, "Put the letters of the section markers in order: A, B, C and on"),
+            SectionDuplicateTool.RenumberRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,
             Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),

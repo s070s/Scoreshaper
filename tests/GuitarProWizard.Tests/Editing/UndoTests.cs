@@ -217,6 +217,12 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetSectionCommand(1, new SectionMarker("B", "Chorus"), 0), score => new SetSectionCommand(0, new SectionMarker("B", "Chorus")).Apply(score)),
         OnThreeTracks(() => new SetJumpCommand(1, Direction.JumpDalSegno, Direction.TargetFine)),
         OnThreeTracks(() => new SetJumpCommand(1, null, null), score => new SetJumpCommand(1, Direction.JumpDaCapo, Direction.TargetCoda).Apply(score)),
+        OnThreeTracks(() => new DuplicateSectionCommand(0), score => new SetSectionCommand(0, new SectionMarker("A", "Verse")).Apply(score)),
+        OnThreeTracks(() => new RenumberMarkersCommand(), score =>
+        {
+            new SetSectionCommand(0, new SectionMarker("C", "")).Apply(score);
+            new SetSectionCommand(1, new SectionMarker("A", "")).Apply(score);
+        }),
         OnThreeTracks(() => new SetKeyswitchMapCommand(0, KeyswitchTests.Map("Palm mute=C1, Staccato=D1", 20))),
         On(KeyswitchTests.Techniques, () => new SetKeyswitchesCommand(0, At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), KeyswitchTests.Map("Palm mute=C1, Staccato=D1"))),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new ChangeDurationCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), false, 480, false)),
