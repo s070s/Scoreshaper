@@ -39,13 +39,15 @@ public static class DrumSounds
     private static int TargetIndex(InstrumentArticulation articulation, Track targetTrack)
     {
         var targetList = targetTrack.PercussionArticulations;
-        for (int index = 0; index < targetList.Count; index++)
+        var candidates = targetList.Where(candidate => candidate.OutputMidiNumber == articulation.OutputMidiNumber).ToList();
+
+        // The articulation itself first (its Guitar Pro drum id, then its name): a rim shot and a half-open hi-hat share the number and line of the plain drum.
+        var same = candidates.FirstOrDefault(candidate => candidate.Id == articulation.Id)
+            ?? candidates.FirstOrDefault(candidate => candidate.ElementType == articulation.ElementType && !string.IsNullOrWhiteSpace(candidate.ElementType))
+            ?? candidates.FirstOrDefault(candidate => candidate.StaffLine == articulation.StaffLine);
+        if (same is not null)
         {
-            bool sameSound = targetList[index].OutputMidiNumber == articulation.OutputMidiNumber;
-            if (sameSound && targetList[index].StaffLine == articulation.StaffLine)
-            {
-                return index;
-            }
+            return targetList.IndexOf(same);
         }
 
         targetList.Add(articulation);
