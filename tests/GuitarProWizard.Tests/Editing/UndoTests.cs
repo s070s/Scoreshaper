@@ -179,6 +179,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GhostNoteCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("r.4 3.5.4 r.4 r.4 |"), () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)], new GraceSettings(GraceKind.Acciaccatura, [-2, -1]))),
         On(DrumSong, () => new GraceNoteCommand([new SelectedItem(Beat(0, 1), null)], new GraceSettings(GraceKind.Appoggiatura, [-1, 1, 2]))),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new FingeringCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)], "1 p")),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new ArticulationCommand([new SelectedItem(Beat(0, 0), null)], NoteFlag.Accent)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new VibratoMarkCommand([new SelectedItem(Beat(0, 0), null)], VibratoType.Wide)),
         On(NoteCommandTests.Song("12.6 7.6 r.2 |"), () => new HarmonicCommand([new SelectedItem(Beat(0, 0), null)], HarmonicType.Natural)),

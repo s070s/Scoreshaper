@@ -1177,6 +1177,15 @@ public static class EditorTools
             Fields = GraceNoteTool.Fields,
             Preview = GraceNoteTool.Preview,
         })
+        // Fingering dialog (Technique menu): one typed character per selected note, in order (a chord low to high): left hand 1 to 4 and T (1 to 5 on a keyboard), 0 or O open, right hand p i m a c, - none. One undo step; no key.
+        .Register(new EditorTool("fingering", "Fingering", "Techniques",
+            Key(EditorAction.Fingering, EditorKeys.NoKey + EditorAction.Fingering, false, false, "Type the left-hand or right-hand finger of each selected note, one character each"),
+            FingeringTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = FingeringTool.Fields,
+            Preview = FingeringTool.Preview,
+        })
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
