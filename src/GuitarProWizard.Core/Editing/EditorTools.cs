@@ -1124,9 +1124,13 @@ public static class EditorTools
         // Vibrato (Technique menu): the selected notes go one step along slight vibrato, wide vibrato and none; one undo step. The roll's Vibrato settings keep the drawn vibrato.
         .Register(new EditorTool("vibrato-mark", "Vibrato", "Techniques",
             Key(EditorAction.VibratoMark, EditorKeys.NoKey + EditorAction.VibratoMark, false, false, "Set slight vibrato, then wide vibrato, then none on the selected notes"),
-            VibratoMarkTool.Run)
+            VibratoMarkTool.Run))
+        // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
+        .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
+            Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
+            HarmonicTool.Run)
         {
-            Needs = ToolNeeds.Song,
+            Fields = HarmonicTool.Fields,
         })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,

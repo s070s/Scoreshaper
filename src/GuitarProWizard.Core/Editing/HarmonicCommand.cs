@@ -1,0 +1,96 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Sets one harmonic kind on the selected notes, or takes the harmonics off (the Harmonic dialog; the roll's harmonic tools set the same marks).
+/// A harmonic keeps the pitch the note sounds now: the note moves to the fret of its string that rings that pitch as the harmonic, as the roll does. A natural
+/// harmonic goes to the 12th, 7th, 5th or 4th fret; every other kind is touched <paramref name="touchFret"/> frets above the fretted note (12 is the octave of a pinch,
+/// semi and feedback harmonic). A beat that has no such place (a drum hit, no strings, a tied note, no fret that rings the pitch) is skipped and named. One undo step.
+/// </summary>
+public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicType kind, int touchFret = HarmonicCommand.OctaveTouch) : NoteEffectCommand(items)
+{
+    public const int OctaveTouch = 12;
+
+    public override string Description => kind == HarmonicType.None ? "Remove harmonic" : $"Set {KindWords} harmonic";
+
+    protected override string NothingChangesSentence => kind == HarmonicType.None ? "The selected notes have no harmonic." : $"The selected notes have this {KindWords} harmonic already.";
+
+    private string KindWords => kind == HarmonicType.Tap ? "tapped" : kind.ToString().ToLowerInvariant();
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (WhyNot(beat, notes) is not null)
+        {
+            return EffectPlan.Skip;
+        }
+
+        return notes.All(note => PlaceOf(note) is { } place && place.Fret == note.Fret && place.Type == note.HarmonicType && place.Value == note.HarmonicValue)
+            ? EffectPlan.Already
+            : EffectPlan.Write;
+    }
+
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => WhyNot(beat, notes) ?? SkipReason.NoHarmonicPlace;
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            var place = PlaceOf(note)!.Value;
+            note.Fret = place.Fret;
+            note.HarmonicType = place.Type;
+            note.HarmonicValue = place.Value;
+        }
+    }
+
+    /// <summary>Why the beat cannot take the harmonic: a drum hit, no strings, a tied note, or no place; null when it can.</summary>
+    private SkipReason? WhyNot(Beat beat, IReadOnlyList<Note> notes)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return SkipReason.Drum;
+        }
+
+        if (!staff.IsStringed)
+        {
+            return SkipReason.NoStrings;
+        }
+
+        // A tied note holds the fret of the note before it, so changing one piece would break the tie.
+        if (!notes.All(ChordWriting.IsRemovable))
+        {
+            return SkipReason.Tied;
+        }
+
+        return notes.All(note => PlaceOf(note) is not null) ? null : SkipReason.NoHarmonicPlace;
+    }
+
+    /// <summary>The fret, kind and touch value that sound the pitch the note sounds now with the harmonic asked for; null when there is no such place.</summary>
+    private (int Fret, HarmonicType Type, double Value)? PlaceOf(Note note)
+    {
+        // How far above the open string the note sounds now, whatever its fret and harmonic.
+        int reach = (int)note.Fret + (int)(note.RealValue - note.RealValueWithoutHarmonic);
+        (int Fret, HarmonicType Type, double Value)? place;
+        if (kind == HarmonicType.None)
+        {
+            place = (reach, HarmonicType.None, 0);
+        }
+        else if (kind == HarmonicType.Natural)
+        {
+            place = HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, HarmonicType.Natural, node) : null;
+        }
+        else
+        {
+            int touch = IsTouchChosen ? touchFret : OctaveTouch;
+            int above = HarmonicPitches.Above(touch);
+            place = above == 0 ? null : (reach - above, kind, touch);
+        }
+
+        return place is { } found && StaffPitch.FretFits(note.Beat.Voice.Bar.Staff, found.Fret) ? place : null;
+    }
+
+    /// <summary>Only an artificial and a tapped harmonic take the touch point from the dialog; the others ring an octave up.</summary>
+    private bool IsTouchChosen => kind is HarmonicType.Artificial or HarmonicType.Tap;
+}
