@@ -137,6 +137,11 @@ public static class EditorMenuBar
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
     public const string BeatTextLine = "Text…";
+    public const string SectionLine = "Section…";
+    public const string JumpLine = "Jump…";
+    public const string ChordNameLine = "Chord name…";
+    public const string DuplicateSectionLine = "Duplicate section";
+    public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
 
@@ -223,6 +228,7 @@ public static class EditorMenuBar
             Line("Insert mode", EditorAction.InsertMode, setting: MenuSetting.InsertMode),
             Line("Tab or staff", EditorAction.SwitchStaff),
             Line(BeatTextLine, EditorAction.BeatText),
+            Line(ChordNameLine, EditorAction.ChordName),
             Separator,
             Line("Spell sharp", EditorAction.SpellSharp),
             Line("Spell flat", EditorAction.SpellFlat),
@@ -236,11 +242,15 @@ public static class EditorMenuBar
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
             Separator,
-            Line("Ending", EditorAction.Ending),
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
             Line("Tempo…", EditorAction.Tempo, takesKeyboard: true),
             Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
+            Line("Ending", EditorAction.Ending),
+            Line(JumpLine, EditorAction.Jump),
+            Line(SectionLine, EditorAction.Section),
+            Line(DuplicateSectionLine, EditorAction.DuplicateSection),
+            Line(RenumberMarkersLine, EditorAction.RenumberMarkers),
         ]),
         new("Track",
         [
@@ -274,6 +284,8 @@ public static class EditorMenuBar
             Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
+            Line("Previous section", EditorAction.PreviousSection),
+            Line("Next section", EditorAction.NextSection),
             Line("Previous beat", EditorAction.PreviousBeat),
             Line("Next beat", EditorAction.NextBeat),
             Line("String up", EditorAction.Up),

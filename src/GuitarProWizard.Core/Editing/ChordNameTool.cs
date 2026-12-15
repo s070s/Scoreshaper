@@ -1,0 +1,280 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The name of a chord written above a beat (Guitar Pro's chord name): up to <see cref="MostCharacters"/> characters, one line. The first letter of a note name is
+/// made a capital, and "-" (or "N.C.") is the no-chord mark <see cref="NoChord"/>. A name the chord tools (<see cref="BarChords"/>) cannot read is still kept as typed.
+/// </summary>
+public static class ChordName
+{
+    public const int MostCharacters = 24;
+
+    /// <summary>The name of a beat with no chord, written above the staff as typed.</summary>
+    public const string NoChord = "N.C.";
+
+    private const string DashWord = "-";
+
+    /// <summary>"" when the text may be a chord name (an empty one is good: it takes the name off), else the plain sentence that says why not.</summary>
+    public static string Problem(string text)
+    {
+        if (text.Any(char.IsControl))
+        {
+            return "The chord name is one line: it cannot have line breaks, tabs or other control characters.";
+        }
+
+        return text.Trim().Length > MostCharacters ? $"The chord name can have at most {MostCharacters} characters; this one has {text.Trim().Length}." : "";
+    }
+
+    /// <summary>The name as it is stored: trimmed, "-" and "n.c." written as <see cref="NoChord"/>, and a first letter from a to g made a capital, also after a slash ("am7" is "Am7", "c/g" is "C/G").</summary>
+    public static string Normalised(string typed)
+    {
+        string name = typed.Trim();
+        if (name == DashWord || name.Equals(NoChord, StringComparison.OrdinalIgnoreCase) || name.Equals("N.C", StringComparison.OrdinalIgnoreCase))
+        {
+            return NoChord;
+        }
+
+        name = name.Length > 0 && name[0] is >= 'a' and <= 'g' ? char.ToUpperInvariant(name[0]) + name[1..] : name;
+        int slash = name.IndexOf('/');
+        return slash >= 0 && slash + 1 < name.Length && name[slash + 1] is >= 'a' and <= 'g' ? name[..(slash + 1)] + char.ToUpperInvariant(name[slash + 1]) + name[(slash + 2)..] : name;
+    }
+
+    /// <summary>Whether the chord tools read this name as a chord (the no-chord mark is a mark, not a chord, and needs no warning).</summary>
+    public static bool IsReadByTools(string name) => name == NoChord || BarChords.Parse(name) is not null;
+}
+
+/// <summary>
+/// Puts a chord name on every selected beat that has notes, or takes the name off (an empty name), as one undo step named "Add chord name Am7", "Change chord name Am7"
+/// or "Delete chord name". The name is the beat's own (<see cref="Beat.ChordId"/> and the staff's chord list): a name alone is a chord with no diagram; a beat that has
+/// a chord diagram keeps it, with the new name. A name the chord tools cannot read is kept as typed and the result says so. Beats with no notes are skipped (the writer
+/// would drop their name) and named.
+/// </summary>
+public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, string typedName) : IEditCommand
+{
+    private const string IdStart = "ss:";
+
+    private readonly List<(Beat Beat, string? ChordId)> before = [];
+    private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private string name = "Chord name";
+
+    public string Description => name;
+
+    public EditResult Apply(Score score)
+    {
+        string problem = ChordName.Problem(typedName);
+        var beats = new List<Beat>();
+        problem = problem.Length > 0 ? problem : ChordWriting.CollectBeats(score, items, beats);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        string chordName = ChordName.Normalised(typedName);
+        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
+        if (withNotes.Count == 0)
+        {
+            return EditResult.Refused("A chord name goes on a beat with notes. Select a beat with notes.");
+        }
+
+        var changing = withNotes.Where(beat => (beat.Chord?.Name ?? "") != chordName).ToList();
+        if (changing.Count == 0)
+        {
+            return EditResult.Refused(chordName.Length == 0 ? "These beats have no chord name to delete." : "These beats have this chord name already.");
+        }
+
+        name = Named(changing, chordName);
+        before.Clear();
+        addedChords.Clear();
+        foreach (var beat in changing)
+        {
+            before.Add((beat, beat.ChordId));
+            beat.ChordId = chordName.Length == 0 && !HasDiagram(beat.Chord) ? null : ChordIdFor(beat, chordName);
+        }
+
+        return new EditResult(true, MessageFor(chordName, beats.Count - withNotes.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (beat, chordId) in before)
+        {
+            beat.ChordId = chordId;
+        }
+
+        foreach (var (staff, id) in addedChords)
+        {
+            staff.Chords!.Delete(id);
+        }
+    }
+
+    private static string Named(List<Beat> changing, string chordName)
+    {
+        if (chordName.Length == 0)
+        {
+            return "Delete chord name";
+        }
+
+        bool hadName = changing.Any(beat => !string.IsNullOrEmpty(beat.Chord?.Name));
+        return $"{(hadName ? "Change" : "Add")} chord name {chordName}";
+    }
+
+    private static string MessageFor(string chordName, int skippedWithoutNotes)
+    {
+        var parts = new List<string>();
+        if (chordName.Length > 0 && !ChordName.IsReadByTools(chordName))
+        {
+            parts.Add($"The chord tools do not read \"{chordName}\" as a chord, so they will ignore it; it is kept as typed.");
+        }
+
+        if (skippedWithoutNotes > 0)
+        {
+            parts.Add($"{skippedWithoutNotes} {(skippedWithoutNotes == 1 ? "beat has" : "beats have")} no notes and got no name.");
+        }
+
+        return string.Join(" ", parts);
+    }
+
+    private static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
+
+    /// <summary>The staff's chord of this name for the beat: its diagram (when it has one) with the new name, else a name alone; added to the staff the first time.</summary>
+    private string? ChordIdFor(Beat beat, string chordName)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        var old = beat.Chord;
+        bool keepsDiagram = HasDiagram(old);
+        string id = keepsDiagram ? $"{IdStart}{chordName}:{beat.ChordId}" : IdStart + chordName;
+        if (staff.Chords is null || !staff.Chords.Has(id))
+        {
+            staff.AddChord(id, keepsDiagram ? Renamed(old!, chordName) : new Chord { Name = chordName, ShowDiagram = false });
+            addedChords.Add((staff, id));
+        }
+
+        return id;
+    }
+
+    private static Chord Renamed(Chord chord, string chordName)
+    {
+        var copy = new Chord { Name = chordName, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram, ShowFingering = chord.ShowFingering };
+        foreach (double fret in chord.Strings)
+        {
+            copy.Strings.Add(fret);
+        }
+
+        foreach (double fret in chord.BarreFrets)
+        {
+            copy.BarreFrets.Add(fret);
+        }
+
+        return copy;
+    }
+}
+
+/// <summary>
+/// The settings and the run of the Chord name window (Note menu): a typed name (or one already used in the song) for the selected beats with notes, or the beat
+/// under the cursor. "Next" goes on to the next beat that has notes and opens the window again, so the names of a song can be typed one after another.
+/// </summary>
+public static class ChordNameTool
+{
+    /// <summary>The group of the tool in the Tools menus.</summary>
+    public const string Group = "Text";
+
+    internal const string NameKey = "name";
+    internal const string UsedKey = "used";
+    internal const string NextKey = "next";
+
+    private const int MostBeatsToStep = 100000;
+
+    /// <summary>The settings of the window.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Text(NameKey, "Name", "", ChordName.Problem).Explained("Such as Am7, F#m7b5 or C/G. \"-\" or N.C. means no chord. Leave it empty (and the list below empty) to take the name off."),
+        ToolField.SongChoice(UsedKey, "Names in this song").Explained("Choose a name that is written already; a typed name wins."),
+        ToolField.Toggle(NextKey, "Then go to the next beat with notes", false).Explained("After OK the window opens again on the next beat that has notes."),
+    ];
+
+    /// <summary>The window never remembers what was typed: it always opens with the beat's own name.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [.. Fields.Select(field => field.Key)];
+
+    /// <summary>The window opens with the chord name of the first beat it will change.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
+        [(NameKey, FirstBeat(screen)?.Chord?.Name ?? ""), (UsedKey, ""), (NextKey, ToolField.ToggleText(false))];
+
+    /// <summary>The names already written above beats of the song, each once (the first choice is empty).</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
+    {
+        var names = screen.Score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .Select(beat => beat.Chord?.Name ?? "").Where(name => name.Length > 0).Distinct().Order(StringComparer.OrdinalIgnoreCase);
+        return new Dictionary<string, IReadOnlyList<string>> { [UsedKey] = ["", .. names] };
+    }
+
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        string chosen = NameOf(values);
+        string problem = ChordName.Problem(chosen);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        string name = ChordName.Normalised(chosen);
+        int beats = Positions(screen).Select(position => Selection.Find(screen.Score, position)).Count(beat => beat?.Notes.Count > 0);
+        string where = beats == 1 ? "1 beat" : $"{beats} beats";
+        if (name.Length == 0)
+        {
+            return $"Takes the chord name off {where}.";
+        }
+
+        string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : "not a chord the tools read: they will ignore it";
+        return $"Writes {name} ({reading}) above {where} with notes.";
+    }
+
+    public static EditResult Run(EditorScreen screen, ToolValues values)
+    {
+        var positions = Positions(screen);
+        return positions.Count == 0
+            ? EditResult.Refused("Place the cursor on a beat first.")
+            : screen.Apply(new SetChordNameCommand([.. positions.Select(position => new SelectedItem(position, null))], NameOf(values)));
+    }
+
+    /// <summary>After a name was written with Next ticked: the cursor goes to the next beat with notes and the window opens again there; null when Next is off or no beat with notes follows.</summary>
+    public static IReadOnlyList<(string Key, string Text)>? GoOn(EditorScreen screen, ToolValues values)
+    {
+        if (!values.Flag(NextKey))
+        {
+            return null;
+        }
+
+        screen.Selection.Clear();
+        for (int step = 0; step < MostBeatsToStep; step++)
+        {
+            screen.Cursor.NextBeat();
+            if (screen.Cursor.IsAtEnd)
+            {
+                return null;
+            }
+
+            if (screen.Cursor.CurrentBeat?.Notes.Count > 0)
+            {
+                return [(NameKey, screen.Cursor.CurrentBeat.Chord?.Name ?? ""), (UsedKey, ""), (NextKey, ToolField.ToggleText(true))];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The typed name, else the name picked from the song's list.</summary>
+    private static string NameOf(ToolValues values) => values.Text(NameKey).Trim().Length > 0 ? values.Text(NameKey) : values.Text(UsedKey);
+
+    private static List<BeatPosition> Positions(EditorScreen screen)
+    {
+        if (!screen.Selection.IsEmpty)
+        {
+            return [.. screen.Selection.Items.Select(item => item.Position).Distinct()];
+        }
+
+        return screen.Cursor.Position is { } position ? [position] : [];
+    }
+
+    private static Beat? FirstBeat(EditorScreen screen) => Positions(screen).FirstOrDefault() is { } position ? Selection.Find(screen.Score, position) : null;
+}

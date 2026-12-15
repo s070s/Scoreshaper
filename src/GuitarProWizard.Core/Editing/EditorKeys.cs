@@ -293,6 +293,13 @@ public enum EditorAction
     ShapeBendInRoll,
     SongInformation,
     BeatText,
+    Section,
+    PreviousSection,
+    NextSection,
+    Jump,
+    DuplicateSection,
+    RenumberMarkers,
+    ChordName,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
@@ -303,7 +310,7 @@ public enum EditorKeyScope
 }
 
 /// <summary>One row of the key list: the key (or a range such as 0-9 or A-G), whether Ctrl or Shift is held, what it does, its group and its words. <paramref name="Scope"/> says where it works; a row without one is the Editor's.</summary>
-public sealed record EditorKey(string Keys, bool Ctrl, bool Shift, EditorAction Action, string Group, string Words, EditorKeyScope Scope = EditorKeyScope.Editor);
+public sealed record EditorKey(string Keys, bool Ctrl, bool Shift, EditorAction Action, string Group, string Words, EditorKeyScope Scope = EditorKeyScope.Editor, bool Alt = false);
 
 /// <summary>
 /// ScoreShaper's own key list for the Editor (UX-PROPOSAL 3.5): the one place that says which key does what. The window
@@ -378,7 +385,9 @@ public static class EditorKeys
         new("End", true, false, EditorAction.SongEnd, MoveGroup, "End of song"),
         new("PageUp", false, false, EditorAction.PageUp, MoveGroup, "Page up"),
         new("PageDown", false, false, EditorAction.PageDown, MoveGroup, "Page down"),
-        new("G", true, false, EditorAction.GoToBar, MoveGroup, "Go to a bar"),
+        new("G", true, false, EditorAction.GoToBar, MoveGroup, "Go to a bar, or to a section by its letter or name"),
+        new("Left", true, false, EditorAction.PreviousSection, MoveGroup, "Go to the previous section marker", Alt: true),
+        new("Right", true, false, EditorAction.NextSection, MoveGroup, "Go to the next section marker", Alt: true),
         new("Left", false, true, EditorAction.ExtendLeft, SelectGroup, "Select more to the left"),
         new("Right", false, true, EditorAction.ExtendRight, SelectGroup, "Select more to the right"),
         new("A", true, false, EditorAction.SelectAll, SelectGroup, "Select the whole song"),
@@ -491,10 +500,10 @@ public static class EditorKeys
     };
 
     /// <summary>The row of the scope for a pressed key, or null when the key does nothing here. Ctrl must match; Shift must match for named keys (arrows, Home) and is free for characters (a plus is Shift and the equals key).</summary>
-    public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor)
+    public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor, bool alt = false)
     {
         string key = Normalize(keyName);
-        var rows = All.Where(row => row.Scope == scope).ToList();
+        var rows = All.Where(row => row.Scope == scope && row.Alt == alt).ToList();
         var exact = rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && row.Shift == shift);
         return exact ?? (key.Length == 1 ? rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
@@ -551,5 +560,5 @@ public static class EditorKeys
     /// <summary>False for a row of an action without a key: it is run from its menu line or button, and no list of keys shows it.</summary>
     public static bool HasKey(EditorKey row) => !row.Keys.StartsWith(NoKey, StringComparison.Ordinal);
 
-    private static string Shortcut(EditorKey row) => !HasKey(row) ? "" : (row.Ctrl ? "Ctrl+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Shift);
+    private static string Shortcut(EditorKey row) => !HasKey(row) ? "" : (row.Ctrl ? "Ctrl+" : "") + (row.Alt ? "Alt+" : "") + (row.Shift ? "Shift+" : "") + DisplayName(row.Keys, row.Ctrl || row.Alt || row.Shift);
 }

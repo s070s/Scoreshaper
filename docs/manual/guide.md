@@ -954,7 +954,9 @@ from the same table the program uses.
 | `Ctrl+End` | End of song |
 | `Page Up` | Page up |
 | `Page Down` | Page down |
-| `Ctrl+G` | Go to a bar |
+| `Ctrl+G` | Go to a bar, or to a section by its letter or name |
+| `Ctrl+Alt+Left` | Go to the previous section marker |
+| `Ctrl+Alt+Right` | Go to the next section marker |
 | `F6` | To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel |
 | `Shift+F6` | To the part before |
 

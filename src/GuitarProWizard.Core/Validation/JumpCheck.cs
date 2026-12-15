@@ -1,0 +1,118 @@
+using System.Runtime.CompilerServices;
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Validation;
+
+/// <summary>One jump that cannot be played: its bar and the plain sentence (without the bar number, so the same jump can be told apart after bars move).</summary>
+public sealed record JumpProblem(MasterBar Bar, string Sentence)
+{
+    /// <summary>The sentence with the bar's number.</summary>
+    public string Text => $"{Sentence} (bar {Bar.Index + 1}).";
+
+    /// <summary>The sentence for the save warning of a problem the opened file already had.</summary>
+    public string WarningPart => $"{Sentence} (bar {Bar.Index + 1}, as in the opened file)";
+}
+
+/// <summary>
+/// The jumps of a song (Guitar Pro's directions: D.C., D.S., To Coda): a bar carries one jump instruction, and the jump needs its places. A D.S. needs its Segno in an
+/// earlier bar, a "to" jump its Coda in a later bar, and an "al" jump its Fine or Coda somewhere in the song; a D.C. goes back to bar 1, so a D.C. in bar 1 would loop for ever.
+/// </summary>
+public static class JumpCheck
+{
+    /// <summary>One jump: its words, the sign it jumps back to (earlier in the song), the sign it leaves for (later in the song), the sign it ends at (anywhere), and whether it goes back to the first bar.</summary>
+    private sealed record JumpRule(string Words, Direction? EarlierSign, Direction? LaterSign, Direction? AnySign, bool GoesToStart);
+
+    private static readonly Dictionary<Direction, JumpRule> Rules = new()
+    {
+        [Direction.JumpDaCapo] = new("D.C.", null, null, null, true),
+        [Direction.JumpDaCapoAlCoda] = new("D.C. al Coda", null, null, Direction.TargetCoda, true),
+        [Direction.JumpDaCapoAlDoubleCoda] = new("D.C. al Double Coda", null, null, Direction.TargetDoubleCoda, true),
+        [Direction.JumpDaCapoAlFine] = new("D.C. al Fine", null, null, Direction.TargetFine, true),
+        [Direction.JumpDalSegno] = new("D.S.", Direction.TargetSegno, null, null, false),
+        [Direction.JumpDalSegnoAlCoda] = new("D.S. al Coda", Direction.TargetSegno, null, Direction.TargetCoda, false),
+        [Direction.JumpDalSegnoAlDoubleCoda] = new("D.S. al Double Coda", Direction.TargetSegno, null, Direction.TargetDoubleCoda, false),
+        [Direction.JumpDalSegnoAlFine] = new("D.S. al Fine", Direction.TargetSegno, null, Direction.TargetFine, false),
+        [Direction.JumpDalSegnoSegno] = new("D.S.S.", Direction.TargetSegnoSegno, null, null, false),
+        [Direction.JumpDalSegnoSegnoAlCoda] = new("D.S.S. al Coda", Direction.TargetSegnoSegno, null, Direction.TargetCoda, false),
+        [Direction.JumpDalSegnoSegnoAlDoubleCoda] = new("D.S.S. al Double Coda", Direction.TargetSegnoSegno, null, Direction.TargetDoubleCoda, false),
+        [Direction.JumpDalSegnoSegnoAlFine] = new("D.S.S. al Fine", Direction.TargetSegnoSegno, null, Direction.TargetFine, false),
+        [Direction.JumpDaCoda] = new("To Coda", null, Direction.TargetCoda, null, false),
+        [Direction.JumpDaDoubleCoda] = new("To Double Coda", null, Direction.TargetDoubleCoda, null, false),
+    };
+
+    private static readonly Dictionary<Direction, string> SignWords = new()
+    {
+        [Direction.TargetSegno] = "Segno",
+        [Direction.TargetSegnoSegno] = "Segno Segno",
+        [Direction.TargetCoda] = "Coda",
+        [Direction.TargetDoubleCoda] = "Double Coda",
+        [Direction.TargetFine] = "Fine",
+    };
+
+    /// <summary>The words of a jump instruction ("D.S. al Coda") or of a target sign ("Segno").</summary>
+    public static string Words(Direction direction) => Rules.TryGetValue(direction, out var rule) ? rule.Words : SignWords[direction];
+
+    /// <summary>Every jump instruction a bar can carry.</summary>
+    public static IEnumerable<Direction> Instructions => Rules.Keys;
+
+    /// <summary>Every target sign a jump goes to (Segno, Segno Segno, Coda, Double Coda, Fine).</summary>
+    public static IEnumerable<Direction> Targets => SignWords.Keys;
+
+    /// <summary>Whether the bar carries a jump instruction (D.C., D.S., To Coda).</summary>
+    public static bool HasJump(MasterBar masterBar) => Rules.Keys.Any(jump => masterBar.Directions?.Has(jump) == true);
+
+    /// <summary>The first jump that cannot be played as a plain sentence ("D.S. needs a Segno earlier in the song (bar 9)."), or "" when every jump can.</summary>
+    public static string Problem(Score score) => Problems(score).FirstOrDefault()?.Text ?? "";
+
+    // The jumps that could not be played when a song was opened: a song the musician only opened must still save, so only new problems refuse a save.
+    private static readonly ConditionalWeakTable<Score, List<JumpProblem>> OpenedWith = new();
+
+    /// <summary>Remembers the jump problems the song has now (called when a song file is opened).</summary>
+    public static void RememberOpened(Score score) => OpenedWith.AddOrUpdate(score, Problems(score));
+
+    /// <summary>Whether this problem was already in the song when it was opened.</summary>
+    public static bool WasOpenedWith(Score score, JumpProblem problem) => OpenedWith.TryGetValue(score, out var before) && before.Contains(problem);
+
+    /// <summary>Every jump that cannot be played, in song order.</summary>
+    public static List<JumpProblem> Problems(Score score)
+    {
+        var problems = new List<JumpProblem>();
+        var bars = score.MasterBars;
+        for (int index = 0; index < bars.Count; index++)
+        {
+            var jumps = Rules.Where(rule => bars[index].Directions?.Has(rule.Key) == true).ToList();
+            if (jumps.Count > 1)
+            {
+                problems.Add(new JumpProblem(bars[index], $"A bar can carry one jump, but this one has {string.Join(" and ", jumps.Select(jump => jump.Value.Words))}"));
+            }
+
+            problems.AddRange(jumps.Take(1).Select(jump => Check(bars, index, jump.Value)).OfType<JumpProblem>());
+        }
+
+        return problems;
+    }
+
+    private static JumpProblem? Check(IList<MasterBar> bars, int index, JumpRule rule)
+    {
+        var bar = bars[index];
+        if (rule.GoesToStart && index == 0)
+        {
+            return new JumpProblem(bar, $"{rule.Words} in the first bar would go back to the same bar and loop for ever");
+        }
+
+        if (rule.EarlierSign is { } earlier && !Has(bars, 0, index, earlier))
+        {
+            return new JumpProblem(bar, $"{rule.Words} needs a {SignWords[earlier]} earlier in the song");
+        }
+
+        if (rule.LaterSign is { } later && !Has(bars, index + 1, bars.Count, later))
+        {
+            return new JumpProblem(bar, $"{rule.Words} needs a {SignWords[later]} later in the song");
+        }
+
+        return rule.AnySign is { } any && !Has(bars, 0, bars.Count, any) ? new JumpProblem(bar, $"{rule.Words} needs a {SignWords[any]} in the song") : null;
+    }
+
+    private static bool Has(IList<MasterBar> bars, int from, int to, Direction sign) =>
+        Enumerable.Range(from, Math.Max(to - from, 0)).Any(index => bars[index].Directions?.Has(sign) == true);
+}

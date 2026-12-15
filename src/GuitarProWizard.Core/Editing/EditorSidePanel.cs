@@ -211,6 +211,16 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>The free text of the beat under the cursor, for the read-only Text line ("" when there is none).</summary>
     public string BeatText => screen.Cursor.CurrentBeat?.Text ?? "";
 
+    /// <summary>The section marker of the bar under the cursor, for the read-only Section line: the letter, the name and the signs ("A Verse, Segno"); "" when the bar has none.</summary>
+    public string SectionText
+    {
+        get
+        {
+            var marker = SectionMarker.Of(CurrentMasterBar);
+            return string.Join(", ", new[] { $"{marker.Letter} {marker.Name}".Trim() }.Concat(marker.SignWords).Where(text => text.Length > 0));
+        }
+    }
+
     /// <summary>The Technique drop-down: every mark of <see cref="NoteFlag.All"/> and whether the note under the cursor has it (off for all when there is no note).</summary>
     public IReadOnlyList<(string Name, bool IsOn)> TechniqueMarks() =>
         [.. NoteFlag.All.Select(mark => (mark.Name, CurrentNote is { } note && mark.Has(note)))];

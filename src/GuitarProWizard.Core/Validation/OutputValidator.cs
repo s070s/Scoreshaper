@@ -24,7 +24,7 @@ public static class OutputValidator
             return counts;
         }
 
-        return CheckRepeats(score);
+        return CheckRepeatSigns(score); // a built part keeps the jumps of its song as they were: a batch run never refuses a song for its jumps
     }
 
     /// <summary>
@@ -126,12 +126,19 @@ public static class OutputValidator
         return pages == expectedPages ? "" : $"The PDF sheet has {pages} pages instead of {expectedPages}.";
     }
 
+    /// <summary>The repeats (<see cref="CheckRepeatSigns"/>), then the jumps (<see cref="JumpCheck"/>): "" when both are fine.</summary>
+    public static string CheckRepeats(Score score)
+    {
+        string signs = CheckRepeatSigns(score);
+        return signs.Length > 0 ? signs : JumpCheck.Problem(score);
+    }
+
     /// <summary>
     /// Every repeat start has its end. A repeat end without a start sign is always readable (it repeats from the song
     /// start or from after the previous repeat, see RepeatBlockFinder); RepeatFixer already removed ends whose start
     /// lies outside the part.
     /// </summary>
-    public static string CheckRepeats(Score score)
+    public static string CheckRepeatSigns(Score score)
     {
         bool open = false;
         foreach (var masterBar in score.MasterBars)

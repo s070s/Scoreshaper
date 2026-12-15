@@ -60,6 +60,14 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
 
         bool isMidi = IsMidiPath(targetPath);
+        // A MIDI file has no jumps; a Guitar Pro save refuses a jump the musician made unplayable, but a jump that was already broken in the opened file is only warned about.
+        var jumpProblems = isMidi ? [] : JumpCheck.Problems(score);
+        var newJumpProblem = jumpProblems.FirstOrDefault(jump => !JumpCheck.WasOpenedWith(score, jump));
+        if (newJumpProblem is not null)
+        {
+            return $"Nothing was saved. {newJumpProblem.Text}";
+        }
+
         byte[] bytes;
         Stage2Marks? marksWritten = null;
         var rounding = isMidi ? null : NotePerformanceRounding.Apply(score);
@@ -99,7 +107,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
                 return lost;
             }
 
-            rounding?.AddParts(marksWritten.RoundedParts(marksBack));
+            rounding?.AddParts([.. marksWritten.RoundedParts(marksBack), .. SectionLetters.DuplicateParts(score), .. jumpProblems.Select(jump => jump.WarningPart)]);
         }
 
         bool replaces = File.Exists(targetPath);

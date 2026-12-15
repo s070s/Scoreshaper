@@ -490,6 +490,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowOverviewCursor();
     }
 
+    /// <summary>A double-click on the overview strip: the cursor goes to that bar and the Section window opens for it.</summary>
+    public void OverviewDoubleClick(double x, double y, double width)
+    {
+        if (screen is null || songOverview?.DoubleClick(x, y, width) is not { } action)
+        {
+            return;
+        }
+
+        ShowOverviewCursor();
+        RunAction(action);
+    }
+
     /// <summary>A key on the overview strip (arrows, Home and End): the cursor moves as after a click on that bar and track.</summary>
     public void OverviewKey(OverviewMove move)
     {
@@ -613,7 +625,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
-    /// <summary>The Go to box's label: always "Bar number".</summary>
+    /// <summary>The Go to box's label: always "Bar number or section".</summary>
     public string GoToPrompt => EditorGoTo.Prompt;
 
     /// <summary>
@@ -632,11 +644,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
-    public bool PressKey(string keyName, bool ctrl, bool shift)
+    public bool PressKey(string keyName, bool ctrl, bool shift) => PressKey(keyName, ctrl, shift, false);
+
+    /// <summary>As the other PressKey, with Alt held (Ctrl+Alt+Left and Ctrl+Alt+Right go to the previous and next section).</summary>
+    public bool PressKey(string keyName, bool ctrl, bool shift, bool alt)
     {
         EditTiming.Begin($"key:{keyName}");
         RestartPrepareWait();
-        var key = EditorKeys.Find(keyName, ctrl, shift);
+        var key = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
             return false;

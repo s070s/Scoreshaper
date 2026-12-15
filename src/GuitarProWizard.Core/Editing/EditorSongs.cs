@@ -6,6 +6,7 @@ using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -88,6 +89,7 @@ public static class EditorSongs
         }
 
         var place = IsInside(path, saveFolder) ? SongPlace.SaveFolder : IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
+        JumpCheck.RememberOpened(score);
         return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), ReadAudioCheck(path, warnings)), "");
     }
 

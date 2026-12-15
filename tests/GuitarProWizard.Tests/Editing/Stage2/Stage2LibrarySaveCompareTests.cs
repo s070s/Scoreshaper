@@ -42,6 +42,7 @@ public class Stage2LibrarySaveCompareTests
         var saver = new SongSaver(null, null, null, false);
         var refused = new List<string>();
         var failed = new List<string>();
+        var oldJumps = new List<string>();
         int saved = 0;
         int number = 0;
         foreach (string file in files)
@@ -54,10 +55,14 @@ public class Stage2LibrarySaveCompareTests
             }
 
             string target = Path.Combine(folder.Path, $"song{number++}.gp");
-            string problem = saver.Save(opened.Song.Score, target);
+            string problem = saver.Save(opened.Song.Score, target, null, out string warning);
             if (problem.Length == 0)
             {
                 saved++;
+                if (warning.Contains("as in the opened file", StringComparison.Ordinal))
+                {
+                    oldJumps.Add($"- {file}: {warning}");
+                }
             }
             else
             {
@@ -74,10 +79,12 @@ public class Stage2LibrarySaveCompareTests
             .AppendLine("# Stage 2 save compare on a song library")
             .AppendLine()
             .AppendLine("Folder: " + library)
-            .AppendLine(string.Create(CultureInfo.InvariantCulture, $"Songs found: {files.Count}; saved: {saved}; refused: {refused.Count}; failed to open: {failed.Count}"))
+            .AppendLine(string.Create(CultureInfo.InvariantCulture, $"Songs found: {files.Count}; saved: {saved}; refused: {refused.Count}; failed to open: {failed.Count}; saved with an old jump problem warned: {oldJumps.Count}"))
             .AppendLine()
             .AppendLine("## Refused");
         refused.ForEach(line => summary.AppendLine(line));
+        summary.AppendLine().AppendLine("## Saved with a jump problem the file already had");
+        oldJumps.ForEach(line => summary.AppendLine(line));
         summary.AppendLine().AppendLine("## Failed to open");
         failed.ForEach(line => summary.AppendLine(line));
         Directory.CreateDirectory(Path.GetDirectoryName(SummaryPath)!);

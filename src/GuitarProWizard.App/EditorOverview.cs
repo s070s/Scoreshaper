@@ -27,7 +27,8 @@ public sealed class EditorOverview : FrameworkElement
     private const double FilledCellOpacity = 0.6;
     private const double RowGap = 1;
     private const double CursorThickness = 1.5;
-    private const int MarkLanes = 3;
+    private const int MarkLanes = 5;
+    private const double LabelFontSize = 8;
 
     public SongOverview? Model
     {
@@ -82,6 +83,7 @@ public sealed class EditorOverview : FrameworkElement
         }
 
         DrawMarks(drawingContext, model, box, unit);
+        DrawLabels(drawingContext, model, note, unit);
         double cursorWidth = Math.Max(unit, CursorThickness);
         drawingContext.DrawRectangle(null, new Pen(box, CursorThickness), new Rect(model.CursorBar * unit, 0, cursorWidth, model.Height));
         AutomationProperties.SetItemStatus(this, $"Bar {model.CursorBar + 1} of {model.BarCount}");
@@ -89,17 +91,42 @@ public sealed class EditorOverview : FrameworkElement
 
     protected override AutomationPeer OnCreateAutomationPeer() => new OverviewPeer(this);
 
-    /// <summary>Three thin lanes in the top band: key changes, time changes and tempo changes.</summary>
+    /// <summary>Five thin lanes in the top band: key changes, time changes, tempo changes, section markers and jumps.</summary>
     private static void DrawMarks(DrawingContext drawingContext, SongOverview model, Brush brush, double unit)
     {
         double laneHeight = SongOverview.MarkRowHeight / MarkLanes;
-        var lanes = new[] { OverviewMarks.Key, OverviewMarks.Time, OverviewMarks.Tempo };
+        var lanes = new[] { OverviewMarks.Key, OverviewMarks.Time, OverviewMarks.Tempo, OverviewMarks.Section, OverviewMarks.Jump };
         for (int lane = 0; lane < lanes.Length; lane++)
         {
             foreach (int bar in model.BarsWith(lanes[lane]))
             {
                 drawingContext.DrawRectangle(brush, null, new Rect(bar * unit, lane * laneHeight, Math.Max(unit, CursorThickness), laneHeight - RowGap));
             }
+        }
+    }
+
+    /// <summary>The name of each marker under the marks, from its bar to the next marker's bar (cut with an ellipsis when it does not fit).</summary>
+    private void DrawLabels(DrawingContext drawingContext, SongOverview model, Brush brush, double unit)
+    {
+        var typeface = new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var labels = model.Labels;
+        for (int index = 0; index < labels.Count; index++)
+        {
+            double left = labels[index].Bar * unit;
+            double right = index + 1 < labels.Count ? labels[index + 1].Bar * unit : ActualWidth;
+            if (right - left < LabelFontSize)
+            {
+                continue;
+            }
+
+            var text = new FormattedText(labels[index].Text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection, typeface, LabelFontSize, brush, pixelsPerDip)
+            {
+                MaxTextWidth = right - left,
+                MaxLineCount = 1,
+                Trimming = TextTrimming.CharacterEllipsis,
+            };
+            drawingContext.DrawText(text, new Point(left, SongOverview.MarkRowHeight));
         }
     }
 

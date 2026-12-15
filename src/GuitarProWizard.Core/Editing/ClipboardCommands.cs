@@ -31,12 +31,19 @@ public sealed class ClipboardContent
 {
     private sealed record Piece(Voice Voice, ClipBeat Beat, double Start, double Ticks);
 
-    private ClipboardContent(List<ClipGroup> groups)
+    private ClipboardContent(List<ClipGroup> groups, Dictionary<int, SectionMarker>? markers = null)
     {
         Groups = groups;
+        Markers = markers ?? [];
     }
 
     internal IReadOnlyList<ClipGroup> Groups { get; }
+
+    /// <summary>
+    /// The section markers of the bars that were copied whole, by bar offset: a marker goes with its bar, except the signs that would repeat (Fine and Segno).
+    /// A bar copied only in part brings no marker.
+    /// </summary>
+    internal IReadOnlyDictionary<int, SectionMarker> Markers { get; }
 
     /// <summary>Content made from beats a command built itself (a library pattern), one group per bar.</summary>
     internal static ClipboardContent FromGroups(List<ClipGroup> groups) => new(groups);
@@ -80,7 +87,24 @@ public sealed class ClipboardContent
         }
 
         problem = pieces.Count == 0 ? "Select notes or rests to copy first." : "";
-        return pieces.Count == 0 ? null : new ClipboardContent(BuildGroups(pieces));
+        return pieces.Count == 0 ? null : new ClipboardContent(BuildGroups(pieces), WholeBarMarkers(pieces));
+    }
+
+    private static Dictionary<int, SectionMarker> WholeBarMarkers(List<Piece> pieces)
+    {
+        int firstBar = pieces.Min(piece => (int)piece.Voice.Bar.Index);
+        var markers = new Dictionary<int, SectionMarker>();
+        foreach (var voice in pieces.GroupBy(piece => piece.Voice))
+        {
+            var masterBar = voice.Key.Bar.MasterBar;
+            var marker = SectionMarker.Of(masterBar) with { Segno = false, Fine = false };
+            if (!marker.IsEmpty && voice.Sum(piece => piece.Ticks) >= masterBar.CalculateDuration() - 1)
+            {
+                markers[(int)masterBar.Index - firstBar] = marker;
+            }
+        }
+
+        return markers;
     }
 
     private static ClipBeat Detach(Beat beat, List<Note> kept)
@@ -143,6 +167,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
+    private List<MasterBar> markedBars = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
@@ -151,6 +176,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     {
         addedBars = null;
         snapshot = null;
+        markedBars = [];
         var cursorBeat = Selection.Find(score, cursor);
         if (cursorBeat is null)
         {
@@ -208,11 +234,28 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         }
 
         NoteCommand.RefreshBars(bars);
+        PasteMarkers(score);
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    /// <summary>The copied bars' markers go on the bars they were pasted into, where those have none.</summary>
+    private void PasteMarkers(Score score)
+    {
+        foreach (var (offset, marker) in content.Markers)
+        {
+            var masterBar = score.MasterBars[cursor.Bar + offset];
+            if (SectionMarker.Of(masterBar).IsEmpty)
+            {
+                marker.WriteTo(masterBar);
+                markedBars.Add(masterBar);
+            }
+        }
     }
 
     public void Undo(Score score)
     {
+        markedBars.ForEach(SectionMarker.None.WriteTo);
+        markedBars = [];
         if (snapshot is not null)
         {
             foreach (var (voice, beatCount) in voiceSizes)

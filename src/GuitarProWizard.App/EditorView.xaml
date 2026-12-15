@@ -575,6 +575,11 @@
               <TextBlock DockPanel.Dock="Left" Text="Text" Width="92" VerticalAlignment="Center" />
               <TextBlock Text="{Binding BeatText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BeatText}" VerticalAlignment="Center" AutomationProperties.Name="Text of this beat" />
             </DockPanel>
+            <!-- Section: the marker of the bar, read only here; the Bar menu's Section… changes it. -->
+            <DockPanel Margin="0,4">
+              <TextBlock DockPanel.Dock="Left" Text="Section" Width="92" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding SectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionText}" VerticalAlignment="Center" AutomationProperties.Name="Section of this bar" />
+            </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
                       AutomationProperties.Name="Keep note" ToolTip="{local:KeyText Text='This note is right as it is', Editor=KeepUnsure}" />

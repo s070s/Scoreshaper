@@ -1259,6 +1259,52 @@ public static class EditorTools
             StartWith = BeatTextTool.StartWith,
             ForgottenKeys = BeatTextTool.ForgottenKeys,
         })
+        // Chord name: a typed name (or one used in the song) above each selected beat with notes; Next goes on to the next beat with notes. Its line is in the Note menu.
+        .Register(new EditorTool("chord-name", "Chord name", ChordNameTool.Group,
+            Key(EditorAction.ChordName, EditorKeys.NoKey + EditorAction.ChordName, false, false, "Write, change or delete the chord name above the selected beats"),
+            ChordNameTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = ChordNameTool.Fields,
+            StartWith = ChordNameTool.StartWith,
+            SongChoices = ChordNameTool.SongChoices,
+            Preview = ChordNameTool.Preview,
+            ForgottenKeys = ChordNameTool.ForgottenKeys,
+            Continue = ChordNameTool.GoOn,
+        })
+        // Duplicate section and Renumber markers: no settings, so they run at once. Their lines are in the Bar menu.
+        .Register(new EditorTool("duplicate-section", "Duplicate section", BarTools.Group,
+            Key(EditorAction.DuplicateSection, EditorKeys.NoKey + EditorAction.DuplicateSection, false, false, "Copy the section of the cursor's bar after itself, with the next free letter"),
+            SectionDuplicateTool.DuplicateRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("renumber-markers", "Renumber markers", BarTools.Group,
+            Key(EditorAction.RenumberMarkers, EditorKeys.NoKey + EditorAction.RenumberMarkers, false, false, "Put the letters of the section markers in order: A, B, C and on"),
+            SectionDuplicateTool.RenumberRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
+        .Register(new EditorTool("jump", "Jump", BarTools.Group,
+            Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),
+            JumpTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = JumpTool.Fields,
+            StartWith = JumpTool.StartWith,
+            ForgottenKeys = JumpTool.ForgottenKeys,
+        })
+        // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
+        .Register(new EditorTool("section", "Section", BarTools.Group,
+            Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),
+            SectionTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = SectionTool.Fields,
+            StartWith = SectionTool.StartWith,
+            ForgottenKeys = SectionTool.ForgottenKeys,
+        })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
             Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),

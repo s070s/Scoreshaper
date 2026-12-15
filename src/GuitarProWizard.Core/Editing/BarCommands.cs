@@ -246,18 +246,26 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
             return EditResult.Refused(problem);
         }
 
-        bool repeatsWereFine = OutputValidator.CheckRepeats(score).Length == 0;
+        bool repeatsWereFine = OutputValidator.CheckRepeatSigns(score).Length == 0;
+        var jumpsFailingBefore = JumpCheck.Problems(score).Select(jump => jump.Bar).ToHashSet();
         automationsBefore = BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList())).ToList();
         removed = Enumerable.Range(firstBar, last - firstBar + 1).Select(_ => BarLayout.Take(score, firstBar)).ToList();
-        if (repeatsWereFine && OutputValidator.CheckRepeats(score).Length > 0)
+        if (repeatsWereFine && OutputValidator.CheckRepeatSigns(score).Length > 0)
         {
             Undo(score);
             return EditResult.Refused("A repeat start would be left without its end: delete the whole repeat.");
         }
 
         BarLayout.Settle(score, firstBar, 0);
-        return EditResult.Done([firstBar]);
+        return new EditResult(true, DependentJumps(score, jumpsFailingBefore), [firstBar]);
+    }
+
+    /// <summary>The deleted bars took their markers with them: "" or one sentence naming the jumps that cannot be played any more (the bar numbers are those after the delete).</summary>
+    private static string DependentJumps(Score score, HashSet<MasterBar> failingBefore)
+    {
+        var broken = JumpCheck.Problems(score).Where(jump => !failingBefore.Contains(jump.Bar)).Select(jump => jump.Text.TrimEnd('.')).ToList();
+        return broken.Count == 0 ? "" : $"The marker went with the bar. These jumps now fail: {string.Join("; ", broken)}.";
     }
 
     public void Undo(Score score)
@@ -342,6 +350,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     private List<(MasterBar MasterBar, double Beats, double Unit, bool IsCommon)> oldSignatures = [];
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private ArrangeIntoBarsCommand? arrange;
+    private List<(MasterBar MasterBar, SectionMarker Marker)> markersBefore = [];
 
     public TimeSignatureCommand(int barIndex, int beats, int unit)
     {
@@ -389,6 +398,7 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
+        var markerStarts = MarkerStarts(run);
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
         foreach (var masterBar in run)
         {
@@ -404,6 +414,8 @@ public sealed class TimeSignatureCommand : IEditCommand
         {
             changedBars = [.. changedBars.Union(arrangeResult.ChangedBars)];
         }
+
+        KeepMarkersAtTheirMusic(score, run, markerStarts, newTicks);
 
         // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
         // too long stays as it is: the red over-full mark shows it, as for an opened song.
@@ -430,6 +442,7 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         arrange?.Undo(score);
         arrange = null;
+        markersBefore.ForEach(old => old.Marker.WriteTo(old.MasterBar));
         foreach (var (voice, oldBeats) in oldVoices)
         {
             voice.Beats.Clear();
@@ -442,6 +455,55 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         BarLayout.Settle(score, barIndex, oldSignatures.Count);
+    }
+
+    /// <summary>The markers of the run's bars and where in the run (in ticks) each one's bar started, before the time signature changes; remembered for Undo.</summary>
+    private List<(SectionMarker Marker, double Start)> MarkerStarts(List<MasterBar> run)
+    {
+        double start = 0;
+        var starts = new List<(SectionMarker Marker, double Start)>();
+        markersBefore = [];
+        foreach (var masterBar in run)
+        {
+            var marker = SectionMarker.Of(masterBar);
+            markersBefore.Add((masterBar, marker));
+            starts.Add((marker, start));
+            start += masterBar.CalculateDuration();
+        }
+
+        return starts;
+    }
+
+    /// <summary>
+    /// A marker stays at the same musical position (E2-0267): when the music was laid out again, each marker goes to the new bar that holds the start of its old bar.
+    /// Two markers that fall in one bar keep their order (the later goes to the next bar); when they do not fit the new bars the markers stay on their bars.
+    /// </summary>
+    private void KeepMarkersAtTheirMusic(Score score, List<MasterBar> run, List<(SectionMarker Marker, double Start)> starts, int newTicks)
+    {
+        var marked = starts.Where(entry => !entry.Marker.IsEmpty).ToList();
+        if (arrange is null || marked.Count == 0)
+        {
+            return;
+        }
+
+        int available = Math.Min(run.Count + arrange.AddedBars, score.MasterBars.Count - barIndex);
+        var targets = new List<int>();
+        foreach (var (_, start) in marked)
+        {
+            int target = Math.Max((int)(start / newTicks), targets.Count == 0 ? 0 : targets[^1] + 1);
+            if (target >= available)
+            {
+                return;
+            }
+
+            targets.Add(target);
+        }
+
+        score.MasterBars.Skip(barIndex).Take(available).ToList().ForEach(masterBar => SectionMarker.None.WriteTo(masterBar));
+        for (int index = 0; index < marked.Count; index++)
+        {
+            marked[index].Marker.WriteTo(score.MasterBars[barIndex + targets[index]]);
+        }
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>
@@ -724,7 +786,7 @@ internal sealed class RepeatSnapshot
 
     private static string Check(Score score)
     {
-        string problem = OutputValidator.CheckRepeats(score);
+        string problem = OutputValidator.CheckRepeatSigns(score);
         return problem.Length > 0 ? problem : CheckEndings(score.MasterBars);
     }
 

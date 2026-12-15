@@ -72,6 +72,12 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// </summary>
     public Func<ToolValues, bool>? ChangesSong { get; init; }
 
+    /// <summary>
+    /// After an OK that worked: the settings the dialog opens with again (the tool has moved on, such as to the next beat), or null to stop. Cancel in the new
+    /// dialog ends it. Null (the default): the tool runs once.
+    /// </summary>
+    public Func<EditorScreen, ToolValues, IReadOnlyList<(string Key, string Text)>?>? Continue { get; init; }
+
     public EditorAction Action => Key.Action;
 
     /// <summary>The words of its menu lines: a tool with a dialog ends in "..." like the other lines that open a window.</summary>

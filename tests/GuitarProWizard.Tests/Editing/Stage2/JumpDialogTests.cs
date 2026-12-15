@@ -1,0 +1,139 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Validation;
+using GuitarProWizard.Tests.Tracks;
+using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
+
+namespace GuitarProWizard.Tests.Editing.Stage2;
+
+/// <summary>The Jump window: eight instructions and five target signs on a bar for every track, None takes them away, one undo step, kept by a Guitar Pro save, and the jump stays with its bar when a bar is inserted.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class JumpDialogTests
+{
+    private const string FourBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static Score Song() => TestSongs.FromAlphaTex(FourBars);
+
+    private static EditorScreen Open() => new(new EditorSong(Song(), "", SongPlace.New, [], []));
+
+    /// <summary>The words of the instruction and the signs of every bar that has one.</summary>
+    private static string Jumps(Score score) => string.Join(";", score.MasterBars
+        .Select(bar => (bar.Index, Words: string.Join("+", JumpCheck.Instructions.Concat(JumpCheck.Targets).Where(direction => bar.Directions?.Has(direction) == true).Select(JumpCheck.Words))))
+        .Where(entry => entry.Words.Length > 0)
+        .Select(entry => $"bar {entry.Index + 1}: {entry.Words}"));
+
+    private static ToolValues Typed(EditorScreen screen, params (string Key, string Text)[] changes)
+    {
+        var tool = EditorTools.Registry.ForAction(EditorAction.Jump)!;
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
+        return changes.Aggregate(values, (now, change) => now.With(change.Key, change.Text));
+    }
+
+    [Fact]
+    public void TheWindowOffers_TheEightInstructionsAndTheFiveSigns_WithKeepAndNone()
+    {
+        var fields = JumpTool.Fields.ToDictionary(field => field.Key);
+
+        Assert.Equal(["Keep as it is", "None", "D.C.", "D.C. al Coda", "D.C. al Double Coda", "D.C. al Fine", "D.S.", "D.S. al Coda", "D.S. al Double Coda", "D.S. al Fine"], fields["instruction"].Choices);
+        Assert.Equal(["Keep as it is", "None", "Segno", "Segno Segno", "Coda", "Double Coda", "Fine"], fields["target"].Choices);
+    }
+
+    [Fact]
+    public void EveryInstruction_IsKeptByASave_AndUndoneByUndo()
+    {
+        foreach (var instruction in JumpTool.Instructions)
+        {
+            string applied = AssertKeptByASaveAndUndoneByUndo(Song(), new SetJumpCommand(2, instruction, null), Jumps);
+
+            Assert.Equal($"bar 3: {JumpCheck.Words(instruction)}", applied);
+        }
+    }
+
+    [Fact]
+    public void EveryTargetSign_IsKeptByASave_AndUndoneByUndo()
+    {
+        foreach (var sign in JumpTool.Targets)
+        {
+            string applied = AssertKeptByASaveAndUndoneByUndo(Song(), new SetJumpCommand(1, null, sign), Jumps);
+
+            Assert.Equal($"bar 2: {JumpCheck.Words(sign)}", applied);
+        }
+    }
+
+    [Fact]
+    public void ANewInstruction_ReplacesTheOldOne_AndNoneTakesItAway()
+    {
+        var score = Song();
+        Assert.True(new SetJumpCommand(3, Direction.JumpDalSegno, Direction.TargetFine).Apply(score).Success);
+        Assert.True(new SetJumpCommand(3, Direction.JumpDaCapoAlFine, null, keepTarget: true).Apply(score).Success);
+
+        Assert.Equal("bar 4: D.C. al Fine+Fine", Jumps(score));
+        Assert.True(new SetJumpCommand(3, null, null).Apply(score).Success);
+        Assert.Equal("", Jumps(score));
+    }
+
+    [Fact]
+    public void TheWindow_OpensWithTheBarsJump_AndChangesItOnOk_AsOneNamedUndoStep()
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Jump)!;
+        Assert.Equal(("None", "None"), (Typed(screen).Text("instruction"), Typed(screen).Text("target")));
+
+        var added = tool.Run(screen, Typed(screen, ("bar", "1"), ("instruction", "D.S. al Coda"), ("target", "Segno Segno")));
+
+        Assert.True(added.Success, added.Message);
+        Assert.Equal("bar 1: D.S. al Coda+Segno Segno", Jumps(screen.Score));
+        Assert.Equal("Undo Add jump D.S. al Coda", screen.History.UndoText);
+        Assert.Equal(("D.S. al Coda", "Segno Segno"), (Typed(screen).Text("instruction"), Typed(screen).Text("target")));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("", Jumps(screen.Score));
+    }
+
+    [Fact]
+    public void AJumpThatCannotBePlayed_IsDoneButNamedInTheResult_AndASaveRefusesIt()
+    {
+        using var folder = new TempFolder("jumpdialog");
+        var score = Song();
+
+        var result = new SetJumpCommand(2, Direction.JumpDalSegno, null).Apply(score);
+
+        Assert.True(result.Success);
+        Assert.Contains("D.S. needs a Segno earlier in the song (bar 3)", result.Message);
+        Assert.Equal("Nothing was saved. D.S. needs a Segno earlier in the song (bar 3).", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.gp"), out _));
+    }
+
+    [Fact]
+    public void ABarThatHasTheSameJumpAlready_IsRefused_AndABadBarNumberToo()
+    {
+        var score = Song();
+        Assert.True(new SetJumpCommand(0, Direction.JumpDaCoda, null).Apply(score).Success);
+
+        Assert.Equal("Bar 1 has this jump already.", new SetJumpCommand(0, Direction.JumpDaCoda, null).Apply(score).Message);
+        Assert.False(new SetJumpCommand(9, null, Direction.TargetCoda).Apply(score).Success);
+    }
+
+    [Fact]
+    public void AnInstructionTheWindowDoesNotOffer_IsKeptByKeep_AndTheSectionSignsStayWithTheirBar()
+    {
+        var score = Song();
+        score.MasterBars[0].AddDirection(Direction.JumpDaCoda);
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "Verse", Coda: true)).Apply(score).Success);
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+
+        Assert.Equal(("Keep as it is", "Coda"), (Typed(screen).Text("instruction"), Typed(screen).Text("target")));
+        Assert.True(new SetJumpCommand(0, null, Direction.TargetFine, keepInstruction: true).Apply(score).Success);
+        Assert.Equal("bar 1: To Coda+Fine", Jumps(score));
+        Assert.Equal("A", SectionMarker.Of(score.MasterBars[0]).Letter);
+    }
+
+    [Fact]
+    public void InsertingABarBefore_KeepsTheJumpOnItsOwnBar()
+    {
+        var score = Song();
+        Assert.True(new SetJumpCommand(1, Direction.JumpDalSegno, Direction.TargetSegno).Apply(score).Success);
+
+        Assert.True(new InsertBarsCommand(0, 1).Apply(score).Success);
+
+        Assert.Equal("bar 3: D.S.+Segno", Jumps(score));
+    }
+}

@@ -57,6 +57,8 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.PageUp => Scroll(-1),
             EditorAction.PageDown => Scroll(1),
             EditorAction.GoToBar => EditResult.Done([]), // the window opens the Go to box, which runs EditorGoTo
+            EditorAction.PreviousSection => StepSection(-1),
+            EditorAction.NextSection => StepSection(1),
             EditorAction.ExtendLeft => Extend(cursor.PreviousBeat),
             EditorAction.ExtendRight => Extend(cursor.NextBeat),
             EditorAction.SelectAll => SelectAll(),
@@ -163,6 +165,18 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         move();
         screen.ShowCursorTrack();
         return EditResult.Done([]);
+    }
+
+    /// <summary>Ctrl+Alt+Left and Ctrl+Alt+Right: the cursor goes to the first beat of the previous or next section marker's bar (and the window scrolls there).</summary>
+    private EditResult StepSection(int direction)
+    {
+        var result = EditorGoTo.Step(screen, direction);
+        if (result.Success)
+        {
+            screen.ShowCursorTrack();
+        }
+
+        return result;
     }
 
     private EditResult Scroll(int direction)

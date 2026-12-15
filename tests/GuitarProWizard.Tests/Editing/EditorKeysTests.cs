@@ -120,7 +120,7 @@ public class EditorKeysTests
         Assert.All(Enum.GetValues<EditorAction>(), action => Assert.Contains(EditorKeys.All, row => row.Action == action));
         foreach (var row in EditorKeys.All)
         {
-            Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift, row.Scope)));
+            Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift, row.Scope, row.Alt)));
         }
     }
 

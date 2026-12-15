@@ -57,6 +57,10 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     [ObservableProperty]
     private string beatText = "";
 
+    /// <summary>The section marker of the bar under the cursor, shown as a read-only line.</summary>
+    [ObservableProperty]
+    private string sectionText = "";
+
     /// <summary>Shows the song's values (null when no song is open).</summary>
     public void Show(EditorSidePanel? source)
     {
@@ -73,6 +77,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         BarText = source.BarText;
         TechniqueSummary = source.TechniqueSummary();
         BeatText = source.BeatText;
+        SectionText = source.SectionText;
         TechniqueMarks = [.. source.TechniqueMarks().Select(mark => new TechniqueMarkViewModel(mark.Name, mark.IsOn, ToggleTechnique))];
     }
 

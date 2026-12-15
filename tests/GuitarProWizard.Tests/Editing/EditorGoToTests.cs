@@ -45,7 +45,7 @@ public class EditorGoToTests
         Assert.Equal(29, screen.Cursor.Bar);
         Assert.True(screen.ShowCursor());
         Assert.True(screen.FirstBar > 0);
-        Assert.Equal("Bar number", EditorGoTo.Prompt);
+        Assert.Equal("Bar number or section", EditorGoTo.Prompt);
         Assert.Equal($"Write a bar number from 1 to {Bars}.", EditorGoTo.Run(screen, "41").Message);
     }
 
@@ -78,7 +78,7 @@ public class EditorGoToTests
 
         Assert.Equal(EditorAction.GoToBar, row?.Action);
         Assert.Equal("Ctrl+G", EditorKeys.ShortcutOf(EditorAction.GoToBar));
-        Assert.Equal("Go to a bar", row!.Words);
+        Assert.Equal("Go to a bar, or to a section by its letter or name", row!.Words);
         Assert.True(new EditorKeyActions(screen, new EditorToolbar(screen)).Do(row!, "G").Success);
     }
 }

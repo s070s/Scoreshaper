@@ -866,13 +866,19 @@ public partial class EditorView : UserControl
         Model?.ReleaseClick();
     }
 
-    /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars.</summary>
+    /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars; a double-click opens the Section window.</summary>
     private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
     {
         FocusMusic();
         Overview.CaptureMouse();
         Point point = eventArgs.GetPosition(Overview);
         Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
+        if (eventArgs.ClickCount == 2)
+        {
+            Overview.ReleaseMouseCapture();
+            Model?.OverviewRelease();
+            Model?.OverviewDoubleClick(point.X, point.Y, Overview.ActualWidth);
+        }
     }
 
     private void OnOverviewMove(object sender, MouseEventArgs eventArgs)
@@ -1098,11 +1104,12 @@ public partial class EditorView : UserControl
         return (point.X * scale, point.Y * scale);
     }
 
-    /// <summary>The keys of the Editor (EditorKeys is the list). A key with Alt is left to the menus of Windows.</summary>
+    /// <summary>The keys of the Editor (EditorKeys is the list). A key with Alt alone is left to the menus of Windows; Ctrl+Alt keys are the Editor's (the section keys).</summary>
     private void OnMusicKeyDown(object sender, KeyEventArgs eventArgs)
     {
         var modifiers = Keyboard.Modifiers;
-        if (modifiers.HasFlag(ModifierKeys.Alt))
+        bool alt = modifiers.HasFlag(ModifierKeys.Alt);
+        if (alt && !modifiers.HasFlag(ModifierKeys.Control))
         {
             return;
         }
@@ -1111,7 +1118,7 @@ public partial class EditorView : UserControl
         string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
-        var action = EditorKeys.Find(keyName, ctrl, shift)?.Action;
+        var action = EditorKeys.Find(keyName, ctrl, shift, alt: alt)?.Action;
         if (action == EditorAction.ContextMenu)
         {
             ShowMenuAtCursor();
@@ -1126,7 +1133,7 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (Model?.PressKey(keyName, ctrl, shift) == true)
+        if (Model?.PressKey(keyName, ctrl, shift, alt) == true)
         {
             eventArgs.Handled = true;
         }
