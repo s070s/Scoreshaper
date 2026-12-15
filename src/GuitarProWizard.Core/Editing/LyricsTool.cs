@@ -1,49 +1,42 @@
 using System.Globalization;
+using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Lyrics window (Note menu): the lyrics of the cursor's track as one text from a bar on. It opens with Verse 1 as the track has it from
-/// the cursor's bar (one line for each bar that has syllables); OK puts the typed text on the beats with notes from the chosen bar as the chosen verse (Verse 1 to
-/// Verse 5, each with its own From bar), and "Clear lyrics" takes that verse off from that bar instead. One undo step.
+/// The settings and the run of the Lyrics window (Note menu): one text box for each verse (Verse 1 to Verse 5), each opening with that verse's own lyrics from the cursor's bar
+/// (one line for each bar that has syllables). OK puts the text of every verse that was changed on the beats with notes from the From bar; a verse left as it was is not touched,
+/// and a verse emptied is taken off from that bar. One undo step.
 /// </summary>
 public static class LyricsTool
 {
     /// <summary>The group of the tool in the Tools menus.</summary>
     public const string Group = "Text";
 
-    internal const string VerseKey = "verse";
     internal const string BarKey = "bar";
-    internal const string TextKey = "text";
-    internal const string ClearKey = "clear";
+    internal const string TextKeyStart = "text";
 
     private const int MostBars = 99999;
-    private const int FirstVerse = 0;
-    private const string VerseWord = "Verse ";
 
     /// <summary>The settings of the window.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(VerseKey, "Verse", VerseName(FirstVerse), Enumerable.Range(FirstVerse, LyricsText.MostVerses).Select(VerseName).ToArray())
-            .WithKeys("1", "2", "3", "4", "5").Explained("Each verse is one line of lyrics under the staff, with its own From bar. The window shows Verse 1; the text is written as the verse chosen here."),
         ToolField.Number(BarKey, "From bar", 1, 1, MostBars).Explained("The bar of the first syllable. It goes on the first note from this bar on; each next syllable goes on the next note."),
-        ToolField.MultilineText(TextKey, "Lyrics", "", LyricsText.Problem)
-            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A line break is a space."),
-        ToolField.Toggle(ClearKey, "Clear lyrics", false).Explained("Take the chosen verse off from the chosen bar to the end of the song, instead of writing the text."),
+        .. Enumerable.Range(0, LyricsText.MostVerses).Select(verse => ToolField.MultilineText(TextKey(verse), VerseName(verse), "", LyricsText.Problem)
+            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A line break is a space. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
     ];
 
     /// <summary>The window never remembers what was typed: it always opens with the song's own lyrics.</summary>
     public static IReadOnlyList<string> ForgottenKeys { get; } = [.. Fields.Select(field => field.Key)];
 
-    /// <summary>The window opens at the cursor's bar with the lyrics the track has from there.</summary>
+    /// <summary>The window opens at the cursor's bar with each verse's own lyrics from there.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
         int bar = Math.Min(screen.Cursor.Bar, screen.Score.MasterBars.Count - 1);
         var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
-        return
-        [
-            (VerseKey, VerseName(FirstVerse)), (BarKey, (bar + 1).ToString(CultureInfo.InvariantCulture)), (TextKey, LyricsText.Read(staff, FirstVerse, bar)), (ClearKey, ToolField.ToggleText(false)),
-        ];
+        var start = new List<(string Key, string Text)> { (BarKey, (bar + 1).ToString(CultureInfo.InvariantCulture)) };
+        start.AddRange(Enumerable.Range(0, LyricsText.MostVerses).Select(verse => (TextKey(verse), LyricsText.Read(staff, verse, bar))));
+        return start;
     }
 
     public static string Preview(EditorScreen screen, ToolValues values)
@@ -55,32 +48,42 @@ public static class LyricsTool
             return $"There is no bar {bar + 1}.";
         }
 
-        int verse = VerseOf(values);
-        if (values.Flag(ClearKey))
+        var parts = new List<string>();
+        foreach (int verse in ChangedVerses(staff, bar, values))
         {
-            return $"Takes verse {verse + 1} off from bar {bar + 1} to the end of the song.";
+            var plan = LyricsPlan.Make(staff, bar, LyricsText.Split(values.Text(TextKey(verse))));
+            parts.Add(plan.Placed.Count == 0
+                ? $"Takes verse {verse + 1} off from bar {bar + 1} to the end of the song."
+                : $"Writes {plan.Placed.Count} syllables of verse {verse + 1} from bar {bar + 1} to bar {plan.Placed[^1].Beat.Voice.Bar.Index + 1}.");
+            parts.Add(LeftOverCount(plan));
         }
 
-        var plan = LyricsPlan.Make(staff, bar, LyricsText.Split(values.Text(TextKey)));
-        string where = plan.Placed.Count == 0 ? "No syllable is written." : $"Writes {plan.Placed.Count} syllables of verse {verse + 1} from bar {bar + 1} to bar {plan.Placed[^1].Beat.Voice.Bar.Index + 1}.";
-        return string.Join(" ", new[] { where, LeftOverCount(plan) }.Where(part => part.Length > 0));
+        return parts.Count == 0 ? "No verse is changed." : string.Join(" ", parts.Where(part => part.Length > 0));
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        string text = values.Flag(ClearKey) ? "" : values.Text(TextKey);
-        return screen.Apply(new SetLyricsCommand(screen.Cursor.Track, VerseOf(values), values.Int(BarKey) - 1, text));
+        int bar = values.Int(BarKey) - 1;
+        var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
+        var changed = bar < 0 || bar >= staff.Bars.Count ? [] : ChangedVerses(staff, bar, values);
+        if (changed.Count == 0)
+        {
+            return bar < 0 || bar >= staff.Bars.Count ? EditResult.Refused($"There is no bar {bar + 1}.") : new EditResult(true, "No verse was changed.", []);
+        }
+
+        var steps = changed.Select(verse => (IEditCommand)new SetLyricsCommand(screen.Cursor.Track, verse, bar, values.Text(TextKey(verse)))).ToList();
+        var leftOver = changed.SelectMany(verse => LyricsPlan.Make(staff, bar, LyricsText.Split(values.Text(TextKey(verse)))).LeftOver).ToList();
+        var result = screen.Apply(steps.Count == 1 ? steps[0] : new EntryCommand(steps));
+        return result.Success ? result with { Message = LyricsText.LeftOverSentence(leftOver) } : result;
     }
 
-    private static string VerseName(int verse) => VerseWord + (verse + 1).ToString(CultureInfo.InvariantCulture);
+    private static string TextKey(int verse) => TextKeyStart + (verse + 1).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The chosen verse, 0 to 4.</summary>
-    private static int VerseOf(ToolValues values)
-    {
-        string chosen = values.Text(VerseKey);
-        bool isNumber = int.TryParse(chosen.StartsWith(VerseWord, StringComparison.Ordinal) ? chosen[VerseWord.Length..] : chosen, NumberStyles.None, CultureInfo.InvariantCulture, out int number);
-        return isNumber && number >= 1 && number <= LyricsText.MostVerses ? number - 1 : FirstVerse;
-    }
+    private static string VerseName(int verse) => "Verse " + (verse + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The verses whose syllables differ from what the track has from the bar (line breaks and spacing do not count).</summary>
+    private static List<int> ChangedVerses(Staff staff, int bar, ToolValues values) =>
+        [.. Enumerable.Range(0, LyricsText.MostVerses).Where(verse => !LyricsText.Split(values.Text(TextKey(verse))).SequenceEqual(LyricsText.Split(LyricsText.Read(staff, verse, bar))))];
 
     private static string LeftOverCount(LyricsPlan plan) =>
         plan.LeftOver.Count == 0 ? "" : $"{plan.LeftOver.Count.ToString(CultureInfo.InvariantCulture)} {(plan.LeftOver.Count == 1 ? "syllable is" : "syllables are")} left over: no note is left for {(plan.LeftOver.Count == 1 ? "it" : "them")}.";

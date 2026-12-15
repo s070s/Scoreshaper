@@ -30,8 +30,8 @@ public class LyricsWindowTests
         var values = Values(screen, tool);
 
         Assert.Equal("2", values.Text("bar"));
-        Assert.Equal("e f\r\ng h", values.Text("text"));
-        Assert.False(values.Flag("clear"));
+        Assert.Equal("e f\r\ng h", values.Text("text1"));
+        Assert.Equal("", values.Text("text2"));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class LyricsWindowTests
         Assert.True(new SetLyricsCommand(0, 0, 0, "a b c d e f g h").Apply(screen.Score).Success);
         string before = Lyrics(screen.Score);
 
-        var result = tool.Run(screen, Values(screen, tool).With("text", "x y\r\nz-w\n\nv"));
+        var result = tool.Run(screen, Values(screen, tool).With("text1", "x y\r\nz-w\n\nv"));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("1.1=x;1.2=y;1.3=z-;1.4=w;2.1=v", Lyrics(screen.Score));
@@ -52,13 +52,13 @@ public class LyricsWindowTests
     }
 
     [Fact]
-    public void ClearLyrics_TakesTheVerseOffFromTheChosenBar_InOneUndoStep()
+    public void AnEmptiedVerse_IsTakenOffFromTheChosenBar_InOneUndoStep()
     {
         using var screen = Open();
         var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
         Assert.True(new SetLyricsCommand(0, 0, 0, "a b c d e f g h").Apply(screen.Score).Success);
 
-        var result = tool.Run(screen, Values(screen, tool).With("bar", "2").With("clear", "true"));
+        var result = tool.Run(screen, Values(screen, tool).With("bar", "2").With("text1", ""));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("1.1=a;1.2=b;1.3=c;1.4=d", Lyrics(screen.Score));
@@ -73,11 +73,13 @@ public class LyricsWindowTests
         using var screen = Open();
         var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
         var values = Values(screen, tool);
+        Assert.True(new SetLyricsCommand(0, 0, 0, "a").Apply(screen.Score).Success);
+        var withLyrics = Values(screen, tool);
 
-        Assert.Equal("Writes 3 syllables of verse 1 from bar 1 to bar 1.", tool.Preview!(screen, values.With("text", "a b c")));
-        Assert.Equal("Writes 2 syllables of verse 1 from bar 3 to bar 3. 1 syllable is left over: no note is left for it.", tool.Preview!(screen, values.With("bar", "3").With("text", "a b c")));
-        Assert.Equal("No syllable is written.", tool.Preview!(screen, values.With("text", "")));
-        Assert.Equal("Takes verse 1 off from bar 1 to the end of the song.", tool.Preview!(screen, values.With("clear", "true")));
+        Assert.Equal("Writes 3 syllables of verse 1 from bar 1 to bar 1.", tool.Preview!(screen, values.With("text1", "a b c")));
+        Assert.Equal("Writes 2 syllables of verse 1 from bar 3 to bar 3. 1 syllable is left over: no note is left for it.", tool.Preview!(screen, values.With("bar", "3").With("text1", "a b c")));
+        Assert.Equal("No verse is changed.", tool.Preview!(screen, withLyrics));
+        Assert.Equal("Takes verse 1 off from bar 1 to the end of the song.", tool.Preview!(screen, withLyrics.With("text1", "")));
         Assert.Equal("There is no bar 9.", tool.Preview!(screen, values.With("bar", "9")));
     }
 
@@ -87,10 +89,10 @@ public class LyricsWindowTests
         using var screen = Open();
         var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
 
-        var result = tool.Run(screen, Values(screen, tool).With("bar", "3").With("text", "a b c"));
+        var result = tool.Run(screen, Values(screen, tool).With("bar", "3").With("text1", "a b c"));
 
         Assert.True(result.Success);
         Assert.Equal("1 syllable has no note left to go on, so it was left out: \"c\".", result.Message);
-        Assert.NotEqual("", tool.Fields.First(field => field.Key == "text").Problem("a\u0001"));
+        Assert.NotEqual("", tool.Fields.First(field => field.Key == "text1").Problem("a\u0001"));
     }
 }
