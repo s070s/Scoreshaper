@@ -26,7 +26,7 @@ public sealed class BarPool
         SoundsAtBarStart = Template.Tracks.Select(SoundCarrier.ReadSoundsAtBarStarts).ToList();
         PlayedBars = Template.Tracks.Select(track => track.Staves.Select(SimileWriter.FindPlayedBars).ToArray()).ToList();
         RepeatBlocks = Analysis.RepeatBlockFinder.Find(BarInfos);
-        HasJumps = Template.MasterBars.Any(masterBar => masterBar.Directions != null && masterBar.Directions.Any());
+        HasJumps = Template.MasterBars.Any(masterBar => masterBar.Directions != null && masterBar.Directions.Size > 0);
     }
 
     /// <summary>First copy: use it for song info and track settings, never for bars after building started.</summary>
