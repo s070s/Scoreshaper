@@ -55,12 +55,12 @@ START
 3. "2. What to do": open the list and pick a job (type in its search box to find one, for example "drop d" or "sheet");
    a short sentence under it says what it does. For example:
    - "Practice parts of about 16 bars, repeats left out": parts of about 16 bars, music that repeats left out.
-   - "Practice loops of 4 bars, repeats left out": every 4-bar loop once.
-   - "Practice loops of 2 beats": very short loops.
+   - "Practice parts of 4 bars, repeats left out": every 4-bar part once.
+   - "Practice parts of 2 beats": very short parts.
    - "Whole songs as MIDI files": converts every song to MIDI.
    - "MIDI backing track without guitars": a play-along track.
    - "Songs moved to C Major", "Songs retuned to Drop D": pitch changes (All settings, Pitch).
-   - "Practice loops of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
+   - "Practice parts of 4 bars at 70, 85 and 100 percent speed": slow-to-full-speed practice files.
    - "Catalog of all songs, no new song files": a sortable list of every song with key, tuning, tempo and level.
    - "Printable practice sheets, whole band on one sheet": a Guitar Pro file plus a printable PDF (notes and tab) per section;
      "Printable practice sheets, one per family" makes a separate, shorter sheet for guitars, bass, drums and so on.
