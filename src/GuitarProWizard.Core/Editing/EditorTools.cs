@@ -1168,6 +1168,15 @@ public static class EditorTools
         .Register(new EditorTool("tenuto-mark", "Tenuto", "Techniques",
             Key(EditorAction.TenutoMark, EditorKeys.NoKey + EditorAction.TenutoMark, false, false, "Give the selected notes a tenuto, or take it off"),
             ArticulationTool.RunMark(NoteFlag.Tenuto)))
+        // Grace notes dialog (Technique menu): the selected notes get up to 4 grace notes in order, an acciaccatura (on the beat) or an appoggiatura (before the beat), 1/8, 1/16 or 1/32 long; a drum hit gets grace hits on the same drum. One undo step; no key.
+        .Register(new EditorTool("grace-notes", "Grace notes", "Techniques",
+            Key(EditorAction.GraceNotes, EditorKeys.NoKey + EditorAction.GraceNotes, false, false, "Give the selected notes up to four grace notes: acciaccatura or appoggiatura, with their pitches and length"),
+            GraceNoteTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = GraceNoteTool.Fields,
+            Preview = GraceNoteTool.Preview,
+        })
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
