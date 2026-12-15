@@ -5,7 +5,7 @@ namespace GuitarProWizard.Tests.Editing;
 
 public class TechniqueMenuTests
 {
-    private static readonly string[] GroupTitles = ["Pitch", "Right hand", "Touch", "Accents", "Drums"];
+    private static readonly string[] GroupTitles = ["Pitch", "Slides", "Right hand", "Touch", "Accents", "Drums"];
 
     private static readonly EditorMenuState OnGuitar = new(true, true, true, true, true, true, true, true, true, HasSelection: true);
 

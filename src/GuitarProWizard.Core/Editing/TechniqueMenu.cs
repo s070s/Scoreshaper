@@ -16,6 +16,7 @@ public static class TechniqueMenu
     public static readonly IReadOnlyList<TechniqueGroup> Groups =
     [
         new("Pitch", ["bend-vibrato", "bend-ramp", "hammer-pull-off", "roll-slide", "vibrato-mark", RollCurveTools.VibratoSettingsId]),
+        new("Slides", ["slide-shift", "slide-legato", "slide-in-from-below", "slide-in-from-above", "slide-out-down", "slide-out-up", "slide-none"]),
         new("Right hand", ["roll-tapping", "slap-and-pop", "pick-stroke", "strum"]),
         new("Touch", ["palm-mute", "let-ring", "dead-note", "ghost-note", "natural-harmonic", "other-harmonics", "harmonic"]),
         new("Accents", ["roll-accent", "roll-staccato"]),

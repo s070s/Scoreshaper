@@ -1125,6 +1125,28 @@ public static class EditorTools
         .Register(new EditorTool("vibrato-mark", "Vibrato", "Techniques",
             Key(EditorAction.VibratoMark, EditorKeys.NoKey + EditorAction.VibratoMark, false, false, "Set slight vibrato, then wide vibrato, then none on the selected notes"),
             VibratoMarkTool.Run))
+        // Slide lines of the Technique menu (the Slides tool, one kind each, with no dialog): the selected notes get the slide at once; one undo step. A shift or legato slide needs a note after it on the string, else the beat is skipped and listed.
+        .Register(new EditorTool("slide-shift", "Shift slide", "Slides",
+            Key(EditorAction.ShiftSlide, EditorKeys.NoKey + EditorAction.ShiftSlide, false, false, "Slide each selected note to the next note on its string, which is picked again"),
+            SlideTool.RunKind(SlideKind.Shift)))
+        .Register(new EditorTool("slide-legato", "Legato slide", "Slides",
+            Key(EditorAction.LegatoSlide, EditorKeys.NoKey + EditorAction.LegatoSlide, false, false, "Slide each selected note to the next note on its string, which is not picked again"),
+            SlideTool.RunKind(SlideKind.Legato)))
+        .Register(new EditorTool("slide-in-from-below", "Slide in from below", "Slides",
+            Key(EditorAction.SlideInFromBelow, EditorKeys.NoKey + EditorAction.SlideInFromBelow, false, false, "Slide into each selected note from below"),
+            SlideTool.RunKind(SlideKind.InFromBelow)))
+        .Register(new EditorTool("slide-in-from-above", "Slide in from above", "Slides",
+            Key(EditorAction.SlideInFromAbove, EditorKeys.NoKey + EditorAction.SlideInFromAbove, false, false, "Slide into each selected note from above"),
+            SlideTool.RunKind(SlideKind.InFromAbove)))
+        .Register(new EditorTool("slide-out-down", "Slide out down", "Slides",
+            Key(EditorAction.SlideOutDown, EditorKeys.NoKey + EditorAction.SlideOutDown, false, false, "Slide out of each selected note downwards"),
+            SlideTool.RunKind(SlideKind.OutDown)))
+        .Register(new EditorTool("slide-out-up", "Slide out up", "Slides",
+            Key(EditorAction.SlideOutUp, EditorKeys.NoKey + EditorAction.SlideOutUp, false, false, "Slide out of each selected note upwards"),
+            SlideTool.RunKind(SlideKind.OutUp)))
+        .Register(new EditorTool("slide-none", "No slide", "Slides",
+            Key(EditorAction.NoSlide, EditorKeys.NoKey + EditorAction.NoSlide, false, false, "Take every slide off the selected notes"),
+            SlideTool.RunKind(SlideKind.None)))
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
