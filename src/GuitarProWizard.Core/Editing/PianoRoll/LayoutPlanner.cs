@@ -254,7 +254,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         for (int position = found >= 0 ? found + 1 : ~found; position < cuttingGroups.Count; position++)
         {
             var group = groups[cuttingGroups[position]];
-            if (CutsHeldNote(note, group, groups))
+            if (CutsHeldNote(note, groups[index], group))
             {
                 return group.Slot;
             }
@@ -269,7 +269,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// A group that holds the next piece of a changed note that began with this note (the cut of one note of a chord) lets it go on too, as tied pieces
     /// across the new beat, so cutting one note of a chord keeps the others held.
     /// </summary>
-    private bool CutsHeldNote(PlacedNote note, StartGroup group, List<StartGroup> groups)
+    private bool CutsHeldNote(PlacedNote note, StartGroup noteGroup, StartGroup group)
     {
         if (TupletCellAt(group.Slot) is not null)
         {
@@ -279,14 +279,16 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         bool clashes = group.Notes.Any(other => !unchangedNotes.Contains(other)
             && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
         bool startsAtOwnPiece = note.Pieces?.Any(piece => OnGrid(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
-        return clashes || (HasChangedNote(group) && !startsAtOwnPiece && !ContinuesChordMate(note, group, groups));
+        return clashes || (HasChangedNote(group) && !startsAtOwnPiece && !ContinuesChordMate(note, noteGroup, group));
     }
 
-    /// <summary>True when a changed note of the group is the next piece (same pitch) of a changed note that started with the held note and ends where the group starts.</summary>
-    private bool ContinuesChordMate(PlacedNote held, StartGroup group, List<StartGroup> groups) =>
-        group.Notes.Where(next => !unchangedNotes.Contains(next)).Any(next => groups
-            .Where(earlier => earlier.Slot < group.Slot)
-            .SelectMany(earlier => earlier.Notes)
+    /// <summary>
+    /// True when a changed note of the group is the next piece (same pitch) of a changed note that started with the held note and ends where the group starts.
+    /// Notes that start with the held note (the same start key) are always in its own group, so only that group is looked at, not every earlier one.
+    /// </summary>
+    private bool ContinuesChordMate(PlacedNote held, StartGroup heldGroup, StartGroup group) =>
+        heldGroup.Slot < group.Slot
+        && group.Notes.Where(next => !unchangedNotes.Contains(next)).Any(next => heldGroup.Notes
             .Any(mate => !unchangedNotes.Contains(mate) && mate.Pitch == next.Pitch && StartKeyOf(mate) == StartKeyOf(held)
                 && OnGrid(StartKeyOf(mate) + mate.WrittenTicks) == group.Slot));
 
