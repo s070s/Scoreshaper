@@ -4,8 +4,15 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch.</summary>
-internal sealed record ClipBeat(Beat Copy, int[] Pitches);
+/// <summary>The drum a copied hit played: its sound number, its name in the kit it came from, and its id in that kit's drum list (-1 when the track had no list).</summary>
+internal sealed record ClipDrum(int Sound, string Name, int Id);
+
+/// <summary>
+/// One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch. For a beat copied from a drum
+/// track <paramref name="Drums"/> names the drum of each note (same order), so a paste into another kit can find the same drum there; null for the beats a
+/// command built itself.
+/// </summary>
+internal sealed record ClipBeat(Beat Copy, int[] Pitches, ClipDrum[]? Drums = null);
 
 /// <summary>The strings of the staff the music was copied from; equal strings let a paste keep every string and fret.</summary>
 internal sealed record ClipStaff(bool IsStringed, bool IsPercussion, int Transposition, int[] OpenPitches)
@@ -126,8 +133,25 @@ public sealed class ClipboardContent
         }
 
         copy.ChordId = null; // a chord diagram belongs to the track it was written in
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray());
+        var drums = beat.Voice.Bar.Staff.IsPercussion ? kept.Select(DrumOf).ToArray() : null;
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums);
     }
+
+    private static ClipDrum DrumOf(Note note)
+    {
+        var drum = RimShots.DrumOf(note);
+        int sound = MusicReader.SoundingPitch(note);
+        return new ClipDrum(sound, drum is null ? DrumKit.NameOf(sound) : KitMap.NameOf(drum), drum is null ? -1 : (int)drum.Id);
+    }
+
+    /// <summary>
+    /// The drum staff a paste at the cursor would put copied melodic music into (the music is turned into hits of one drum piece the musician chooses); null
+    /// when no copied melodic group goes into a drum track.
+    /// </summary>
+    public Staff? PieceStaff(Score score, BeatPosition cursor) => Groups
+        .Where(group => !group.Source.IsPercussion)
+        .Select(group => score.Tracks.ElementAtOrDefault(cursor.Track + group.TrackOffset)?.Staves.ElementAtOrDefault(group.Staff))
+        .FirstOrDefault(staff => staff is { IsPercussion: true });
 
     private static List<ClipGroup> BuildGroups(List<Piece> pieces)
     {
@@ -156,8 +180,11 @@ public sealed class ClipboardContent
 /// (the first copied bar starts at the cursor, later bars at their bar's start). Bars are added at the end when the
 /// song is too short. The beats it covers are replaced; time the copy does not fill becomes rests. A track with other
 /// strings gets every note on a playable string at the same pitch, or the paste is refused and nothing changes.
+/// Between drum and melodic tracks only the rhythm goes: melodic music pasted into a drum track becomes hits of <paramref name="piece"/> (one hit for each
+/// copied chord), and drum music pasted into a melodic track becomes rests of the same lengths. Drum music pasted into another drum track keeps its drums:
+/// each is found in the target kit by its number, then by its name, and the paste is refused naming the drums the kit lacks.
 /// </summary>
-public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) : IEditCommand
+public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, DrumPiece? piece = null) : IEditCommand
 {
     private const double TickTolerance = 1;
 
@@ -184,6 +211,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         }
 
         string problem = CheckTracks(score);
+        problem = problem.Length > 0 ? problem : CheckDrums(score);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -218,7 +246,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         var ids = new IdSource(score);
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids);
+            problem = Write(target, pasted, ids, piece);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -302,13 +330,57 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
                 return $"The copied music covers {content.TrackCount} track(s), but the song has no track {trackIndex + 1} to paste into.";
             }
 
-            if (staff.IsStringed != group.Source.IsStringed || staff.IsPercussion != group.Source.IsPercussion)
+            bool isDrumInvolved = staff.IsPercussion || group.Source.IsPercussion;
+            if (!isDrumInvolved && staff.IsStringed != group.Source.IsStringed)
             {
                 return $"Track {trackIndex + 1} is another kind of track than the copied music, so it cannot be pasted there.";
             }
         }
 
         return "";
+    }
+
+    /// <summary>"" when the drums of a paste have somewhere to go: a piece chosen for melodic music going into a drum track, and every copied drum in the kit it goes into.</summary>
+    private string CheckDrums(Score score)
+    {
+        var pieceStaff = content.PieceStaff(score, cursor);
+        if (pieceStaff is not null)
+        {
+            if (piece is null)
+            {
+                return "Choose the drum piece for the pasted rhythm first.";
+            }
+
+            if (DrumKit.IndexOf(pieceStaff, piece.Sound) < 0)
+            {
+                return $"{piece.Name} is not in this drum track's kit, so nothing was pasted.";
+            }
+        }
+
+        var missing = new List<string>();
+        foreach (var group in content.Groups.Where(group => group.Source.IsPercussion))
+        {
+            var staff = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff];
+            var lacking = staff.IsPercussion ? group.Beats.SelectMany(beat => beat.Drums ?? []).Where(drum => TargetPlace(staff, drum) < 0) : [];
+            missing.AddRange(lacking.Select(drum => drum.Name.ToLowerInvariant()));
+        }
+
+        var names = missing.Distinct().ToList();
+        return names.Count == 0 ? "" : $"This drum track has no {string.Join(", ", names)} to paste into, so nothing was pasted. Add the drum in the Kit map first.";
+    }
+
+    /// <summary>The place in the target kit of a copied drum: the same drum (id and number), else a drum with its number, else a drum with its name; -1 when the kit has none.</summary>
+    private static int TargetPlace(Staff staff, ClipDrum drum)
+    {
+        var list = staff.Track.PercussionArticulations.ToList();
+        if (list.Count == 0)
+        {
+            return drum.Sound;
+        }
+
+        int same = list.FindIndex(listed => (int)listed.Id == drum.Id && (int)listed.OutputMidiNumber == drum.Sound);
+        int number = same >= 0 ? same : DrumKit.IndexOf(staff, drum.Sound);
+        return number >= 0 ? number : list.FindIndex(listed => string.Equals(KitMap.NameOf(listed), drum.Name, StringComparison.OrdinalIgnoreCase));
     }
 
     private string FindTargets(Score score, Beat cursorBeat, List<Target> targets)
@@ -337,7 +409,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
     }
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -360,6 +432,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
         foreach (var clip in group.Beats)
         {
             var beat = BeatSnapshot.Copy(clip.Copy);
+            ChangeDrums(beat, clip, group.Source, voice.Bar.Staff, hitPiece);
             beat.Voice = voice;
             beat.Id = -1;
             SetNoteIds(beat, _ => -1);
@@ -378,8 +451,43 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor) 
             RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots, ids);
         }
 
+        // Drum notes are indexes into a drum list, not pitches, so only the pitched tracks have pitches to prove and strings to choose.
+        if (group.Source.IsPercussion || voice.Bar.Staff.IsPercussion)
+        {
+            return "";
+        }
+
         pasted.AddRange(written);
         return group.Source.SameStringsAs(ClipStaff.Of(voice.Bar.Staff)) ? "" : PlaceOnStrings(written, barNumber);
+    }
+
+    /// <summary>
+    /// Turns the notes of a copied beat into what the target track holds: hits of the chosen piece (copied from a melodic track), none (copied from a drum
+    /// track into a melodic one, so the beat is a rest), or the same drums in the target kit (drum to drum).
+    /// </summary>
+    private static void ChangeDrums(Beat beat, ClipBeat clip, ClipStaff source, Staff target, DrumPiece? piece)
+    {
+        if (!source.IsPercussion && target.IsPercussion)
+        {
+            bool hasNotes = beat.Notes.Count > 0;
+            beat.Notes.ToList().ForEach(beat.RemoveNote);
+            if (hasNotes)
+            {
+                beat.IsEmpty = false;
+                beat.AddNote(new Note { PercussionArticulation = DrumKit.IndexOf(target, piece!.Sound) });
+            }
+        }
+        else if (source.IsPercussion && !target.IsPercussion)
+        {
+            beat.Notes.ToList().ForEach(beat.RemoveNote);
+        }
+        else if (source.IsPercussion && clip.Drums is { } drums)
+        {
+            for (int index = 0; index < beat.Notes.Count; index++)
+            {
+                beat.Notes[index].PercussionArticulation = TargetPlace(target, drums[index]);
+            }
+        }
     }
 
     private static void SetNoteIds(Beat beat, Func<Beat, double> idFor)

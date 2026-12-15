@@ -21,32 +21,7 @@ public class HiHatStateTests
 
     private static string StateText(Note note) => HiHatStates.Of(note)?.ToString() ?? $"sound {MusicReader.SoundingPitch(note)}";
 
-    /// <summary>
-    /// The song with the drum list of a new drum track (Guitar Pro's standard list, which holds the half-open hi-hat) on every drum track, each hit kept
-    /// on its own drum. An alphaTex song only lists the drums it uses.
-    /// </summary>
-    private static Score Fixed(Score score)
-    {
-        var donor = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 |"), "", SongPlace.New, [], []));
-        Assert.True(donor.Apply(new AddTrackCommand(InstrumentFamily.Drums, 0, "Donor")).Success);
-        var standard = donor.Score.Tracks[1].PercussionArticulations.ToList();
-        foreach (var track in score.Tracks.Where(track => track.IsPercussion))
-        {
-            var own = track.PercussionArticulations.ToList();
-            var hits = track.Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
-            var newPlaces = hits.Select(hit => standard.FindIndex(drum => drum.Id == own[(int)hit.PercussionArticulation].Id)).ToList();
-            track.PercussionArticulations.Clear();
-            standard.ForEach(track.PercussionArticulations.Add);
-            for (int index = 0; index < hits.Count; index++)
-            {
-                hits[index].PercussionArticulation = newPlaces[index];
-            }
-        }
-
-        return score;
-    }
-
-    private static Score KitSong() => Fixed(Song());
+    private static Score KitSong() => WithStandardDrumList(Song());
 
     private static Note HitAt(Score score, int beat) => NoteAt(score, DrumTrack, beat);
 
@@ -81,7 +56,7 @@ public class HiHatStateTests
     [Fact]
     public void ThePedalHiHat_HasNoState_AndTheBeatIsSkippedAndNamed()
     {
-        var score = Fixed(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 44 42 38 42 |"));
+        var score = WithStandardDrumList(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 44 42 38 42 |"));
         var command = new HiHatStateCommand([Beat(0, 0, 0), Beat(0, 0, 1)]);
 
         var result = command.Apply(score);

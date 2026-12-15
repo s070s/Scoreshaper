@@ -738,6 +738,8 @@ see **The play line, the ruler and loops** in the roll chapter.
 | Fill drum row… | no key | Puts a hit on a drum row every N grid steps. |
 | Flam | no key | Adds or removes a flam on the selected drum hits. |
 | Drum roll… | no key | Adds or removes a roll on the selected drum hits. |
+| Hi-hat state | no key | Changes the selected hi-hat hits to the next state: closed, half open, open. |
+| Rim shot | no key | Turns the selected snare hits into rim shots, or back into plain snare hits. |
 | Ghost note | **Ctrl+Shift+F1** | Marks the selected notes as ghost notes, or takes the mark away. |
 | Move to track… | no key | Moves the selected notes to another track, same time and pitch. |
 
@@ -1481,6 +1483,8 @@ is a small diamond.
 - **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
   Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed (or too long for it: 2, 4 or 8 strokes) is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
+- **Hi-hat state** (**Tools**, **Drums and tracks**) moves each selected hi-hat hit one step on: closed, half open, open, closed again. Half open is drawn as a circle with a half circle over the x. The pedal hi-hat has no state.
+- **Rim shot** (**Tools**, **Drums and tracks**) turns the selected snare hits into rim shots, or back into plain snare hits when every one is a rim shot. A rim shot still plays the snare.
 
 ### Piano and organ tracks
 
@@ -1597,7 +1601,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
-- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Ghost note**, **Move to track** and **New track**.
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track** and **New track**.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.

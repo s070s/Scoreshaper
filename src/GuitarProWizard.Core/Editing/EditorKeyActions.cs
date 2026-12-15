@@ -18,6 +18,9 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>The copied music; the window keeps it from one song to the next.</summary>
     public ClipboardContent? Clipboard { get; set; }
 
+    /// <summary>Asks which drum piece a pasted melodic rhythm becomes hits of (the window's small "Piece" dialog); null when the musician cancels. Unset, such a paste is refused.</summary>
+    public Func<IReadOnlyList<DrumPiece>, DrumPiece?>? ChoosePiece { get; set; }
+
     /// <summary>Does what the key's row says. <paramref name="keyName"/> is the pressed key (a digit or letter row needs to know which).</summary>
     public EditResult Do(EditorKey key, string keyName)
     {
@@ -272,7 +275,17 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused(Clipboard is null ? NothingCopied : NothingHere);
         }
 
-        return screen.Apply(new PasteCommand(Clipboard, position));
+        DrumPiece? piece = null;
+        if (Clipboard.PieceStaff(screen.Score, position) is { } drumStaff && ChoosePiece is not null)
+        {
+            piece = ChoosePiece(DrumKit.PiecesOf(drumStaff));
+            if (piece is null)
+            {
+                return EditResult.Done([]); // the musician cancelled the Piece dialog
+            }
+        }
+
+        return screen.Apply(new PasteCommand(Clipboard, position, piece));
     }
 
     private EditResult Delete()

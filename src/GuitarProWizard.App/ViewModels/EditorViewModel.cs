@@ -1241,7 +1241,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ApplyPlaySettings();
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
-        keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard };
+        keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard, ChoosePiece = pieces => PastePieceChooser.Choose(pieces, toolRunner, screen) };
         sidePanel = new EditorSidePanel(screen, toolbar);
         menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw));
         songOverview = new SongOverview(screen);
