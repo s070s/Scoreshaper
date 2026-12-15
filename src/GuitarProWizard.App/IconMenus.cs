@@ -29,8 +29,27 @@ public static class IconMenus
         if (menu is ContextMenu contextMenu && (bool)change.NewValue)
         {
             // The lines change while the program runs (a track menu), so the answer is worked out each time the menu opens. A line that is not a plain MenuItem
-            // or that can be checked keeps the column (the check mark sits where an icon goes).
-            contextMenu.Opened += (sender, eventArgs) => SetHasIcons(contextMenu, contextMenu.Items.Cast<object>().Any(item => item is not Separator && (item is not MenuItem line || line.Icon is not null || line.IsCheckable)));
+            // or that can be checked or is checked keeps the column (the check mark sits where an icon goes).
+            contextMenu.Opened += (sender, eventArgs) => SetHasIcons(contextMenu, NeedsIconColumn(contextMenu.Items));
         }
+    }
+
+    /// <summary>True when a line (or a line of a submenu) is not a plain MenuItem, has an icon, can be checked or is checked.</summary>
+    private static bool NeedsIconColumn(ItemCollection items)
+    {
+        foreach (object item in items)
+        {
+            if (item is Separator)
+            {
+                continue;
+            }
+
+            if (item is not MenuItem line || line.Icon is not null || line.IsCheckable || line.IsChecked || NeedsIconColumn(line.Items))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
