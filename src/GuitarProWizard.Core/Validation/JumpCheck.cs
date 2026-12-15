@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Validation;
@@ -7,6 +8,9 @@ public sealed record JumpProblem(MasterBar Bar, string Sentence)
 {
     /// <summary>The sentence with the bar's number.</summary>
     public string Text => $"{Sentence} (bar {Bar.Index + 1}).";
+
+    /// <summary>The sentence for the save warning of a problem the opened file already had.</summary>
+    public string WarningPart => $"{Sentence} (bar {Bar.Index + 1}, as in the opened file)";
 }
 
 /// <summary>
@@ -50,6 +54,15 @@ public static class JumpCheck
 
     /// <summary>The first jump that cannot be played as a plain sentence ("D.S. needs a Segno earlier in the song (bar 9)."), or "" when every jump can.</summary>
     public static string Problem(Score score) => Problems(score).FirstOrDefault()?.Text ?? "";
+
+    // The jumps that could not be played when a song was opened: a song the musician only opened must still save, so only new problems refuse a save.
+    private static readonly ConditionalWeakTable<Score, List<JumpProblem>> OpenedWith = new();
+
+    /// <summary>Remembers the jump problems the song has now (called when a song file is opened).</summary>
+    public static void RememberOpened(Score score) => OpenedWith.AddOrUpdate(score, Problems(score));
+
+    /// <summary>Whether this problem was already in the song when it was opened.</summary>
+    public static bool WasOpenedWith(Score score, JumpProblem problem) => OpenedWith.TryGetValue(score, out var before) && before.Contains(problem);
 
     /// <summary>Every jump that cannot be played, in song order.</summary>
     public static List<JumpProblem> Problems(Score score)

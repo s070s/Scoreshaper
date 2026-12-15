@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Validation;
 using GuitarProWizard.Tests.Tracks;
@@ -84,6 +85,30 @@ public class JumpCheckTests
         Assert.Equal("", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.mid"), out _));
         score.MasterBars[0].AddDirection(Direction.TargetSegno);
         Assert.Equal("", VelocityTestSong.SaveAs(score, guitarPro, out _));
+    }
+
+    [Fact]
+    public void AJumpProblemTheOpenedSongAlreadyHad_IsOnlyWarnedAbout_ANewOneIsStillRefused()
+    {
+        using var folder = new TempFolder("jumpcheck-old");
+        var score = Song((2, Direction.JumpDalSegno));
+        JumpCheck.RememberOpened(score);
+        string target = Path.Combine(folder.Path, "song.gp");
+
+        string problem = VelocityTestSong.SaveAs(score, target, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Contains("D.S. needs a Segno earlier in the song (bar 3, as in the opened file)", warning);
+        score.MasterBars[3].AddDirection(Direction.JumpDaCapoAlFine);
+        Assert.Equal("Nothing was saved. D.C. al Fine needs a Fine in the song (bar 4).", VelocityTestSong.SaveAs(score, target, out _));
+    }
+
+    [Fact]
+    public void ABatchBuiltPart_KeepsItsSongsBrokenJump_WithoutARefusal()
+    {
+        var score = Song((2, Direction.JumpDalSegno));
+
+        Assert.Equal("", OutputValidator.CheckBuiltScore(score, new ExpectedContent(4, 1, ScoreFacts.CountNotes(score))));
     }
 
     [Fact]
