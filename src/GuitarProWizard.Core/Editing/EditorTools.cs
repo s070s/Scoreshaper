@@ -1258,6 +1258,10 @@ public static class EditorTools
         .Register(new EditorTool("diminuendo", "Diminuendo", VelocityNotes.Group,
             Key(EditorAction.Diminuendo, EditorKeys.NoKey + EditorAction.Diminuendo, false, false, "Draw a diminuendo hairpin from the first to the last selected note and play it getting softer, or take it off"),
             LoudnessTools.RunHairpin(AlphaTab.Model.CrescendoType.Decrescendo)))
+        // Slur line (Technique menu, Marks): the selected notes of each voice get a slur from the first to the last (a tied end note takes the whole tie), the line again takes it off. A Guitar Pro save keeps it as a mark on each beat (probe EXP-013); no key, as S is Split note.
+        .Register(new EditorTool("slur", "Slur", "Techniques",
+            Key(EditorAction.Slur, EditorKeys.NoKey + EditorAction.Slur, false, false, "Slur the selected notes from the first to the last, or take the slur off"),
+            SlurTool.Run))
         // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),

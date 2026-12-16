@@ -22,6 +22,7 @@ public static class TechniqueMenu
         new("Accents", ["accent-mark", "heavy-accent-mark", "staccato-mark", "tenuto-mark"], IsOnDrumsToo: true),
         new("Grace notes", ["grace-notes"], IsOnDrumsToo: true),
         new("Loudness", ["dynamic", "crescendo", "diminuendo"], IsOnDrumsToo: true),
+        new("Marks", ["slur"], IsOnDrumsToo: true),
         new("Fingering", ["fingering", "barre-line", "string-number"]),
         new("Drums", ["flam", "drum-roll", "hi-hat-state", "rim-shot"], IsForDrums: true),
     ];

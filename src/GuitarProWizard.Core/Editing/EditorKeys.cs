@@ -294,6 +294,7 @@ public enum EditorAction
     Dynamic,
     Crescendo,
     Diminuendo,
+    Slur,
     GuitarBend,
     ShapeBendInRoll,
     SongInformation,

@@ -569,6 +569,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private List<IEditCommand> applied = [];
+    private readonly SlurFollowsDelete slurs = new();
 
     public string Description => "Delete selection";
 
@@ -612,11 +613,14 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
             changedBars.UnionWith(result.ChangedBars);
         }
 
+        // A slur whose end note was deleted ends on the nearest note that is left.
+        changedBars.UnionWith(slurs.Apply(score, items.Select(item => item.Position)));
         return EditResult.Done(changedBars.ToList());
     }
 
     public void Undo(Score score)
     {
+        slurs.Undo(score);
         foreach (var command in Enumerable.Reverse(applied))
         {
             command.Undo(score);
