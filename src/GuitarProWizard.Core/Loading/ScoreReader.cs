@@ -109,6 +109,7 @@ public static class ScoreReader
 
             DrumKitFixer.Fix(score);
             BendSimplifier.Fix(score);
+            ConcertKeyFixer.Fix(score, bytes);
             return score;
         }
     }
