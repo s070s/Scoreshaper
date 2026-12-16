@@ -30,6 +30,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         {
             EditorAction.Fret => TypeFret(typed - '0'),
             EditorAction.Letter => TypeLetter(typed),
+            EditorAction.ActiveVoice => cursor.SetVoice(typed - '0'),
             EditorAction.ShorterNote => ChangeLength(shorter: true),
             EditorAction.LongerNote => ChangeLength(shorter: false),
             EditorAction.Rest => toolbar.Rest(),

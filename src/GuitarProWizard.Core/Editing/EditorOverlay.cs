@@ -30,7 +30,7 @@ public enum OverlayKind
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
-public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double Width, double Height, string Tip = "")
+public sealed record OverlayShape(OverlayKind Kind, double X, double Y, double Width, double Height, string Tip = "", int Voice = 0)
 {
     public bool Contains(double x, double y) => x >= X && x <= X + Width && y >= Y && y <= Y + Height;
 }
@@ -269,10 +269,10 @@ public static class EditorOverlay
             var staff = staves.FirstOrDefault(candidate => candidate.Kind == spot.Kind);
             if (staff is not null)
             {
-                yield return Shape(OverlayKind.CursorColumn, placed, new SpotBox(spot.Box.X, staff.Box.Y, spot.Box.Width, staff.Box.Height), scale);
+                yield return Shape(OverlayKind.CursorColumn, placed, new SpotBox(spot.Box.X, staff.Box.Y, spot.Box.Width, staff.Box.Height), scale) with { Voice = cursor.ActiveVoice };
                 if (note is null && staff.Kind == cursor.Kind && HitTest.CursorBox(staff, HeadCenterX(placed, beat, spot), cursor.StringNumber, cursor.Pitch) is { } box)
                 {
-                    yield return Shape(OverlayKind.CursorNote, placed, box, scale);
+                    yield return Shape(OverlayKind.CursorNote, placed, box, scale) with { Voice = cursor.ActiveVoice };
                 }
             }
         }
@@ -285,7 +285,7 @@ public static class EditorOverlay
         int key = Selection.NoteKey(note);
         foreach (var spot in placed.Line.Notes.Where(spot => BeatPosition.Of(spot.Note.Beat) == beat && Selection.NoteKey(spot.Note) == key))
         {
-            yield return Shape(spot.Kind == cursor.Kind ? OverlayKind.CursorNote : OverlayKind.MatchingNote, placed, spot.Box, scale);
+            yield return Shape(spot.Kind == cursor.Kind ? OverlayKind.CursorNote : OverlayKind.MatchingNote, placed, spot.Box, scale) with { Voice = cursor.ActiveVoice };
         }
     }
 }

@@ -359,18 +359,29 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         bool addsBar = cursor.IsAtEnd;
         int bar = addsBar ? score.Tracks[cursor.Track].Staves[0].Bars.Count : cursor.Bar;
-        var position = new BeatPosition(cursor.Track, 0, bar, 0, cursor.Beat);
+        bool makesVoice = addsBar ? cursor.ActiveVoice > 0 : !cursor.HasActiveVoiceIn(bar);
+        var position = new BeatPosition(cursor.Track, 0, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
         var steps = new List<IEditCommand>();
         if (addsBar)
         {
             steps.Add(new InsertBarsCommand(bar, 1));
         }
 
-        bool turnsRest = makeNote is not null && IsRhythmRestUnderCursor;
-        bool keepsBeat = staysOnBeat && !addsBar;
+        if (makesVoice)
+        {
+            // The voice is made with whole-bar rests, and the entry goes onto its first beat.
+            int voicesNow = addsBar ? 1 : AddVoiceCommand.VoiceCount(score.Tracks[cursor.Track].Staves[0].Bars[bar]);
+            for (int made = voicesNow; made <= cursor.ActiveVoice; made++)
+            {
+                steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1));
+            }
+        }
+
+        bool turnsRest = makeNote is not null && !makesVoice && IsRhythmRestUnderCursor;
+        bool keepsBeat = staysOnBeat && !addsBar && !makesVoice;
         if (!turnsRest && !keepsBeat)
         {
-            steps.Add(IsInsertMode && !addsBar ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
+            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
         }
 
         var note = makeNote?.Invoke(position);
@@ -392,6 +403,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             if (addsBar)
             {
                 cursor.PreviousBar();
+            }
+
+            if (makesVoice)
+            {
+                cursor.BarStart();
             }
 
             if (!staysOnBeat)

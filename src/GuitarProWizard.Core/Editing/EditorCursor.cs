@@ -14,8 +14,8 @@ public enum StaffKind
 public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd);
 
 /// <summary>
-/// Where typing goes, and every keyboard move of it. It points into the first voice of the track's first staff, by
-/// indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
+/// Where typing goes, and every keyboard move of it. It points into the active voice of the track's first staff (voice 1 until
+/// <see cref="SetVoice"/>; a bar without that voice shows voice 1), by indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
 /// spot that still exists. Strings are alphaTab's: 1 = lowest string, so "up" on the tab is the next number.
 /// </summary>
 public sealed class EditorCursor
@@ -50,6 +50,12 @@ public sealed class EditorCursor
         private set => kind = value;
     }
 
+    /// <summary>The voice typing goes to (0 = voice 1): chosen with <see cref="SetVoice"/>, kept when the cursor moves to another bar.</summary>
+    public int ActiveVoice { get; private set; }
+
+    /// <summary>The voice the cursor stands in: the active voice, or voice 1 (0) in a bar that does not have the active voice yet.</summary>
+    public int VoiceIndex => isAtEnd ? ActiveVoice : VoiceIndexIn(Bar);
+
     /// <summary>The bar index; the number of bars when the cursor is at the end.</summary>
     public int Bar { get; private set; }
 
@@ -72,7 +78,7 @@ public sealed class EditorCursor
     public bool IsAtEnd => isAtEnd;
 
     /// <summary>The beat the cursor is on, or null at the end.</summary>
-    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(Track, 0, Bar, 0, Beat);
+    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(Track, 0, Bar, VoiceIndexIn(Bar), Beat);
 
     /// <summary>The chord or rest under the cursor, or null at the end.</summary>
     public Beat? CurrentBeat => Position is null ? null : Selection.Find(score, Position);
@@ -228,6 +234,22 @@ public sealed class EditorCursor
         Refresh();
     }
 
+    /// <summary>Chooses the voice typing goes to, 1 to 4; refused outside that.</summary>
+    public EditResult SetVoice(int voiceNumber)
+    {
+        if (voiceNumber < 1 || voiceNumber > AddVoiceCommand.MostVoices)
+        {
+            return EditResult.Refused("A staff has voices 1 to 4.");
+        }
+
+        ActiveVoice = voiceNumber - 1;
+        Refresh();
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The bar has the active voice with music or rests in it (voice 1 always).</summary>
+    public bool HasActiveVoiceIn(int bar) => VoiceIndexIn(bar) == ActiveVoice;
+
     /// <summary>Changes where typing goes between the tab and the standard staff; the spot stays.</summary>
     public void SwitchStaff() => Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
 
@@ -302,7 +324,13 @@ public sealed class EditorCursor
 
     private int BarCount() => score.Tracks[Track].Staves[0].Bars.Count;
 
-    private int BeatCount(int bar) => score.Tracks[Track].Staves[0].Bars[bar].Voices[0].Beats.Count;
+    private int BeatCount(int bar) => score.Tracks[Track].Staves[0].Bars[bar].Voices[VoiceIndexIn(bar)].Beats.Count;
+
+    private int VoiceIndexIn(int bar)
+    {
+        var voices = score.Tracks[Track].Staves[0].Bars[Math.Min(bar, BarCount() - 1)].Voices;
+        return ActiveVoice < voices.Count && !voices[ActiveVoice].IsEmpty ? ActiveVoice : 0;
+    }
 
     private int StringCount() => score.Tracks[Track].Staves[0].Tuning.Count;
 }

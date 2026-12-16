@@ -55,7 +55,7 @@ public class EditorKeysTests
         foreach (var scope in Enum.GetValues<EditorKeyScope>())
         {
             var used = EditorKeys.All.Where(row => row.Scope == scope)
-                .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift))).ToList();
+                .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift, row.Alt))).ToList();
 
             Assert.Equal(used.Count, used.Distinct().Count());
         }

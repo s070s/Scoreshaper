@@ -307,6 +307,7 @@ public enum EditorAction
     Lyrics,
     AddVoice,
     RemoveVoice,
+    ActiveVoice,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
@@ -360,6 +361,7 @@ public static class EditorKeys
     private static readonly EditorKey[] BaseRows =
     [
         new("0-9", false, false, EditorAction.Fret, NotesGroup, "Fret on the string"),
+        new("1-4", true, false, EditorAction.ActiveVoice, NotesGroup, "Choose the voice typing goes to (voice 1 to 4)", Alt: true),
         new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff"),
         new("-", false, false, EditorAction.ShorterNote, NotesGroup, "Shorter note"),
         new("+", false, false, EditorAction.LongerNote, NotesGroup, "Longer note"),

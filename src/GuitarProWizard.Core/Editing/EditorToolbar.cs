@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Sheets;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The words of the status line under the music (VIE-016).</summary>
-public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "");
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "", string Voice = "");
 
 /// <summary>
 /// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and
@@ -140,7 +140,7 @@ public sealed class EditorToolbar(EditorScreen screen)
         return screen.Apply(DeleteBeatsCommand.LeaveRests(Targets()));
     }
 
-    /// <summary>Bar and beat, track, string and fret, where typing goes, and the number of undo steps.</summary>
+    /// <summary>Bar and beat, track, string and fret, where typing goes, the number of undo steps and the active voice (the voice box).</summary>
     public StatusLine Status()
     {
         var cursor = screen.Cursor;
@@ -149,12 +149,13 @@ public sealed class EditorToolbar(EditorScreen screen)
         string typing = cursor.Kind == StaffKind.Tab ? "Typing goes to the tab" : "Typing goes to the staff";
         string undo = steps == 1 ? "1 undo step" : $"{steps} undo steps";
         string mode = screen.Entry.IsInsertMode ? "Insert mode" : "Overwrite mode";
+        string voice = $"Voice {cursor.ActiveVoice + 1}";
         if (cursor.IsAtEnd)
         {
-            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo);
+            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice);
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat));
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice);
     }
 
     /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>

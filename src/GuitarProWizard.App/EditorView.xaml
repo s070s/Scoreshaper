@@ -534,6 +534,10 @@
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <Border DockPanel.Dock="Left" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" CornerRadius="{StaticResource ControlRadius}" Padding="6,0" Margin="0,0,20,0"
+                    ToolTip="{local:KeyText Text='The voice typing goes to', Editor=ActiveVoice}" AutomationProperties.Name="Active voice">
+              <TextBlock Text="{Binding Status.Voice}" Style="{StaticResource Caption}" />
+            </Border>
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Text}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverHint}" />

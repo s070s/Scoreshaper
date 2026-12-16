@@ -28,6 +28,15 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double SelectedBeatOpacity = 0.22;
     private const double SelectedNoteOpacity = 0.4;
     private const double SelectedNoteGrowth = 2;
+    private const double VoiceCursorFillOpacity = 0.18;
+
+    /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): orange, green, purple.</summary>
+    private static readonly Brush[] VoiceBrushes =
+    [
+        new SolidColorBrush(Color.FromRgb(0xE0, 0x7B, 0x00)),
+        new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x4F)),
+        new SolidColorBrush(Color.FromRgb(0x9B, 0x59, 0xB6)),
+    ];
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
@@ -62,10 +71,10 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(null, new Pen(critical, OutlineThickness), area);
                     break;
                 case OverlayKind.CursorColumn:
-                    drawingContext.DrawRectangle(fill, null, area);
+                    DrawCursor(drawingContext, shape.Voice, fill, null, area);
                     break;
                 case OverlayKind.CursorNote:
-                    drawingContext.DrawRectangle(fill, new Pen(box, CursorNoteThickness), area);
+                    DrawCursor(drawingContext, shape.Voice, fill, box, area);
                     break;
                 case OverlayKind.HoverNote:
                     // A faint round note head where a click would put the note.
@@ -131,6 +140,25 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(fill, new Pen(box, OutlineThickness), area);
                     break;
             }
+        }
+    }
+
+    /// <summary>The cursor in the active voice's colour (voices 2 to 4); voice 1 uses the theme's fill and box colours.</summary>
+    private static void DrawCursor(DrawingContext drawingContext, int voice, Brush fill, Brush? box, Rect area)
+    {
+        if (voice <= 0)
+        {
+            drawingContext.DrawRectangle(fill, box is null ? null : new Pen(box, CursorNoteThickness), area);
+            return;
+        }
+
+        var voiceBrush = VoiceBrushes[Math.Min(voice, VoiceBrushes.Length) - 1];
+        drawingContext.PushOpacity(VoiceCursorFillOpacity);
+        drawingContext.DrawRectangle(voiceBrush, null, area);
+        drawingContext.Pop();
+        if (box is not null)
+        {
+            drawingContext.DrawRectangle(null, new Pen(voiceBrush, CursorNoteThickness), area);
         }
     }
 

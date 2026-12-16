@@ -1047,6 +1047,7 @@ from the same table the program uses.
 | Key | What it does |
 |---|---|
 | `0-9` | Fret on the string |
+| `Ctrl+Alt+1-4` | Choose the voice typing goes to (voice 1 to 4) |
 | `A-G` | Note on the staff |
 | `-` | Shorter note |
 | `+` | Longer note |

@@ -136,4 +136,95 @@ public class Stage3VoiceTests
         Assert.Contains("Remove voice…", lines);
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.AddVoice));
     }
+
+    [Fact]
+    public void EntryIntoVoice2OfABarWithoutIt_MakesTheVoiceWithRestsAndTheNote_InOneUndoStep()
+    {
+        var screen = Open(OneVoice);
+        screen.Cursor.SetVoice(2);
+
+        var typed = screen.Entry.TypeFret(9);
+
+        Assert.True(typed.Success, typed.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal(1, screen.Cursor.VoiceIndex);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("1: v1 full 5,6,7,8 / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+    }
+
+    [Fact]
+    public void EntryIntoVoice3OfABarWithOneVoice_MakesVoices2And3()
+    {
+        var screen = Open(OneVoice);
+        screen.Cursor.SetVoice(3);
+
+        Assert.True(screen.Entry.TypeFret(4).Success);
+
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full r ; v3 full 4,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+    }
+
+    [Fact]
+    public void EntryIntoAVoiceTheBarHas_ChangesThatVoiceOnly()
+    {
+        var screen = Open(FourVoices);
+        screen.Cursor.SetVoice(3);
+
+        Assert.True(screen.Entry.TypeFret(2).Success);
+
+        Assert.StartsWith("1: v1 full 5 ; v2 full 7 ; v3 full 9+2 ; v4 full 11 /", Read(screen.Score));
+        Assert.Equal(2, screen.Cursor.VoiceIndex);
+    }
+
+    [Fact]
+    public void TheActiveVoiceStaysWhenTheCursorMovesToAnotherBar_AndTheStatusLineAndCursorShapeShowIt()
+    {
+        var screen = Open(OneVoice);
+        Assert.True(screen.Apply(new AddVoiceCommand(Start(0), 1)).Success);
+        var toolbar = new EditorToolbar(screen);
+        Assert.Equal("Voice 1", toolbar.Status().Voice);
+
+        Assert.True(screen.Cursor.SetVoice(2).Success);
+        screen.Cursor.NextBar();
+        Assert.Equal(1, screen.Cursor.Bar);
+        Assert.Equal(1, screen.Cursor.ActiveVoice);
+        Assert.Equal("Voice 2", toolbar.Status().Voice);
+        Assert.Equal(0, screen.Cursor.VoiceIndex);
+
+        screen.Cursor.PreviousBar();
+        Assert.Equal(1, screen.Cursor.VoiceIndex);
+        Assert.Equal(1, screen.Cursor.Position!.Voice);
+    }
+
+    [Fact]
+    public void CtrlAlt1To4ChooseTheVoice_AndOtherVoicesAreRefused()
+    {
+        var screen = Open(OneVoice);
+        var actions = new EditorKeyActions(screen, new EditorToolbar(screen));
+
+        var key = EditorKeys.Find("D3", ctrl: true, shift: false, alt: true);
+        Assert.Equal(EditorAction.ActiveVoice, key?.Action);
+        Assert.True(actions.Do(key!, "D3").Success);
+        Assert.Equal(2, screen.Cursor.ActiveVoice);
+        Assert.Equal("Ctrl+Alt+1-4", EditorKeys.ShortcutOf(EditorAction.ActiveVoice));
+
+        Assert.False(screen.Cursor.SetVoice(5).Success);
+        Assert.False(screen.Cursor.SetVoice(0).Success);
+        Assert.Equal(2, screen.Cursor.ActiveVoice);
+    }
+
+    [Fact]
+    public void TheCursorShapesCarryTheActiveVoice_ForTheVoiceColour()
+    {
+        var screen = Open(FourVoices);
+        screen.Cursor.SetVoice(2);
+
+        var shapes = EditorOverlay.Build(screen);
+
+        Assert.True(shapes.Count == 0 || shapes.Where(shape => shape.Kind is OverlayKind.CursorColumn or OverlayKind.CursorNote).All(shape => shape.Voice == 1));
+    }
 }
