@@ -1,0 +1,277 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>Merge tracks as voices, Merge voices into chords, Split into tracks (voices, or a chord by pitch): kept by a Guitar Pro save, one undo step, every note at its time and pitch.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class Stage3VoiceTrackTests
+{
+    private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
+
+    private const string Header = "\\title \"T\" . ";
+    private const string TrackA = "\\track \"A\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | ";
+    private const string TrackB = "\\track \"B\" :4 5.5 6.5 7.5 8.5 | r r r r | ";
+    private const string TwoTracks = Header + TrackA + TrackB;
+    private const string OneTrack = Header + "\\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static Score Song(string alphaTex) => TestSongs.FromAlphaTex(alphaTex);
+
+    private static EditorScreen Open(Score score) => new(new EditorSong(score, "", SongPlace.New, [], []));
+
+    private static SelectedItem Item(int track, int bar, int voice, int beat) => new(new BeatPosition(track, 0, bar, voice, beat), null);
+
+    /// <summary>Every track, each bar: each voice that is not empty, as "its notes' frets (r for a rest beat)".</summary>
+    private static string Read(Score score) => string.Join(" || ", score.Tracks.Select(track =>
+        track.Name + ": " + string.Join(" / ", track.Staves[0].Bars.Select(bar =>
+        {
+            var voices = bar.Voices.Select((voice, index) => (voice, index)).Where(entry => !entry.voice.IsEmpty).Select(entry =>
+                $"v{entry.index + 1} " + string.Join(",", entry.voice.Beats.Select(beat => beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => note.Fret)))));
+            return string.Join(" ; ", voices);
+        }))));
+
+    /// <summary>What sounds, whatever track or voice holds it: bar, start in ticks, sounding pitch, length, sorted.</summary>
+    private static List<string> Sounding(Score score) =>
+        [.. score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat =>
+            beat.Notes.Select(note => $"{beat.Voice.Bar.Index}@{Math.Round(beat.DisplayStart)}:{(int)note.RealValue}:{Math.Round(beat.DisplayDuration)}")).Order()];
+
+    /// <summary>The song, saved and opened again, sounds the same, and its voices and tracks read the same.</summary>
+    private static void AssertSavedAndReopened(Score score)
+    {
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(Sounding(score), Sounding(reopened));
+        Assert.Equal(Read(score), Read(reopened));
+    }
+
+    [Fact]
+    public void MergeTracks_PutTheSecondTrackInVoiceTwo_EveryNoteSoundsAtTheSameTimeAndPitch_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song(TwoTracks);
+        var sounding = Sounding(score);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MergeTracksAsVoicesCommand([0, 1]), Read);
+
+        Assert.Equal("A: v1 5,6,7,8 ; v2 5,6,7,8 / v1 5,6,7,8", applied);
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+        Assert.Equal(sounding, Sounding(score));
+        AssertSavedAndReopened(score);
+        Assert.Equal("A", Assert.Single(score.Tracks).Name);
+    }
+
+    [Fact]
+    public void MergeTracks_ANoteOfAnotherTuning_IsPutOnAStringOfTheFirstTrack_AtTheSamePitch()
+    {
+        var score = Song(TwoTracks);
+        Assert.True(new SetTuningCommand(1, DropD, 0, TuningKeep.Frets).Apply(score).Success);
+        var sounding = Sounding(score);
+
+        var merged = new MergeTracksAsVoicesCommand([0, 1]).Apply(score);
+
+        Assert.True(merged.Success, merged.Message);
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void MergeTracks_TheFirstChosenTrackIsKept_WhateverItsNumber_AndTheOtherTracksStay()
+    {
+        var score = Song(Header + TrackA + TrackB + "\\track \"C\" :4 r r r r | 9.6 9.6 9.6 9.6 |");
+        var sounding = Sounding(score);
+
+        var merged = new MergeTracksAsVoicesCommand([2, 0]).Apply(score);
+
+        Assert.True(merged.Success, merged.Message);
+        Assert.Equal("B: v1 5,6,7,8 / v1 r,r,r,r || C: v1 r,r,r,r ; v2 5,6,7,8 / v1 9,9,9,9 ; v2 5,6,7,8", Read(score));
+        Assert.Equal(sounding, Sounding(score));
+    }
+
+    [Fact]
+    public void MergeTracks_ASongWithAnEditorScreen_IsOneUndoStep_AndUndoBringsTheTrackBack()
+    {
+        var screen = Open(Song(TwoTracks));
+        string before = Read(screen.Score);
+
+        Assert.True(screen.Apply(new MergeTracksAsVoicesCommand([0, 1])).Success);
+        Assert.Equal("Undo Merge tracks as voices", screen.History.UndoText);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(before, Read(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Single(screen.Score.Tracks);
+    }
+
+    [Fact]
+    public void MergeTracks_Refuses_WithNothingChanged_WhenTheTracksCannotBeMerged()
+    {
+        var score = Song(TwoTracks);
+        string before = Read(score);
+        var fiveTracks = Song(Header + string.Concat(Enumerable.Range(1, 5).Select(number => $"\\track \"T{number}\" :4 5.6 6.6 7.6 8.6 | ")));
+        var withDrums = Song(Header + TrackA + "\\track \"D\" \\instrument percussion :4 42 38 42 38 |");
+        var emptySecond = Song(Header + TrackA + "\\track \"E\" :4 r r r r | r r r r |");
+
+        Assert.Equal("Choose at least two tracks: the first one keeps the others as voices.", new MergeTracksAsVoicesCommand([0]).Apply(score).Message);
+        Assert.Equal("A track is chosen twice.", new MergeTracksAsVoicesCommand([0, 0]).Apply(score).Message);
+        Assert.Equal("There is no such track in this song.", new MergeTracksAsVoicesCommand([0, 5]).Apply(score).Message);
+        Assert.Equal("The tracks need 5 voices on one staff, but a staff has at most 4.", new MergeTracksAsVoicesCommand([0, 1, 2, 3, 4]).Apply(fiveTracks).Message);
+        Assert.Equal("Drum tracks cannot be merged with pitched tracks.", new MergeTracksAsVoicesCommand([0, 1]).Apply(withDrums).Message);
+        Assert.Equal("The other tracks have no notes, so nothing was merged.", new MergeTracksAsVoicesCommand([0, 1]).Apply(emptySecond).Message);
+        Assert.Equal(before, Read(score));
+        Assert.Equal(2, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void MergeVoices_JoinsNotesThatSoundTogetherIntoChords_EveryNoteSoundsAtTheSameTimeAndPitch_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song(TwoTracks);
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+        var sounding = Sounding(score);
+        var command = new MergeVoicesCommand([Item(0, 0, 0, 0)]);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, command, Read);
+
+        Assert.Equal("A: v1 5+5,6+6,7+7,8+8 ; v2 r,r,r,r / v1 5,6,7,8", applied);
+        Assert.True(new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score).Success);
+        Assert.Equal(sounding, Sounding(score));
+        AssertSavedAndReopened(score);
+    }
+
+    [Fact]
+    public void MergeVoices_ALongerNoteStays_AndTheMessageNamesTheBarsThatCouldNotBeJoined()
+    {
+        var score = Song(Header + TrackA + "\\track \"B\" :2 5.5 :4 7.5 8.5 | r r r r |");
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+        var sounding = Sounding(score);
+
+        var result = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 beat could not be joined and stays in its voice: bar 1.", result.Message);
+        Assert.Equal("A: v1 5,6,7+7,8+8 ; v2 5,r,r / v1 5,6,7,8", Read(score));
+        Assert.Equal(sounding, Sounding(score));
+    }
+
+    [Fact]
+    public void MergeVoices_Refuses_WhenNothingIsSelected_WhenThereIsOnlyOneVoice_AndWhenNothingCanJoin()
+    {
+        var score = Song(OneTrack);
+        var longer = Song(Header + TrackA + "\\track \"B\" :2 5.5 7.5 | r r r r |");
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(longer).Success);
+
+        Assert.Equal("Select the bars whose voices are merged.", new MergeVoicesCommand([]).Apply(score).Message);
+        Assert.Equal("The selected bars have no voice 2, 3 or 4 with notes, so there is nothing to merge.", new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score).Message);
+        var nothing = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(longer);
+        Assert.False(nothing.Success);
+        Assert.Equal("No note of voice 2, 3 or 4 starts and ends with a beat of voice 1 (without a tie or the same string): bar 1. Nothing was merged.", nothing.Message);
+    }
+
+    [Fact]
+    public void SplitVoices_GiveEachVoiceItsOwnTrack_NamedByTheProgram_EveryNoteKept_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song(OneTrack);
+        Assert.True(new MoveToVoiceCommand([Item(0, 0, 0, 1), Item(0, 0, 0, 2)], 2).Apply(score).Success);
+        Assert.True(new MoveToVoiceCommand([Item(0, 1, 0, 3)], 3).Apply(score).Success);
+        var sounding = Sounding(score);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new SplitVoicesIntoTracksCommand(0), Read);
+
+        Assert.Equal("G: v1 5,r,r,8 / v1 5,6,7,r || G voice 2: v1 r,6,7,r / v1 r || G voice 3: v1 r / v1 r,8", applied);
+        var result = new SplitVoicesIntoTracksCommand(0).Apply(score);
+        Assert.Equal("Split into 3 tracks: G, G voice 2, G voice 3.", result.Message);
+        Assert.Equal(sounding, Sounding(score));
+        AssertSavedAndReopened(score);
+    }
+
+    [Fact]
+    public void SplitVoices_TheNewTrackSoundsAndIsTunedLikeTheTrack_AndIsOneUndoStep()
+    {
+        var score = Song(OneTrack);
+        Assert.True(new MoveToVoiceCommand([Item(0, 0, 0, 1)], 2).Apply(score).Success);
+        Assert.True(new SetTuningCommand(0, DropD, 2, TuningKeep.Frets).Apply(score).Success);
+        var screen = Open(score);
+        string before = Read(screen.Score);
+
+        Assert.True(screen.Apply(new SplitVoicesIntoTracksCommand(0)).Success);
+
+        var original = screen.Score.Tracks[0];
+        var added = screen.Score.Tracks[1];
+        Assert.Equal(original.PlaybackInfo.Program, added.PlaybackInfo.Program);
+        Assert.Equal(original.Staves[0].Capo, added.Staves[0].Capo);
+        Assert.Equal(original.Staves[0].Tuning, added.Staves[0].Tuning);
+        Assert.NotEqual(original.PlaybackInfo.PrimaryChannel, added.PlaybackInfo.PrimaryChannel);
+        Assert.Equal("Undo Split voices into tracks", screen.History.UndoText);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Read(screen.Score));
+    }
+
+    [Fact]
+    public void SplitVoices_Refuses_WhenNoVoiceTwoToFourHasNotes()
+    {
+        var score = Song(OneTrack);
+
+        var result = new SplitVoicesIntoTracksCommand(0).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("The track has no voice 2, 3 or 4 with notes, so there is nothing to split.", result.Message);
+        Assert.Single(score.Tracks);
+    }
+
+    [Fact]
+    public void SplitChord_PutsTheNotesFromThePitchUpInANewTrack_EveryNoteKept_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song(Header + "\\track \"K\" :4 (0.6 0.1) (2.6 2.1) 3.6 5.1 | 0.6 (3.6 3.1) 5.6 7.6 |");
+        var sounding = Sounding(score);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new SplitChordByPitchCommand(0, 52), Read);
+
+        Assert.Equal("K: v1 0,2,3,r / v1 0,3,5,7 || K high: v1 0,2,r,5 / v1 r,3,r,r", applied);
+        var result = new SplitChordByPitchCommand(0, 52).Apply(score);
+        Assert.Equal("Notes from E3 up went to the new track K high.", result.Message);
+        Assert.Equal(sounding, Sounding(score));
+        Assert.All(score.Tracks[1].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes), note => Assert.True(note.RealValue >= 52));
+        Assert.All(score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes), note => Assert.True(note.RealValue < 52));
+        AssertSavedAndReopened(score);
+    }
+
+    [Fact]
+    public void SplitChord_Refuses_WhenAllNotesAreOnOneSide_ForADrumTrack_AndForAPitchOutOfRange()
+    {
+        var score = Song(OneTrack);
+        var drums = Song(Header + "\\track \"D\" \\instrument percussion :4 42 38 42 38 |");
+
+        Assert.Equal("Every note is lower than C6, so there is nothing for a second track.", new SplitChordByPitchCommand(0, 84).Apply(score).Message);
+        Assert.Equal("Every note is E2 or higher, so there is nothing for a second track.", new SplitChordByPitchCommand(0, 40).Apply(score).Message);
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", new SplitChordByPitchCommand(0, 52).Apply(drums).Message);
+        Assert.Equal("Choose a split pitch between C-1 and G9.", new SplitChordByPitchCommand(0, 200).Apply(score).Message);
+        Assert.Single(score.Tracks);
+    }
+
+    [Fact]
+    public void TheDialogs_ReadTrackNumbers_InTheOrderTyped_AndOpenOnTheCursorTrackAndTheNext()
+    {
+        Assert.Equal("", TrackVoiceTools.CheckTracks("2, 1 3"));
+        Assert.Equal<int>([1, 0, 2], TrackVoiceTools.ParseTracks("2, 1 3"));
+        Assert.NotEqual("", TrackVoiceTools.CheckTracks(""));
+        Assert.NotEqual("", TrackVoiceTools.CheckTracks("1 x"));
+        Assert.NotEqual("", TrackVoiceTools.CheckTracks("0 1"));
+
+        var screen = Open(Song(Header + TrackA + TrackB));
+        Assert.Equal((TrackVoiceTools.TracksKey, "1 2"), Assert.Single(TrackVoiceTools.StartWith(screen)));
+    }
+
+    [Fact]
+    public void TheEditMenu_HasTheThreeLines_WithNoKeys_AndTheToolsAreRegistered()
+    {
+        var edit = EditorMenuBar.Menus.Single(menu => menu.Title == "Edit");
+
+        Assert.Contains("Merge voices into chords", edit.Lines.Select(line => line.Label));
+        Assert.Contains("Merge tracks as voices…", edit.Lines.Select(line => line.Label));
+        Assert.Contains("Split into tracks…", edit.Lines.Select(line => line.Label));
+        Assert.All(new[] { EditorAction.MergeVoices, EditorAction.MergeTracksAsVoices, EditorAction.SplitIntoTracks }, action => Assert.Equal("", EditorKeys.ShortcutOf(action)));
+        Assert.NotNull(EditorTools.Registry.ForId("merge-voices"));
+        Assert.NotNull(EditorTools.Registry.ForId("merge-tracks-as-voices"));
+        Assert.NotNull(EditorTools.Registry.ForId("split-into-tracks"));
+    }
+}

@@ -1369,6 +1369,27 @@ public static class EditorTools
         .Register(new EditorTool("split-into-voices", "Split into voices", NoteLength.Group,
             Key(EditorAction.SplitIntoVoices, EditorKeys.NoKey + EditorAction.SplitIntoVoices, false, false, "Put the selected notes that sound on over a later note in another voice"),
             (screen, _) => VoiceMoveTool.SplitRun(screen)))
+        // Merge voices into chords: the notes of voices 2 to 4 that start and end with a beat of voice 1 join it (Edit menu, no key); the rest stay and the message names their bars.
+        .Register(new EditorTool("merge-voices", "Merge voices into chords", NoteLength.Group,
+            Key(EditorAction.MergeVoices, EditorKeys.NoKey + EditorAction.MergeVoices, false, false, "Join the notes of the other voices that sound together with a note of voice 1 into chords"),
+            (screen, _) => TrackVoiceTools.MergeVoicesRun(screen)))
+        // Merge tracks as voices… and Split into tracks…: whole-track changes with a window; their lines are in the Edit menu (the Track menu is full); no keys.
+        .Register(new EditorTool("merge-tracks-as-voices", "Merge tracks as voices", TrackTools.Group,
+            Key(EditorAction.MergeTracksAsVoices, EditorKeys.NoKey + EditorAction.MergeTracksAsVoices, false, false, "Make the other chosen tracks voices of the first chosen track"),
+            TrackVoiceTools.MergeTracksRun)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TrackVoiceTools.MergeFields,
+            StartWith = TrackVoiceTools.StartWith,
+            ForgottenKeys = [TrackVoiceTools.TracksKey],
+        })
+        .Register(new EditorTool("split-into-tracks", "Split into tracks", TrackTools.Group,
+            Key(EditorAction.SplitIntoTracks, EditorKeys.NoKey + EditorAction.SplitIntoTracks, false, false, "Put the voices, or the notes of a chord from a pitch up, in new tracks"),
+            TrackVoiceTools.SplitRun)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TrackVoiceTools.SplitFields,
+        })
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,
             Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),

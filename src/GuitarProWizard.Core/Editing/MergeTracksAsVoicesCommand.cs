@@ -1,0 +1,188 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Tracks;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Merge tracks as voices: the other chosen tracks join the first chosen track as voices of its staff and leave the track list. Each voice that holds notes
+/// keeps its voice number from bar to bar (a tie finds its start in the same voice), after the voices the first track has. Every note sounds at the same time
+/// and pitch: a note of another tuning, capo or instrument kind is put on a string of the first track (as the batch Merge does). The first track keeps its
+/// name, sound and tuning; the sound set on the first beat of a joined track is dropped. Refused, with nothing changed: fewer than two tracks, a track listed
+/// twice, drum tracks with pitched ones, no notes in the other tracks, more than four voices, a note that fits no free string. Undo gives every track,
+/// voice and note back as it was.
+/// </summary>
+public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) : IEditCommand
+{
+    private sealed record Lane(Staff Staff, int VoiceIndex);
+
+    private List<Track> oldTracks = [];
+    private List<(Bar Bar, List<Voice> Voices)> oldVoiceLists = [];
+    private List<(Voice Voice, Bar Bar, int Index)> movedVoices = [];
+    private List<Bar> touchedBars = [];
+    private List<(Beat Beat, List<Automation> Automations)> automations = [];
+    private BeatSnapshot? snapshot;
+
+    public string Description => "Merge tracks as voices";
+
+    public EditResult Apply(Score score)
+    {
+        oldTracks = [.. score.Tracks];
+        oldVoiceLists = [];
+        movedVoices = [];
+        touchedBars = [];
+        automations = [];
+        snapshot = null;
+        string problem = Check(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var target = score.Tracks[trackIndexes[0]];
+        var sources = trackIndexes.Skip(1).Select(index => score.Tracks[index]).ToList();
+        var targetStaff = target.Staves[0];
+        int keptVoices = targetStaff.Bars.Max(AddVoiceCommand.VoiceCount);
+        var lanes = sources.SelectMany(track => track.Staves).SelectMany(LanesOf).ToList();
+        if (lanes.Count == 0)
+        {
+            return EditResult.Refused("The other tracks have no notes, so nothing was merged.");
+        }
+
+        if (keptVoices + lanes.Count > AddVoiceCommand.MostVoices)
+        {
+            return EditResult.Refused($"The tracks need {keptVoices + lanes.Count} voices on one staff, but a staff has at most {AddVoiceCommand.MostVoices}.");
+        }
+
+        problem = Refit(lanes, targetStaff);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        MoveVoices(score, targetStaff, lanes, keptVoices);
+        TrackLayout.SetOrder(score, score.Tracks.Where(track => !sources.Contains(track)));
+        AddVoiceCommand.Finish(touchedBars);
+        return EditResult.Done([.. targetStaff.Bars.Select(bar => (int)bar.Index)]);
+    }
+
+    public void Undo(Score score)
+    {
+        TrackLayout.SetOrder(score, oldTracks);
+        foreach (var (voice, bar, index) in movedVoices)
+        {
+            voice.Bar = bar;
+            voice.Index = index;
+        }
+
+        foreach (var (bar, voices) in oldVoiceLists)
+        {
+            bar.Voices.Clear();
+            voices.ForEach(bar.AddVoice);
+        }
+
+        snapshot?.Restore();
+        VoiceSlots.RestoreAutomations(automations);
+        AddVoiceCommand.Finish(touchedBars);
+    }
+
+    /// <summary>"" when the tracks can be merged, else the sentence that says why not. Changes nothing.</summary>
+    private string Check(Score score)
+    {
+        if (trackIndexes.Count < 2)
+        {
+            return "Choose at least two tracks: the first one keeps the others as voices.";
+        }
+
+        if (trackIndexes.Distinct().Count() != trackIndexes.Count)
+        {
+            return "A track is chosen twice.";
+        }
+
+        string missing = trackIndexes.Select(index => TrackLayout.CheckTrack(score, index)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
+        if (missing.Length > 0)
+        {
+            return missing;
+        }
+
+        int drumTracks = trackIndexes.Count(index => score.Tracks[index].IsPercussion);
+        return drumTracks > 0 && drumTracks < trackIndexes.Count ? "Drum tracks cannot be merged with pitched tracks." : "";
+    }
+
+    /// <summary>The voice numbers of the staff that hold a note in some bar: each is one voice of the merged staff.</summary>
+    private static IEnumerable<Lane> LanesOf(Staff staff) =>
+        Enumerable.Range(0, staff.Bars.Max(bar => bar.Voices.Count))
+            .Where(index => staff.Bars.Any(bar => bar.Voices.Count > index && bar.Voices[index].Beats.Any(beat => beat.Notes.Count > 0)))
+            .Select(index => new Lane(staff, index));
+
+    private static IEnumerable<Voice> VoicesOf(Lane lane) =>
+        lane.Staff.Bars.Where(bar => bar.Voices.Count > lane.VoiceIndex).Select(bar => bar.Voices[lane.VoiceIndex]);
+
+    /// <summary>Puts every note on the first track's staff at its pitch; "" or the sentence for a note that fits no string (the song is as it was then).</summary>
+    private string Refit(List<Lane> lanes, Staff targetStaff)
+    {
+        var voices = lanes.SelectMany(lane => VoicesOf(lane).Select(voice => (Lane: lane, Voice: voice))).ToList();
+        snapshot = BeatSnapshot.Take(voices.SelectMany(entry => entry.Voice.Beats).Where(beat => beat.Notes.Count > 0));
+        var sourceBars = lanes.SelectMany(lane => lane.Staff.Bars).Distinct().ToList();
+        automations = VoiceSlots.CaptureAutomations(sourceBars);
+        try
+        {
+            voices.ForEach(entry => NoteRefretter.FitVoice(entry.Voice, entry.Lane.Staff, targetStaff, (int)entry.Voice.Bar.Index + 1));
+        }
+        catch (TrackOperationException problem)
+        {
+            snapshot.Restore();
+            AddVoiceCommand.Finish(sourceBars);
+            return problem.Message;
+        }
+
+        // The merged track plays the first track's sound.
+        foreach (var beat in voices.SelectMany(entry => entry.Voice.Beats))
+        {
+            foreach (var sound in beat.Automations.Where(automation => automation.Type == AutomationType.Instrument).ToList())
+            {
+                beat.Automations.Remove(sound);
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>Every bar of the first track's staff gets the joined voices after its own, and an empty voice where a joined voice has only rests.</summary>
+    private void MoveVoices(Score score, Staff targetStaff, List<Lane> lanes, int keptVoices)
+    {
+        double nextVoiceId = AddVoiceCommand.NextVoiceId(score);
+        foreach (var targetBar in targetStaff.Bars)
+        {
+            var own = targetBar.Voices.Take(keptVoices).ToList();
+            oldVoiceLists.Add((targetBar, [.. targetBar.Voices]));
+            touchedBars.Add(targetBar);
+            targetBar.Voices.Clear();
+            own.ForEach(targetBar.AddVoice);
+            foreach (var lane in lanes)
+            {
+                var joined = lane.Staff.Bars[(int)targetBar.Index].Voices.ElementAtOrDefault(lane.VoiceIndex);
+                if (joined is null || joined.Beats.All(beat => beat.Notes.Count == 0))
+                {
+                    AddEmptyVoice(targetBar, nextVoiceId++);
+                    continue;
+                }
+
+                movedVoices.Add((joined, joined.Bar, (int)joined.Index));
+                targetBar.AddVoice(joined);
+            }
+        }
+
+        touchedBars.AddRange(lanes.SelectMany(lane => lane.Staff.Bars).Distinct());
+    }
+
+    /// <summary>An empty voice (never drawn or played) keeps every bar of the staff at the same number of voice slots.</summary>
+    private static void AddEmptyVoice(Bar bar, double voiceId)
+    {
+        var voice = new Voice { Id = voiceId };
+        bar.AddVoice(voice);
+        ScoreFacts.AddEmptyBeat(voice);
+        voice.Beats[0].Id = -1; // alphaTab numbers a new beat from a shared counter: take the next free id instead
+        voice.Beats[0].Id = RhythmCommand.NextBeatId(voice);
+    }
+}

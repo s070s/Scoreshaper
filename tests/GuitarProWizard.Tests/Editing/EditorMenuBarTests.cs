@@ -44,6 +44,8 @@ public class EditorMenuBarTests
         actions.Remove(EditorAction.DeleteEmptyRests);
         // Split into voices has a line in the Edit menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.SplitIntoVoices);
+        // Merge voices into chords, Merge tracks as voices and Split into tracks have a line in the Edit menu and, as tools, one in the Tools menu.
+        new[] { EditorAction.MergeVoices, EditorAction.MergeTracksAsVoices, EditorAction.SplitIntoTracks }.ToList().ForEach(action => actions.Remove(action));
         // Move to voice 1 to 4 and Copy voice to have a line in the Edit menu and, as tools, one in the Tools menu.
         new[] { EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4, EditorAction.CopyVoice }.ToList().ForEach(action => actions.Remove(action));
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.

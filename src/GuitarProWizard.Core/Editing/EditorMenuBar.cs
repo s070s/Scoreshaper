@@ -160,6 +160,9 @@ public static class EditorMenuBar
     public const string MoveToVoiceLine = "Move to voice";
     public const string CopyVoiceLine = "Copy voice to…";
     public const string SplitIntoVoicesLine = "Split into voices";
+    public const string MergeVoicesLine = "Merge voices into chords";
+    public const string MergeTracksLine = "Merge tracks as voices…";
+    public const string SplitIntoTracksLine = "Split into tracks…";
 
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
@@ -230,6 +233,9 @@ public static class EditorMenuBar
             ]),
             Line(CopyVoiceLine, EditorAction.CopyVoice),
             Line(SplitIntoVoicesLine, EditorAction.SplitIntoVoices),
+            Line(MergeVoicesLine, EditorAction.MergeVoices),
+            Line(MergeTracksLine, EditorAction.MergeTracksAsVoices),
+            Line(SplitIntoTracksLine, EditorAction.SplitIntoTracks),
             Separator,
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),

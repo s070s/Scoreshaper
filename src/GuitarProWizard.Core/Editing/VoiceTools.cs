@@ -116,7 +116,7 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
         NoteCommand.RefreshBars(around);
     }
 
-    private static void FillWithRests(Voice voice)
+    internal static void FillWithRests(Voice voice)
     {
         voice.Beats.Clear();
         foreach (var piece in BeatChunker.RestPieces((int)voice.Bar.MasterBar.CalculateDuration()))
