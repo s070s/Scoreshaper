@@ -158,6 +158,7 @@ public class Stage3BarTests
         Assert.Equal([("numbers", "Every bar")], tool.StartWith!(screen));
 
         var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
+        Assert.True(tool.Run(screen, values).Success); // the first choice of Every bar counts: the file's value is only the reader's default
         Assert.Equal("The bar numbers are set to Every bar already.", tool.Run(screen, values).Message);
         Assert.True(tool.Run(screen, values.With("numbers", "Never")).Success);
 
@@ -189,5 +190,51 @@ public class Stage3BarTests
 
             Assert.Equal(choice, score.Stylesheet.BarNumberDisplay);
         }
+    }
+
+    private const string NotedBars = "\\title \"T\" . \\track \"G\" :1 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | 3.6 |"; // rest-only bars would print as one multi-bar rest
+
+    /// <summary>A fingerprint of every piece the whole-song print draws.</summary>
+    private static List<string> PrintedPieces(Score score)
+    {
+        var drawing = GuitarProWizard.Core.Sheets.SheetRenderer.Draw(score, new GuitarProWizard.Core.Settings.SheetSettings { BarsPerLine = 4, FitTwoBarsPerLine = false }, 800);
+        return [.. drawing.Pieces.Select(piece => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(piece.Picture.Serialize().ToArray())))];
+    }
+
+    [Fact]
+    public void AnOpenedSongWithNoChoice_PrintsLikeBefore_AndAChoiceIsFollowed()
+    {
+        var untouched = TestSongs.FromAlphaTex(NotedBars);
+        Assert.Equal(BarNumberDisplay.AllBars, untouched.Stylesheet.BarNumberDisplay);
+        Assert.Equal(BarNumberDisplay.FirstOfSystem, BarNumberChoice.PrintDisplay(untouched));
+
+        var everyBar = TestSongs.FromAlphaTex(NotedBars);
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.AllBars).Apply(everyBar).Success);
+        var never = TestSongs.FromAlphaTex(NotedBars);
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.Hide).Apply(never).Success);
+
+        Assert.Equal(BarNumberDisplay.AllBars, BarNumberChoice.PrintDisplay(everyBar));
+        Assert.Equal(BarNumberDisplay.Hide, BarNumberChoice.PrintDisplay(never));
+        Assert.Equal(BarNumberDisplay.Hide, BarNumberChoice.PrintDisplay(TestSongs.RoundTrip(never)));
+        Assert.Equal(BarNumberDisplay.FirstOfSystem, BarNumberChoice.PrintDisplay(TestSongs.RoundTrip(untouched)));
+
+        // The page: the untouched song prints exactly like one set to first-of-line by hand (the pre-choice look); the choices differ.
+        var byHand = TestSongs.FromAlphaTex(NotedBars);
+        byHand.Stylesheet.BarNumberDisplay = BarNumberDisplay.FirstOfSystem;
+        Assert.Equal(PrintedPieces(byHand), PrintedPieces(untouched));
+        Assert.NotEqual(PrintedPieces(byHand), PrintedPieces(everyBar));
+        Assert.NotEqual(PrintedPieces(byHand), PrintedPieces(never));
+        Assert.Equal(BarNumberDisplay.AllBars, untouched.Stylesheet.BarNumberDisplay);
+    }
+
+    [Fact]
+    public void UndoOfTheFirstChoice_GivesTheSongBackItsNotSetState()
+    {
+        var score = TestSongs.FromAlphaTex(NotedBars);
+        var command = new BarNumbersCommand(BarNumberDisplay.AllBars);
+        Assert.True(command.Apply(score).Success);
+        command.Undo(score);
+
+        Assert.Equal(BarNumberDisplay.FirstOfSystem, BarNumberChoice.PrintDisplay(score));
     }
 }

@@ -73,7 +73,8 @@ public static class SheetRenderer
         IReadOnlyList<int>? songBars = null)
     {
         bool numbersBySong = SongBarsFit(score, songBars);
-        var barNumbers = score.Stylesheet.BarNumberDisplay;
+        var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
+        var barNumbers = Editing.BarNumberChoice.PrintDisplay(score);
         PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong, barNumbers);
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
@@ -105,7 +106,7 @@ public static class SheetRenderer
         finally
         {
             // The same score is drawn again at smaller sizes: it must still hold the song's choice.
-            score.Stylesheet.BarNumberDisplay = barNumbers;
+            score.Stylesheet.BarNumberDisplay = stored;
             renderer.Destroy();
         }
     }

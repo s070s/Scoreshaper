@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing;
@@ -9,6 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class BarNumbersCommand(BarNumberDisplay display) : IEditCommand
 {
     private BarNumberDisplay before;
+    private bool wasChosen;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Set bar numbers";
@@ -16,16 +18,54 @@ public sealed class BarNumbersCommand(BarNumberDisplay display) : IEditCommand
     public EditResult Apply(Score score)
     {
         before = score.Stylesheet.BarNumberDisplay;
-        if (before == display)
+        wasChosen = BarNumberChoice.IsChosen(score);
+        // Every bar on an opened file is the reader's default: choosing it still counts, so the print follows it.
+        if (before == display && (wasChosen || display != BarNumberDisplay.AllBars))
         {
             return EditResult.Refused($"The bar numbers are set to {BarNumberTool.WordsOf(display)} already.");
         }
 
         score.Stylesheet.BarNumberDisplay = display;
+        BarNumberChoice.SetChosen(score, true);
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]);
     }
 
-    public void Undo(Score score) => score.Stylesheet.BarNumberDisplay = before;
+    public void Undo(Score score)
+    {
+        score.Stylesheet.BarNumberDisplay = before;
+        BarNumberChoice.SetChosen(score, wasChosen);
+    }
+}
+
+/// <summary>
+/// Whether the user chose the bar numbers of this song in the Editor. A file keeps only the display value and alphaTab reads "Every bar" for a file without one, so a
+/// song opened from a file cannot tell "Every bar" from "never set". The print therefore keeps its first-of-line look unless the value differs from that default or
+/// the user chose it in this session; a choice of Every bar made in an earlier session reads as unset and prints first-of-line until it is chosen again.
+/// </summary>
+public static class BarNumberChoice
+{
+    private static readonly ConditionalWeakTable<Score, object> Chosen = [];
+
+    public static bool IsChosen(Score score) => Chosen.TryGetValue(score, out _);
+
+    internal static void SetChosen(Score score, bool chosen)
+    {
+        if (chosen)
+        {
+            Chosen.TryAdd(score, new object());
+        }
+        else
+        {
+            Chosen.Remove(score);
+        }
+    }
+
+    /// <summary>What a whole-song print or PDF draws: the song's choice, else the first bar of each line as before the choice existed.</summary>
+    public static BarNumberDisplay PrintDisplay(Score score)
+    {
+        var display = score.Stylesheet.BarNumberDisplay;
+        return display != BarNumberDisplay.AllBars || IsChosen(score) ? display : BarNumberDisplay.FirstOfSystem;
+    }
 }
 
 /// <summary>The settings and the run of the Bar numbers window (View menu).</summary>
