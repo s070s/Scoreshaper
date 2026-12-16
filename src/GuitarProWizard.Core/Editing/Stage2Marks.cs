@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// writer is known to round (alphaTab 1.8.4: the fast bend style and the drum roll's buzz style) are counted as rounded instead.
 /// A mark this class does not list (one the Editor cannot show) is never compared, so it never refuses a save.
 /// </summary>
-internal sealed class Stage2Marks
+public sealed class Stage2Marks
 {
     private const int Decimals = 3; // the reader adds noise such as 19.999999999999996
     internal const string FastBendName = "bend fast style";
@@ -24,14 +24,17 @@ internal sealed class Stage2Marks
     private readonly Dictionary<string, Mark> byPlace = [];
     private readonly List<string> placeOrder = [];
 
-    private Stage2Marks()
+    private readonly IReadOnlyList<Stage3Mark> stage3Marks;
+
+    private Stage2Marks(IReadOnlyList<Stage3Mark> stage3Marks)
     {
+        this.stage3Marks = stage3Marks;
     }
 
-    /// <summary>Every stage 2 mark of the song, as it is now.</summary>
-    public static Stage2Marks Read(Score score)
+    /// <summary>Every stage 2 mark of the song, as it is now, and every registered stage 3 mark (<paramref name="stage3"/> is for tests; null = <see cref="Stage3Marks.All"/>).</summary>
+    public static Stage2Marks Read(Score score, IReadOnlyList<Stage3Mark>? stage3 = null)
     {
-        var marks = new Stage2Marks();
+        var marks = new Stage2Marks(stage3 ?? Stage3Marks.All);
         marks.ReadSong(score);
         foreach (var track in score.Tracks)
         {
@@ -70,6 +73,11 @@ internal sealed class Stage2Marks
         AddRounded(parts, reopened, BuzzRollName, "became a normal roll", "roll");
         AddLeftOut(parts, reopened, EmptyBeatTextName, "Text on an empty beat");
         AddLeftOut(parts, reopened, EmptyChordName, "A chord name on an empty beat or with an empty chord box");
+        foreach (var mark in stage3Marks.Where(mark => mark.RoundedWhat is not null))
+        {
+            AddRounded(parts, reopened, mark.Name, mark.RoundedWhat!, "beat");
+        }
+
         return parts;
     }
 
@@ -102,7 +110,9 @@ internal sealed class Stage2Marks
         }
     }
 
-    private static bool IsRounded(string name) => name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName;
+    private bool IsRounded(string name) =>
+        name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName
+        || stage3Marks.Any(mark => mark.RoundedWhat is not null && mark.Name == name);
 
     private void Put(string place, string name, int bar, string value)
     {
@@ -217,6 +227,10 @@ internal sealed class Stage2Marks
         }
 
         PutBeatMarks(beat, beatKey, bar);
+        foreach (var mark in stage3Marks)
+        {
+            PutText($"{beatKey}.s3.{mark.Name}", mark.Name, bar, mark.Read(beat));
+        }
     }
 
     private void PutBeatMarks(Beat beat, string key, int bar)

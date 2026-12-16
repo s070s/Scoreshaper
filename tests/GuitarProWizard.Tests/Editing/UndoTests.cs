@@ -193,6 +193,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new VibratoMarkCommand([new SelectedItem(Beat(0, 0), null)], VibratoType.Wide)),
         On(NoteCommandTests.Song("12.6 7.6 r.2 |"), () => new HarmonicCommand([new SelectedItem(Beat(0, 0), null)], HarmonicType.Natural)),
         On(NoteCommandTests.Song("5.6{h} 7.6{pm} r.2 |"), () => new ClearTechniquesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null)])),
+        On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new Stage3MarkCommand([new SelectedItem(Beat(0, 0), null)], new Stage3Mark("octave line", beat => beat.Ottava == Ottavia.Regular ? null : beat.Ottava.ToString(), (beat, value) => beat.Ottava = Enum.Parse<Ottavia>(value), beat => beat.Ottava = Ottavia.Regular), "_8va")),
         On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
         On(EmptyEnd, () => new RollRecordTakeCommand(0, 0, 0, new RollTake(0, 3 * RollNoteStart, [new RecordedNote(LowE + 12, 90, RollNoteStart + 250, 500, RollNoteStart + 240, 480)], []), RollQuarter / 4)),
         new Case(GuitarAndEmptyTrack, score => RollOperations.MoveToTrack(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], 1).Command!),

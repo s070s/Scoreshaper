@@ -131,6 +131,8 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.Pop();
                     drawingContext.DrawRectangle(null, new Pen(box, CursorNoteThickness), head);
                     break;
+                case OverlayKind.MarkTip:
+                    break; // only the tooltip
                 case OverlayKind.MatchingNote:
                     drawingContext.DrawRectangle(null, new Pen(box, OutlineThickness), area);
                     break;

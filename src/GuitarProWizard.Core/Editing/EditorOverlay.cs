@@ -27,6 +27,9 @@ public enum OverlayKind
     UnsureStaffNote,
     UnsureTabNote,
     OutOfRange,
+
+    /// <summary>A beat with a stage 3 mark: draws nothing, only carries the mark's hover tip (<see cref="Stage3Marks.TipFor"/>).</summary>
+    MarkTip,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -70,6 +73,7 @@ public static class EditorOverlay
             shapes.AddRange(Cursor(screen.Cursor, cursorBeat, cursorNote, placed, scale));
             shapes.AddRange(Unsure(screen.Score, unsure, placed, scale));
             shapes.AddRange(Playing(playing, placed, scale));
+            shapes.AddRange(MarkTips(placed, scale));
         }
 
         if (dragBox is { } box)
@@ -125,6 +129,19 @@ public static class EditorOverlay
 
             string direction = pitch < range.Low ? "below" : "above";
             yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, $"{NoteNames.ToName(pitch)} is {direction} the range of this track ({range.Words})");
+        }
+    }
+
+    /// <summary>One invisible shape over each beat that has a stage 3 mark, for the mark's name in the tooltip.</summary>
+    private static IEnumerable<OverlayShape> MarkTips(PlacedLine placed, double scale)
+    {
+        foreach (var spot in placed.Line.Beats)
+        {
+            string tip = Stage3Marks.TipFor(spot.Beat);
+            if (tip.Length > 0)
+            {
+                yield return Shape(OverlayKind.MarkTip, placed, spot.Box, scale, tip);
+            }
         }
     }
 
