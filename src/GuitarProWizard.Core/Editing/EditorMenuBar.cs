@@ -177,6 +177,7 @@ public static class EditorMenuBar
     public const string SplitIntoTracksLine = "Split into tracks…";
     public const string MakeSlashesLine = "Make slashes";
     public const string BackToNotesLine = "Back to notes";
+    public const string CleanUpLine = "Clean up";
 
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
@@ -313,6 +314,7 @@ public static class EditorMenuBar
             Line(BarlineLine, EditorAction.Barline),
             Line(MakeSlashesLine, EditorAction.MakeSlashes),
             Line(BackToNotesLine, EditorAction.BackToNotes),
+            Line(CleanUpLine, EditorAction.CleanUp),
         ]),
         new("Track",
         [

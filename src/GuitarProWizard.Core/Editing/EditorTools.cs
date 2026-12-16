@@ -1307,6 +1307,13 @@ public static class EditorTools
         .Register(new EditorTool("back-to-notes", "Back to notes", SlashTool.Group,
             Key(EditorAction.BackToNotes, EditorKeys.NoKey + EditorAction.BackToNotes, false, false, "Draw the selected slashes as notes again"),
             SlashTool.RunBack))
+        // Clean up (Bar menu): the beams, stems and written spelling of the selected bars go back to what the page works out; notes, pitch and timing stay; one undo step; no key.
+        .Register(new EditorTool("clean-up", "Clean up", CleanUpTool.Group,
+            Key(EditorAction.CleanUp, EditorKeys.NoKey + EditorAction.CleanUp, false, false, "Reset the beams, stems and written sharps and flats of the selected bars"),
+            CleanUpTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Other tuplet dialog (Note menu): the selected beats become a tuplet of any ratio the Guitar Pro writer keeps, 3 in 2 to 13 in 8 (probe RHY-007), typed as 5:3; a ratio that cannot be written keeps OK off with the reason. The look of the number and bracket is lost by the file (probe RHY-010) and not built. One undo step; no key.
         .Register(new EditorTool("other-tuplet", "Other tuplet", "Note length",
             Key(EditorAction.OtherTuplet, EditorKeys.NoKey + EditorAction.OtherTuplet, false, false, "Make the selected beats a tuplet of another ratio, such as 5 in the time of 3"),
