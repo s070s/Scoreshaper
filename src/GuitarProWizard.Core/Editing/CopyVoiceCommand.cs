@@ -1,0 +1,142 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Copy voice to: in the bars <paramref name="firstBar"/> to <paramref name="lastBar"/> (0-based, both included) of one staff, voice <paramref name="fromVoice"/> is copied
+/// over voice <paramref name="toVoice"/> (1 to 4), which keeps nothing of what it held; or, with <paramref name="swap"/>, the two voices change places. A bar where
+/// the voice to copy has no music is left as it is; a voice the bar does not have yet is made with rests first. The copy keeps its notes and marks (a tie to a note
+/// outside the bars is dropped, as a tie with no note before it always is); text, chord names and tempo marks of the beats stay with the original. Undo puts both voices back as they were.
+/// </summary>
+public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int lastBar, int fromVoice, int toVoice, bool swap) : IEditCommand
+{
+    private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
+    private List<AddVoiceCommand> addedVoices = [];
+    private List<Bar> changedBars = [];
+    private List<(Beat Beat, List<Automation> Automations)> automations = [];
+
+    public string Description => swap ? "Swap voices" : "Copy voice";
+
+    public EditResult Apply(Score score)
+    {
+        saved.Clear();
+        addedVoices = [];
+        changedBars = [];
+        automations = [];
+        string problem = CheckChoice();
+        var bars = BarsOf(score);
+        if (problem.Length == 0 && bars.Count == 0)
+        {
+            problem = "Select the bars first.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        int from = fromVoice - 1;
+        int to = toVoice - 1;
+        var worked = bars.Where(bar => VoiceSlots.Exists(bar, from) || (swap && VoiceSlots.Exists(bar, to))).ToList();
+        if (worked.Count == 0)
+        {
+            return EditResult.Refused(swap ? $"The bars have neither voice {fromVoice} nor voice {toVoice}." : $"The bars have no voice {fromVoice} to copy.");
+        }
+
+        var ensured = VoiceSlots.Ensure(score, worked, Math.Max(from, to), out problem);
+        if (ensured is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        addedVoices = ensured;
+        changedBars = worked;
+        saved.AddRange(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }).Select(voice => (voice, VoiceSlots.Beats(voice))));
+        automations = VoiceSlots.CaptureAutomations(worked);
+        var oldStart = VoiceSlots.StartBeat(worked);
+        if (swap)
+        {
+            Swap(worked, from, to);
+        }
+        else
+        {
+            Copy(score, worked, from, to);
+        }
+
+        VoiceSlots.HandOverStart(oldStart, worked);
+        AddVoiceCommand.Finish(worked);
+        string wrong = BarRules.Check(worked);
+        if (wrong.Length == 0)
+        {
+            wrong = VoiceSlots.CheckLengths(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }));
+        }
+
+        if (wrong.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(wrong);
+        }
+
+        return EditResult.Done([.. worked.Select(bar => (int)bar.Index)]);
+    }
+
+    public void Undo(Score score)
+    {
+        saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
+        VoiceSlots.RestoreAutomations(automations);
+        AddVoiceCommand.Finish(changedBars);
+        VoiceSlots.UndoAll(score, addedVoices);
+    }
+
+    private string CheckChoice()
+    {
+        bool isVoice(int number) => number >= 1 && number <= AddVoiceCommand.MostVoices;
+        if (!isVoice(fromVoice) || !isVoice(toVoice))
+        {
+            return "Choose voices 1 to 4.";
+        }
+
+        return fromVoice == toVoice ? "Choose two different voices." : "";
+    }
+
+    private List<Bar> BarsOf(Score score)
+    {
+        var bars = score.Tracks.ElementAtOrDefault(track)?.Staves.ElementAtOrDefault(staff)?.Bars;
+        return bars is null || firstBar < 0 || lastBar < firstBar ? [] : [.. bars.Skip(firstBar).Take(lastBar - firstBar + 1)];
+    }
+
+    private static void Swap(List<Bar> bars, int from, int to)
+    {
+        foreach (var bar in bars)
+        {
+            var fromBeats = VoiceSlots.Beats(bar.Voices[from]);
+            VoiceSlots.Place(bar.Voices[from], VoiceSlots.Beats(bar.Voices[to]));
+            VoiceSlots.Place(bar.Voices[to], fromBeats);
+        }
+    }
+
+    private static void Copy(Score score, List<Bar> bars, int from, int to)
+    {
+        var ids = new IdSource(score).ScanNow();
+        foreach (var bar in bars.Where(bar => VoiceSlots.Exists(bar, from)))
+        {
+            var copies = bar.Voices[from].Beats.Select(beat => CopyOf(beat, ids)).ToList();
+            VoiceSlots.Place(bar.Voices[to], copies);
+            NoteCommand.RenumberCopiedNotes(copies, ids);
+        }
+    }
+
+    private static Beat CopyOf(Beat beat, IdSource ids)
+    {
+        var copy = BeatSnapshot.Copy(beat);
+        copy.Automations.Clear();
+        copy.Id = ids.TakeBeatId();
+        foreach (var note in copy.Notes)
+        {
+            note.TieOrigin = null;
+            note.TieDestination = null;
+        }
+
+        return copy;
+    }
+}

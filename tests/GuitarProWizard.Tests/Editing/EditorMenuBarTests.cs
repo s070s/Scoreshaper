@@ -41,6 +41,8 @@ public class EditorMenuBarTests
         // Add voice and Remove voice have a line in the Bar menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.AddVoice);
         actions.Remove(EditorAction.RemoveVoice);
+        // Move to voice 1 to 4 and Copy voice to have a line in the Edit menu and, as tools, one in the Tools menu.
+        new[] { EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4, EditorAction.CopyVoice }.ToList().ForEach(action => actions.Remove(action));
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.
         var editorActions = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor).Select(row => row.Action);
         var expected = editorActions.Concat(EditorTools.Registry.All.Select(tool => tool.Action)).Distinct().Except(EditorMenuBar.NotInTheBar).ToList();

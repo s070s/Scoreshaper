@@ -85,6 +85,12 @@ public static class EditorTools
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
         tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
 
+    /// <summary>The Move to voice tool of one voice: it runs at once on the selected notes.</summary>
+    private static EditorTool MoveToVoiceTool(int voiceNumber, EditorAction action) =>
+        new($"move-to-voice-{voiceNumber}", $"Move to voice {voiceNumber}", BarTools.Group,
+            Key(action, EditorKeys.NoKey + action, false, false, $"Move the selected notes to voice {voiceNumber} (a rest stays where they were)"),
+            (screen, _) => VoiceMoveTool.MoveRun(screen, voiceNumber));
+
     private static ToolRegistry Build() => new ToolRegistry()
         // Invert selection: the notes of the selected range that are not selected, or of the active track when nothing is. It changes the selection, not the song, so it has no undo step.
         .Register(new EditorTool("invert-selection", "Invert selection", "Selection",
@@ -1339,6 +1345,18 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = VoiceTool.Fields,
+        })
+        // Move to voice 1 to 4 (an Edit submenu) and Copy voice to… (an Edit line): no keys. Copy voice to… asks which voices and bars, and Copy or Swap.
+        .Register(MoveToVoiceTool(1, EditorAction.MoveToVoice1))
+        .Register(MoveToVoiceTool(2, EditorAction.MoveToVoice2))
+        .Register(MoveToVoiceTool(3, EditorAction.MoveToVoice3))
+        .Register(MoveToVoiceTool(4, EditorAction.MoveToVoice4))
+        .Register(new EditorTool("copy-voice", "Copy voice to", BarTools.Group,
+            Key(EditorAction.CopyVoice, EditorKeys.NoKey + EditorAction.CopyVoice, false, false, "Copy one voice over another, or swap two voices, on the selected bars or the whole song"),
+            VoiceMoveTool.CopyRun)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = VoiceMoveTool.Fields,
         })
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,

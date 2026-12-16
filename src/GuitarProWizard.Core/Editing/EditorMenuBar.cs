@@ -150,6 +150,9 @@ public static class EditorMenuBar
     public const string DuplicateSectionLine = "Duplicate section";
     public const string AddVoiceLine = "Add voice";
     public const string RemoveVoiceLine = "Remove voice…";
+    public const string MoveToVoiceLine = "Move to voice";
+    public const string CopyVoiceLine = "Copy voice to…";
+
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
@@ -210,6 +213,14 @@ public static class EditorMenuBar
             Line("Paste", EditorAction.Paste),
             Line("Delete", EditorAction.Delete),
             Line("Clear techniques", EditorAction.ClearTechniques),
+            new(MoveToVoiceLine, Children:
+            [
+                Line("Voice 1", EditorAction.MoveToVoice1),
+                Line("Voice 2", EditorAction.MoveToVoice2),
+                Line("Voice 3", EditorAction.MoveToVoice3),
+                Line("Voice 4", EditorAction.MoveToVoice4),
+            ]),
+            Line(CopyVoiceLine, EditorAction.CopyVoice),
             Separator,
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),

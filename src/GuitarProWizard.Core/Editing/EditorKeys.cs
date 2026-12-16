@@ -308,6 +308,11 @@ public enum EditorAction
     AddVoice,
     RemoveVoice,
     ActiveVoice,
+    MoveToVoice1,
+    MoveToVoice2,
+    MoveToVoice3,
+    MoveToVoice4,
+    CopyVoice,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
