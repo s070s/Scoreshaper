@@ -23,7 +23,7 @@ public sealed record Stage3Mark(
 public static class Stage3Marks
 {
     /// <summary>Every registered mark; the order is the order of the hover tip.</summary>
-    public static readonly IReadOnlyList<Stage3Mark> All = [LoudnessTools.Dynamic, LoudnessTools.Hairpin, SlurTool.Slur, FermataTool.Fermata, OctaveTools.Octave, AccidentalTool.Hidden];
+    public static readonly IReadOnlyList<Stage3Mark> All = [LoudnessTools.Dynamic, LoudnessTools.Hairpin, SlurTool.Slur, FermataTool.Fermata, OctaveTools.Octave, AccidentalTool.Hidden, StemTool.Stem];
 
     /// <summary>The hover tip of a beat ("Octave line: _8va"), or "" when the beat has no stage 3 mark.</summary>
     public static string TipFor(Beat beat, IReadOnlyList<Stage3Mark>? marks = null)

@@ -1283,6 +1283,16 @@ public static class EditorTools
         {
             Fields = AccidentalTool.Fields,
         })
+        // Stem auto, up and down (Technique menu, Marks): the beats of the selected notes get a stem direction (a Guitar Pro save keeps it, probe RHY-015); the same line again, or Stem auto, goes back to automatic. A flipped stem and hidden stems are lost by the file and not built. One undo step each; no key.
+        .Register(new EditorTool("stem-auto", "Stem auto", StemTool.Group,
+            Key(EditorAction.StemAuto, EditorKeys.NoKey + EditorAction.StemAuto, false, false, "Let the page choose the stem direction of the selected notes again"),
+            StemTool.RunAuto))
+        .Register(new EditorTool("stem-up", "Stem up", StemTool.Group,
+            Key(EditorAction.StemUp, EditorKeys.NoKey + EditorAction.StemUp, false, false, "Draw the stems of the selected notes up, or let the page choose again"),
+            StemTool.RunUp))
+        .Register(new EditorTool("stem-down", "Stem down", StemTool.Group,
+            Key(EditorAction.StemDown, EditorKeys.NoKey + EditorAction.StemDown, false, false, "Draw the stems of the selected notes down, or let the page choose again"),
+            StemTool.RunDown))
         // Other tuplet dialog (Note menu): the selected beats become a tuplet of any ratio the Guitar Pro writer keeps, 3 in 2 to 13 in 8 (probe RHY-007), typed as 5:3; a ratio that cannot be written keeps OK off with the reason. The look of the number and bracket is lost by the file (probe RHY-010) and not built. One undo step; no key.
         .Register(new EditorTool("other-tuplet", "Other tuplet", "Note length",
             Key(EditorAction.OtherTuplet, EditorKeys.NoKey + EditorAction.OtherTuplet, false, false, "Make the selected beats a tuplet of another ratio, such as 5 in the time of 3"),

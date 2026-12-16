@@ -332,6 +332,9 @@ public enum EditorAction
     Barline,
     BarNumbers,
     OtherTuplet,
+    StemAuto,
+    StemUp,
+    StemDown,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
