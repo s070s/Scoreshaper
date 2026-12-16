@@ -1,0 +1,120 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>A fretted instrument the Change instrument window offers: its name, its General MIDI sound and its usual open strings (lowest string first; a short drone string comes first, as in the tuning list).</summary>
+public sealed record InstrumentSetup(string Name, int Program, int[] LowToHigh)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>The instruments of the Change instrument window: guitar, bass, ukulele, banjo and mandolin, each with its usual strings and tuning.</summary>
+public static class InstrumentSetups
+{
+    public static IReadOnlyList<InstrumentSetup> All { get; } =
+    [
+        new("Guitar", 25, [40, 45, 50, 55, 59, 64]),
+        new("Bass", 33, [28, 33, 38, 43]),
+        new("Ukulele", 24, [67, 60, 64, 69]),
+        new("Banjo", 105, [67, 50, 55, 59, 62]),
+        new("Mandolin", 25, [55, 62, 69, 76]),
+    ];
+
+    /// <summary>The instrument of a name of the list; null for a name that is not in it.</summary>
+    public static InstrumentSetup? Find(string name) => All.FirstOrDefault(setup => setup.Name == name);
+}
+
+/// <summary>
+/// Changes a stringed track to another instrument (<see cref="InstrumentSetups"/>): the sound, the number of strings and the tuning follow, and every note keeps its
+/// pitch (frets and strings move, as Tuning with Keep the sound does). The capo stays, or is taken off when <c>resetCapo</c> is set (the instrument's defaults).
+/// A note that cannot be played on the new strings, or lies outside the instrument's range, refuses the change with a plain sentence and nothing is changed.
+/// One undo step.
+/// </summary>
+public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setup, bool resetCapo) : IEditCommand
+{
+    private SetTuningCommand? tuning;
+    private double oldProgram;
+    private double oldShift;
+    private List<double> oldFirstSounds = [];
+
+    public string Description => $"Change instrument to {setup.Name.ToLowerInvariant()}";
+
+    public EditResult Apply(Score score)
+    {
+        tuning = null;
+        string problem = Check(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        var staff = track.Staves[0];
+        int capo = resetCapo ? 0 : (int)staff.Capo;
+        bool sameStrings = setup.LowToHigh.SequenceEqual(Tunings.LowToHigh(staff)) && capo == (int)staff.Capo;
+        if (sameStrings && (int)track.PlaybackInfo.Program == setup.Program)
+        {
+            return EditResult.Refused($"This track is already a {setup.Name.ToLowerInvariant()}.");
+        }
+
+        (oldProgram, oldShift) = (track.PlaybackInfo.Program, staff.DisplayTranspositionPitch);
+        bool writtenAtCapo = staff.Capo > 0 && staff.DisplayTranspositionPitch == TrackLayout.DisplayShift((int)oldProgram) - staff.Capo;
+        oldFirstSounds = SetInstrumentCommand.FirstSounds(track).Select(sound => sound.Value).ToList();
+        track.PlaybackInfo.Program = setup.Program; // before the strings move, so the tuning is named for the new instrument
+
+        var changedBars = new List<int>();
+        if (!sameStrings)
+        {
+            var command = new SetTuningCommand(trackIndex, setup.LowToHigh, capo, TuningKeep.Sound);
+            var result = command.Apply(score);
+            if (!result.Success)
+            {
+                track.PlaybackInfo.Program = oldProgram;
+                return EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed.");
+            }
+
+            tuning = command;
+            changedBars.AddRange(result.ChangedBars);
+        }
+
+        // A staff written as played at the capo keeps showing the hand's shapes at the new sound's written pitch.
+        double shift = TrackLayout.DisplayShift(setup.Program) - (writtenAtCapo ? capo : 0);
+        SetInstrumentCommand.Set(track, setup.Program, shift);
+        // A sound set on the first beat follows. This comes after the strings moved: the tuning's undo puts back the beats as they were then.
+        SetInstrumentCommand.FirstSounds(track).ToList().ForEach(sound => sound.Value = setup.Program);
+        return EditResult.Done(changedBars);
+    }
+
+    public void Undo(Score score)
+    {
+        tuning?.Undo(score);
+        var track = score.Tracks[trackIndex];
+        SetInstrumentCommand.Set(track, oldProgram, oldShift);
+        var sounds = SetInstrumentCommand.FirstSounds(track).ToList();
+        for (int index = 0; index < sounds.Count && index < oldFirstSounds.Count; index++)
+        {
+            sounds[index].Value = oldFirstSounds[index];
+        }
+    }
+
+    private string Check(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var track = score.Tracks[trackIndex];
+        if (!track.Staves[0].IsStringed)
+        {
+            return "This track has no strings, so it cannot become a guitar, bass, ukulele, banjo or mandolin.";
+        }
+
+        var family = InstrumentFamilies.OfProgram(setup.Program);
+        problem = TrackLayout.CheckSound(family, setup.Program);
+        return problem.Length > 0 ? problem : TrackLayout.CheckRange(track, family);
+    }
+}

@@ -462,6 +462,15 @@ public static class EditorTools
             SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,
         })
+        // Change instrument: the cursor's stringed track becomes a guitar, bass, ukulele, banjo or mandolin; its sound, strings and tuning follow and every note keeps its pitch (a note that cannot be played on the new strings refuses the change); the capo stays or is taken off (reset to defaults). Its line is in the Tools menu (the Track menu is full); no key. One undo step.
+        .Register(new EditorTool("change-instrument", "Change instrument", TuningTool.Group,
+            Key(EditorAction.ChangeInstrument, EditorKeys.NoKey + EditorAction.ChangeInstrument, false, false, "Change the track to a guitar, bass, ukulele, banjo or mandolin, keeping every note's pitch"),
+            ChangeInstrumentTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = ChangeInstrumentTool.Fields,
+            Preview = ChangeInstrumentTool.Preview,
+        })
         // Pitch range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
         .Register(new EditorTool("pitch-range", "Pitch range", TuningTool.Group,
             Key(EditorAction.PitchRange, "F8", true, false, "Set the lowest and highest note of the track"),

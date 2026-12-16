@@ -393,11 +393,11 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         }
     }
 
-    private static IEnumerable<Automation> FirstSounds(Track track) =>
+    internal static IEnumerable<Automation> FirstSounds(Track track) =>
         track.Staves[0].Bars[0].Voices.Select(voice => voice.Beats.FirstOrDefault()).OfType<Beat>()
             .SelectMany(beat => beat.Automations).Where(automation => automation.Type == AutomationType.Instrument);
 
-    private static void Set(Track track, double newProgram, double shift)
+    internal static void Set(Track track, double newProgram, double shift)
     {
         track.PlaybackInfo.Program = newProgram;
         foreach (var staff in track.Staves)

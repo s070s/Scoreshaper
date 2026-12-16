@@ -328,6 +328,7 @@ public enum EditorAction
     SplitIntoTracks,
     TrackClef,
     ChangeClef,
+    ChangeInstrument,
     PickupBar,
     Barline,
     BarNumbers,

@@ -1,0 +1,176 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Tests.Tracks;
+using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>
+/// SS-ED3-TRK-INSTR: Change instrument (guitar, bass, ukulele, banjo, mandolin): the sound, strings and tuning follow, every note keeps its pitch and plays in tune on the
+/// new strings, a note that cannot be played refuses the change, the capo stays or is reset, and a Guitar Pro save keeps the new strings (the banjo's short drone string
+/// is its first string; the writer stores its tuning but no drone look, which is a limit of the file, not a missing feature).
+/// </summary>
+[Collection(AlphaTabCollection.Name)]
+public class Stage3InstrumentTests
+{
+    // D4, E4, G4 and a chord of D4 and E4: every pitch (62 to 67) is on a string of all five instruments.
+    private const string PlayableEverywhere = "\\title \"T\" . \\track \"G\" :4 3.2 0.1 3.1 (3.2 0.1) |";
+    private const string LowNotes = "\\title \"T\" . \\track \"G\" :4 0.6 2.6 3.5 0.4 |";
+    private const string HighNote = "\\title \"T\" . \\track \"G\" :4 20.1 0.1 3.1 0.2 |";
+
+    /// <summary>Every instrument but the guitar, which is what the test song starts as (its own cases are below).</summary>
+    public static TheoryData<string> Instruments => new(InstrumentSetups.All.Skip(1).Select(setup => setup.Name));
+
+    private static InstrumentSetup Setup(string name) => InstrumentSetups.Find(name)!;
+
+    private static Staff StaffOf(Score score) => score.Tracks[0].Staves[0];
+
+    private static List<Note> NotesOf(Score score) => [.. StaffOf(score).Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
+
+    private static string Sound(Score score) => string.Join(",", NotesOf(score).Select(note => (int)note.RealValue));
+
+    /// <summary>The sound, the strings and the tuning of the first track, as a Guitar Pro file keeps them.</summary>
+    private static string Strings(Score score) =>
+        $"program {score.Tracks[0].PlaybackInfo.Program}; tuning {string.Join(" ", Tunings.LowToHigh(StaffOf(score)))}; capo {StaffOf(score).Capo}; notes {string.Join(" ", NotesOf(score).Select(note => $"{note.String}.{note.Fret}"))}";
+
+    private static EditorScreen Open(string alphaTex) => new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    [Theory]
+    [MemberData(nameof(Instruments))]
+    public void EveryInstrument_TakesItsSoundStringsAndTuning_KeepsEveryPitch_PlaysInTune_IsKeptByASave_AndUndone(string name)
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        var setup = Setup(name);
+        string soundBefore = Sound(score);
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new ChangeInstrumentCommand(0, setup, false), Strings);
+
+        Assert.StartsWith($"program {setup.Program}; tuning {string.Join(" ", setup.LowToHigh)}", applied);
+        Assert.Equal(soundBefore, Sound(score));
+        Assert.Equal(soundBefore, Sound(TestSongs.RoundTrip(score)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Instruments))]
+    public void EveryNote_IsOnAStringThatSoundsItsPitch_AfterTheChange(string name)
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        var setup = Setup(name);
+        var pitchesBefore = NotesOf(score).Select(note => (int)note.RealValue).ToList();
+        var result = new ChangeInstrumentCommand(0, setup, false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var openStrings = Tunings.LowToHigh(StaffOf(score));
+        Assert.Equal(setup.LowToHigh.Length, openStrings.Length);
+        Assert.Equal(pitchesBefore, NotesOf(score).Select(note => (int)note.RealValue).ToList());
+        Assert.All(NotesOf(score), note =>
+        {
+            int openString = (int)Tunings.LowToHigh(StaffOf(score))[(int)note.String - 1];
+            Assert.InRange(note.Fret, 0, 24);
+            Assert.Equal((int)note.RealValue, openString + (int)note.Fret + (int)StaffOf(score).Capo);
+        });
+    }
+
+    [Fact]
+    public void NotesThatCannotBePlayedOnTheNewStrings_RefuseTheChange_WithAPlainSentence_AndNothingChanges()
+    {
+        using var screen = Open(LowNotes);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = ChangeInstrumentTool.Run(screen, ToolValues.Defaults(ChangeInstrumentTool.Fields).With("instrument", "Ukulele"));
+
+        Assert.False(result.Success);
+        Assert.Equal("4 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4). Nothing was changed.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ANoteOutsideTheRangeOfTheInstrument_RefusesTheChange_AndNothingChanges()
+    {
+        using var screen = Open(HighNote);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new ChangeInstrumentCommand(0, Setup("Bass"), false));
+
+        Assert.False(result.Success);
+        Assert.Contains("is outside the range of the new sound", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void TheSameInstrumentAgain_IsRefused()
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+
+        var result = new ChangeInstrumentCommand(0, Setup("Guitar"), false).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("This track is already a guitar.", result.Message);
+    }
+
+    [Fact]
+    public void ADrumTrack_AndATrackWithoutStrings_AreRefused()
+    {
+        var drums = TestSongs.FromAlphaTex(GuitarAndDrums);
+        var keys = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"K\" \\instrument 0 :4 c4 d4 e4 f4 |");
+
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", new ChangeInstrumentCommand(DrumTrack, Setup("Banjo"), false).Apply(drums).Message);
+        Assert.Contains("has no strings", new ChangeInstrumentCommand(0, Setup("Banjo"), false).Apply(keys).Message);
+    }
+
+    [Fact]
+    public void TheCapo_StaysWhenKept_AndIsTakenOffByTheReset()
+    {
+        foreach (bool reset in new[] { false, true })
+        {
+            var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+            StaffOf(score).Capo = 2;
+            string soundBefore = Sound(score);
+
+            var result = new ChangeInstrumentCommand(0, Setup("Mandolin"), reset).Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal(reset ? 0 : 2, (int)StaffOf(score).Capo);
+            Assert.Equal(soundBefore, Sound(score));
+        }
+    }
+
+    [Fact]
+    public void TheResetOnATrackThatIsAlreadyThatInstrument_TakesTheCapoOff()
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        StaffOf(score).Capo = 3;
+        string soundBefore = Sound(score);
+
+        var result = new ChangeInstrumentCommand(0, Setup("Guitar"), true).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(0, (int)StaffOf(score).Capo);
+        Assert.Equal(soundBefore, Sound(score));
+    }
+
+    [Fact]
+    public void TheTool_IsInTheToolsMenu_ChangesTheTrackAsOneUndoStep_AndRedoWorks()
+    {
+        using var screen = Open(PlayableEverywhere);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForId("change-instrument")!;
+
+        Assert.Contains(EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines, item => item.Label == "Change instrument…");
+        Assert.Equal("Strings and tuning", tool.Group);
+        Assert.Contains("5 strings (G4 D3 G3 B3 D4); the notes keep their pitch.", ChangeInstrumentTool.Preview(screen, ToolValues.Defaults(ChangeInstrumentTool.Fields).With("instrument", "Banjo")));
+
+        var result = tool.Run(screen, ToolValues.Defaults(ChangeInstrumentTool.Fields).With("instrument", "Banjo"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("Undo Change instrument to banjo", screen.History.UndoText);
+        Assert.Equal(105, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(5, Tunings.LowToHigh(StaffOf(screen.Score)).Length);
+    }
+}
