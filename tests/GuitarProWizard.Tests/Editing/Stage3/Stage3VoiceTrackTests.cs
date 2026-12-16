@@ -87,6 +87,22 @@ public class Stage3VoiceTrackTests
     }
 
     [Fact]
+    public void MergeTracks_OnADrawnScreenWithBothTracksShown_DrawsAgainWithoutTheLeftTrack_AndShowsTheKeptTrack()
+    {
+        using var screen = Open(Song(TwoTracks));
+        screen.Draw().Dispose();
+        Assert.Equal([0, 1], screen.ShownTracks);
+
+        var merged = screen.Apply(new MergeTracksAsVoicesCommand([0, 1]));
+
+        Assert.True(merged.Success, merged.Message);
+        Assert.Equal("", screen.DrawProblem);
+        Assert.Equal([0], screen.ShownTracks);
+        screen.Draw().Dispose();
+        Assert.Equal("", screen.DrawProblem);
+    }
+
+    [Fact]
     public void MergeTracks_ASongWithAnEditorScreen_IsOneUndoStep_AndUndoBringsTheTrackBack()
     {
         var screen = Open(Song(TwoTracks));

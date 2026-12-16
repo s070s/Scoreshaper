@@ -209,6 +209,16 @@ public sealed class EditorScreen : IDisposable
             Forget();
         }
 
+        if (current.Count < knownTracks.Count)
+        {
+            // A track left the song (Merge tracks as voices): the shown flags go with the tracks that stayed, and the page is built again for them.
+            var stillShown = shownTracks.Where(index => index < knownTracks.Count).Select(index => knownTracks[index]).ToHashSet();
+            var shownNow = current.Select((track, index) => (track, index)).Where(pair => stillShown.Contains(pair.track)).Select(pair => pair.index).ToList();
+            shownTracks = shownNow.Count > 0 ? shownNow : [0];
+            knownTracks = current;
+            Forget();
+        }
+
         if (current.Count == knownTracks.Count)
         {
             knownTracks = current;
