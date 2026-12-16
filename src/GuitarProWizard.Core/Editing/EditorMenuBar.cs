@@ -51,6 +51,9 @@ public enum MenuSetting
 
     /// <summary>The whole-bar rests of voices 2 to 4 are not drawn (the screen only; the rests stay in the song).</summary>
     HideEmptyRests,
+
+    /// <summary>The song shows its dynamics and hairpins on the sheet and in print (the song's own display rule, so it is saved with the song).</summary>
+    ShowDynamics,
 }
 
 /// <summary>
@@ -327,6 +330,7 @@ public static class EditorMenuBar
             new("Colour voices", Setting: MenuSetting.ColourVoices),
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
+            new("Show dynamics", Setting: MenuSetting.ShowDynamics),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous section", EditorAction.PreviousSection),
@@ -435,7 +439,7 @@ public static class EditorMenuBar
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
-            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout)
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout or MenuSetting.ShowDynamics)
         {
             return state.HasSong;
         }

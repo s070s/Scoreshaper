@@ -1,0 +1,146 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>Which beats of a staff a dynamic goes on: the voice of each selected note, or every voice that has a beat at the same time.</summary>
+public enum DynamicScope
+{
+    ThisVoice,
+    AllVoices,
+}
+
+/// <summary>
+/// Puts a dynamic mark (ppp to fff) on the beat of each selected note or rest, or takes the mark off (value null). As in Guitar Pro a mark sets the loudness until the
+/// next mark of the same voice: the beats after it that had the old loudness take the new one, so playing follows it (alphaTab turns a beat's dynamic into the
+/// velocity of its notes when a bar is finished). An exact velocity of a note is not touched and wins over the mark. Taking a mark off gives its beats the loudness
+/// of the beat before (f at the start of a voice). One undo step.
+/// </summary>
+public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicValue? value, DynamicScope scope = DynamicScope.ThisVoice) : IEditCommand
+{
+    private readonly List<(BeatPosition Position, DynamicValue Before)> changed = [];
+
+    public string Description => value is null ? "Remove dynamic" : "Add dynamic";
+
+    public EditResult Apply(Score score)
+    {
+        if (items.Count == 0)
+        {
+            return EditResult.Refused("Nothing is selected.");
+        }
+
+        var targets = new List<Beat>();
+        foreach (var item in items)
+        {
+            var beat = Selection.Find(score, item.Position);
+            if (beat is null)
+            {
+                return EditResult.Refused("A selected note is no longer in the song.");
+            }
+
+            targets.Add(beat);
+            if (scope == DynamicScope.AllVoices)
+            {
+                targets.AddRange(OtherVoicesAtTheSameTime(beat));
+            }
+        }
+
+        var planned = Plan(targets.Distinct().OrderBy(OrderKey));
+        if (planned.Count == 0)
+        {
+            return EditResult.Refused(value is null ? "The selected beats have no dynamic mark." : "The selected beats have this dynamic already.");
+        }
+
+        changed.Clear();
+        foreach (var (beat, newValue) in planned)
+        {
+            changed.Add((BeatPosition.Of(beat), beat.Dynamics));
+            beat.Dynamics = newValue;
+        }
+
+        var bars = planned.Keys.Select(beat => beat.Voice.Bar).Distinct().ToList();
+        Refinish(bars);
+        return EditResult.Done([.. bars.Select(bar => (int)bar.Index).Order()]);
+    }
+
+    public void Undo(Score score)
+    {
+        var bars = new List<Bar>();
+        foreach (var (position, before) in changed)
+        {
+            var beat = Selection.Find(score, position)!;
+            beat.Dynamics = before;
+            bars.Add(beat.Voice.Bar);
+        }
+
+        Refinish(bars.Distinct().ToList());
+    }
+
+    /// <summary>The beat's loudness as a mark: null when it is the loudness the beat before already had (not a mark), else the dynamic's name ("PP").</summary>
+    public static string? MarkOf(Beat beat) => beat.Dynamics == CarriedTo(beat) ? null : beat.Dynamics.ToString();
+
+    /// <summary>The loudness a beat has without a mark of its own: that of the beat before it in its voice, f at the start (alphaTab's default).</summary>
+    public static DynamicValue CarriedTo(Beat beat) => beat.PreviousBeat?.Dynamics ?? DynamicValue.F;
+
+    private static void Refinish(IReadOnlyList<Bar> bars)
+    {
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
+    }
+
+    private static (int Track, int Staff, int Voice, int Bar, int Beat) OrderKey(Beat beat)
+    {
+        var position = BeatPosition.Of(beat);
+        return (position.Track, position.Staff, position.Voice, position.Bar, position.Beat);
+    }
+
+    /// <summary>The beats of the other voices of the bar that start when this beat starts (rests count, voice fillers do not).</summary>
+    private static IEnumerable<Beat> OtherVoicesAtTheSameTime(Beat beat) =>
+        beat.Voice.Bar.Voices
+            .Where(voice => voice.Index != beat.Voice.Index)
+            .SelectMany(voice => voice.Beats)
+            .Where(other => !other.IsEmpty && Math.Abs(other.PlaybackStart - beat.PlaybackStart) < 1);
+
+    /// <summary>The beats that change and their new loudness. The beats are handled in time order and see the changes made before them (a later mark ends an earlier one).</summary>
+    private Dictionary<Beat, DynamicValue> Plan(IEnumerable<Beat> targets)
+    {
+        var planned = new Dictionary<Beat, DynamicValue>();
+        DynamicValue Current(Beat beat) => planned.TryGetValue(beat, out var found) ? found : beat.Dynamics;
+
+        foreach (var beat in targets)
+        {
+            var before = Current(beat);
+            var after = value ?? (beat.PreviousBeat is { } previous ? Current(previous) : DynamicValue.F);
+            if (before == after)
+            {
+                continue;
+            }
+
+            planned[beat] = after;
+            for (var next = beat.NextBeat; next is not null && next.Voice.Index == beat.Voice.Index && Current(next) == before; next = next.NextBeat)
+            {
+                planned[next] = after;
+            }
+        }
+
+        return planned;
+    }
+}
+
+/// <summary>Shows or hides the dynamics and hairpins of the song on the sheet and in print. The choice is the song's own display rule, so a Guitar Pro save keeps it. One undo step.</summary>
+public sealed class ShowDynamicsCommand(bool show) : IEditCommand
+{
+    public string Description => show ? "Show dynamics" : "Hide dynamics";
+
+    public EditResult Apply(Score score)
+    {
+        if (score.Stylesheet.HideDynamics == !show)
+        {
+            return EditResult.Refused(show ? "The dynamics are shown already." : "The dynamics are hidden already.");
+        }
+
+        score.Stylesheet.HideDynamics = !show;
+        return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]);
+    }
+
+    public void Undo(Score score) => score.Stylesheet.HideDynamics = show;
+}

@@ -409,6 +409,9 @@ The groups of the **Technique** submenu:
   **Harmonic…** and **Wah-wah…**. **Harmonic…** chooses **Natural**, **Artificial**, **Pinch**, **Tapped**, **Semi**, **Feedback** or **None**; for the kinds
   **Artificial** and **Tapped** there is a **Fret** above the note (3 to 24; 12 is the octave). **Wah-wah…** marks the beat as played with the pedal **Open** or **Closed**, or **None**.
 - **Accents**: **Accent**, **Heavy accent**, **Staccato** and **Tenuto**. They also work on a track without strings and on drum hits. Accent, heavy accent and tenuto replace each other; staccato can go with any of them.
+- **Loudness**: **Dynamics…** puts a mark from **ppp** to **fff** on the beat of each selected note or rest (**None** takes it off), on **This voice** or on **All voices of the staff**;
+  the mark sets the velocity of its notes until the next mark, and a note with an exact velocity keeps it. **Crescendo** and **Diminuendo** draw a hairpin from the first to the last
+  selected note (two or more are needed; the line again takes it off) and play it getting louder or softer. **Show dynamics** in the **View** menu shows or hides dynamics and hairpins, in print too.
 - **Grace notes…**: gives each selected note up to four grace notes, in order. Choose the **Kind** (**Acciaccatura**, on the beat, or **Appoggiatura**, before
   the beat), the length (1/8, 1/16 or 1/32) and for each grace note its **Semitones from the note**. A drum hit gets grace hits on the same drum.
 - **Fingering**: **Fingering…** types the finger of each selected note, one character each, in time order (a chord from low to high): **1** to **4** and **T** for

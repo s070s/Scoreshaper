@@ -1245,6 +1245,19 @@ public static class EditorTools
         .Register(new EditorTool("string-number", "Circled string number", "Techniques",
             Key(EditorAction.StringNumber, EditorKeys.NoKey + EditorAction.StringNumber, false, false, "Show the circled string number on the selected notes, or take it off"),
             BeatMarkTools.RunStringNumber))
+        // Dynamics dialog and the two hairpin lines (Technique menu, Loudness): ppp to fff or None on the beat of each selected note or rest, this voice or every voice of the staff; a hairpin from the first to the last selected note, the line again takes it off. The writer keeps them (probe EXP-010); one undo step each; no key.
+        .Register(new EditorTool("dynamic", "Dynamics", VelocityNotes.Group,
+            Key(EditorAction.Dynamic, EditorKeys.NoKey + EditorAction.Dynamic, false, false, "Put a dynamic mark from ppp to fff on the selected notes or rests, or take it off"),
+            LoudnessTools.RunDynamic)
+        {
+            Fields = LoudnessTools.DynamicFields,
+        })
+        .Register(new EditorTool("crescendo", "Crescendo", VelocityNotes.Group,
+            Key(EditorAction.Crescendo, EditorKeys.NoKey + EditorAction.Crescendo, false, false, "Draw a crescendo hairpin from the first to the last selected note and play it getting louder, or take it off"),
+            LoudnessTools.RunHairpin(AlphaTab.Model.CrescendoType.Crescendo)))
+        .Register(new EditorTool("diminuendo", "Diminuendo", VelocityNotes.Group,
+            Key(EditorAction.Diminuendo, EditorKeys.NoKey + EditorAction.Diminuendo, false, false, "Draw a diminuendo hairpin from the first to the last selected note and play it getting softer, or take it off"),
+            LoudnessTools.RunHairpin(AlphaTab.Model.CrescendoType.Decrescendo)))
         // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),

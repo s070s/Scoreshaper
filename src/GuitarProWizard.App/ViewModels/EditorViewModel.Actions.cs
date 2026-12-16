@@ -187,6 +187,7 @@ public sealed partial class EditorViewModel
         MenuSetting.ColourVoices => ColourVoices,
         MenuSetting.EditOneVoice => EditOneVoice,
         MenuSetting.HideEmptyRests => HideEmptyRests,
+        MenuSetting.ShowDynamics => screen is not null && !screen.Score.Stylesheet.HideDynamics,
         _ => false,
     };
 
@@ -235,6 +236,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.HideEmptyRests:
                 HideEmptyRests = !HideEmptyRests;
+                break;
+            case MenuSetting.ShowDynamics when screen is not null:
+                Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));
                 break;
             case MenuSetting.PlayLoops:
                 PlayLoops = !PlayLoops;
