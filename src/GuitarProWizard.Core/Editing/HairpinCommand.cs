@@ -70,9 +70,9 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
 
     /// <summary>
     /// The beats of each hairpin the selection makes: per voice, from the first to the last selected beat that has a note. "" or the sentence that says why not (nothing
-    /// selected, or no voice with two selected beats).
+    /// selected, or no voice with <paramref name="fewest"/> selected beats).
     /// </summary>
-    public static string Ranges(Score score, IReadOnlyList<SelectedItem> items, out List<List<Beat>> ranges, string tooFewSentence = TooFewSentence)
+    public static string Ranges(Score score, IReadOnlyList<SelectedItem> items, out List<List<Beat>> ranges, string tooFewSentence = TooFewSentence, int fewest = 2)
     {
         ranges = [];
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -86,7 +86,7 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
         foreach (var voice in voices)
         {
             var selected = voice.OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index).ToList();
-            if (selected.Count >= 2)
+            if (selected.Count >= fewest)
             {
                 ranges.Add(BeatsFromTo(selected[0], selected[^1]));
             }

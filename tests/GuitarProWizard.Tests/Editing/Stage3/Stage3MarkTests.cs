@@ -186,6 +186,6 @@ public class Stage3MarkTests
 
         Assert.Equal("Octave line: _8va; Dynamic: PP", Stage3Marks.TipFor(BeatOf(score, 0, 0, 0), both));
         Assert.Equal("", Stage3Marks.TipFor(BeatOf(score, 0, 0, 1), both));
-        Assert.Equal("Dynamic: PP", Stage3Marks.TipFor(BeatOf(score, 0, 0, 0)));
+        Assert.Equal("Dynamic: PP; Octave line: _8va", Stage3Marks.TipFor(BeatOf(score, 0, 0, 0))); // the real marks, in their registered order
     }
 }
