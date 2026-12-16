@@ -1438,6 +1438,25 @@ public static class EditorTools
             StartWith = JumpTool.StartWith,
             ForgottenKeys = JumpTool.ForgottenKeys,
         })
+        // Track clef and Change clef at this bar: the clef a track starts with, and a clef change from a bar on (treble, treble 8vb or 8va, bass, alto, tenor); the sound never changes. Their lines are in the Bar menu (the Track menu is full); no keys.
+        .Register(new EditorTool("track-clef", "Track clef", TrackTools.Group,
+            Key(EditorAction.TrackClef, EditorKeys.NoKey + EditorAction.TrackClef, false, false, "Choose the clef the track starts with"),
+            ClefTool.RunTrack)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = ClefTool.TrackFields,
+            StartWith = ClefTool.StartWithTrack,
+            ForgottenKeys = ClefTool.ForgottenKeys,
+        })
+        .Register(new EditorTool("change-clef", "Change clef", TrackTools.Group,
+            Key(EditorAction.ChangeClef, EditorKeys.NoKey + EditorAction.ChangeClef, false, false, "Start another clef at a bar of the track, or take the change away with Same as before"),
+            ClefTool.RunBar)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = ClefTool.BarFields,
+            StartWith = ClefTool.StartWithBar,
+            ForgottenKeys = ClefTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),

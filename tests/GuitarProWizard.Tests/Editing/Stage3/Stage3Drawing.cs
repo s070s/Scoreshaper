@@ -15,6 +15,8 @@ internal static class Stage3Drawing
     private const double PageWidth = 1200;
 
     private static readonly List<MusicFontSymbol> Drawn = [];
+    private static readonly List<string> DrawnTexts = [];
+    private static readonly List<(MusicFontSymbol Symbol, double Y)> DrawnPlaces = [];
 
     static Stage3Drawing()
     {
@@ -24,7 +26,29 @@ internal static class Stage3Drawing
     /// <summary>The music symbols the page draws for the score, in the order they are drawn.</summary>
     public static List<MusicFontSymbol> Symbols(Score score)
     {
+        Draw(score);
+        return [.. Drawn];
+    }
+
+    /// <summary>The words and numbers the page draws for the score (bar numbers, names), in the order they are drawn.</summary>
+    public static List<string> Texts(Score score)
+    {
+        Draw(score);
+        return [.. DrawnTexts];
+    }
+
+    /// <summary>The music symbols with the height each is drawn at (down the page), in the order they are drawn.</summary>
+    public static List<(MusicFontSymbol Symbol, double Y)> Places(Score score)
+    {
+        Draw(score);
+        return [.. DrawnPlaces];
+    }
+
+    private static void Draw(Score score)
+    {
         Drawn.Clear();
+        DrawnPlaces.Clear();
+        DrawnTexts.Clear();
         var settings = ScoreReader.CreateAlphaTabSettings();
         settings.Core.Engine = EngineName;
         settings.Core.EnableLazyLoading = false;
@@ -39,7 +63,6 @@ internal static class Stage3Drawing
                 throw new InvalidOperationException("The test drawing failed.", failure);
             }
 
-            return [.. Drawn];
         }
         finally
         {
@@ -89,6 +112,7 @@ internal static class Stage3Drawing
 
         public void FillText(string text, double x, double y)
         {
+            DrawnTexts.Add(text);
         }
 
         public MeasuredText MeasureText(string text) => new(text.Length * Font.Size * LetterWidthShare, Font.Size);
@@ -96,6 +120,7 @@ internal static class Stage3Drawing
         public void FillMusicFontSymbol(double x, double y, double relativeScale, MusicFontSymbol symbol, bool? centerAtPosition)
         {
             Drawn.Add(symbol);
+            DrawnPlaces.Add((symbol, y));
         }
 
         public void FillMusicFontSymbols(double x, double y, double relativeScale, IList<MusicFontSymbol> symbols, bool? centerAtPosition)

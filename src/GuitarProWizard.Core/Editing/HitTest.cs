@@ -194,7 +194,7 @@ public static class HitTest
         return new Hit(bar, staff.Kind, beat.Beat, null, null, pitch);
     }
 
-    /// <summary>The sounding pitch <paramref name="halfSpaces"/> below the top line: the clef names the top line, the key adds its sharps and flats, the staff's display shift is taken off again.</summary>
+    /// <summary>The sounding pitch <paramref name="halfSpaces"/> below the top line: the clef names the top line, the key adds its sharps and flats, the clef's octave shift and the staff's display shift are taken off again.</summary>
     private static int? PitchOnStaff(Bar bar, int halfSpaces)
     {
         int? topLine = bar.Clef switch
@@ -214,8 +214,18 @@ public static class HitTest
         int letter = ((position % DiatonicLetters) + DiatonicLetters) % DiatonicLetters;
         int octave = (position - letter) / DiatonicLetters;
         int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)bar.KeySignature, letter);
-        return shown + (int)bar.Staff.DisplayTranspositionPitch;
+        return shown + (int)bar.Staff.DisplayTranspositionPitch + ClefOctaveShift(bar.ClefOttava);
     }
+
+    /// <summary>A clef with 8vb sounds an octave below what it shows, one with 8va an octave above (15mb and 15ma two octaves).</summary>
+    private static int ClefOctaveShift(Ottavia ottava) => ottava switch
+    {
+        Ottavia._8vb => -SemitonesPerOctave,
+        Ottavia._8va => SemitonesPerOctave,
+        Ottavia._15mb => -2 * SemitonesPerOctave,
+        Ottavia._15ma => 2 * SemitonesPerOctave,
+        _ => 0,
+    };
 
     /// <summary>+1 when the key signature (sharps positive, flats negative) sharpens the letter, -1 when it flattens it.</summary>
     private static int KeyShift(int keySignature, int letter)
