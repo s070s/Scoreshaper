@@ -1,12 +1,15 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Tests.Tracks;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
 /// <summary>
 /// SS-ED3-MARK-HAIRPIN: a crescendo or diminuendo from the first to the last selected note, kept by a Guitar Pro save as a mark on each beat, undone by undo, played as a
-/// smooth change of velocity; one selected note gives the plain line; hairpins can follow each other; the same line takes the hairpin off.
+/// smooth change of velocity in the MIDI (the notes keep their own velocities); one selected note gives the plain line; hairpins can follow each other; the same line takes the hairpin off.
 /// </summary>
 [Collection(AlphaTabCollection.Name)]
 public class Stage3HairpinTests
@@ -43,24 +46,43 @@ public class Stage3HairpinTests
         Assert.Equal("-,-,-,-,-,-,-,-", Marks(score));
     }
 
-    [Fact]
-    public void AHairpin_ChangesTheVelocitySmoothly_UpForACrescendoAndDownForADiminuendo()
+    private const string OneVoice = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    /// <summary>The velocities of the notes in the MIDI the player gets, in time order.</summary>
+    private static List<int> PlayedVelocities(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).Select(note => (int)note.Velocity)];
+
+    [Theory]
+    [InlineData(CrescendoType.Crescendo, 127)]
+    [InlineData(CrescendoType.Decrescendo, 63)]
+    public void AHairpin_SwellsTheMidiInAStraightLine_AndLeavesTheNoteVelocitiesAlone(CrescendoType type, int lastVelocity)
     {
-        var up = TestSongs.FromAlphaTex(TwoVoices);
-        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, 3)], CrescendoType.Crescendo).Apply(up).Success);
-        var down = TestSongs.FromAlphaTex(TwoVoices);
-        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, 3)], CrescendoType.Decrescendo).Apply(down).Success);
+        var score = TestSongs.FromAlphaTex(OneVoice);
+        var storedBefore = Velocities(score);
+        var plainPlay = PlayedVelocities(score);
+        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, 3)], type).Apply(score).Success);
 
-        var rising = Velocities(up).Take(4).ToList();
-        var falling = Velocities(down).Take(4).ToList();
+        var played = PlayedVelocities(score).Take(4).ToList();
 
-        Assert.Equal(95, rising[0]);
-        Assert.Equal(127, rising[3]);
-        Assert.True(rising.Zip(rising.Skip(1)).All(pair => pair.Second > pair.First), string.Join(",", rising));
-        Assert.Equal(95, falling[0]);
-        Assert.Equal(63, falling[3]);
-        Assert.True(falling.Zip(falling.Skip(1)).All(pair => pair.Second < pair.First), string.Join(",", falling));
-        Assert.Equal(95, Velocities(up)[4]);
+        Assert.Equal(storedBefore, Velocities(score));
+        Assert.Equal(plainPlay[0], played[0]);
+        Assert.Equal(lastVelocity, played[3]);
+        bool rising = type == CrescendoType.Crescendo;
+        Assert.True(played.Zip(played.Skip(1)).All(pair => rising ? pair.Second > pair.First : pair.Second < pair.First), string.Join(",", played));
+        Assert.Equal(plainPlay.Skip(4), PlayedVelocities(score).Skip(4));
+    }
+
+    [Fact]
+    public void AHairpin_GivesNoRoundingWarning_AndNoDynamicsOnReopening()
+    {
+        var score = TestSongs.FromAlphaTex(OneVoice);
+        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, 3)], CrescendoType.Crescendo).Apply(score).Success);
+        var reopened = TestSongs.RoundTrip(score);
+
+        Assert.Empty(Stage2Marks.Read(score).RoundedParts(Stage2Marks.Read(reopened)));
+        Assert.Equal(Velocities(score), Velocities(reopened));
+        Assert.Equal(string.Join(",", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => beat.Dynamics)),
+            string.Join(",", reopened.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => beat.Dynamics)));
     }
 
     [Fact]

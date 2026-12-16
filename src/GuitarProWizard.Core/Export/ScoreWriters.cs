@@ -125,6 +125,7 @@ public static class MidiWriter
         generator.Generate();
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
+        HairpinSwell.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
         var playedBars = generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar)).ToList();
