@@ -24,6 +24,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
     /// <summary>The choices of the dialog's song-based drop-downs, by the field's key (the tracks a note can move to).</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>The key of the setting that takes the keyboard when the dialog opens (the first box when none).</summary>
+    public string? FocusKey { get; init; }
+
     /// <summary>The key note of the song (0-11), which a "Song key" root stands for.</summary>
     public int SongRoot { get; init; }
 
@@ -65,6 +68,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// </summary>
     public void StartNextRunWith(IReadOnlyList<(string Key, string Text)>? values = null) => nextRunStart = values ?? [];
 
+    private string? nextRunFocusKey;
+
+    /// <summary>The next <see cref="Run"/> opens its dialog with the setting of this key active (a click on the title frame opens Song information at that box); only that one run uses it. None (the default) clears it.</summary>
+    public void FocusNextRunOn(string? key = null) => nextRunFocusKey = key;
+
     private ToolValues? lastChosen;
 
     /// <summary>Shows the Chord box window and says whether OK was pressed (the window supplies it; unset, the window is never shown and nothing is written).</summary>
@@ -92,6 +100,8 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     {
         var startWith = nextRunStart;
         nextRunStart = [];
+        string? focusKey = nextRunFocusKey;
+        nextRunFocusKey = null;
         if (tool.Id == RepeatLastTool.Id)
         {
             return RepeatLast(screen, EditorTools.Registry);
@@ -119,6 +129,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         {
             // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
             Trial = tool.NoTrial ? null : trial,
+            FocusKey = focusKey,
             ShowsChange = ShowsChange,
             ShowsChangeSet = OnShowsChangeSet,
             TrialChanged = TrialChanged,

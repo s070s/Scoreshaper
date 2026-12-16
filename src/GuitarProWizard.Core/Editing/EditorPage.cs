@@ -38,7 +38,7 @@ public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box);
 /// <summary>Where a note head (or tab number) is drawn, once per staff shown.</summary>
 public sealed record NoteSpot(Note Note, StaffKind Kind, SpotBox Box);
 
-/// <summary>The kinds of mark a field click can be on (tempo, time and key signature, tuning, capo, repeat dots).</summary>
+/// <summary>The kinds of mark a field click can be on (tempo, time and key signature, tuning, capo, repeat dots, and the lines of the title frame).</summary>
 public enum FieldKind
 {
     Tempo,
@@ -48,6 +48,12 @@ public enum FieldKind
     Tuning,
     RepeatStart,
     RepeatEnd,
+    Title,
+    Subtitle,
+    Artist,
+    Album,
+    Words,
+    Music,
 }
 
 /// <summary>
@@ -78,7 +84,7 @@ public sealed class EditorPage : IDisposable
     public const int FewestBarsPerStep = 12;
     private const int BarsLostPerExtraTrack = 5;
     private const int AutomaticBarsPerRow = -1;
-    private const int InkBelowRed = 128;
+    private const int InkFromAlpha = 128;
     private const byte FadedVoiceAlpha = 90;
 
     private readonly Score score;
@@ -213,7 +219,7 @@ public sealed class EditorPage : IDisposable
 
     /// <summary>
     /// The sheet's print settings with what the editor shows on top of them: the print settings leave out repeat counts, the text of alternate endings and section names
-    /// (the sheet draws the names itself, which the editor does not), so the editor turns them on.
+    /// (the sheet draws the names itself, which the editor does not) and the score-info texts that make the title frame (the sheet draws its own header), so the editor turns them on.
     /// </summary>
     public static AlphaTab.Settings ElementSettings()
     {
@@ -221,12 +227,20 @@ public sealed class EditorPage : IDisposable
         settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
         settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);
         settings.Notation.Elements.Set(NotationElement.EffectMarker, true);
+        TitleFrame.Show(settings, true);
         return settings;
     }
 
     private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
     {
         var settings = ElementSettings();
+        // alphaTab draws the score-info texts above the first line of every window, even mid-song: the title frame is kept for the window that starts at the first bar of the page layout.
+        var titleRows = firstBar == 0 && layout == EditorLayout.Page ? TitleFrame.Rows(score, settings) : [];
+        if (titleRows.Count == 0)
+        {
+            TitleFrame.Show(settings, false);
+        }
+
         settings.Core.IncludeNoteBounds = true;
         settings.Display.LayoutMode = layout == EditorLayout.Page ? LayoutMode.Page : LayoutMode.Horizontal;
         // alphaTab counts the start bar from 1.
@@ -308,7 +322,7 @@ public sealed class EditorPage : IDisposable
                 throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
             }
 
-            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!);
+            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows);
             return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);
         }
         finally
@@ -430,14 +444,16 @@ public sealed class EditorPage : IDisposable
 
     /// <summary>
     /// One line per row of staff systems (alphaTab's one-line layout cuts a long line into several systems at the same
-    /// height): its pieces joined into one picture.
+    /// height): its pieces joined into one picture. The title frame (when <paramref name="titleRows"/> has rows) is joined to the first line, above its music.
     /// </summary>
-    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup)
+    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows)
     {
         var lines = new List<EditorLine>();
-        // The tuning is a piece of its own above the first line (and the chord boxes the same way).
+        // The title frame, the tuning and the chord boxes are pieces of their own above the first line, in this order.
         double firstLineTop = pieces.Where(piece => piece.FirstBar != SheetRenderer.NoBar).Select(piece => piece.Y).DefaultIfEmpty(0).Min();
-        var header = pieces.FirstOrDefault(piece => piece.FirstBar == SheetRenderer.NoBar && piece.Y < firstLineTop);
+        var aboveFirstLine = pieces.Where(piece => piece.FirstBar == SheetRenderer.NoBar && piece.Y < firstLineTop).OrderBy(piece => piece.Y).ToList();
+        var titlePiece = titleRows.Count > 0 ? aboveFirstLine.FirstOrDefault() : null;
+        var header = aboveFirstLine.FirstOrDefault(piece => piece != titlePiece);
         foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)))
         {
             var masterBars = row.SelectMany(system => system.Bars).ToList();
@@ -448,7 +464,9 @@ public sealed class EditorPage : IDisposable
             }
 
             double left = own.Min(piece => piece.X);
-            double top = own.Min(piece => piece.Y);
+            bool isFirstLine = own.Min(piece => piece.Y) == firstLineTop;
+            var frame = isFirstLine ? titlePiece : null;
+            double top = frame?.Y ?? own.Min(piece => piece.Y);
             var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
             var kinds = StaffKinds(staffBars);
             var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList();
@@ -456,10 +474,23 @@ public sealed class EditorPage : IDisposable
             var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList();
             var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList();
             bool hasChordBoxes = staffBars.Any(bar => bar.Bar.Staff.Chords?.Keys().Any() == true);
-            var tuning = header is not null && top == firstLineTop && !hasChordBoxes ? InkBox(header, left, top) : null;
+            var tuning = header is not null && isFirstLine && !hasChordBoxes ? InkBox(header, left, top) : null;
+            var fields = FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning);
+            // The page under a title frame shows the tuning in its place (alphaTab's own order), so the tuning's click box is on something drawn.
+            var above = new List<Piece>();
+            if (frame is not null)
+            {
+                fields.AddRange(TitleSpots(frame, titleRows, left, top));
+                above.Add(frame);
+                if (tuning is not null)
+                {
+                    above.Add(header!);
+                }
+            }
+
             lines.Add(new EditorLine(
-                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, left, top), left, top,
-                barSpots, staffSpots, beatSpots, noteSpots, FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning)));
+                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, above, left, top), left, top,
+                barSpots, staffSpots, beatSpots, noteSpots, fields));
         }
 
         // Pieces that belong to no line (alphaTab's credit line after the music) are not kept.
@@ -490,8 +521,11 @@ public sealed class EditorPage : IDisposable
 
     private static SpotBox Box(Bounds bounds, double left, double top) => new(bounds.X - left, bounds.Y - top, bounds.W, bounds.H);
 
-    /// <summary>The box of the drawn (dark) pixels of a piece, in the line's units; null when nothing is drawn.</summary>
-    private static SpotBox? InkBox(Piece piece, double left, double top)
+    /// <summary>
+    /// The box of the drawn pixels of a piece (whatever their colour), in the line's units; null when nothing is drawn. <paramref name="within"/> (the piece's own
+    /// units) limits the search to a part of the piece.
+    /// </summary>
+    private static SpotBox? InkBox(Piece piece, double left, double top, SpotBox? within = null)
     {
         int pixelWidth = (int)Math.Ceiling(piece.Picture.CullRect.Width);
         int pixelHeight = (int)Math.Ceiling(piece.Picture.CullRect.Height);
@@ -502,14 +536,17 @@ public sealed class EditorPage : IDisposable
 
         using var bitmap = new SKBitmap(pixelWidth, pixelHeight);
         using var canvas = new SKCanvas(bitmap);
-        canvas.Clear(SKColors.White);
+        canvas.Clear(SKColors.Transparent);
         canvas.DrawPicture(piece.Picture);
+        var area = within ?? new SpotBox(0, 0, pixelWidth, pixelHeight);
+        int fromX = Math.Max(0, (int)Math.Floor(area.X)), toX = Math.Min(pixelWidth, (int)Math.Ceiling(area.X + area.Width));
+        int fromY = Math.Max(0, (int)Math.Floor(area.Y)), toY = Math.Min(pixelHeight, (int)Math.Ceiling(area.Y + area.Height));
         int minX = pixelWidth, minY = pixelHeight, maxX = -1, maxY = -1;
-        for (int y = 0; y < pixelHeight; y++)
+        for (int y = fromY; y < toY; y++)
         {
-            for (int x = 0; x < pixelWidth; x++)
+            for (int x = fromX; x < toX; x++)
             {
-                if (bitmap.GetPixel(x, y).Red < InkBelowRed)
+                if (bitmap.GetPixel(x, y).Alpha >= InkFromAlpha)
                 {
                     minX = Math.Min(minX, x);
                     maxX = Math.Max(maxX, x);
@@ -522,9 +559,31 @@ public sealed class EditorPage : IDisposable
         return maxX < 0 ? null : new SpotBox(piece.X + minX - left, piece.Y + minY - top, maxX - minX + 1, maxY - minY + 1);
     }
 
-    private static SKPicture Combine(List<Piece> own, double left, double top)
+    /// <summary>
+    /// The box of each line of the title frame that holds a song field, where its text is drawn (the frame's own piece, in the line's units): each row's band, limited to the
+    /// half of the row its text is aligned to when Words and Music share the row, and to the drawn pixels in it. A row whose text cannot be found gets no box.
+    /// </summary>
+    private static List<FieldSpot> TitleSpots(Piece frame, List<TitleRow> rows, double left, double top)
     {
-        if (own.Count == 1)
+        var spots = new List<FieldSpot>();
+        double width = frame.Picture.CullRect.Width;
+        foreach (var row in rows.Where(row => row.Kind is not null))
+        {
+            double x = row.Side == TitleSide.Right ? width / 2 : 0;
+            double bandWidth = row.Side == TitleSide.Whole ? width : width / 2;
+            if (InkBox(frame, left, top, new SpotBox(x, row.Top, bandWidth, row.Height)) is { } box)
+            {
+                spots.Add(new FieldSpot(row.Kind!.Value, 0, box));
+            }
+        }
+
+        return spots;
+    }
+
+    /// <summary>The line's pieces joined into one picture, with the pieces drawn above it (the title frame and tuning; their empty margins left of the line are cut off).</summary>
+    private static SKPicture Combine(List<Piece> own, List<Piece> above, double left, double top)
+    {
+        if (own.Count == 1 && above.Count == 0)
         {
             return own[0].Picture;
         }
@@ -533,7 +592,7 @@ public sealed class EditorPage : IDisposable
         double bottom = own.Max(piece => piece.Y + piece.Picture.CullRect.Height);
         using var recorder = new SKPictureRecorder();
         var canvas = recorder.BeginRecording(SKRect.Create((float)(right - left), (float)(bottom - top)));
-        foreach (var piece in own)
+        foreach (var piece in above.Concat(own))
         {
             canvas.DrawPicture(piece.Picture, (float)(piece.X - left), (float)(piece.Y - top));
             piece.Picture.Dispose();

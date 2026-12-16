@@ -283,7 +283,7 @@ public class HitTestTests(ITestOutputHelper output)
         {
             (FieldKind.Tempo, 0), (FieldKind.Capo, 0), (FieldKind.TimeSignature, 0), (FieldKind.KeySignature, 0),
             (FieldKind.RepeatStart, 0), (FieldKind.RepeatEnd, 1), (FieldKind.KeySignature, 2), (FieldKind.TimeSignature, 2),
-            (FieldKind.Tuning, 0),
+            (FieldKind.Tuning, 0), (FieldKind.Title, 0),
         };
         Assert.Equal(expected.OrderBy(field => field).ToList(), found.OrderBy(field => field).ToList());
     }
@@ -313,10 +313,11 @@ public class HitTestTests(ITestOutputHelper output)
         var tempo = line.Fields.First(field => field.Kind == FieldKind.Tempo);
         using var bitmap = EditorPage.ToBitmap(line, 1);
 
-        // The tempo mark is the only ink in its columns above the capo text (which sits just over the staff, from 22 units down).
+        // The tempo mark is the only ink in its columns above the capo text (which sits just over the staff, from 22 units down); the title frame, when the line has one, is above the bar.
         const int CapoTop = 22;
+        int barTop = (int)line.Bars[0].Box.Y;
         int minX = int.MaxValue, maxX = -1, minY = int.MaxValue, maxY = -1;
-        for (int y = 0; y < CapoTop; y++)
+        for (int y = barTop; y < barTop + CapoTop; y++)
         {
             for (int x = (int)tempo.Box.X; x < Math.Min(bitmap.Width, (int)(tempo.Box.X + tempo.Box.Width)); x++)
             {

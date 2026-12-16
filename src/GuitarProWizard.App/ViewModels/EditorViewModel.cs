@@ -525,7 +525,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// A press on the music: a tempo, signature, capo or repeat mark opens its field in the side panel and the tuning mark the tuning window; otherwise the
+    /// A press on the music: a tempo, signature, capo or repeat mark opens its field in the side panel, the tuning mark the tuning window and a line of the title frame the
+    /// Song information window at that line's box; otherwise the
     /// clicked track's staff makes that track the active one, and the cursor and selection follow what was hit (EditorMouse).
     /// </summary>
     public void ClickAt(double x, double y, bool add, bool box, bool extend = false, bool isRepeat = false)
@@ -540,6 +541,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         pointer = null;
         var mark = screen?.FieldAt(x, y);
+        if (mark is not null && TitleFrame.KeyOf(mark.Kind) is { } songInformationBox)
+        {
+            OpenSongInformation(songInformationBox);
+            return;
+        }
+
         if (mark is not null && sidePanel is not null)
         {
             var field = sidePanel.Open(mark, track);
@@ -558,6 +565,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         mouse?.Press(x, y, add, box, extend, isRepeat);
         UpdateOverlay();
         RestartIfPlaying();
+    }
+
+    /// <summary>A click on a line of the title frame: the Song information window opens with that line's box active.</summary>
+    private void OpenSongInformation(string boxKey)
+    {
+        toolRunner.FocusNextRunOn(boxKey);
+        RunMenuLine(EditorAction.SongInformation);
+        toolRunner.FocusNextRunOn(); // a line that did not reach the runner must not leave the focus for a later run
     }
 
     /// <summary>The pointer moved over the music with no button down: the empty spot under it shows a faint note.</summary>

@@ -62,7 +62,7 @@ public partial class ToolDialog : Window
         OnChanged();
         MaxHeight = SystemParameters.WorkArea.Height * HighestShareOfScreen;
         Loaded += (sender, eventArgs) => PlaceBesideTheMusic();
-        Loaded += (sender, eventArgs) => FocusRow(rows.FirstOrDefault(row => row.Shown.Visibility == Visibility.Visible)?.Focus);
+        Loaded += (sender, eventArgs) => FocusRow(FirstFocusedRow()?.Focus);
     }
 
     /// <summary>The settings of the OK press; null when the dialog was cancelled.</summary>
@@ -335,6 +335,13 @@ public partial class ToolDialog : Window
 
         Chosen = values;
         DialogResult = true;
+    }
+
+    /// <summary>The row the request asks to start on, else the first row shown.</summary>
+    private Row? FirstFocusedRow()
+    {
+        var shown = rows.Where(row => row.Shown.Visibility == Visibility.Visible).ToList();
+        return shown.FirstOrDefault(row => row.Field.Key == request.FocusKey) ?? shown.FirstOrDefault();
     }
 
     private static void FocusRow(Control? control)

@@ -236,4 +236,26 @@ public class ToolRunnerTests
 
         Assert.Equal([2, 1], opened);
     }
+
+    [Fact]
+    public void FocusNextRunOn_NamesTheActiveSettingOfOnlyTheNextDialog()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var focus = new List<string?>();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            focus.Add(request.FocusKey);
+            return null;
+        });
+
+        runner.FocusNextRunOn("bar");
+        runner.Run(Sample, screen);
+        runner.Run(Sample, screen);
+        runner.FocusNextRunOn("bar");
+        runner.FocusNextRunOn();
+        runner.Run(Sample, screen);
+
+        Assert.Equal(["bar", null, null], focus);
+    }
 }
