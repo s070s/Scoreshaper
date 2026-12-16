@@ -90,6 +90,9 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// <summary>A toggle: the beats from the cursor (or the selection) become a tuplet of <paramref name="notes"/> in the time of four, or stop being one. A tuplet of another kind is replaced in one step.</summary>
     public EditResult Tuplet(int notes) => OnTargets(targets => TupletStep(notes, LongTupletInTimeOf, targets));
 
+    /// <summary>The same toggle for any ratio the Other tuplet dialog allows: <paramref name="notes"/> in the time of <paramref name="inTimeOf"/>.</summary>
+    public EditResult Tuplet(int notes, int inTimeOf) => OnTargets(targets => TupletStep(notes, inTimeOf, targets));
+
     /// <summary>The command of a tuplet key: takes the tuplet off when it is the same kind, else makes it (a tuplet of another kind goes first, in the same undo step).</summary>
     private IEditCommand TupletStep(int notes, int inTimeOf, List<BeatPosition> targets)
     {
@@ -99,7 +102,8 @@ public sealed class EditorToolbar(EditorScreen screen)
             return make;
         }
 
-        return IsTupletOf(notes) ? new RemoveTupletCommand(targets) : new EntryCommand([new RemoveTupletCommand(targets), make], make);
+        bool isSameRatio = IsTupletOf(notes) && Current!.TupletDenominator == inTimeOf;
+        return isSameRatio ? new RemoveTupletCommand(targets) : new EntryCommand([new RemoveTupletCommand(targets), make], make);
     }
 
     /// <summary>The bars of the selection (or the cursor's bar) become whole-bar rests.</summary>

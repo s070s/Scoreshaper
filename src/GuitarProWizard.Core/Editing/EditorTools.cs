@@ -1283,6 +1283,13 @@ public static class EditorTools
         {
             Fields = AccidentalTool.Fields,
         })
+        // Other tuplet dialog (Note menu): the selected beats become a tuplet of any ratio the Guitar Pro writer keeps, 3 in 2 to 13 in 8 (probe RHY-007), typed as 5:3; a ratio that cannot be written keeps OK off with the reason. The look of the number and bracket is lost by the file (probe RHY-010) and not built. One undo step; no key.
+        .Register(new EditorTool("other-tuplet", "Other tuplet", "Note length",
+            Key(EditorAction.OtherTuplet, EditorKeys.NoKey + EditorAction.OtherTuplet, false, false, "Make the selected beats a tuplet of another ratio, such as 5 in the time of 3"),
+            CustomTuplet.Run)
+        {
+            Fields = CustomTuplet.Fields,
+        })
         // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),

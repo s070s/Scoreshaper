@@ -150,6 +150,7 @@ public static class EditorMenuBar
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
     public const string BeatTextLine = "Text…";
+    public const string OtherTupletLine = "Other tuplet…";
     public const string SectionLine = "Section…";
     public const string JumpLine = "Jump…";
     public const string TrackClefLine = "Track clef…";
@@ -260,6 +261,7 @@ public static class EditorMenuBar
             Line("Quintuplet", EditorAction.Quintuplet),
             Line("Sextuplet", EditorAction.Sextuplet),
             Line("Septuplet", EditorAction.Septuplet),
+            Line(OtherTupletLine, EditorAction.OtherTuplet),
             Line("Tie", EditorAction.Tie),
             Separator,
             Line("Shorter note", EditorAction.ShorterNote),

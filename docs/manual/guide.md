@@ -355,7 +355,10 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
   one note. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
-  the Bar menu clears a bar. The button of the note under the cursor is lit.
+  **Other tuplet…** makes any ratio from 3:2 to 13:8 (type it as 5:3 for five notes in the time of three; a ratio that cannot
+  be written keeps OK off and says why; a series of tuplets is copy and paste, and a tuplet inside a tuplet is not offered,
+  because a Guitar Pro file cannot keep it). The look of the tuplet number and bracket is not offered either, for the same
+  reason. The Bar menu clears a bar. The button of the note under the cursor is lit.
 - **Delete** and **Backspace** take out the selected single notes of a chord, turn whole beats into rests, and take a
   rest's time out of its bar (the later notes of the bar move earlier and a rest fills the end).
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert

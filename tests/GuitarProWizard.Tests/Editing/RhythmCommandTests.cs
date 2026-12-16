@@ -248,7 +248,7 @@ public class RhythmCommandTests
         AssertRefused(Song(FullBar), new TupletCommand(At(0, 1), 3, 2), wholeGroups);
         AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 3), 3, 2), wholeGroups);
         AssertRefused(Song("0.6.8 2.6.4 3.6.8 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1, 2), 3, 2), wholeGroups);
-        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 2), 4, 3), "A tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8.");
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 2), 14, 8), "A Guitar Pro file keeps ratios from 3:2 to 13:8: 3 to 13 notes in the time of 2 to 8.");
         AssertRefused(Song(Triplet), new TupletCommand(At(0, 1, 2), 3, 2), "This beat is part of a tuplet, so its length cannot be changed here.");
         AssertRefused(Song("0.6.8 2.6.8 3.6.4 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1), 2, 3), FullBarRefused);
     }

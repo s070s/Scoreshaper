@@ -25,6 +25,8 @@ public class EditorMenuBarTests
         actions.Remove(EditorAction.SongInformation);
         // Text has a line in the Note menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.BeatText);
+        // Other tuplet has a line in the Note menu and, as a tool, one in the Tools menu.
+        actions.Remove(EditorAction.OtherTuplet);
         // Section has a line in the Bar menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.Section);
         // Jump has a line in the Bar menu and, as a tool, one in the Tools menu.
