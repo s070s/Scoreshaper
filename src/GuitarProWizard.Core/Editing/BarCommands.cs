@@ -793,7 +793,28 @@ internal sealed class RepeatSnapshot
     private static string Check(Score score)
     {
         string problem = OutputValidator.CheckRepeatSigns(score);
+        problem = problem.Length > 0 ? problem : CheckCrossed(score.MasterBars);
         return problem.Length > 0 ? problem : CheckEndings(score.MasterBars);
+    }
+
+    /// <summary>
+    /// Repeats may sit inside each other (the format and the player keep them as nested), but they may not cross: a repeat start inside the later bars of an
+    /// ending would open a repeat in the middle of another one.
+    /// </summary>
+    private static string CheckCrossed(IList<MasterBar> bars)
+    {
+        int endingStart = -1;
+        for (int index = 0; index < bars.Count; index++)
+        {
+            bool inEnding = bars[index].AlternateEndings != 0;
+            endingStart = inEnding ? (endingStart < 0 ? index : endingStart) : -1;
+            if (inEnding && index > endingStart && bars[index].IsRepeatStart)
+            {
+                return $"The repeat that starts at bar {index + 1} begins inside the ending at bar {endingStart + 1}, so the repeats cross. Move the repeat start out of the ending.";
+            }
+        }
+
+        return "";
     }
 
     /// <summary>Each run of bars with endings needs a repeat end at or after it, and every pass it names must be played by that repeat.</summary>
