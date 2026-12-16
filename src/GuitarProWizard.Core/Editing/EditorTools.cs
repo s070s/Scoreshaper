@@ -1293,6 +1293,13 @@ public static class EditorTools
         .Register(new EditorTool("stem-down", "Stem down", StemTool.Group,
             Key(EditorAction.StemDown, EditorKeys.NoKey + EditorAction.StemDown, false, false, "Draw the stems of the selected notes down, or let the page choose again"),
             StemTool.RunDown))
+        // Break beam here and Reset beams (Technique menu, Marks): the beam after each selected note ends, the same line again joins it to the next note; Reset beams goes back to the time signature's beams. A Guitar Pro save keeps both exactly (probe RHY-012). Straight beams are not built: alphaTab has no field (probes RHY-018, LAY-030). One undo step each; no key.
+        .Register(new EditorTool("beam-break", "Break beam here", BeamTool.Group,
+            Key(EditorAction.BeamBreak, EditorKeys.NoKey + EditorAction.BeamBreak, false, false, "End the beam after the selected notes, or join it to the next note again"),
+            BeamTool.RunBreakOrJoin))
+        .Register(new EditorTool("beam-reset", "Reset beams", BeamTool.Group,
+            Key(EditorAction.BeamReset, EditorKeys.NoKey + EditorAction.BeamReset, false, false, "Beam the selected notes as the time signature says"),
+            BeamTool.RunReset))
         // Other tuplet dialog (Note menu): the selected beats become a tuplet of any ratio the Guitar Pro writer keeps, 3 in 2 to 13 in 8 (probe RHY-007), typed as 5:3; a ratio that cannot be written keeps OK off with the reason. The look of the number and bracket is lost by the file (probe RHY-010) and not built. One undo step; no key.
         .Register(new EditorTool("other-tuplet", "Other tuplet", "Note length",
             Key(EditorAction.OtherTuplet, EditorKeys.NoKey + EditorAction.OtherTuplet, false, false, "Make the selected beats a tuplet of another ratio, such as 5 in the time of 3"),
