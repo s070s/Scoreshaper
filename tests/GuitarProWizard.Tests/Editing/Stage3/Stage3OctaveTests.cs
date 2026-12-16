@@ -123,6 +123,23 @@ public class Stage3OctaveTests
         Assert.Null(OctaveTools.Octave.RoundedWhat);
     }
 
+    [Theory]
+    [InlineData(Ottavia._8va, MusicFontSymbol.OttavaAlta)]
+    [InlineData(Ottavia._15ma, MusicFontSymbol.QuindicesimaAlta)]
+    [InlineData(Ottavia._8vb, MusicFontSymbol.OttavaBassaVb)]
+    [InlineData(Ottavia._15mb, MusicFontSymbol.Quindicesima)]
+    public void ThePageDrawsTheLabelOf8vaAnd15maOnly(Ottavia line, MusicFontSymbol label)
+    {
+        // Measured with alphaTab 1.8.4: its score staff has only the octave band above the staff, so 8vb and 15mb draw no label (and are not offered).
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        Assert.True(new OctaveLineCommand([Item(0, 0, 0), Item(0, 0, 3)], line).Apply(score).Success);
+
+        bool drawn = Stage3Drawing.Symbols(score).Contains(label);
+
+        Assert.Equal(line is Ottavia._8va or Ottavia._15ma, drawn);
+        Assert.Equal(drawn, EditorTools.Registry.ForId(line switch { Ottavia._8va => "octave-8va", Ottavia._15ma => "octave-15ma", Ottavia._8vb => "octave-8vb", _ => "octave-15mb" }) != null);
+    }
+
     [Fact]
     public void NothingSelected_IsRefused_AndRemovingWhereThereIsNoLineSaysSo()
     {
