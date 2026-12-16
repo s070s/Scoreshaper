@@ -1,5 +1,40 @@
 SCORESHAPER - VERSION HISTORY
 
+2.7.0 (2026-12)
+An editor for guitar techniques, drums, song structure and text.
+
+Guitar techniques
+- A Technique menu in the Note and right-click menus, and a technique drop-down in the Details panel.
+- Bend dialog with kinds and heights, several notes bent at once, unison bends, and a bend shaped in the piano roll; No bend clears it. A bend sounds once when you apply it.
+- Whammy bar dialog (continue, split and roll), slides, hammer-on and pull-off, vibrato, harmonics, grace notes, fingering, golpe, rasgueado, wah-wah, barre line and string number.
+- Touch marks, right-hand lines, accent, heavy accent, staccato and tenuto; toggle keys for palm mute, let ring, dead note and ghost note.
+- Select by technique and Clear techniques.
+
+Drums
+- A standard kit of 18 pieces, drums entered on the staff, and a pad that sounds when you click it.
+- Hi-hat states, rim shot and drum roll in the menu; moved hits keep rim shot and half-open hi-hat; the Diamond note head is kept.
+- A Kit map window for a drum track, with saved and loaded kits.
+- Copy and paste between drum and melodic tracks, and the existing tools work with the new kit pieces.
+
+Song structure
+- Section markers in a window and in the overview strip; they follow when bars change. Go to a section, Duplicate section and Renumber markers.
+- Jumps and repeats in a Jump window; they are checked on every save and unfolded in MIDI and playback. A jump problem a song already had only warns.
+- The Bar menu is in a new order.
+
+Text
+- Free text on a beat, and a Song information window with Notice and Instructions boxes, with defaults for Transcriber and Copyright.
+- Chord names (a Chord name window, Name from notes) that move with Transpose and Paste.
+- Chord boxes with a window and the tuning shown.
+- Lyrics typed and placed in a Lyrics window, with several verses; each verse opens with its own lyrics.
+- The tuning name is printed in the score.
+
+Saving and batch runs
+- A Guitar Pro save is compared with the song after reopening and names a mark that would be lost; text and chord names on empty beats are named in a warning.
+- Marks survive batch runs and pitch changes, and reading other formats loses no mark.
+- Copy, Paste and New part carry texts, names, boxes and lyrics.
+- Each edit is one undo step, and a tool names the beats it skipped.
+- New windows follow the dialog rules; the guide and the in-app help have the new chapters.
+
 2.6.0 (2026-12)
 Tidier menus, fewer rough edges and a faster start.
 
