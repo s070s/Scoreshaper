@@ -73,7 +73,8 @@ public static class SheetRenderer
         IReadOnlyList<int>? songBars = null)
     {
         bool numbersBySong = SongBarsFit(score, songBars);
-        PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong);
+        var barNumbers = score.Stylesheet.BarNumberDisplay;
+        PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong, barNumbers);
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
         var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
@@ -83,7 +84,7 @@ public static class SheetRenderer
             if (piece.RenderResult is SKPicture picture)
             {
                 int firstBar = (int)piece.FirstMasterBarIndex;
-                int songBar = numbersBySong && firstBar >= 0 ? songBars![firstBar % songBars.Count] : 0;
+                int songBar = numbersBySong && barNumbers != BarNumberDisplay.Hide && firstBar >= 0 ? songBars![firstBar % songBars.Count] : 0;
                 pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, firstBar) { SongBar = songBar }));
             }
         });
@@ -103,6 +104,8 @@ public static class SheetRenderer
         }
         finally
         {
+            // The same score is drawn again at smaller sizes: it must still hold the song's choice.
+            score.Stylesheet.BarNumberDisplay = barNumbers;
             renderer.Destroy();
         }
     }
@@ -164,7 +167,7 @@ public static class SheetRenderer
     }
 
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
-    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, bool numbersBySong)
+    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, bool numbersBySong, BarNumberDisplay barNumbers)
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
@@ -179,8 +182,9 @@ public static class SheetRenderer
         }
 
         var style = score.Stylesheet;
-        // The song's own numbers are drawn by the sheet (SheetPiece.SongBar), so alphaTab's count of the part's bars is off.
-        style.BarNumberDisplay = numbersBySong ? BarNumberDisplay.Hide : BarNumberDisplay.FirstOfSystem;
+        // The song's own numbers are drawn by the sheet (SheetPiece.SongBar, on the first bar of each line), so alphaTab's count of the part's bars is off; a whole song
+        // is numbered by alphaTab with the choice of the song (Bar numbers in the View menu).
+        style.BarNumberDisplay = numbersBySong ? BarNumberDisplay.Hide : barNumbers;
         style.HideEmptyStaves = sheet.HideEmptyStaves;
         style.HideEmptyStavesInFirstSystem = false;
         style.MultiTrackMultiBarRest = sheet.MultiBarRests;

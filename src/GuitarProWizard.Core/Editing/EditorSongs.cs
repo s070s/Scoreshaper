@@ -39,6 +39,7 @@ public static class EditorSongs
     {
         var score = ScoreReader.ImportAlphaTex(StartSong);
         score.Title = title;
+        score.Stylesheet.BarNumberDisplay = BarNumberDisplay.FirstOfSystem; // the New song default: a small number on the first bar of each line
         score.Tab = Shortened(transcriber);
         score.Copyright = Shortened(copyright);
         var steps = new List<IEditCommand> { new AddTrackCommand(family, program, family == InstrumentFamily.Guitars ? "Guitar" : family.ToString()), new DeleteTrackCommand(0) };

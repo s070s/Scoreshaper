@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Tests.Tracks;
@@ -97,5 +98,96 @@ public class Stage3BarTests
 
         Assert.Equal("LightLight", EndLines(score).Split(' ')[0]);
         Assert.True(SetBarlineCommand.IsDouble(score.MasterBars[3]));
+    }
+
+    private const string TwelveBars = "\\title \"T\" . \\track \"G\" :1 r | r | r | r | r | r | r | r | r | r | r | r |";
+
+    /// <summary>The numbers the page draws above the bars (the other texts are not whole numbers).</summary>
+    private static List<string> DrawnBarNumbers(Score score) => [.. Stage3Drawing.Texts(score).Select(text => text.Trim()).Where(text => int.TryParse(text, out _))];
+
+    private static string Display(Score score) => score.Stylesheet.BarNumberDisplay.ToString();
+
+    [Theory]
+    [InlineData(BarNumberDisplay.AllBars)]
+    [InlineData(BarNumberDisplay.FirstOfSystem)]
+    [InlineData(BarNumberDisplay.Hide)]
+    public void ABarNumberChoice_IsKeptByASave_AndUndoneByUndo(BarNumberDisplay choice)
+    {
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        score.Stylesheet.BarNumberDisplay = choice == BarNumberDisplay.AllBars ? BarNumberDisplay.Hide : BarNumberDisplay.AllBars;
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new BarNumbersCommand(choice), Display);
+
+        Assert.Equal(choice.ToString(), applied);
+    }
+
+    [Fact]
+    public void ThePageDrawsANumberOnEveryBar_OnTheFirstBarOfEachLine_OrNone()
+    {
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.AllBars).Apply(score).Success || score.Stylesheet.BarNumberDisplay == BarNumberDisplay.AllBars);
+        var every = DrawnBarNumbers(score);
+
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.FirstOfSystem).Apply(score).Success);
+        var firstOfLine = DrawnBarNumbers(score);
+
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.Hide).Apply(score).Success);
+        var none = DrawnBarNumbers(score);
+
+        Assert.Equal(Enumerable.Range(1, 12).Select(number => number.ToString(CultureInfo.InvariantCulture)), every);
+        Assert.InRange(firstOfLine.Count, 1, 11);
+        Assert.Equal("1", firstOfLine[0]);
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public void APickupBar_IsCountedAsBarOne_ByAlphaTab()
+    {
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+        score.Stylesheet.BarNumberDisplay = BarNumberDisplay.AllBars;
+
+        Assert.Equal(Enumerable.Range(1, 12).Select(number => number.ToString(CultureInfo.InvariantCulture)), DrawnBarNumbers(score));
+    }
+
+    [Fact]
+    public void TheWindow_OpensOnTheSongsChoice_AndASecondIdenticalChoiceIsRefused()
+    {
+        using var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwelveBars), "", SongPlace.New, [], []));
+        var tool = EditorTools.Registry.ForAction(EditorAction.BarNumbers)!;
+        Assert.Equal([("numbers", "Every bar")], tool.StartWith!(screen));
+
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
+        Assert.Equal("The bar numbers are set to Every bar already.", tool.Run(screen, values).Message);
+        Assert.True(tool.Run(screen, values.With("numbers", "Never")).Success);
+
+        Assert.Equal("Hide", Display(screen.Score));
+        Assert.Equal("Undo Set bar numbers", screen.History.UndoText);
+        Assert.Equal("Never", tool.StartWith!(screen).Single().Text);
+    }
+
+    [Fact]
+    public void ANewSong_ShowsTheNumberOnTheFirstBarOfEachLine_AndAnOpenedSongKeepsItsOwnChoice()
+    {
+        var made = EditorSongs.CreateEmpty("Idea");
+        var opened = TestSongs.FromAlphaTex(TwelveBars);
+
+        Assert.Equal("FirstOfSystem", Display(made.Song!.Score));
+        Assert.Equal("FirstOfSystem", Display(TestSongs.RoundTrip(made.Song.Score)));
+        Assert.Equal("AllBars", Display(opened));
+    }
+
+    [Fact]
+    public void Printing_FollowsTheSongsChoice_AndLeavesItAsItWas()
+    {
+        foreach (var choice in new[] { BarNumberDisplay.AllBars, BarNumberDisplay.FirstOfSystem, BarNumberDisplay.Hide })
+        {
+            var score = TestSongs.FromAlphaTex(TwelveBars);
+            score.Stylesheet.BarNumberDisplay = choice;
+
+            GuitarProWizard.Core.Sheets.SheetRenderer.Draw(score, new GuitarProWizard.Core.Settings.SheetSettings(), 800);
+
+            Assert.Equal(choice, score.Stylesheet.BarNumberDisplay);
+        }
     }
 }

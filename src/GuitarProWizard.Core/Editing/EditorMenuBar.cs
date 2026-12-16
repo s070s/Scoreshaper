@@ -156,6 +156,7 @@ public static class EditorMenuBar
     public const string ChangeClefLine = "Change clef at this bar…";
     public const string PickupBarLine = "Pickup bar…";
     public const string BarlineLine = "Barline…";
+    public const string BarNumbersLine = "Bar numbers…";
     public const string ChordNameLine = "Chord name…";
     public const string NameFromNotesLine = "Name from notes";
     public const string ChordBoxLine = "Chord box…";
@@ -339,6 +340,7 @@ public static class EditorMenuBar
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
             new("Show dynamics", Setting: MenuSetting.ShowDynamics),
+            Line(BarNumbersLine, EditorAction.BarNumbers),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous section", EditorAction.PreviousSection),

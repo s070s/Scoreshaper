@@ -1479,6 +1479,16 @@ public static class EditorTools
             StartWith = BarlineTool.StartWith,
             ForgottenKeys = BarlineTool.ForgottenKeys,
         })
+        // Bar numbers: every bar, the first bar of each line, or never, for the sheet and the print. Its line is in the View menu; no key.
+        .Register(new EditorTool("bar-numbers", "Bar numbers", SongInformationTool.Group,
+            Key(EditorAction.BarNumbers, EditorKeys.NoKey + EditorAction.BarNumbers, false, false, "Show the bar numbers on every bar, on the first bar of each line, or not at all"),
+            BarNumberTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = BarNumberTool.Fields,
+            StartWith = BarNumberTool.StartWith,
+            ForgottenKeys = BarNumberTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),
