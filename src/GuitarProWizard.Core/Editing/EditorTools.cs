@@ -1300,6 +1300,13 @@ public static class EditorTools
         .Register(new EditorTool("beam-reset", "Reset beams", BeamTool.Group,
             Key(EditorAction.BeamReset, EditorKeys.NoKey + EditorAction.BeamReset, false, false, "Beam the selected notes as the time signature says"),
             BeamTool.RunReset))
+        // Make slashes and Back to notes (Bar menu): the selected beats are drawn as slashes and back; the notes stay and still play. A Guitar Pro save keeps the beat slash (probes TXT-028, NOT-026 part); slashes above or below the staff, slash rows, numbered notation and notehead schemes are lost by the file and not built. One undo step each; no key.
+        .Register(new EditorTool("make-slashes", "Make slashes", SlashTool.Group,
+            Key(EditorAction.MakeSlashes, EditorKeys.NoKey + EditorAction.MakeSlashes, false, false, "Draw the selected beats as slashes; the notes under them still play"),
+            SlashTool.RunMake))
+        .Register(new EditorTool("back-to-notes", "Back to notes", SlashTool.Group,
+            Key(EditorAction.BackToNotes, EditorKeys.NoKey + EditorAction.BackToNotes, false, false, "Draw the selected slashes as notes again"),
+            SlashTool.RunBack))
         // Other tuplet dialog (Note menu): the selected beats become a tuplet of any ratio the Guitar Pro writer keeps, 3 in 2 to 13 in 8 (probe RHY-007), typed as 5:3; a ratio that cannot be written keeps OK off with the reason. The look of the number and bracket is lost by the file (probe RHY-010) and not built. One undo step; no key.
         .Register(new EditorTool("other-tuplet", "Other tuplet", "Note length",
             Key(EditorAction.OtherTuplet, EditorKeys.NoKey + EditorAction.OtherTuplet, false, false, "Make the selected beats a tuplet of another ratio, such as 5 in the time of 3"),
