@@ -215,6 +215,11 @@ public static class VoiceTool
             ? screen.Apply(new AddVoiceCommand(span.Start, span.BarTicks.Count))
             : EditResult.Refused(problem);
 
+    public static EditResult DeleteEmptyRestsRun(EditorScreen screen, ToolValues values) =>
+        GeneratorSpan.From(screen.Score, screen.Selection.Items, out string problem) is { } span
+            ? screen.Apply(new DeleteEmptyRestsCommand(span.Start, span.BarTicks.Count))
+            : EditResult.Refused(problem);
+
     public static EditResult RemoveRun(EditorScreen screen, ToolValues values) =>
         GeneratorSpan.From(screen.Score, screen.Selection.Items, out string problem) is { } span
             ? screen.Apply(new RemoveVoiceCommand(span.Start, span.BarTicks.Count, values.Int(NumberKey)))

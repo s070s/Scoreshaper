@@ -185,6 +185,8 @@ public sealed partial class EditorViewModel
         MenuSetting.Percussion => IsPercussionShown,
         MenuSetting.PageLayout => IsPageLayout,
         MenuSetting.ColourVoices => ColourVoices,
+        MenuSetting.EditOneVoice => EditOneVoice,
+        MenuSetting.HideEmptyRests => HideEmptyRests,
         _ => false,
     };
 
@@ -227,6 +229,12 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.ColourVoices:
                 ColourVoices = !ColourVoices;
+                break;
+            case MenuSetting.EditOneVoice:
+                EditOneVoice = !EditOneVoice;
+                break;
+            case MenuSetting.HideEmptyRests:
+                HideEmptyRests = !HideEmptyRests;
                 break;
             case MenuSetting.PlayLoops:
                 PlayLoops = !PlayLoops;

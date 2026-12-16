@@ -185,7 +185,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return sync;
         }
 
-        sync = new RollSync(screen!, FirstStaff, FirstVoice);
+        sync = new RollSync(screen!, FirstStaff, FirstVoice) { FollowsActiveVoice = true };
         screen!.RollSync = sync;
         screen.BarsChanged += OnBarsChanged;
         mustReadAll = true;

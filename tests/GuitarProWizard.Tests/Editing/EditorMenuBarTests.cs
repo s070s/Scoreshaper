@@ -38,9 +38,10 @@ public class EditorMenuBarTests
         // Duplicate section and Renumber markers have a line in the Bar menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.DuplicateSection);
         actions.Remove(EditorAction.RenumberMarkers);
-        // Add voice and Remove voice have a line in the Bar menu and, as tools, one in the Tools menu.
+        // Add voice, Remove voice and Delete empty rests have a line in the Bar menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.AddVoice);
         actions.Remove(EditorAction.RemoveVoice);
+        actions.Remove(EditorAction.DeleteEmptyRests);
         // Move to voice 1 to 4 and Copy voice to have a line in the Edit menu and, as tools, one in the Tools menu.
         new[] { EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4, EditorAction.CopyVoice }.ToList().ForEach(action => actions.Remove(action));
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.

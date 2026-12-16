@@ -43,10 +43,13 @@ public sealed class EditorMouse(EditorScreen screen)
             return;
         }
 
-        if (pressed.Beat.Voice.Index == 0)
+        // A click on a note of voice N (or on a beat found in voice 2 to 4) makes that voice the active one; an empty spot of voice 1's fallback keeps the active voice.
+        if (pressed.Note is not null || pressed.Beat.Voice.Index > 0)
         {
-            screen.Cursor.MoveTo(pressed.Beat, pressed.Kind, pressed.StringNumber, pressed.Pitch);
+            screen.Cursor.SetVoice((int)pressed.Beat.Voice.Index + 1);
         }
+
+        screen.Cursor.MoveTo(pressed.Beat, pressed.Kind, pressed.StringNumber, pressed.Pitch);
 
         if (box || isRepeat)
         {

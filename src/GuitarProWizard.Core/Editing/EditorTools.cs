@@ -1346,6 +1346,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = VoiceTool.Fields,
         })
+        // Delete empty rests: takes the voices 2 to 4 that hold only rests out of the selected bars (View > Hide empty rests only stops drawing them). Its line is in the Bar menu; no key.
+        .Register(new EditorTool("delete-empty-rests", "Delete empty rests", BarTools.Group,
+            Key(EditorAction.DeleteEmptyRests, EditorKeys.NoKey + EditorAction.DeleteEmptyRests, false, false, "Take the voices 2 to 4 that hold only rests out of the selected bars"),
+            VoiceTool.DeleteEmptyRestsRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
         // Move to voice 1 to 4 (an Edit submenu) and Copy voice to… (an Edit line): no keys. Copy voice to… asks which voices and bars, and Copy or Swap.
         .Register(MoveToVoiceTool(1, EditorAction.MoveToVoice1))
         .Register(MoveToVoiceTool(2, EditorAction.MoveToVoice2))

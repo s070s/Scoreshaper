@@ -224,6 +224,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new AddSecondVoiceCommand(Beat(0, 0), 1)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new AddVoiceCommand(Beat(0, 0), 2)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new RemoveVoiceCommand(Beat(0, 0), 2, 2), score => new AddVoiceCommand(Beat(0, 0), 2).Apply(score)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new DeleteEmptyRestsCommand(Beat(0, 0), 2), score => new AddVoiceCommand(Beat(0, 0), 2).Apply(score)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new MoveToVoiceCommand([new SelectedItem(Beat(0, 1), null)], 2)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new CopyVoiceCommand(0, 0, 0, 1, 1, 2, false)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(

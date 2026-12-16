@@ -409,6 +409,46 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Edit one voice (View menu): the active voice is drawn in full and is the only one a click picks, the others are faded; saved, never in the song or the print.</summary>
+    public bool EditOneVoice
+    {
+        get => editorSettings().EditOneVoice;
+        set
+        {
+            var settings = editorSettings();
+            if (value == settings.EditOneVoice)
+            {
+                return;
+            }
+
+            settings.EditOneVoice = value;
+            saveSettings();
+            screen?.SetEditOneVoice(value);
+            OnPropertyChanged();
+            Redraw();
+        }
+    }
+
+    /// <summary>Hide empty rests (View menu): the whole-bar rests of voices 2 to 4 are not drawn, and stay in the song; apart from the sheets' Hide extra voice; saved.</summary>
+    public bool HideEmptyRests
+    {
+        get => editorSettings().HideEmptyRests;
+        set
+        {
+            var settings = editorSettings();
+            if (value == settings.HideEmptyRests)
+            {
+                return;
+            }
+
+            settings.HideEmptyRests = value;
+            saveSettings();
+            screen?.SetHideEmptyRests(value);
+            OnPropertyChanged();
+            Redraw();
+        }
+    }
+
     /// <summary>The zoom, Fit width and layout are saved, so the next song opens the same way.</summary>
     private void RememberView()
     {
@@ -435,6 +475,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.SetFitsWidth(settings.FitsWidth);
         screen.SetHideEmptyStaves(settings.HideEmptyStaves);
         screen.SetColourVoices(settings.ColourVoices);
+        screen.SetEditOneVoice(settings.EditOneVoice);
+        screen.SetHideEmptyRests(settings.HideEmptyRests);
         HideEmptyStaves = settings.HideEmptyStaves;
         IsPageLayout = usesPage;
         OnPropertyChanged(nameof(FitsWidth));
@@ -1438,6 +1480,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Works the overlay out again from the positions of the last drawn bitmap; the music is not drawn.</summary>
     private void UpdateOverlay()
     {
+        // Edit one voice: a new active voice fades other voices, so the music is drawn again (Redraw comes back here).
+        if (screen?.IsRedrawDue == true)
+        {
+            Redraw();
+            return;
+        }
+
         RebuildOverlay();
         RefreshToolbar();
         songOverview?.RefreshSelection();

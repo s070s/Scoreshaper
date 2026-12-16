@@ -51,6 +51,7 @@ public sealed class EditorScreen : IDisposable
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
+        Cursor.ActiveVoiceChanged += ShowEditedVoice;
         Entry = new NoteEntry(score, History, Cursor);
         LengthProblems = BarRules.FindLengthProblems(score);
         Review = StartReview(song.AudioCheck);
@@ -96,6 +97,15 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>Voices 2 to 4 are drawn in their own colours (View menu, Colour voices); the screen only, never the song or the print.</summary>
     public bool ColourVoices { get; private set; } = true;
+
+    /// <summary>Edit one voice (View menu): the active voice is drawn in full and is the only one a click picks, the others are faded; off by default; the screen only, never the song or the print.</summary>
+    public bool EditOneVoice { get; private set; }
+
+    /// <summary>Hide empty rests (View menu): the whole-bar rests of voices 2 to 4 are not drawn; the rests stay in the song; the screen only.</summary>
+    public bool HideEmptyRests { get; private set; }
+
+    /// <summary>The music must be drawn again at once although no edit was made: the active voice changed while Edit one voice fades the others. <see cref="Draw"/> clears it.</summary>
+    public bool IsRedrawDue { get; private set; }
 
     /// <summary>The track that edits go to: the cursor's track. Choosing one (the drop-down) puts the cursor in it, at the same bar; the selection ends.</summary>
     public int ActiveTrack
@@ -222,6 +232,30 @@ public sealed class EditorScreen : IDisposable
     {
         ColourVoices = colour;
         Forget();
+    }
+
+    public void SetEditOneVoice(bool edit)
+    {
+        EditOneVoice = edit;
+        Forget();
+    }
+
+    public void SetHideEmptyRests(bool hide)
+    {
+        HideEmptyRests = hide;
+        Forget();
+    }
+
+    /// <summary>The active voice changed: with Edit one voice on, the faded voices are others now, so the music is drawn again.</summary>
+    private void ShowEditedVoice()
+    {
+        if (!EditOneVoice)
+        {
+            return;
+        }
+
+        Forget();
+        IsRedrawDue = true;
     }
 
     public void SetColours(EditorColours? colours)
@@ -371,6 +405,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The window as one bitmap the size of the area, on a clear background (the window's own colour shows through).</summary>
     public SKBitmap Draw()
     {
+        IsRedrawDue = false;
         EnsureWindow();
         var bitmap = new SKBitmap(WidthPixels, HeightPixels, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
@@ -520,7 +555,7 @@ public sealed class EditorScreen : IDisposable
     {
         double scale = DrawScale;
         var spot = placed.FirstOrDefault(candidate => y >= candidate.Y && y < candidate.Y + (candidate.Line.Height * scale));
-        return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale);
+        return spot is null ? null : HitTest.Find(spot.Line, x - spot.X, y - spot.Y, scale, Cursor.ActiveVoice, EditOneVoice);
     }
 
     /// <summary>The words for a point on a drum staff: the piece drawn there or the piece of the hit under it, with its MIDI number ("Snare, MIDI 38"); "" anywhere else.</summary>
@@ -632,7 +667,8 @@ public sealed class EditorScreen : IDisposable
     {
         if (page is null)
         {
-            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices);
+            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices,
+                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests);
             windowStart = -1;
         }
 

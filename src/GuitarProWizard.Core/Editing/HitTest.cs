@@ -44,12 +44,12 @@ public static class HitTest
     private static readonly int[] FlatLetters = [6, 2, 5, 1, 4, 0, 3];
 
     /// <summary>Finds the line by height among lines drawn one under the other (the point in page pixels), then looks in it.</summary>
-    public static Hit? Find(IReadOnlyList<EditorLine> lines, double x, double y, double scale)
+    public static Hit? Find(IReadOnlyList<EditorLine> lines, double x, double y, double scale, int activeVoice = 0, bool onlyActiveVoice = false)
     {
         double unitsX = x / scale;
         double unitsY = y / scale;
         var line = lines.FirstOrDefault(candidate => unitsY >= candidate.Top && unitsY < candidate.Top + candidate.Height);
-        return line is null ? null : Find(line, (unitsX - line.Left) * scale, (unitsY - line.Top) * scale, scale);
+        return line is null ? null : Find(line, (unitsX - line.Left) * scale, (unitsY - line.Top) * scale, scale, activeVoice, onlyActiveVoice);
     }
 
     /// <summary>
@@ -78,8 +78,11 @@ public static class HitTest
         return field is null || isOnNote ? null : new FieldHit(field.Kind, field.Bar);
     }
 
-    /// <summary>The note head under the point, else the string or staff pitch under it; null when the point is off the music.</summary>
-    public static Hit? Find(EditorLine line, double x, double y, double scale)
+    /// <summary>
+    /// The note head under the point, else the string or staff pitch under it; null when the point is off the music. An empty spot finds a beat of the active voice
+    /// (voice 1 in a bar without it). With <paramref name="onlyActiveVoice"/> (Edit one voice) the notes of other voices are not found either.
+    /// </summary>
+    public static Hit? Find(EditorLine line, double x, double y, double scale, int activeVoice = 0, bool onlyActiveVoice = false)
     {
         double unitsX = x / scale;
         double unitsY = y / scale;
@@ -91,6 +94,7 @@ public static class HitTest
 
         var noteSpot = line.Notes
             .Where(spot => spot.Note.Beat.Voice.Bar.MasterBar.Index == bar.Bar && Reachable(spot.Box, scale).Contains(unitsX, unitsY))
+            .Where(spot => !onlyActiveVoice || spot.Note.Beat.Voice.Index == EditorPage.VoiceShownIn(spot.Note.Beat.Voice.Bar, activeVoice))
             .MinBy(spot => Math.Abs(CenterX(spot.Box) - unitsX) + Math.Abs(CenterY(spot.Box) - unitsY));
         if (noteSpot is not null)
         {
@@ -101,7 +105,7 @@ public static class HitTest
         var staff = line.Staves
             .Where(spot => spot.Bar.MasterBar.Index == bar.Bar && DistanceToStaff(spot, unitsY) <= Reach(spot))
             .MinBy(spot => DistanceToStaff(spot, unitsY));
-        var beat = staff is null ? null : NearestBeat(line, staff, unitsX);
+        var beat = staff is null ? null : NearestBeat(line, staff, unitsX, EditorPage.VoiceShownIn(staff.Bar, activeVoice));
         return staff is null || beat is null ? null : OnEmptyStaff(bar.Bar, staff, beat, unitsY);
     }
 
@@ -224,9 +228,9 @@ public static class HitTest
         return FlatLetters.Take(-keySignature).Contains(letter) ? -1 : 0;
     }
 
-    private static BeatSpot? NearestBeat(EditorLine line, StaffSpot staff, double unitsX) =>
+    private static BeatSpot? NearestBeat(EditorLine line, StaffSpot staff, double unitsX, int voice) =>
         line.Beats
-            .Where(spot => spot.Kind == staff.Kind && spot.Beat.Voice.Bar == staff.Bar && spot.Beat.Voice.Index == 0)
+            .Where(spot => spot.Kind == staff.Kind && spot.Beat.Voice.Bar == staff.Bar && spot.Beat.Voice.Index == voice)
             .MinBy(spot => Math.Max(0, Math.Max(spot.Box.X - unitsX, unitsX - (spot.Box.X + spot.Box.Width))));
 
     /// <summary>The distance between two lines (strings, or a line and the next on the standard staff).</summary>

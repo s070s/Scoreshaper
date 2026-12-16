@@ -382,6 +382,10 @@ public sealed class EditorSettings
     public bool HideEmptyStaves { get; set; }
     /// <summary>Voices 2 to 4 are drawn in their own colours in the score and the piano roll (View menu, Colour voices); the screen only, never the song or the print.</summary>
     public bool ColourVoices { get; set; } = true;
+    /// <summary>Edit one voice (View menu): the active voice is drawn in full and is the only one a click picks, the others are faded; off by default; the screen only, never the song or the print.</summary>
+    public bool EditOneVoice { get; set; }
+    /// <summary>Hide empty rests (View menu): the whole-bar rests of voices 2 to 4 are not drawn; the rests stay in the song; separate from the sheets' Hide extra voice; the screen only.</summary>
+    public bool HideEmptyRests { get; set; }
     /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
     public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
     /// <summary>The view each song was last edited in (FR-T16), the newest at the end; <see cref="RollSongViews"/> works on it.</summary>

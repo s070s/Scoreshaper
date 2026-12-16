@@ -90,7 +90,13 @@ public sealed class RollSync : IDisposable
 
     public int StaffIndex => staffIndex;
 
-    public int VoiceIndex => voiceIndex;
+    /// <summary>
+    /// The roll edits the Editor's active voice (SS-ED3-VOICE-LOCK): the voice changes with the cursor's active voice, and <see cref="SetVoice"/> is overruled. Off by
+    /// default, so a keeper that was given a voice keeps it.
+    /// </summary>
+    public bool FollowsActiveVoice { get; set; }
+
+    public int VoiceIndex => FollowsActiveVoice ? screen.Cursor.ActiveVoice : voiceIndex;
 
     /// <summary>The bar change of the last <see cref="Run"/> (null when that run did not insert or delete bars): the App maps the time selection with <see cref="KeepTimeRange"/>.</summary>
     public RollBarChange? LastBarChange { get; private set; }
@@ -181,6 +187,11 @@ public sealed class RollSync : IDisposable
     /// <summary>Reads the edited track if it is stale, and brings the faint notes of the other tracks in step with what that read did (and with the shown tracks).</summary>
     private RollRefresh ReadIfStale()
     {
+        if (FollowsActiveVoice)
+        {
+            SetVoice(screen.Cursor.ActiveVoice);
+        }
+
         var refresh = ReadEditedTrackIfStale();
         otherTracks.Refresh(screen.Score, screen.ShownTracks, screen.ActiveTrack, staffIndex, refresh);
         return refresh;

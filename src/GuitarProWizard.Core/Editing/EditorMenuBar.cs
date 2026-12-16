@@ -45,6 +45,12 @@ public enum MenuSetting
 
     /// <summary>Voices 2 to 4 are drawn in their own colours in the score and the piano roll.</summary>
     ColourVoices,
+
+    /// <summary>Only the active voice is drawn in full and can be clicked; the other voices are faded (the screen only).</summary>
+    EditOneVoice,
+
+    /// <summary>The whole-bar rests of voices 2 to 4 are not drawn (the screen only; the rests stay in the song).</summary>
+    HideEmptyRests,
 }
 
 /// <summary>
@@ -150,6 +156,7 @@ public static class EditorMenuBar
     public const string DuplicateSectionLine = "Duplicate section";
     public const string AddVoiceLine = "Add voice";
     public const string RemoveVoiceLine = "Remove voice…";
+    public const string DeleteEmptyRestsLine = "Delete empty rests";
     public const string MoveToVoiceLine = "Move to voice";
     public const string CopyVoiceLine = "Copy voice to…";
 
@@ -266,6 +273,7 @@ public static class EditorMenuBar
             Line("Clear bar", EditorAction.ClearBar),
             Line(AddVoiceLine, EditorAction.AddVoice),
             Line(RemoveVoiceLine, EditorAction.RemoveVoice),
+            Line(DeleteEmptyRestsLine, EditorAction.DeleteEmptyRests),
             Separator,
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
@@ -309,6 +317,8 @@ public static class EditorMenuBar
             Line("Files panel", EditorAction.ToggleFiles, setting: MenuSetting.FilesPanel),
             Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
             new("Colour voices", Setting: MenuSetting.ColourVoices),
+            new("Edit one voice", Setting: MenuSetting.EditOneVoice),
+            new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous section", EditorAction.PreviousSection),

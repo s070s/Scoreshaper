@@ -53,6 +53,9 @@ public sealed class EditorCursor
     /// <summary>The voice typing goes to (0 = voice 1): chosen with <see cref="SetVoice"/>, kept when the cursor moves to another bar.</summary>
     public int ActiveVoice { get; private set; }
 
+    /// <summary>The active voice changed (a key, or a click on a note of another voice): the screen draws the music again when it fades the other voices.</summary>
+    public event Action? ActiveVoiceChanged;
+
     /// <summary>The voice the cursor stands in: the active voice, or voice 1 (0) in a bar that does not have the active voice yet.</summary>
     public int VoiceIndex => isAtEnd ? ActiveVoice : VoiceIndexIn(Bar);
 
@@ -242,8 +245,14 @@ public sealed class EditorCursor
             return EditResult.Refused("A staff has voices 1 to 4.");
         }
 
+        bool isChange = ActiveVoice != voiceNumber - 1;
         ActiveVoice = voiceNumber - 1;
         Refresh();
+        if (isChange)
+        {
+            ActiveVoiceChanged?.Invoke();
+        }
+
         return EditResult.Done([]);
     }
 

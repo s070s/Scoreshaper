@@ -79,6 +79,7 @@ public sealed class EditorPage : IDisposable
     private const int BarsLostPerExtraTrack = 5;
     private const int AutomaticBarsPerRow = -1;
     private const int InkBelowRed = 128;
+    private const byte FadedVoiceAlpha = 90;
 
     private readonly Score score;
     private readonly List<double> trackIndexes;
@@ -87,6 +88,8 @@ public sealed class EditorPage : IDisposable
     private readonly bool hideEmptyStaves;
     private readonly EditorColours? colours;
     private readonly bool colourVoices;
+    private readonly int? editedVoice;
+    private readonly bool hideEmptyRests;
     private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
@@ -97,10 +100,14 @@ public sealed class EditorPage : IDisposable
     /// <param name="hideEmptyStaves">alphaTab's own setting: a track whose bars in a line are all empty is left out of that line (TRK-015).</param>
     /// <param name="readGate">The song's gate (<see cref="EditHistory.ReadGate"/>): drawing changes the song for a moment, so it tells the gate, and a sound being written on a pool thread is made again.</param>
     /// <param name="colourVoices">Voices 2 to 4 are drawn in their <see cref="VoiceColours"/> (the drawing only: the song keeps no colour).</param>
+    /// <param name="editedVoice">Edit one voice: the voice (0 = voice 1) drawn in full, every other voice faded (a bar without that voice shows voice 1 in full); null draws all voices in full.</param>
+    /// <param name="hideEmptyRests">Hide empty rests: the whole-bar rests of voices 2 to 4 are not drawn (the rests stay in the song).</param>
     public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
-        EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false)
+        EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false, int? editedVoice = null, bool hideEmptyRests = false)
     {
         this.colourVoices = colourVoices;
+        this.editedVoice = editedVoice;
+        this.hideEmptyRests = hideEmptyRests;
         this.score = score;
         trackIndexes = tracks.Select(track => (double)track).ToList();
         this.layout = layout;
@@ -244,6 +251,17 @@ public sealed class EditorPage : IDisposable
                 voiceStyles.Colour(ExtraVoicesIn(firstBar, barCount));
             }
 
+            if (editedVoice is { } edited)
+            {
+                var ink = colours?.Note ?? SKColors.Black;
+                voiceStyles.Fade(VoicesIn(firstBar, barCount).Where(voice => (int)voice.Index != VoiceShownIn(voice.Bar, edited)), ink, FadedVoiceAlpha, colourVoices);
+            }
+
+            if (hideEmptyRests)
+            {
+                voiceStyles.HideRests(ExtraVoicesIn(firstBar, barCount).Where(VoiceRests.IsRestOnly));
+            }
+
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
@@ -263,14 +281,20 @@ public sealed class EditorPage : IDisposable
     }
 
     /// <summary>The voices 2 to 4 that hold something, in the shown tracks and the bars of the window.</summary>
-    private IEnumerable<Voice> ExtraVoicesIn(int firstBar, int barCount)
+    private IEnumerable<Voice> ExtraVoicesIn(int firstBar, int barCount) => VoicesIn(firstBar, barCount).Where(voice => voice.Index > 0);
+
+    /// <summary>The voices that hold something, in the shown tracks and the bars of the window.</summary>
+    private IEnumerable<Voice> VoicesIn(int firstBar, int barCount)
     {
         int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
         return trackIndexes.Select(index => score.Tracks[(int)index]).SelectMany(track => track.Staves)
             .SelectMany(staff => staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1))
-            .SelectMany(bar => bar.Voices.Skip(1))
+            .SelectMany(bar => bar.Voices)
             .Where(voice => !voice.IsEmpty);
     }
+
+    /// <summary>The voice a bar shows in full when <paramref name="edited"/> is edited: that voice, or voice 1 in a bar that does not have it.</summary>
+    internal static int VoiceShownIn(Bar bar, int edited) => edited < bar.Voices.Count && !bar.Voices[edited].IsEmpty ? edited : 0;
 
     /// <summary>
     /// alphaTab 1.8.4 throws (a NullReferenceException in TieGlyph) when a tied note in the first drawn bar has its first note
