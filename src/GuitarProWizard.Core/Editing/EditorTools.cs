@@ -1365,6 +1365,10 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = VoiceMoveTool.Fields,
         })
+        // Split into voices: the selected notes that overlap a later note go to another voice, by time (never on opening a file). Its line is in the Edit menu; no key. It sits with Remove overlapping notes in Note length (the Bars and repeats group is full).
+        .Register(new EditorTool("split-into-voices", "Split into voices", NoteLength.Group,
+            Key(EditorAction.SplitIntoVoices, EditorKeys.NoKey + EditorAction.SplitIntoVoices, false, false, "Put the selected notes that sound on over a later note in another voice"),
+            (screen, _) => VoiceMoveTool.SplitRun(screen)))
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,
             Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),

@@ -25,6 +25,8 @@ public static class VoiceMoveTool
 
     public static EditResult MoveRun(EditorScreen screen, int voiceNumber) => screen.Apply(new MoveToVoiceCommand(screen.Selection.Items, voiceNumber));
 
+    public static EditResult SplitRun(EditorScreen screen) => screen.Apply(new SplitIntoVoicesCommand(screen.Selection.Items));
+
     public static EditResult CopyRun(EditorScreen screen, ToolValues values)
     {
         var (track, staff, first, last) = BarRange(screen, values);

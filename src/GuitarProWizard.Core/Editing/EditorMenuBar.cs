@@ -159,6 +159,7 @@ public static class EditorMenuBar
     public const string DeleteEmptyRestsLine = "Delete empty rests";
     public const string MoveToVoiceLine = "Move to voice";
     public const string CopyVoiceLine = "Copy voice to…";
+    public const string SplitIntoVoicesLine = "Split into voices";
 
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
@@ -228,6 +229,7 @@ public static class EditorMenuBar
                 Line("Voice 4", EditorAction.MoveToVoice4),
             ]),
             Line(CopyVoiceLine, EditorAction.CopyVoice),
+            Line(SplitIntoVoicesLine, EditorAction.SplitIntoVoices),
             Separator,
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),

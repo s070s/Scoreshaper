@@ -227,6 +227,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new DeleteEmptyRestsCommand(Beat(0, 0), 2), score => new AddVoiceCommand(Beat(0, 0), 2).Apply(score)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new MoveToVoiceCommand([new SelectedItem(Beat(0, 1), null)], 2)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new CopyVoiceCommand(0, 0, 0, 1, 1, 2, false)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new SplitIntoVoicesCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(0, 1), null), new SelectedItem(Beat(0, 2), null)]), SetUpLongSound),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
             new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
         OnThreeTracks(() => new SetPitchRangeCommand(0, new PitchRange(45, 76))),
