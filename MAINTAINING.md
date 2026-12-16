@@ -43,7 +43,7 @@ Move only to a long-term version (even numbers: .NET 12 from November 2027, .NET
 ## Library check (before every release with a changed reader, writer or .NET)
 
 Run the command line tool on a big folder of real songs (1,000+ files of all kinds) with these presets, and compare
-the failed counts with the last release. Baseline 2.6.0 (2026-12-15, 1,163 test songs; the damaged Joe Satriani - Mind
+the failed counts with the last release. Baseline 2.7.0 (2026-12-16, 1,163 test songs; the damaged Joe Satriani - Mind
 Storm.gp4 is in the folder and fails in every preset as "The file is damaged"): Practice parts of about 16 bars, repeats
 left out, Whole songs as MIDI files, Whole songs as Guitar Pro files and Whole songs, one file per instrument: no other
 failures. Songs moved to C/Am: 723 songs refused (702 notes below the lowest string, 14 chord notes without a free string,
