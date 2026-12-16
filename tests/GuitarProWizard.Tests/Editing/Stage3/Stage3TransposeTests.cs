@@ -80,14 +80,15 @@ public class Stage3TransposeTests
     public void AClickOnTheStaff_GivesTheNoteDrawnThere_WhereTheKeySignatureAsDrawnSpellsIt_WhateverTheWrittenPitch(int semitones, int sharps)
     {
         int[] majorSteps = [0, 2, 4, 5, 7, 9, 11];
-        int tonic = (((sharps * 7) % 12) + 12) % 12;
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"P\" \\instrument 0 :4 c4 d4 e4 f4 |");
         foreach (var masterBar in score.MasterBars)
         {
             masterBar.KeySignature = (KeySignature)sharps;
         }
 
-        // The page draws the key of the bar as it is (alphaTab does not move it with the written pitch), so a head with no sign is the written pitch in that key: pick those.
+        // The page draws the song's key moved by the written pitch, so a head with no sign is the written pitch in that key: pick those.
+        Assert.True(new SetWrittenPitchCommand(0, semitones).Apply(score).Success);
+        int tonic = ((((int)WrittenKeySignature.Shown(StaffOf(score).Bars[0]) * 7) % 12) + 12) % 12;
         var pitches = Enumerable.Range(55, 20).Where(pitch => majorSteps.Contains((((pitch + semitones) - tonic) % 12 + 12) % 12)).Take(4).ToList();
         var beats = StaffOf(score).Bars[0].Voices[0].Beats;
         for (int index = 0; index < pitches.Count; index++)
@@ -97,7 +98,6 @@ public class Stage3TransposeTests
             note.Tone = pitches[index] % 12;
         }
 
-        Assert.True(new SetWrittenPitchCommand(0, semitones).Apply(score).Success);
         using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
         var line = page.DrawWindow(0)[0];
         var restBeat = line.Beats.First(spot => spot.Kind == StaffKind.Standard);

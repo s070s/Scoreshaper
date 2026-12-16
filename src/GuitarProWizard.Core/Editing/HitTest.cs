@@ -232,7 +232,7 @@ public static class HitTest
         int position = topLine.Value - halfSpaces;
         int letter = ((position % DiatonicLetters) + DiatonicLetters) % DiatonicLetters;
         int octave = (position - letter) / DiatonicLetters;
-        int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)bar.KeySignature, letter);
+        int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)WrittenKeySignature.Shown(bar, staff.ConcertPitch), letter);
         return shown + (staff.ConcertPitch ? 0 : (int)bar.Staff.DisplayTranspositionPitch) + ClefOctaveShift(bar.ClefOttava);
     }
 

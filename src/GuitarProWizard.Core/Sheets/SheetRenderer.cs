@@ -204,6 +204,11 @@ public static class SheetRenderer
             // Every staff at the sounding pitch (the drawing only: this is a copy of the part).
             score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).ToList().ForEach(staff => staff.DisplayTranspositionPitch = 0);
         }
+        else
+        {
+            // A written pitch also moves the key (this is a copy of the part, so the bars keep it).
+            Editing.WrittenKeySignature.Show(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
+        }
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;

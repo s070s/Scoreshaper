@@ -264,6 +264,7 @@ public sealed class EditorPage : IDisposable
         var openedBars = new List<MasterBar>();
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
+        var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
         try
         {
             style.HideEmptyStaves = hideEmptyStaves;
@@ -295,6 +296,10 @@ public sealed class EditorPage : IDisposable
             {
                 writtenShifts = ShowAtSoundingPitch();
             }
+            else
+            {
+                writtenKeys = WrittenKeySignature.Show(BarsIn(firstBar, barCount));
+            }
 
             hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
             renderer.RenderScore(score, trackIndexes, null!);
@@ -313,6 +318,7 @@ public sealed class EditorPage : IDisposable
             openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
             SlashedBeatSigns.Restore(hiddenSigns);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
+            WrittenKeySignature.Restore(writtenKeys);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             voiceStyles.Restore();
@@ -625,8 +631,8 @@ internal static class FieldRegions
         bool showsTime = before is null
             || before.TimeSignatureNumerator != master.TimeSignatureNumerator
             || before.TimeSignatureDenominator != master.TimeSignatureDenominator;
-        int key = (int)top.Bar.KeySignature;
-        int keyBefore = top.Bar.PreviousBar is null ? 0 : (int)top.Bar.PreviousBar.KeySignature;
+        int key = (int)WrittenKeySignature.Shown(top.Bar, top.ConcertPitch);
+        int keyBefore = top.Bar.PreviousBar is null ? 0 : (int)WrittenKeySignature.Shown(top.Bar.PreviousBar, top.ConcertPitch);
         bool showsKey = key != keyBefore || (isFirstInLine && key != 0);
         if (showsTime)
         {

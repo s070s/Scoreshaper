@@ -1,0 +1,46 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// A track with a written pitch (Tools, Written pitch) is read higher or lower than it sounds, so its staff shows the song's key moved the same way (concert C is written D for a
+/// B flat clarinet): alphaTab only moves the notes. The song keeps its concert key (it is what a save writes); for the drawing only the bars of such staves get the written key,
+/// and the caller puts every bar back.
+/// </summary>
+public static class WrittenKeySignature
+{
+    private const int FifthsPerSemitone = 7;
+    private const int MostFifthsSharp = 6;
+
+    /// <summary>The key the bar's staff shows: the song's key moved by the staff's written pitch (an octave or none leaves it); the sounding key when <paramref name="concertPitch"/>.</summary>
+    public static KeySignature Shown(Bar bar, bool concertPitch = false)
+    {
+        int semitonesAbove = -(int)bar.Staff.DisplayTranspositionPitch;
+        if (concertPitch || bar.Staff.IsPercussion || semitonesAbove % MusicLimits.SemitonesPerOctave == 0)
+        {
+            return bar.KeySignature;
+        }
+
+        int fifths = (int)bar.KeySignature + (semitonesAbove * FifthsPerSemitone);
+        int wrapped = ((fifths % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave;
+        // Six sharps and six flats are the same key: the one on the song's own side is shown.
+        if (wrapped > MostFifthsSharp || (wrapped == MostFifthsSharp && bar.KeySignature < KeySignature.C))
+        {
+            wrapped -= MusicLimits.SemitonesPerOctave;
+        }
+
+        return (KeySignature)wrapped;
+    }
+
+    /// <summary>Gives the bars their written key; returns what to give back to <see cref="Restore"/>.</summary>
+    public static List<(Bar Bar, KeySignature Key)> Show(IEnumerable<Bar> bars)
+    {
+        var changed = bars.Select(bar => (bar, key: bar.KeySignature, shown: Shown(bar))).Where(item => item.shown != item.key).ToList();
+        changed.ForEach(item => item.bar.KeySignature = item.shown);
+        return changed.Select(item => (item.bar, item.key)).ToList();
+    }
+
+    /// <summary>Gives every bar the key it had before <see cref="Show"/>.</summary>
+    public static void Restore(List<(Bar Bar, KeySignature Key)> shown) => shown.ForEach(item => item.Bar.KeySignature = item.Key);
+}
