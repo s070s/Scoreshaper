@@ -155,6 +155,23 @@ public static class SongParts
         return notes;
     }
 
+    /// <summary>The parts with their tracks as they are now, for a command that deletes tracks to give back with <see cref="Restore"/> on undo.</summary>
+    internal static IReadOnlyList<(SongPart Part, List<Track> Tracks)> Snapshot(Score score) =>
+        [.. Of(score).Select(part => (part, part.Tracks.ToList()))];
+
+    /// <summary>Puts the parts of a <see cref="Snapshot"/> back, in their order, each with the tracks it had.</summary>
+    internal static void Restore(Score score, IReadOnlyList<(SongPart Part, List<Track> Tracks)> snapshot)
+    {
+        var parts = Table.GetOrCreateValue(score);
+        parts.Clear();
+        foreach (var (part, tracks) in snapshot)
+        {
+            part.Tracks.Clear();
+            part.Tracks.AddRange(tracks);
+            parts.Add(part);
+        }
+    }
+
     /// <summary>The Guitar Pro bytes of the song with only the tracks of the part (null is All tracks): what a print or PDF of the part is made from.</summary>
     public static byte[] PrintableBytes(Score score, SongPart? part)
     {

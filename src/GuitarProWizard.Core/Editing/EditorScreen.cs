@@ -260,7 +260,8 @@ public sealed class EditorScreen : IDisposable
             Forget();
         }
 
-        if (current.Count == knownTracks.Count)
+        // Also when a track came back (undo of a delete): a redo of the delete must see the track as gone again.
+        if (current.Count >= knownTracks.Count)
         {
             knownTracks = current;
         }

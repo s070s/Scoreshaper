@@ -146,6 +146,26 @@ public sealed class Stage3PartsTests : IDisposable
     }
 
     [Fact]
+    public void UndoOfDeletingTheLastTrackOfAPart_BringsThePartBackWithItsTracks_AndRedoDeletesItAgain()
+    {
+        var screen = Open(Song());
+        Make(screen.Score, "Bass only", 1);
+        Make(screen.Score, "Bass and piano", 1, 2);
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+        Assert.Equal(["Bass and piano"], SongParts.Of(screen.Score).Select(part => part.Name));
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(["Bass only", "Bass and piano"], SongParts.Of(screen.Score).Select(part => part.Name));
+        Assert.Equal("Bass", Names(SongParts.Of(screen.Score)[0].Tracks));
+        Assert.Equal("Bass,Piano", Names(SongParts.Of(screen.Score)[1].Tracks));
+
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(["Bass and piano"], SongParts.Of(screen.Score).Select(part => part.Name));
+        Assert.Equal("Piano", Names(SongParts.Of(screen.Score)[0].Tracks));
+    }
+
+    [Fact]
     public void Printing_ShowsOnlyThePartsTracks_AndItsNameIsOnTheHeading()
     {
         var score = Song();

@@ -210,6 +210,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
 public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
 {
     private Track? removed;
+    private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
 
     public string Description => "Delete track";
 
@@ -227,6 +228,7 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
         }
 
         removed = score.Tracks[trackIndex];
+        partsBefore = SongParts.Snapshot(score);
         TrackLayout.SetOrder(score, score.Tracks.Where(track => track != removed));
         return EditResult.Done([]);
     }
@@ -236,6 +238,8 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
         var tracks = score.Tracks.ToList();
         tracks.Insert(trackIndex, removed!);
         TrackLayout.SetOrder(score, tracks);
+        // The window dropped the track from its parts (and deleted a part left empty): they come back with the track.
+        SongParts.Restore(score, partsBefore);
     }
 }
 
