@@ -64,6 +64,9 @@ public enum SkipReason
 
     /// <summary>A beat of a drum track with no snare hit among the selected hits (the rim shot is a snare hit).</summary>
     NotSnare,
+
+    /// <summary>A shift or legato slide whose next note on the string is too far on for a Guitar Pro file to keep the slide.</summary>
+    SlideTooFar,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -199,6 +202,7 @@ public static class SkipRules
         SkipReason.NoBendToContinue => "with no bent note tied before them to release or hold",
         SkipReason.NotHiHat => "with no hi-hat hit selected",
         SkipReason.NotSnare => "with no snare hit selected",
+        SkipReason.SlideTooFar => "whose next note on the same string is too far on for a Guitar Pro file to keep the slide",
         _ => "with a note that cannot be played there",
     };
 
@@ -224,6 +228,7 @@ public static class SkipRules
         SkipReason.NoBendToContinue => "A release or hold goes on a note tied after a bent note: bend the first note, tie the next note to it, then select that note.",
         SkipReason.NotHiHat => "Select closed, half-open or open hi-hat hits (the pedal hi-hat has no state).",
         SkipReason.NotSnare => "Select snare hits; a rim shot is a snare hit.",
+        SkipReason.SlideTooFar => "A Guitar Pro file keeps a slide only to a note in the same bar or on the first beat of the next bar: put the note to slide to there, or choose a slide in or out.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

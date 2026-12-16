@@ -21,8 +21,9 @@ public enum SlideKind
 }
 
 /// <summary>
-/// Sets one slide mark on the selected notes, or takes the slides off. A shift or legato slide needs a note after it on the same string (alphaTab looks
-/// three bars ahead); a beat where a selected note has none, or is on a track without strings, is skipped and named. A mark that leads into a note
+/// Sets one slide mark on the selected notes, or takes the slides off. A shift or legato slide needs a note after it on the same string, in the same bar or
+/// on the first beat of the next bar (the only slides a Guitar Pro file keeps); a beat where a selected note has none, or is on a track without strings,
+/// is skipped and named. A mark that leads into a note
 /// replaces the one the note had (an "in" mark replaces the "in" mark, every other mark the "out" mark); a slide also replaces a Guitar Pro bend on the same
 /// note, and the message says so. The marks are saved with the song; the MIDI file plays them as a pitch-wheel glide.
 /// </summary>
@@ -34,7 +35,7 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || Note.NextNoteOnSameLine(note) is not null));
+        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || IsKeptByGuitarPro(note)));
         if (!isPlayable)
         {
             return EffectPlan.Skip;
@@ -43,8 +44,30 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         return notes.All(HasKind) ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteAfter : SkipRules.PitchReasonFor(beat);
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return SkipRules.PitchReasonFor(beat);
+        }
+
+        return notes.Any(note => Note.NextNoteOnSameLine(note) is null) ? SkipReason.NoNoteAfter : SkipReason.SlideTooFar;
+    }
+
+    /// <summary>
+    /// Whether a Guitar Pro file keeps a shift or legato slide of the note. alphaTab links the slide to its target when it reads the file, bar by bar,
+    /// before the beats of the next bar are chained: it finds a target in the same bar, or the first beat of the next bar, and drops the slide otherwise.
+    /// </summary>
+    private static bool IsKeptByGuitarPro(Note note)
+    {
+        if (Note.NextNoteOnSameLine(note) is not { } target)
+        {
+            return false;
+        }
+
+        int barsAhead = (int)(target.Beat.Voice.Bar.Index - note.Beat.Voice.Bar.Index);
+        return barsAhead == 0 || (barsAhead == 1 && target.Beat.Index == 0);
+    }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
