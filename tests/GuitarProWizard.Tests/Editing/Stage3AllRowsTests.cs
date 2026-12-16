@@ -155,6 +155,14 @@ public sealed class Stage3AllRowsTests : IDisposable
         return facts;
     }
 
+    /// <summary>The song with every command applied; the batch tests (<see cref="Stage3BatchTests"/>) run it through the batch tools.</summary>
+    internal static Score BuildSong()
+    {
+        var score = Song();
+        ApplyAll(new EditHistory(score), score);
+        return score;
+    }
+
     private static void ApplyAll(EditHistory history, Score score)
     {
         foreach (var command in Commands(score))
