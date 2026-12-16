@@ -93,6 +93,9 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.Command : null;
     }
 
+    /// <summary>The Parts window of the song (File menu): it changes the song's parts as the musician works, and returns when it is closed.</summary>
+    public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
+
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
     public static bool AskTuning(TuningWindowState state)
     {

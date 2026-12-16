@@ -50,6 +50,7 @@ public sealed class EditorScreen : IDisposable
     {
         score = song.Score;
         TrackRanges.Store.Load(song.FilePath, score);
+        SongParts.Store.Load(song.FilePath, score);
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
@@ -137,6 +138,33 @@ public sealed class EditorScreen : IDisposable
     }
 
     public IReadOnlyList<int> ShownTracks => shownTracks;
+
+    private readonly List<string> partNotes = [];
+
+    /// <summary>Shows only the tracks of the part (null is All tracks); the cursor goes to the part's first track when it was in another one.</summary>
+    public void ShowPart(SongPart? part)
+    {
+        var indexes = SongParts.IndexesOf(score, part);
+        if (indexes.Count == 0)
+        {
+            return;
+        }
+
+        if (!indexes.Contains(Cursor.Track))
+        {
+            ActiveTrack = indexes[0];
+        }
+
+        SetTracks(indexes);
+    }
+
+    /// <summary>The sentences about parts deleted since the last call (a part whose last track was deleted); they are handed over once.</summary>
+    public IReadOnlyList<string> TakePartNotes()
+    {
+        var notes = partNotes.ToList();
+        partNotes.Clear();
+        return notes;
+    }
 
     /// <summary>The grid step of the piano roll, for the roll's tools that cut or place notes by the grid (Split notes at the grid, Duplicate after, Set length); the roll sets it when its grid step changes.</summary>
     public RollGridStep RollGridChoice { get; set; } = RollChoices.GridStepNamed(null);
@@ -228,6 +256,7 @@ public sealed class EditorScreen : IDisposable
             var shownNow = current.Select((track, index) => (track, index)).Where(pair => stillShown.Contains(pair.track)).Select(pair => pair.index).ToList();
             shownTracks = shownNow.Count > 0 ? shownNow : [0];
             knownTracks = current;
+            partNotes.AddRange(SongParts.DropGoneTracks(score));
             Forget();
         }
 

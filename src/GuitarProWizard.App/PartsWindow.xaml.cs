@@ -1,0 +1,121 @@
+using System.Windows;
+using System.Windows.Controls;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// The Parts window (File menu): the song's parts with New, Rename, Duplicate and Delete, and the tracks of the picked part as ticks. The first line, All tracks,
+/// is every track of the song and cannot be changed or deleted. SongParts does the work; a change shows at once and there is nothing to cancel.
+/// </summary>
+public partial class PartsWindow : Window
+{
+    private readonly Score score;
+
+    public PartsWindow(Score score)
+    {
+        this.score = score;
+        InitializeComponent();
+        ShowParts(null);
+        Loaded += (sender, eventArgs) => NameBox.Focus();
+    }
+
+    /// <summary>The picked part; null when All tracks (or nothing) is picked.</summary>
+    private SongPart? Picked => PartList.SelectedIndex > 0 ? SongParts.Of(score)[PartList.SelectedIndex - 1] : null;
+
+    private void ShowParts(SongPart? pick)
+    {
+        var parts = SongParts.Of(score);
+        PartList.ItemsSource = new[] { SongParts.AllTracksName }.Concat(parts.Select(part => part.Name)).ToList();
+        PartList.SelectedIndex = pick is null ? 0 : parts.ToList().IndexOf(pick) + 1;
+    }
+
+    private void OnPartPicked(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        var part = Picked;
+        bool isAPart = part is not null;
+        RenameButton.IsEnabled = isAPart;
+        DuplicateButton.IsEnabled = isAPart;
+        DeleteButton.IsEnabled = isAPart;
+        ProblemText.Text = "";
+        if (isAPart)
+        {
+            NameBox.Text = part!.Name;
+        }
+
+        TrackList.Children.Clear();
+        foreach (var track in score.Tracks)
+        {
+            var box = new CheckBox { Content = track.Name, IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
+            box.Click += OnTrackClick;
+            TrackList.Children.Add(box);
+        }
+    }
+
+    private void OnTrackClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not CheckBox { Tag: Track track } box || Picked is not { } part)
+        {
+            return;
+        }
+
+        string problem = SongParts.SetTrack(part, track, box.IsChecked == true);
+        ProblemText.Text = problem;
+        box.IsChecked = part.Tracks.Contains(track);
+    }
+
+    private void OnNewClick(object sender, RoutedEventArgs eventArgs)
+    {
+        string problem = SongParts.Add(score, NameBox.Text, out var added);
+        ProblemText.Text = problem;
+        if (problem.Length == 0)
+        {
+            ShowParts(added);
+        }
+    }
+
+    private void OnRenameClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (Picked is not { } part)
+        {
+            return;
+        }
+
+        string problem = SongParts.Rename(score, part, NameBox.Text);
+        ProblemText.Text = problem;
+        if (problem.Length == 0)
+        {
+            ShowParts(part);
+        }
+    }
+
+    private void OnDuplicateClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (Picked is not { } part)
+        {
+            return;
+        }
+
+        // The name box holds the picked part's own name, so a copy needs a name typed over it.
+        string name = NameBox.Text.Trim().Equals(part.Name, StringComparison.OrdinalIgnoreCase) ? "" : NameBox.Text;
+        string problem = SongParts.Duplicate(score, part, name, out var added);
+        ProblemText.Text = problem;
+        if (problem.Length == 0)
+        {
+            ShowParts(added);
+        }
+    }
+
+    private void OnDeleteClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (Picked is not { } part || !Dialogs.Ask($"Delete the part \"{part.Name}\"? The tracks stay in the song.", "Delete part"))
+        {
+            return;
+        }
+
+        SongParts.Delete(score, part);
+        ShowParts(null);
+        NameBox.Text = "";
+    }
+}

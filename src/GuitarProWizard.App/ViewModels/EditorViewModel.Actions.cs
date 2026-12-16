@@ -245,6 +245,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.ConcertPitch:
                 ConcertPitch = !ConcertPitch;
                 break;
+            case MenuSetting.PartsWindow:
+                OpenParts();
+                break;
             case MenuSetting.ShowDynamics when screen is not null:
                 Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));
                 break;

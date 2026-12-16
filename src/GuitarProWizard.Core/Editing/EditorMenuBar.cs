@@ -60,6 +60,12 @@ public enum MenuSetting
 
     /// <summary>The song shows its dynamics and hairpins on the sheet and in print (the song's own display rule, so it is saved with the song).</summary>
     ShowDynamics,
+
+    /// <summary>The line opens the Parts window (it only has a line in the File menu, no key).</summary>
+    PartsWindow,
+
+    /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
+    PartChoice,
 }
 
 /// <summary>
@@ -181,6 +187,7 @@ public static class EditorMenuBar
     public const string MakeSlashesLine = "Make slashes";
     public const string BackToNotesLine = "Back to notes";
     public const string CleanUpLine = "Clean up";
+    public const string PartsLine = "Parts…";
 
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
@@ -226,6 +233,7 @@ public static class EditorMenuBar
             Line(SaveCopyLine, EditorAction.SaveCopy),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
+            new(PartsLine, Setting: MenuSetting.PartsWindow),
             Line(RenameFileLine, EditorAction.RenameSong),
             Line(DeleteSongLine, EditorAction.DeleteSong),
             Line("Show in folder", EditorAction.ShowInFolder),
@@ -356,6 +364,7 @@ public static class EditorMenuBar
             new("Multi-bar rests", Setting: MenuSetting.MultiBarRests),
             new("Concert pitch", Setting: MenuSetting.ConcertPitch),
             new("Show dynamics", Setting: MenuSetting.ShowDynamics),
+            new("Part", Setting: MenuSetting.PartChoice),
             Line(BarNumbersLine, EditorAction.BarNumbers),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
@@ -465,7 +474,7 @@ public static class EditorMenuBar
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
-            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout or MenuSetting.ShowDynamics)
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice)
         {
             return state.HasSong;
         }

@@ -501,6 +501,17 @@ asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**U
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
+#### Parts
+
+A **part** is a named choice of whole tracks of a song, such as "Guitar and bass" or "Piano only". Every song has the part **All tracks**: it is every track, it is always there, and it cannot be renamed or deleted.
+
+1. Open **File** > **Parts…**.
+2. Type a name and press **New**. The new part starts with every track; **untick** the tracks it does not need (a part keeps at least one track).
+3. **Rename** gives the picked part the name in the box, **Duplicate** copies it (type a new name first, or the copy is named after it with "copy"), and **Delete** removes it after asking; the tracks stay in the song.
+4. Close the window, then choose the part in **View** > **Part**. The Editor shows only its tracks; choose **All tracks** to see every track again. One part is open at a time.
+
+If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **beside the song** when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; the Editor has no print or PDF button of its own yet.
+
 #### Song structure and information
 
 - **Song information…** (**File** menu) opens one window for the words about the song: **Title**, **Subtitle**, **Artist**, **Album**, **Words**, **Music**,

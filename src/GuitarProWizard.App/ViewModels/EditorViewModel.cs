@@ -892,6 +892,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var result = entry.Run?.Invoke() ?? EditResult.Done([]);
         ShowResult(result); // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
+        ShowPartNotes();
         if (!result.Success)
         {
             UpdateOverlay();
@@ -1040,6 +1041,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var result = action(toolbar);
         Message = result.Success ? "" : result.Message;
+        ShowPartNotes();
         if (screen is not null)
         {
             ShowActiveTrack(screen.Cursor.Track);

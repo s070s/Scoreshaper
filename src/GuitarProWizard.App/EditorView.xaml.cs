@@ -760,6 +760,23 @@ public partial class EditorView : UserControl
             {
                 line.Header = model.SelectionModeLine;
             }
+
+            if (item.Setting == MenuSetting.PartChoice)
+            {
+                FillPartLines(line, model);
+            }
+        }
+    }
+
+    /// <summary>The View menu's Part list: All tracks and the song's parts, the one on screen ticked; choosing one shows only its tracks.</summary>
+    private static void FillPartLines(MenuItem list, EditorViewModel model)
+    {
+        list.Items.Clear();
+        foreach (var (name, isShown) in model.PartLines())
+        {
+            var line = new MenuItem { Header = name, IsCheckable = true, IsChecked = isShown, StaysOpenOnClick = false };
+            line.Click += (sender, eventArgs) => model.ShowPartNamed(name);
+            list.Items.Add(line);
         }
     }
 

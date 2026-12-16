@@ -1,0 +1,177 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>Parts: a named choice of whole tracks, kept beside the song, shown one at a time and printed with only its tracks.</summary>
+[Collection(AlphaTabCollection.Name)]
+public sealed class Stage3PartsTests : IDisposable
+{
+    private const string Band = "\\title \"Band\" . \\track \"Guitar\" :4 5.6 6.6 7.6 8.6 | "
+        + "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 2.3 0.3 | "
+        + "\\track \"Piano\" \\instrument 0 :4 c4 d4 e4 f4 |";
+
+    private readonly TempFolder folder = new("parts");
+
+    public Stage3PartsTests() => SongParts.Store = new PartStore(folder.Path);
+
+    public void Dispose() => folder.Dispose();
+
+    private static Score Song() => TestSongs.FromAlphaTex(Band);
+
+    private static EditorScreen Open(Score score, string path = "") => new(new EditorSong(score, path, SongPlace.New, [], []));
+
+    private static SongSaver Saver() => new(path => { File.Delete(path); return ""; }, _ => true, null, false);
+
+    private static SongPart Make(Score score, string name, params int[] trackNumbers)
+    {
+        Assert.Equal("", SongParts.Add(score, name, out var part));
+        foreach (var track in score.Tracks.Where((_, index) => !trackNumbers.Contains(index)))
+        {
+            Assert.Equal("", SongParts.SetTrack(part!, track, false));
+        }
+
+        return part!;
+    }
+
+    private static string Names(IEnumerable<Track> tracks) => string.Join(",", tracks.Select(track => track.Name));
+
+    [Fact]
+    public void NewRenameDuplicateDelete_MakeAPartOfEveryTrackRenameItCopyItAndRemoveIt_NamesAreChecked()
+    {
+        var score = Song();
+
+        Assert.Equal("", SongParts.Add(score, " Rhythm ", out var rhythm));
+        Assert.Equal("Rhythm", rhythm!.Name);
+        Assert.Equal("Guitar,Bass,Piano", Names(rhythm.Tracks));
+
+        Assert.Equal("", SongParts.Rename(score, rhythm, "Rhythm section"));
+        Assert.Equal("", SongParts.Duplicate(score, rhythm, "", out var copy));
+        Assert.Equal("Rhythm section copy", copy!.Name);
+        Assert.Equal("", SongParts.Duplicate(score, rhythm, "Other", out var other));
+        Assert.Equal("Other", other!.Name);
+        Assert.Equal(["Rhythm section", "Rhythm section copy", "Other"], SongParts.Of(score).Select(part => part.Name));
+
+        SongParts.Delete(score, copy);
+        Assert.Equal(["Rhythm section", "Other"], SongParts.Of(score).Select(part => part.Name));
+
+        Assert.Contains("already", SongParts.Add(score, "other", out _));
+        Assert.Contains("Type a name", SongParts.Add(score, "  ", out _));
+        Assert.Contains("at most", SongParts.Add(score, new string('x', SongParts.MostNameCharacters + 1), out _));
+    }
+
+    [Fact]
+    public void AllTracks_IsNeverAListedPart_SoItCannotBeMadeRenamedOrDeleted_AndItIsEveryTrack()
+    {
+        var score = Song();
+
+        Assert.Contains("already", SongParts.Add(score, "All tracks", out var added));
+        Assert.Null(added);
+        Assert.Empty(SongParts.Of(score));
+        Assert.Equal([0, 1, 2], SongParts.IndexesOf(score, null));
+
+        Assert.Equal("", SongParts.Add(score, "Solo", out var solo));
+        Assert.Contains("already", SongParts.Rename(score, solo!, "all TRACKS"));
+        Assert.Equal("Solo", solo!.Name);
+    }
+
+    [Fact]
+    public void APart_ListsItsTracks_AndTheLastTrackOfAPartStays()
+    {
+        var score = Song();
+        var part = Make(score, "Low end", 1);
+
+        Assert.Equal("Bass", Names(part.Tracks));
+        Assert.Equal([1], SongParts.IndexesOf(score, part));
+        Assert.Contains("at least one track", SongParts.SetTrack(part, score.Tracks[1], false));
+        Assert.Equal("", SongParts.SetTrack(part, score.Tracks[2], true));
+        Assert.Equal([1, 2], SongParts.IndexesOf(score, part));
+    }
+
+    [Fact]
+    public void APart_SurvivesASaveAndReopen_WithItsNameAndTracks_AndAPartDeletedBeforeASaveIsGone()
+    {
+        string path = Path.Combine(folder.Path, "band.gp");
+        var screen = Open(Song(), path);
+        Make(screen.Score, "Guitar and piano", 0, 2);
+        Make(screen.Score, "Bass only", 1);
+
+        Assert.Equal("", Saver().Save(screen.Score, path));
+        var reopened = Open(ScoreReader.LoadFile(path), path);
+
+        var parts = SongParts.Of(reopened.Score);
+        Assert.Equal(["Guitar and piano", "Bass only"], parts.Select(part => part.Name));
+        Assert.Equal("Guitar,Piano", Names(parts[0].Tracks));
+        Assert.Equal("Bass", Names(parts[1].Tracks));
+
+        SongParts.Delete(reopened.Score, parts[1]);
+        Assert.Equal("", Saver().Save(reopened.Score, path));
+        Assert.Equal(["Guitar and piano"], SongParts.Of(Open(ScoreReader.LoadFile(path), path).Score).Select(part => part.Name));
+    }
+
+    [Fact]
+    public void ShowPart_ShowsOnlyItsTracksAndTheCursorMovesIn_AllTracksBringsThemBack()
+    {
+        var screen = Open(Song());
+        var part = Make(screen.Score, "Bass and piano", 1, 2);
+
+        screen.ShowPart(part);
+        Assert.Equal([1, 2], screen.ShownTracks);
+        Assert.Equal(1, screen.Cursor.Track);
+        Assert.Same(part, SongParts.PartShowing(screen.Score, screen.ShownTracks));
+
+        screen.ShowPart(null);
+        Assert.Equal([0, 1, 2], screen.ShownTracks);
+        Assert.Null(SongParts.PartShowing(screen.Score, screen.ShownTracks));
+    }
+
+    [Fact]
+    public void DeletingTheLastTrackOfAPart_DeletesThePartWithAPlainNote_APartWithOtherTracksKeepsThem()
+    {
+        var screen = Open(Song());
+        Make(screen.Score, "Bass only", 1);
+        Make(screen.Score, "Bass and piano", 1, 2);
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+
+        var note = Assert.Single(screen.TakePartNotes());
+        Assert.Equal("The part \"Bass only\" had no track left, so it was deleted.", note);
+        Assert.Empty(screen.TakePartNotes());
+        var left = Assert.Single(SongParts.Of(screen.Score));
+        Assert.Equal("Bass and piano", left.Name);
+        Assert.Equal("Piano", Names(left.Tracks));
+    }
+
+    [Fact]
+    public void Printing_ShowsOnlyThePartsTracks_AndItsNameIsOnTheHeading()
+    {
+        var score = Song();
+        var part = Make(score, "Guitar and piano", 0, 2);
+
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, part));
+        Assert.Equal("Guitar,Piano", Names(printed.Tracks));
+        Assert.Equal(3, score.Tracks.Count);
+        Assert.Equal("Guitar,Bass,Piano", Names(ScoreReader.Load(SongParts.PrintableBytes(score, null)).Tracks));
+
+        var sheet = SongParts.PrintedSheet(score, part, new SheetSettings());
+        Assert.True(sheet.PageCount >= 1);
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(sheet.Bytes, 0, 4));
+    }
+
+    [Fact]
+    public void Menus_HavePartsInFileAndPartInView_AndTheWindowAndTheListAreOnWhenASongIsOpen()
+    {
+        var state = new EditorMenuState(true, true, true, true, true, true, true, true, true);
+        var parts = EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Setting == MenuSetting.PartsWindow);
+        var choice = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Lines.Single(item => item.Setting == MenuSetting.PartChoice);
+
+        Assert.Equal(EditorMenuBar.PartsLine, parts.Label);
+        Assert.Equal("Part", choice.Label);
+        Assert.True(EditorMenuBar.IsEnabled(parts, state));
+        Assert.True(EditorMenuBar.IsEnabled(choice, state));
+        Assert.False(EditorMenuBar.IsEnabled(parts, state with { HasSong = false }));
+    }
+}
