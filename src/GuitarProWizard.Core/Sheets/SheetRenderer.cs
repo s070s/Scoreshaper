@@ -79,6 +79,7 @@ public static class SheetRenderer
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
         var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
+        var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
         Exception? failure = null;
         renderer.PartialRenderFinished.On(piece =>
         {
@@ -93,6 +94,8 @@ public static class SheetRenderer
         try
         {
             var trackIndexes = score.Tracks.Select(track => track.Index).ToList();
+            // A slashed beat keeps its notes, and alphaTab would draw their signs over the slash: hidden for the drawing only.
+            hiddenSigns = Editing.SlashedBeatSigns.Hide(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
@@ -107,6 +110,7 @@ public static class SheetRenderer
         {
             // The same score is drawn again at smaller sizes: it must still hold the song's choice.
             score.Stylesheet.BarNumberDisplay = stored;
+            Editing.SlashedBeatSigns.Restore(hiddenSigns);
             renderer.Destroy();
         }
     }

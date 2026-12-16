@@ -112,4 +112,27 @@ public class Stage3SlashTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.Equal(NoteAccidentalMode.Default, BeatOf(score, 0, 0, 0).Notes[0].AccidentalMode);
     }
+
+    [Fact]
+    public void APrintedSlash_DrawsNoAccidental_AndTheSongIsUnchangedAfterwards()
+    {
+        const string Song = "\\title \"T\" . \\track \"G\" \\staff {score} :4 2.6 5.6 5.6 5.6 |";
+        var score = TestSongs.FromAlphaTex(Song);
+        var withoutSign = TestSongs.FromAlphaTex(Song);
+        foreach (var song in new[] { score, withoutSign })
+        {
+            Assert.True(new Stage3MarkCommand([Item(0, 0, 0)], SlashTool.Slash, "slash").Apply(song).Success);
+        }
+
+        BeatOf(withoutSign, 0, 0, 0).Notes[0].AccidentalMode = NoteAccidentalMode.ForceNone;
+
+        var printed = PrintedPictures(score);
+
+        Assert.Equal(PrintedPictures(withoutSign), printed);
+        Assert.Equal(NoteAccidentalMode.Default, BeatOf(score, 0, 0, 0).Notes[0].AccidentalMode); // printing changes the staves of the copy it draws, never the signs
+    }
+
+    private static List<string> PrintedPictures(Score score) =>
+        [.. GuitarProWizard.Core.Sheets.SheetRenderer.Draw(score, new GuitarProWizard.Core.Settings.SheetSettings(), 800).Pieces
+            .Select(piece => Convert.ToBase64String(piece.Picture.Serialize().ToArray()))];
 }
