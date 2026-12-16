@@ -38,6 +38,8 @@ public sealed class EditorScreen : IDisposable
     private bool needsSettle;
     private bool problemLogged;
     private bool isSyncing;
+    private int openRunDrawn = -1;
+    private bool isRedrawDue;
     private int windowStart = -1;
     private List<PlacedLine> placed = [];
 
@@ -104,8 +106,15 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Hide empty rests (View menu): the whole-bar rests of voices 2 to 4 are not drawn; the rests stay in the song; the screen only.</summary>
     public bool HideEmptyRests { get; private set; }
 
+    /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar, and open while the cursor is in them; the screen only, the song is never changed.</summary>
+    public bool MultiBarRests { get; private set; }
+
     /// <summary>The music must be drawn again at once although no edit was made: the active voice changed while Edit one voice fades the others. <see cref="Draw"/> clears it.</summary>
-    public bool IsRedrawDue { get; private set; }
+    public bool IsRedrawDue
+    {
+        get => isRedrawDue || OpenRunChanged();
+        private set => isRedrawDue = value;
+    }
 
     /// <summary>The track that edits go to: the cursor's track. Choosing one (the drop-down) puts the cursor in it, at the same bar; the selection ends.</summary>
     public int ActiveTrack
@@ -254,6 +263,26 @@ public sealed class EditorScreen : IDisposable
     {
         HideEmptyRests = hide;
         Forget();
+    }
+
+    public void SetMultiBarRests(bool collapse)
+    {
+        MultiBarRests = collapse;
+        Forget();
+    }
+
+    private bool OpenRunChanged() => MultiBarRests && page is not null && OpenRunStart() != openRunDrawn;
+
+    /// <summary>The first bar of the multi-bar rest the cursor is in, or -1 when Multi-bar rests is off or the cursor's bar is drawn on its own. A change means the bars drawn open or close.</summary>
+    private int OpenRunStart()
+    {
+        if (!MultiBarRests || Cursor.Bar >= score.MasterBars.Count)
+        {
+            return -1;
+        }
+
+        var tracks = shownTracks.Where(track => track < score.Tracks.Count).Select(track => score.Tracks[track]).ToList();
+        return MultiBarRestRuns.RunAt(score, tracks, 0, score.MasterBars.Count - 1, Cursor.Bar)?.First ?? -1;
     }
 
     /// <summary>The active voice changed: with Edit one voice on, the faded voices are others now, so the music is drawn again.</summary>
@@ -416,6 +445,12 @@ public sealed class EditorScreen : IDisposable
     public SKBitmap Draw()
     {
         IsRedrawDue = false;
+        if (OpenRunChanged())
+        {
+            // The cursor went into or out of a multi-bar rest: the bars open or close.
+            Forget();
+        }
+
         EnsureWindow();
         var bitmap = new SKBitmap(WidthPixels, HeightPixels, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(bitmap);
@@ -678,7 +713,8 @@ public sealed class EditorScreen : IDisposable
         if (page is null)
         {
             page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices,
-                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests);
+                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests, MultiBarRests ? () => Cursor.Bar : null);
+            openRunDrawn = OpenRunStart();
             windowStart = -1;
         }
 

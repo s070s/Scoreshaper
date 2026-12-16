@@ -449,6 +449,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar, and open while the cursor is in them; the song is never changed; saved.</summary>
+    public bool MultiBarRests
+    {
+        get => editorSettings().MultiBarRests;
+        set
+        {
+            var settings = editorSettings();
+            if (value == settings.MultiBarRests)
+            {
+                return;
+            }
+
+            settings.MultiBarRests = value;
+            saveSettings();
+            screen?.SetMultiBarRests(value);
+            OnPropertyChanged();
+            Redraw();
+        }
+    }
+
     /// <summary>The zoom, Fit width and layout are saved, so the next song opens the same way.</summary>
     private void RememberView()
     {
@@ -477,6 +497,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.SetColourVoices(settings.ColourVoices);
         screen.SetEditOneVoice(settings.EditOneVoice);
         screen.SetHideEmptyRests(settings.HideEmptyRests);
+        screen.SetMultiBarRests(settings.MultiBarRests);
         HideEmptyStaves = settings.HideEmptyStaves;
         IsPageLayout = usesPage;
         OnPropertyChanged(nameof(FitsWidth));

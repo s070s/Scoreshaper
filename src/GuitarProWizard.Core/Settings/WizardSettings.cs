@@ -386,6 +386,8 @@ public sealed class EditorSettings
     public bool EditOneVoice { get; set; }
     /// <summary>Hide empty rests (View menu): the whole-bar rests of voices 2 to 4 are not drawn; the rests stay in the song; separate from the sheets' Hide extra voice; the screen only.</summary>
     public bool HideEmptyRests { get; set; }
+    /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar; the screen only (the sheets keep their own setting), nothing in the song changes.</summary>
+    public bool MultiBarRests { get; set; }
     /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
     public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
     /// <summary>The view each song was last edited in (FR-T16), the newest at the end; <see cref="RollSongViews"/> works on it.</summary>

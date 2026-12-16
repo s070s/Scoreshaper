@@ -90,6 +90,7 @@ public sealed class EditorPage : IDisposable
     private readonly bool colourVoices;
     private readonly int? editedVoice;
     private readonly bool hideEmptyRests;
+    private readonly Func<int>? openMultiBarRestAt;
     private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
@@ -102,9 +103,12 @@ public sealed class EditorPage : IDisposable
     /// <param name="colourVoices">Voices 2 to 4 are drawn in their <see cref="VoiceColours"/> (the drawing only: the song keeps no colour).</param>
     /// <param name="editedVoice">Edit one voice: the voice (0 = voice 1) drawn in full, every other voice faded (a bar without that voice shows voice 1 in full); null draws all voices in full.</param>
     /// <param name="hideEmptyRests">Hide empty rests: the whole-bar rests of voices 2 to 4 are not drawn (the rests stay in the song).</param>
+    /// <param name="openMultiBarRestAt">Multi-bar rests: null draws every bar; else two or more empty bars are drawn as one number over a thick bar, except the run that holds the bar this gives (the cursor's), which is drawn bar by bar. The song is not changed.</param>
     public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
-        EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false, int? editedVoice = null, bool hideEmptyRests = false)
+        EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false, int? editedVoice = null, bool hideEmptyRests = false,
+        Func<int>? openMultiBarRestAt = null)
     {
+        this.openMultiBarRestAt = openMultiBarRestAt;
         this.colourVoices = colourVoices;
         this.editedVoice = editedVoice;
         this.hideEmptyRests = hideEmptyRests;
@@ -242,6 +246,9 @@ public sealed class EditorPage : IDisposable
         var voiceStyles = new VoiceStyleKeeper();
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;
+        bool hadMultiTrackRest = style.MultiTrackMultiBarRest;
+        var hadPerTrackRest = style.PerTrackMultiBarRest;
+        var openedBars = new List<MasterBar>();
         try
         {
             style.HideEmptyStaves = hideEmptyStaves;
@@ -262,16 +269,27 @@ public sealed class EditorPage : IDisposable
                 voiceStyles.HideRests(ExtraVoicesIn(firstBar, barCount).Where(VoiceRests.IsRestOnly));
             }
 
+            if (openMultiBarRestAt is not null)
+            {
+                style.MultiTrackMultiBarRest = true;
+                style.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>(trackIndexes);
+                openedBars = OpenRunOfCursor(firstBar, barCount);
+            }
+
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
                 throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
             }
 
-            return LinesOf(pieces, renderer.BoundsLookup!);
+            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!);
+            return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);
         }
         finally
         {
+            style.MultiTrackMultiBarRest = hadMultiTrackRest;
+            style.PerTrackMultiBarRest = hadPerTrackRest;
+            openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             voiceStyles.Restore();
@@ -279,6 +297,32 @@ public sealed class EditorPage : IDisposable
             cutTies.ForEach(note => note.IsTieDestination = true);
         }
     }
+
+    /// <summary>
+    /// The bars of the multi-bar rest the cursor is in, set as pickup bars for the drawing only (alphaTab ends a multi-bar rest at a pickup bar and draws nothing else for it),
+    /// so the rest is drawn bar by bar while the cursor is in it. The caller puts the flag back.
+    /// </summary>
+    private List<MasterBar> OpenRunOfCursor(int firstBar, int barCount)
+    {
+        int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
+        var tracks = trackIndexes.Select(index => score.Tracks[(int)index]).ToList();
+        var run = MultiBarRestRuns.RunAt(score, tracks, firstBar, lastBar, openMultiBarRestAt!());
+        if (run is not { } found)
+        {
+            return [];
+        }
+
+        var opened = Enumerable.Range(found.First, found.Last - found.First + 1).Select(bar => score.MasterBars[bar]).Where(masterBar => !masterBar.IsAnacrusis).ToList();
+        opened.ForEach(masterBar => masterBar.IsAnacrusis = true);
+        return opened;
+    }
+
+    /// <summary>
+    /// alphaTab records the box of the first bar of a multi-bar rest only, so a line that ends in one would seem to end early: each line ends where the next one starts
+    /// (the last one at the last bar drawn).
+    /// </summary>
+    private static List<EditorLine> CountCollapsedBars(List<EditorLine> lines, int lastDrawnBar) =>
+        lines.Select((line, index) => line with { LastBar = index + 1 < lines.Count ? lines[index + 1].FirstBar - 1 : lastDrawnBar }).ToList();
 
     /// <summary>The voices 2 to 4 that hold something, in the shown tracks and the bars of the window.</summary>
     private IEnumerable<Voice> ExtraVoicesIn(int firstBar, int barCount) => VoicesIn(firstBar, barCount).Where(voice => voice.Index > 0);

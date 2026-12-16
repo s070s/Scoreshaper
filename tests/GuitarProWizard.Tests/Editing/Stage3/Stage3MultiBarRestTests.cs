@@ -1,0 +1,131 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>
+/// SS-ED3-RHY-MBREST: View, Multi-bar rests draws two or more empty bars as one number over a thick bar (the Editor only: the sheets keep their own setting and a Guitar
+/// Pro save is unchanged, nothing is stored in the song). A run breaks at a marker, a section name, a time change or a repeat; the rest opens bar by bar while the cursor is
+/// in it. The break at a bar chosen by hand is not stored by a Guitar Pro file (LAY-051 part) and is not built.
+/// </summary>
+[Collection(AlphaTabCollection.Name)]
+public class Stage3MultiBarRestTests
+{
+    private const double PageWidth = 1200;
+    private const string FullBar = ":4 5.6 6.6 7.6 8.6 |";
+    private const string EmptyBar = "r.1 |";
+
+    // Bar 1 notes, bars 2 to 5 empty, bar 6 notes, bar 7 empty, bar 8 notes.
+    private static readonly string FourEmptyBars = $"\\title \"T\" . \\track \"G\" {FullBar} {string.Concat(Enumerable.Repeat(EmptyBar + " ", 4))}{FullBar} {EmptyBar} {FullBar}";
+
+    private static Score Song(string alphaTex) => TestSongs.FromAlphaTex(alphaTex);
+
+    private static IReadOnlyList<Track> Tracks(Score score) => [.. score.Tracks];
+
+    private static List<(int First, int Last)> Runs(Score score) => MultiBarRestRuns.Runs(score, Tracks(score), 0, score.MasterBars.Count - 1);
+
+    private static int BarsDrawn(Score score, Func<int>? openAt)
+    {
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, openMultiBarRestAt: openAt);
+        var lines = page.DrawWindow(0, score.MasterBars.Count);
+        Assert.Equal(score.MasterBars.Count - 1, lines.Max(line => line.LastBar));
+        return lines.Sum(line => line.Bars.Count);
+    }
+
+    [Fact]
+    public void TwoOrMoreEmptyBars_AreOneRun_AndASingleEmptyBarIsNot()
+    {
+        var score = Song(FourEmptyBars);
+
+        Assert.Equal([(1, 4)], Runs(score));
+    }
+
+    [Fact]
+    public void ARun_BreaksAtASectionName_ATimeChange_AndARepeat()
+    {
+        var withSection = Song($"\\title \"T\" . \\track \"G\" {FullBar} {EmptyBar} {EmptyBar} \\section \"Verse\" {EmptyBar} {EmptyBar} {FullBar}");
+        var withTime = Song($"\\title \"T\" . \\track \"G\" {FullBar} {EmptyBar} {EmptyBar} \\ts 3 4 r.4 r.4 r.4 | r.4 r.4 r.4 | :4 5.6 6.6 7.6 |");
+        var withRepeat = Song($"\\title \"T\" . \\track \"G\" {FullBar} {EmptyBar} {EmptyBar} \\ro {EmptyBar} {EmptyBar} \\rc 2 {FullBar}");
+
+        Assert.Equal([(1, 2)], Runs(withSection)); // a bar with a section name is never part of a run
+        Assert.Equal([(1, 2)], Runs(withTime)); // nor a bar with a new time signature
+        Assert.Equal([(1, 2), (3, 4)], Runs(withRepeat));
+    }
+
+    [Fact]
+    public void WithMultiBarRests_AnEmptyRunIsDrawnAsOneBar_TheSongStaysTheSame_AndTheCursorOpensIt()
+    {
+        var score = Song(FourEmptyBars);
+        var before = EditTestHelper.SavedContent(score);
+        var style = score.Stylesheet;
+
+        int plain = BarsDrawn(score, null);
+        int collapsed = BarsDrawn(score, () => 0);
+        int opened = BarsDrawn(score, () => 2);
+
+        Assert.Equal(score.MasterBars.Count, plain);
+        Assert.Equal(score.MasterBars.Count - 3, collapsed);
+        Assert.Equal(score.MasterBars.Count, opened);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.False(style.MultiTrackMultiBarRest);
+        Assert.Null(style.PerTrackMultiBarRest);
+        Assert.All(score.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));
+    }
+
+    [Fact]
+    public void TheScreen_DrawsTheRunOnce_OpensItWhenTheCursorGoesIn_AndClosesItWhenItLeaves()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.SetMultiBarRests(true);
+        screen.Draw().Dispose();
+        int closed = screen.Placed.Sum(placed => placed.Line.Bars.Count);
+
+        Assert.Equal(screen.Score.MasterBars.Count - 3, closed);
+        Assert.False(screen.IsRedrawDue);
+
+        screen.Cursor.GoToBar(3);
+        Assert.True(screen.IsRedrawDue);
+        screen.Draw().Dispose();
+        Assert.Equal(screen.Score.MasterBars.Count, screen.Placed.Sum(placed => placed.Line.Bars.Count));
+        Assert.False(screen.IsRedrawDue);
+
+        screen.Cursor.GoToBar(6);
+        Assert.True(screen.IsRedrawDue);
+        screen.Draw().Dispose();
+        Assert.Equal(closed, screen.Placed.Sum(placed => placed.Line.Bars.Count));
+    }
+
+    [Fact]
+    public void ASelectionAcrossTheRun_AndTheOverlay_StillWork()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.SetMultiBarRests(true);
+        screen.Draw().Dispose();
+
+        screen.Cursor.GoToBar(0);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, screen.Score.MasterBars.Count - 1);
+        var overlay = EditorOverlay.Build(screen, null, null, null, null);
+
+        Assert.NotNull(overlay);
+        Assert.Equal(screen.Score.MasterBars.Count - 3, screen.Placed.Sum(placed => placed.Line.Bars.Count));
+    }
+
+    [Fact]
+    public void TheLine_IsOffByDefault_IsInTheViewMenu_AndIsOnlyAScreenSetting()
+    {
+        Assert.False(new EditorSettings().MultiBarRests);
+        var view = EditorMenuBar.Menus.Single(menu => menu.Title == "View");
+        Assert.Equal(MenuSetting.MultiBarRests, view.Items.Single(item => item.Label == "Multi-bar rests").Setting);
+        var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        screen.SetMultiBarRests(true);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal("", screen.History.UndoText);
+    }
+}

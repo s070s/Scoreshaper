@@ -52,6 +52,9 @@ public enum MenuSetting
     /// <summary>The whole-bar rests of voices 2 to 4 are not drawn (the screen only; the rests stay in the song).</summary>
     HideEmptyRests,
 
+    /// <summary>Two or more empty bars are drawn as one number over a thick bar; the bars under the cursor open (the screen only; nothing in the song changes).</summary>
+    MultiBarRests,
+
     /// <summary>The song shows its dynamics and hairpins on the sheet and in print (the song's own display rule, so it is saved with the song).</summary>
     ShowDynamics,
 }
@@ -345,6 +348,7 @@ public static class EditorMenuBar
             new("Colour voices", Setting: MenuSetting.ColourVoices),
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
+            new("Multi-bar rests", Setting: MenuSetting.MultiBarRests),
             new("Show dynamics", Setting: MenuSetting.ShowDynamics),
             Line(BarNumbersLine, EditorAction.BarNumbers),
             Separator,
