@@ -30,7 +30,7 @@ public readonly record struct SpotBox(double X, double Y, double Width, double H
 public sealed record BarSpot(int Bar, SpotBox Box);
 
 /// <summary>Where one track's bar is drawn on one staff (standard staff or tab): its box covers the staff lines.</summary>
-public sealed record StaffSpot(Bar Bar, StaffKind Kind, SpotBox Box);
+public sealed record StaffSpot(Bar Bar, StaffKind Kind, SpotBox Box, bool ConcertPitch = false);
 
 /// <summary>Where a beat is drawn, once per staff shown (standard staff and tab).</summary>
 public sealed record BeatSpot(Beat Beat, StaffKind Kind, SpotBox Box);
@@ -91,6 +91,7 @@ public sealed class EditorPage : IDisposable
     private readonly int? editedVoice;
     private readonly bool hideEmptyRests;
     private readonly Func<int>? openMultiBarRestAt;
+    private readonly bool concertPitch;
     private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
@@ -104,10 +105,12 @@ public sealed class EditorPage : IDisposable
     /// <param name="editedVoice">Edit one voice: the voice (0 = voice 1) drawn in full, every other voice faded (a bar without that voice shows voice 1 in full); null draws all voices in full.</param>
     /// <param name="hideEmptyRests">Hide empty rests: the whole-bar rests of voices 2 to 4 are not drawn (the rests stay in the song).</param>
     /// <param name="openMultiBarRestAt">Multi-bar rests: null draws every bar; else two or more empty bars are drawn as one number over a thick bar, except the run that holds the bar this gives (the cursor's), which is drawn bar by bar. The song is not changed.</param>
+    /// <param name="concertPitch">Concert pitch: every staff is drawn at the sounding pitch, whatever written pitch its track has (the drawing only: the song keeps its written pitch).</param>
     public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
         EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false, int? editedVoice = null, bool hideEmptyRests = false,
-        Func<int>? openMultiBarRestAt = null)
+        Func<int>? openMultiBarRestAt = null, bool concertPitch = false)
     {
+        this.concertPitch = concertPitch;
         this.openMultiBarRestAt = openMultiBarRestAt;
         this.colourVoices = colourVoices;
         this.editedVoice = editedVoice;
@@ -260,6 +263,7 @@ public sealed class EditorPage : IDisposable
         var hadPerTrackRest = style.PerTrackMultiBarRest;
         var openedBars = new List<MasterBar>();
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
+        var writtenShifts = new List<(Staff Staff, double Shift)>();
         try
         {
             style.HideEmptyStaves = hideEmptyStaves;
@@ -287,6 +291,11 @@ public sealed class EditorPage : IDisposable
                 openedBars = OpenRunOfCursor(firstBar, barCount);
             }
 
+            if (concertPitch)
+            {
+                writtenShifts = ShowAtSoundingPitch();
+            }
+
             hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
@@ -303,12 +312,22 @@ public sealed class EditorPage : IDisposable
             style.PerTrackMultiBarRest = hadPerTrackRest;
             openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
             SlashedBeatSigns.Restore(hiddenSigns);
+            writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             voiceStyles.Restore();
             renderer.Destroy();
             cutTies.ForEach(note => note.IsTieDestination = true);
         }
+    }
+
+    /// <summary>Concert pitch: the staves of the shown tracks are drawn at the sounding pitch (no written-pitch shift). Returns what to put back; the notes are not changed.</summary>
+    private List<(Staff Staff, double Shift)> ShowAtSoundingPitch()
+    {
+        var staves = trackIndexes.SelectMany(index => score.Tracks[(int)index].Staves).Where(staff => !staff.IsPercussion && staff.DisplayTranspositionPitch != 0).ToList();
+        var before = staves.Select(staff => (staff, staff.DisplayTranspositionPitch)).ToList();
+        staves.ForEach(staff => staff.DisplayTranspositionPitch = 0);
+        return before;
     }
 
     /// <summary>
@@ -407,7 +426,7 @@ public sealed class EditorPage : IDisposable
     /// One line per row of staff systems (alphaTab's one-line layout cuts a long line into several systems at the same
     /// height): its pieces joined into one picture.
     /// </summary>
-    private static List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup)
+    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup)
     {
         var lines = new List<EditorLine>();
         // The tuning is a piece of its own above the first line (and the chord boxes the same way).
@@ -427,7 +446,7 @@ public sealed class EditorPage : IDisposable
             var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
             var kinds = StaffKinds(staffBars);
             var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList();
-            var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top))).ToList();
+            var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top), concertPitch)).ToList();
             var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList();
             var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList();
             bool hasChordBoxes = staffBars.Any(bar => bar.Bar.Staff.Chords?.Keys().Any() == true);

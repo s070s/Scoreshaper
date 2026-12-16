@@ -471,6 +471,16 @@ public static class EditorTools
             Fields = ChangeInstrumentTool.Fields,
             Preview = ChangeInstrumentTool.Preview,
         })
+        // Written pitch: how many semitones higher or lower than it sounds the cursor's track is read (B flat +2, alto saxophone +9, guitar +12); only the staff drawing changes, never the notes. Its line is in the Tools menu; no key. One undo step.
+        .Register(new EditorTool("written-pitch", "Written pitch", TuningTool.Group,
+            Key(EditorAction.WrittenPitch, EditorKeys.NoKey + EditorAction.WrittenPitch, false, false, "Read the track higher or lower than it sounds, as a transposing instrument is written"),
+            WrittenPitchTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = WrittenPitchTool.Fields,
+            StartWith = WrittenPitchTool.StartWith,
+            Preview = WrittenPitchTool.Preview,
+        })
         // Pitch range: the lowest and highest note of the cursor's track (or the instrument's default again); notes outside it are drawn red and an edit that leaves notes outside it warns and lists them. One undo step.
         .Register(new EditorTool("pitch-range", "Pitch range", TuningTool.Group,
             Key(EditorAction.PitchRange, "F8", true, false, "Set the lowest and highest note of the track"),

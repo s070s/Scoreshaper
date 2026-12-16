@@ -199,6 +199,11 @@ public static class SheetRenderer
         UseBassClefForBass(score, families);
         UseNeutralClefForDrums(score);
         GiveGraceGroupsOwnNames(score);
+        if (sheet.ConcertPitch)
+        {
+            // Every staff at the sounding pitch (the drawing only: this is a copy of the part).
+            score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion).ToList().ForEach(staff => staff.DisplayTranspositionPitch = 0);
+        }
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;

@@ -12,7 +12,7 @@ namespace GuitarProWizard.Tests.SettingsChecks;
 public sealed class SettingsFromVersion250Tests
 {
     /// <summary>The settings this version added after 2.5.0; a 2.5.0 file does not have them, so they load their defaults.</summary>
-    private static readonly string[] AddedAfter250 = ["/Editor/HideEmptyStaves", "/Editor/ColourVoices", "/Editor/EditOneVoice", "/Editor/HideEmptyRests", "/Editor/MultiBarRests","/Editor/RollBendLimits", "/Editor/RollScaleFromGuess"];
+    private static readonly string[] AddedAfter250 = ["/Editor/HideEmptyStaves", "/Editor/ColourVoices", "/Editor/EditOneVoice", "/Editor/HideEmptyRests", "/Editor/MultiBarRests", "/Editor/ConcertPitch", "/Editor/RollBendLimits", "/Editor/RollScaleFromGuess"];
 
     private static string SampleFile(string fileName)
     {

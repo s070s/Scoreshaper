@@ -148,6 +148,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetStaffViewCommand(0, false, true)),
         OnThreeTracks(() => new SetTuningCommand(0, DropD, 0, TuningKeep.Sound)),
         OnThreeTracks(() => new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, false)),
+        OnThreeTracks(() => new SetWrittenPitchCommand(1, 2)),
         OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
         OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
         OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),

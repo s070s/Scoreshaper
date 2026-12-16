@@ -329,6 +329,7 @@ public enum EditorAction
     TrackClef,
     ChangeClef,
     ChangeInstrument,
+    WrittenPitch,
     PickupBar,
     Barline,
     BarNumbers,

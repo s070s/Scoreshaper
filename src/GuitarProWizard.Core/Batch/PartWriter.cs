@@ -194,7 +194,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         SheetFile? sheet = null;
         try
         {
-            sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets, readPart, sheetFamilies, sheetSongBars);
+            sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets.WithConcertPitch(settings.Editor.ConcertPitch), readPart, sheetFamilies, sheetSongBars);
             problem = finalPath == null ? "" : WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)

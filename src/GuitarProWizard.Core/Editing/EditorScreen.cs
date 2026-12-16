@@ -109,6 +109,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar, and open while the cursor is in them; the screen only, the song is never changed.</summary>
     public bool MultiBarRests { get; private set; }
 
+    /// <summary>Concert pitch (View menu): every staff is drawn at the sounding pitch instead of its track's written pitch; off by default; the song's notes and written pitches never change.</summary>
+    public bool ConcertPitch { get; private set; }
+
     /// <summary>The music must be drawn again at once although no edit was made: the active voice changed while Edit one voice fades the others. <see cref="Draw"/> clears it.</summary>
     public bool IsRedrawDue
     {
@@ -262,6 +265,12 @@ public sealed class EditorScreen : IDisposable
     public void SetHideEmptyRests(bool hide)
     {
         HideEmptyRests = hide;
+        Forget();
+    }
+
+    public void SetConcertPitch(bool concert)
+    {
+        ConcertPitch = concert;
         Forget();
     }
 
@@ -713,7 +722,7 @@ public sealed class EditorScreen : IDisposable
         if (page is null)
         {
             page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices,
-                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests, MultiBarRests ? () => Cursor.Bar : null);
+                EditOneVoice ? Cursor.ActiveVoice : null, HideEmptyRests, MultiBarRests ? () => Cursor.Bar : null, ConcertPitch);
             openRunDrawn = OpenRunStart();
             windowStart = -1;
         }

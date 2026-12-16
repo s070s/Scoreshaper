@@ -55,6 +55,9 @@ public enum MenuSetting
     /// <summary>Two or more empty bars are drawn as one number over a thick bar; the bars under the cursor open (the screen only; nothing in the song changes).</summary>
     MultiBarRests,
 
+    /// <summary>Every staff is drawn at the sounding pitch instead of its track's written pitch, on screen and in print (the notes and written pitches in the song never change).</summary>
+    ConcertPitch,
+
     /// <summary>The song shows its dynamics and hairpins on the sheet and in print (the song's own display rule, so it is saved with the song).</summary>
     ShowDynamics,
 }
@@ -351,6 +354,7 @@ public static class EditorMenuBar
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
             new("Multi-bar rests", Setting: MenuSetting.MultiBarRests),
+            new("Concert pitch", Setting: MenuSetting.ConcertPitch),
             new("Show dynamics", Setting: MenuSetting.ShowDynamics),
             Line(BarNumbersLine, EditorAction.BarNumbers),
             Separator,

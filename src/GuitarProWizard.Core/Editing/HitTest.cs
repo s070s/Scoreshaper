@@ -172,7 +172,7 @@ public static class HitTest
         }
         else
         {
-            int? halfSpaces = staff.Bar.Staff.IsPercussion ? DrumKit.StaffLineOf(staff.Bar.Staff, pitch) : HalfSpacesOf(staff.Bar, pitch);
+            int? halfSpaces = staff.Bar.Staff.IsPercussion ? DrumKit.StaffLineOf(staff.Bar.Staff, pitch) : HalfSpacesOf(staff, pitch);
             if (halfSpaces is null)
             {
                 return null;
@@ -185,16 +185,16 @@ public static class HitTest
     }
 
     /// <summary>The half spaces below the top line where the pitch is shown (the nearest spot when the key does not spell it); null on a staff whose clef names no pitches.</summary>
-    private static int? HalfSpacesOf(Bar bar, int pitch)
+    private static int? HalfSpacesOf(StaffSpot staff, int pitch)
     {
-        if (PitchOnStaff(bar, 0) is null)
+        if (PitchOnStaff(staff, 0) is null)
         {
             return null;
         }
 
         int reach = StandardReachInLineSpacings * StepsPerStaffSpace;
         return Enumerable.Range(-reach, (2 * reach) + StaffLineCount * StepsPerStaffSpace)
-            .MinBy(halfSpaces => Math.Abs(pitch - (PitchOnStaff(bar, halfSpaces) ?? int.MaxValue / 2)));
+            .MinBy(halfSpaces => Math.Abs(pitch - (PitchOnStaff(staff, halfSpaces) ?? int.MaxValue / 2)));
     }
 
     private static Hit OnEmptyStaff(int bar, StaffSpot staff, BeatSpot beat, double unitsY)
@@ -208,13 +208,14 @@ public static class HitTest
         }
 
         int halfSpaces = (int)Math.Round((unitsY - staff.Box.Y) / (lineSpacing / StepsPerStaffSpace));
-        int? pitch = staff.Bar.Staff.IsPercussion ? DrumKit.SoundAt(staff.Bar.Staff, halfSpaces) : PitchOnStaff(staff.Bar, halfSpaces);
+        int? pitch = staff.Bar.Staff.IsPercussion ? DrumKit.SoundAt(staff.Bar.Staff, halfSpaces) : PitchOnStaff(staff, halfSpaces);
         return new Hit(bar, staff.Kind, beat.Beat, null, null, pitch);
     }
 
     /// <summary>The sounding pitch <paramref name="halfSpaces"/> below the top line: the clef names the top line, the key adds its sharps and flats, the clef's octave shift and the staff's display shift are taken off again.</summary>
-    private static int? PitchOnStaff(Bar bar, int halfSpaces)
+    private static int? PitchOnStaff(StaffSpot staff, int halfSpaces)
     {
+        var bar = staff.Bar;
         int? topLine = bar.Clef switch
         {
             Clef.G2 => (5 * DiatonicLetters) + 3,
@@ -232,7 +233,7 @@ public static class HitTest
         int letter = ((position % DiatonicLetters) + DiatonicLetters) % DiatonicLetters;
         int octave = (position - letter) / DiatonicLetters;
         int shown = ((octave + MidiOctaveOffset) * SemitonesPerOctave) + LetterSemitones[letter] + KeyShift((int)bar.KeySignature, letter);
-        return shown + (int)bar.Staff.DisplayTranspositionPitch + ClefOctaveShift(bar.ClefOttava);
+        return shown + (staff.ConcertPitch ? 0 : (int)bar.Staff.DisplayTranspositionPitch) + ClefOctaveShift(bar.ClefOttava);
     }
 
     /// <summary>A clef with 8vb sounds an octave below what it shows, one with 8va an octave above (15mb and 15ma two octaves).</summary>

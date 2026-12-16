@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
@@ -333,6 +334,18 @@ public sealed class SheetSettings
     /// <summary>A track with nothing to play on a line leaves that line (never on the first line).</summary>
     public bool HideEmptyStaves { get; set; } = true;
     public SheetGapLimit CloseGaps { get; set; } = SheetGapLimit.Off;
+
+    /// <summary>Every staff is drawn at the sounding pitch (the Editor's Concert pitch); never saved here: the batch takes it from <see cref="EditorSettings.ConcertPitch"/>.</summary>
+    [JsonIgnore]
+    public bool ConcertPitch { get; private set; }
+
+    /// <summary>A copy of these settings that draws at concert pitch or not.</summary>
+    public SheetSettings WithConcertPitch(bool concertPitch)
+    {
+        var copy = (SheetSettings)MemberwiseClone();
+        copy.ConcertPitch = concertPitch;
+        return copy;
+    }
 }
 
 public static class SheetRules
@@ -388,6 +401,8 @@ public sealed class EditorSettings
     public bool HideEmptyRests { get; set; }
     /// <summary>Multi-bar rests (View menu): two or more empty bars are drawn as one number over a thick bar; the screen only (the sheets keep their own setting), nothing in the song changes.</summary>
     public bool MultiBarRests { get; set; }
+    /// <summary>Concert pitch (View menu): every staff is drawn, on screen and in the printed sheets, at the sounding pitch instead of its track's written pitch; off by default; nothing in the song changes.</summary>
+    public bool ConcertPitch { get; set; }
     /// <summary>What the music area shows: the score, the piano roll, or both (the roll under the score).</summary>
     public MusicViewKind MusicView { get; set; } = MusicViewKind.Score;
     /// <summary>The view each song was last edited in (FR-T16), the newest at the end; <see cref="RollSongViews"/> works on it.</summary>

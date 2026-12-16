@@ -188,6 +188,7 @@ public sealed partial class EditorViewModel
         MenuSetting.EditOneVoice => EditOneVoice,
         MenuSetting.HideEmptyRests => HideEmptyRests,
         MenuSetting.MultiBarRests => MultiBarRests,
+        MenuSetting.ConcertPitch => ConcertPitch,
         MenuSetting.ShowDynamics => screen is not null && !screen.Score.Stylesheet.HideDynamics,
         _ => false,
     };
@@ -240,6 +241,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.MultiBarRests:
                 MultiBarRests = !MultiBarRests;
+                break;
+            case MenuSetting.ConcertPitch:
+                ConcertPitch = !ConcertPitch;
                 break;
             case MenuSetting.ShowDynamics when screen is not null:
                 Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));

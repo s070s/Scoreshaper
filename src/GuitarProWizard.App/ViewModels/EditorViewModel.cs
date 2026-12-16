@@ -469,6 +469,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Concert pitch (View menu): every staff is drawn, on screen and in the printed sheets, at the sounding pitch; the song is never changed; saved.</summary>
+    public bool ConcertPitch
+    {
+        get => editorSettings().ConcertPitch;
+        set
+        {
+            var settings = editorSettings();
+            if (value == settings.ConcertPitch)
+            {
+                return;
+            }
+
+            settings.ConcertPitch = value;
+            saveSettings();
+            screen?.SetConcertPitch(value);
+            OnPropertyChanged();
+            Redraw();
+        }
+    }
+
     /// <summary>The zoom, Fit width and layout are saved, so the next song opens the same way.</summary>
     private void RememberView()
     {
@@ -498,6 +518,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.SetEditOneVoice(settings.EditOneVoice);
         screen.SetHideEmptyRests(settings.HideEmptyRests);
         screen.SetMultiBarRests(settings.MultiBarRests);
+        screen.SetConcertPitch(settings.ConcertPitch);
         HideEmptyStaves = settings.HideEmptyStaves;
         IsPageLayout = usesPage;
         OnPropertyChanged(nameof(FitsWidth));
