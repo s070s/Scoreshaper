@@ -81,8 +81,28 @@ public static class NewPart
         int lastBar = items.Max(item => item.Position.Bar);
         TakeOffLonelyRepeats(part, firstBar, lastBar);
         var commands = Enumerable.Range(0, part.Tracks.Count).Reverse().Where(index => !selectedTracks.Contains(index)).Select(index => (IEditCommand)new DeleteTrackCommand(index)).ToList();
+        commands.AddRange(BarCuts(part, firstBar, lastBar));
+        return Apply(part, commands);
+    }
+
+    /// <summary>Takes every bar but the first to the last one out of the copy (repeat signs the cut leaves alone go too). "" or the refusal sentence. The song itself is never given.</summary>
+    internal static string KeepBars(Score copy, int firstBar, int lastBar)
+    {
+        TakeOffLonelyRepeats(copy, firstBar, lastBar);
+        return Apply(copy, BarCuts(copy, firstBar, lastBar));
+    }
+
+    /// <summary>The commands that delete the bars after the last kept one and the bars before the first (in that order, so the numbers stay right).</summary>
+    private static List<IEditCommand> BarCuts(Score part, int firstBar, int lastBar)
+    {
+        var commands = new List<IEditCommand>();
         commands.AddRange(lastBar < part.MasterBars.Count - 1 ? [new DeleteBarsCommand(lastBar + 1, part.MasterBars.Count - 1)] : []);
         commands.AddRange(firstBar > 0 ? [new DeleteBarsCommand(0, firstBar - 1)] : []);
+        return commands;
+    }
+
+    private static string Apply(Score part, IEnumerable<IEditCommand> commands)
+    {
         foreach (var command in commands)
         {
             var result = command.Apply(part);

@@ -96,6 +96,13 @@ public static class Dialogs
     /// <summary>The Parts window of the song (File menu): it changes the song's parts as the musician works, and returns when it is closed.</summary>
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 
+    /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
+    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, ExportResult> run)
+    {
+        var window = new ExportWindow(score, songName, folder, hasSelection, run) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
+    }
+
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
     public static bool AskTuning(TuningWindowState state)
     {

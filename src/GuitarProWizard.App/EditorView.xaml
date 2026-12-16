@@ -347,7 +347,11 @@
         </local:InfoBar>
         <local:InfoBar Kind="{Binding SaveNoticeKind}" Margin="0,0,0,8" Visibility="{Binding HasSaveNotice, Converter={StaticResource ShowWhenTrue}}">
           <local:InfoBar.Action>
-            <Button Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Open folder" MinWidth="64" Margin="0,0,8,0" Command="{Binding OpenSaveNoticeFolderCommand}" Visibility="{Binding HasSaveNoticeFolder, Converter={StaticResource ShowWhenTrue}}"
+                      AutomationProperties.Name="Open the export folder" />
+              <Button Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
+            </StackPanel>
           </local:InfoBar.Action>
           <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </local:InfoBar>

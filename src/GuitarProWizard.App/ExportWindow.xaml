@@ -1,0 +1,66 @@
+<Window x:Class="GuitarProWizard.App.ExportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="460">
+      <TextBlock Text="File type" Margin="0,0,0,6" />
+      <StackPanel Orientation="Horizontal">
+        <RadioButton x:Name="GuitarProButton" GroupName="ExportFormat" Content="Guitar Pro" IsChecked="True" Checked="OnFormatChanged" AutomationProperties.Name="Guitar Pro"
+                     ToolTip="One .gp file for each part you tick." />
+        <RadioButton x:Name="MidiButton" GroupName="ExportFormat" Content="MIDI" Margin="16,0,0,0" Checked="OnFormatChanged" AutomationProperties.Name="MIDI"
+                     ToolTip="One .mid file for each part you tick." />
+        <RadioButton x:Name="PdfButton" GroupName="ExportFormat" Content="PDF" Margin="16,0,0,0" Checked="OnFormatChanged" AutomationProperties.Name="PDF"
+                     ToolTip="The song as the Editor prints it." />
+      </StackPanel>
+
+      <TextBlock Text="Parts" Margin="0,16,0,6" />
+      <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+        <StackPanel x:Name="PartList" Margin="6" />
+      </ScrollViewer>
+
+      <StackPanel x:Name="RangePanel" Margin="0,16,0,0">
+        <TextBlock Text="Bars" Margin="0,0,0,6" />
+        <RadioButton x:Name="AllBarsButton" GroupName="ExportRange" Content="All bars" IsChecked="True" AutomationProperties.Name="All bars" />
+        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+          <RadioButton x:Name="BarRangeButton" GroupName="ExportRange" Content="Bars" AutomationProperties.Name="Bar range" VerticalAlignment="Center"
+                       ToolTip="Only these bars, numbered as the song numbers them." />
+          <TextBox x:Name="FirstBarBox" Width="56" Margin="8,0,0,0" Text="1" AutomationProperties.Name="First bar" GotFocus="OnBarBoxFocus" />
+          <TextBlock Text="to" Margin="8,0,0,0" VerticalAlignment="Center" />
+          <TextBox x:Name="LastBarBox" Width="56" Margin="8,0,0,0" AutomationProperties.Name="Last bar" GotFocus="OnBarBoxFocus" />
+        </StackPanel>
+        <RadioButton x:Name="SelectionButton" GroupName="ExportRange" Content="The selection" Margin="0,6,0,0" AutomationProperties.Name="The selection"
+                     ToolTip="The bars from the first to the last selected one." />
+      </StackPanel>
+
+      <StackPanel x:Name="PdfPanel" Margin="0,16,0,0">
+        <RadioButton x:Name="OnePdfPerPartButton" GroupName="ExportPdf" Content="One PDF per part" IsChecked="True" AutomationProperties.Name="One PDF per part" />
+        <RadioButton x:Name="OnePdfButton" GroupName="ExportPdf" Content="One PDF with all the parts" Margin="0,6,0,0" AutomationProperties.Name="One PDF with all the parts"
+                     ToolTip="Every part starts on a new page and has a bookmark." />
+      </StackPanel>
+
+      <TextBlock Text="Folder" Margin="0,16,0,6" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Click="OnBrowseClick" AutomationProperties.Name="Browse for a folder" />
+        <TextBox x:Name="FolderBox" VerticalContentAlignment="Center" AutomationProperties.Name="Export folder" ToolTip="The files are made here. A name that is taken gets a number." />
+      </DockPanel>
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" />
+        <Button Content="Export" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnExportClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Export" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

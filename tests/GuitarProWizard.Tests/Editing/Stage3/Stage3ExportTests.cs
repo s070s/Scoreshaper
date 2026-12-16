@@ -1,0 +1,168 @@
+using System.Text.RegularExpressions;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>The Export window's work (File menu): Guitar Pro, MIDI and PDF files of the parts, named by song and part, never over an existing file.</summary>
+[Collection(AlphaTabCollection.Name)]
+public sealed class Stage3ExportTests : IDisposable
+{
+    private const string Band = "\\title \"Band\" . \\track \"Guitar\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | "
+        + "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 2.3 0.3 | 0.4 3.4 2.3 0.3 | 0.4 3.4 2.3 0.3 | 0.4 3.4 2.3 0.3 |";
+
+    private readonly TempFolder folder = new("export");
+    private readonly string output;
+
+    public Stage3ExportTests()
+    {
+        SongParts.Store = new PartStore(folder.Path);
+        output = Directory.CreateDirectory(Path.Combine(folder.Path, "out")).FullName;
+    }
+
+    public void Dispose() => folder.Dispose();
+
+    private static SongSaver Saver(bool isDemo = false) => new(path => { File.Delete(path); return ""; }, _ => true, null, isDemo);
+
+    private static Score Song() => TestSongs.FromAlphaTex(Band);
+
+    private static SongPart BassPart(Score score)
+    {
+        Assert.Equal("", SongParts.Add(score, "Bass line", out var part));
+        Assert.Equal("", SongParts.SetTrack(part!, score.Tracks[0], false));
+        return part!;
+    }
+
+    private ExportRequest Request(ExportFormat format, params SongPart?[] parts) => new(format, output, "Band", parts.Length == 0 ? [null] : parts);
+
+    private static ExportResult Run(Score score, ExportRequest request, IReadOnlyList<SelectedItem>? selection = null, SongSaver? saver = null) =>
+        EditorExport.Run(score, selection ?? [], request, new SheetSettings(), saver ?? Saver());
+
+    private string[] OutputNames() => [.. Directory.GetFiles(output).Select(path => Path.GetFileName(path)).Order()];
+
+    private static List<string> BookmarkTitlesOf(byte[] bytes) =>
+        [.. Regex.Matches(System.Text.Encoding.Latin1.GetString(bytes), @"/Title\s*<([0-9A-Fa-f]+)>").Select(match => match.Groups[1].Value)];
+
+    [Fact]
+    public void Pdf_OnePart_WritesOneFileNamedSongAndPart_AndATakenNameGetsANumber()
+    {
+        var score = Song();
+        var part = BassPart(score);
+
+        var first = Run(score, Request(ExportFormat.Pdf, part));
+        var second = Run(score, Request(ExportFormat.Pdf, part));
+
+        Assert.Equal("", first.Problem);
+        Assert.Equal(["Band - Bass line 2.pdf", "Band - Bass line.pdf"], OutputNames());
+        Assert.Equal(Path.Combine(output, "Band - Bass line.pdf"), first.Files.Single());
+        Assert.Equal(Path.Combine(output, "Band - Bass line 2.pdf"), second.Files.Single());
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(first.Files[0]), 0, 4));
+        Assert.Equal("Exported Band - Bass line.pdf.", EditorExport.DoneLine(first.Files));
+    }
+
+    [Fact]
+    public void Pdf_OnePdfPerPart_AndOnePdfWithAllParts_GiveOneFileEachWayAndABookmarkPerPart()
+    {
+        var score = Song();
+        var part = BassPart(score);
+
+        var apart = Run(score, Request(ExportFormat.Pdf, null, part));
+        Assert.Equal(["Band - All tracks.pdf", "Band - Bass line.pdf"], OutputNames());
+        Assert.Equal(2, apart.Files.Count);
+
+        var together = Run(score, Request(ExportFormat.Pdf, null, part) with { OnePdfWithAllParts = true });
+        Assert.Equal("", together.Problem);
+        Assert.Equal(Path.Combine(output, "Band - sheets.pdf"), together.Files.Single());
+        Assert.Equal(["All tracks", "Bass line"], BookmarkTitlesOf(File.ReadAllBytes(together.Files[0])).Select(DecodeTitle).ToList());
+    }
+
+    private static string DecodeTitle(string hex)
+    {
+        byte[] bytes = Convert.FromHexString(hex);
+        bool isUtf16 = bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF;
+        return isUtf16 ? System.Text.Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2) : System.Text.Encoding.Latin1.GetString(bytes);
+    }
+
+    [Fact]
+    public void Pdf_BarRangeAndSelection_PrintOnlyThoseBars_AndWrongBarsAreRefused()
+    {
+        var score = Song();
+
+        Assert.Equal(2, ScoreReader.Load(SongParts.PrintableBytes(score, null, (2, 3))).MasterBars.Count);
+        Assert.Equal(4, score.MasterBars.Count);
+
+        var range = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 2, LastBar = 3 });
+        Assert.Equal("", range.Problem);
+        Assert.Single(range.Files);
+
+        var selected = new[] { new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null), new SelectedItem(new BeatPosition(0, 0, 2, 0, 1), null) };
+        var selection = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.Selection }, selected);
+        Assert.Equal("", selection.Problem);
+
+        var empty = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.Selection });
+        Assert.Equal("Select notes or bars first, or export all bars.", empty.Problem);
+
+        var backwards = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 3, LastBar = 2 });
+        Assert.Equal("Choose bars from 1 to 4, with the first bar before the last.", backwards.Problem);
+        Assert.Equal("Choose bars from 1 to 4, with the first bar before the last.", Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 1, LastBar = 5 }).Problem);
+        Assert.Equal(2, OutputNames().Length);
+    }
+
+    [Fact]
+    public void WriteAll_OneFileFails_TheFilesOfTheExportAreRemovedAndTheFolderIsNamed()
+    {
+        string missing = Path.Combine(output, "gone");
+        var files = new List<(string Path, byte[] Bytes)> { (Path.Combine(output, "a.pdf"), [1, 2, 3]), (Path.Combine(missing, "b.pdf"), [4]) };
+
+        var result = EditorExport.WriteAll(files, output, "PDF");
+
+        Assert.Contains($"The PDF could not be written to {output}", result.Problem);
+        Assert.EndsWith("Nothing was exported.", result.Problem);
+        Assert.Empty(result.Files);
+        Assert.Empty(Directory.GetFileSystemEntries(output));
+    }
+
+    [Fact]
+    public void GuitarProAndMidi_OneFilePerPart_HoldOnlyThePartsTracks()
+    {
+        var score = Song();
+        var part = BassPart(score);
+
+        var guitarPro = Run(score, Request(ExportFormat.GuitarPro, null, part));
+        var midi = Run(score, Request(ExportFormat.Midi, part));
+
+        Assert.Equal("", guitarPro.Problem);
+        Assert.Equal(["Band - All tracks.gp", "Band - Bass line.gp", "Band - Bass line.mid"], OutputNames());
+        Assert.Equal(["Guitar", "Bass"], ScoreReader.Load(File.ReadAllBytes(guitarPro.Files[0])).Tracks.Select(track => track.Name));
+        Assert.Equal(["Bass"], ScoreReader.Load(File.ReadAllBytes(guitarPro.Files[1])).Tracks.Select(track => track.Name));
+        Assert.Equal("MThd", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(midi.Files[0]), 0, 4));
+        Assert.Equal(2, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void Export_DemoMissingFolderOrNoPart_RefusesInOneSentenceAndWritesNothing()
+    {
+        var score = Song();
+
+        Assert.Equal(EditorExport.DemoLine, Run(score, Request(ExportFormat.Pdf), saver: Saver(isDemo: true)).Problem);
+        Assert.Equal("The folder is not there. Choose a folder that exists.", Run(score, Request(ExportFormat.Pdf) with { Folder = Path.Combine(output, "nowhere") }).Problem);
+        Assert.Equal("Tick at least one part to export.", Run(score, new ExportRequest(ExportFormat.Pdf, output, "Band", [])).Problem);
+        Assert.Empty(OutputNames());
+    }
+
+    [Fact]
+    public void Menu_FileHasExport_OnWhenASongCanBeSaved_OffInTheDemo()
+    {
+        var state = new EditorMenuState(true, true, true, true, true, true, true, true, true);
+        var export = EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Setting == MenuSetting.ExportWindow);
+
+        Assert.Equal("Export…", export.Label);
+        Assert.Null(export.Action);
+        Assert.True(EditorMenuBar.IsEnabled(export, state));
+        Assert.False(EditorMenuBar.IsEnabled(export, state with { CanSave = false }));
+        Assert.False(EditorMenuBar.IsEnabled(export, state with { HasSong = false }));
+    }
+}

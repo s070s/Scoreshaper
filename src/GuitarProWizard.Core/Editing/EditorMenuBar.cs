@@ -64,6 +64,9 @@ public enum MenuSetting
     /// <summary>The line opens the Parts window (it only has a line in the File menu, no key).</summary>
     PartsWindow,
 
+    /// <summary>The line opens the Export window (File menu; no key). It works like Save: off in the Demo.</summary>
+    ExportWindow,
+
     /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
     PartChoice,
 }
@@ -159,6 +162,7 @@ public static class EditorMenuBar
     public const string OpenSongLine = "Open song…";
     public const string SaveAsLine = "Save as…";
     public const string SaveCopyLine = "Save a copy…";
+    public const string ExportLine = "Export…";
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
     public const string BeatTextLine = "Text…";
@@ -233,6 +237,7 @@ public static class EditorMenuBar
             Line("Save", EditorAction.Save),
             Line(SaveAsLine, EditorAction.SaveAs),
             Line(SaveCopyLine, EditorAction.SaveCopy),
+            new(ExportLine, Setting: MenuSetting.ExportWindow),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
             new(PartsLine, Setting: MenuSetting.PartsWindow),
@@ -475,6 +480,11 @@ public static class EditorMenuBar
         if (item.Setting == MenuSetting.FitWidth)
         {
             return state.HasSong && state.IsPageLayout;
+        }
+
+        if (item.Setting == MenuSetting.ExportWindow)
+        {
+            return state.HasSong && state.CanSave;
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane

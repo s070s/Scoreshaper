@@ -1,0 +1,104 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// The Export window (File menu): the file type, the parts to export (All tracks by default), the bars of a PDF, how a PDF is split
+/// and the folder. Export runs <see cref="EditorExport"/> through the function it is given; a problem stays in the window, a finished export closes it.
+/// </summary>
+public partial class ExportWindow : Window
+{
+    private readonly Score score;
+    private readonly string songName;
+    private readonly Func<ExportRequest, ExportResult> run;
+
+    /// <summary>What the export did; the files are there when <see cref="ExportResult.Problem"/> is empty.</summary>
+    public ExportResult Result { get; private set; } = new("", []);
+
+    /// <summary>The folder the files went to.</summary>
+    public string Folder => FolderBox.Text.Trim();
+
+    public ExportWindow(Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, ExportResult> run)
+    {
+        this.score = score;
+        this.songName = songName;
+        this.run = run;
+        InitializeComponent();
+        FolderBox.Text = folder;
+        LastBarBox.Text = score.MasterBars.Count.ToString(CultureInfo.InvariantCulture);
+        SelectionButton.IsEnabled = hasSelection;
+        ShowParts();
+        ShowFormat();
+    }
+
+    private ExportFormat Format =>
+        MidiButton.IsChecked == true ? ExportFormat.Midi : PdfButton.IsChecked == true ? ExportFormat.Pdf : ExportFormat.GuitarPro;
+
+    private void ShowParts()
+    {
+        PartList.Children.Add(new CheckBox { Content = SongParts.AllTracksName, IsChecked = true, Tag = null });
+        foreach (var part in SongParts.Of(score))
+        {
+            PartList.Children.Add(new CheckBox { Content = part.Name, Tag = part });
+        }
+    }
+
+    /// <summary>Only a PDF has bars to choose and a split.</summary>
+    private void ShowFormat()
+    {
+        bool isSheet = Format == ExportFormat.Pdf;
+        RangePanel.Visibility = isSheet ? Visibility.Visible : Visibility.Collapsed;
+        PdfPanel.Visibility = Format == ExportFormat.Pdf ? Visibility.Visible : Visibility.Collapsed;
+        ProblemText.Text = "";
+    }
+
+    private void OnFormatChanged(object sender, RoutedEventArgs eventArgs)
+    {
+        if (IsLoaded)
+        {
+            ShowFormat();
+        }
+    }
+
+    private void OnBarBoxFocus(object sender, RoutedEventArgs eventArgs) => BarRangeButton.IsChecked = true;
+
+    private void OnBrowseClick(object sender, RoutedEventArgs eventArgs)
+    {
+        string? chosen = Dialogs.PickFolder("Export to", Folder);
+        if (chosen is not null)
+        {
+            FolderBox.Text = chosen;
+        }
+    }
+
+    private static int NumberIn(TextBox box) =>
+        int.TryParse(box.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
+
+    private void OnExportClick(object sender, RoutedEventArgs eventArgs)
+    {
+        var parts = PartList.Children.OfType<CheckBox>().Where(box => box.IsChecked == true).Select(box => box.Tag as SongPart).ToList();
+        var range = SelectionButton.IsChecked == true ? ExportRange.Selection : BarRangeButton.IsChecked == true ? ExportRange.BarRange : ExportRange.AllBars;
+        var request = new ExportRequest(Format, Folder, songName, parts, range, NumberIn(FirstBarBox), NumberIn(LastBarBox), OnePdfButton.IsChecked == true);
+
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            Result = run(request);
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
+
+        ProblemText.Text = Result.Problem;
+        if (Result.Problem.Length == 0)
+        {
+            DialogResult = true;
+        }
+    }
+}

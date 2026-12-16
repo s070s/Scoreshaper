@@ -172,20 +172,36 @@ public static class SongParts
         }
     }
 
-    /// <summary>The Guitar Pro bytes of the song with only the tracks of the part (null is All tracks): what a print or PDF of the part is made from.</summary>
-    public static byte[] PrintableBytes(Score score, SongPart? part)
+    /// <summary>The Guitar Pro bytes of the song with only the tracks of the part (null is All tracks), and only the bars <paramref name="bars"/> (1-based, first to last; null is every bar): what a print or PDF of the part is made from.</summary>
+    public static byte[] PrintableBytes(Score score, SongPart? part, (int First, int Last)? bars = null)
     {
         var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
         var indexes = IndexesOf(score, part).ToHashSet();
         TrackListEditor.KeepTracks(copy, indexes.Contains, TrackOperationKind.KeepOnly);
+        if (bars is { } span)
+        {
+            string problem = NewPart.KeepBars(copy, span.First - 1, span.Last - 1);
+            if (problem.Length > 0)
+            {
+                throw new InvalidOperationException(problem);
+            }
+        }
+
         return GuitarProWriter.ToBytes(copy);
     }
 
-    /// <summary>The printed sheet (PDF) of the part: only its tracks, and its name on the first page under the song's title, as the sheets show a part.</summary>
-    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet)
+    /// <summary>The heading of the printed sheet of the part: the song's title and the part's name under it.</summary>
+    public static SheetHeading PrintedHeading(Score score, SongPart? part) =>
+        new(string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), part?.Name ?? AllTracksName, "");
+
+    /// <summary>
+    /// The printed sheet (PDF) of the part: only its tracks, and its name on the first page under the song's title, as the sheets show a part. With
+    /// <paramref name="bars"/> (1-based, first to last) only those bars are printed, numbered as the song numbers them.
+    /// </summary>
+    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null)
     {
-        var heading = new SheetHeading(string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), part?.Name ?? AllTracksName, "");
+        var songBars = bars is { } span ? Enumerable.Range(span.First, span.Last - span.First + 1).ToList() : null;
         // The part's bytes lose the session's choice of bars per line, so it is read here from the open song.
-        return SheetWriter.Make(PrintableBytes(score, part), heading, BarsPerLineChoice.Apply(score, sheet));
+        return SheetWriter.Make(PrintableBytes(score, part, bars), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars);
     }
 }

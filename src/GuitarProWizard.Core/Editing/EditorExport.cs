@@ -1,0 +1,261 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The file types of the Export window (File menu).</summary>
+public enum ExportFormat
+{
+    GuitarPro,
+    Midi,
+    Pdf,
+}
+
+/// <summary>Which bars a PDF export prints (a Guitar Pro or MIDI file is always the whole song).</summary>
+public enum ExportRange
+{
+    AllBars,
+    BarRange,
+    Selection,
+}
+
+/// <summary>What the Export window asks for. A null part is All tracks. The bars are 1-based, first to last, and only count for <see cref="ExportRange.BarRange"/>.</summary>
+public sealed record ExportRequest(ExportFormat Format, string Folder, string SongName, IReadOnlyList<SongPart?> Parts, ExportRange Range = ExportRange.AllBars,
+    int FirstBar = 1, int LastBar = 1, bool OnePdfWithAllParts = false);
+
+/// <summary>What an export did: the plain sentence of why nothing was exported (then no file is left), or the files written; <see cref="Warning"/> is the rounding sentence of a Guitar Pro save.</summary>
+public sealed record ExportResult(string Problem, IReadOnlyList<string> Files, string Warning = "");
+
+/// <summary>
+/// The Export window's work (File menu): Guitar Pro, MIDI or PDF files of the parts the musician ticked, in the folder they chose. The files are named
+/// "Song - Part" (a PDF, MIDI or Guitar Pro file); a name that is taken gets a number ("Song - Part 2") so an existing file
+/// is never replaced. A PDF is the song as the Editor prints it (<see cref="SongParts.PrintedSheet"/>: parts, bars per line, bar numbers, track names,
+/// concert pitch). Every sheet is made before the first file is written, and a file that fails to write takes the files of the same export with it.
+/// </summary>
+public static class EditorExport
+{
+    public const string DemoLine = "The Demo does not export songs. The full version exports Guitar Pro, MIDI and PDF files.";
+
+    private const string NameSeparator = " - ";
+    private const string UnnamedSong = "Untitled";
+    private const string NothingExported = "Nothing was exported.";
+
+    /// <summary>Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>).</summary>
+    public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver)
+    {
+        string problem = CheckRequest(score, selection, request, saver.IsDemo, out var bars);
+        if (problem.Length > 0)
+        {
+            return Failed(problem);
+        }
+
+        if (request.Format is ExportFormat.GuitarPro or ExportFormat.Midi)
+        {
+            return WriteSongFiles(score, request, saver);
+        }
+
+        List<(string Path, byte[] Bytes)> files;
+        try
+        {
+            files = MakePdfFiles(score, request, sheet, bars);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} {NothingExported}");
+        }
+
+        return WriteAll(files, request.Folder, "PDF");
+    }
+
+    /// <summary>"Exported Song - All tracks.pdf." or "Exported 3 files."</summary>
+    public static string DoneLine(IReadOnlyList<string> files) =>
+        files.Count == 1 ? $"Exported {Path.GetFileName(files[0])}." : $"Exported {files.Count} files.";
+
+    /// <summary>The name of a song's file without ending: "Song - Part" (any letter a file name cannot hold becomes _).</summary>
+    public static string BaseName(string songName, string partName) =>
+        Clean(string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim()) + NameSeparator + Clean(partName);
+
+    /// <summary>The name to give a file: <paramref name="baseName"/> as it is, or with " 2", " 3" ... after it while a file of that name exists.</summary>
+    public static string FreeName(string folder, string baseName, string ending)
+    {
+        for (int number = 1; ; number++)
+        {
+            string name = number == 1 ? baseName : $"{baseName} {number}";
+            if (!Exists(Path.Combine(folder, name + ending)))
+            {
+                return name;
+            }
+        }
+    }
+
+    /// <summary>Writes the files one after the other; the first one that fails removes the ones this export already wrote, so no partial export is left.</summary>
+    public static ExportResult WriteAll(IReadOnlyList<(string Path, byte[] Bytes)> files, string folder, string what)
+    {
+        var written = new List<string>();
+        foreach (var (path, bytes) in files)
+        {
+            try
+            {
+                SafeFile.WriteAllBytes(path, bytes);
+                written.Add(path);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                RemoveAll(written);
+                return Failed($"{ErrorText.Describe(error, $"The {what} could not be written to {folder}")} {NothingExported}");
+            }
+        }
+
+        return new ExportResult("", written);
+    }
+
+    private static string CheckRequest(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, bool isDemo, out (int First, int Last)? bars)
+    {
+        bars = null;
+        if (isDemo)
+        {
+            return DemoLine;
+        }
+
+        if (!Directory.Exists(request.Folder))
+        {
+            return "The folder is not there. Choose a folder that exists.";
+        }
+
+        if (request.Parts.Count == 0)
+        {
+            return "Tick at least one part to export.";
+        }
+
+        bool isSheet = request.Format == ExportFormat.Pdf;
+        if (!isSheet || request.Range == ExportRange.AllBars)
+        {
+            return "";
+        }
+
+        if (request.Range == ExportRange.Selection)
+        {
+            if (selection.Count == 0)
+            {
+                return "Select notes or bars first, or export all bars.";
+            }
+
+            bars = (selection.Min(item => item.Position.Bar) + 1, selection.Max(item => item.Position.Bar) + 1);
+            return "";
+        }
+
+        bool fits = request.FirstBar >= 1 && request.FirstBar <= request.LastBar && request.LastBar <= score.MasterBars.Count;
+        bars = (request.FirstBar, request.LastBar);
+        return fits ? "" : $"Choose bars from 1 to {score.MasterBars.Count}, with the first bar before the last.";
+    }
+
+    private static List<(string Path, byte[] Bytes)> MakePdfFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars)
+    {
+        var files = new List<(string Path, byte[] Bytes)>();
+        if (request.OnePdfWithAllParts)
+        {
+            var book = new SongSheetBook();
+            foreach (var part in request.Parts)
+            {
+                var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+                book.StartPart(SongParts.PrintedHeading(score, part).PartLine);
+                book.AddSheet(PracticeSpeeds.FullSpeed, SongParts.PrintedHeading(score, part), printed.Drawing!);
+            }
+
+            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension);
+            files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), book.Make(sheet, score.Title).Bytes));
+            return files;
+        }
+
+        foreach (var part in request.Parts)
+        {
+            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension);
+            files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), SongParts.PrintedSheet(score, part, sheet, bars).Bytes));
+        }
+
+        return files;
+    }
+
+    /// <summary>One Guitar Pro or MIDI file per ticked part, each written and checked by the song saver; a failure removes the files of this export.</summary>
+    private static ExportResult WriteSongFiles(Score score, ExportRequest request, SongSaver saver)
+    {
+        string ending = request.Format == ExportFormat.Midi ? MidiWriter.Extension : GuitarProWriter.Extension;
+        var written = new List<string>();
+        var warnings = new List<string>();
+        foreach (var part in request.Parts)
+        {
+            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), ending);
+            string path = Path.Combine(request.Folder, name + ending);
+            string problem = SaveOne(score, part, path, saver, out string warning);
+            if (problem.Length > 0)
+            {
+                RemoveAll(written);
+                return Failed($"{problem} {NothingExported}");
+            }
+
+            written.Add(path);
+            if (warning.Length > 0 && !warnings.Contains(warning))
+            {
+                warnings.Add(warning);
+            }
+        }
+
+        return new ExportResult("", written, string.Join(" ", warnings));
+    }
+
+    private static string SaveOne(Score score, SongPart? part, string path, SongSaver saver, out string warning)
+    {
+        try
+        {
+            return saver.Save(part is null ? score : PartScore(score, part), path, null, out warning);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            warning = "";
+            return ErrorText.Describe(error, "The part could not be made");
+        }
+    }
+
+    /// <summary>A copy of the song with only the tracks of the part (the open song never changes); the per-note MIDI values come along.</summary>
+    private static Score PartScore(Score score, SongPart part)
+    {
+        var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        NotePerformances.CopyAll(score, copy);
+        var keep = SongParts.IndexesOf(score, part).ToHashSet();
+        foreach (int index in Enumerable.Range(0, copy.Tracks.Count).Reverse().Where(index => !keep.Contains(index)))
+        {
+            new DeleteTrackCommand(index).Apply(copy);
+        }
+
+        return copy;
+    }
+
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+
+    private static string Clean(string name)
+    {
+        char[] invalidLetters = Path.GetInvalidFileNameChars();
+        return string.Concat(name.Select(letter => invalidLetters.Contains(letter) ? '_' : letter));
+    }
+
+    private static ExportResult Failed(string problem) => new(problem, []);
+
+    private static void RemoveAll(IEnumerable<string> paths)
+    {
+        foreach (string path in paths)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The sentence of the first problem is the one to tell.
+            }
+        }
+    }
+}

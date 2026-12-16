@@ -1845,6 +1845,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         SaveNoticeKind = kind;
         SaveNoticeText = text;
+        SaveNoticeFolder = "";
     }
 
     // ----- Play from the cursor (EditorTransport has the logic; the sound is SongPlayer, the same player as the results table) -----
