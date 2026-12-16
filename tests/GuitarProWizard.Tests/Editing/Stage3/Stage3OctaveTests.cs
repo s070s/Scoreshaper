@@ -8,7 +8,7 @@ using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
 /// <summary>
-/// SS-ED3-MARK-OCTAVE: 8va, 8vb, 15ma and 15mb from the first to the last selected note over barlines, kept by a Guitar Pro save, undone by undo, the same line takes it off,
+/// SS-ED3-MARK-OCTAVE: 8va and 15ma (8vb and 15mb are not offered: alphaTab draws no line for them) from the first to the last selected note over barlines, kept by a Guitar Pro save, undone by undo, the same line takes it off,
 /// and the sound (the MIDI notes the player gets) is the same with the line on.
 /// </summary>
 [Collection(AlphaTabCollection.Name)]
@@ -17,7 +17,7 @@ public class Stage3OctaveTests
     private const string TwoVoices =
         "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice :4 7.5 7.5 7.5 7.5 | r.1 |";
 
-    private static readonly string[] OctaveIds = ["octave-8va", "octave-8vb", "octave-15ma", "octave-15mb"];
+    private static readonly string[] OctaveIds = ["octave-8va", "octave-15ma"];
 
     private static Beat BeatOf(Score score, int bar, int voice, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats[beat];
 
@@ -97,16 +97,19 @@ public class Stage3OctaveTests
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoVoices), "", SongPlace.New, [], []));
         screen.Selection.SelectRange(BeatOf(screen.Score, 0, 0, 0), BeatOf(screen.Score, 0, 0, 2));
         var up = EditorTools.Registry.ForId("octave-8va")!;
-        var down = EditorTools.Registry.ForId("octave-8vb")!;
+        var down = EditorTools.Registry.ForId("octave-15ma")!;
 
         Assert.True(up.Run(screen, ToolValues.Defaults([])).Success);
         Assert.Equal("_8va,_8va,_8va,-,-,-,-,-", Lines(screen.Score));
         Assert.True(down.Run(screen, ToolValues.Defaults([])).Success);
-        Assert.Equal("_8vb,_8vb,_8vb,-,-,-,-,-", Lines(screen.Score));
+        Assert.Equal("_15ma,_15ma,_15ma,-,-,-,-,-", Lines(screen.Score));
         Assert.True(down.Run(screen, ToolValues.Defaults([])).Success);
         Assert.Equal("-,-,-,-,-,-,-,-", Lines(screen.Score));
         var marks = TechniqueMenu.Groups.Single(group => group.Title == "Marks").ToolIds;
         Assert.All(OctaveIds, id => Assert.Contains(id, marks));
+        // alphaTab 1.8.4 draws no 8vb or 15mb line (its score staff has only the band above the staff), so they are not offered.
+        Assert.Null(EditorTools.Registry.ForId("octave-8vb"));
+        Assert.Null(EditorTools.Registry.ForId("octave-15mb"));
     }
 
     [Fact]
