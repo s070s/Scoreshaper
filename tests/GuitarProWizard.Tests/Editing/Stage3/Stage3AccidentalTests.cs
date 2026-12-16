@@ -116,9 +116,9 @@ public class Stage3AccidentalTests
     }
 
     [Fact]
-    public void ShownDrawsNoSignThatTheKeyAndTheBarDoNotGiveAnyway_BecauseAlphaTabHasNoCourtesySign()
+    public void ShownIsNotOffered_BecauseItDrawsNoSignThatTheKeyAndTheBarDoNotGiveAnyway_AsAlphaTabHasNoCourtesySign()
     {
-        // alphaTab 1.8.4 draws a sign only where the key and the bar do not already give it, so "Shown" is kept in the file but never adds a drawn sign (measured here).
+        // alphaTab 1.8.4 draws a sign only where the key and the bar do not already give it, so "Shown" never adds a drawn sign (measured here): the dialog does not offer it.
         var score = TestSongs.FromAlphaTex(Song);
         var plain = Stage3Drawing.Symbols(score);
         Assert.True(new AccidentalCommand([Item(0, 0), Item(0, 1), Item(0, 2)], AccidentalShow.Shown).Apply(score).Success);
@@ -126,6 +126,7 @@ public class Stage3AccidentalTests
         Assert.Equal(plain, Stage3Drawing.Symbols(score));
         Assert.Equal(2, plain.Count(symbol => symbol == MusicFontSymbol.AccidentalSharp));
         Assert.DoesNotContain(MusicFontSymbol.AccidentalNatural, plain);
+        Assert.Equal("No sign|As the key says", string.Join("|", EditorTools.Registry.ForId("show-accidental")!.Fields.Single().Choices!));
     }
 
     [Fact]
@@ -147,6 +148,6 @@ public class Stage3AccidentalTests
 
         Assert.Contains("show-accidental", TechniqueMenu.Groups.Single(group => group.Title == "Marks").ToolIds);
         Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
-        Assert.Equal("ForceNatural,ForceSharp,Default,-,Default,Default,Default,-", Modes(screen.Score));
+        Assert.Equal("ForceNone,ForceNone,Default,-,Default,Default,Default,-", Modes(screen.Score));
     }
 }

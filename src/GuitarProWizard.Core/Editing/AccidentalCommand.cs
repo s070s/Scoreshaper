@@ -2,7 +2,7 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>What a note shows of its accidental: the sign always (a courtesy accidental), no sign, or whatever the key and the bar say.</summary>
+/// <summary>What a note shows of its accidental: the sign always (a courtesy accidental; the dialog does not offer it, alphaTab 1.8.4 never draws it), no sign, or whatever the key and the bar say.</summary>
 public enum AccidentalShow
 {
     Shown,
@@ -93,13 +93,12 @@ public static class AccidentalTool
     public const string Group = "Pitch";
 
     private const string ShowKey = "show";
-    private const string Shown = "Shown";
     private const string NoSign = "No sign";
     private const string AsKey = "As the key says";
 
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(ShowKey, "Accidental", Shown, Shown, NoSign, AsKey).WithKeys("shown", "none", "automatic"),
+        ToolField.Choice(ShowKey, "Accidental", NoSign, NoSign, AsKey).WithKeys("none", "automatic"),
     ];
 
     /// <summary>A beat with a note written with no sign. The file brings it back as a natural sign, so the save check only warns (probe RHY-021).</summary>
@@ -117,7 +116,7 @@ public static class AccidentalTool
         {
             NoSign => AccidentalShow.None,
             AsKey => AccidentalShow.Automatic,
-            _ => AccidentalShow.Shown,
+            _ => AccidentalShow.None,
         };
         return screen.Apply(new AccidentalCommand(screen.Selection.Items, show));
     }

@@ -1276,9 +1276,9 @@ public static class EditorTools
         .Register(new EditorTool("octave-15ma", "15ma", OctaveTools.Group,
             Key(EditorAction.Octave15ma, EditorKeys.NoKey + EditorAction.Octave15ma, false, false, "Draw a 15ma line over the selected notes (written two octaves lower, sounding the same), or take it off"),
             OctaveTools.Run(AlphaTab.Model.Ottavia._15ma)))
-        // Show accidental dialog (Technique menu, Marks): the selected notes always show their sign, show none, or follow the key. A Guitar Pro save keeps the shown sign and brings "none" back as a natural sign (probe RHY-021; the save check warns); brackets are not built (no field in alphaTab). One undo step; no key.
+        // Show accidental dialog (Technique menu, Marks): the selected notes show no sign or follow the key ("always show" is not offered: alphaTab draws no courtesy sign). A Guitar Pro save brings "none" back as a natural sign (probe RHY-021; the save check warns); brackets are not built (no field in alphaTab). One undo step; no key.
         .Register(new EditorTool("show-accidental", "Show accidental", AccidentalTool.Group,
-            Key(EditorAction.ShowAccidental, EditorKeys.NoKey + EditorAction.ShowAccidental, false, false, "Show the sign of the selected notes always, show none, or leave it to the key"),
+            Key(EditorAction.ShowAccidental, EditorKeys.NoKey + EditorAction.ShowAccidental, false, false, "Show no sign on the selected notes, or leave it to the key"),
             AccidentalTool.Run)
         {
             Fields = AccidentalTool.Fields,
