@@ -45,6 +45,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     private const string NothingSelected = "Select some music first.";
     private const string NothingToRepeat = RepeatLastTool.NoToolYet;
 
+    /// <summary>The saved settings (the Print window keeps its last choice here too).</summary>
+    public ToolSettingsStore Settings => settings;
+
     /// <summary>The last tool that ran and its settings.</summary>
     public LastToolStore Last { get; } = new();
 

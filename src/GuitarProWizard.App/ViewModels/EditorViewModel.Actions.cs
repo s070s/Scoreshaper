@@ -251,6 +251,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.ExportWindow:
                 OpenExport();
                 break;
+            case MenuSetting.PrintWindow:
+                OpenPrint();
+                break;
             case MenuSetting.ShowDynamics when screen is not null:
                 Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));
                 break;

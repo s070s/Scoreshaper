@@ -1,0 +1,98 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What the Print window asks for. A null part is All tracks. The bars are 1-based, first to last, and only count for <see cref="ExportRange.BarRange"/>.</summary>
+public sealed record PrintRequest(IReadOnlyList<SongPart?> Parts, ExportRange Range = ExportRange.AllBars, int FirstBar = 1, int LastBar = 1);
+
+/// <summary>One page to print: a picture of the sheet page, with the part it belongs to and its place in that part.</summary>
+public sealed record PrintPage(string PartName, int PageNumber, int PageCount, byte[] Picture);
+
+/// <summary>What Print made: the plain sentence of why nothing can be printed, or the pages in print order. The page width and height are the paper in points (72 to the inch).</summary>
+public sealed record PrintJob(string Problem, string Title, IReadOnlyList<PrintPage> Pages, float PageWidth = 0, float PageHeight = 0);
+
+/// <summary>
+/// The pages File > Print… sends to the Windows print dialog: the same sheet the Export window makes (<see cref="SongParts.PrintedSheet"/>: parts, bars
+/// per line, bar numbers, concert pitch), one picture per page, the parts one after the other. The printer call itself lives in the App; this part has no
+/// printer in it, so a test can check the pages. The last choice (parts, which bars) is remembered with <see cref="Remember"/> and <see cref="Recall"/>.
+/// </summary>
+public static class EditorPrint
+{
+    /// <summary>The id the choice is kept under in the tool settings file.</summary>
+    public const string SettingsId = "print";
+
+    public const string DemoLine = "The Demo does not print songs. The full version prints the song's parts.";
+
+    /// <summary>Dots per inch of the page pictures: sharp on paper.</summary>
+    public const int Resolution = 300;
+
+    private const string PartsKey = "parts";
+    private const string RangeKey = "range";
+    private const char PartSeparator = '\n';
+
+    public static PrintJob Make(Score score, IReadOnlyList<SelectedItem> selection, PrintRequest request, SheetSettings sheet, bool isDemo)
+    {
+        if (isDemo)
+        {
+            return Failed(DemoLine);
+        }
+
+        if (request.Parts.Count == 0)
+        {
+            return Failed("Tick at least one part to print.");
+        }
+
+        string problem = EditorExport.CheckBars(score, selection, request.Range, request.FirstBar, request.LastBar, out var bars);
+        if (problem.Length > 0)
+        {
+            return Failed(problem);
+        }
+
+        try
+        {
+            var size = SheetPdfWriter.PageSize(sheet.Paper);
+            var pages = request.Parts.SelectMany(part => PagesOfPart(score, part, sheet, bars)).ToList();
+            return new PrintJob("", string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), pages, size.Width, size.Height);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} Nothing was printed.");
+        }
+    }
+
+    private static List<PrintPage> PagesOfPart(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars)
+    {
+        var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+        var heading = SongParts.PrintedHeading(score, part);
+        double scale = SheetWriter.DrawingScale(sheet);
+        return Enumerable.Range(0, printed.PageCount)
+            .Select(page => new PrintPage(heading.PartLine, page + 1, printed.PageCount, SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page, Resolution)))
+            .ToList();
+    }
+
+    /// <summary>The notice after the Windows print dialog took the pages (it may print fewer: the musician picks the page range there).</summary>
+    public const string SentLine = "Sent to the printer.";
+
+    /// <summary>The choice as the tool settings file keeps it: the names of the ticked parts and whether the bars were a range (a selection is not remembered).</summary>
+    public static ToolValues Remember(PrintRequest request) => new(new Dictionary<string, string>
+    {
+        [PartsKey] = string.Join(PartSeparator, request.Parts.Select(part => part?.Name ?? SongParts.AllTracksName)),
+        [RangeKey] = request.Range == ExportRange.BarRange ? nameof(ExportRange.BarRange) : nameof(ExportRange.AllBars),
+    });
+
+    /// <summary>The names of the parts to tick (All tracks when nothing is remembered; a part that is gone is dropped) and whether the bar range was on.</summary>
+    public static (IReadOnlyList<string> PartNames, bool UsesBarRange) Recall(ToolValues? saved, Score score)
+    {
+        var known = SongParts.Of(score).Select(part => part.Name).Append(SongParts.AllTracksName).ToHashSet();
+        var names = saved is not null && saved.Texts.TryGetValue(PartsKey, out string? text)
+            ? text.Split(PartSeparator, StringSplitOptions.RemoveEmptyEntries).Where(known.Contains).ToList()
+            : [];
+        bool usesBarRange = saved is not null && saved.Texts.TryGetValue(RangeKey, out string? range) && range == nameof(ExportRange.BarRange);
+        return (names.Count > 0 ? names : [SongParts.AllTracksName], usesBarRange);
+    }
+
+    private static PrintJob Failed(string problem) => new(problem, "", []);
+}

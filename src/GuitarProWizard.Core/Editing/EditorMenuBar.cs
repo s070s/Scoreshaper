@@ -67,6 +67,9 @@ public enum MenuSetting
     /// <summary>The line opens the Export window (File menu; no key). It works like Save: off in the Demo.</summary>
     ExportWindow,
 
+    /// <summary>The line opens the Print window and then the Windows print dialog (File menu; no key, Ctrl+P is Palm mute). It works like Export: off in the Demo.</summary>
+    PrintWindow,
+
     /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
     PartChoice,
 }
@@ -163,6 +166,7 @@ public static class EditorMenuBar
     public const string SaveAsLine = "Save as…";
     public const string SaveCopyLine = "Save a copy…";
     public const string ExportLine = "Export…";
+    public const string PrintLine = "Print…";
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
     public const string BeatTextLine = "Text…";
@@ -238,6 +242,7 @@ public static class EditorMenuBar
             Line(SaveAsLine, EditorAction.SaveAs),
             Line(SaveCopyLine, EditorAction.SaveCopy),
             new(ExportLine, Setting: MenuSetting.ExportWindow),
+            new(PrintLine, Setting: MenuSetting.PrintWindow),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
             new(PartsLine, Setting: MenuSetting.PartsWindow),
@@ -482,7 +487,7 @@ public static class EditorMenuBar
             return state.HasSong && state.IsPageLayout;
         }
 
-        if (item.Setting == MenuSetting.ExportWindow)
+        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.PrintWindow)
         {
             return state.HasSong && state.CanSave;
         }

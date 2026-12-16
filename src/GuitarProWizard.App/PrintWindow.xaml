@@ -1,0 +1,42 @@
+<Window x:Class="GuitarProWizard.App.PrintWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Print"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="420">
+      <TextBlock Text="Parts" Margin="0,0,0,6" />
+      <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+        <StackPanel x:Name="PartList" Margin="6" />
+      </ScrollViewer>
+
+      <TextBlock Text="Bars" Margin="0,16,0,6" />
+      <RadioButton x:Name="AllBarsButton" GroupName="PrintRange" Content="All bars" IsChecked="True" AutomationProperties.Name="All bars" />
+      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <RadioButton x:Name="BarRangeButton" GroupName="PrintRange" Content="Bars" AutomationProperties.Name="Bar range" VerticalAlignment="Center"
+                     ToolTip="Only these bars, numbered as the song numbers them." />
+        <TextBox x:Name="FirstBarBox" Width="56" Margin="8,0,0,0" Text="1" AutomationProperties.Name="First bar" GotFocus="OnBarBoxFocus" />
+        <TextBlock Text="to" Margin="8,0,0,0" VerticalAlignment="Center" />
+        <TextBox x:Name="LastBarBox" Width="56" Margin="8,0,0,0" AutomationProperties.Name="Last bar" GotFocus="OnBarBoxFocus" />
+      </StackPanel>
+      <RadioButton x:Name="SelectionButton" GroupName="PrintRange" Content="The selection" Margin="0,6,0,0" AutomationProperties.Name="The selection"
+                   ToolTip="The bars from the first to the last selected one." />
+      <TextBlock Text="The next window is the Windows print dialog: the printer, the pages and the copies." TextWrapping="Wrap" Margin="0,16,0,0" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Cancel" MinWidth="90" IsCancel="True" />
+        <Button Content="Next" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnNextClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Next" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

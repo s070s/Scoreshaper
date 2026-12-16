@@ -143,24 +143,31 @@ public static class EditorExport
         }
 
         bool isSheet = request.Format is ExportFormat.Pdf or ExportFormat.Png;
-        if (!isSheet || request.Range == ExportRange.AllBars)
+        return isSheet ? CheckBars(score, selection, request.Range, request.FirstBar, request.LastBar, out bars) : "";
+    }
+
+    /// <summary>"" when the bars of a printed sheet are fine (<paramref name="bars"/> is then the 1-based span, or null for all bars), else the sentence that says why not.</summary>
+    public static string CheckBars(Score score, IReadOnlyList<SelectedItem> selection, ExportRange range, int firstBar, int lastBar, out (int First, int Last)? bars)
+    {
+        bars = null;
+        if (range == ExportRange.AllBars)
         {
             return "";
         }
 
-        if (request.Range == ExportRange.Selection)
+        if (range == ExportRange.Selection)
         {
             if (selection.Count == 0)
             {
-                return "Select notes or bars first, or export all bars.";
+                return "Select notes or bars first, or choose all bars.";
             }
 
             bars = (selection.Min(item => item.Position.Bar) + 1, selection.Max(item => item.Position.Bar) + 1);
             return "";
         }
 
-        bool fits = request.FirstBar >= 1 && request.FirstBar <= request.LastBar && request.LastBar <= score.MasterBars.Count;
-        bars = (request.FirstBar, request.LastBar);
+        bool fits = firstBar >= 1 && firstBar <= lastBar && lastBar <= score.MasterBars.Count;
+        bars = (firstBar, lastBar);
         return fits ? "" : $"Choose bars from 1 to {score.MasterBars.Count}, with the first bar before the last.";
     }
 

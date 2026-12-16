@@ -105,7 +105,7 @@ public sealed class Stage3ExportTests : IDisposable
         Assert.Equal("", selection.Problem);
 
         var empty = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.Selection });
-        Assert.Equal("Select notes or bars first, or export all bars.", empty.Problem);
+        Assert.Equal("Select notes or bars first, or choose all bars.", empty.Problem);
 
         var backwards = Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 3, LastBar = 2 });
         Assert.Equal("Choose bars from 1 to 4, with the first bar before the last.", backwards.Problem);

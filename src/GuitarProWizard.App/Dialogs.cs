@@ -103,6 +103,26 @@ public static class Dialogs
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
     }
 
+    /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>
+    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered)
+    {
+        var window = new PrintWindow(score, hasSelection, remembered) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Request : null;
+    }
+
+    /// <summary>Shows the Windows print dialog and sends the pages to the printer the musician picks. False after Cancel (nothing is sent).</summary>
+    public static bool SendToPrinter(PrintJob job)
+    {
+        var dialog = new PrintDialog { UserPageRangeEnabled = true, MinPage = 1, MaxPage = (uint)job.Pages.Count };
+        if (dialog.ShowDialog() != true)
+        {
+            return false;
+        }
+
+        dialog.PrintDocument(new PrintedPages(job).DocumentPaginator, job.Title);
+        return true;
+    }
+
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
     public static bool AskTuning(TuningWindowState state)
     {
