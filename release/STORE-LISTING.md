@@ -28,6 +28,11 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > 2.6 list is one line), the feature list and "New in 2.7.0" block below, and devlog 7 (section 9b). The itch.io texts
 > carry no price line. The checksums in sections 9a still name 2.6.0 until the 2.7.0 zips are built.
 
+> **2.8.0 texts (2026-12).** One new line for Editor stage 3 in the "New in 2.8" list of `release/itch-description.html`,
+> in the feature list and in the "New in 2.8.0" block below, and one new store picture,
+> `release/images/screenshot-12-voices-dynamics.png` (a song with two voices, dynamics and a title frame; add it after
+> `screenshot-11-fretboard.png`). The itch.io texts carry no price line.
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
@@ -152,6 +157,10 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
 > - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
+> **New in 2.8.0: voices, marks, bars, rhythm, tracks, text, layout and printing**
+>
+> - Up to four voices, dynamics, slurs, clefs, a pickup bar, custom tuplets, parts, a title frame, and Export and Print in the File menu.
+>
 > **New in 2.7.0: an editor for guitar techniques, drums, song structure and text**
 >
 > - **Guitar techniques:** bends, whammy bar, slides, hammer-ons and pull-offs, harmonics, grace notes, touch marks,
@@ -236,6 +245,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Illustrated user guide and Help menu
 - Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
 - An editor for guitar techniques, drums, song structure and text (new in 2.7.0)
+- Up to four voices, dynamics, clefs, parts, a title frame, Export and Print in the Editor (new in 2.8.0)
 - 58 score tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
   strums, pitch bends, velocity, humanize, quantize and swing, note lengths, generators and a pattern library
 - Fretboard and Percussion panes: enter notes by clicking
