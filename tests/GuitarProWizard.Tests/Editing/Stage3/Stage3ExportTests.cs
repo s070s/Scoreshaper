@@ -3,11 +3,13 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Tests.Tracks;
+using SkiaSharp;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
-/// <summary>The Export window's work (File menu): Guitar Pro, MIDI and PDF files of the parts, named by song and part, never over an existing file.</summary>
+/// <summary>The Export window's work (File menu): Guitar Pro, MIDI, PDF and PNG files of the parts, named by song and part, never over an existing file.</summary>
 [Collection(AlphaTabCollection.Name)]
 public sealed class Stage3ExportTests : IDisposable
 {
@@ -109,6 +111,39 @@ public sealed class Stage3ExportTests : IDisposable
         Assert.Equal("Choose bars from 1 to 4, with the first bar before the last.", backwards.Problem);
         Assert.Equal("Choose bars from 1 to 4, with the first bar before the last.", Run(score, Request(ExportFormat.Pdf) with { Range = ExportRange.BarRange, FirstBar = 1, LastBar = 5 }).Problem);
         Assert.Equal(2, OutputNames().Length);
+    }
+
+    [Fact]
+    public void Png_OneFilePerPage_SizedByTheResolution_BlackOnWhite_AndANumberedSetWhenTaken()
+    {
+        var score = Song();
+
+        var first = Run(score, Request(ExportFormat.Png) with { PictureResolution = 150 });
+        var second = Run(score, Request(ExportFormat.Png) with { PictureResolution = 72 });
+
+        Assert.Equal("", first.Problem);
+        Assert.Equal(["Band - All tracks - 1.png", "Band - All tracks 2 - 1.png"], OutputNames());
+        var wide = SKBitmap.Decode(first.Files[0]);
+        var narrow = SKBitmap.Decode(second.Files[0]);
+        var page = SheetPdfWriter.PageSize(PaperSize.A4);
+        Assert.Equal((int)(page.Width * 150 / 72f), wide.Width);
+        Assert.Equal((int)(page.Width), narrow.Width);
+        Assert.Equal(SKColors.White, wide.GetPixel(2, 2));
+        Assert.Equal(SKColors.White, wide.GetPixel(wide.Width - 3, wide.Height - 3));
+        Assert.Contains(Enumerable.Range(0, wide.Height).SelectMany(y => Enumerable.Range(0, wide.Width).Select(x => wide.GetPixel(x, y))), color => color.Red < 60 && color.Green < 60 && color.Blue < 60);
+    }
+
+    [Fact]
+    public void Png_ManyPages_NumberThePagesFromOne()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"Long\" . \\track \"Guitar\" :4 " + string.Join(" | ", Enumerable.Repeat("5.6 6.6 7.6 8.6", 160)) + " |");
+        var request = new ExportRequest(ExportFormat.Png, output, "Long", [null], PictureResolution: 72);
+
+        var result = Run(score, request);
+
+        Assert.Equal("", result.Problem);
+        Assert.True(result.Files.Count >= 2);
+        Assert.Equal([.. Enumerable.Range(1, result.Files.Count).Select(page => $"Long - All tracks - {page}.png").Order()], OutputNames());
     }
 
     [Fact]

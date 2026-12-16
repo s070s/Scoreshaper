@@ -8,7 +8,7 @@ using GuitarProWizard.Core.Editing;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The Export window (File menu): the file type, the parts to export (All tracks by default), the bars of a PDF, how a PDF is split
+/// The Export window (File menu): the file type, the parts to export (All tracks by default), the bars of a PDF or PNG, how a PDF is split, the resolution of a PNG
 /// and the folder. Export runs <see cref="EditorExport"/> through the function it is given; a problem stays in the window, a finished export closes it.
 /// </summary>
 public partial class ExportWindow : Window
@@ -32,12 +32,14 @@ public partial class ExportWindow : Window
         FolderBox.Text = folder;
         LastBarBox.Text = score.MasterBars.Count.ToString(CultureInfo.InvariantCulture);
         SelectionButton.IsEnabled = hasSelection;
+        ResolutionBox.ItemsSource = EditorExport.PictureResolutions.Select(dots => $"{dots} dpi").ToList();
+        ResolutionBox.SelectedIndex = EditorExport.PictureResolutions.ToList().IndexOf(EditorExport.DefaultResolution);
         ShowParts();
         ShowFormat();
     }
 
     private ExportFormat Format =>
-        MidiButton.IsChecked == true ? ExportFormat.Midi : PdfButton.IsChecked == true ? ExportFormat.Pdf : ExportFormat.GuitarPro;
+        MidiButton.IsChecked == true ? ExportFormat.Midi : PdfButton.IsChecked == true ? ExportFormat.Pdf : PngButton.IsChecked == true ? ExportFormat.Png : ExportFormat.GuitarPro;
 
     private void ShowParts()
     {
@@ -48,12 +50,13 @@ public partial class ExportWindow : Window
         }
     }
 
-    /// <summary>Only a PDF has bars to choose and a split.</summary>
+    /// <summary>Only a PDF or PNG has bars to choose, only a PDF has a split, only a PNG has a resolution.</summary>
     private void ShowFormat()
     {
-        bool isSheet = Format == ExportFormat.Pdf;
+        bool isSheet = Format is ExportFormat.Pdf or ExportFormat.Png;
         RangePanel.Visibility = isSheet ? Visibility.Visible : Visibility.Collapsed;
         PdfPanel.Visibility = Format == ExportFormat.Pdf ? Visibility.Visible : Visibility.Collapsed;
+        PngPanel.Visibility = Format == ExportFormat.Png ? Visibility.Visible : Visibility.Collapsed;
         ProblemText.Text = "";
     }
 
@@ -83,7 +86,8 @@ public partial class ExportWindow : Window
     {
         var parts = PartList.Children.OfType<CheckBox>().Where(box => box.IsChecked == true).Select(box => box.Tag as SongPart).ToList();
         var range = SelectionButton.IsChecked == true ? ExportRange.Selection : BarRangeButton.IsChecked == true ? ExportRange.BarRange : ExportRange.AllBars;
-        var request = new ExportRequest(Format, Folder, songName, parts, range, NumberIn(FirstBarBox), NumberIn(LastBarBox), OnePdfButton.IsChecked == true);
+        int resolution = EditorExport.PictureResolutions[Math.Max(ResolutionBox.SelectedIndex, 0)];
+        var request = new ExportRequest(Format, Folder, songName, parts, range, NumberIn(FirstBarBox), NumberIn(LastBarBox), OnePdfButton.IsChecked == true, resolution);
 
         Mouse.OverrideCursor = Cursors.Wait;
         try

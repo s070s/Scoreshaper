@@ -13,9 +13,10 @@ public enum ExportFormat
     GuitarPro,
     Midi,
     Pdf,
+    Png,
 }
 
-/// <summary>Which bars a PDF export prints (a Guitar Pro or MIDI file is always the whole song).</summary>
+/// <summary>Which bars a PDF or PNG export prints (a Guitar Pro or MIDI file is always the whole song).</summary>
 public enum ExportRange
 {
     AllBars,
@@ -25,24 +26,30 @@ public enum ExportRange
 
 /// <summary>What the Export window asks for. A null part is All tracks. The bars are 1-based, first to last, and only count for <see cref="ExportRange.BarRange"/>.</summary>
 public sealed record ExportRequest(ExportFormat Format, string Folder, string SongName, IReadOnlyList<SongPart?> Parts, ExportRange Range = ExportRange.AllBars,
-    int FirstBar = 1, int LastBar = 1, bool OnePdfWithAllParts = false);
+    int FirstBar = 1, int LastBar = 1, bool OnePdfWithAllParts = false, int PictureResolution = EditorExport.DefaultResolution);
 
 /// <summary>What an export did: the plain sentence of why nothing was exported (then no file is left), or the files written; <see cref="Warning"/> is the rounding sentence of a Guitar Pro save.</summary>
 public sealed record ExportResult(string Problem, IReadOnlyList<string> Files, string Warning = "");
 
 /// <summary>
-/// The Export window's work (File menu): Guitar Pro, MIDI or PDF files of the parts the musician ticked, in the folder they chose. The files are named
-/// "Song - Part" (a PDF, MIDI or Guitar Pro file); a name that is taken gets a number ("Song - Part 2") so an existing file
-/// is never replaced. A PDF is the song as the Editor prints it (<see cref="SongParts.PrintedSheet"/>: parts, bars per line, bar numbers, track names,
+/// The Export window's work (File menu): Guitar Pro, MIDI, PDF or PNG files of the parts the musician ticked, in the folder they chose. The files are named
+/// "Song - Part" (a PDF or MIDI or Guitar Pro file) or "Song - Part - 1" (a PNG per page); a name that is taken gets a number ("Song - Part 2") so an existing file
+/// is never replaced. A PDF and PNG are the song as the Editor prints it (<see cref="SongParts.PrintedSheet"/>: parts, bars per line, bar numbers, track names,
 /// concert pitch). Every sheet is made before the first file is written, and a file that fails to write takes the files of the same export with it.
 /// </summary>
 public static class EditorExport
 {
-    public const string DemoLine = "The Demo does not export songs. The full version exports Guitar Pro, MIDI and PDF files.";
+    /// <summary>The picture resolutions of a PNG export, in dots per inch.</summary>
+    public static readonly IReadOnlyList<int> PictureResolutions = [72, 150, 300];
+
+    public const int DefaultResolution = 150;
+
+    public const string DemoLine = "The Demo does not export songs. The full version exports Guitar Pro, MIDI, PDF and PNG files.";
 
     private const string NameSeparator = " - ";
     private const string UnnamedSong = "Untitled";
     private const string NothingExported = "Nothing was exported.";
+    private const string PngEnding = ".png";
 
     /// <summary>Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>).</summary>
     public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver)
@@ -61,14 +68,15 @@ public static class EditorExport
         List<(string Path, byte[] Bytes)> files;
         try
         {
-            files = MakePdfFiles(score, request, sheet, bars);
+            files = request.Format == ExportFormat.Pdf ? MakePdfFiles(score, request, sheet, bars) : MakePngFiles(score, request, sheet, bars);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} {NothingExported}");
         }
 
-        return WriteAll(files, request.Folder, "PDF");
+        string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
+        return WriteAll(files, request.Folder, what);
     }
 
     /// <summary>"Exported Song - All tracks.pdf." or "Exported 3 files."</summary>
@@ -79,13 +87,16 @@ public static class EditorExport
     public static string BaseName(string songName, string partName) =>
         Clean(string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim()) + NameSeparator + Clean(partName);
 
-    /// <summary>The name to give a file: <paramref name="baseName"/> as it is, or with " 2", " 3" ... after it while a file of that name exists.</summary>
-    public static string FreeName(string folder, string baseName, string ending)
+    /// <summary>
+    /// The name to give a set of files: <paramref name="baseName"/> as it is, or with " 2", " 3" ... after it while any file of the set exists. A set of
+    /// <paramref name="pageCount"/> pages is "Name - 1.ending", "Name - 2.ending" ...; a pageCount of 0 is the one file "Name.ending".
+    /// </summary>
+    public static string FreeName(string folder, string baseName, string ending, int pageCount)
     {
         for (int number = 1; ; number++)
         {
             string name = number == 1 ? baseName : $"{baseName} {number}";
-            if (!Exists(Path.Combine(folder, name + ending)))
+            if (!Enumerable.Range(1, Math.Max(pageCount, 1)).Any(page => Exists(Path.Combine(folder, FileName(name, ending, pageCount == 0 ? 0 : page)))))
             {
                 return name;
             }
@@ -131,7 +142,7 @@ public static class EditorExport
             return "Tick at least one part to export.";
         }
 
-        bool isSheet = request.Format == ExportFormat.Pdf;
+        bool isSheet = request.Format is ExportFormat.Pdf or ExportFormat.Png;
         if (!isSheet || request.Range == ExportRange.AllBars)
         {
             return "";
@@ -166,15 +177,34 @@ public static class EditorExport
                 book.AddSheet(PracticeSpeeds.FullSpeed, SongParts.PrintedHeading(score, part), printed.Drawing!);
             }
 
-            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension);
+            string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension, 0);
             files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), book.Make(sheet, score.Title).Bytes));
             return files;
         }
 
         foreach (var part in request.Parts)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension);
+            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0);
             files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), SongParts.PrintedSheet(score, part, sheet, bars).Bytes));
+        }
+
+        return files;
+    }
+
+    private static List<(string Path, byte[] Bytes)> MakePngFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars)
+    {
+        var files = new List<(string Path, byte[] Bytes)>();
+        foreach (var part in request.Parts)
+        {
+            var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+            var heading = SongParts.PrintedHeading(score, part);
+            double scale = SheetWriter.DrawingScale(sheet);
+            string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount);
+            for (int page = 1; page <= printed.PageCount; page++)
+            {
+                byte[] picture = SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page - 1, request.PictureResolution);
+                files.Add((Path.Combine(request.Folder, FileName(name, PngEnding, page)), picture));
+            }
         }
 
         return files;
@@ -188,7 +218,7 @@ public static class EditorExport
         var warnings = new List<string>();
         foreach (var part in request.Parts)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), ending);
+            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), ending, 0);
             string path = Path.Combine(request.Folder, name + ending);
             string problem = SaveOne(score, part, path, saver, out string warning);
             if (problem.Length > 0)
@@ -233,6 +263,8 @@ public static class EditorExport
 
         return copy;
     }
+
+    private static string FileName(string name, string ending, int page) => page == 0 ? name + ending : $"{name}{NameSeparator}{page}{ending}";
 
     private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 

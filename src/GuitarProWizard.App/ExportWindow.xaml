@@ -22,6 +22,8 @@
                      ToolTip="One .mid file for each part you tick." />
         <RadioButton x:Name="PdfButton" GroupName="ExportFormat" Content="PDF" Margin="16,0,0,0" Checked="OnFormatChanged" AutomationProperties.Name="PDF"
                      ToolTip="The song as the Editor prints it." />
+        <RadioButton x:Name="PngButton" GroupName="ExportFormat" Content="PNG" Margin="16,0,0,0" Checked="OnFormatChanged" AutomationProperties.Name="PNG"
+                     ToolTip="One picture for each page, black on white." />
       </StackPanel>
 
       <TextBlock Text="Parts" Margin="0,16,0,6" />
@@ -47,6 +49,12 @@
         <RadioButton x:Name="OnePdfPerPartButton" GroupName="ExportPdf" Content="One PDF per part" IsChecked="True" AutomationProperties.Name="One PDF per part" />
         <RadioButton x:Name="OnePdfButton" GroupName="ExportPdf" Content="One PDF with all the parts" Margin="0,6,0,0" AutomationProperties.Name="One PDF with all the parts"
                      ToolTip="Every part starts on a new page and has a bookmark." />
+      </StackPanel>
+
+      <StackPanel x:Name="PngPanel" Margin="0,16,0,0" Orientation="Horizontal">
+        <TextBlock Text="Resolution" VerticalAlignment="Center" />
+        <ComboBox x:Name="ResolutionBox" Width="140" Margin="8,0,0,0" AutomationProperties.Name="Resolution"
+                  ToolTip="Dots per inch. 150 is good for the screen, 300 for printing." />
       </StackPanel>
 
       <TextBlock Text="Folder" Margin="0,16,0,6" />
