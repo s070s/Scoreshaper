@@ -1,5 +1,61 @@
 SCORESHAPER - VERSION HISTORY
 
+2.8.0 (2026-12)
+An editor for voices, marks, bars, rhythm, tracks, text, layout and printing.
+
+Voices
+- Up to four voices in a staff, each in its own colour; you choose the voice you type in and edit one voice at a time.
+- Move notes to another voice, copy a voice and swap two voices.
+- Split a selection into voices, and merge tracks as voices or split voices into tracks.
+
+Marks
+- Dynamics from ppp to fff and crescendo and diminuendo hairpins; a hairpin swells at playback.
+- Slurs, fermatas and octave lines (8va and 15ma).
+- Courtesy accidentals: show a sign, or none, on the notes you choose.
+
+Bars
+- A clef for a track and clef changes inside a song.
+- A pickup bar at the start of a song.
+- A double barline.
+- Bar numbers on every bar, on the first bar of each line, or never.
+- Nested repeats (repeats that cross are refused with a sentence) and checked limits for key and time signatures.
+
+Rhythm
+- Custom tuplets of any ratio from 3:2 to 13:8.
+- Stem direction, and breaking or joining a beam.
+- Respell a note as a sharp or a flat.
+- Slash notation for rhythm parts.
+- Multi-bar rests.
+- Clean up an imported song in one step.
+
+Tracks
+- Change a track's instrument.
+- Written pitch or concert pitch for a track.
+- Parts: named choices of tracks that you create, open and delete.
+- A double staff for keyboard tracks.
+
+Text
+- A title frame at the top of the first page; a click on a line opens Song information.
+
+Layout
+- Bars per line for the whole song.
+- Track names (full, short or none) and tunings shown as you choose.
+
+Export and print
+- File > Export: Guitar Pro, MIDI, PDF and PNG pictures in one window, for a bar range if you like.
+- File > Print: a print window and the Windows print dialog.
+
+Fixes
+- Batch tools work with songs that use the new features.
+- Undoing a pickup bar keeps the notes of the first bar, and inserting a bar before a pickup bar keeps the song saveable.
+- A written key is no longer shifted twice after a song is reopened, and a written-pitch track shows its own key.
+- Undoing a track delete brings its part back.
+- Merging tracks as voices no longer fails when the removed track is drawn.
+- Printed slashes and slash notation draw no accidentals, and prints keep the bar number at the start of each line.
+- Show accidental works on songs reopened from a Guitar Pro file, and a courtesy accidental saves twice without a false warning.
+- Clicking a multi-bar rest puts the cursor in it, and the Editor draws section names.
+- The 8vb and 15mb labels are removed, because the page cannot draw them.
+
 2.7.0 (2026-12)
 An editor for guitar techniques, drums, song structure and text.
 
