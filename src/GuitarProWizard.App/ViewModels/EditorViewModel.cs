@@ -388,6 +388,27 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Colour voices (View menu): voices 2 to 4 are drawn in their own colours in the score and the piano roll; saved, never in the song or the print.</summary>
+    public bool ColourVoices
+    {
+        get => editorSettings().ColourVoices;
+        set
+        {
+            var settings = editorSettings();
+            if (value == settings.ColourVoices)
+            {
+                return;
+            }
+
+            settings.ColourVoices = value;
+            saveSettings();
+            screen?.SetColourVoices(value);
+            OnPropertyChanged();
+            Redraw();
+            PianoRoll.ShowColourChange();
+        }
+    }
+
     /// <summary>The zoom, Fit width and layout are saved, so the next song opens the same way.</summary>
     private void RememberView()
     {
@@ -413,6 +434,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.SetZoom(settings.ZoomPercent / 100.0);
         screen.SetFitsWidth(settings.FitsWidth);
         screen.SetHideEmptyStaves(settings.HideEmptyStaves);
+        screen.SetColourVoices(settings.ColourVoices);
         HideEmptyStaves = settings.HideEmptyStaves;
         IsPageLayout = usesPage;
         OnPropertyChanged(nameof(FitsWidth));

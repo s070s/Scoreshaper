@@ -86,6 +86,7 @@ public sealed class EditorPage : IDisposable
     private readonly double width;
     private readonly bool hideEmptyStaves;
     private readonly EditorColours? colours;
+    private readonly bool colourVoices;
     private readonly SongReadGate gate;
     private readonly Dictionary<(int First, int Last), EditorLine> cache = [];
     private readonly HashSet<int> changedBars = [];
@@ -95,9 +96,11 @@ public sealed class EditorPage : IDisposable
     /// <param name="width">Page width in drawing units (the line's width for the one-line layout is as long as the bars need).</param>
     /// <param name="hideEmptyStaves">alphaTab's own setting: a track whose bars in a line are all empty is left out of that line (TRK-015).</param>
     /// <param name="readGate">The song's gate (<see cref="EditHistory.ReadGate"/>): drawing changes the song for a moment, so it tells the gate, and a sound being written on a pool thread is made again.</param>
+    /// <param name="colourVoices">Voices 2 to 4 are drawn in their <see cref="VoiceColours"/> (the drawing only: the song keeps no colour).</param>
     public EditorPage(Score score, IEnumerable<int> tracks, EditorLayout layout, double width, bool hideEmptyStaves = false,
-        EditorColours? colours = null, SongReadGate? readGate = null)
+        EditorColours? colours = null, SongReadGate? readGate = null, bool colourVoices = false)
     {
+        this.colourVoices = colourVoices;
         this.score = score;
         trackIndexes = tracks.Select(track => (double)track).ToList();
         this.layout = layout;
@@ -229,12 +232,18 @@ public sealed class EditorPage : IDisposable
         // The change below is put back, but a sound being written on a pool thread may have seen it: the gate tells it to start again. No wait: scrolling must not freeze.
         gate.MarkTouched();
         var cutTies = CutTiesFromBefore(firstBar, barCount);
+        var voiceStyles = new VoiceStyleKeeper();
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;
         try
         {
             style.HideEmptyStaves = hideEmptyStaves;
             style.HideEmptyStavesInFirstSystem = hideEmptyStaves;
+            if (colourVoices)
+            {
+                voiceStyles.Colour(ExtraVoicesIn(firstBar, barCount));
+            }
+
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
@@ -247,9 +256,20 @@ public sealed class EditorPage : IDisposable
         {
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
+            voiceStyles.Restore();
             renderer.Destroy();
             cutTies.ForEach(note => note.IsTieDestination = true);
         }
+    }
+
+    /// <summary>The voices 2 to 4 that hold something, in the shown tracks and the bars of the window.</summary>
+    private IEnumerable<Voice> ExtraVoicesIn(int firstBar, int barCount)
+    {
+        int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
+        return trackIndexes.Select(index => score.Tracks[(int)index]).SelectMany(track => track.Staves)
+            .SelectMany(staff => staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1))
+            .SelectMany(bar => bar.Voices.Skip(1))
+            .Where(voice => !voice.IsEmpty);
     }
 
     /// <summary>

@@ -590,6 +590,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             otherTracks, TimeSelection, editorSettings().RollShowDegrees, PitchLabelShift(), RollHands.IsKeyboard(track), PedalSpans())
         {
             ColourMode = NoteColourMode,
+            ColourVoices = editorSettings().ColourVoices,
             LaneKind = LaneKind,
             DynamicsBeats = dynamicsBeats,
             Original = OriginalToShow(),

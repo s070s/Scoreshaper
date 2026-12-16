@@ -29,6 +29,13 @@ public sealed partial class PianoRollViewModel
     private void ReadDynamicsBeats() =>
         dynamicsBeats = LaneKind == RollLaneKind.Dynamics && Model is not null && screen is not null ? RollDynamicsLane.Beats(screen.Score, Model) : [];
 
+    /// <summary>The View menu's Colour voices changed: the notes are painted again in the new colours.</summary>
+    public void ShowColourChange()
+    {
+        needsPaint = true;
+        Update();
+    }
+
     EditResult IRollViewHost.SetNoteColourMode(string name)
     {
         var mode = RollNoteColours.Named(name);

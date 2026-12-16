@@ -94,6 +94,9 @@ public sealed class EditorScreen : IDisposable
 
     public EditorColours? Colours { get; private set; }
 
+    /// <summary>Voices 2 to 4 are drawn in their own colours (View menu, Colour voices); the screen only, never the song or the print.</summary>
+    public bool ColourVoices { get; private set; } = true;
+
     /// <summary>The track that edits go to: the cursor's track. Choosing one (the drop-down) puts the cursor in it, at the same bar; the selection ends.</summary>
     public int ActiveTrack
     {
@@ -212,6 +215,12 @@ public sealed class EditorScreen : IDisposable
     public void SetHideEmptyStaves(bool hide)
     {
         HideEmptyStaves = hide;
+        Forget();
+    }
+
+    public void SetColourVoices(bool colour)
+    {
+        ColourVoices = colour;
         Forget();
     }
 
@@ -623,7 +632,7 @@ public sealed class EditorScreen : IDisposable
     {
         if (page is null)
         {
-            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate);
+            page = new EditorPage(score, shownTracks.Where(track => track < score.Tracks.Count), Layout, PageWidthUnits(), HideEmptyStaves, Colours, History.ReadGate, ColourVoices);
             windowStart = -1;
         }
 

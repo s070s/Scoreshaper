@@ -140,6 +140,9 @@ public sealed record RollPaintInput(
     /// <summary>What decides the colour of the note bars (FR-K24, FR-Q02); the velocity as before unless the view says otherwise.</summary>
     public RollNoteColourMode ColourMode { get; init; } = RollNoteColourMode.Velocity;
 
+    /// <summary>Notes of voices 2 to 4 take their <see cref="VoiceColours"/> while the colouring is by velocity (View menu, Colour voices); the screen only.</summary>
+    public bool ColourVoices { get; init; }
+
     /// <summary>What the lane panel shows (FR-K06).</summary>
     public RollLaneKind LaneKind { get; init; } = RollLaneKind.Velocity;
 

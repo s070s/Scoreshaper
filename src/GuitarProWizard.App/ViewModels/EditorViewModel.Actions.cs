@@ -184,6 +184,7 @@ public sealed partial class EditorViewModel
         MenuSetting.Fretboard => IsFretboardShown,
         MenuSetting.Percussion => IsPercussionShown,
         MenuSetting.PageLayout => IsPageLayout,
+        MenuSetting.ColourVoices => ColourVoices,
         _ => false,
     };
 
@@ -223,6 +224,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.FitWidth:
                 FitsWidth = !FitsWidth;
+                break;
+            case MenuSetting.ColourVoices:
+                ColourVoices = !ColourVoices;
                 break;
             case MenuSetting.PlayLoops:
                 PlayLoops = !PlayLoops;

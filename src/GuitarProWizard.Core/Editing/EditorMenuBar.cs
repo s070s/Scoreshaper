@@ -42,6 +42,9 @@ public enum MenuSetting
     Fretboard,
     Percussion,
     PageLayout,
+
+    /// <summary>Voices 2 to 4 are drawn in their own colours in the score and the piano roll.</summary>
+    ColourVoices,
 }
 
 /// <summary>
@@ -294,6 +297,7 @@ public static class EditorMenuBar
             Line("Page or line", EditorAction.ToggleLayout, setting: MenuSetting.PageLayout),
             Line("Files panel", EditorAction.ToggleFiles, setting: MenuSetting.FilesPanel),
             Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
+            new("Colour voices", Setting: MenuSetting.ColourVoices),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous section", EditorAction.PreviousSection),

@@ -30,13 +30,11 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double SelectedNoteGrowth = 2;
     private const double VoiceCursorFillOpacity = 0.18;
 
-    /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): orange, green, purple.</summary>
-    private static readonly Brush[] VoiceBrushes =
-    [
-        new SolidColorBrush(Color.FromRgb(0xE0, 0x7B, 0x00)),
-        new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0x4F)),
-        new SolidColorBrush(Color.FromRgb(0x9B, 0x59, 0xB6)),
-    ];
+    /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): the voice colours of the score and the roll (<see cref="VoiceColours"/>).</summary>
+    private static readonly Brush[] VoiceBrushes = Enumerable.Range(1, VoiceColours.VoiceCount - 1)
+        .Select(voice => VoiceColours.Of(voice)!.Value)
+        .Select(colour => (Brush)new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)))
+        .ToArray();
 
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
