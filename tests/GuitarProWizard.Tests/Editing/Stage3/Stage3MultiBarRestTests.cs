@@ -99,6 +99,23 @@ public class Stage3MultiBarRestTests
     }
 
     [Fact]
+    public void AClickOnTheDrawnMultiBarRest_PutsTheCursorInTheFirstBarOfTheRun()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.SetMultiBarRests(true);
+        screen.Draw().Dispose();
+        var (placed, bar) = screen.Placed.SelectMany(line => line.Line.Bars.Select(spot => (line, spot))).First(item => item.spot.Bar == 1);
+        var staff = placed.Line.Staves.First(spot => spot.Bar.MasterBar.Index == 1);
+        double x = placed.X + ((bar.Box.X + (bar.Box.Width / 2)) * screen.DrawScale);
+        double y = placed.Y + ((staff.Box.Y + (staff.Box.Height / 2)) * screen.DrawScale);
+
+        new EditorMouse(screen).Press(x, y, false, false);
+
+        Assert.Equal(1, screen.Cursor.Bar);
+    }
+
+    [Fact]
     public void ASelectionAcrossTheRun_AndTheOverlay_StillWork()
     {
         var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));

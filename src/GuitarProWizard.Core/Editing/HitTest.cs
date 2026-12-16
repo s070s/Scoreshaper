@@ -105,8 +105,26 @@ public static class HitTest
         var staff = line.Staves
             .Where(spot => spot.Bar.MasterBar.Index == bar.Bar && DistanceToStaff(spot, unitsY) <= Reach(spot))
             .MinBy(spot => DistanceToStaff(spot, unitsY));
-        var beat = staff is null ? null : NearestBeat(line, staff, unitsX, EditorPage.VoiceShownIn(staff.Bar, activeVoice));
-        return staff is null || beat is null ? null : OnEmptyStaff(bar.Bar, staff, beat, unitsY);
+        if (staff is null)
+        {
+            return null;
+        }
+
+        int voice = EditorPage.VoiceShownIn(staff.Bar, activeVoice);
+        var beat = NearestBeat(line, staff, unitsX, voice);
+        return beat is null ? OnCollapsedRest(bar.Bar, staff, voice, unitsY) : OnEmptyStaff(bar.Bar, staff, beat, unitsY);
+    }
+
+    /// <summary>A click on a drawn multi-bar rest: alphaTab records no beat for it, so the click means the first beat of the run's first bar (the run then opens bar by bar).</summary>
+    private static Hit? OnCollapsedRest(int bar, StaffSpot staff, int voice, double unitsY)
+    {
+        var firstBeat = staff.Bar.Voices[voice].Beats.FirstOrDefault();
+        if (firstBeat is null)
+        {
+            return null;
+        }
+
+        return OnEmptyStaff(bar, staff, new BeatSpot(firstBeat, staff.Kind, staff.Box), unitsY);
     }
 
     /// <summary>The box a click finds a note head in: at least <see cref="LeastNoteWidthPixels"/> wide on screen, centred on the head.</summary>
