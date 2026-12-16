@@ -1326,6 +1326,20 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
+        // Add voice and Remove voice: up to four voices on a staff, on the selected bars. Add voice runs at once; Remove voice asks which voice. Their lines are in the Bar menu.
+        .Register(new EditorTool("add-voice", "Add voice", BarTools.Group,
+            Key(EditorAction.AddVoice, EditorKeys.NoKey + EditorAction.AddVoice, false, false, "Add a voice of whole-bar rests to the selected bars (a staff has at most four voices)"),
+            VoiceTool.AddRun)
+        {
+            Needs = ToolNeeds.Song,
+        })
+        .Register(new EditorTool("remove-voice", "Remove voice", BarTools.Group,
+            Key(EditorAction.RemoveVoice, EditorKeys.NoKey + EditorAction.RemoveVoice, false, false, "Take voice 2, 3 or 4 out of the selected bars"),
+            VoiceTool.RemoveRun)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = VoiceTool.Fields,
+        })
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,
             Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),

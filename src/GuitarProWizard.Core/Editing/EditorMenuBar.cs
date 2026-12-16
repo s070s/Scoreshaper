@@ -145,6 +145,8 @@ public static class EditorMenuBar
     public const string ChordBoxLine = "Chord box…";
     public const string LyricsLine = "Lyrics…";
     public const string DuplicateSectionLine = "Duplicate section";
+    public const string AddVoiceLine = "Add voice";
+    public const string RemoveVoiceLine = "Remove voice…";
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
@@ -248,6 +250,8 @@ public static class EditorMenuBar
             Line("Insert bar before", EditorAction.InsertBar),
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
+            Line(AddVoiceLine, EditorAction.AddVoice),
+            Line(RemoveVoiceLine, EditorAction.RemoveVoice),
             Separator,
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
