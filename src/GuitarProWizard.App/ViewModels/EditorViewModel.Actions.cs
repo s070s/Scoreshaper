@@ -271,7 +271,7 @@ public sealed partial class EditorViewModel
                 return;
         }
 
-        if (EditorKeys.IsRunByWindow(action))
+        if (EditorKeys.IsRunAsMenuLine(action))
         {
             RunWindowAction(action);
             return;

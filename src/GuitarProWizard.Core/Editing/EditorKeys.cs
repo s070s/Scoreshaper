@@ -517,6 +517,13 @@ public static class EditorKeys
     public static bool IsRunByWindow(EditorAction action) =>
         RunByWindow.Contains(action) || EditorTools.Registry.ForAction(action) is { Key.Scope: EditorKeyScope.Editor };
 
+    /// <summary>
+    /// A menu line of the menu bar runs this action as its menu line (the Editor's <see cref="EditorMenu"/> entry) instead of pressing its key: the window's
+    /// own actions and every registered tool. A tool whose key is of the roll's scope is one of them too: its line has no key the score could press, so
+    /// pressing the key would do nothing (Tapping, Flam, Rim shot).
+    /// </summary>
+    public static bool IsRunAsMenuLine(EditorAction action) => IsRunByWindow(action) || EditorTools.Registry.ForAction(action) is not null;
+
     /// <summary>The words that end the tooltip of a length button: the keys that make a note shorter or longer.</summary>
     public static string LengthKeys() => $"{ShortcutOf(EditorAction.ShorterNote)} shorter, {ShortcutOf(EditorAction.LongerNote)} longer";
 
