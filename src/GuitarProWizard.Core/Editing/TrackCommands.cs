@@ -146,7 +146,7 @@ internal static class TrackLayout
     private const string Ellipsis = "...";
 
     /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller), with these ids.</summary>
-    private static Bar NewBar(Score score, int barIndex, InstrumentFamily family, double barId, double voiceId)
+    internal static Bar NewBar(Score score, int barIndex, InstrumentFamily family, double barId, double voiceId)
     {
         var reference = score.Tracks[0].Staves[0].Bars[barIndex];
         var bar = new Bar

@@ -108,7 +108,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
     }
 
     /// <summary>Every voice of every bar gets copies of the source beats with new ids. Ties stay marked and are linked again when the bars are finished.</summary>
-    private static List<Beat> CopyMusic(Score score, Staff source, Staff target)
+    internal static List<Beat> CopyMusic(Score score, Staff source, Staff target)
     {
         var copies = new List<Beat>();
         double nextVoiceId = Building.ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;

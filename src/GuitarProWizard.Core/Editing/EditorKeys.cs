@@ -326,6 +326,7 @@ public enum EditorAction
     MergeTracksAsVoices,
     MergeVoices,
     SplitIntoTracks,
+    DoubleStaff,
     TrackClef,
     ChangeClef,
     ChangeInstrument,

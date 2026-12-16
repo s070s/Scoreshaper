@@ -1,0 +1,140 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>Double staff for keyboard tracks: two staves split at one pitch, every note sounding the same after a save and reopen, one undo step, a brace in the print.</summary>
+[Collection(AlphaTabCollection.Name)]
+public class Stage3DoubleStaffTests
+{
+    private const string Header = "\\title \"P\" . ";
+    private const string PianoTrack = "\\track \"Piano\" \\instrument 0 :4 (c5 c3) e4 g2 b4 | :4 c4 b3 d5 c2 |";
+    private const string PianoSong = Header + PianoTrack;
+    private const string PianoAndGuitar = PianoSong + " \\track \"Guitar\" \\instrument 25 :4 5.6 6.6 7.6 8.6 | :4 5.6 6.6 7.6 8.6 |";
+    private const string PianoAndDrums = PianoSong + " \\track \"Drums\" \\instrument percussion :4 42 38 42 38 | :4 42 38 42 38 |";
+
+    private const string OneStaff = "G2 C3+C5 E4 G2 B4 | G2 C4 B3 D5 C2";
+    private const string TwoStavesAtMiddleC = "G2 C5 E4 r B4 | G2 C4 r D5 r || F4 C3 r G2 r | F4 r B3 r C2";
+
+    private static Score Song(string alphaTex = PianoSong) => TestSongs.FromAlphaTex(alphaTex);
+
+    /// <summary>Each staff of the first track: bar by bar its clef and what each beat holds (the pitches low to high, or r for a rest).</summary>
+    private static string Read(Score score) => string.Join(" || ", score.Tracks[0].Staves.Select(staff =>
+        string.Join(" | ", staff.Bars.Select(bar => bar.Clef + " " + string.Join(" ", bar.Voices[0].Beats.Select(beat =>
+            beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.OrderBy(note => note.RealValue).Select(note => NoteNames.ToName((int)note.RealValue)))))))));
+
+    /// <summary>What sounds in the first track, whichever staff holds it: bar, start in ticks, sounding pitch, length, sorted.</summary>
+    private static List<string> Sounding(Score score) =>
+        [.. score.Tracks[0].Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat =>
+            beat.Notes.Select(note => $"{beat.Voice.Bar.Index}@{Math.Round(beat.DisplayStart)}:{(int)note.RealValue}:{Math.Round(beat.DisplayDuration)}")).Order()];
+
+    [Fact]
+    public void TwoStaves_SplitAtMiddleC_NotesFromCUpStayAbove_TheRestGoBelow_EveryNoteSoundsTheSame_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song();
+        var sounding = Sounding(score);
+        Assert.Equal(OneStaff, Read(score));
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new SetStavesCommand(0, true), Read);
+
+        Assert.Equal(TwoStavesAtMiddleC, applied);
+        Assert.Equal(OneStaff, Read(score));
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        Assert.Equal(2, score.Tracks[0].Staves.Count);
+        Assert.Equal(sounding, Sounding(score));
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(TwoStavesAtMiddleC, Read(reopened));
+        Assert.Equal(sounding, Sounding(reopened));
+    }
+
+    [Fact]
+    public void ASplitPitch_DecidesWhereEachNoteGoes_AndTheSecondStaffHasTheSameBeats()
+    {
+        var score = Song();
+        var sounding = Sounding(score);
+
+        Assert.True(new SetStavesCommand(0, true, 72).Apply(score).Success);
+
+        Assert.Equal("G2 C5 r r r | G2 r r D5 r || F4 C3 E4 G2 B4 | F4 C4 B3 r C2", Read(score));
+        Assert.Equal(sounding, Sounding(score));
+        var upper = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => Math.Round(beat.DisplayStart)).ToList();
+        var lower = score.Tracks[0].Staves[1].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => Math.Round(beat.DisplayStart)).ToList();
+        Assert.Equal(upper, lower);
+    }
+
+    [Fact]
+    public void OneStaff_PutsTheNotesBackTogether_UndoGivesTheTwoStavesBack_AndTwoStavesAgainSplitsAtTheNewPitch()
+    {
+        var score = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var history = new EditHistory(score);
+        var sounding = Sounding(score);
+
+        Assert.True(history.Do(new SetStavesCommand(0, false)).Success);
+        Assert.Equal(OneStaff, Read(score));
+        Assert.Equal(sounding, Sounding(score));
+        history.Undo();
+        Assert.Equal(TwoStavesAtMiddleC, Read(score));
+
+        Assert.True(history.Do(new SetStavesCommand(0, true, 72)).Success);
+        Assert.Equal("G2 C5 r r r | G2 r r D5 r || F4 C3 E4 G2 B4 | F4 C4 B3 r C2", Read(score));
+        Assert.Equal(sounding, Sounding(score));
+        history.Undo();
+        Assert.Equal(TwoStavesAtMiddleC, Read(score));
+        history.Redo();
+        Assert.Equal("G2 C5 r r r | G2 r r D5 r || F4 C3 E4 G2 B4 | F4 C4 B3 r C2", Read(score));
+    }
+
+    [Fact]
+    public void Refused_ForAGuitarAndADrumTrack_ForOneStaffOnOneStaff_ForAPitchOutsideMidi_AndWhenTheStavesNoLongerAlign()
+    {
+        var score = Song(PianoAndGuitar);
+        var guitar = new SetStavesCommand(1, true).Apply(score);
+        Assert.False(guitar.Success);
+        Assert.Contains("keyboard track", guitar.Message);
+        Assert.Single(score.Tracks[1].Staves);
+
+        Assert.False(new SetStavesCommand(1, true).Apply(Song(PianoAndDrums)).Success);
+        Assert.Contains("one staff already", new SetStavesCommand(0, false).Apply(Song()).Message);
+        Assert.Contains("split pitch", new SetStavesCommand(0, true, 200).Apply(Song()).Message);
+
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var lower = score.Tracks[0].Staves[1].Bars[0].Voices[0];
+        Assert.True(new SplitCommand([new BeatPosition(0, 1, 0, 0, 0)]).Apply(score).Success);
+        Assert.NotEqual(lower.Beats.Count, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        string apart = new SetStavesCommand(0, false).Apply(score).Message;
+        Assert.Contains("other beats in the two staves", apart);
+        Assert.Equal(2, score.Tracks[0].Staves.Count);
+    }
+
+    [Fact]
+    public void TheTool_IsInTheTracksGroup_ChoosesTwoStavesAtAPitch_AsOneUndoStepNamedMakeTwoStaves()
+    {
+        var tool = EditorTools.Registry.ForAction(EditorAction.DoubleStaff)!;
+        Assert.Equal("Double staff…", tool.MenuLabel);
+        Assert.Equal(TrackTools.Group, tool.Group);
+
+        var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var values = new ToolValues(new Dictionary<string, string> { [StaffTools.StavesKey] = StaffTools.TwoChoice, [StaffTools.PitchKey] = "C4" });
+        Assert.True(StaffTools.Run(screen, values).Success);
+        Assert.Equal(TwoStavesAtMiddleC, Read(screen.Score));
+        Assert.Equal("Undo Make two staves", screen.History.UndoText);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(OneStaff, Read(screen.Score));
+    }
+
+    [Fact]
+    public void ThePrint_JoinsTheTwoStavesWithABrace_AndShowsTheBassClefOnTheLowerStaff()
+    {
+        var one = Song();
+        var two = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(two).Success);
+
+        Assert.Contains(MusicFontSymbol.Brace, Stage3Drawing.Symbols(two));
+        Assert.DoesNotContain(MusicFontSymbol.Brace, Stage3Drawing.Symbols(one));
+        Assert.Contains(MusicFontSymbol.FClef, Stage3Drawing.Symbols(two));
+        Assert.DoesNotContain(MusicFontSymbol.FClef, Stage3Drawing.Symbols(one));
+    }
+}

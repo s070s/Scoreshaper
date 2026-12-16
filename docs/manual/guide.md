@@ -501,6 +501,17 @@ asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**U
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
+#### Double staff for keyboard tracks
+
+A piano, organ or synth-keys track can have **two staves**, as piano music is written: the notes from a **split pitch** up in an upper staff with a treble clef, the notes below it in a lower staff with a bass clef, joined by a brace.
+
+1. Put the cursor in the keyboard track and open **Tools** > **Drums and tracks** > **Double staff…** (or find it with **Find a tool…**).
+2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
+3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. One undo step.
+4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
+
+Only keyboard tracks can have two staves, and never more than two. A Guitar Pro file keeps both staves and their notes, but not the split pitch; the sheets print both staves joined by a brace.
+
 #### Parts
 
 A **part** is a named choice of whole tracks of a song, such as "Guitar and bass" or "Piano only". Every song has the part **All tracks**: it is every track, it is always there, and it cannot be renamed or deleted.

@@ -36,6 +36,21 @@ internal static class TrackSplitting
         }
     }
 
+    /// <summary>The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest.</summary>
+    public static void KeepNotes(Staff staff, Func<int, bool> keeps)
+    {
+        foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        {
+            foreach (var note in beat.Notes.Where(note => !keeps((int)note.RealValue)).ToList())
+            {
+                beat.RemoveNote(note);
+            }
+        }
+
+        DropEmptyGraceBeats(staff);
+        AddVoiceCommand.Finish([.. staff.Bars]);
+    }
+
     public static string Names(Score score, int trackIndex, int count) =>
         string.Join(", ", Enumerable.Range(trackIndex, count).Select(index => score.Tracks[index].Name));
 }
@@ -178,8 +193,8 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
         bars = [.. staff!.Bars];
         voiceBeats = [.. bars.SelectMany(bar => bar.Voices).Select(voice => (voice, VoiceSlots.Beats(voice)))];
         snapshot = BeatSnapshot.Take(voiceBeats.SelectMany(entry => entry.Beats).Where(beat => beat.Notes.Count > 0));
-        KeepNotes(staff, sounds => sounds < splitPitch);
-        KeepNotes(score.Tracks[trackIndex + 1].Staves[0], sounds => sounds >= splitPitch);
+        TrackSplitting.KeepNotes(staff, sounds => sounds < splitPitch);
+        TrackSplitting.KeepNotes(score.Tracks[trackIndex + 1].Staves[0], sounds => sounds >= splitPitch);
         string made = $"Notes from {NoteNames.ToName(splitPitch)} up went to the new track {score.Tracks[trackIndex + 1].Name}.";
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
     }
@@ -212,20 +227,5 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
         }
 
         return notes.All(note => (int)note.RealValue < splitPitch) ? $"Every note is lower than {name}, so there is nothing for a second track." : "";
-    }
-
-    /// <summary>The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest.</summary>
-    private static void KeepNotes(Staff staff, Func<int, bool> keeps)
-    {
-        foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
-        {
-            foreach (var note in beat.Notes.Where(note => !keeps((int)note.RealValue)).ToList())
-            {
-                beat.RemoveNote(note);
-            }
-        }
-
-        TrackSplitting.DropEmptyGraceBeats(staff);
-        AddVoiceCommand.Finish([.. staff.Bars]);
     }
 }

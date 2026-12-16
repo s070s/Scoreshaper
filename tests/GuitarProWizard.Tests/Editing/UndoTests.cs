@@ -243,6 +243,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new MergeTracksAsVoicesCommand([0, 1])),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new SplitVoicesIntoTracksCommand(0), score => new MoveToVoiceCommand([new SelectedItem(Beat(0, 1), null)], 2).Apply(score)),
         On(NoteCommandTests.Song("(0.6 0.1) 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new SplitChordByPitchCommand(0, 52)),
+        On("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 (c5 c3) e4 g2 b4 | :4 c4 b3 d5 c2 |", () => new SetStavesCommand(0, true)),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |"), () => new ProgressionCommand(
             new PatternNotes(3840, false, 0, "Major", [new PatternStep(0, 3840, [48])]), Beat(0, 0), [new ProgressionSlot(new ChordSpec(0, ChordQualities.All[0]), "C", [0])])),
         OnThreeTracks(() => new SetPitchRangeCommand(0, new PitchRange(45, 76))),

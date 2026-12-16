@@ -1485,6 +1485,14 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = TrackVoiceTools.SplitFields,
         })
+        // Double staff…: a keyboard track gets one staff or two (piano style) split at one pitch; the sheets join the two staves with a brace. Its line is in the Tools menu only (the Track menu is full); no key.
+        .Register(new EditorTool("double-staff", "Double staff", TrackTools.Group,
+            Key(EditorAction.DoubleStaff, EditorKeys.NoKey + EditorAction.DoubleStaff, false, false, "Give a keyboard track one staff or two, split at a pitch"),
+            StaffTools.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = StaffTools.Fields,
+        })
         // Jump: the instruction (D.C., D.S. and their "al" forms) and the target sign of a bar, for every track. Its line is in the Bar menu.
         .Register(new EditorTool("jump", "Jump", BarTools.Group,
             Key(EditorAction.Jump, EditorKeys.NoKey + EditorAction.Jump, false, false, "Set or take away the jump instruction and the target sign of a bar"),
