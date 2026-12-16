@@ -94,4 +94,22 @@ public class Stage3SlashTests
 
         Assert.NotEqual(before.Count(symbol => symbol == MusicFontSymbol.NoteheadBlack), after.Count(symbol => symbol == MusicFontSymbol.NoteheadBlack));
     }
+
+    [Fact]
+    public void ASlashedBeat_DrawsNoAccidental_WhileTheDrawingHidesIt_AndTheSongIsUnchangedAfterwards()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" \\staff {score} :4 2.6 5.6 5.6 5.6 |");
+        Assert.True(new Stage3MarkCommand([Item(0, 0, 0)], SlashTool.Slash, "slash").Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        int shownNow = Stage3Drawing.Symbols(score).Count(symbol => symbol == MusicFontSymbol.AccidentalSharp);
+
+        var hidden = SlashedBeatSigns.Hide(score.Tracks[0].Staves[0].Bars);
+        int shownWhileHidden = Stage3Drawing.Symbols(score).Count(symbol => symbol == MusicFontSymbol.AccidentalSharp);
+        SlashedBeatSigns.Restore(hidden);
+
+        Assert.Equal(1, shownNow); // the sharp of the slashed F is the stray sign
+        Assert.Equal(0, shownWhileHidden);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal(NoteAccidentalMode.Default, BeatOf(score, 0, 0, 0).Notes[0].AccidentalMode);
+    }
 }

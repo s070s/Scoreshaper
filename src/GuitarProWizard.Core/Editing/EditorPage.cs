@@ -259,6 +259,7 @@ public sealed class EditorPage : IDisposable
         bool hadMultiTrackRest = style.MultiTrackMultiBarRest;
         var hadPerTrackRest = style.PerTrackMultiBarRest;
         var openedBars = new List<MasterBar>();
+        var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
         try
         {
             style.HideEmptyStaves = hideEmptyStaves;
@@ -286,6 +287,7 @@ public sealed class EditorPage : IDisposable
                 openedBars = OpenRunOfCursor(firstBar, barCount);
             }
 
+            hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
@@ -300,6 +302,7 @@ public sealed class EditorPage : IDisposable
             style.MultiTrackMultiBarRest = hadMultiTrackRest;
             style.PerTrackMultiBarRest = hadPerTrackRest;
             openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
+            SlashedBeatSigns.Restore(hiddenSigns);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             voiceStyles.Restore();
@@ -333,6 +336,14 @@ public sealed class EditorPage : IDisposable
     /// </summary>
     private static List<EditorLine> CountCollapsedBars(List<EditorLine> lines, int lastDrawnBar) =>
         lines.Select((line, index) => line with { LastBar = index + 1 < lines.Count ? lines[index + 1].FirstBar - 1 : lastDrawnBar }).ToList();
+
+    /// <summary>The bars of the shown tracks in the window.</summary>
+    private IEnumerable<Bar> BarsIn(int firstBar, int barCount)
+    {
+        int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
+        return trackIndexes.Select(index => score.Tracks[(int)index]).SelectMany(track => track.Staves)
+            .SelectMany(staff => staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1));
+    }
 
     /// <summary>The voices 2 to 4 that hold something, in the shown tracks and the bars of the window.</summary>
     private IEnumerable<Voice> ExtraVoicesIn(int firstBar, int barCount) => VoicesIn(firstBar, barCount).Where(voice => voice.Index > 0);
