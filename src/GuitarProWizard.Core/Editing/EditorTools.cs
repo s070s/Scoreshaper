@@ -1564,6 +1564,16 @@ public static class EditorTools
             StartWith = BarsPerLineTool.StartWith,
             ForgottenKeys = BarsPerLineTool.ForgottenKeys,
         })
+        // Track names: full, short or none at the start of each line, and the tunings above the first line shown or hidden, for the whole song. Its line is in the View menu; no key.
+        .Register(new EditorTool("track-names", "Track names", SongInformationTool.Group,
+            Key(EditorAction.StaffNames, EditorKeys.NoKey + EditorAction.StaffNames, false, false, "Choose how the track names are written on the sheet and the print, and whether the tunings show"),
+            StaffNamesTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = StaffNamesTool.Fields,
+            StartWith = StaffNamesTool.StartWith,
+            ForgottenKeys = StaffNamesTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),

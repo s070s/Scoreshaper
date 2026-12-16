@@ -75,6 +75,7 @@ public static class SheetRenderer
         bool numbersBySong = SongBarsFit(score, songBars);
         var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
         var barNumbers = Editing.BarNumberChoice.PrintDisplay(score);
+        var storedNames = Editing.StaffNameStyle.Of(score); // the print's own name look must not be read back as a choice of the song
         PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong, barNumbers);
         var settings = PrintSettings(sheet);
         var renderer = new ScoreRenderer(settings) { Width = width };
@@ -110,6 +111,7 @@ public static class SheetRenderer
         {
             // The same score is drawn again at smaller sizes: it must still hold the song's choice.
             score.Stylesheet.BarNumberDisplay = stored;
+            storedNames.ApplyTo(score);
             Editing.SlashedBeatSigns.Restore(hiddenSigns);
             renderer.Destroy();
         }
@@ -208,6 +210,12 @@ public static class SheetRenderer
         {
             // A written pitch also moves the key (this is a copy of the part, so the bars keep it).
             Editing.WrittenKeySignature.Show(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
+        }
+
+        // A song whose track names were chosen in the Editor keeps its choice.
+        if (Editing.StaffNames.Of(score) is not null)
+        {
+            return;
         }
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.

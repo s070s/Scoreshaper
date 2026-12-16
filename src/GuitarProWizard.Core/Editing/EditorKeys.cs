@@ -335,6 +335,7 @@ public enum EditorAction
     Barline,
     BarNumbers,
     BarsPerLine,
+    StaffNames,
     OtherTuplet,
     StemAuto,
     StemUp,

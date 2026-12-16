@@ -32,7 +32,7 @@ public class EditorMenuBarTests
         // Jump has a line in the Bar menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.Jump);
         // Track clef, Change clef at this bar, Pickup bar and Barline have a line in the Bar menu, Bar numbers one in the View menu and, as tools, one in the Tools menu.
-        new[] { EditorAction.TrackClef, EditorAction.ChangeClef, EditorAction.PickupBar, EditorAction.Barline, EditorAction.BarNumbers, EditorAction.BarsPerLine }.ToList().ForEach(action => actions.Remove(action));
+        new[] { EditorAction.TrackClef, EditorAction.ChangeClef, EditorAction.PickupBar, EditorAction.Barline, EditorAction.BarNumbers, EditorAction.BarsPerLine, EditorAction.StaffNames }.ToList().ForEach(action => actions.Remove(action));
         // Make slashes and Back to notes have a line in the Bar menu and, as tools, one in the Tools menu.
         new[] { EditorAction.MakeSlashes, EditorAction.BackToNotes, EditorAction.CleanUp }.ToList().ForEach(action => actions.Remove(action));
         // Chord name has a line in the Note menu and, as a tool, one in the Tools menu.

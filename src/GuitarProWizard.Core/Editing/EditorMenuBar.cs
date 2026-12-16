@@ -171,6 +171,7 @@ public static class EditorMenuBar
     public const string BarlineLine = "Barline…";
     public const string BarNumbersLine = "Bar numbers…";
     public const string BarsPerLineLine = "Bars per line…";
+    public const string TrackNamesLine = "Track names…";
     public const string ChordNameLine = "Chord name…";
     public const string NameFromNotesLine = "Name from notes";
     public const string ChordBoxLine = "Chord box…";
@@ -368,6 +369,7 @@ public static class EditorMenuBar
             new("Part", Setting: MenuSetting.PartChoice),
             Line(BarNumbersLine, EditorAction.BarNumbers),
             Line(BarsPerLineLine, EditorAction.BarsPerLine),
+            Line(TrackNamesLine, EditorAction.StaffNames),
             Separator,
             Line("Go to", EditorAction.GoToBar, takesKeyboard: true),
             Line("Previous section", EditorAction.PreviousSection),
