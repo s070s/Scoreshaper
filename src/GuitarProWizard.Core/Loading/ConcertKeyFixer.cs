@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -16,6 +17,30 @@ public static class ConcertKeyFixer
     private const string NominalKeyTag = "<NominalKey>";
 
     public static void Fix(Score score, byte[] fileBytes)
+    {
+        FixNominalKeys(score, fileBytes);
+        FixMovedKeys(score);
+    }
+
+    /// <summary>
+    /// A written-pitch staff whose bars carry another key than the song's own was moved by alphaTab's reader (it does so for a Transpose element on a track after the first): the bars
+    /// get the song's key of their master bar back. A staff the reader left alone, or one an octave or none away from the sound, is not touched.
+    /// </summary>
+    private static void FixMovedKeys(Score score)
+    {
+        foreach (var track in score.Tracks)
+        {
+            foreach (var staff in track.Staves.Where(staff => !staff.IsPercussion && (int)staff.DisplayTranspositionPitch % MusicLimits.SemitonesPerOctave != 0))
+            {
+                for (int barIndex = 0; barIndex < staff.Bars.Count && barIndex < score.MasterBars.Count; barIndex++)
+                {
+                    staff.Bars[barIndex].KeySignature = score.MasterBars[barIndex].KeySignature;
+                }
+            }
+        }
+    }
+
+    private static void FixNominalKeys(Score score, byte[] fileBytes)
     {
         if (!FileSignatures.IsZip(fileBytes))
         {

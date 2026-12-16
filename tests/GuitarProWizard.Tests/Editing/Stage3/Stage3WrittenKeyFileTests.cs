@@ -88,4 +88,19 @@ public class Stage3WrittenKeyFileTests
         Assert.All(staff.Bars, bar => Assert.Equal(KeySignature.C, bar.KeySignature));
         Assert.Equal(2, SharpsDrawn(score));
     }
+
+    /// <summary>alphaTab's reader moves the key of a Transpose element on a track after the first; the clarinet as the second track must come back in concert C too.</summary>
+    [Fact]
+    public void AClarinetAsSecondTrack_KeepsConcertCInTheBars_AfterASaveAndReopen()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :1 0.1 | 0.1 | \\track \"C\" :1 0.1 | 0.1 |");
+        Assert.True(new SetWrittenPitchCommand(1, 2).Apply(score).Success);
+
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        var staff = reopened.Tracks[1].Staves[0];
+
+        Assert.Equal(-2, staff.DisplayTranspositionPitch);
+        Assert.All(staff.Bars, bar => Assert.Equal(KeySignature.C, bar.KeySignature));
+        Assert.All(reopened.Tracks[0].Staves[0].Bars, bar => Assert.Equal(KeySignature.C, bar.KeySignature));
+    }
 }
