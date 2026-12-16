@@ -23,6 +23,11 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > the selection and typing switches, lengths on rests), the files and checksums name 2.1.1, and devlog 5 (section 9b)
 > tells the fixes. No new pictures.
 
+> **2.7.0 texts (2026-12).** ScoreShaper is now described as an editor for guitar techniques, drums, song structure and
+> text: the first line and the "Editor" feature list of `release/itch-description.html`, a "New in 2.7" list there (the
+> 2.6 list is one line), the feature list and "New in 2.7.0" block below, and devlog 7 (section 9b). The itch.io texts
+> carry no price line. The checksums in sections 9a still name 2.6.0 until the 2.7.0 zips are built.
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
@@ -147,6 +152,16 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
 > - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
+> **New in 2.7.0: an editor for guitar techniques, drums, song structure and text**
+>
+> - **Guitar techniques:** bends, whammy bar, slides, hammer-ons and pull-offs, harmonics, grace notes, touch marks,
+>   accents and fingering, from a Technique menu.
+> - **Drums:** a standard kit of 18 pieces, rim shots, drum rolls and hi-hat states, entered on the staff, with a Kit map
+>   window and saved kits.
+> - **Song structure:** section markers, jumps and repeats checked on every save, Go to a section, Duplicate section.
+> - **Text:** free text on a beat, chord names and chord boxes, and lyrics with several verses.
+> - **Song information** window; every mark survives save and reopen, batch runs, transpose and paste.
+>
 > **New in 2.1.0: 58 score tools in the Editor**
 >
 > The Editor (second item on the left) opens one song so you can correct it, play it and save it. Version 2.1.0 adds a
@@ -220,6 +235,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - 40 presets plus your own
 - Illustrated user guide and Help menu
 - Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
+- An editor for guitar techniques, drums, song structure and text (new in 2.7.0)
 - 58 score tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
   strums, pitch bends, velocity, humanize, quantize and swing, note lengths, generators and a pattern library
 - Fretboard and Percussion panes: enter notes by clicking
@@ -575,6 +591,20 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >   selected notes.
 > - **Tidier menus:** one name for each tool, a tick on every on/off line, and the piano roll's tools in one submenu.
 > - **Faster:** a quicker start, and a big song opens without freezing the window.
+>
+> Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
+> The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.
+
+**Devlog 7 – title:** ScoreShaper 2.7.0: an editor for guitar techniques, drums, song structure and text (type "Release")
+
+> Version 2.7.0 is out. The Editor now covers much more of a song:
+> - **Guitar techniques:** bends, whammy bar, slides, hammer-ons and pull-offs, harmonics, grace notes, touch marks,
+>   accents and fingering, from a Technique menu.
+> - **Drums:** a standard kit of 18 pieces, rim shots, drum rolls and hi-hat states, entered on the staff, with a Kit map
+>   window and saved kits.
+> - **Song structure:** section markers, jumps and repeats checked on every save, Go to a section, and Duplicate section.
+> - **Text:** free text on a beat, chord names and chord boxes, and lyrics with several verses.
+> - **Marks stay:** they survive save and reopen, batch runs, transpose and paste.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
 > The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.
