@@ -1262,6 +1262,13 @@ public static class EditorTools
         .Register(new EditorTool("slur", "Slur", "Techniques",
             Key(EditorAction.Slur, EditorKeys.NoKey + EditorAction.Slur, false, false, "Slur the selected notes from the first to the last, or take the slur off"),
             SlurTool.Run))
+        // Fermata dialog (Technique menu, Marks): the beat of each selected note or rest gets a short, medium or long fermata (None takes it off); playing holds the time. The writer keeps it (probe EXP-016); one undo step; no key.
+        .Register(new EditorTool("fermata", "Fermata", "Techniques",
+            Key(EditorAction.Fermata, EditorKeys.NoKey + EditorAction.Fermata, false, false, "Put a short, medium or long fermata on the selected notes or rests, or take it off"),
+            FermataTool.Run)
+        {
+            Fields = FermataTool.Fields,
+        })
         // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),
