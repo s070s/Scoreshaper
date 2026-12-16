@@ -1469,6 +1469,16 @@ public static class EditorTools
             QuestionAbout = PickupTool.Question,
             NoTrial = true,
         })
+        // Barline: the line at the end of a bar, Normal or Double (a Guitar Pro file keeps no other style). Its line is in the Bar menu; no key.
+        .Register(new EditorTool("barline", "Barline", SongInformationTool.Group,
+            Key(EditorAction.Barline, EditorKeys.NoKey + EditorAction.Barline, false, false, "Make the line at the end of a bar a double barline, or a normal one again"),
+            BarlineTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = BarlineTool.Fields,
+            StartWith = BarlineTool.StartWith,
+            ForgottenKeys = BarlineTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),

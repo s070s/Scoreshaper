@@ -100,6 +100,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand
         to.TimeSignatureDenominator = from.TimeSignatureDenominator;
         to.TimeSignatureCommon = from.TimeSignatureCommon;
         to.IsFreeTime = from.IsFreeTime;
+        SetBarlineCommand.SetDouble(to, SetBarlineCommand.IsDouble(from));
         to.TripletFeel = from.TripletFeel;
         to.KeySignature = from.KeySignature;
         to.KeySignatureType = from.KeySignatureType;
