@@ -137,6 +137,12 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
             return EditResult.Refused("Insert at least one bar.");
         }
 
+        // A Guitar Pro file keeps the pickup flag of the first bar only, so a bar in front of a pickup bar would lose it on a save.
+        if (beforeBar == 0 && score.MasterBars[0].IsAnacrusis)
+        {
+            return EditResult.Refused("The first bar is a pickup bar, so no bar can go before it: take the pickup off first, or insert after it.");
+        }
+
         string problem = beforeBar < score.MasterBars.Count ? BarLayout.CheckNoTies(score, beforeBar, beforeBar - 1) : "";
         if (problem.Length > 0)
         {
