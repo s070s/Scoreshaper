@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Tracks;
@@ -180,14 +181,39 @@ public static class SongParts
         TrackListEditor.KeepTracks(copy, indexes.Contains, TrackOperationKind.KeepOnly);
         if (bars is { } span)
         {
+            double tempoAtStart = TempoBefore(copy, span.First - 1);
             string problem = NewPart.KeepBars(copy, span.First - 1, span.Last - 1);
             if (problem.Length > 0)
             {
                 throw new InvalidOperationException(problem);
             }
+
+            KeepTempo(copy, tempoAtStart);
         }
 
         return GuitarProWriter.ToBytes(copy);
+    }
+
+    /// <summary>The tempo in effect where the bar starts (the song's tempo, changed by every tempo mark of the bars before it).</summary>
+    private static double TempoBefore(Score score, int barIndex)
+    {
+        double tempo = score.Tempo;
+        foreach (var masterBar in score.MasterBars.Take(barIndex))
+        {
+            tempo = BarInfoReader.TempoAtEnd(masterBar) ?? tempo;
+        }
+
+        return tempo;
+    }
+
+    /// <summary>Cutting away the first bars takes their tempo mark with them, so the first kept bar gets the tempo it started with (unless it sets one itself).</summary>
+    private static void KeepTempo(Score score, double tempo)
+    {
+        var first = score.MasterBars[0];
+        if (BarInfoReader.TempoSetAtStart(first) is null)
+        {
+            first.TempoAutomations.Insert(0, new Automation { Type = AutomationType.Tempo, Value = tempo, RatioPosition = 0, IsLinear = false });
+        }
     }
 
     /// <summary>The heading of the printed sheet of the part: the song's title and the part's name under it.</summary>

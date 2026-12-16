@@ -174,6 +174,21 @@ public partial class Stage2WindowRulesTests
     }
 
     [Fact]
+    public void TheExportWindow_IsWideEnoughForItsFourFileTypeButtons()
+    {
+        // Each file type button takes 120 pixels and the buttons are 16 apart; a narrower window cut the last label to "PNC" (live look, 2026-12-16).
+        const int ButtonWidth = 120;
+        const int ButtonGap = 16;
+        const int ButtonCount = 4;
+        string xaml = AppFile("ExportWindow.xaml");
+
+        int width = int.Parse(Regex.Match(xaml, "<StackPanel Margin=\"24\" Width=\"(\\d+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(ButtonCount, Regex.Count(xaml, "GroupName=\"ExportFormat\""));
+        Assert.True(width >= ButtonCount * ButtonWidth + (ButtonCount - 1) * ButtonGap, $"The window content is {width} pixels wide.");
+    }
+
+    [Fact]
     public void OnlyTheKitMapWindow_CanBeResized_AndKeepsItsSize()
     {
         Assert.Contains("ResizeMode=\"CanResize\"", AppFile("KitMapWindow.xaml"));

@@ -13,7 +13,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <StackPanel Margin="24" Width="460">
+    <StackPanel Margin="24" Width="540">
       <TextBlock Text="File type" Margin="0,0,0,6" />
       <StackPanel Orientation="Horizontal">
         <RadioButton x:Name="GuitarProButton" GroupName="ExportFormat" Content="Guitar Pro" IsChecked="True" Checked="OnFormatChanged" AutomationProperties.Name="Guitar Pro"

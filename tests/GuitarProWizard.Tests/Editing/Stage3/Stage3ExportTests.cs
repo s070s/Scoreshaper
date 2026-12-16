@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Tests.Tracks;
@@ -86,6 +87,24 @@ public sealed class Stage3ExportTests : IDisposable
         byte[] bytes = Convert.FromHexString(hex);
         bool isUtf16 = bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF;
         return isUtf16 ? System.Text.Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2) : System.Text.Encoding.Latin1.GetString(bytes);
+    }
+
+    [Fact]
+    public void BarRange_KeepsTheTempoInEffectAtItsFirstBar()
+    {
+        const string tempoSong = "\\title \"T\" \\tempo 100 . \\track \"G\" :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\tempo 140 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 |";
+        var score = ScoreReader.ImportAlphaTex(tempoSong);
+
+        double TempoAtStartOfRange(int first, int last)
+        {
+            var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null, (first, last)));
+            return BarInfoReader.TempoSetAtStart(printed.MasterBars[0]) ?? double.NaN;
+        }
+
+        Assert.Equal(100, TempoAtStartOfRange(2, 3));
+        Assert.Equal(140, TempoAtStartOfRange(3, 4));
+        Assert.Equal(140, TempoAtStartOfRange(4, 5));
+        Assert.Equal(100, TempoAtStartOfRange(1, 5));
     }
 
     [Fact]
