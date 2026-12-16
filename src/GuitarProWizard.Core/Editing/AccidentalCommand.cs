@@ -38,7 +38,7 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
             return EffectPlan.Skip;
         }
 
-        return notes.All(note => note.AccidentalMode == ModeFor(note)) ? EffectPlan.Already : EffectPlan.Write;
+        return notes.All(IsAlready) ? EffectPlan.Already : EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipReason.Drum;
@@ -49,6 +49,21 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
         {
             note.AccidentalMode = ModeFor(note);
         }
+    }
+
+    /// <summary>
+    /// True when the note is drawn as asked. alphaTab draws a forced sign exactly like the plain rules when it is the sign <see cref="SignOf"/> names (it only ever draws a
+    /// sign the key or the bar does not already give), and the Guitar Pro reader forces a mode on every note it opens: so for "as the key says" such a note counts as
+    /// already done, and no rewrite of the note is needed.
+    /// </summary>
+    private bool IsAlready(Note note)
+    {
+        if (note.AccidentalMode == ModeFor(note))
+        {
+            return true;
+        }
+
+        return show == AccidentalShow.Automatic && note.AccidentalMode == SignOf(note);
     }
 
     /// <summary>The mode that gives the note the asked look.</summary>

@@ -89,6 +89,46 @@ public class Stage3AccidentalTests
     }
 
     [Fact]
+    public void ASongSavedAndReopened_HasASignForcedOnEveryNote_AndAsTheKeySaysCountsThemAsDrawnLikeTheKeySays()
+    {
+        var reopened = TestSongs.RoundTrip(TestSongs.FromAlphaTex(Song));
+        Assert.StartsWith("ForceNatural,ForceSharp,ForceNatural,-", Modes(reopened));
+        var before = EditTestHelper.SavedContent(reopened);
+
+        var result = new AccidentalCommand([Item(0, 0), Item(0, 1), Item(0, 2)], AccidentalShow.Automatic).Apply(reopened);
+
+        Assert.False(result.Success);
+        Assert.Equal("The selected notes show their accidental like this already.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(reopened));
+    }
+
+    [Fact]
+    public void AsTheKeySays_StillWritesANoteWithAHiddenSignOrADifferentSpelling()
+    {
+        var reopened = TestSongs.RoundTrip(TestSongs.FromAlphaTex(Song));
+        reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].AccidentalMode = NoteAccidentalMode.ForceFlat;
+        reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes[0].AccidentalMode = NoteAccidentalMode.ForceNone;
+
+        Assert.True(new AccidentalCommand([Item(0, 1)], AccidentalShow.Automatic).Apply(reopened).Success);
+        Assert.True(new AccidentalCommand([Item(0, 2)], AccidentalShow.Automatic).Apply(reopened).Success);
+
+        Assert.StartsWith("ForceNatural,Default,Default,-", Modes(reopened));
+    }
+
+    [Fact]
+    public void ShownDrawsNoSignThatTheKeyAndTheBarDoNotGiveAnyway_BecauseAlphaTabHasNoCourtesySign()
+    {
+        // alphaTab 1.8.4 draws a sign only where the key and the bar do not already give it, so "Shown" is kept in the file but never adds a drawn sign (measured here).
+        var score = TestSongs.FromAlphaTex(Song);
+        var plain = Stage3Drawing.Symbols(score);
+        Assert.True(new AccidentalCommand([Item(0, 0), Item(0, 1), Item(0, 2)], AccidentalShow.Shown).Apply(score).Success);
+
+        Assert.Equal(plain, Stage3Drawing.Symbols(score));
+        Assert.Equal(2, plain.Count(symbol => symbol == MusicFontSymbol.AccidentalSharp));
+        Assert.DoesNotContain(MusicFontSymbol.AccidentalNatural, plain);
+    }
+
+    [Fact]
     public void ShowingTwice_SaysThereIsNothingToChange_AndADrumTrackIsRefused()
     {
         var score = TestSongs.FromAlphaTex(Song);
