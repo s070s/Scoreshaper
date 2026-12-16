@@ -154,6 +154,7 @@ public static class EditorMenuBar
     public const string JumpLine = "Jump…";
     public const string TrackClefLine = "Track clef…";
     public const string ChangeClefLine = "Change clef at this bar…";
+    public const string PickupBarLine = "Pickup bar…";
     public const string ChordNameLine = "Chord name…";
     public const string NameFromNotesLine = "Name from notes";
     public const string ChordBoxLine = "Chord box…";
@@ -296,6 +297,7 @@ public static class EditorMenuBar
             Line(JumpLine, EditorAction.Jump),
             Line(TrackClefLine, EditorAction.TrackClef),
             Line(ChangeClefLine, EditorAction.ChangeClef),
+            Line(PickupBarLine, EditorAction.PickupBar),
             Line(SectionLine, EditorAction.Section),
             Line(DuplicateSectionLine, EditorAction.DuplicateSection),
             Line(RenumberMarkersLine, EditorAction.RenumberMarkers),

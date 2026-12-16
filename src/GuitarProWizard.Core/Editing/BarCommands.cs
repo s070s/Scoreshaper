@@ -573,7 +573,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     /// A voice of rests is made again for the new length; a voice with notes loses the rests at its end that no longer fit
     /// (a rest that reaches over the end is cut short) and gets rests at its end when the bar is longer now.
     /// </summary>
-    private static void FitVoice(Voice voice, int newTicks)
+    internal static void FitVoice(Voice voice, int newTicks)
     {
         if (IsRestsOnly(voice))
         {

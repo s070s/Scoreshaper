@@ -32,10 +32,10 @@ public static class EditorSongs
     // A one-track song with one whole rest; its track is replaced by the one the musician chose.
     private const string StartSong = "\\title \"Untitled\" . \\track \"Start\" :1 r |";
 
-    /// <summary>A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default; the Transcriber and Copyright are the New song settings.</summary>
+    /// <summary>A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default; the Transcriber and Copyright are the New song settings; a pickup (in sixteenths, 0 for none) makes the first bar shorter.</summary>
     public static EditorSongResult CreateEmpty(string title, InstrumentFamily family = InstrumentFamily.Guitars, int program = AcousticGuitar,
         MusicalKey? key = null, bool isMinor = false, int beats = DefaultBeats, int unit = DefaultUnit, double tempo = DefaultTempo,
-        string transcriber = "", string copyright = "")
+        string transcriber = "", string copyright = "", int pickup = 0)
     {
         var score = ScoreReader.ImportAlphaTex(StartSong);
         score.Title = title;
@@ -45,6 +45,11 @@ public static class EditorSongs
         if (beats != DefaultBeats || unit != DefaultUnit)
         {
             steps.Add(new TimeSignatureCommand(0, beats, unit));
+        }
+
+        if (pickup != 0)
+        {
+            steps.Add(new PickupBarCommand(pickup));
         }
 
         steps.Add(new TempoCommand(0, tempo));

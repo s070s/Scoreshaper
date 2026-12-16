@@ -1457,6 +1457,18 @@ public static class EditorTools
             StartWith = ClefTool.StartWithBar,
             ForgottenKeys = ClefTool.ForgottenKeys,
         })
+        // Pickup bar: the length of the first bar in sixteenths, 0 for none; the notes it cuts off are named in a question first. Its line is in the Bar menu; no key.
+        .Register(new EditorTool("pickup-bar", "Pickup bar", SongInformationTool.Group,
+            Key(EditorAction.PickupBar, EditorKeys.NoKey + EditorAction.PickupBar, false, false, "Make the first bar shorter than the time signature, or a full bar again"),
+            PickupTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = PickupTool.Fields,
+            StartWith = PickupTool.StartWith,
+            ForgottenKeys = PickupTool.ForgottenKeys,
+            QuestionAbout = PickupTool.Question,
+            NoTrial = true,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),

@@ -252,6 +252,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetJumpCommand(1, null, null), score => new SetJumpCommand(1, Direction.JumpDaCapo, Direction.TargetCoda).Apply(score)),
         OnThreeTracks(() => new SetClefCommand(0, 1, Clef.G2, Ottavia._8vb)),
         OnThreeTracks(() => SetClefCommand.Remove(0, 1), score => new SetClefCommand(0, 1, Clef.F4, Ottavia.Regular).Apply(score)),
+        OnThreeTracks(() => new PickupBarCommand(4)),
+        OnThreeTracks(() => new PickupBarCommand(0), score => new PickupBarCommand(4).Apply(score)),
         OnThreeTracks(() => new DuplicateSectionCommand(0), score => new SetSectionCommand(0, new SectionMarker("A", "Verse")).Apply(score)),
         OnThreeTracks(() => new RenumberMarkersCommand(), score =>
         {

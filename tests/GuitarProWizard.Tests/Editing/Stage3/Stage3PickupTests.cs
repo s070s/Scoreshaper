@@ -1,0 +1,215 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Tracks;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+
+namespace GuitarProWizard.Tests.Editing.Stage3;
+
+/// <summary>
+/// SS-ED3-BAR-PICKUP: the first bar is a pickup of 1 to 15 sixteenths in 4/4 (kept by a Guitar Pro save, undone by undo, every note sounds as before),
+/// a full bar again with 0 (the rests are completed), a question names the notes that are cut off, and the New song window's pickup makes the first bar short.
+/// </summary>
+[Collection(AlphaTabCollection.Name)]
+public class Stage3PickupTests
+{
+    private const int FullBar = 3840;
+    private const int Beat = 960;
+
+    // Bar 1 holds four notes, bars 2 and 3 four notes each; a second track (bass) has two notes and two rests in bar 1.
+    private const string Song =
+        "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 0.3 r r | 0.4 0.3 0.4 0.3 | r.1 |";
+
+    private static Score Open() => TestSongs.FromAlphaTex(Song);
+
+    private static EditorScreen Screen() => new(new EditorSong(Open(), "", SongPlace.New, [], []));
+
+    private static List<Beat> FirstBar(Score score, int track = 0) => [.. score.Tracks[track].Staves[0].Bars[0].Voices[0].Beats];
+
+    /// <summary>The fret of each beat of the bar, r for a rest.</summary>
+    private static List<string> Frets(List<Beat> beats) => [.. beats.Select(beat => beat.Notes.Count > 0 ? $"{beat.Notes[0].Fret}" : "r")];
+
+    /// <summary>The pickup flag and the length of every bar, for example "pickup 960 3840 3840".</summary>
+    private static string Lengths(Score score) =>
+        (score.MasterBars[0].IsAnacrusis ? "pickup " : "full ") + string.Join(" ", score.MasterBars.Select(bar => bar.CalculateDuration()));
+
+    private static List<(int Pitch, long Time, long Length)> MidiNotes(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).ThenBy(note => note.NoteNumber).Select(note => ((int)note.NoteNumber, note.Time, note.Length))];
+
+    private static long QuartersInTicks(Score score) => ((TicksPerQuarterNoteTimeDivision)MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).TimeDivision).TicksPerQuarterNote;
+
+    [Theory]
+    [InlineData(4, "pickup 960 3840 3840")]
+    [InlineData(1, "pickup 240 3840 3840")]
+    [InlineData(15, "pickup 3600 3840 3840")]
+    [InlineData(6, "pickup 1440 3840 3840")]
+    public void APickup_IsKeptByASave_ReopensAsAPickup_AndIsUndoneByUndo(int sixteenths, string expected)
+    {
+        string applied = AssertKeptByASaveAndUndoneByUndo(Open(), new PickupBarCommand(sixteenths), Lengths);
+
+        Assert.Equal(expected, applied);
+    }
+
+    [Fact]
+    public void APickup_CutsTheNotesPastItsEnd_AndFillsTheRestOfTheBarWithRests_ForEveryTrack()
+    {
+        var score = Open();
+
+        var result = new PickupBarCommand(6).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["5", "r"], Frets(FirstBar(score)));
+        Assert.Equal(1440, FirstBar(score).Sum(beat => beat.PlaybackDuration));
+        Assert.Equal(1, FirstBar(score, 1).Count(beat => beat.Notes.Count > 0));
+        Assert.Equal(1440, FirstBar(score, 1).Sum(beat => beat.PlaybackDuration));
+    }
+
+    [Fact]
+    public void EveryNoteSoundsAsBefore_TheyOnlyComeEarlierBecauseTheFirstBarIsShorter_AfterASaveAndReopenToo()
+    {
+        var score = Open();
+        var before = MidiNotes(score);
+        long quarter = QuartersInTicks(score);
+        long earlier = 3 * quarter;
+
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+        var after = MidiNotes(score);
+
+        // The first note of each track stays where it was; the notes after the cut of bar 1 are gone; every later note has its pitch and length, 3 beats earlier.
+        var expected = before.Where(note => note.Time == 0 || note.Time >= 4 * quarter).Select(note => note.Time == 0 ? note : note with { Time = note.Time - earlier }).ToList();
+        Assert.Equal(expected, after);
+        Assert.Equal(after, MidiNotes(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void ZeroMakesTheBarFullAgain_TheRestsAreCompleted_AndUndoAndRedoWork()
+    {
+        using var screen = Screen();
+        var plain = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(screen.Apply(new PickupBarCommand(4)).Success);
+
+        var removed = screen.Apply(new PickupBarCommand(0));
+
+        Assert.True(removed.Success, removed.Message);
+        Assert.Equal("full 3840 3840 3840", Lengths(screen.Score));
+        // The three quarters after the note are one dotted half rest.
+        Assert.Equal(["5", "r"], Frets(FirstBar(screen.Score)));
+        Assert.Equal(FullBar, FirstBar(screen.Score).Sum(beat => beat.PlaybackDuration));
+        Assert.Equal("Undo Remove pickup bar", screen.History.UndoText);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("pickup 960 3840 3840", Lengths(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal("full 3840 3840 3840", Lengths(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(plain, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ALongerPickup_GetsRestsAtItsEnd_AndAShorterOneCutsAgain()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 r r r | :4 5.6 6.6 7.6 8.6 |");
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+
+        Assert.True(new PickupBarCommand(10).Apply(score).Success);
+        Assert.Equal("pickup 2400 3840", Lengths(score));
+        Assert.Equal(2400, FirstBar(score).Sum(beat => beat.PlaybackDuration));
+
+        Assert.True(new PickupBarCommand(5).Apply(score).Success);
+        Assert.Equal("pickup 1200 3840", Lengths(score));
+    }
+
+    [Fact]
+    public void ARefusedPickup_SaysWhy_AndChangesNothing()
+    {
+        var score = Open();
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.Equal("A pickup bar is shorter than the bar: type 1 to 15 sixteenths, or 0 for none.", new PickupBarCommand(16).Apply(score).Message);
+        Assert.Equal("A pickup bar is shorter than the bar: type 1 to 15 sixteenths, or 0 for none.", new PickupBarCommand(-1).Apply(score).Message);
+        Assert.Equal("The first bar is not a pickup bar.", new PickupBarCommand(0).Apply(score).Message);
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+        Assert.Equal("The first bar is a pickup of 4 sixteenths already.", new PickupBarCommand(4).Apply(score).Message);
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+        Assert.Equal("full 3840 3840 3840", Lengths(score));
+        Assert.NotEqual(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ATiedNoteThatWouldBeCutOff_RefusesThePickup()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | :4 8.6 5.6 6.6 7.6 |");
+        Assert.True(new TieCommand([new BeatPosition(0, 0, 1, 0, 0)]).Apply(score).Success);
+
+        var result = new PickupBarCommand(4).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("tie", result.Message, StringComparison.Ordinal);
+        Assert.Equal("full 3840 3840", Lengths(score));
+    }
+
+    [Fact]
+    public void TheQuestion_NamesTheTracksAndHowManyNotesAreCutOff_AndNoneWhenOnlyRestsGo()
+    {
+        using var screen = Screen();
+        var tool = EditorTools.Registry.ForAction(EditorAction.PickupBar)!;
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text)).With("pickup", "4");
+
+        var (question, button) = tool.QuestionAbout!(screen, values)!.Value;
+
+        Assert.Contains("G: 3 notes", question, StringComparison.Ordinal);
+        Assert.Contains("B: 1 note\n", question + "\n", StringComparison.Ordinal);
+        Assert.Equal("Cut them off", button);
+        var nearlyFull = tool.QuestionAbout!(screen, values.With("pickup", "15"))!.Value.Question;
+        Assert.Contains("G: 1 note\n", nearlyFull + "\n", StringComparison.Ordinal);
+        Assert.DoesNotContain("B:", nearlyFull, StringComparison.Ordinal);
+        Assert.Null(tool.QuestionAbout!(screen, values.With("pickup", "0")));
+    }
+
+    [Fact]
+    public void TheWindow_OpensWithTheSongsPickup_AsksBeforeCuttingNotes_AndNoCancelsTheRun()
+    {
+        using var folder = new TempFolder("pickuptool");
+        using var screen = Screen();
+        var tool = EditorTools.Registry.ForAction(EditorAction.PickupBar)!;
+        string asked = "";
+        bool answer = false;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("pickup", "4"))
+        {
+            Confirm = (question, _) =>
+            {
+                asked = question;
+                return answer;
+            },
+        };
+
+        runner.Run(tool, screen);
+
+        Assert.Contains("G: 3 notes", asked, StringComparison.Ordinal);
+        Assert.Equal("full 3840 3840 3840", Lengths(screen.Score));
+        Assert.Equal("", screen.History.UndoText);
+
+        answer = true;
+        var yes = runner.Run(tool, screen);
+
+        Assert.True(yes.Success, yes.Message);
+        Assert.Equal("pickup 960 3840 3840", Lengths(screen.Score));
+        Assert.Equal("Undo Set pickup bar", screen.History.UndoText);
+        Assert.Equal("4", tool.StartWith!(screen).Single(pair => pair.Key == "pickup").Text);
+    }
+
+    [Fact]
+    public void TheNewSongWindowsPickup_MakesTheFirstBarShort_AndANonsensePickupSaysWhy()
+    {
+        var made = EditorSongs.CreateEmpty("Idea", beats: 3, unit: 4, pickup: 4);
+        var tooLong = EditorSongs.CreateEmpty("Idea", pickup: 16);
+        var none = EditorSongs.CreateEmpty("Idea", pickup: 0);
+
+        Assert.Equal("pickup 960", Lengths(made.Song!.Score));
+        Assert.Null(tooLong.Song);
+        Assert.Equal("A pickup bar is shorter than the bar: type 1 to 15 sixteenths, or 0 for none.", tooLong.Message);
+        Assert.Equal("full 3840", Lengths(none.Song!.Score));
+    }
+}

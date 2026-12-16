@@ -140,6 +140,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
+        if (tool.QuestionAbout?.Invoke(screen, chosen) is var (songQuestion, songButton) && !Confirm(songQuestion, songButton))
+        {
+            trial.Cancel();
+            return EditResult.Done([]);
+        }
+
         settings.Save(tool, chosen);
         lastChosen = chosen;
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)

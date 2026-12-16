@@ -64,6 +64,12 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<ToolValues, (string Question, string Button)?>? Question { get; init; }
 
     /// <summary>
+    /// Like <see cref="Question"/> for a question that needs the song (what a run would cut off); asked after <see cref="Question"/>. A tool that has one is also <see cref="NoTrial"/>,
+    /// because a trial would already have made the change the question is about.
+    /// </summary>
+    public Func<EditorScreen, ToolValues, (string Question, string Button)?>? QuestionAbout { get; init; }
+
+    /// <summary>
     /// The run that may ask a yes-or-no question while it works (the Tuning tool asks whether to keep the frets); it gets the asking function, which
     /// says whether the answer is yes. Used for the run after the dialog is closed, never for the try shown while the dialog is open. Null: <see cref="Run"/> is used.
     /// </summary>

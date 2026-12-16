@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
 
-/// <summary>Asks what a new song starts with: title, first instrument, key, time and tempo. The first choices are the defaults.</summary>
+/// <summary>Asks what a new song starts with: title, first instrument, key, time, pickup and tempo. The first choices are the defaults.</summary>
 public partial class NewSongWindow : Window
 {
     private readonly string defaultTitle;
@@ -40,10 +40,16 @@ public partial class NewSongWindow : Window
             return;
         }
 
+        if (!int.TryParse(PickupBox.Text, NumberStyles.None, CultureInfo.CurrentCulture, out int pickup))
+        {
+            ProblemText.Text = "Type the pickup as a number of sixteenth notes, for example 4, or 0 for none.";
+            return;
+        }
+
         var instrument = (InstrumentChoice)InstrumentBox.SelectedItem;
         var (beats, unit) = NewSongChoices.TimeSignatures[TimeBox.SelectedIndex];
         string title = string.IsNullOrWhiteSpace(TitleBox.Text) ? defaultTitle : TitleBox.Text.Trim();
-        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright);
+        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright, pickup);
         ProblemText.Text = result.Message;
         if (result.Song is not null)
         {
