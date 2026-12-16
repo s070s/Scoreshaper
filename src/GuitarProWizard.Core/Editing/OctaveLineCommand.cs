@@ -51,7 +51,7 @@ public sealed class OctaveLineCommand(IReadOnlyList<SelectedItem> items, Ottavia
 /// <summary>The four octave line menu lines and the octave line as a mark the shared stage 3 rules know (hover tip, copy, Guitar Pro save check; the file keeps it exactly, probe EXP-007).</summary>
 public static class OctaveTools
 {
-    public const string Group = "Pitch";
+    public const string Group = AccidentalTool.Group;
 
     public static Stage3Mark Octave { get; } = new(
         "octave line",

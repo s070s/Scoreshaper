@@ -300,6 +300,7 @@ public enum EditorAction
     Octave8vb,
     Octave15ma,
     Octave15mb,
+    ShowAccidental,
     GuitarBend,
     ShapeBendInRoll,
     SongInformation,
