@@ -212,4 +212,20 @@ public class Stage3PickupTests
         Assert.Equal("A pickup bar is shorter than the bar: type 1 to 15 sixteenths, or 0 for none.", tooLong.Message);
         Assert.Equal("full 3840", Lengths(none.Song!.Score));
     }
+
+    [Fact]
+    public void APickup_ThenTwoStaves_UndoneStepByStep_GivesTheFirstSongBack()
+    {
+        // The two-staff undo swaps the beats of the first bar for copies; the pickup's undo must not put its older beat objects back (the chord lost a note).
+        var score = TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 (c5 c3) e4 g2 b4 | :4 c4 b3 d5 c2 |");
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new PickupBarCommand(4)).Success);
+        Assert.True(history.Do(new SetStavesCommand(0, true)).Success);
+        Assert.True(history.Undo().Success);
+        Assert.True(history.Undo().Success);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

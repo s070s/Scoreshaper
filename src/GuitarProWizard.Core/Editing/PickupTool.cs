@@ -19,6 +19,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand
 
     private bool wasPickup;
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
+    private BeatSnapshot? beatsBefore;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => sixteenths == 0 ? "Remove pickup bar" : "Set pickup bar";
@@ -78,6 +79,8 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand
 
         wasPickup = first.IsAnacrusis;
         oldVoices = voices.Select(voice => (voice, voice.Beats.ToList())).ToList();
+        // A later command may change these beats and its undo may swap them for copies, so undo puts back copies of what they held now, not the beats themselves.
+        beatsBefore = BeatSnapshot.Take(oldVoices.SelectMany(entry => entry.Beats));
         first.IsAnacrusis = sixteenths > 0;
         foreach (var voice in voices)
         {
@@ -103,6 +106,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand
             RhythmCommand.Renumber(voice, 0);
         }
 
+        beatsBefore?.Restore();
         BarLayout.Settle(score, 0, 1);
     }
 
