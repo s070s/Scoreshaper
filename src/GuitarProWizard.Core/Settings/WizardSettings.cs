@@ -346,6 +346,14 @@ public sealed class SheetSettings
         copy.ConcertPitch = concertPitch;
         return copy;
     }
+
+    /// <summary>A copy of these settings with this many bars per line (the song's own choice in the Editor).</summary>
+    public SheetSettings WithBarsPerLine(int barsPerLine)
+    {
+        var copy = (SheetSettings)MemberwiseClone();
+        copy.BarsPerLine = barsPerLine;
+        return copy;
+    }
 }
 
 public static class SheetRules

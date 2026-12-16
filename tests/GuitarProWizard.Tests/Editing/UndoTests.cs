@@ -260,6 +260,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new PickupBarCommand(0), score => new PickupBarCommand(4).Apply(score)),
         OnThreeTracks(() => new SetBarlineCommand(1, true)),
         OnThreeTracks(() => new BarNumbersCommand(BarNumberDisplay.Hide)),
+        OnThreeTracks(() => new BarsPerLineCommand(2)),
         OnThreeTracks(() => new SetBarlineCommand(1, false), score => new SetBarlineCommand(1, true).Apply(score)),
         OnThreeTracks(() => new DuplicateSectionCommand(0), score => new SetSectionCommand(0, new SectionMarker("A", "Verse")).Apply(score)),
         OnThreeTracks(() => new RenumberMarkersCommand(), score =>

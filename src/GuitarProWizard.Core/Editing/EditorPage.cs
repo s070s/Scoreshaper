@@ -144,7 +144,7 @@ public sealed class EditorPage : IDisposable
     {
         int start = Math.Clamp(firstBar, 0, score.MasterBars.Count - 1);
         int count = Math.Min(barCount > 0 ? barCount : BarsPerStep, score.MasterBars.Count - start);
-        var drawn = Render(start, count, AutomaticBarsPerRow);
+        var drawn = Render(start, count, BarsPerRow());
         lines = drawn.Select(UseCachedPicture).ToList();
         cache.Clear();
         lines.ForEach(line => cache[(line.FirstBar, line.LastBar)] = line);
@@ -156,7 +156,7 @@ public sealed class EditorPage : IDisposable
     public List<(int First, int Last)> ProbeLines(int firstBar)
     {
         int count = Math.Min(BarsPerStep, score.MasterBars.Count - firstBar);
-        var probed = Render(firstBar, count, AutomaticBarsPerRow);
+        var probed = Render(firstBar, count, BarsPerRow());
         probed.ForEach(line => line.Picture.Dispose());
         return probed.Select(line => (line.FirstBar, line.LastBar)).ToList();
     }
@@ -230,6 +230,9 @@ public sealed class EditorPage : IDisposable
         TitleFrame.Show(settings, true);
         return settings;
     }
+
+    /// <summary>The song's own bars per line when it has one, else as many as fit.</summary>
+    private int BarsPerRow() => BarsPerLineChoice.Of(score) is > 0 and var bars ? bars : AutomaticBarsPerRow;
 
     private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
     {

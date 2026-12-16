@@ -185,6 +185,7 @@ public static class SongParts
     public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet)
     {
         var heading = new SheetHeading(string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), part?.Name ?? AllTracksName, "");
-        return SheetWriter.Make(PrintableBytes(score, part), heading, sheet);
+        // The part's bytes lose the session's choice of bars per line, so it is read here from the open song.
+        return SheetWriter.Make(PrintableBytes(score, part), heading, BarsPerLineChoice.Apply(score, sheet));
     }
 }

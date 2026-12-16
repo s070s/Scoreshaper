@@ -334,6 +334,7 @@ public enum EditorAction
     PickupBar,
     Barline,
     BarNumbers,
+    BarsPerLine,
     OtherTuplet,
     StemAuto,
     StemUp,

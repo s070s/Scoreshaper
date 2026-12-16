@@ -1554,6 +1554,16 @@ public static class EditorTools
             StartWith = BarNumberTool.StartWith,
             ForgottenKeys = BarNumberTool.ForgottenKeys,
         })
+        // Bars per line: Auto or 1 to 8 bars on each line of the sheet and the print, for the whole song (a Guitar Pro file keeps no page size, margins, scale or indent). Its line is in the View menu; no key.
+        .Register(new EditorTool("bars-per-line", "Bars per line", SongInformationTool.Group,
+            Key(EditorAction.BarsPerLine, EditorKeys.NoKey + EditorAction.BarsPerLine, false, false, "Choose how many bars each line of the sheet and the print holds, or let the program decide"),
+            BarsPerLineTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = BarsPerLineTool.Fields,
+            StartWith = BarsPerLineTool.StartWith,
+            ForgottenKeys = BarsPerLineTool.ForgottenKeys,
+        })
         // Section: the marker of a bar (letter, name, Segno, Coda, Fine, Double Coda), for every track; also moves and deletes it. Its line is in the Bar menu.
         .Register(new EditorTool("section", "Section", BarTools.Group,
             Key(EditorAction.Section, EditorKeys.NoKey + EditorAction.Section, false, false, "Add, change, move or delete the section marker of a bar"),
