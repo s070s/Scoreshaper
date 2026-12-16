@@ -1270,16 +1270,16 @@ public static class EditorTools
             Fields = FermataTool.Fields,
         })
         // Octave lines (Technique menu, Marks): 8va, 8vb, 15ma, 15mb from the first to the last selected note of each voice, over barlines too; the notes are drawn an octave (or two) away, the sound stays; the line again takes it off. The writer keeps them (probe EXP-007); one undo step each; no key.
-        .Register(new EditorTool("octave-8va", "8va, octave above", OctaveTools.Group,
+        .Register(new EditorTool("octave-8va", "8va", OctaveTools.Group,
             Key(EditorAction.Octave8va, EditorKeys.NoKey + EditorAction.Octave8va, false, false, "Draw an 8va line over the selected notes (written an octave lower, sounding the same), or take it off"),
             OctaveTools.Run(AlphaTab.Model.Ottavia._8va)))
-        .Register(new EditorTool("octave-8vb", "8vb, octave below", OctaveTools.Group,
+        .Register(new EditorTool("octave-8vb", "8vb", OctaveTools.Group,
             Key(EditorAction.Octave8vb, EditorKeys.NoKey + EditorAction.Octave8vb, false, false, "Draw an 8vb line under the selected notes (written an octave higher, sounding the same), or take it off"),
             OctaveTools.Run(AlphaTab.Model.Ottavia._8vb)))
-        .Register(new EditorTool("octave-15ma", "15ma, two octaves above", OctaveTools.Group,
+        .Register(new EditorTool("octave-15ma", "15ma", OctaveTools.Group,
             Key(EditorAction.Octave15ma, EditorKeys.NoKey + EditorAction.Octave15ma, false, false, "Draw a 15ma line over the selected notes (written two octaves lower, sounding the same), or take it off"),
             OctaveTools.Run(AlphaTab.Model.Ottavia._15ma)))
-        .Register(new EditorTool("octave-15mb", "15mb, two octaves below", OctaveTools.Group,
+        .Register(new EditorTool("octave-15mb", "15mb", OctaveTools.Group,
             Key(EditorAction.Octave15mb, EditorKeys.NoKey + EditorAction.Octave15mb, false, false, "Draw a 15mb line under the selected notes (written two octaves higher, sounding the same), or take it off"),
             OctaveTools.Run(AlphaTab.Model.Ottavia._15mb)))
         // Show accidental dialog (Technique menu, Marks): the selected notes always show their sign, show none, or follow the key. A Guitar Pro save keeps the shown sign and brings "none" back as a natural sign (probe RHY-021; the save check warns); brackets are not built (no field in alphaTab). One undo step; no key.
