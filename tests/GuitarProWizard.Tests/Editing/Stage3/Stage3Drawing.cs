@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using AlphaTab.Platform;
 using AlphaTab.Rendering;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -23,33 +24,33 @@ internal static class Stage3Drawing
         AlphaTab.Environment.RenderEngines.Set(EngineName, new AlphaTab.RenderEngineFactory(true, () => new SymbolCanvas()));
     }
 
-    /// <summary>The music symbols the page draws for the score, in the order they are drawn.</summary>
-    public static List<MusicFontSymbol> Symbols(Score score)
+    /// <summary>The music symbols the page draws for the score, in the order they are drawn (with the settings the editor draws with when <paramref name="useEditorSettings"/>).</summary>
+    public static List<MusicFontSymbol> Symbols(Score score, bool useEditorSettings = false)
     {
-        Draw(score);
+        Draw(score, useEditorSettings);
         return [.. Drawn];
     }
 
     /// <summary>The words and numbers the page draws for the score (bar numbers, names), in the order they are drawn.</summary>
-    public static List<string> Texts(Score score)
+    public static List<string> Texts(Score score, bool useEditorSettings = false)
     {
-        Draw(score);
+        Draw(score, useEditorSettings);
         return [.. DrawnTexts];
     }
 
     /// <summary>The music symbols with the height each is drawn at (down the page), in the order they are drawn.</summary>
-    public static List<(MusicFontSymbol Symbol, double Y)> Places(Score score)
+    public static List<(MusicFontSymbol Symbol, double Y)> Places(Score score, bool useEditorSettings = false)
     {
-        Draw(score);
+        Draw(score, useEditorSettings);
         return [.. DrawnPlaces];
     }
 
-    private static void Draw(Score score)
+    private static void Draw(Score score, bool useEditorSettings)
     {
         Drawn.Clear();
         DrawnPlaces.Clear();
         DrawnTexts.Clear();
-        var settings = ScoreReader.CreateAlphaTabSettings();
+        var settings = useEditorSettings ? EditorPage.ElementSettings() : ScoreReader.CreateAlphaTabSettings();
         settings.Core.Engine = EngineName;
         settings.Core.EnableLazyLoading = false;
         var renderer = new ScoreRenderer(settings) { Width = PageWidth };

@@ -208,9 +208,22 @@ public sealed class EditorPage : IDisposable
         return kept with { Top = fresh.Top, Left = fresh.Left };
     }
 
-    private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
+    /// <summary>
+    /// The sheet's print settings with what the editor shows on top of them: the print settings leave out repeat counts, the text of alternate endings and section names
+    /// (the sheet draws the names itself, which the editor does not), so the editor turns them on.
+    /// </summary>
+    public static AlphaTab.Settings ElementSettings()
     {
         var settings = SheetRenderer.PrintSettings(new SheetSettings());
+        settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
+        settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);
+        settings.Notation.Elements.Set(NotationElement.EffectMarker, true);
+        return settings;
+    }
+
+    private List<EditorLine> Render(int firstBar, int barCount, int barsPerRow)
+    {
+        var settings = ElementSettings();
         settings.Core.IncludeNoteBounds = true;
         settings.Display.LayoutMode = layout == EditorLayout.Page ? LayoutMode.Page : LayoutMode.Horizontal;
         // alphaTab counts the start bar from 1.
@@ -221,9 +234,6 @@ public sealed class EditorPage : IDisposable
         EditorSheet.Tighten(settings.Display);
         // A window is drawn bar by bar, so its last line is cut short: it fills the width like the others, unless it is the song's own last line (Guitar Pro leaves that one at its natural width).
         settings.Display.JustifyLastSystem = firstBar + barCount < score.MasterBars.Count;
-        // The print settings leave out repeat counts and the text of alternate endings; the editor shows both.
-        settings.Notation.Elements.Set(NotationElement.RepeatCount, true);
-        settings.Notation.Elements.Set(NotationElement.EffectAlternateEndings, true);
         UseColours(settings.Display.Resources);
 
         var pieces = new List<Piece>();

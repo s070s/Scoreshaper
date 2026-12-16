@@ -116,6 +116,16 @@ public class Stage3MultiBarRestTests
     }
 
     [Fact]
+    public void TheEditorDrawsSectionNames_NextToAMultiBarRest()
+    {
+        var score = Song($"\\title \"T\" . \\track \"G\" {FullBar} {EmptyBar} {EmptyBar} {EmptyBar} {FullBar} \\section \"Coda\" {EmptyBar} {EmptyBar} {EmptyBar}");
+        score.Stylesheet.MultiTrackMultiBarRest = true;
+        score.Stylesheet.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>([0.0]);
+
+        Assert.Contains("Coda", Stage3Drawing.Texts(score, useEditorSettings: true));
+    }
+
+    [Fact]
     public void ASelectionAcrossTheRun_AndTheOverlay_StillWork()
     {
         var screen = new EditorScreen(new EditorSong(Song(FourEmptyBars), "", SongPlace.New, [], []));
