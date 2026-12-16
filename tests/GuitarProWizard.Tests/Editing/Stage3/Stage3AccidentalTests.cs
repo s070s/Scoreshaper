@@ -70,6 +70,25 @@ public class Stage3AccidentalTests
     }
 
     [Fact]
+    public void ACourtesySign_AfterAReopen_GivesNoFalseWarningOrRefusalOnTheSecondSave()
+    {
+        // The reader gives the same pitches of later bars the sign too; only the marked notes count for the save check.
+        var score = TestSongs.FromAlphaTex(Song);
+        Assert.True(new AccidentalCommand([Item(0, 1)], AccidentalShow.Shown).Apply(score).Success);
+        var marks = Stage2Marks.Read(score);
+        var reopened = TestSongs.RoundTrip(score);
+
+        var back = Stage2Marks.Read(reopened);
+
+        Assert.Equal("", marks.LostSentence(back));
+        Assert.Empty(marks.RoundedParts(back));
+        var secondSave = Stage2Marks.Read(reopened);
+        var reopenedAgain = Stage2Marks.Read(TestSongs.RoundTrip(reopened));
+        Assert.Equal("", secondSave.LostSentence(reopenedAgain));
+        Assert.Empty(secondSave.RoundedParts(reopenedAgain));
+    }
+
+    [Fact]
     public void ShowingTwice_SaysThereIsNothingToChange_AndADrumTrackIsRefused()
     {
         var score = TestSongs.FromAlphaTex(Song);
