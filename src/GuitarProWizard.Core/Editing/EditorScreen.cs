@@ -703,6 +703,13 @@ public sealed class EditorScreen : IDisposable
             return;
         }
 
+        if (page.Lines.Count > 0 && bars.Any(bar => bar > page.Lines[^1].LastBar))
+        {
+            // A bar after the drawn window (typing or Insert bar after at the end of the song) is in no line to redraw: the next draw makes the whole window again, so it shows.
+            windowStart = -1;
+            return;
+        }
+
         var changedLines = page.Lines.Where(line => bars.Any(bar => bar >= line.FirstBar && bar <= line.LastBar)).ToList();
         needsSettle = true;
         if (changedLines.Count > MostLinesRedrawnAtOnce)
