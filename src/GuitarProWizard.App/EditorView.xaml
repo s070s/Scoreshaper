@@ -163,14 +163,14 @@
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel Width="380">
-            <TextBlock Text="Find a tool by its name" Margin="0,0,0,4" />
+            <TextBlock Text="Find a tool or a menu line by its name" Margin="0,0,0,4" />
             <TextBox x:Name="ToolFinderBox" Text="{Binding ToolFinderText, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="OnToolFinderKeyDown"
                      AutomationProperties.Name="Tool name" />
             <ListBox x:Name="ToolFinderList" ItemsSource="{Binding FoundTools}" SelectedItem="{Binding ChosenFoundTool}" MaxHeight="360" Margin="0,8,0,0"
                      HorizontalContentAlignment="Stretch" AutomationProperties.Name="Tools found" MouseDoubleClick="OnFoundToolDoubleClick" KeyDown="OnToolFinderKeyDown">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <DockPanel AutomationProperties.Name="{Binding Label}">
+                  <DockPanel AutomationProperties.Name="{Binding Label}" ToolTip="{Binding OffReason}">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding KeyText}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Group}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="ToolName" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />

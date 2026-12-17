@@ -47,3 +47,116 @@ public sealed class ToolSearchTests
         return $"{tool.Label} {tool.Group} {tool.Key.Words}";
     }
 }
+
+/// <summary>"Find a tool" with the menu lines too. In the live keys collection because one test rebinds a key.</summary>
+[Collection(LiveKeysCollection.Name)]
+public sealed class ToolSearchItemsTests
+{
+    // A song is open with something to undo and redo, a file, a selection and a stringed track.
+    private static readonly EditorMenuState Working = new(true, true, true, true, true, true, true, true, true, HasSelection: true);
+
+    private static List<FoundItem> Find(string text, EditorMenuState? state = null, string[]? recent = null) =>
+        [.. ToolSearch.FindItems(EditorTools.Registry, text, state ?? Working, recent ?? [])];
+
+    private static FoundItem Single(string label, EditorMenuState? state = null) =>
+        Find(label, state).First(item => item.Label.TrimEnd('…') == label || item.Label == label);
+
+    [Fact]
+    public void EveryMenuLineThatDoesSomething_IsListed_WithItsKey()
+    {
+        var listed = Find("").Select(item => ToolSearch.IdOf(item.Line)).ToHashSet();
+        var lines = EditorMenuBar.Menus.SelectMany(menu => menu.Lines).Where(line => line.Action != EditorAction.FindTool && line.Setting != MenuSetting.PartChoice).ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.Contains(ToolSearch.IdOf(line), listed));
+        Assert.All(EditorTools.Registry.All, tool => Assert.Contains(tool.Action.ToString(), listed));
+        Assert.Equal("Ctrl+P", Single("Print").KeyText);
+        Assert.Equal("View", Single("Zoom in").Group);
+        Assert.Equal(EditorKeys.ShortcutOf(EditorAction.ZoomIn), Single("Zoom in").KeyText);
+    }
+
+    [Fact]
+    public void ALineIsFoundByItsName_AndRunsAsItsMenuLine()
+    {
+        var found = Find("undo")[0];
+
+        Assert.Equal("Undo", found.Label);
+        Assert.Equal(EditorAction.Undo, found.Line.Action);
+    }
+
+    [Fact]
+    public void NameStartingWithTheText_ComesBeforeNameHoldingIt_ComesBeforeRecent()
+    {
+        var found = Find("track", recent: ["NextTrack"]).Select(item => item.Label).ToList();
+        int TierOf(string label) => label.StartsWith("track", StringComparison.OrdinalIgnoreCase) ? 0 : label.Contains("track", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+
+        Assert.Equal(found.OrderBy(TierOf), found);
+        Assert.True(found.FindIndex(label => label.StartsWith("Track clef", StringComparison.Ordinal)) < found.IndexOf("Next track"), "a name that starts with the text beats a recent name that only holds it");
+        Assert.True(found.IndexOf("Next track") < found.IndexOf("Previous track"), "among equal matches the recent one comes first");
+    }
+
+    [Fact]
+    public void EmptyText_ListsTheRecentItemsFirst()
+    {
+        var found = Find("", recent: ["Redo", "Undo"]);
+
+        Assert.Equal(["Redo", "Undo"], found.Take(2).Select(item => item.Label));
+    }
+
+    [Fact]
+    public void ALineThatCannotRunNow_IsListedGreyedWithItsReason()
+    {
+        var nothingToUndo = Working with { CanUndo = false, CanRedo = false };
+
+        var undo = Single("Undo", nothingToUndo);
+        var redo = Single("Redo", nothingToUndo);
+        Assert.False(undo.IsEnabled);
+        Assert.Equal(EditorMenuBar.NothingToUndoReason, undo.OffReason);
+        Assert.False(redo.IsEnabled);
+        Assert.Equal(EditorMenuBar.NothingToRedoReason, redo.OffReason);
+        Assert.True(Single("Undo").IsEnabled);
+        Assert.Equal("", Single("Undo").OffReason);
+
+        var demo = Working with { CanSave = false };
+        Assert.Equal(EditorMenuBar.DemoDoesNotSaveReason, Single("Save", demo).OffReason);
+
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+        Assert.Equal(EditorMenuBar.NeedsSongReason, Single("Zoom in", noSong).OffReason);
+        Assert.False(Single("Zoom in", noSong).IsEnabled);
+    }
+
+    [Fact]
+    public void AToolThatNeedsAnySelection_IsGreyed_WithTheSelectionReason()
+    {
+        var quantize = Find("quantize", Working with { HasSelection = false }).First(item => item.Line.Action == EditorAction.Quantize);
+
+        Assert.False(quantize.IsEnabled);
+        Assert.Equal(EditorMenuBar.NeedsSelectionReason, quantize.OffReason);
+    }
+
+    [Fact]
+    public void NothingIsListedTwice_AToolAndItsMenuLineAreOneRow()
+    {
+        var ids = Find("").Select(item => ToolSearch.IdOf(item.Line)).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.Single(Find(""), item => item.Line.Action == EditorAction.Section);
+        Assert.DoesNotContain(Find(""), item => item.Line.Action == EditorAction.FindTool);
+    }
+
+    [Fact]
+    public void AReboundKey_ShowsInTheList_ForALineAndForATool()
+    {
+        try
+        {
+            EditorKeys.UseOverrides(new Dictionary<string, string> { ["Print"] = "Alt+X", ["Transpose"] = "Alt+Y" });
+
+            Assert.Equal("Alt+X", Single("Print").KeyText);
+            Assert.Equal("Alt+Y", Find("transpose").First(item => item.Line.Action == EditorAction.Transpose).KeyText);
+        }
+        finally
+        {
+            EditorKeys.UseOverrides(new Dictionary<string, string>());
+        }
+    }
+}

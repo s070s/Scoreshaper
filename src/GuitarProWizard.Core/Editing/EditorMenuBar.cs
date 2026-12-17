@@ -553,9 +553,57 @@ public static class EditorMenuBar
     public const string NeedsSongReason = "Open a song first.";
     public const string NeedsSelectionReason = "Select some music first.";
 
-    /// <summary>Why a tool's line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), no song open, or no music selected.</summary>
+    public const string NothingToUndoReason = "Nothing to undo.";
+    public const string NothingToRedoReason = "Nothing to redo.";
+    public const string DemoDoesNotSaveReason = "The Demo does not save.";
+    public const string PageLayoutOnlyReason = "Fit width works in the page layout only.";
+    public const string NoFileReason = "This song has no saved file to change.";
+    public const string NoReviewReason = "This song has no notes to check.";
+    public const string NoUnsureNoteReason = "No unsure note is under the cursor.";
+    public const string NoStringsReason = "This track has no strings.";
+    public const string DrumTrackOnlyReason = "The kit map belongs to a drum track.";
+
+    /// <summary>Why a line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), the fact that switches a menu line off (<see cref="LineOffReason"/>), no song open, or no music selected.</summary>
     public static string OffReason(MenuBarItem item, EditorMenuState state) =>
-        DisabledTip(item, state) is { Length: > 0 } tip ? tip : state.HasSong ? NeedsSelectionReason : NeedsSongReason;
+        DisabledTip(item, state) is { Length: > 0 } tip ? tip
+        : LineOffReason(item, state) is { Length: > 0 } reason ? reason
+        : state.HasSong ? NeedsSelectionReason : NeedsSongReason;
+
+    /// <summary>The reason of a line that is not a tool, with a song open ("Nothing to undo."); "" for a tool line and when no song is open (<see cref="NeedsSongReason"/> says that).</summary>
+    private static string LineOffReason(MenuBarItem item, EditorMenuState state)
+    {
+        if (!state.HasSong)
+        {
+            return "";
+        }
+
+        if (item.Setting == MenuSetting.FitWidth)
+        {
+            return PageLayoutOnlyReason;
+        }
+
+        if (item.Setting == MenuSetting.ExportWindow)
+        {
+            return DemoDoesNotSaveReason;
+        }
+
+        if (item.Action is not { } action)
+        {
+            return item.TrackLine == KitMapLine ? DrumTrackOnlyReason : item.TrackLine.Length > 0 ? NoStringsReason : "";
+        }
+
+        return action switch
+        {
+            EditorAction.Undo => NothingToUndoReason,
+            EditorAction.Redo => NothingToRedoReason,
+            EditorAction.Save or EditorAction.SaveAs or EditorAction.SaveCopy or EditorAction.Print => DemoDoesNotSaveReason,
+            EditorAction.RenameSong or EditorAction.DeleteSong => state.HasOpenFile ? DemoDoesNotSaveReason : NoFileReason,
+            EditorAction.ShowInFolder => NoFileReason,
+            EditorAction.NextToCheck or EditorAction.PreviousToCheck or EditorAction.AcceptAllUnsure => NoReviewReason,
+            EditorAction.KeepUnsure or EditorAction.DeleteUnsure => NoUnsureNoteReason,
+            _ => "",
+        };
+    }
 
     /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat last tool, no lane values copied for Paste lane values); "" for every other line.</summary>
     public static string DisabledTip(MenuBarItem item, EditorMenuState state) => item.Action switch

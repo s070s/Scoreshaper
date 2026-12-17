@@ -4,10 +4,7 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App.ViewModels;
 
-/// <summary>One tool in the "Find a tool" list: its menu words, its group and key, and whether it can run now.</summary>
-public sealed record ToolFinderRow(EditorAction Action, string Label, string Group, string KeyText, bool IsEnabled, string OffReason);
-
-/// <summary>"Find a tool" (Ctrl+Q, first line of the Tools menu): a box under the menu bar; typing narrows the list of tools, Enter runs the chosen one.</summary>
+/// <summary>"Find a tool" (Ctrl+Q, first line of the Tools menu): a box under the menu bar; typing narrows the list of tools and menu lines, Enter runs the chosen one as its menu line does.</summary>
 public sealed partial class EditorViewModel
 {
     [ObservableProperty]
@@ -17,13 +14,16 @@ public sealed partial class EditorViewModel
     private string toolFinderText = "";
 
     [ObservableProperty]
-    private ToolFinderRow? chosenFoundTool;
+    private FoundItem? chosenFoundTool;
 
     /// <summary>The sentence under the list: why the chosen tool cannot run now, or that nothing matches.</summary>
     [ObservableProperty]
     private string toolFinderMessage = "";
 
-    public ObservableCollection<ToolFinderRow> FoundTools { get; } = [];
+    public ObservableCollection<FoundItem> FoundTools { get; } = [];
+
+    /// <summary>The ids (<see cref="ToolSearch.IdOf"/>) of the items run from the box, latest first; they rank first among equal matches.</summary>
+    private readonly List<string> recentFoundIds = [];
 
     /// <summary>Opens the box with an empty entry and every tool listed.</summary>
     public void OpenToolFinder()
@@ -50,7 +50,18 @@ public sealed partial class EditorViewModel
         }
 
         IsToolFinderOpen = false;
-        RunAction(row.Action);
+        RememberFound(ToolSearch.IdOf(row.Line));
+        RunMenuBarItem(row.Line);
+    }
+
+    private void RememberFound(string id)
+    {
+        recentFoundIds.Remove(id);
+        recentFoundIds.Insert(0, id);
+        if (recentFoundIds.Count > ToolSearch.MostRecentKept)
+        {
+            recentFoundIds.RemoveAt(recentFoundIds.Count - 1);
+        }
     }
 
     /// <summary>Moves the choice in the list by one row (Up or Down in the box), skipping nothing; stays at the ends.</summary>
@@ -67,17 +78,19 @@ public sealed partial class EditorViewModel
 
     private void FillFoundTools()
     {
-        var state = MenuBarState();
         FoundTools.Clear();
-        foreach (var tool in ToolSearch.Find(EditorTools.Registry, ToolFinderText))
+        foreach (var item in ToolSearch.FindItems(EditorTools.Registry, ToolFinderText, MenuBarState(), recentFoundIds))
         {
-            bool isEnabled = EditorTools.IsEnabled(tool, state);
-            var line = new MenuBarItem(tool.MenuLabel, tool.Action);
-            string offReason = EditorMenuBar.OffReason(line, state);
-            FoundTools.Add(new ToolFinderRow(tool.Action, tool.MenuLabel, tool.Group, line.KeyText, isEnabled, isEnabled ? "" : offReason));
+            FoundTools.Add(item);
         }
 
         ChosenFoundTool = FoundTools.FirstOrDefault(row => row.IsEnabled) ?? FoundTools.FirstOrDefault();
-        ToolFinderMessage = FoundTools.Count == 0 ? "No tool has these words in its name." : "";
+        if (FoundTools.Count == 0)
+        {
+            ToolFinderMessage = "Nothing has these words in its name.";
+        }
     }
+
+    /// <summary>A greyed row says why it cannot run as soon as it is chosen; any other row clears the sentence.</summary>
+    partial void OnChosenFoundToolChanged(FoundItem? value) => ToolFinderMessage = value is { IsEnabled: false } ? value.OffReason : "";
 }

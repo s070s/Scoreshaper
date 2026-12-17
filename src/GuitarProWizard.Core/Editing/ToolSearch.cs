@@ -1,5 +1,8 @@
 namespace GuitarProWizard.Core.Editing;
 
+/// <summary>One row of "Find a tool": the menu line it runs (as the menu bar runs it), its words, group (a tool's group, else the menu), live key, and whether it can run now (else why not).</summary>
+public sealed record FoundItem(MenuBarItem Line, string Label, string Group, string KeyText, bool IsEnabled, string OffReason);
+
 /// <summary>
 /// "Find a tool" (Ctrl+Q): the tools whose name, group or key words hold every typed word, best first. A tool whose name starts
 /// with the text comes first, then names whose words start with the typed words, then names that hold them anywhere, then tools
@@ -33,10 +36,86 @@ public static class ToolSearch
             .ToList();
     }
 
-    /// <summary>The rank of a tool for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
-    private static int? RankOf(EditorTool tool, string query, IReadOnlyList<string> queryWords)
+    /// <summary>How many used items are remembered for the ranking.</summary>
+    public const int MostRecentKept = 10;
+
+    /// <summary>
+    /// What "Find a tool" lists for the text: the tools, then every other line of the menu bar (an action with a menu line, with its live key), best first.
+    /// A tool and its menu line are one row. Ranks are those of <see cref="Find"/>; within a rank the items used lately (<paramref name="recent"/>, the
+    /// ids of <see cref="IdOf"/>, latest first) come first, then the menu order. An item that cannot run now is in the list with its reason.
+    /// </summary>
+    public static IReadOnlyList<FoundItem> FindItems(ToolRegistry tools, string text, EditorMenuState state, IReadOnlyList<string> recent)
     {
-        string name = Clean(tool.Label);
+        string query = Clean(text);
+        var queryWords = WordsOf(query);
+        return ItemsOf(tools)
+            .Select((candidate, index) => (Candidate: candidate, Index: index, Rank: query.Length == 0 ? 0 : RankOf(candidate.Label, candidate.Group, candidate.KeyWords, query, queryWords)))
+            .Where(found => found.Rank is not null)
+            .OrderBy(found => found.Rank)
+            .ThenBy(found => RecentPlace(recent, IdOf(found.Candidate.Line)))
+            .ThenBy(found => found.Index)
+            .Select(found => ToFound(found.Candidate, state))
+            .ToList();
+    }
+
+    /// <summary>The id that stands for a line in the recent list: its key action, else its setting, voice, app action or track line.</summary>
+    public static string IdOf(MenuBarItem line) =>
+        line.Action is { } action ? action.ToString()
+        : line.Setting != MenuSetting.None ? line.Setting.ToString()
+        : line.Voice > 0 ? $"Voice{line.Voice}"
+        : line.App is { } app ? app.ToString()
+        : line.TrackLine;
+
+    private static int RecentPlace(IReadOnlyList<string> recent, string id)
+    {
+        for (int place = 0; place < recent.Count; place++)
+        {
+            if (recent[place] == id)
+            {
+                return place;
+            }
+        }
+
+        return int.MaxValue;
+    }
+
+    private static FoundItem ToFound(Candidate candidate, EditorMenuState state)
+    {
+        var line = candidate.Line;
+        bool isEnabled = candidate.Tool is { } tool ? EditorTools.IsEnabled(tool, state) : EditorMenuBar.IsEnabled(line, state);
+        return new FoundItem(line, candidate.Tool is null ? line.Label : candidate.Tool.MenuLabel, candidate.Group, line.KeyText, isEnabled, isEnabled ? "" : EditorMenuBar.OffReason(line, state));
+    }
+
+    /// <summary>Every tool of the registry, then every line of the menu bar that is not a tool's (once per action; the Find a tool line itself and the Part list are left out).</summary>
+    private static List<Candidate> ItemsOf(ToolRegistry tools)
+    {
+        var items = tools.All.Select(tool => new Candidate(tool.Label, tool.Group, tool.Key.Words, new MenuBarItem(tool.MenuLabel, tool.Action), tool)).ToList();
+        var seen = new HashSet<string>(items.Select(item => IdOf(item.Line)));
+        foreach (var menu in EditorMenuBar.WithTools(tools))
+        {
+            foreach (var line in menu.Lines)
+            {
+                bool isLeftOut = line.Action == EditorAction.FindTool || line.Setting == MenuSetting.PartChoice;
+                if (!isLeftOut && seen.Add(IdOf(line)))
+                {
+                    string keyWords = line.Action is { } action ? EditorKeys.All.FirstOrDefault(row => row.Action == action)?.Words ?? "" : "";
+                    items.Add(new Candidate(line.Label, menu.Title, keyWords, line, null));
+                }
+            }
+        }
+
+        return items;
+    }
+
+    private sealed record Candidate(string Label, string Group, string KeyWords, MenuBarItem Line, EditorTool? Tool);
+
+    /// <summary>The rank of a tool for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
+    private static int? RankOf(EditorTool tool, string query, IReadOnlyList<string> queryWords) =>
+        RankOf(tool.Label, tool.Group, tool.Key.Words, query, queryWords);
+
+    private static int? RankOf(string label, string group, string keyWords, string query, IReadOnlyList<string> queryWords)
+    {
+        string name = Clean(label);
         if (name.StartsWith(query, StringComparison.Ordinal))
         {
             return NameStartsWithText;
@@ -53,7 +132,7 @@ public static class ToolSearch
             return NameHoldsWords;
         }
 
-        string everything = string.Join(' ', name, Clean(tool.Group), Clean(tool.Key.Words));
+        string everything = string.Join(' ', name, Clean(group), Clean(keyWords));
         return queryWords.All(word => everything.Contains(word, StringComparison.Ordinal)) ? FoundElsewhere : null;
     }
 

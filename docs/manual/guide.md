@@ -632,6 +632,13 @@ settings ends in "…" and opens a dialog. A tool is greyed when it cannot work 
 tools, selected music. The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
 
+**Find a tool** (**Ctrl+Q**, the first line of **Tools**) lists every tool and every other line of the menu bar (**Undo**, **Paste**,
+**Zoom in**, **Mute track** and the rest), each with its key as you set it in **Keyboard shortcuts**; the column beside the name says the
+tool group or the menu. A tool that is also a menu line shows once. Type words of the name: names that start with them come first,
+then names that hold them, then lines found by their group or key words; among equal matches the ones you ran lately from the box come
+first. **Up** and **Down** choose, **Enter** or a double click does what the menu line does. A line that cannot work now is greyed, and
+the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first.").
+
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.8.0-tools-menu.png)
 
 Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
@@ -1279,7 +1286,7 @@ from the same table the program uses.
 
 | Key | What it does |
 |---|---|
-| `Ctrl+Q` | Find a tool by its name |
+| `Ctrl+Q` | Find a tool or a menu line by its name |
 | `Ctrl+Shift+L` | Select with offset: select every Nth beat (opens set to Every Nth, Offset 0) |
 | `Ctrl+I` | Invert selection: select the notes that are not selected |
 | `Ctrl+Shift+P` | Select by pitch: select the notes above, below or between pitches |

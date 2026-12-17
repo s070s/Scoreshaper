@@ -507,7 +507,7 @@ public static class EditorKeys
         new("0", true, false, EditorAction.TogglePercussion, ViewGroup, "Show or hide the percussion pane"),
         new("F3", false, false, EditorAction.SwitchPianoRoll, ViewGroup, "Switch between the score and the piano roll"),
         new(NoKey, false, false, EditorAction.SplitPianoRoll, ViewGroup, "Piano roll under the score (split view)"),
-        new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool by its name"),
+        new("Q", true, false, EditorAction.FindTool, EditorTools.KeyGroup, "Find a tool or a menu line by its name"),
         new("L", true, true, EditorAction.SelectAlternating, EditorTools.KeyGroup, "Select with offset: select every Nth beat (opens set to Every Nth, Offset 0)"),
         new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
         new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
