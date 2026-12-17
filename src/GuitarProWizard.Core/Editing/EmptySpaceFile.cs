@@ -1,0 +1,39 @@
+using System.Reflection;
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Empty space is the editor's own state: a file holds rests there. alphaTab writes a gap inside a voice as rests of the right lengths, but a voice that is
+/// empty from end to end (a bar whose only rest was deleted) as a voice with no beats, which reopens as empty space. For the write such a voice is marked as
+/// one that has beats (its empty beats are then written as rests of their own lengths) and put back after, so the song in the editor never changes.
+/// The mark is alphaTab's private flag of the voice (its public property only reads it); only that flag changes, never a beat, because a backup is
+/// written on a pool thread while the musician may edit: a beat changed there could be overwritten.
+/// </summary>
+internal static class EmptySpaceFile
+{
+    private const double SameLengthTicks = 1;
+    private static readonly FieldInfo? VoiceIsEmpty = typeof(Voice).GetField("_isEmpty", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    /// <summary>Runs <paramref name="write"/> (it writes the song) while the whole-bar empty space of the first voice shows as rests.</summary>
+    public static byte[] Write(Score score, Func<byte[]> write)
+    {
+        var voices = VoiceIsEmpty is null ? [] : WholeBarGaps(score);
+        voices.ForEach(voice => VoiceIsEmpty!.SetValue(voice, false));
+        try
+        {
+            return write();
+        }
+        finally
+        {
+            // Worked out again, not remembered: an edit that filled the bar meanwhile (a backup is written on a pool thread) must stay filled.
+            voices.ForEach(voice => VoiceIsEmpty!.SetValue(voice, voice.Beats.All(beat => beat.IsEmpty)));
+        }
+    }
+
+    /// <summary>The voices that are one gap from the bar's start to its end (an unused voice 2 to 4 is shorter, so it stays empty).</summary>
+    private static List<Voice> WholeBarGaps(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices)
+            .Where(voice => voice.IsEmpty && voice.Beats.Count > 0 && Math.Abs(voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) - voice.Bar.MasterBar.CalculateDuration()) < SameLengthTicks)
+            .ToList();
+}

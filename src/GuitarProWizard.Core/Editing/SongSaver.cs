@@ -233,7 +233,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     {
         if (!isMidi)
         {
-            return GuitarProWriter.ToBytes(score);
+            return EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score));
         }
 
         return MidiWriter.ToBytes(leaveOutHiddenTracks ? WithoutHiddenTracks(score) : score);

@@ -260,7 +260,7 @@ public static class EditorExport
     /// <summary>A copy of the song with only the tracks of the part (the open song never changes); the per-note MIDI values come along.</summary>
     private static Score PartScore(Score score, SongPart part)
     {
-        var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        var copy = ScoreReader.Load(EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score))); // the part's file holds rests where the song has empty space
         NotePerformances.CopyAll(score, copy);
         var keep = SongParts.IndexesOf(score, part).ToHashSet();
         foreach (int index in Enumerable.Range(0, copy.Tracks.Count).Reverse().Where(index => !keep.Contains(index)))

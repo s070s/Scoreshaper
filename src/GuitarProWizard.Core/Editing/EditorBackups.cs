@@ -97,7 +97,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         try
         {
             // The copy holds the exact MIDI values too (BR-GG11), so a restored song keeps what the roll gave its notes.
-            byte[] bytes = NotePerformanceEntry.AddTo(GuitarProWriter.ToBytes(score), score);
+            byte[] bytes = NotePerformanceEntry.AddTo(EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score)), score);
             // A song made from audio keeps its notes to check in the copy, so a restored song still stays out of runs.
             return new BackupCopy(audioCheck is null ? bytes : AudioCheckFile.AddTo(bytes, audioCheck), "");
         }
