@@ -1,0 +1,106 @@
+using System.Windows;
+using System.Windows.Controls;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// A curve setting as a graph (<see cref="BendGraphControl"/>) with a drop-down of preset curves, at the top of the dialog. The graph and the other settings follow each other: a change of the graph
+/// writes the settings the field names (<see cref="ToolField.SettingsFollowingCurve"/>), a change of those redraws the graph (<see cref="ToolField.CurveFollowingSettings"/>).
+/// </summary>
+public partial class ToolDialog
+{
+    private const string PresetHint = "Presets set the curve; drag a point, click the line to add one, right-click a point to delete it.";
+
+    // True while the graph and the other settings are being matched to each other, so the writes of one do not start the other.
+    private bool isSyncing;
+    private string settingsSeen = "";
+
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeCurve(ToolField field, string text)
+    {
+        var editor = new BendGraphEditor(new BendGraph(field.Min, field.Max));
+        SetCurve(editor, text);
+        editor.Changed += () => OnGraphChanged(field, editor);
+        var presets = new ComboBox { ItemsSource = BendGraphPreset.All.Select(preset => preset.Name), Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(presets, "Bend preset");
+        presets.SelectionChanged += (sender, eventArgs) =>
+        {
+            if (presets.SelectedIndex >= 0)
+            {
+                editor.LoadPreset(BendGraphPreset.All[presets.SelectedIndex]);
+                presets.SelectedIndex = -1;
+            }
+        };
+        var panel = new StackPanel();
+        panel.Children.Add(new BendGraphControl(editor));
+        panel.Children.Add(presets);
+        panel.Children.Add(new TextBlock { Text = PresetHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        return (panel, presets, () => editor.Graph.ToText(), curveText => SetCurve(editor, curveText));
+    }
+
+    /// <summary>A text that is no curve leaves the graph as it is.</summary>
+    private static void SetCurve(BendGraphEditor editor, string text)
+    {
+        if (BendGraph.TryParse(text, out var curve))
+        {
+            editor.SetCurve(curve);
+        }
+    }
+
+    /// <summary>The graph changed by hand or by a preset: the settings that follow it are written, then the dialog updates as for any change.</summary>
+    private void OnGraphChanged(ToolField field, BendGraphEditor editor)
+    {
+        if (isSyncing)
+        {
+            return;
+        }
+
+        isSyncing = true;
+        try
+        {
+            foreach (var (key, text) in field.SettingsFollowingCurve?.Invoke(editor.Graph.ToText()) ?? [])
+            {
+                rows.FirstOrDefault(row => row.Field.Key == key)?.Write(text);
+            }
+
+            settingsSeen = SettingsText();
+        }
+        finally
+        {
+            isSyncing = false;
+        }
+
+        OnChanged();
+    }
+
+    /// <summary>A setting other than the curve changed: the graph shows the curve the settings make now (nothing when they keep the graph's own, as Custom curve does).</summary>
+    private void FollowSettingsWithGraph(ToolValues values)
+    {
+        string seen = SettingsText();
+        var curveRow = rows.FirstOrDefault(row => row.Field.Kind == ToolFieldKind.Curve);
+        if (curveRow is null || seen == settingsSeen)
+        {
+            return;
+        }
+
+        settingsSeen = seen;
+        string? curve = curveRow.Field.CurveFollowingSettings?.Invoke(values);
+        if (curve is null)
+        {
+            return;
+        }
+
+        isSyncing = true;
+        try
+        {
+            curveRow.Write(curve);
+        }
+        finally
+        {
+            isSyncing = false;
+        }
+    }
+
+    /// <summary>The settings that are not the curve, as one text, to tell when one of them changed.</summary>
+    private string SettingsText() => string.Join('|', rows.Where(row => row.Field.Kind != ToolFieldKind.Curve).Select(row => row.Read()));
+}

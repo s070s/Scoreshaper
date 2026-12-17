@@ -41,6 +41,9 @@ public enum ToolFieldKind
 
     /// <summary>The name of a saved item (a drop-down of the saved names, where a new name may be typed too).</summary>
     SavedName,
+
+    /// <summary>A curve drawn on a graph (the bend graph) with a list of preset curves; kept as "position:height" pairs, Min and Max are the lowest and highest height.</summary>
+    Curve,
 }
 
 /// <summary>
@@ -112,6 +115,16 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>Free text with line breaks (<see cref="ToolFieldKind.Text"/> drawn as a taller box where Enter starts a new line); the field's own check says whether it is good.</summary>
     public static ToolField MultilineText(string key, string label, string defaultText, Func<string, string>? check = null) =>
         new(key, label, ToolFieldKind.Text, defaultText, Check: check) { IsMultiline = true };
+
+    /// <summary>A curve on a graph from <paramref name="lowest"/> to <paramref name="highest"/> (<see cref="ToolFieldKind.Curve"/>); the field's own check says whether it is good.</summary>
+    public static ToolField Curve(string key, string label, string defaultText, int lowest, int highest, Func<string, string>? check = null) =>
+        new(key, label, ToolFieldKind.Curve, defaultText, lowest, highest, Check: check);
+
+    /// <summary>For a curve: the text the curve takes when the other settings changed (null: it keeps its own). It lets the settings drive the graph; <see cref="SettingsFollowingCurve"/> lets the graph drive them.</summary>
+    public Func<ToolValues, string?>? CurveFollowingSettings { get; init; }
+
+    /// <summary>For a curve: the other settings (key and text) that follow a curve the graph changed.</summary>
+    public Func<string, IReadOnlyList<(string Key, string Text)>>? SettingsFollowingCurve { get; init; }
 
     /// <summary>For a text: the box takes line breaks (Enter); the other text boxes are one line and refuse Enter.</summary>
     public bool IsMultiline { get; init; }
@@ -272,7 +285,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         ToolFieldKind.Toggle when text != On && text != Off => $"{Label}: choose on or off.",
         ToolFieldKind.Pitch when !NoteNames.TryParse(text, out _) => $"{Label}: pick a note up to {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.",
         ToolFieldKind.Text or ToolFieldKind.StepPattern or ToolFieldKind.OrderList or ToolFieldKind.NoteList or ToolFieldKind.PairList
-            or ToolFieldKind.ChordList or ToolFieldKind.SavedName => Check?.Invoke(text) ?? "",
+            or ToolFieldKind.ChordList or ToolFieldKind.SavedName or ToolFieldKind.Curve => Check?.Invoke(text) ?? "",
         _ => "",
     };
 

@@ -16,6 +16,8 @@ Keys that Guitar Pro writes with a symbol (`/`, `[`, `]`, `;`, `:`, `(`, `)`, `!
 
 The table lists every score action of the Editor's key list (the tools with their own keys, such as Quantize or Palm mute, are not score actions of this list and keep their keys, except New track and New part, which gave up Ctrl+7 and Ctrl+8). The test `EditorKeysTests` reads the table between the marks and checks each row against the live key list.
 
+One tool takes a Guitar Pro letter too: **B** opens the Bend window (Guitar Pro: Bend). It is a tool, so it is not a row of the table below. In the piano roll **B** stays the Brush tool.
+
 <!-- keys:start -->
 
 | Action | Old key | New key | Guitar Pro 8 | Note |

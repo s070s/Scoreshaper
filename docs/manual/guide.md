@@ -396,7 +396,7 @@ are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has grou
 
 The groups of the **Technique** submenu:
 
-- **Pitch**: **Bend…** gives the selected notes a Guitar Pro bend. Choose the **Type** (**Bend**, **Bend and release**, **Pre-bend**,
+- **Pitch**: **Bend…** (key **B**) gives the selected notes a Guitar Pro bend. Choose the **Type** (**Bend**, **Bend and release**, **Pre-bend**,
   **Pre-bend and release**, **Release**, **Hold**, **Unison bend** or **No bend**) and the **Height**, from 1/4 tone (a slight bend) to 3 tones; a
   pre-bend is offered at 1/2, 1 and 1 1/2 tones. A **Release** or **Hold** goes on a note that is tied after a bent note and takes its height from
   where that bend ended. A **Unison bend** needs two selected notes of one chord on neighbouring strings: the lower one bends up to
@@ -1334,6 +1334,7 @@ from the same table the program uses.
 | `P` | Palm mute: turn palm mute on or off for the selected notes |
 | `Ctrl+U` | Let ring: turn let ring on or off for the selected notes |
 | `Ctrl+H` | Dead note: turn the selected notes into dead (muted) notes, or back |
+| `B` | Bend: give the selected notes a Guitar Pro bend: its kind and its height in tones, or a curve drawn on the bend graph (Guitar Pro's key; in the piano roll B stays the Brush tool) |
 | `Ctrl+Shift+F1` | Ghost note: mark the selected notes as ghost notes (soft, in brackets), or take the mark away |
 
 #### In the piano roll (click the roll first)

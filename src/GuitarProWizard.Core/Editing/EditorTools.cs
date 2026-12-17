@@ -1225,12 +1225,13 @@ public static class EditorTools
             Fields = FingeringTool.Fields,
             Preview = FingeringTool.Preview,
         })
-        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (bend, bend and release, pre-bend, pre-bend and release, release, hold) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. One undo step; no key. The "Bend and vibrato" tool (curves) stays beside it.
+        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (bend, bend and release, pre-bend, pre-bend and release, release, hold) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. The graph at the top of the window draws the curve on Guitar Pro's grid (up to 3 tones, quarter-tone steps): presets, drag a point, click the line to add one, right-click a point to delete it; the type and height follow it. One undo step; key B in the score. The "Bend and vibrato" tool (curves) stays beside it.
         .Register(new EditorTool("guitar-bend", "Bend", "Techniques",
-            Key(EditorAction.GuitarBend, EditorKeys.NoKey + EditorAction.GuitarBend, false, false, "Give the selected notes a Guitar Pro bend: its kind and its height in tones"),
+            Key(EditorAction.GuitarBend, "B", false, false, "Give the selected notes a Guitar Pro bend: its kind and its height in tones, or a curve drawn on the bend graph (Guitar Pro's key; in the piano roll B stays the Brush tool)"),
             GuitarBendTool.Run)
         {
             Fields = GuitarBendTool.Fields,
+            StartWith = GuitarBendTool.StartWith,
         })
         // Shape in piano roll (Technique menu, under Bend): the roll opens on the first selected note with the Point tool; each point drag is one undo step and repaints its bar. No key.
         .Register(new EditorTool(GuitarBendTool.ShapeInRollId, "Shape in piano roll", "Techniques",

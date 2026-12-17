@@ -61,8 +61,9 @@ public sealed class PianoRollToolsTests
         {
             string key = EditorKeys.KeysOf(tool.Key).First();
 
-            // The roll looks at its own keys first (no Ctrl): none may take the key, except plain P (owner 2026-12-17: the Point tool wins in the roll, Palm mute is P in the score).
-            if (tool.Action != EditorAction.PalmMute)
+            // The roll looks at its own keys first (no Ctrl): none may take the key, except plain P (owner 2026-12-17: the Point tool wins in the roll, Palm mute is P in the score)
+            // and plain B (the Bend window is B in the score; in the roll B stays the Brush tool).
+            if (tool.Action is not (EditorAction.PalmMute or EditorAction.GuitarBend))
             {
                 Assert.Null(tool.Key.Ctrl ? null : EditorKeys.Find(key, false, tool.Key.Shift, EditorKeyScope.Roll));
             }

@@ -51,6 +51,7 @@ public partial class ToolDialog : Window
         }
 
         AddSavedRow();
+        settingsSeen = SettingsText();
         isBuilt = true;
 
         trialTimer.Tick += (sender, eventArgs) => ShowChange();
@@ -102,6 +103,7 @@ public partial class ToolDialog : Window
             ToolFieldKind.NoteList => MakeNoteList(field, text),
             ToolFieldKind.NoteSet => MakeNoteSet(field, text),
             ToolFieldKind.ChordList => MakeChordList(field, text),
+            ToolFieldKind.Curve => MakeCurve(field, text),
             ToolFieldKind.PairList when field.Choices is { Count: > 0 } => MakeNamedNotes(field, text),
             ToolFieldKind.PairList when request.Found.Count + request.FoundDrums.Count > 0 => MakePairList(field, text),
             _ => MakeText(field, text),
@@ -119,7 +121,8 @@ public partial class ToolDialog : Window
             // The explanation is a line under the row, so it is read without hovering (as on the settings page).
             row.Children.Add(new TextBlock { Text = field.Explanation, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         }
-        FieldRows.Children.Add(row);
+        // The graph is the top of the window; the other settings stay under it.
+        FieldRows.Children.Insert(field.Kind == ToolFieldKind.Curve ? 0 : FieldRows.Children.Count, row);
         return new Row(field, row, focus, read, write);
     }
 
@@ -246,12 +249,14 @@ public partial class ToolDialog : Window
     /// <summary>A setting changed: rows come and go with the settings, and the preview sentence follows (none while a setting does not suit its field).</summary>
     private void OnChanged()
     {
-        if (!isBuilt)
+        if (!isBuilt || isSyncing)
         {
             return;
         }
 
         var values = ReadValues();
+        FollowSettingsWithGraph(values);
+        values = ReadValues();
         foreach (var row in rows)
         {
             row.Shown.Visibility = row.Field.IsShown(values) ? Visibility.Visible : Visibility.Collapsed;

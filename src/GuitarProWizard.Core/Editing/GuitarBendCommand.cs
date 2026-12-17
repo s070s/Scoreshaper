@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// One Guitar Pro bend shape of the Bend dialog, as the points of a curve over the note (position 0 to 60, height in quarter tones: 4 is a whole tone, up from the
 /// note's pitch). <paramref name="Points"/> gets the height. A release and a hold continue a bend: their height is where the bend before them ended.
 /// </summary>
-public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsPreBend = false, bool IsContinuation = false, bool IsUnison = false)
+public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsPreBend = false, bool IsContinuation = false, bool IsUnison = false, bool IsCustom = false)
 {
     public const int EndOffset = 60;
     private const int RiseOffset = 15;
@@ -34,6 +34,12 @@ public sealed record GuitarBendKind(string Name, Func<int, IReadOnlyList<(int Of
     /// <summary>On the lower of two selected notes of one chord, on neighbouring strings: rises (as a bend does) to the pitch of the other note, whose height is that gap.</summary>
     public static readonly GuitarBendKind Unison = new("Unison bend", height => [(0, 0), (RiseOffset, height), (EndOffset, height)], IsUnison: true);
 
+    /// <summary>The name of the kind a curve of the bend graph has, when it is none of the others.</summary>
+    public const string CustomName = "Custom curve";
+
+    /// <summary>A curve of the bend graph (any points on the grid): written as it is, whatever its height.</summary>
+    public static GuitarBendKind Custom(IReadOnlyList<(int Offset, int Value)> points) => new(CustomName, _ => points, IsCustom: true);
+
     public static readonly IReadOnlyList<GuitarBendKind> All = [Bend, BendAndRelease, PreBend, PreBendAndRelease, Release, Hold, Unison];
 }
 
@@ -47,6 +53,9 @@ public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
     public static readonly IReadOnlyList<int> PreBendHeights = [2, 4, 6];
 
     public static readonly GuitarBendSettings Default = new(GuitarBendKind.Bend, 4);
+
+    /// <summary>The settings of a curve of the bend graph: its highest point is the height the track's Bend up limit is checked against.</summary>
+    public static GuitarBendSettings ForCurve(IReadOnlyList<(int Offset, int Value)> points) => new(GuitarBendKind.Custom(points), points.Max(point => point.Value));
 }
 
 /// <summary>
@@ -74,6 +83,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         null => "Choose a kind of bend.",
         { IsContinuation: true } => "",
         { IsUnison: true } => "",
+        { IsCustom: true } custom => BendGraph.Problem(custom.Points(settings.Quarters)),
         { IsPreBend: true } when !GuitarBendSettings.PreBendHeights.Contains(settings.Quarters) => "A pre-bend is 1/2, 1 or 1 1/2 tones; other heights are drawn with the Point tool in the roll.",
         _ => GuitarBendSettings.Heights.Contains(settings.Quarters) ? "" : "A bend is 1/4 to 3 tones high.",
     };

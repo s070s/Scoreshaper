@@ -1,0 +1,144 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// The bend graph: Guitar Pro's grid (12 steps across the note, a quarter tone up each line, a line stronger at every whole tone), the curve and its points. It only draws and
+/// turns the mouse into the graph's own units (<see cref="BendGraphEditor"/> does the rest and says when the curve changed). The height range comes from the graph, so the
+/// whammy bar can use it with heights below zero. Colours are the theme brushes of App.xaml, looked up at each drawing, so a theme change shows at once.
+/// </summary>
+public sealed class BendGraphControl : FrameworkElement
+{
+    private const double GraphHeight = 190;
+    private const double LeftMargin = 34;
+    private const double RightMargin = 10;
+    private const double TopMargin = 10;
+    private const double BottomMargin = 8;
+    private const double PointRadius = 6;
+    private const double GrabReach = 9;
+    private const double LineReach = 7;
+    private const double CurveThickness = 2.5;
+    private const double MinorLineOpacity = 0.35;
+    private const double LabelSize = 12;
+    private const int QuartersPerTone = 4;
+    private const int FallbackWidth = 340;
+
+    private readonly BendGraphEditor editor;
+
+    public BendGraphControl(BendGraphEditor editor)
+    {
+        this.editor = editor;
+        editor.Changed += InvalidateVisual;
+        Focusable = false;
+        ToolTip = "Drag a point to move it. Click the line to add a point. Right-click a point to delete it.";
+        System.Windows.Automation.AutomationProperties.SetName(this, "Bend graph");
+    }
+
+    private double PlotWidth => Math.Max(1, ActualWidth - LeftMargin - RightMargin);
+
+    private double PlotHeight => Math.Max(1, ActualHeight - TopMargin - BottomMargin);
+
+    protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(availableSize.Width) ? FallbackWidth : availableSize.Width, GraphHeight);
+
+    /// <summary>The place of a point on the screen (up the grid is up the screen).</summary>
+    private Point ScreenOf((int Offset, int Value) point)
+    {
+        var (x, y) = editor.UnitOf(point);
+        return new Point(LeftMargin + (x * PlotWidth), TopMargin + ((1 - y) * PlotHeight));
+    }
+
+    /// <summary>The place on the graph (0 to 1 across, 0 to 1 up) of a place on the screen.</summary>
+    private (double X, double Y) UnitOf(Point screen) => ((screen.X - LeftMargin) / PlotWidth, 1 - ((screen.Y - TopMargin) / PlotHeight));
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        Brush text = PaneDrawing.Resource("TextFillColorSecondaryBrush", Brushes.Gray);
+        Brush line = PaneDrawing.Resource("CardStrokeColorDefaultBrush", Brushes.LightGray);
+        Brush strongLine = PaneDrawing.Resource("ControlStrongStrokeColorDefaultBrush", Brushes.Gray);
+        Brush accent = PaneDrawing.Resource("AccentFillColorDefaultBrush", Brushes.DodgerBlue);
+        Brush ink = PaneDrawing.Resource("TextFillColorPrimaryBrush", Brushes.Black);
+        Brush surface = PaneDrawing.Resource("ControlFillColorDefaultBrush", Brushes.White);
+        drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        DrawGrid(drawingContext, text, line, strongLine);
+        var points = editor.Graph.Points.Select(ScreenOf).ToList();
+        for (int index = 1; index < points.Count; index++)
+        {
+            drawingContext.DrawLine(new Pen(accent, CurveThickness), points[index - 1], points[index]);
+        }
+
+        for (int index = 0; index < points.Count; index++)
+        {
+            Brush fill = index == editor.Grabbed ? accent : surface;
+            drawingContext.DrawEllipse(fill, new Pen(index == editor.Grabbed ? ink : accent, CurveThickness), points[index], PointRadius, PointRadius);
+        }
+    }
+
+    /// <summary>A vertical line at each of the 12 time steps and a horizontal line at each quarter tone; the whole tones are stronger and named in tones at the left.</summary>
+    private void DrawGrid(DrawingContext drawingContext, Brush text, Brush line, Brush strongLine)
+    {
+        var graph = editor.Graph;
+        for (int step = 0; step <= BendGraph.TimeSteps; step++)
+        {
+            double x = LeftMargin + (PlotWidth * step / BendGraph.TimeSteps);
+            drawingContext.PushOpacity(MinorLineOpacity);
+            drawingContext.DrawLine(new Pen(line, 1), new Point(x, TopMargin), new Point(x, TopMargin + PlotHeight));
+            drawingContext.Pop();
+        }
+
+        for (int quarters = graph.Lowest; quarters <= graph.Highest; quarters++)
+        {
+            double y = TopMargin + (PlotHeight * (graph.Highest - quarters) / (graph.Highest - graph.Lowest));
+            bool isWholeTone = quarters % QuartersPerTone == 0;
+            drawingContext.PushOpacity(isWholeTone ? 1 : MinorLineOpacity);
+            drawingContext.DrawLine(new Pen(isWholeTone ? strongLine : line, 1), new Point(LeftMargin, y), new Point(LeftMargin + PlotWidth, y));
+            drawingContext.Pop();
+            if (isWholeTone)
+            {
+                PaneDrawing.DrawText(drawingContext, this, (quarters / QuartersPerTone).ToString(CultureInfo.InvariantCulture), text, LabelSize, new Point(LeftMargin / 2, y));
+            }
+        }
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        var (x, y) = UnitOf(e.GetPosition(this));
+        if (editor.Press(x, y, GrabReach / PlotWidth, GrabReach / PlotHeight, LineReach / PlotHeight))
+        {
+            CaptureMouse();
+        }
+
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (IsMouseCaptured)
+        {
+            var (x, y) = UnitOf(e.GetPosition(this));
+            editor.Drag(x, y);
+        }
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        editor.Release();
+        ReleaseMouseCapture();
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseRightButtonDown(e);
+        var (x, y) = UnitOf(e.GetPosition(this));
+        editor.Delete(x, y, GrabReach / PlotWidth, GrabReach / PlotHeight);
+        e.Handled = true;
+    }
+}

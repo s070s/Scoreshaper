@@ -604,7 +604,9 @@ public class EditorKeysTests
     [Fact]
     public void LettersAToG_DoNotTypeNotes_AndTheStaffTakesUpDownAndEnter()
     {
-        Assert.All("ABCDEFG", letter => Assert.Null(EditorKeys.Find(letter.ToString(), false, false)));
+        // A to G type no notes; a letter may open a tool (B is Guitar Pro's Bend), never a note.
+        Assert.All("ABCDEFG", letter => Assert.True(EditorKeys.Find(letter.ToString(), false, false) is not { } row || EditorTools.Registry.ForAction(row.Action) is not null, $"{letter} types a note."));
+        Assert.Equal(EditorAction.GuitarBend, EditorKeys.Find("B", false, false)?.Action);
         Assert.DoesNotContain(EditorKeys.All, row => EditorKeys.KeysOf(row).Contains("A-G"));
     }
 
