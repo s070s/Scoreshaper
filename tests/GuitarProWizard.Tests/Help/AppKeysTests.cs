@@ -43,7 +43,7 @@ public class AppKeysTests
     public void NoEditorKey_UsesF6_BecauseTheEditorWindowTakesF6ForMovingBetweenParts()
     {
         // The Editor window handles F6 (any Shift) before the key lists, so a row on F6 would never run.
-        Assert.DoesNotContain(EditorKeys.All, key => key.Keys == "F6");
+        Assert.DoesNotContain(EditorKeys.All, key => key.Keys == "F6" && !key.Ctrl); // Ctrl+F6 goes on to the key lists (OnEditorKeyDown)
         Assert.Null(EditorKeys.Find("F6", false, false));
         Assert.Null(EditorKeys.Find("F6", false, true));
     }
@@ -92,7 +92,7 @@ public class AppKeysTests
         Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "F8");
         Assert.Contains(rows, row => row.Group == "Check" && row.Caption == "Shift+F8");
         Assert.Contains(rows, row => row.Group == "Track" && row.Caption == "Ctrl+Shift+Insert");
-        Assert.Contains(rows, row => row.Group == "Track" && row.Caption == "Ctrl+Shift+Up");
+        Assert.Contains(rows, row => row.Group == "Track" && row.Caption == "Ctrl+Up");
     }
 
     [Fact]

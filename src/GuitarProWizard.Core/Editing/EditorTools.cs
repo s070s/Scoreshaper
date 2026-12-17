@@ -560,11 +560,11 @@ public static class EditorTools
             RepeatLastTool.Run))
         // New track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
         .Register(new EditorTool("new-track", "New track", TrackTools.Group,
-            Key(EditorAction.NewTrack, "7", true, false, "Copy the selection into a new track"),
+            Key(EditorAction.NewTrack, "N", true, true, "Copy the selection into a new track"),
             TrackTools.RunNewTrack))
         // New part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
         .Register(new EditorTool("new-part", "New part", TrackTools.Group,
-            Key(EditorAction.NewPart, "8", true, false, "Save the selection as a new song"),
+            Key(EditorAction.NewPart, "3", true, true, "Save the selection as a new song"),
             TrackTools.RunNewPart))
         // The piano roll's note operations (RollNoteTools): each builds the roll's model of the active track (staff 0, voice 0) for the selected notes and applies one RollChangeCommand, so each is one undo step. With nothing selected they refuse with "Select notes first".
         // Duplicate after: copies of the selected notes right after the selection (the next grid line), the originals kept; refused when the copies would not fit in the song.

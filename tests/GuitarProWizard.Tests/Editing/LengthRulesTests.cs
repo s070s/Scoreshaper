@@ -22,8 +22,8 @@ public class LengthRulesTests
     private static readonly Way[] LongerWays =
     [
         new("button 1/2", screen => new EditorToolbar(screen).SetLength(Duration.Half)),
-        new("plus", screen => PressKey(screen, "OemPlus", true)),
-        new("number pad plus", screen => PressKey(screen, "Add", false)),
+        new("minus", screen => PressKey(screen, "OemMinus", false)),
+        new("number pad minus", screen => PressKey(screen, "Subtract", false)),
         new("Shift+H", screen => new EditorToolbar(screen).ScaleLengths(longer: true)),
     ];
 
@@ -31,8 +31,8 @@ public class LengthRulesTests
     private static readonly Way[] ShorterWays =
     [
         new("button 1/8", screen => new EditorToolbar(screen).SetLength(Duration.Eighth)),
-        new("minus", screen => PressKey(screen, "OemMinus", false)),
-        new("number pad minus", screen => PressKey(screen, "Subtract", false)),
+        new("plus", screen => PressKey(screen, "OemPlus", true)),
+        new("number pad plus", screen => PressKey(screen, "Add", false)),
         new("H", screen => new EditorToolbar(screen).ScaleLengths(longer: false)),
     ];
 

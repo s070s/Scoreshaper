@@ -153,7 +153,7 @@ public static class EditorMenuBar
     public const string DialogMark = "…";
 
     /// <summary>Key rows that have no line in the bar (Ctrl+Shift+L opens the Select with offset line).</summary>
-    public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.Letter, EditorAction.EnterNote, EditorAction.ActiveVoice, EditorAction.ContextMenu, EditorAction.RollSlide, EditorAction.SelectAlternating];
+    public static readonly IReadOnlyList<EditorAction> NotInTheBar = [EditorAction.Fret, EditorAction.EnterNote, EditorAction.ActiveVoice, EditorAction.ContextMenu, EditorAction.RollSlide, EditorAction.SelectAlternating];
 
     /// <summary>The track menu line that renames the track (the file is renamed by F2, "Rename file…").</summary>
     public const string RenameTrackLine = "Rename track…";

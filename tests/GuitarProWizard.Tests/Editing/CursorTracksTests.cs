@@ -77,12 +77,12 @@ public class CursorTracksTests
         var (screen, keys) = Open();
         screen.Cursor.GoToBar(2);
 
-        Assert.True(Press(keys, "Down", ctrl: true, shift: true).Success);
+        Assert.True(Press(keys, "Down", ctrl: true).Success);
         Assert.Equal((1, 2, 0), Spot(screen.Cursor));
-        Press(keys, "Down", ctrl: true, shift: true);
+        Press(keys, "Down", ctrl: true);
         Assert.Equal(1, screen.Cursor.Track);
-        Press(keys, "Up", ctrl: true, shift: true);
-        Press(keys, "Up", ctrl: true, shift: true);
+        Press(keys, "Up", ctrl: true);
+        Press(keys, "Up", ctrl: true);
         Assert.Equal((0, 2, 0), Spot(screen.Cursor));
         Assert.Equal(0, screen.ActiveTrack);
     }
@@ -93,10 +93,10 @@ public class CursorTracksTests
         var (screen, keys) = Open();
         var menu = new EditorMenu(screen, new EditorToolbar(screen), keys);
 
-        Assert.Equal("Ctrl+Shift+Down", EditorKeys.ShortcutOf(EditorAction.NextTrack));
-        Assert.Equal("Ctrl+Shift+Up", EditorKeys.ShortcutOf(EditorAction.PreviousTrack));
+        Assert.Equal("Ctrl+Down", EditorKeys.ShortcutOf(EditorAction.NextTrack));
+        Assert.Equal("Ctrl+Up", EditorKeys.ShortcutOf(EditorAction.PreviousTrack));
         var items = menu.Items(MenuTarget.Track);
-        Assert.Contains(items, item => item.Label == "Next track" && item.Shortcut == "Ctrl+Shift+Down");
+        Assert.Contains(items, item => item.Label == "Next track" && item.Shortcut == "Ctrl+Down");
         Assert.True(items.First(item => item.Label == "Next track").Run!().Success);
         Assert.Equal(1, screen.Cursor.Track);
     }

@@ -116,8 +116,8 @@ public class PianoRollInputTests
     {
         Assert.Equal(EditorAction.RollOctaveDown, EditorKeys.Find("OemMinus", false, false, EditorKeyScope.Roll)?.Action);
         Assert.Equal(EditorAction.RollOctaveUp, EditorKeys.Find("OemPlus", false, false, EditorKeyScope.Roll)?.Action);
-        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("OemMinus", false, false)?.Action);
-        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemPlus", false, false)?.Action);
+        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemMinus", false, false)?.Action);
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("OemPlus", false, false)?.Action);
     }
 
     [Fact]

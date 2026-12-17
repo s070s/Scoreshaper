@@ -28,10 +28,10 @@ public class LengthAuditTests
         new("button 1/2", false, screen => new EditorToolbar(screen).SetLength(Duration.Half)),
         new("button 1/16", true, screen => new EditorToolbar(screen).SetLength(Duration.Sixteenth)),
         new("button 1/4", false, screen => new EditorToolbar(screen).SetLength(Duration.Quarter)),
-        new("minus", true, screen => PressKey(screen, "OemMinus", false)),
-        new("plus", false, screen => PressKey(screen, "OemPlus", true)),
-        new("number pad minus", true, screen => PressKey(screen, "Subtract", false)),
-        new("number pad plus", false, screen => PressKey(screen, "Add", false)),
+        new("plus", true, screen => PressKey(screen, "OemPlus", true)),
+        new("minus", false, screen => PressKey(screen, "OemMinus", false)),
+        new("number pad plus", true, screen => PressKey(screen, "Add", false)),
+        new("number pad minus", false, screen => PressKey(screen, "Subtract", false)),
         new("H", true, screen => new EditorToolbar(screen).ScaleLengths(longer: false)),
         new("Shift+H", false, screen => new EditorToolbar(screen).ScaleLengths(longer: true)),
     ];
@@ -281,8 +281,8 @@ public class LengthAuditTests
     public void TheNumberPadDigits_TypeFrets_AndOnlyPlusAndMinusChangeLengths()
     {
         Assert.Equal(EditorAction.Fret, EditorKeys.Find("NumPad4", false, false)?.Action);
-        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("Subtract", false, false)?.Action);
-        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("Add", false, false)?.Action);
+        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("Subtract", false, false)?.Action);
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("Add", false, false)?.Action);
     }
 
     [Fact]

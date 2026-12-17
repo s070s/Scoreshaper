@@ -332,7 +332,7 @@ public class PianoRollRulerViewsTests
         Assert.DoesNotContain(AppKeys.Filter(rows, "drag"), row => row.Group == "Everywhere");
         var pianoRoll = AppKeys.Filter(rows, EditorKeys.RollGroup);
         Assert.All(rows.Where(row => row.Group is EditorKeys.RollGroup or RollHelp.MouseGroup), row => Assert.Contains(row, pianoRoll));
-        Assert.Contains(AppKeys.Filter(rows, "."), row => row.Caption == "Shift+.");
+        Assert.Contains(AppKeys.Filter(rows, "."), row => row.Caption == "Ctrl+.");
     }
 
     [Fact]

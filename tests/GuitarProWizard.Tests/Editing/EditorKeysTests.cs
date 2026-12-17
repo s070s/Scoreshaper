@@ -160,11 +160,12 @@ public class EditorKeysTests
     public void Find_TreatsNumberPadAndMainKeysAlike_AndLeavesUnlistedKeysToWindows()
     {
         Assert.Equal(EditorAction.Fret, EditorKeys.Find("NumPad5", false, false)?.Action);
-        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("Add", false, false)?.Action);
-        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("OemMinus", false, false)?.Action);
-        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemPlus", false, true)?.Action);
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("Add", false, false)?.Action);
+        Assert.Equal(EditorAction.LongerNote, EditorKeys.Find("OemMinus", false, false)?.Action);
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find("OemPlus", false, true)?.Action);
         Assert.Equal(EditorAction.Dot, EditorKeys.Find("OemPeriod", false, false)?.Action);
-        Assert.Equal(EditorAction.OctaveUp, EditorKeys.Find("Up", true, false)?.Action);
+        Assert.Equal(EditorAction.OctaveUp, EditorKeys.Find("Up", true, true)?.Action);
+        Assert.Equal(EditorAction.PreviousTrack, EditorKeys.Find("Up", true, false)?.Action);
         Assert.Null(EditorKeys.Find("Left", true, false));
         Assert.Null(EditorKeys.Find("U", false, false));
     }
@@ -268,7 +269,7 @@ public class EditorKeysTests
         Press(keys, "Tab");
         int pitch = screen.Cursor.Pitch;
         Press(keys, "Up");
-        Press(keys, "Up", ctrl: true);
+        Press(keys, "Up", ctrl: true, shift: true);
         Assert.Equal(StaffKind.Standard, screen.Cursor.Kind);
         Assert.True(screen.Cursor.Pitch > pitch + 12);
     }
@@ -314,7 +315,7 @@ public class EditorKeysTests
     [InlineData("Delete", true, false, EditorAction.DeleteBar)]
     [InlineData("OemPlus", true, false, EditorAction.ZoomIn)]
     [InlineData("Subtract", true, false, EditorAction.ZoomOut)]
-    [InlineData("D3", true, true, EditorAction.SpellSharp)]
+    [InlineData("D9", true, false, EditorAction.SpellSharp)]
     [InlineData("F8", false, true, EditorAction.PreviousToCheck)]
     [InlineData("F9", true, false, EditorAction.AcceptAllUnsure)]
     public void NewKeys_FindTheirActions_AndKeepTheOldOnes(string keyName, bool ctrl, bool shift, EditorAction expected)
@@ -356,7 +357,7 @@ public class EditorKeysTests
         var firstTwo = new[] { beats[0], beats[1] };
         screen.Selection.SelectRange(beats[0], beats[1]);
 
-        var result = keys.Do(EditorKeys.Find("OemMinus", false, false)!, "OemMinus");
+        var result = keys.Do(EditorKeys.Find("OemPlus", false, false)!, "OemPlus");
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([Duration.Eighth, Duration.Sixteenth], firstTwo.Select(beat => beat.Duration)); // the freed time becomes rests
@@ -379,8 +380,8 @@ public class EditorKeysTests
         Assert.Equal("Menu key", EditorKeys.ShortcutOf(EditorAction.ContextMenu));
         Assert.Equal("Esc", EditorKeys.ShortcutOf(EditorAction.RollCancel));
         Assert.Equal("Ctrl+Plus", EditorKeys.ShortcutOf(EditorAction.ZoomIn));
-        Assert.Equal("+", EditorKeys.ShortcutOf(EditorAction.LongerNote));
-        Assert.Equal("- shorter, + longer", EditorKeys.LengthKeys());
+        Assert.Equal("-", EditorKeys.ShortcutOf(EditorAction.LongerNote));
+        Assert.Equal("+ shorter, - longer", EditorKeys.LengthKeys());
     }
 
     [Fact]
@@ -458,11 +459,11 @@ public class EditorKeysTests
     public void LengthDotRestTripletAndTie_WorkFromTheKeyboard_AndTheirKeysToggle()
     {
         var (screen, keys) = Open();
-        Press(keys, "Add");
+        Press(keys, "OemMinus");
         Assert.Equal(Duration.Half, BeatAt(screen, 0, 0).Duration);
 
         (screen, keys) = Open();
-        Press(keys, "OemMinus");
+        Press(keys, "Add");
         Assert.Equal(Duration.Eighth, BeatAt(screen, 0, 0).Duration);
 
         (screen, keys) = Open();
@@ -507,9 +508,9 @@ public class EditorKeysTests
         Assert.True(Press(keys, "H", shift: true).Success);
         Assert.Equal([(Duration.Quarter, 0), (Duration.Quarter, 0), (Duration.Quarter, 0)], lengths());
 
-        Assert.True(Press(keys, "OemPeriod", shift: true).Success);
+        Assert.True(Press(keys, "OemPeriod", ctrl: true).Success);
         Assert.Equal((Duration.Quarter, 2), lengths()[0]);
-        Assert.True(Press(keys, "OemPeriod", shift: true).Success);
+        Assert.True(Press(keys, "OemPeriod", ctrl: true).Success);
         Assert.Equal((Duration.Quarter, 0), lengths()[0]);
 
         Assert.True(Press(keys, "Delete", shift: true).Success);
@@ -601,28 +602,23 @@ public class EditorKeysTests
     }
 
     [Fact]
-    public void LettersTypeNotesOnTheStaff()
+    public void LettersAToG_DoNotTypeNotes_AndTheStaffTakesUpDownAndEnter()
     {
-        var (screen, keys) = Open();
-        Press(keys, "Tab");
-
-        var result = Press(keys, "C");
-
-        Assert.True(result.Success, result.Message);
-        Assert.NotEmpty(BeatAt(screen, 0, 0).Notes);
+        Assert.All("ABCDEFG", letter => Assert.Null(EditorKeys.Find(letter.ToString(), false, false)));
+        Assert.DoesNotContain(EditorKeys.All, row => EditorKeys.KeysOf(row).Contains("A-G"));
     }
 
     [Fact]
-    public void FretboardPaneToggle_IsCtrlNine_RunByTheWindow_HasAViewMenuLineThatNeedsASong_AndAKeyInTheShortcutsText()
+    public void FretboardPaneToggle_IsCtrlF6_RunByTheWindow_HasAViewMenuLineThatNeedsASong_AndAKeyInTheShortcutsText()
     {
-        var row = EditorKeys.Find("D9", true, false);
+        var row = EditorKeys.Find("F6", true, false);
 
         Assert.Equal(EditorAction.ToggleFretboard, row?.Action);
-        Assert.Equal("Ctrl+9", EditorKeys.ShortcutOf(EditorAction.ToggleFretboard));
+        Assert.Equal("Ctrl+F6", EditorKeys.ShortcutOf(EditorAction.ToggleFretboard));
         Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleFretboard));
-        Assert.Contains("Ctrl+9  Show or hide the fretboard and keyboard", EditorKeys.HelpText());
+        Assert.Contains("Ctrl+F6  Show or hide the fretboard and keyboard", EditorKeys.HelpText());
         var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.ToggleFretboard);
-        Assert.Equal("Ctrl+9", line.KeyText);
+        Assert.Equal("Ctrl+F6", line.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(line, new EditorMenuState(true, false, false, false, false, false, false, false, true)));
         Assert.False(EditorMenuBar.IsEnabled(line, new EditorMenuState(false, false, false, false, false, false, false, false, false)));
     }
@@ -710,6 +706,52 @@ public class EditorKeysTests
         var tool = EditorTools.Registry.ForAction(row!.Action)!;
         Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
         Assert.True(BeatAt(screen, 0, 0).Notes[0].IsPalmMute);
+    }
+
+    /// <summary>The rows of docs/manual/keys-guitar-pro.md between its keys marks: the action and the key words of its new key (several keys are written with " or ").</summary>
+    private static List<(string Action, string[] Keys)> ReadGuitarProTable()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "GuitarProWizard.sln")))
+        {
+            folder = folder.Parent;
+        }
+
+        Assert.NotNull(folder);
+        string text = File.ReadAllText(Path.Combine(folder.FullName, "docs", "manual", "keys-guitar-pro.md")).Replace("\r\n", "\n");
+        int start = text.IndexOf("<!-- keys:start -->", StringComparison.Ordinal);
+        int end = text.IndexOf("<!-- keys:end -->", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "The table has no keys:start and keys:end marks.");
+
+        return text[start..end].Split('\n').Where(line => line.StartsWith("| `", StringComparison.Ordinal))
+            .Select(line => line.Trim('|').Split('|').Select(cell => cell.Trim()).ToArray())
+            .Select(cells => (cells[0].Trim('`'), cells[2].Split(" or ").Select(key => key.Trim('`')).ToArray()))
+            .ToList();
+    }
+
+    [Fact]
+    public void GuitarProKeyTable_MatchesTheLiveKeyRows_OfEveryScoreAction()
+    {
+        var table = ReadGuitarProTable();
+        var liveKeys = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row) && EditorTools.Registry.ForAction(row.Action) is null)
+            .GroupBy(row => row.Action).ToDictionary(group => group.Key.ToString(), group => group.Select(EditorKeys.ShortcutOf).ToArray());
+
+        Assert.Equal(table.Count, table.Select(row => row.Action).Distinct().Count());
+        Assert.Equal([.. liveKeys.Keys.Order()], [.. table.Select(row => row.Action).Order()]);
+        Assert.All(table, row => Assert.Equal(liveKeys[row.Action], row.Keys));
+    }
+
+    [Fact]
+    public void NoTwoScoreActions_ShareAKey_AndTheLettersAToGWriteNoNotes()
+    {
+        var shared = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row))
+            .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (Key: EditorKeys.Normalize(key), row.Ctrl, row.Shift, row.Alt, row.Action)))
+            .GroupBy(entry => (entry.Key, entry.Ctrl, entry.Shift, entry.Alt))
+            .Where(group => group.Select(entry => entry.Action).Distinct().Count() > 1)
+            .Select(group => $"{group.Key}: {string.Join(", ", group.Select(entry => entry.Action).Distinct())}").ToList();
+
+        Assert.Empty(shared);
+        Assert.All("ABCDEFG", letter => Assert.DoesNotContain(EditorKeys.All, row => row.Scope == EditorKeyScope.Editor && !row.Ctrl && !row.Shift && !row.Alt && row.Keys == letter.ToString() && EditorTools.Registry.ForAction(row.Action) is null));
     }
 
     [Fact]

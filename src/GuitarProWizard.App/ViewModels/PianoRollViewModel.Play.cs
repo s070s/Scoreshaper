@@ -36,7 +36,7 @@ public sealed partial class PianoRollViewModel
     [ObservableProperty]
     private string tempoText = "";
 
-    /// <summary>The stretch of time chosen by dragging on the ruler (FR-D07); null when there is none. Ctrl+Space plays it and F4 loops it.</summary>
+    /// <summary>The stretch of time chosen by dragging on the ruler (FR-D07); null when there is none. Ctrl+Space plays it and F9 loops it.</summary>
     public RollTimeRange? TimeSelection { get; private set; }
 
     /// <summary>
@@ -53,7 +53,7 @@ public sealed partial class PianoRollViewModel
         return RollLoopRules.KeptInside(loopRange, Model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(Model.Time) : null);
     }
 
-    /// <summary>The Editor's loop is being switched on (F4, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
+    /// <summary>The Editor's loop is being switched on (F9, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
     public void PrepareLoop()
     {
         if (Model is null || isSettingLoop)
@@ -361,7 +361,7 @@ public sealed partial class PianoRollViewModel
     [RelayCommand]
     private void TapTheTempo() => ((IRollViewHost)this).TapTempo();
 
-    /// <summary>The tempo button: the Editor's own Tempo of the bar (Ctrl+T), since a tempo is the song's tempo mark (FR-M22).</summary>
+    /// <summary>The tempo button: the Editor's own Tempo of the bar (Ctrl+M), since a tempo is the song's tempo mark (FR-M22).</summary>
     [RelayCommand]
     private void ChangeTempo() => host.RunEditorAction(EditorAction.Tempo);
 }

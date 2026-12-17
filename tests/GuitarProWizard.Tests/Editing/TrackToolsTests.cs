@@ -25,7 +25,7 @@ public class TrackToolsTests
     }
 
     [Fact]
-    public void NewTrack_IsInTheToolsMenuTracksGroupAndTheRightClickWithCtrl7_HasNoDialog_AndRunsAsOneUndoStep()
+    public void NewTrack_IsInTheToolsMenuTracksGroupAndTheRightClickWithCtrlShiftN_HasNoDialog_AndRunsAsOneUndoStep()
     {
         using var folder = new TempFolder("newtracktool");
         var screen = Open();
@@ -33,9 +33,10 @@ public class TrackToolsTests
         var (barLine, line) = Lines(screen, runner, "New track");
 
         Assert.Empty(Tool(EditorAction.NewTrack).Fields);
-        Assert.Equal("Ctrl+7", barLine.KeyText);
-        Assert.Equal("Ctrl+7", line.Shortcut);
-        Assert.Equal(EditorAction.NewTrack, EditorKeys.Find("D7", true, false)!.Action);
+        Assert.Equal("Ctrl+Shift+N", barLine.KeyText);
+        Assert.Equal("Ctrl+Shift+N", line.Shortcut);
+        Assert.Equal(EditorAction.NewTrack, EditorKeys.Find("N", true, true)!.Action);
+        Assert.Equal(EditorAction.SpellFlat, EditorKeys.Find("D7", true, false)!.Action);
         Assert.Equal(EditorAction.CompressVelocity, EditorKeys.Find("D7", true, true)!.Action);
 
         var before = EditTestHelper.SavedContent(screen.Score);
@@ -48,7 +49,7 @@ public class TrackToolsTests
     }
 
     [Fact]
-    public void NewPart_IsInTheToolsMenuTracksGroupAndTheRightClickWithCtrl8_SavesTheSongAndOpensIt_AndTheDemoRefuses()
+    public void NewPart_IsInTheToolsMenuTracksGroupAndTheRightClickWithCtrlShift3_SavesTheSongAndOpensIt_AndTheDemoRefuses()
     {
         using var folder = new TempFolder("newparttool");
         var screen = Open();
@@ -58,9 +59,10 @@ public class TrackToolsTests
         var (barLine, line) = Lines(screen, runner, "New part");
 
         Assert.Empty(Tool(EditorAction.NewPart).Fields);
-        Assert.Equal("Ctrl+8", barLine.KeyText);
-        Assert.Equal("Ctrl+8", line.Shortcut);
-        Assert.Equal(EditorAction.NewPart, EditorKeys.Find("D8", true, false)!.Action);
+        Assert.Equal("Ctrl+Shift+3", barLine.KeyText);
+        Assert.Equal("Ctrl+Shift+3", line.Shortcut);
+        Assert.Equal(EditorAction.NewPart, EditorKeys.Find("D3", true, true)!.Action);
+        Assert.Equal(EditorAction.SpellNatural, EditorKeys.Find("D8", true, false)!.Action);
         Assert.Equal(EditorAction.Humanize, EditorKeys.Find("D8", true, true)!.Action);
 
         var before = EditTestHelper.SavedContent(screen.Score);

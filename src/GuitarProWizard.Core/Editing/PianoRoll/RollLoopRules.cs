@@ -9,7 +9,7 @@ public static class RollLoopRules
     public const int EmptySongLoopBars = 4;
 
     /// <summary>
-    /// The loop to use when looping is switched on (F4): the time selection exactly (FR-M26), else the loop the flags already show, else the first
+    /// The loop to use when looping is switched on (F9): the time selection exactly (FR-M26), else the loop the flags already show, else the first
     /// <see cref="EmptySongLoopBars"/> bars of a song without notes (FR-M25), else the whole song. Null for a song without bars.
     /// </summary>
     public static RollTimeRange? WhenSwitchedOn(RollTimeRange? selection, RollTimeRange? current, RollTimeMap time, bool songIsEmpty = false)

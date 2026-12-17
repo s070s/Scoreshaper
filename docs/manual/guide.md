@@ -305,7 +305,7 @@ Nothing changes in a song file until you save.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
-- **Fretboard** (**Ctrl+9**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
+- **Fretboard** (**Ctrl+F6**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
   menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous beat** and **Next beat**
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
   **Fretboard** pane does not play the note; a click on a drum button of the **Percussion** pane plays the drum first (see **Drums**).
@@ -330,26 +330,25 @@ Nothing changes in a song file until you save.
 
 ### Enter notes
 
-Click a note or a place in a bar to put the cursor there (the faint note over an empty string only shows where; type a fret or a letter A-G to write it). **Tab** switches where typing goes: to the tab or to the
+Click a note or a place in a bar to put the cursor there (the faint note over an empty string only shows where; type a fret, or press Enter on the staff, to write it). **Tab** switches where typing goes: to the tab or to the
 staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
 also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
 cursor: click the track's name in the track strip (the cursor goes there, in the same bar), click its staff, or press
-**Ctrl+Shift+Down** for the next track and **Ctrl+Shift+Up** for the previous one.
+**Ctrl+Down** for the next track and **Ctrl+Up** for the previous one.
 
 - On the tab, type the fret: a digit **0** to **9** sets or adds the note on the cursor's string. The other notes of the
   beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with **Up** and **Down**
   between the digits. **Right** goes to the next beat. A second digit within a second makes a two-digit fret on the same
   note, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
 - On the staff, a digit **0** to **9** writes that fret on the string where it sounds nearest the cursor's line or space.
-- On the staff, type a letter **A** to **G**: the note nearest to the one before it is entered. **Up** and **Down** move
-  the cursor to the next higher or lower line or space of the key, and **Ctrl+Up** and **Ctrl+Down** go an octave. **Enter**
-  writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
+- On the staff, **Up** and **Down** move the cursor to the next higher or lower line or space of the key, and
+  **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave. **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
   that line or space (also in Insert mode); it never adds a note.
-- A letter or Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
+- Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
 - Typing over a note keeps that note's length. A note typed on a rest, or as a new beat at the end of the song, gets the
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
-- The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **-** and **+**
+- The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **+** and **-**
   make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
   that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
   to the next empty bar, and a note that no longer fits its bar is tied over the bar line. Several selected rests in a row
@@ -937,8 +936,8 @@ see **The play line, the ruler and loops** in the roll chapter.
 
 | Tool | Key | What it does |
 |---|---|---|
-| New track | **Ctrl+7** | Copies the selection into a new track. |
-| New part | **Ctrl+8** | Saves the selection as a new song. |
+| New track | **Ctrl+Shift+N** | Copies the selection into a new track. |
+| New part | **Ctrl+Shift+3** | Saves the selection as a new song. |
 | Fill drum row… | no key | Puts a hit on a drum row every N grid steps. |
 | Flam | no key | Adds or removes a flam on the selected drum hits. |
 | Drum roll… | no key | Adds or removes a roll on the selected drum hits. |
@@ -1055,7 +1054,7 @@ up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) three switches are **Play line as a bar**, **Hear notes while entering them** and
 **Mute hidden tracks** (silence the tracks you hide). A change to the song stops the sound.
 
-**Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F4**) plays again and again: the selection
+**Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F9**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
 before the music, on the song's own beats even when you start in the middle of a bar, and the speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
 **Ctrl+Shift+Page Up** faster). The Play menu has the same lines; the Editor remembers them. When the play line runs ahead
@@ -1123,10 +1122,9 @@ from the same table the program uses.
 |---|---|
 | `0-9` | Fret on the string |
 | `Ctrl+Alt+1-4` | Choose the voice typing goes to (voice 1 to 4) |
-| `A-G` | Note on the staff |
 | `Enter` | Note at the cursor's line or space on the staff |
-| `-` | Shorter note |
-| `+` | Longer note |
+| `+` | Shorter note |
+| `-` | Longer note |
 | `R` | Rest |
 | `.` | Dot |
 | `T` | Triplet |
@@ -1135,14 +1133,14 @@ from the same table the program uses.
 | `J` | Join the notes in a row into one; the piano roll's twin is Join notes |
 | `H` | Halve the length of every selected note |
 | `Shift+H` | Double the length of every selected note |
-| `Shift+.` | Double dot |
+| `Ctrl+.` | Double dot |
 | `Shift+5` | Quintuplet: five in the time of four |
 | `Shift+6` | Sextuplet: six in the time of four |
 | `Shift+7` | Septuplet: seven in the time of four |
 | `Insert` | Insert mode on or off |
-| `Ctrl+Shift+3` | Write the note with a sharp |
-| `Ctrl+Shift+B` | Write the note with a flat |
-| `Ctrl+Shift+N` | Write the note with a natural |
+| `Ctrl+9` | Write the note with a sharp |
+| `Ctrl+7` | Write the note with a flat |
+| `Ctrl+8` | Write the note with a natural |
 | `Ctrl+Shift+A` | Write the note as the key says |
 
 **Move**
@@ -1153,8 +1151,8 @@ from the same table the program uses.
 | `Right` | Next beat |
 | `Up` | String up, or higher note on the staff |
 | `Down` | String down, or lower note on the staff |
-| `Ctrl+Up` | An octave higher on the staff |
-| `Ctrl+Down` | An octave lower on the staff |
+| `Ctrl+Shift+Up` | An octave higher on the staff |
+| `Ctrl+Shift+Down` | An octave lower on the staff |
 | `Tab` | Typing goes to the tab or the staff |
 | `Shift+Tab` | Typing goes to the tab or the staff |
 | `Home` | Start of the bar |
@@ -1173,8 +1171,8 @@ from the same table the program uses.
 
 | Key | What it does |
 |---|---|
-| `Ctrl+Shift+Up` | Previous track |
-| `Ctrl+Shift+Down` | Next track |
+| `Ctrl+Up` | Previous track |
+| `Ctrl+Down` | Next track |
 | `Ctrl+Shift+Insert` | Add a track |
 
 **Select**
@@ -1226,9 +1224,9 @@ from the same table the program uses.
 | `Ctrl+Delete` | Delete the bar or the selected bars |
 | `Shift+Delete` | Clear the bar: one whole-bar rest |
 | `Ctrl+E` | First ending on the bar, or take it off |
-| `Ctrl+M` | Time signature of the bar |
+| `Ctrl+T` | Time signature of the bar |
 | `Ctrl+K` | Key of the bar |
-| `Ctrl+T` | Tempo of the bar |
+| `Ctrl+M` | Tempo of the bar |
 | `Ctrl+R` | Repeat of the bar |
 
 **View**
@@ -1240,7 +1238,7 @@ from the same table the program uses.
 | `Ctrl+L` | Page view or line view |
 | `Ctrl+Shift+F` | Show or hide the files panel |
 | `Ctrl+Shift+D` | Show or hide the details panel |
-| `Ctrl+9` | Show or hide the fretboard and keyboard |
+| `Ctrl+F6` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
 | `F3` | Switch between the score and the piano roll |
 
@@ -1252,7 +1250,7 @@ from the same table the program uses.
 | `Space` | Play from the cursor, or pause |
 | `Shift+Space` | Stop playing |
 | `Ctrl+Space` | Play the selection |
-| `F4` | Loop on or off |
+| `F9` | Loop on or off |
 | `F12` | Metronome on or off |
 | `F11` | Count-in on or off |
 | `Ctrl+Shift+Page Down` | Play 10% slower |
@@ -1266,7 +1264,7 @@ from the same table the program uses.
 |---|---|
 | `F8` | Next unsure note |
 | `Shift+F8` | Previous unsure note |
-| `F9` | Keep note |
+| `F4` | Keep note |
 | `Shift+F9` | Delete note |
 | `Ctrl+F9` | Accept all unsure notes |
 
@@ -1330,8 +1328,8 @@ from the same table the program uses.
 | `Ctrl+4` | Fill with rests: fill the empty end of the bars with rests |
 | `Ctrl+5` | Repeat selected: put copies of the selection straight after it; the piano roll's twin is Duplicate after |
 | `Ctrl+6` | Repeat last tool: run the last tool again on the selection |
-| `Ctrl+7` | New track: copy the selection into a new track |
-| `Ctrl+8` | New part: save the selection as a new song |
+| `Ctrl+Shift+N` | New track: copy the selection into a new track |
+| `Ctrl+Shift+3` | New part: save the selection as a new song |
 | `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat selected |
 | `P` | Palm mute: turn palm mute on or off for the selected notes |
 | `Ctrl+U` | Let ring: turn let ring on or off for the selected notes |
@@ -1584,7 +1582,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
 - Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
   The selection has an arrow at each end: drag an arrow to change the stretch, and click the **x** after it to clear it.
-- **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F4** loops the selection or the whole
+- **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F9** loops the selection or the whole
   song, as in the score.
 - The tempo button in the tool bar shows the tempo at the play line; click it to change the tempo of that bar.
 
@@ -1824,7 +1822,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**
   and **Side buttons**. The **Piano roll view** and **Piano roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
   sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
-  and **Loop** (**F4**) on a song without notes loops its first 4 bars.
+  and **Loop** (**F9**) on a song without notes loops its first 4 bars.
   While the score shows, these tools say **Show the piano roll first (F3).**; only **Colour notes by**, **Lane shows**, **Written pitch rows** and **Side buttons** are kept and apply when the roll is shown.
 
 The score tools (**Transpose**, **Humanize**, **Randomize**, **Quantize**, the velocity tools **Set velocity**, **Change velocity**, **Velocity ramp**
@@ -1935,7 +1933,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 ![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.8.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
-- **Keep note** (**F9**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
+- **Keep note** (**F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.

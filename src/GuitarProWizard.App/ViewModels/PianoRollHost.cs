@@ -80,7 +80,7 @@ public interface IPianoRollHost
     /// <summary>True when the Editor's play line is drawn as the whole sounding bar, not a thin line (the Editor's setting, FR-M18).</summary>
     bool PlayLineIsBar { get; }
 
-    /// <summary>The Editor's loop switch (F4) as the roll shows it; <see cref="SetLooping"/> changes it.</summary>
+    /// <summary>The Editor's loop switch (F9) as the roll shows it; <see cref="SetLooping"/> changes it.</summary>
     bool IsLooping { get; }
 
     void SetLooping(bool isOn);
