@@ -838,7 +838,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Set velocity… | **Ctrl+Shift+5** | Gives every note one velocity. |
 | Velocity ramp… | **Ctrl+Shift+6** | Fades from one velocity to another. |
 | Compress/expand velocity… | **Ctrl+Shift+7** | Squeezes or widens the differences. |
-| Humanize… | **Ctrl+Shift+8** | Makes velocity and timing slightly random (the quick version of Randomize). |
+| Humanize… | **Ctrl+Shift+8** | Makes velocity, note starts and note ends slightly random (the quick version of Randomize). |
 | Randomize… | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
 
 - **Change velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
@@ -847,8 +847,8 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (%)**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
-- **Humanize**: the quick version of **Randomize** for velocity and note starts, with the same rows: **Velocity changes by up to** (points), **Starts move by up to (ticks)** (960 ticks are one beat) and
-  **Random pattern number** (**New random** picks another). The notation stays on the grid; only the sound is moved.
+- **Humanize**: the quick version of **Randomize** for velocity, note starts and note ends: **Velocity changes by up to** (steps, 0 to 127), **Note starts move by up to (ms)**, **Note ends move by up to (ms)** (each can be 0) and
+  **Random pattern number** (**New random** picks another). The notation stays on the grid; only the sound is moved. With nothing selected it says **Select notes first.** It is also in the piano roll's right-click menu, on the roll's selected notes.
 - **Randomize**: each property has an on/off box and its own amount: **Randomize length** (**Length changes by up to (%)**),
   **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks)** (960 ticks are one beat), **Ends
   move by up to (ticks; 960 = one beat)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
@@ -1294,7 +1294,7 @@ from the same table the program uses.
 | `Ctrl+Shift+5` | Set velocity: give the notes one velocity |
 | `Ctrl+Shift+6` | Velocity ramp: fade the notes from one velocity to another |
 | `Ctrl+Shift+7` | Compress/expand velocity: squeeze or widen the range of the velocities |
-| `Ctrl+Shift+8` | Humanize: make velocity and timing slightly random (the quick version of Randomize) |
+| `Ctrl+Shift+8` | Humanize: make velocity, note starts and note ends slightly random (the quick version of Randomize) |
 | `Ctrl+Shift+9` | Randomize: randomize length, velocity, timing or pitch |
 | `Ctrl+Shift+F2` | Chord to arpeggio: turn the selected chords into arpeggios |
 | `Ctrl+Shift+F3` | Chord to strum: strum the selected chords: brush, rhythm, string order |

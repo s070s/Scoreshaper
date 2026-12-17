@@ -41,7 +41,7 @@ public static class RollNoteTools
     [
         EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
-        EditorAction.SetVelocity, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
+        EditorAction.SetVelocity, EditorAction.Humanize, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
         EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
         EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
         EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,

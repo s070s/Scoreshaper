@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -68,18 +69,28 @@ internal sealed class PerformanceChanges
 }
 
 /// <summary>
-/// Humanize: gives each selected note a small random change of velocity (up to the range, either way, kept to 1-127) and of timing (up to
-/// the ticks, either way, added to the note's MIDI timing offset, so the notation stays on the grid). The same seed on the same notes gives
-/// the same result. Pitch, string and rhythm are never touched, so no beat can be skipped. Undo puts every note's earlier values back.
+/// Humanize: gives each selected note a small random change of velocity (up to the range, either way, kept to 1-127), of start (up to the
+/// milliseconds, either way, added to the note's MIDI timing offset) and of end (up to the milliseconds, either way, added to the note's MIDI
+/// sound length, never below a short minimum). Milliseconds are turned into ticks at the tempo of the note's bar. The notation stays on the grid
+/// and only the sound changes. The same seed on the same notes gives the same result. Pitch, string and rhythm are never touched, so no beat can
+/// be skipped. Undo puts every note's earlier values back.
 /// </summary>
-public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int velocityRange, int timingTicks, int seed) : IEditCommand
+public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int velocityRange, int startMilliseconds, int endMilliseconds, int seed) : IEditCommand
 {
+    /// <summary>The shortest a note may be made to sound (a note that was shorter already keeps its own length).</summary>
+    private const int ShortestSoundTicks = 30;
+
     private readonly PerformanceChanges changes = new();
 
     public string Description => "Humanize";
 
     public EditResult Apply(Score score)
     {
+        if (items.Count == 0)
+        {
+            return EditResult.Refused(RollOperationSupport.NoneSelected);
+        }
+
         string problem = VelocityNotes.Collect(score, items, out var notes);
         if (problem.Length > 0)
         {
@@ -90,14 +101,18 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
         changes.Clear();
         foreach (var note in notes)
         {
+            // One draw per amount for every note, so changing one amount does not change what the others give.
             int velocityChange = HumanizeNotes.Draw(random, velocityRange);
-            int timingChange = HumanizeNotes.Draw(random, timingTicks);
+            double startFraction = HumanizeNotes.DrawFraction(random);
+            double endFraction = HumanizeNotes.DrawFraction(random);
+            double tempo = RollPlayLine.TempoAt(score, (int)note.Beat.Voice.Bar.Index);
             var now = NotePerformances.Get(note) ?? new NotePerformance();
             int velocity = VelocityNotes.Clamp(VelocityNotes.Of(note) + velocityChange);
             changes.Write(note, now with
             {
                 Velocity = velocity == VelocityNotes.Of(note) ? now.Velocity : velocity,
-                OffsetTicks = now.OffsetTicks + timingChange,
+                OffsetTicks = now.OffsetTicks + TickChange(startFraction, startMilliseconds, tempo),
+                LengthTicks = NewLength(note, now, TickChange(endFraction, endMilliseconds, tempo)),
             });
         }
 
@@ -105,4 +120,21 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
     }
 
     public void Undo(Score score) => changes.Undo();
+
+    /// <summary>A change of up to the milliseconds either way, as whole ticks at the tempo (0 when the amount is 0).</summary>
+    private static int TickChange(double fraction, int milliseconds, double tempo) =>
+        (int)Math.Round(fraction * RollOperations.MillisecondsToTicks(milliseconds, tempo), MidpointRounding.AwayFromZero);
+
+    /// <summary>The note's stored sound length after the change: left as it was when nothing moves, else the sound length plus the change, not below the shortest sound.</summary>
+    private static int? NewLength(Note note, NotePerformance now, int change)
+    {
+        if (change == 0)
+        {
+            return now.LengthTicks;
+        }
+
+        int length = NoteLength.SoundTicks(note);
+        int shortest = Math.Min(length, ShortestSoundTicks);
+        return NoteLength.StoredTicks(note, Math.Max(length + change, shortest));
+    }
 }

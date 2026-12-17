@@ -21,9 +21,9 @@ public class HumanizeToolTests
         string Hint(EditorTool tool, string key) => tool.Fields.Single(field => field.Key == key).Explanation ?? "";
 
         Assert.Equal(Label(randomize, "velocity"), Label(Tool(), "velocity"));
-        Assert.Equal(Label(randomize, "starts"), Label(Tool(), "timing"));
+        Assert.Equal("Note starts move by up to (ms)", Label(Tool(), "starts"));
+        Assert.Equal("Note ends move by up to (ms)", Label(Tool(), "ends"));
         Assert.Contains("960 ticks are one beat", Hint(randomize, "ends"), StringComparison.Ordinal);
-        Assert.Contains("960 ticks are one beat", Hint(Tool(), "timing"), StringComparison.Ordinal);
         Assert.Contains("100 cents are one semitone", Hint(EditorTools.Registry.ForAction(EditorAction.BendRamp)!, "start"), StringComparison.Ordinal);
         Assert.Contains("100 cents are one semitone", Hint(EditorTools.Registry.ForAction(EditorAction.BendRamp)!, "end"), StringComparison.Ordinal);
         Assert.Equal("8", Tool().Fields.Single(field => field.Key == "velocity").Default);
@@ -38,8 +38,10 @@ public class HumanizeToolTests
         Assert.All(tool.Fields, field => Assert.Equal("", field.Problem(field.Default)));
         var defaults = ToolValues.Defaults(tool.Fields);
 
-        Assert.Equal("4 notes move by up to 8 velocity and 15 ticks (960 = one beat).", tool.Preview!(screen, defaults));
-        Assert.Equal("Nothing changes: give velocity or timing an amount.", tool.Preview!(screen, defaults.With("velocity", "0").With("timing", "0")));
+        Assert.Equal("4 notes move by up to 8 velocity, 8 ms at the start and 10 ms at the end.", tool.Preview!(screen, defaults));
+        Assert.Equal("Nothing changes: give velocity, starts or ends an amount.", tool.Preview!(screen, defaults.With("velocity", "0").With("starts", "0").With("ends", "0")));
+        screen.Selection.Clear();
+        Assert.Equal("Select notes first.", tool.Preview!(screen, defaults));
     }
 
     [Fact]

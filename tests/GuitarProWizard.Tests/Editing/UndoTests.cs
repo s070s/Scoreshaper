@@ -157,7 +157,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
         OnThreeTracks(() => new CutCommand([new SelectedItem(Beat(0, 0), null)])),
         new Case(ThreeTracks, score => new PasteCommand(ClipboardContent.Copy(score, [new SelectedItem(Beat(0, 0), null)], out _)!, Beat(3, 0))),
-        OnThreeTracks(() => new HumanizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 10, 20, 7)),
+        OnThreeTracks(() => new HumanizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 10, 20, 15, 7)),
         OnThreeTracks(() => new RandomizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomizeSettings(30, 30), 7)),
         OnThreeTracks(() => new RandomizePitchCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), new RandomPitchRange(3), 7)),
         On(NoteCommandTests.Song("(0.6 2.5 2.4).2 3.6.4 5.6.4 |"), () => new ArpeggioCommand([new SelectedItem(Beat(0, 0), null)], ArpeggioPattern.UpDown, ArpeggioSubdivision.Eighth, [], 1)),
