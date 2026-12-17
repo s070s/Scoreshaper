@@ -563,6 +563,60 @@ public sealed class RestCommand : RhythmCommand
 }
 
 /// <summary>
+/// Writes a note of the chosen length into empty space (the beat the cursor is on and the empty beats right after it): the beat becomes a rest
+/// of that length, ready to take the note, and the time left of the space stays empty. Space shorter than the length becomes plain rests
+/// that the length change after this step lengthens like any rests (pushing music on, tying into the next bar).
+/// </summary>
+public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length) : RhythmCommand([position])
+{
+    public override string Description => $"Use empty space {Name(length)}";
+
+    /// <summary>The time of the empty beat and of the empty beats right after it, in ticks.</summary>
+    public static int SpaceTicks(Beat beat) => EmptyRun(beat).Sum(empty => Ticks(empty.Duration, (int)empty.Dots));
+
+    protected override string Check(Beat beat)
+    {
+        string problem = CheckLength(length, 0);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        return beat.IsEmpty ? "" : "This beat is not empty space.";
+    }
+
+    protected override void Change(Beat beat)
+    {
+        var run = EmptyRun(beat);
+        int lengthTicks = Ticks(length, 0);
+        int spaceTicks = run.Sum(empty => Ticks(empty.Duration, (int)empty.Dots));
+        if (spaceTicks < lengthTicks)
+        {
+            run.ForEach(empty => empty.IsEmpty = false);
+            return;
+        }
+
+        var voice = beat.Voice;
+        int at = voice.Beats.IndexOf(beat);
+        for (int count = 0; count < run.Count; count++)
+        {
+            voice.Beats.RemoveAt(at);
+        }
+
+        Renumber(voice, at);
+        InsertRest(voice, at++, length, 0);
+        foreach (var piece in BeatChunker.RestPieces(spaceTicks - lengthTicks))
+        {
+            InsertRest(voice, at, piece.Duration, piece.Dots);
+            voice.Beats[at++].IsEmpty = true;
+        }
+    }
+
+    private static List<Beat> EmptyRun(Beat beat) =>
+        beat.Voice.Beats.Skip(beat.Voice.Beats.IndexOf(beat)).TakeWhile(next => next.IsEmpty).ToList();
+}
+
+/// <summary>
 /// Clears each bar of the beats: the first voice becomes one whole-bar rest (several rests when the time signature needs them),
 /// the other voices of the bar are emptied, and ties into or out of the bar go.
 /// </summary>

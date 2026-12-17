@@ -546,4 +546,121 @@ public class NoteEntryTests
         AssertSaved(start.Score, Song("0.6 2.6 r.8 r.4{d} | 5.6.4 5.6 5.6 5.6 |"));
         Assert.Equal("This bar is already full.", start.Entry.FillBar().Message);
     }
+
+    /// <summary>Delete on a rest in a bar of the song: the beat becomes empty space, as the editor leaves it.</summary>
+    private static void LeaveGapAt(Setup start, int bar, int beat)
+    {
+        var position = new BeatPosition(0, 0, bar, 0, beat);
+        Assert.True(start.History.Do(new DeleteSelectionCommand([new SelectedItem(position, null)])).Success);
+        start.Cursor.Refresh();
+    }
+
+    private static List<(bool IsEmpty, Duration Duration, int Dots, int Notes)> Beats(Score score, int bar) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => (beat.IsEmpty, beat.Duration, (int)beat.Dots, beat.Notes.Count)).ToList();
+
+    private static List<double> NoteStarts(Score score, int bar) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Where(beat => beat.Notes.Count > 0).Select(beat => beat.PlaybackStart).ToList();
+
+    [Fact]
+    public void TypeFret_InEmptySpaceShorterThanTheSpace_MakesANoteOfTheChosenLength_TheRestStaysEmpty_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 r 2.6 3.6 |"), beat: 1);
+        LeaveGapAt(start, 0, 1);
+        var emptyBefore = Beats(start.Score, 0);
+        var before = EditTestHelper.SavedContent(start.Score);
+        int undoStepsBefore = start.History.UndoSteps;
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        Assert.Equal(
+            [(false, Duration.Quarter, 0, 1), (false, Duration.Eighth, 0, 1), (true, Duration.Eighth, 0, 0), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1)],
+            Beats(start.Score, 0));
+        Assert.Equal([0d, 960d, 1920d, 2880d], NoteStarts(start.Score, 0));
+        Assert.Equal(undoStepsBefore + 1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(emptyBefore, Beats(start.Score, 0));
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeLetter_InEmptySpaceShorterThanTheSpace_MakesANoteOfTheChosenLength_TheRestStaysEmpty_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 r 2.6 3.6 |"), StaffKind.Standard, beat: 1);
+        LeaveGapAt(start, 0, 1);
+        var emptyBefore = Beats(start.Score, 0);
+        int undoStepsBefore = start.History.UndoSteps;
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.TypeLetter('A').Success);
+
+        Assert.Equal(
+            [(false, Duration.Quarter, 0, 1), (false, Duration.Eighth, 0, 1), (true, Duration.Eighth, 0, 0), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1)],
+            Beats(start.Score, 0));
+        Assert.Equal(undoStepsBefore + 1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(emptyBefore, Beats(start.Score, 0));
+    }
+
+    [Fact]
+    public void TypeFret_InEmptySpaceOfTheChosenLength_MakesANoteAndNothingStaysEmpty()
+    {
+        var start = Start(Song("0.6 r 2.6 3.6 |"), beat: 1);
+        LeaveGapAt(start, 0, 1);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        Assert.Equal([(false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1)], Beats(start.Score, 0));
+        Assert.False(BarRules.HasEmptySpace(start.Score.Tracks[0].Staves[0].Bars[0]));
+    }
+
+    [Fact]
+    public void TypeFret_InEmptySpaceMadeOfTwoGaps_TakesTheChosenLengthAcrossThem_AndLeavesTheRestEmpty()
+    {
+        var start = Start(Song("0.6 r r 3.6 |"), beat: 1);
+        LeaveGapAt(start, 0, 1);
+        LeaveGapAt(start, 0, 2);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        Assert.Equal([(false, Duration.Quarter, 0, 1), (false, Duration.Half, 0, 1), (false, Duration.Quarter, 0, 1)], Beats(start.Score, 0));
+        Assert.Equal([0d, 960d, 2880d], NoteStarts(start.Score, 0));
+    }
+
+    [Fact]
+    public void TypeFret_InEmptySpaceAtTheBarEndWithMoreChosenLengthThanTheBarHasLeft_FillsTheBarAndTiesIntoTheNextBar_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), beat: 3);
+        LeaveGapAt(start, 0, 3);
+        var emptyBefore = Beats(start.Score, 0);
+        var before = EditTestHelper.SavedContent(start.Score);
+        int undoStepsBefore = start.History.UndoSteps;
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r |"));
+        Assert.False(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].IsEmpty);
+        Assert.Equal(undoStepsBefore + 1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(emptyBefore, Beats(start.Score, 0));
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeFret_InEmptySpaceLeftAtTheBarEnd_WithAShorterChosenLength_KeepsTheEndEmpty()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | 7.6 7.6 7.6 7.6 |"), beat: 3);
+        LeaveGapAt(start, 0, 3);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        Assert.Equal(
+            [(false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Eighth, 0, 1), (true, Duration.Eighth, 0, 0)],
+            Beats(start.Score, 0));
+        Assert.True(BarRules.HasEmptySpace(start.Score.Tracks[0].Staves[0].Bars[0]));
+    }
 }

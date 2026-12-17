@@ -382,13 +382,20 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isOnExistingBeat = makeNote is not null && !addsBar && !makesVoice && !IsInsertMode && !turnsRest;
         bool isOnRest = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 };
         bool isOnNote = isOnExistingBeat && cursor.CurrentBeat is { Notes.Count: > 0 };
-        bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest;
+        bool isOnEmptySpace = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: true };
+        bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest || isOnEmptySpace;
         if (!turnsRest && !keepsBeat)
         {
             // A new note over an existing one keeps that note's length; its dots come back after the note is in.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
             steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], replaced?.Duration ?? Length));
             keptDots = replaced is null ? 0 : (int)replaced.Dots;
+        }
+
+        bool needsLongerSpace = isOnEmptySpace && UseEmptySpaceCommand.SpaceTicks(cursor.CurrentBeat!) < RhythmCommand.Ticks(Length, 0);
+        if (isOnEmptySpace)
+        {
+            steps.Add(new UseEmptySpaceCommand(position, Length));
         }
 
         var note = makeNote?.Invoke(position);
@@ -405,6 +412,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         if (note is not null && keepsBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 } rest)
         {
             steps.AddRange(EntryLengthSteps(position, rest));
+        }
+
+        if (note is not null && needsLongerSpace)
+        {
+            steps.AddRange(EntryLengthSteps(position, cursor.CurrentBeat!));
         }
 
         var result = history.Do(new EntryCommand(steps, note));
@@ -432,7 +444,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     }
 
     /// <summary>
-    /// A note typed on a rest gets the entry length, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
+    /// A note typed on a rest, or on empty space shorter than the entry length, gets the entry length, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
     /// takes the rests after it and pushes later music on, as a length change does.
     /// </summary>
     private List<IEditCommand> EntryLengthSteps(BeatPosition position, Beat rest)
