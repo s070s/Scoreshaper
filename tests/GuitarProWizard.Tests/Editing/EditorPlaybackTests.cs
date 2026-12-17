@@ -386,4 +386,55 @@ public class EditorPlaybackTests
         using var stream = new MemoryStream(bytes);
         return MidiFile.Read(stream).GetNotes().Select(note => (int)note.NoteNumber).ToList();
     }
+
+    // ----- The loop ends where the selection or the bars end, rests included -----
+
+    // 120 BPM: a bar is 2000 ms; each bar has one note and three rests.
+    private const string NoteThenRests = "\\tempo 120 . :4 1.6 r r r | 2.6 r r r | 3.6 r r r |";
+    private const double BarMilliseconds = 2000;
+
+    private static EditorScreen OpenScreen(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    [Fact]
+    public void LoopOfASelectionEndingInRests_EndsAtTheSelectionsEnd()
+    {
+        var screen = OpenScreen(NoteThenRests);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        screen.Selection.SelectRange(beats[0], beats[3]);
+        using var transport = new EditorTransport(screen) { Loops = true };
+
+        var (start, problem) = transport.Begin(selectionOnly: true);
+
+        Assert.True(start is not null, problem);
+        Assert.Equal(BarMilliseconds, start!.Loop!.Value.Start, OneMillisecond);
+        Assert.Equal(2 * BarMilliseconds, start.Loop.Value.End, OneMillisecond);
+    }
+
+    [Fact]
+    public void LoopOfWholeBarsEndingInRests_EndsAtTheLastBarsEnd()
+    {
+        var screen = OpenScreen(NoteThenRests);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        using var transport = new EditorTransport(screen) { Loops = true };
+
+        var (start, problem) = transport.Begin(selectionOnly: true);
+
+        Assert.True(start is not null, problem);
+        Assert.Equal(0, start!.Loop!.Value.Start, OneMillisecond);
+        Assert.Equal(2 * BarMilliseconds, start.Loop.Value.End, OneMillisecond);
+    }
+
+    [Fact]
+    public void LoopOfTheWholeSongEndingInRests_EndsAtTheLastBarsEnd()
+    {
+        var screen = OpenScreen(NoteThenRests);
+        using var transport = new EditorTransport(screen) { Loops = true };
+
+        var (start, problem) = transport.Begin();
+
+        Assert.True(start is not null, problem);
+        Assert.Equal(0, start!.Loop!.Value.Start, OneMillisecond);
+        Assert.Equal(3 * BarMilliseconds, start.Loop.Value.End, OneMillisecond);
+    }
 }

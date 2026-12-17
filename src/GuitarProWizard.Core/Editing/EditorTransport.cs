@@ -140,7 +140,7 @@ public sealed class EditorTransport : IDisposable
         }
 
         double from = range?.Start ?? starts[0];
-        var loop = Loops ? range ?? (0, sound!.LengthMilliseconds) : ((double, double)?)null;
+        var loop = Loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
         origin = IsPlaying ? origin : cursor.Position;
         IsPlaying = true;
         IsFollowPaused = false;
@@ -148,6 +148,13 @@ public sealed class EditorTransport : IDisposable
         PlayedTimeSelection = null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
         return (start, "");
+    }
+
+    /// <summary>The end of the last bar, so the rests after the last note count; the sound alone ends at its last note.</summary>
+    private double SongEndMilliseconds(SoundTimeline sound)
+    {
+        var bars = playback.PlayedBars();
+        return bars.Count == 0 ? sound.LengthMilliseconds : Math.Max(sound.LengthMilliseconds, bars[^1].EndMilliseconds);
     }
 
     /// <summary>The cursor's beat, or the track's first note when asked and the cursor is before it (FR-M21); a song without notes starts at the cursor. A cursor at the end of the song starts at the start of the last bar.</summary>
