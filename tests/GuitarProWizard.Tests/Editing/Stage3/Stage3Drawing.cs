@@ -17,6 +17,7 @@ internal static class Stage3Drawing
 
     private static readonly List<MusicFontSymbol> Drawn = [];
     private static readonly List<string> DrawnTexts = [];
+    private static readonly List<(string Text, Color Colour)> DrawnTextColours = [];
     private static readonly List<(MusicFontSymbol Symbol, double Y)> DrawnPlaces = [];
 
     static Stage3Drawing()
@@ -38,6 +39,13 @@ internal static class Stage3Drawing
         return [.. DrawnTexts];
     }
 
+    /// <summary>The words and numbers the page draws for the score, each with the colour it is drawn in.</summary>
+    public static List<(string Text, Color Colour)> TextColours(Score score, bool useEditorSettings = false)
+    {
+        Draw(score, useEditorSettings);
+        return [.. DrawnTextColours];
+    }
+
     /// <summary>The music symbols with the height each is drawn at (down the page), in the order they are drawn.</summary>
     public static List<(MusicFontSymbol Symbol, double Y)> Places(Score score, bool useEditorSettings = false)
     {
@@ -50,6 +58,7 @@ internal static class Stage3Drawing
         Drawn.Clear();
         DrawnPlaces.Clear();
         DrawnTexts.Clear();
+        DrawnTextColours.Clear();
         var settings = useEditorSettings ? EditorPage.ElementSettings() : ScoreReader.CreateAlphaTabSettings();
         settings.Core.Engine = EngineName;
         settings.Core.EnableLazyLoading = false;
@@ -114,6 +123,7 @@ internal static class Stage3Drawing
         public void FillText(string text, double x, double y)
         {
             DrawnTexts.Add(text);
+            DrawnTextColours.Add((text, Color));
         }
 
         public MeasuredText MeasureText(string text) => new(text.Length * Font.Size * LetterWidthShare, Font.Size);

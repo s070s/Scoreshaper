@@ -280,6 +280,7 @@ public sealed class EditorPage : IDisposable
         var hadPerTrackRest = style.PerTrackMultiBarRest;
         var openedBars = new List<MasterBar>();
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
+        var redNumbers = new List<(Bar Bar, BarStyle? Style)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
         var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
         try
@@ -319,6 +320,7 @@ public sealed class EditorPage : IDisposable
             }
 
             hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
+            redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount));
             renderer.RenderScore(score, trackIndexes, null!);
             if (failure != null)
             {
@@ -334,6 +336,7 @@ public sealed class EditorPage : IDisposable
             style.PerTrackMultiBarRest = hadPerTrackRest;
             openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
             SlashedBeatSigns.Restore(hiddenSigns);
+            EmptySpaceBarNumbers.Restore(redNumbers);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
             WrittenKeySignature.Restore(writtenKeys);
             style.HideEmptyStaves = hadHidingOn;

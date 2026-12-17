@@ -174,6 +174,13 @@ public static class BarRules
     /// <summary>The staff's fret count: the song-wide highest fret, less the capo (as Repitcher.FretLimit counts it).</summary>
     internal static int HighestFret(Staff staff) => MusicLimits.HighestFret - (int)staff.Capo;
 
+    /// <summary>
+    /// True when a voice of the bar keeps empty space (an empty beat left by Delete on a rest) between or after its other beats. A voice that is empty
+    /// from end to end (an unused voice 2 to 4) is no empty space.
+    /// </summary>
+    public static bool HasEmptySpace(Bar bar) =>
+        bar.Voices.Any(voice => voice.Beats.Any(beat => beat.IsEmpty) && voice.Beats.Any(beat => !beat.IsEmpty));
+
     /// <summary>Every voice of the song that is shorter or longer than its bar. For opened songs: reports only.</summary>
     public static List<BarLengthProblem> FindLengthProblems(Score score)
     {
