@@ -475,14 +475,11 @@ public class EditorKeysTests
     }
 
     [Fact]
-    public void Backspace_DeletesAsDeleteDoes_AndIsShownAsBackspace()
+    public void Backspace_IsNoKey_AndDeleteStaysTheDeleteKey()
     {
-        var (screen, keys) = Open();
-
-        Assert.True(Press(keys, "Back").Success);
-
-        Assert.Empty(BeatAt(screen, 0, 0).Notes);
-        Assert.Contains(EditorKeys.All, row => row.Keys == "Back" && row.Action == EditorAction.Delete && EditorKeys.ShortcutOf(row) == "Backspace");
+        Assert.Null(EditorKeys.Find("Back", false, false));
+        Assert.DoesNotContain(EditorKeys.All, row => row.Keys == "Back");
+        Assert.Equal(EditorAction.Delete, EditorKeys.Find("Delete", false, false)?.Action);
     }
 
     [Fact]

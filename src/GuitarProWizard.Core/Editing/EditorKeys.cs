@@ -448,7 +448,6 @@ public static class EditorKeys
         new("X", true, false, EditorAction.Cut, EditGroup, "Cut"),
         new("V", true, false, EditorAction.Paste, EditGroup, "Paste"),
         new("Delete", false, false, EditorAction.Delete, EditGroup, "Delete the note or the selection"),
-        new("Back", false, false, EditorAction.Delete, EditGroup, "Delete the note or the selection"),
         new("O", true, false, EditorAction.OpenSong, FileGroup, "Open a song"),
         new("S", true, false, EditorAction.Save, FileGroup, "Save the song"),
         new("N", true, false, EditorAction.NewSong, FileGroup, "New song"),

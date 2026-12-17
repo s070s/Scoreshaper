@@ -586,7 +586,9 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         // places stay right. Selected rests go last: they become empty space and the later beats of the bar keep their start.
         var wholeBeats = items.Where(item => item.IsWholeBeat).Select(item => item.Position).Distinct().ToList();
         var restBeats = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsRemovableRest(beat)).ToList();
-        var noteBeats = wholeBeats.Except(restBeats).ToList();
+        // Empty space has nothing left to delete: it never refuses a selection that holds other beats.
+        var spaceBeats = wholeBeats.Where(position => Selection.Find(score, position) is { IsEmpty: true }).ToList();
+        var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).ToList();
         var singleNotes = items.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
         commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value)));
@@ -598,6 +600,12 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         if (restBeats.Count > 0)
         {
             commands.Add(DeleteBeatsCommand.LeaveSpace(restBeats));
+        }
+
+        if (commands.Count == 0)
+        {
+            // Only empty space was selected: the delete says so, as before.
+            commands.Add(DeleteBeatsCommand.LeaveRests(spaceBeats));
         }
 
         var changedBars = new SortedSet<int>();

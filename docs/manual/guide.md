@@ -359,8 +359,8 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   be written keeps OK off and says why; a series of tuplets is copy and paste, and a tuplet inside a tuplet is not offered,
   because a Guitar Pro file cannot keep it). The look of the tuplet number and bracket is not offered either, for the same
   reason. The Bar menu clears a bar. The button of the note under the cursor is lit.
-- **Delete** and **Backspace** take out the selected single notes of a chord, turn whole beats into rests, and take a
-  rest's time out of its bar (the later notes of the bar move earlier and a rest fills the end).
+- **Delete** takes out the selected single notes of a chord, turns whole beats into rests of the same length, and turns a
+  rest into empty space (the later notes of the bar keep their start). **Backspace** does not delete.
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
@@ -1193,7 +1193,6 @@ from the same table the program uses.
 | `Ctrl+X` | Cut |
 | `Ctrl+V` | Paste |
 | `Delete` | Delete the note or the selection |
-| `Backspace` | Delete the note or the selection |
 | `Menu key` | Menu of the selected item |
 | `Shift+F10` | Menu of the selected item |
 
@@ -1218,6 +1217,7 @@ from the same table the program uses.
 |---|---|
 | `Ctrl+B` | Select the bar |
 | `Ctrl+Insert` | Insert a bar before this one |
+| `Alt+Insert` | Insert bars after this one (asks how many) |
 | `Ctrl+Delete` | Delete the bar or the selected bars |
 | `Shift+Delete` | Clear the bar: one whole-bar rest |
 | `Ctrl+E` | First ending on the bar, or take it off |
