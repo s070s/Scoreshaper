@@ -120,6 +120,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new JoinCommand(At(0, 1))),
         OnThreeTracks(() => DeleteBeatsCommand.LeaveRests(At(1))),
         OnThreeTracks(() => DeleteBeatsCommand.CloseGap(At(1))),
+        On(NoteCommandTests.Song("0.6 r.4 3.6 0.6 |"), () => new UseEmptySpaceCommand(Beat(0, 1), Duration.Eighth),
+            score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].IsEmpty = true),
         OnThreeTracks(() => new TieCommand([Beat(1, 1)])),
         On(NoteCommandTests.Song("0.6 (2.6 4.5) 3.6 0.6 |"), () => new TieCommand(At(1), 1)),
         On(NoteCommandTests.Song("0.6 r.4 r.4 3.6 |"), () => new SetLengthCommand(At(0), Duration.Half)),
