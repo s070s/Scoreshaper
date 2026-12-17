@@ -21,13 +21,14 @@ public partial class ToolDialog
         var editor = new BendGraphEditor(new BendGraph(field.Min, field.Max));
         SetCurve(editor, text);
         editor.Changed += () => OnGraphChanged(field, editor);
-        var presets = new ComboBox { ItemsSource = BendGraphPreset.All.Select(preset => preset.Name), Margin = new Thickness(0, 8, 0, 0) };
-        System.Windows.Automation.AutomationProperties.SetName(presets, "Bend preset");
+        var presetList = field.CurvePresets ?? BendGraphPreset.All;
+        var presets = new ComboBox { ItemsSource = presetList.Select(preset => preset.Name), Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(presets, "Curve preset");
         presets.SelectionChanged += (sender, eventArgs) =>
         {
             if (presets.SelectedIndex >= 0)
             {
-                editor.LoadPreset(BendGraphPreset.All[presets.SelectedIndex]);
+                editor.LoadPreset(presetList[presets.SelectedIndex]);
                 presets.SelectedIndex = -1;
             }
         };

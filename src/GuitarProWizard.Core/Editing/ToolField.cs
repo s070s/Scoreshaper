@@ -126,6 +126,9 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>For a curve: the other settings (key and text) that follow a curve the graph changed.</summary>
     public Func<string, IReadOnlyList<(string Key, string Text)>>? SettingsFollowingCurve { get; init; }
 
+    /// <summary>For a curve: the preset curves of its drop-down (null: the bend presets).</summary>
+    public IReadOnlyList<BendGraphPreset>? CurvePresets { get; init; }
+
     /// <summary>For a text: the box takes line breaks (Enter); the other text boxes are one line and refuse Enter.</summary>
     public bool IsMultiline { get; init; }
 

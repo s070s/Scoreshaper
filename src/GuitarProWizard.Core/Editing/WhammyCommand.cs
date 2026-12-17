@@ -6,9 +6,10 @@ namespace GuitarProWizard.Core.Editing;
 /// One whammy bar shape of the Whammy bar dialog, as the points of a curve over the beat (position 0 to 60, height in quarter tones: 4 is a whole tone). The height
 /// is how far the bar goes from the pitch, down (negative) or up (positive).
 /// </summary>
-public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points)
+public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points, bool IsCustom = false)
 {
     public const int EndOffset = 60;
+    public const string CustomName = "Custom curve";
     private const int QuickOffset = 15;
     private const int MiddleOffset = 30;
 
@@ -31,6 +32,40 @@ public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset
     public static readonly WhammyKind Continue = new("Continue", height => [(0, height), (EndOffset, height)]);
 
     public static readonly IReadOnlyList<WhammyKind> All = [Dive, Dip, Rise, Scoop, Slack, Continue];
+
+    /// <summary>A curve drawn on the whammy graph, written as it is (its heights come from its points, not from a chosen height).</summary>
+    public static WhammyKind Custom(IReadOnlyList<(int Offset, int Value)> points) => new(CustomName, _ => points, IsCustom: true);
+
+    /// <summary>
+    /// "" when the points are a curve of the graph that a Guitar Pro file keeps whole, else the sentence that says why not: a point at the start and at the end of the beat, in order, on the graph's
+    /// grid (12 steps across, quarter tones up and down), not flat, at most four points with the two middle ones of a four-point curve at one height (alphaTab's writer drops a longer curve), and not with every middle
+    /// point strictly between the start and end heights (the writer turns that into a straight line from the start to the end). A middle point at the start's or end's height is kept.
+    /// </summary>
+    public static string Problem(IReadOnlyList<(int Offset, int Value)> curve)
+    {
+        bool isSpanning = curve.Count >= 2 && curve[0].Offset == 0 && curve[^1].Offset == EndOffset;
+        bool isOnGrid = curve.All(point => point.Offset % BendGraph.OffsetPerStep == 0 && point.Value >= WhammySettings.LowestQuarters && point.Value <= WhammySettings.HighestQuarters);
+        bool isInOrder = Enumerable.Range(1, Math.Max(0, curve.Count - 1)).All(index => curve[index].Offset > curve[index - 1].Offset);
+        if (!isSpanning || !isOnGrid || !isInOrder)
+        {
+            return "The whammy curve needs a point at the start and at the end of the beat, in order, on the grid (from 3 tones down to 1 tone up).";
+        }
+
+        bool isKept = curve.Count <= BendGraph.MostPoints && (curve.Count < BendGraph.MostPoints || curve[1].Value == curve[2].Value);
+        if (!isKept)
+        {
+            return "A Guitar Pro file keeps a whammy curve of at most four points, with the two middle ones at one height.";
+        }
+
+        int lowEnd = Math.Min(curve[0].Value, curve[^1].Value);
+        int highEnd = Math.Max(curve[0].Value, curve[^1].Value);
+        if (curve.Count > 2 && curve.Skip(1).SkipLast(1).All(point => point.Value > lowEnd && point.Value < highEnd))
+        {
+            return "A Guitar Pro file straightens a whammy curve whose middle points lie between its start and end heights: take them off, or move one above or below both.";
+        }
+
+        return curve.All(point => point.Value == 0) ? "The whammy curve is flat: move a point, or use None." : "";
+    }
 }
 
 /// <summary>What the Whammy bar dialog asks: the shape and its height in quarter tones, or no shape to take the whammy bar off.</summary>
@@ -41,6 +76,9 @@ public sealed record WhammySettings(WhammyKind? Kind, int Quarters)
 
     /// <summary>What the dialog starts with: a dive down one whole tone.</summary>
     public static readonly WhammySettings Default = new(WhammyKind.Dive, -4);
+
+    /// <summary>The settings of a curve drawn on the graph (its height is the farthest it goes from the pitch).</summary>
+    public static WhammySettings ForCurve(IReadOnlyList<(int Offset, int Value)> points) => new(WhammyKind.Custom(points), points.MaxBy(point => Math.Abs(point.Value)).Value);
 }
 
 /// <summary>
@@ -55,10 +93,13 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
 
     protected override string NothingChangesSentence => settings.Kind is null ? "The selected notes have no whammy bar." : "The selected notes have this whammy bar already.";
 
-    protected override string SettingsProblem =>
-        settings.Kind is null || settings.Kind == WhammyKind.Continue || (settings.Quarters is >= WhammySettings.LowestQuarters and <= WhammySettings.HighestQuarters && settings.Quarters != 0)
-            ? ""
-            : "The whammy bar goes from 3 tones down to 1 tone up.";
+    protected override string SettingsProblem => settings.Kind switch
+    {
+        null => "",
+        { IsCustom: true } custom => WhammyKind.Problem(custom.Points(settings.Quarters)),
+        _ when settings.Kind == WhammyKind.Continue => "",
+        _ => settings.Quarters is >= WhammySettings.LowestQuarters and <= WhammySettings.HighestQuarters && settings.Quarters != 0 ? "" : "The whammy bar goes from 3 tones down to 1 tone up.",
+    };
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {

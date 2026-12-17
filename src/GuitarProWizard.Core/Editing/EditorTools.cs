@@ -1341,12 +1341,13 @@ public static class EditorTools
         {
             Fields = CustomTuplet.Fields,
         })
-        // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or None to take it off. One undo step; no key.
+        // Whammy bar dialog (Technique menu): the beat of each selected note gets a dive, dip, rise, scoop or slack of a height from 3 tones down to 1 tone up over the whole beat, or a curve drawn on the graph (presets named as Guitar Pro 8's), or None to take it off. One undo step; no key.
         .Register(new EditorTool("whammy-bar", "Whammy bar", "Techniques",
             Key(EditorAction.WhammyBar, EditorKeys.NoKey + EditorAction.WhammyBar, false, false, "Give the beat of the selected notes a whammy bar dive, dip, rise, scoop or slack, or take it off"),
             WhammyTool.Run)
         {
             Fields = WhammyTool.Fields,
+            StartWith = WhammyTool.StartWith,
         })
         // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",

@@ -206,7 +206,7 @@ public sealed class BendGraph
     }
 }
 
-/// <summary>One curve of the preset list of the bend graph, made for a height in quarter tones.</summary>
+/// <summary>One curve of the preset list of a graph (the bend's, or the whammy bar's in <see cref="WhammyTool.Presets"/>), made for a height in quarter tones (a size, not a direction).</summary>
 public sealed record BendGraphPreset(string Name, Func<int, IReadOnlyList<(int Offset, int Value)>> Points)
 {
     /// <summary>A pre-bend and bend starts at half the height, at least a quarter tone.</summary>
@@ -301,10 +301,11 @@ public sealed class BendGraphEditor(BendGraph graph)
         return isRemoved;
     }
 
-    /// <summary>Gives the graph the curve of the preset at the height of the present curve (the default bend height while it is flat).</summary>
+    /// <summary>Gives the graph the curve of the preset at the height of the present curve, its farthest point from zero, up or down (the default bend height while it is flat).</summary>
     public void LoadPreset(BendGraphPreset preset)
     {
-        int height = graph.Peak > 0 ? graph.Peak : GuitarBendSettings.Default.Quarters;
+        int farthest = graph.Points.Max(point => Math.Abs(point.Value));
+        int height = farthest > 0 ? farthest : GuitarBendSettings.Default.Quarters;
         SetCurve(preset.Points(height));
     }
 
