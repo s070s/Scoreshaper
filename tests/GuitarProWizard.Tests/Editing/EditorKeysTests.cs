@@ -733,7 +733,7 @@ public class EditorKeysTests
     public void GuitarProKeyTable_MatchesTheLiveKeyRows_OfEveryScoreAction()
     {
         var table = ReadGuitarProTable();
-        var liveKeys = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row) && EditorTools.Registry.ForAction(row.Action) is null)
+        var liveKeys = EditorKeys.Defaults.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row) && EditorTools.Registry.ForAction(row.Action) is null)
             .GroupBy(row => row.Action).ToDictionary(group => group.Key.ToString(), group => group.Select(EditorKeys.ShortcutOf).ToArray());
 
         Assert.Equal(table.Count, table.Select(row => row.Action).Distinct().Count());
@@ -744,14 +744,14 @@ public class EditorKeysTests
     [Fact]
     public void NoTwoScoreActions_ShareAKey_AndTheLettersAToGWriteNoNotes()
     {
-        var shared = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row))
+        var shared = EditorKeys.Defaults.Where(row => row.Scope == EditorKeyScope.Editor && EditorKeys.HasKey(row))
             .SelectMany(row => EditorKeys.KeysOf(row).Select(key => (Key: EditorKeys.Normalize(key), row.Ctrl, row.Shift, row.Alt, row.Action)))
             .GroupBy(entry => (entry.Key, entry.Ctrl, entry.Shift, entry.Alt))
             .Where(group => group.Select(entry => entry.Action).Distinct().Count() > 1)
             .Select(group => $"{group.Key}: {string.Join(", ", group.Select(entry => entry.Action).Distinct())}").ToList();
 
         Assert.Empty(shared);
-        Assert.All("ABCDEFG", letter => Assert.DoesNotContain(EditorKeys.All, row => row.Scope == EditorKeyScope.Editor && !row.Ctrl && !row.Shift && !row.Alt && row.Keys == letter.ToString() && EditorTools.Registry.ForAction(row.Action) is null));
+        Assert.All("ABCDEFG", letter => Assert.DoesNotContain(EditorKeys.Defaults, row => row.Scope == EditorKeyScope.Editor && !row.Ctrl && !row.Shift && !row.Alt && row.Keys == letter.ToString() && EditorTools.Registry.ForAction(row.Action) is null));
     }
 
     [Fact]

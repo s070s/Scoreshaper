@@ -179,7 +179,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private MenuEntry GroupEntry(IGrouping<string, EditorTool> group) => new(group.Key, Children: group.Select(ToolEntry).ToList());
 
     private MenuEntry ToolEntry(EditorTool tool) =>
-        new(tool.MenuLabel, EditorKeys.ShortcutOf(tool.Key), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);
+        new(tool.MenuLabel, EditorKeys.ShortcutOf(EditorKeys.Live(tool.Key)), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);
 
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);

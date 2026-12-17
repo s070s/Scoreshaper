@@ -461,6 +461,12 @@ public partial class MainWindow : Window
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        // While the Editor keys page waits for a new key, no key is a command of the window.
+        if (viewModel.EditorKeyList.IsChanging)
+        {
+            return;
+        }
+
         var modifiers = System.Windows.Input.Keyboard.Modifiers;
         AppKey? appKey = modifiers is System.Windows.Input.ModifierKeys.None or System.Windows.Input.ModifierKeys.Control
             ? AppKeys.Find(e.Key.ToString(), modifiers == System.Windows.Input.ModifierKeys.Control)

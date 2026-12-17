@@ -114,6 +114,9 @@ public sealed partial class MainViewModel
     /// <summary>The MIDI input page of All settings: the connected MIDI keyboards.</summary>
     public MidiInputViewModel Midi { get; }
 
+    /// <summary>The Editor keys page of All settings: every score action with its key, to change or reset.</summary>
+    public EditorKeysViewModel EditorKeyList { get; }
+
     /// <summary>The Audio area: the stage list, or the screen for a missing add-on.</summary>
     public AudioViewModel Audio { get; }
 

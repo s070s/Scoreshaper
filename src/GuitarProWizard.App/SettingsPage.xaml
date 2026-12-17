@@ -80,6 +80,9 @@
         <ListBoxItem AutomationProperties.Name="MIDI input">
           <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE772;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="MIDI input" /></StackPanel>
         </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Editor keys">
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE765;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Editor keys" /></StackPanel>
+        </ListBoxItem>
       </ListBox>
 
       <Grid Grid.Column="1">
@@ -936,6 +939,61 @@
                   <ListBoxItem Content="Light" />
                 </ListBox>
               </app:SettingRow>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+
+        <!-- ============ Editor keys ============ -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Editor keys settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=10}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
+              <TextBlock Text="Editor keys" Style="{StaticResource GroupTitle}" />
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
+                         Text="Choose your own key for any action of the Editor. Press Change, then the key you want (Esc cancels). A key that another action already has is refused." />
+              <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Reset all" Margin="12,0,0,0" Command="{Binding EditorKeyList.ResetAllCommand}"
+                        AutomationProperties.Name="Reset all keys" ToolTip="Give every action its default key back." />
+                <Grid>
+                  <TextBox Text="{Binding EditorKeyList.Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find an action or a key" />
+                  <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
+                  <TextBlock Text="Find an action or a key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
+                             Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding EditorKeyList.Search}" Value="">
+                            <Setter Property="Visibility" Value="Visible" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </Grid>
+              </DockPanel>
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding EditorKeyList.Message}"
+                         AutomationProperties.LiveSetting="Polite" />
+              <ItemsControl ItemsSource="{Binding EditorKeyList.Rows}" Focusable="False" AutomationProperties.Name="Editor keys">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <app:SettingRow Title="{Binding Name}" Description="{Binding Description}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Width="150" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,12,0" Text="{Binding KeyText}" />
+                        <Button Content="Change" MinWidth="72" Margin="0,0,6,0" IsEnabled="{Binding CanChange}" LostKeyboardFocus="OnChangeButtonLostFocus"
+                                Command="{Binding DataContext.EditorKeyList.ChangeCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name, StringFormat=Change the key of {0}}" />
+                        <Button Content="Reset" MinWidth="64" IsEnabled="{Binding CanReset}"
+                                Command="{Binding DataContext.EditorKeyList.ResetCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name, StringFormat=Reset the key of {0}}" />
+                      </StackPanel>
+                    </app:SettingRow>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               </StackPanel>
             </Grid>
           </ScrollViewer>

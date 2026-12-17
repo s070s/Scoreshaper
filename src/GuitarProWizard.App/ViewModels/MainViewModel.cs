@@ -103,6 +103,10 @@ public sealed partial class MainViewModel : ObservableObject
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes);
         Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings);
+        // The person's own Editor keys are live from the start; the page keeps them in the settings and saves them itself.
+        GuitarProWizard.Core.Editing.EditorKeys.UseOverrides(startSettings.Editor.KeyOverrides);
+        EditorKeyList = new EditorKeysViewModel(() => Settings.CurrentSettings.Editor.KeyOverrides, SaveLastSettings,
+            () => Dialogs.Ask("Put every key back to its default?\n\nEvery Editor action gets its default key again. The keys you chose are lost.", "Reset all keys"));
         Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea, BrowseInputFolder);
         lastSongsFolder = startSettings.Input.InputFolder;
         AppLook.Apply(startSettings.Look);
@@ -466,6 +470,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsSettingsOpen && value == SettingsPages.MidiInput)
         {
             Midi.LookAgain();
+        }
+
+        if (IsSettingsOpen && value == SettingsPages.EditorKeys)
+        {
+            EditorKeyList.ShowRows();
         }
 
         CheckSettings();

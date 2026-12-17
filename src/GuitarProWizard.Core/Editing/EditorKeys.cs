@@ -528,8 +528,16 @@ public static class EditorKeys
         new("=", false, false, EditorAction.RollOctaveUp, RollGroup, "Keyboard piano: play an octave higher (Equals; the number pad plus too)", EditorKeyScope.Roll),
     ];
 
-    /// <summary>Every key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>).</summary>
-    public static readonly IReadOnlyList<EditorKey> All = With(EditorTools.Registry);
+    /// <summary>Every default key of the Editor: the rows above, then the keys of the registered score tools (<see cref="EditorTools"/>). The person's own keys are not in it.</summary>
+    public static readonly IReadOnlyList<EditorKey> Defaults = With(EditorTools.Registry);
+
+    private static volatile IReadOnlyList<EditorKey> current = Defaults;
+
+    /// <summary>Every key of the Editor as it works now: <see cref="Defaults"/> with the person's own keys over them (<see cref="UseOverrides"/>). Lookups, menus, tooltips and the shortcut list read this.</summary>
+    public static IReadOnlyList<EditorKey> All => current;
+
+    /// <summary>Makes the person's own keys (action name to key words, as saved in the settings) the live keys; empty goes back to the defaults. Unknown names and keys that clash are left out.</summary>
+    public static void UseOverrides(IReadOnlyDictionary<string, string> overrides) => current = EditorKeyOverrides.Apply(Defaults, overrides);
 
     /// <summary>The rows above and the key rows of these tools.</summary>
     public static IReadOnlyList<EditorKey> With(ToolRegistry tools) => [.. BaseRows, .. tools.KeyRows];
@@ -549,10 +557,28 @@ public static class EditorKeys
     };
 
     /// <summary>The row of the scope for a pressed key, or null when the key does nothing here. Ctrl must match; Shift must match for named keys (arrows, Home) and is free for characters (a plus is Shift and the equals key).</summary>
-    public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor, bool alt = false)
+    public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor, bool alt = false) =>
+        Find(All, keyName, ctrl, shift, scope, alt);
+
+    /// <summary>The row as it works now for a default row (a registered tool's key): the person's own key for it, or the row itself when it is not one of the <see cref="Defaults"/> (a test's own tool).</summary>
+    public static EditorKey Live(EditorKey defaultRow)
+    {
+        for (int index = 0; index < Defaults.Count; index++)
+        {
+            if (ReferenceEquals(Defaults[index], defaultRow))
+            {
+                return All[index];
+            }
+        }
+
+        return defaultRow;
+    }
+
+    /// <summary>The same lookup in the given rows (the defaults, or the defaults with the person's own keys).</summary>
+    public static EditorKey? Find(IReadOnlyList<EditorKey> allRows, string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor, bool alt = false)
     {
         string key = Normalize(keyName);
-        var rows = All.Where(row => row.Scope == scope && row.Alt == alt).ToList();
+        var rows = allRows.Where(row => row.Scope == scope && row.Alt == alt).ToList();
         var exact = rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && row.Shift == shift);
         return exact ?? (key.Length == 1 ? rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
@@ -611,7 +637,7 @@ public static class EditorKeys
     }
 
     // The equals key and the number pad plus both normalize to "+", so a row written as "=" (what the key is called without Shift) answers to them.
-    private static bool Contains(EditorKey row, string key) => KeysOf(row).Contains(key) || (key == "+" && row.Keys == "=");
+    internal static bool Contains(EditorKey row, string key) => KeysOf(row).Contains(key) || (key == "+" && row.Keys == "=");
 
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);

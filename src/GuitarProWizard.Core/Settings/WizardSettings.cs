@@ -71,7 +71,7 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.RollBendLimits,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.RollBendLimits, Editor.KeyOverrides,
             MidiInput.OnDevices, MidiInput.OffDevices,
         ];
         return inner.All(part => part != null)
@@ -427,6 +427,8 @@ public sealed class EditorSettings
     public string RollGridStep { get; set; } = RollChoices.DefaultGridStepName;
     /// <summary>The bend limit of each track name (how far a pitch curve may go up and down), the newest at the end; <see cref="GuitarProWizard.Core.Editing.RollBendLimits"/> works on it.</summary>
     public List<TrackBendLimitEntry> RollBendLimits { get; set; } = [];
+    /// <summary>The person's own keys for score actions: the action's name (an EditorAction) and its key words ("Ctrl+Shift+PageUp"). Empty means every action keeps its default key; EditorKeyOverrides applies them over the defaults. Old settings files have none and load empty.</summary>
+    public Dictionary<string, string> KeyOverrides { get; set; } = [];
     /// <summary>The piano roll's notes snap to the grid.</summary>
     public bool RollSnaps { get; set; } = true;
     /// <summary>On a drum track the piano roll lists only the drums the track has hits on (FR-R16); off lists the whole kit.</summary>
