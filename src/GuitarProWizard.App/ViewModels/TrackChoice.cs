@@ -19,6 +19,14 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
         private set => SetProperty(ref trackName, value);
     }
 
+    /// <summary>The tooltip of the track's name in the track strip: what a click does, and the track's sound.</summary>
+    public string NameTip => $"Make this the active track: the cursor goes into it and edits go to it.\nSound: {Sound}";
+
+    /// <summary>The sound of the track as the Sound list names it ("Overdriven guitar", "Drums").</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameTip))]
+    private string sound = "";
+
     [ObservableProperty]
     private bool isShown = true;
 

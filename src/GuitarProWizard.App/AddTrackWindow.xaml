@@ -7,7 +7,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. One window for the Add track list and the Sound list of one track (no name, tuning or Drums there). -->
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -15,10 +15,45 @@
     </Grid.RowDefinitions>
     <StackPanel Margin="24" Width="360">
       <TextBlock Text="Sound" Margin="0,0,0,6" />
-      <ComboBox x:Name="InstrumentBox" MaxDropDownHeight="360" SelectionChanged="OnInstrumentChanged" AutomationProperties.Name="Sound"
-                ToolTip="The sound and staff of the new track. Type the first letters to jump in the list." />
-      <TextBlock Text="Name" Margin="0,12,0,6" />
-      <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />
+      <Grid>
+        <TextBox x:Name="FindBox" TextChanged="OnFindChanged" Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="Find a sound"
+                 ToolTip="Type a part of a sound's name to narrow the list." />
+        <!-- The text box has no hint of its own: this one shows while it is empty. -->
+        <TextBlock Text="Find a sound" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Search hint">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Text.Length, ElementName=FindBox}" Value="0">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </Grid>
+      <ListBox x:Name="SoundList" Height="300" Margin="0,8,0,0" SelectionChanged="OnSoundChanged" AutomationProperties.Name="Sound"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ToolTip="Click a sound to hear a short chord with it.">
+        <ListBox.GroupStyle>
+          <GroupStyle>
+            <GroupStyle.HeaderTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,8,0,2" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+              </DataTemplate>
+            </GroupStyle.HeaderTemplate>
+          </GroupStyle>
+        </ListBox.GroupStyle>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnLineClick" />
+          </Style>
+        </ListBox.ItemContainerStyle>
+      </ListBox>
+      <StackPanel x:Name="NamePanel">
+        <TextBlock Text="Name" Margin="0,12,0,6" />
+        <TextBox x:Name="NameBox" TextChanged="OnNameChanged" AutomationProperties.Name="Name" ToolTip="The name of the track in the track list and at the start of its lines." />
+      </StackPanel>
       <StackPanel x:Name="TuningPanel">
         <TextBlock Text="Tuning" Margin="0,12,0,6" />
         <ComboBox x:Name="TuningBox" MaxDropDownHeight="360" AutomationProperties.Name="Tuning" ToolTip="The strings of the new guitar or bass." />
@@ -27,7 +62,7 @@
     </StackPanel>
     <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="Add" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnAddClick" AutomationProperties.Name="Add" />
+        <Button x:Name="OkButton" Content="Add" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnOkClick" AutomationProperties.Name="Add" />
         <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
       </StackPanel>
     </Border>

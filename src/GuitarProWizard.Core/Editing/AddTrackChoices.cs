@@ -1,5 +1,5 @@
 using AlphaTab.Model;
-using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -11,27 +11,71 @@ public sealed record TuningChoice(string Name, int[] LowToHigh)
     public override string ToString() => Name;
 }
 
-/// <summary>What the Add track window offers: every instrument (the New song list on top, Drums included, then the 128 General MIDI sounds) and the tunings of guitars and basses.</summary>
+/// <summary>One line of the Sound list: the sound and the group it is listed under ("Drums", or one of the 16 families of the General MIDI sounds).</summary>
+public sealed record SoundLine(InstrumentChoice Choice, string Group)
+{
+    public string Name => Choice.Name;
+
+    public override string ToString() => Name;
+}
+
+/// <summary>
+/// What the Add track window offers: the Sound list (Drums, then the 128 General MIDI sounds in their 16 families, in sentence case) and the tunings of guitars and basses.
+/// The Sound window of an existing track shows the same list without Drums: a pitched track never becomes a drum track or back.
+/// </summary>
 public static class AddTrackChoices
 {
+    /// <summary>The sound a new track starts with in the window: the steel-string guitar, the first of the New song list.</summary>
+    public const int DefaultProgram = 25;
+
+    public const string DrumsGroup = "Drums";
+
+    private const int MiddleC = 60;
+    private const int MajorThird = 4;
+    private const int PerfectFifth = 7;
+    private static readonly int[] DrumHits = [36, 38];
+
     private static readonly int[] GuitarStringCounts = [6, 7, 8];
     private static readonly int[] BassStringCounts = [4, 5, 6];
 
-    public static IReadOnlyList<string> InstrumentNames { get; } =
-        [.. NewSongChoices.Instruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
+    private static readonly InstrumentChoice Drums = NewSongChoices.Instruments.First(choice => choice.Family == InstrumentFamily.Drums);
+
+    private static readonly IReadOnlyList<SoundLine> PitchedLines =
+        [.. InstrumentFamilies.SoundNames.Select((name, program) => new SoundLine(new InstrumentChoice(name, InstrumentFamilies.OfProgram(program), program), InstrumentFamilies.SoundFamilyOf(program)))];
+
+    /// <summary>The lines of the Sound list in order: Drums first when <paramref name="withDrums"/>, then the 128 sounds by family.</summary>
+    public static IReadOnlyList<SoundLine> Lines(bool withDrums) => withDrums ? [new SoundLine(Drums, DrumsGroup), .. PitchedLines] : PitchedLines;
+
+    /// <summary>The lines whose name has the text in it (any case), as the Find a song box does; an empty text keeps all.</summary>
+    public static IReadOnlyList<SoundLine> Matching(bool withDrums, string text)
+    {
+        string trimmed = text.Trim();
+        return [.. Lines(withDrums).Where(line => line.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase))];
+    }
 
     /// <summary>The instrument of a name of the list; null for a name that is not in it.</summary>
-    public static InstrumentChoice? Find(string name)
-    {
-        var listed = NewSongChoices.Instruments.FirstOrDefault(choice => choice.Name == name);
-        if (listed is not null)
-        {
-            return listed;
-        }
+    public static InstrumentChoice? Find(string name) => Lines(withDrums: true).FirstOrDefault(line => line.Name == name)?.Choice;
 
-        int program = MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(name);
-        return program < 0 ? null : new InstrumentChoice(name, InstrumentFamilies.OfProgram(program), program);
+    /// <summary>The name of the sound of a track as the lists show it: "Drums", or the General MIDI name in sentence case.</summary>
+    public static string SoundNameOf(Track track) =>
+        track.Staves.Any(staff => staff.IsPercussion) ? DrumsGroup : InstrumentFamilies.SoundName((int)track.PlaybackInfo.Program);
+
+    /// <summary>A short chord (root, major third, fifth) on the middle note of the track's notes (the track's lowest and highest note halfway; middle C for a track without notes).</summary>
+    public static IReadOnlyList<int> ChordOnMiddleNote(Track? track)
+    {
+        var pitches = track is null ? [] : ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue).ToList();
+        int middle = pitches.Count == 0 ? MiddleC : (pitches.Min() + pitches.Max()) / 2;
+        return [middle, middle + MajorThird, middle + PerfectFifth];
     }
+
+    /// <summary>
+    /// The short MIDI for a click on a line of the Sound list (<paramref name="track"/> null: the Add track window, which has no track yet): that chord with the sound of the line,
+    /// or a bass drum and a snare on the drum channel for the Drums line.
+    /// </summary>
+    public static byte[]? PreviewMidi(Track? track, InstrumentChoice sound) =>
+        sound.Family == InstrumentFamily.Drums
+            ? EditorPlayback.PreviewPitchesMidi(new Track(), DrumHits, isDrums: true)
+            : EditorPlayback.PreviewPitchesMidi(track ?? new Track(), ChordOnMiddleNote(track), program: sound.Program);
 
     /// <summary>The tunings of the family, the usual one first (6-string or 4-string standard); none for an instrument without strings.</summary>
     public static IReadOnlyList<TuningChoice> TuningsFor(InstrumentFamily family)

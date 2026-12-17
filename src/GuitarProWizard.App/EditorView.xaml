@@ -531,7 +531,7 @@
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
                   <StackPanel Orientation="Horizontal">
                     <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="Make this the active track: the cursor goes into it and edits go to it.">
+                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding NameTip}">
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />

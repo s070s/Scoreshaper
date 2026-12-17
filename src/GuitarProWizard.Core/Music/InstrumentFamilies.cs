@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.Core.Music;
 
@@ -102,6 +103,33 @@ public static class InstrumentFamilies
         }
 
         return InstrumentFamily.Other;
+    }
+
+    /// <summary>The 16 families of the General MIDI sounds, in order: each holds 8 programs in a row (program 0 to 7 are the pianos).</summary>
+    public static IReadOnlyList<string> SoundFamilies { get; } =
+    [
+        "Piano", "Chromatic percussion", "Organ", "Guitar", "Bass", "Strings", "Ensemble", "Brass",
+        "Reed", "Pipe", "Synth lead", "Synth pad", "Synth effects", "Ethnic", "Percussive", "Sound effects",
+    ];
+
+    /// <summary>The sounds of each family of <see cref="SoundFamilies"/>.</summary>
+    public const int SoundsPerFamily = 8;
+
+    /// <summary>The 128 General MIDI sounds by program number, in sentence case ("Acoustic guitar (steel)"); "FX" stays as it is.</summary>
+    public static IReadOnlyList<string> SoundNames { get; } = [.. MidiFileReader.GeneralMidiInstruments.Select(SentenceCase)];
+
+    /// <summary>The name of the sound of a General MIDI program (0-127), in sentence case; "Sound {program}" for a number outside the list.</summary>
+    public static string SoundName(int program) => program >= 0 && program < SoundNames.Count ? SoundNames[program] : $"Sound {program}";
+
+    /// <summary>The family (of <see cref="SoundFamilies"/>) of a General MIDI program (0-127).</summary>
+    public static string SoundFamilyOf(int program) => SoundFamilies[program / SoundsPerFamily];
+
+    private static string SentenceCase(string name)
+    {
+        const string KeptCapitals = "FX";
+        string lower = name.ToLowerInvariant();
+        string sentence = char.ToUpperInvariant(lower[0]) + lower[1..];
+        return sentence.StartsWith(KeptCapitals, StringComparison.OrdinalIgnoreCase) ? KeptCapitals + sentence[KeptCapitals.Length..] : sentence;
     }
 
     /// <summary>Accepts family names in any case, singular or plural ("guitars", "Guitar", "Bass", "basses").</summary>

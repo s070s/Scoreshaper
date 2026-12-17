@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
@@ -21,6 +22,9 @@ public class TrackCommandTests
     private const int ElectricBass = 33;
     private const int HighestGuitarFret = 24;
 
+    /// <summary>Steel guitar, overdriven guitar, FX 1, honky-tonk piano and synth lead 6: names that need the sentence-case rule and the kept "FX".</summary>
+    private static readonly int[] SampleSoundPrograms = [25, 29, 96, 3, 85];
+
     private static Score Reopened(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
 
     private static string[] Names(Score score) => score.Tracks.Select(track => track.Name).ToArray();
@@ -29,6 +33,8 @@ public class TrackCommandTests
     private static List<(int Channel, int Program)> MidiPrograms(Score score) =>
         MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks().SelectMany(chunk => chunk.Events)
             .OfType<ProgramChangeEvent>().Select(change => ((int)(byte)change.Channel, (int)(byte)change.ProgramNumber)).ToList();
+
+    private static List<MidiEvent> EventsOf(byte[] midi) => MidiFile.Read(new MemoryStream(midi)).GetTrackChunks().SelectMany(chunk => chunk.Events).ToList();
 
     /// <summary>Saved and reopened as expected (notes and track count), MIDI saves, undo gives the same content.</summary>
     private static void Prove(string song, Func<IEditCommand> command, string expectedSong)
@@ -163,10 +169,10 @@ public class TrackCommandTests
     {
         var score = TestSongs.FromAlphaTex(ThreeTracks);
 
-        // Flute is in both lists.
-        Assert.Equal(NewSongChoices.Instruments.Count + 128 - 1, AddTrackChoices.InstrumentNames.Count);
+        Assert.Equal(1 + 128, AddTrackChoices.Lines(withDrums: true).Count);
         Assert.Equal((InstrumentFamily.Drums, 0), (AddTrackChoices.Find("Drums")!.Family, AddTrackChoices.Find("Drums")!.Program));
-        Assert.Equal((InstrumentFamily.Bass, 33), (AddTrackChoices.Find("Electric Bass (finger)")!.Family, AddTrackChoices.Find("Electric Bass (finger)")!.Program));
+        Assert.Equal((InstrumentFamily.Bass, 33), (AddTrackChoices.Find("Electric bass (finger)")!.Family, AddTrackChoices.Find("Electric bass (finger)")!.Program));
+        Assert.Null(AddTrackChoices.Find("Electric Bass (finger)"));
         Assert.Null(AddTrackChoices.Find("Kazoo"));
         var guitar = AddTrackChoices.TuningsFor(InstrumentFamily.Guitars);
         Assert.Equal("6 strings: Standard", guitar[0].Name);
@@ -175,6 +181,393 @@ public class TrackCommandTests
         Assert.Equal([28, 33, 38, 43], AddTrackChoices.TuningsFor(InstrumentFamily.Bass)[0].LowToHigh);
         Assert.Empty(AddTrackChoices.TuningsFor(InstrumentFamily.Keys));
         Assert.Equal(("Piano", "B 2"), (AddTrackChoices.FreeName(score, "Piano"), AddTrackChoices.FreeName(score, "B")));
+    }
+
+    [Fact]
+    public void SoundList_Has128SoundsIn16FamiliesOfEightPlusDrums_InSentenceCase_AndAnExistingTrackDoesNotGetDrums()
+    {
+        var lines = AddTrackChoices.Lines(withDrums: true);
+        var pitched = AddTrackChoices.Lines(withDrums: false);
+
+        Assert.Equal(["Drums"], lines.Take(1).Select(line => line.Group));
+        Assert.Equal(pitched, lines.Skip(1));
+        Assert.Equal(16, pitched.Select(line => line.Group).Distinct().Count());
+        Assert.All(pitched.GroupBy(line => line.Group), family => Assert.Equal(8, family.Count()));
+        Assert.Equal(InstrumentFamilies.SoundFamilies, pitched.Select(line => line.Group).Distinct());
+        Assert.Equal(Enumerable.Range(0, 128), pitched.Select(line => line.Choice.Program));
+        Assert.DoesNotContain(pitched, line => line.Choice.Family == InstrumentFamily.Drums);
+        Assert.Equal(["Acoustic guitar (steel)", "Overdriven guitar", "FX 1 (rain)", "Honky-tonk piano", "Synth lead 6 (vowel)"],
+            SampleSoundPrograms.Select(program => pitched[program].Name));
+        Assert.Equal(("Guitar", "Percussive"), (pitched[25].Group, pitched[115].Group));
+        Assert.All(pitched, line => Assert.True(line.Name == InstrumentFamilies.SoundName(line.Choice.Program) && char.IsUpper(line.Name[0])));
+    }
+
+    [Fact]
+    public void SoundList_FindBox_KeepsTheLinesWithTheTextInTheirNameInAnyCase_AsFindASongDoes()
+    {
+        Assert.Equal(129, AddTrackChoices.Matching(true, "").Count);
+        Assert.Equal(129, AddTrackChoices.Matching(true, "  ").Count);
+        Assert.Equal(["Acoustic guitar (nylon)", "Acoustic guitar (steel)"], AddTrackChoices.Matching(false, " ACOUSTIC GUITAR ").Select(line => line.Name));
+        Assert.Contains(AddTrackChoices.Matching(true, "drum"), line => line.Name == "Drums");
+        Assert.DoesNotContain(AddTrackChoices.Matching(false, "drum"), line => line.Name == "Drums");
+        Assert.Empty(AddTrackChoices.Matching(true, "kazoo"));
+    }
+
+    [Fact]
+    public void SoundList_ClickPlaysAShortChordOnTheTracksMiddleNoteWithThatSound()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 0.6 12.1 | r r r r |");
+        var track = score.Tracks[0];
+        var lowest = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Min(note => (int)note.RealValue);
+        var highest = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Max(note => (int)note.RealValue);
+        int middle = (lowest + highest) / 2;
+
+        Assert.Equal([middle, middle + 4, middle + 7], AddTrackChoices.ChordOnMiddleNote(track));
+        Assert.Equal([60, 64, 67], AddTrackChoices.ChordOnMiddleNote(null));
+
+        var events = EventsOf(AddTrackChoices.PreviewMidi(track, AddTrackChoices.Find("Violin")!)!);
+        Assert.Equal(40, (int)events.OfType<ProgramChangeEvent>().Single().ProgramNumber);
+        Assert.Equal([middle, middle + 4, middle + 7], events.OfType<NoteOnEvent>().Select(note => (int)note.NoteNumber));
+        Assert.Equal(25, (int)track.PlaybackInfo.Program);
+
+        var drumEvents = EventsOf(AddTrackChoices.PreviewMidi(null, AddTrackChoices.Find("Drums")!)!);
+        Assert.All(drumEvents.OfType<NoteOnEvent>(), note => Assert.Equal(9, (int)(byte)note.Channel));
+    }
+
+    [Fact]
+    public void SoundNameOf_IsTheSentenceCaseNameOrDrums()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        score.Tracks[1].PlaybackInfo.Program = OverdrivenGuitar;
+        score.Tracks[2].Staves[0].IsPercussion = true;
+
+        Assert.Equal(["Acoustic guitar (steel)", "Overdriven guitar", "Drums"], score.Tracks.Select(AddTrackChoices.SoundNameOf));
+    }
+
+    [Fact]
+    public void ChangeSound_SetsOnlyTheProgram_KeepsTuningAndStaff_IsKeptInTheWrittenGpAndMid_AndUndoAndRedoGoBack()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        var staff = score.Tracks[1].Staves[0];
+        var tuningBefore = staff.Tuning.ToList();
+        var viewBefore = (staff.ShowStandardNotation, staff.ShowTablature, staff.IsStringed);
+        var notesBefore = EditTestHelper.NoteFacts(score);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new ChangeSoundCommand(1, Piano)).Success);
+
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Equal(Piano, (int)score.Tracks[1].PlaybackInfo.Program);
+        Assert.Equal(25, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(tuningBefore, staff.Tuning.ToList());
+        Assert.Equal(viewBefore, (staff.ShowStandardNotation, staff.ShowTablature, staff.IsStringed));
+        Assert.Equal(notesBefore, EditTestHelper.NoteFacts(score));
+        Assert.Equal(Piano, (int)Reopened(score).Tracks[1].PlaybackInfo.Program);
+        Assert.Contains((2, Piano), MidiPrograms(score));
+        Assert.Equal(tuningBefore, Reopened(score).Tracks[1].Staves[0].Tuning.ToList());
+        var after = EditTestHelper.SavedContent(score);
+
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal(25, (int)score.Tracks[1].PlaybackInfo.Program);
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(score));
+        Assert.Equal(Piano, (int)score.Tracks[1].PlaybackInfo.Program);
+    }
+
+    [Fact]
+    public void ChangeSound_AcceptsAnySoundOfAnyFamily_AndTheStaffShiftFollowsGuitarAndBass()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var staff = score.Tracks[0].Staves[0];
+        double guitarShift = staff.DisplayTranspositionPitch;
+
+        Assert.True(new ChangeSoundCommand(0, 73).Apply(score).Success); // a flute on a guitar's strings
+        Assert.True(staff.IsStringed);
+        Assert.Equal(guitarShift + 12, staff.DisplayTranspositionPitch);
+
+        Assert.True(new ChangeSoundCommand(0, ElectricBass).Apply(score).Success);
+        Assert.Equal(guitarShift, staff.DisplayTranspositionPitch);
+    }
+
+    [Fact]
+    public void ChangeSound_Refuses_ADrumTrack_ANoSuchTrack_ASoundOutsideTheList_AndTheSoundTheTrackHas()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        score.Tracks[1].Staves[0].IsPercussion = true;
+
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", new ChangeSoundCommand(1, Piano).Apply(score).Message);
+        AssertRefused(ThreeTracks, new ChangeSoundCommand(3, Piano), "There is no such track in this song.");
+        AssertRefused(ThreeTracks, new ChangeSoundCommand(0, 128), "Sound 128 is not one of the 128 General MIDI sounds.");
+        AssertRefused(ThreeTracks, new ChangeSoundCommand(0, -1), "Sound -1 is not one of the 128 General MIDI sounds.");
+        AssertRefused(ThreeTracks, new ChangeSoundCommand(0, 25), "This track has this sound already.");
+    }
+
+    [Fact]
+    public void ChangeSound_FirstBeatSoundFollows_AndLaterSoundChangesStay()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var bars = score.Tracks[0].Staves[0].Bars;
+        var first = Automation.BuildInstrumentAutomation(false, 0, 25);
+        var later = Automation.BuildInstrumentAutomation(false, 0, ElectricBass);
+        bars[0].Voices[0].Beats[0].Automations.Add(first);
+        bars[1].Voices[0].Beats[0].Automations.Add(later);
+        var command = new ChangeSoundCommand(0, Piano);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal((Piano, ElectricBass), ((int)first.Value, (int)later.Value));
+
+        command.Undo(score);
+        Assert.Equal((25, ElectricBass), ((int)first.Value, (int)later.Value));
+    }
+
+    /// <summary>
+    /// The song a sound is changed in, three ways a track can start: a song read from a file (its first beat has the sound), a track whose first beat has no sound change,
+    /// and a track added in the editor. alphaTab's Guitar Pro writer keeps a track's sound only as the instrument change on its first beat; it ignores the track's program number
+    /// when one is there, so a program set alone comes back as the old sound (the probe's program 29 coming back as 25 was that, not a table of sounds).
+    /// </summary>
+    private static (Score Score, int Track) SongWithATrackAt(string start, int program)
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        int track = start == "added" ? 1 : 0;
+        if (start == "added")
+        {
+            Assert.True(new AddTrackCommand(InstrumentFamily.Keys, Piano, "K").Apply(score).Success);
+        }
+
+        if (start == "no first sound")
+        {
+            var firstBeat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+            RemoveSounds(firstBeat);
+        }
+
+        // The track starts at another sound than the one the test changes it to (the first try is refused when the track has that other sound already).
+        new ChangeSoundCommand(track, (program + 1) % 128).Apply(score);
+        Assert.NotEqual(program, (int)score.Tracks[track].PlaybackInfo.Program);
+        return (score, track);
+    }
+
+    private static void RemoveSounds(Beat beat)
+    {
+        foreach (var sound in beat.Automations.Where(automation => automation.Type == AutomationType.Instrument).ToList())
+        {
+            beat.Automations.Remove(sound);
+        }
+    }
+
+    public static TheoryData<string> TrackStarts => new("read from a file", "no first sound", "added");
+
+    [Theory]
+    [MemberData(nameof(TrackStarts))]
+    public void ChangeSound_Every128Program_IsKeptByAMidiSave_AndByAGuitarProSave_NoneIsLost(string start)
+    {
+        var lostInGuitarPro = new List<int>();
+        for (int program = 0; program < 128; program++)
+        {
+            var (score, track) = SongWithATrackAt(start, program);
+            Assert.True(new ChangeSoundCommand(track, program).Apply(score).Success);
+
+            int channel = (int)score.Tracks[track].PlaybackInfo.PrimaryChannel;
+            Assert.Contains((channel, program), MidiPrograms(score));
+            if ((int)Reopened(score).Tracks[track].PlaybackInfo.Program != program)
+            {
+                lostInGuitarPro.Add(program);
+            }
+        }
+
+        // The count of the programs a Guitar Pro save cannot keep: none.
+        Assert.Empty(lostInGuitarPro);
+    }
+
+    [Fact]
+    public void ChangeSound_ATrackWithoutAFirstBeatSound_GetsOne_AndUndoTakesItAway()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var firstBeat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        RemoveSounds(firstBeat);
+        var command = new ChangeSoundCommand(0, Piano);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal([Piano], firstBeat.Automations.Where(automation => automation.Type == AutomationType.Instrument).Select(automation => (int)automation.Value));
+
+        command.Undo(score);
+        Assert.DoesNotContain(firstBeat.Automations, automation => automation.Type == AutomationType.Instrument);
+    }
+
+    [Fact]
+    public void GuitarProSave_NamesASoundItDoesNotKeepAndTheOneItBecomes_AMidiSaveAndAKeptSoundGiveNoWarning()
+    {
+        // A program number set alone (the first beat still has the old sound) is a sound the file cannot keep: it comes back as the first beat's sound.
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        score.Tracks[0].PlaybackInfo.Program = OverdrivenGuitar;
+        var saver = new SongSaver(_ => "", _ => true, null, false);
+        using var folder = new TempFolder("soundwarning");
+
+        Assert.Equal("", saver.Save(score, Path.Combine(folder.Path, "a.gp"), null, out string guitarProWarning));
+        Assert.Equal("", saver.Save(score, Path.Combine(folder.Path, "a.mid"), null, out string midiWarning));
+
+        Assert.Contains($"the sound of the track {score.Tracks[0].Name} (Overdriven guitar) became Acoustic guitar (steel)", guitarProWarning);
+        Assert.Equal("", midiWarning);
+        Assert.Equal(OverdrivenGuitar, (int)score.Tracks[0].PlaybackInfo.Program);
+
+        Assert.True(new ChangeSoundCommand(0, Piano).Apply(score).Success);
+        Assert.Equal("", saver.Save(score, Path.Combine(folder.Path, "b.gp"), null, out string keptWarning));
+        Assert.Equal("", keptWarning);
+    }
+
+    private static int TrackChannel(Score score, int track) => (int)score.Tracks[track].PlaybackInfo.PrimaryChannel;
+
+    private static List<double> SoundChangesAt(Score score, int track, int bar) =>
+        [.. score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[0].Automations.Where(automation => automation.Type == AutomationType.Instrument).Select(automation => automation.Value)];
+
+    [Fact]
+    public void SetSoundChange_PutsTheSoundOnTheBarsFirstBeatWithItsNameAbove_IsKeptInTheWrittenGpAndMid_AndUndoAndRedoGoBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetSoundChangeCommand(0, 1, OverdrivenGuitar)).Success);
+
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(score, 0, 1));
+        Assert.Equal("Overdriven guitar", score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+        Assert.Equal(25, (int)score.Tracks[0].PlaybackInfo.Program);
+        var reopened = Reopened(score);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(reopened, 0, 1));
+        Assert.Equal("Overdriven guitar", reopened.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+        Assert.Equal(25, (int)reopened.Tracks[0].PlaybackInfo.Program);
+        Assert.Contains((0, OverdrivenGuitar), MidiPrograms(score));
+        var after = EditTestHelper.SavedContent(score);
+
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Empty(SoundChangesAt(score, 0, 1));
+        Assert.Null(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+        Assert.DoesNotContain((0, OverdrivenGuitar), MidiPrograms(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SetSoundChange_PlaysFromThatBar_TheMidiChangesSoundWhereTheBarStarts()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new SetSoundChangeCommand(0, 1, ElectricBass).Apply(score).Success);
+
+        var chunk = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks().First(candidate => candidate.Events.OfType<ProgramChangeEvent>().Any(change => (int)change.ProgramNumber == ElectricBass));
+        long barTicks = 4 * 960; // alphaTab's MIDI writes 960 ticks to a quarter note
+        long atTick = 0;
+        long changeTick = -1;
+        foreach (var midiEvent in chunk.Events)
+        {
+            atTick += midiEvent.DeltaTime;
+            if (midiEvent is ProgramChangeEvent change && (int)change.ProgramNumber == ElectricBass)
+            {
+                changeTick = atTick;
+            }
+        }
+
+        Assert.Equal(barTicks, changeTick);
+    }
+
+    [Fact]
+    public void SetSoundChange_ABarWithAChangeTakesTheNewSound_AndUndoGivesTheOldOneBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new SetSoundChangeCommand(0, 1, OverdrivenGuitar).Apply(score).Success);
+        var second = new SetSoundChangeCommand(0, 1, Piano);
+
+        Assert.True(second.Apply(score).Success);
+        Assert.Equal([Piano], SoundChangesAt(score, 0, 1));
+        Assert.Equal("Acoustic grand piano", score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+
+        second.Undo(score);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(score, 0, 1));
+        Assert.Equal("Overdriven guitar", score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+    }
+
+    [Fact]
+    public void SetSoundChange_KeepsATextTheMusicianWroteOnTheBeat_AndRemovingTheChangeKeepsItToo()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        var beat = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0];
+        beat.Text = "Solo";
+
+        Assert.True(new SetSoundChangeCommand(0, 1, OverdrivenGuitar).Apply(score).Success);
+        Assert.Equal("Solo", beat.Text);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(score, 0, 1));
+
+        var remove = new RemoveSoundChangeCommand(0, 1);
+        Assert.True(remove.Apply(score).Success);
+        Assert.Equal("Solo", beat.Text);
+        Assert.Empty(SoundChangesAt(score, 0, 1));
+
+        remove.Undo(score);
+        Assert.Equal("Solo", beat.Text);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(score, 0, 1));
+    }
+
+    [Fact]
+    public void RemoveSoundChange_TakesTheChangeAndItsNameOffTheBar_UndoAndRedoGoBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new SetSoundChangeCommand(0, 1, OverdrivenGuitar).Apply(score).Success);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new RemoveSoundChangeCommand(0, 1)).Success);
+
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Empty(SoundChangesAt(score, 0, 1));
+        Assert.Null(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+        Assert.DoesNotContain((0, OverdrivenGuitar), MidiPrograms(score));
+        Assert.Empty(SoundChangesAt(Reopened(score), 0, 1));
+        var after = EditTestHelper.SavedContent(score);
+
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(score, 0, 1));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SoundChange_Refuses_TheFirstBar_ADrumTrack_ANoSuchBarOrTrack_ASoundOutsideTheList_ASecondSameChange_AndARemoveWithoutOne()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        score.Tracks[1].Staves[0].IsPercussion = true;
+
+        Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", new SetSoundChangeCommand(0, 0, Piano).Apply(score).Message);
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", new SetSoundChangeCommand(1, 1, Piano).Apply(score).Message);
+        Assert.Equal("There is no such bar in this song.", new SetSoundChangeCommand(0, 2, Piano).Apply(score).Message);
+        Assert.Equal("There is no such track in this song.", new SetSoundChangeCommand(3, 1, Piano).Apply(score).Message);
+        Assert.Equal("Sound 128 is not one of the 128 General MIDI sounds.", new SetSoundChangeCommand(0, 1, 128).Apply(score).Message);
+        Assert.Equal("This bar has no sound change.", new RemoveSoundChangeCommand(0, 1).Apply(score).Message);
+        Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", new RemoveSoundChangeCommand(0, 0).Apply(score).Message);
+
+        Assert.True(new SetSoundChangeCommand(0, 1, Piano).Apply(score).Success);
+        Assert.Equal("This bar has this sound change already.", new SetSoundChangeCommand(0, 1, Piano).Apply(score).Message);
+    }
+
+    [Fact]
+    public void SoundChange_Every128Program_AtALaterBar_IsKeptByAGuitarProSaveAndAMidiSave()
+    {
+        var lostInGuitarPro = new List<int>();
+        for (int program = 0; program < 128; program++)
+        {
+            var score = TestSongs.FromAlphaTex(TwoBars);
+            Assert.True(new SetSoundChangeCommand(0, 1, program).Apply(score).Success);
+
+            Assert.Contains((TrackChannel(score, 0), program), MidiPrograms(score));
+            if (!SoundChangesAt(Reopened(score), 0, 1).Contains(program))
+            {
+                lostInGuitarPro.Add(program);
+            }
+        }
+
+        Assert.Empty(lostInGuitarPro);
     }
 
     [Fact]

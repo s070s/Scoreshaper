@@ -160,6 +160,7 @@ public static class EditorMenuBar
     public const string RenameTrackLine = "Rename track…";
     public const string DuplicateTrackLine = "Duplicate track";
     public const string KitMapLine = "Kit map…";
+    public const string SoundLine = "Sound…";
     public const string ResetMixLine = "Reset mixer";
 
     // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
@@ -365,6 +366,7 @@ public static class EditorMenuBar
             new("Solo track", Setting: MenuSetting.SoloTrack),
             Separator,
             TrackLineItem(RenameTrackLine, RenameTrackLine, takesKeyboard: true),
+            TrackLineItem(SoundLine, SoundLine),
             TrackLineItem("Tuning", "Tuning"),
             TrackLineItem("Capo", "Capo", takesKeyboard: true),
             TrackLineItem(KitMapLine, KitMapLine),
@@ -531,7 +533,12 @@ public static class EditorMenuBar
 
         if (item.Action is not { } action)
         {
-            return state.HasSong && (item.TrackLine == KitMapLine ? state.IsDrumTrack : state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine));
+            return state.HasSong && item.TrackLine switch
+            {
+                KitMapLine => state.IsDrumTrack,
+                SoundLine => !state.IsDrumTrack,
+                _ => state.IsStringedTrack || !StringedTrackLines.Contains(item.TrackLine),
+            };
         }
 
         if (EditorTools.Registry.ForAction(action) is { } tool)
@@ -566,6 +573,7 @@ public static class EditorMenuBar
     public const string NoUnsureNoteReason = "No unsure note is under the cursor.";
     public const string NoStringsReason = "This track has no strings.";
     public const string DrumTrackOnlyReason = "The kit map belongs to a drum track.";
+    public const string NoSoundReason = "A drum track has no sound to change.";
 
     /// <summary>Why a line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), the fact that switches a menu line off (<see cref="LineOffReason"/>), no song open, or no music selected.</summary>
     public static string OffReason(MenuBarItem item, EditorMenuState state) =>
@@ -593,7 +601,13 @@ public static class EditorMenuBar
 
         if (item.Action is not { } action)
         {
-            return item.TrackLine == KitMapLine ? DrumTrackOnlyReason : item.TrackLine.Length > 0 ? NoStringsReason : "";
+            return item.TrackLine switch
+            {
+                KitMapLine => DrumTrackOnlyReason,
+                SoundLine => NoSoundReason,
+                { Length: > 0 } => NoStringsReason,
+                _ => "",
+            };
         }
 
         return action switch

@@ -597,6 +597,16 @@ public static class EditorTools
         .Register(new EditorTool("new-part", "New part", TrackTools.Group,
             Key(EditorAction.NewPart, "3", true, true, "Save the selection as a new song"),
             TrackTools.RunNewPart))
+        // Sound change: from the start of the cursor's bar the cursor's track plays the chosen General MIDI sound (an instrument change, kept by a MIDI save and, where the Guitar Pro file can hold the sound, by a Guitar Pro save); the sound's name is written above the bar. "Back to the track's sound" takes the bar's change off. The first bar and drum tracks are refused. No key. One undo step.
+        .Register(new EditorTool("sound-change", "Sound change", TrackTools.Group,
+            Key(EditorAction.SoundChange, EditorKeys.NoKey + EditorAction.SoundChange, false, false, "Change the track's sound from the cursor's bar on, or go back to the track's sound"),
+            TrackTools.RunSoundChange)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TrackTools.SoundChangeFields,
+            StartWith = TrackTools.SoundChangeStartWith,
+            Preview = TrackTools.SoundChangePreview,
+        })
         // The piano roll's note operations (RollNoteTools): each builds the roll's model of the active track (staff 0, voice 0) for the selected notes and applies one RollChangeCommand, so each is one undo step. With nothing selected they refuse with "Select notes first".
         // Duplicate after: copies of the selected notes right after the selection (the next grid line), the originals kept; refused when the copies would not fit in the song.
         .RegisterRoll(new EditorTool("duplicate-after", "Duplicate after", RollNoteTools.TimingGroup,

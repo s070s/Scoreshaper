@@ -293,9 +293,13 @@ Nothing changes in a song file until you save.
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
   **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name). **+ Add track…** opens **Add track**
-  (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any General MIDI sound, or **Drums**), the
+  (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any of the 128 General MIDI sounds, listed in their 16 families, or **Drums**; type in
+  **Find a sound** to narrow the list, and click a line to hear a short chord with that sound), the
   **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes
-  last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
+  last and gets the cursor. **Sound…** in a track's menu (or the **Track** menu) opens the same list for that one track, without **Drums**: a pitched track never
+  becomes a drum track or back, and a drum track has no **Sound…** line. **Change** sets only the sound, as one undo step; the notes, strings, tuning and staff stay. The chord
+  you hear is on the middle note of the track's notes. A track's sound is also in the tooltip of its name in the track strip and in the **Instrument** box of the **Details panel**.
+  A .gp and a .mid file keep the sound. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
 - Each track has a **volume** and a **pan** in the track strip, between **S** and **…**. The volume slider goes from 0 to 100 percent,
@@ -506,7 +510,7 @@ shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, *
 **Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
 the selection. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the
 first ending of its repeat; on a bar that has an ending it says **Remove ending**), **Time signature…**, **Key signature…**,
-**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Tuning**, **Capo**, **Show** (**Staff only**,
+**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…**, **Tuning**, **Capo**, **Show** (**Staff only**,
 **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
 asks once first, **Duplicate track**, **Reset mixer**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
@@ -960,6 +964,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 |---|---|---|
 | New track | **Ctrl+Shift+N** | Copies the selection into a new track. |
 | New part | **Ctrl+Shift+3** | Saves the selection as a new song. |
+| Sound change… | no key | Changes the track's sound from the cursor's bar on, or goes back to the track's sound. |
 | Fill drum row… | no key | Puts a hit on a drum row every N grid steps. |
 | Flam | no key | Adds or removes a flam on the selected drum hits. |
 | Drum roll… | no key | Adds or removes a roll on the selected drum hits. |
@@ -968,12 +973,16 @@ see **The play line, the ruler and loops** in the roll chapter.
 | Ghost note | **Ctrl+Shift+F1** | Marks the selected notes as ghost notes, or takes the mark away. |
 | Move to track… | no key | Moves the selected notes to another track, same time and pitch. |
 
-**New track**, **New part**, **Flam** and **Ghost note** have no dialog. The tools without a key are the piano roll's: see **Drums** and
+**New track**, **New part**, **Flam** and **Ghost note** have no dialog; **Sound change…** has one setting, the sound. The tools without a key are the piano roll's: see **Drums** and
 **Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
 
 - **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
   sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
   voice and a second staff are refused.
+- **Sound change…** puts a change of sound at the start of the cursor's bar in the cursor's track: choose one of the 128 sounds and the track plays it from that bar until
+  the next sound change. The sound's name is written above the bar (it is the text of the bar's first beat; a text you wrote there stays, and then the name is not shown). Choose
+  **Back to the track's sound** on a bar with a change to take it off again. The first bar has the track's own sound (use **Sound…** in the track's menu), and a drum track has none.
+  One undo step. Both a .gp and a .mid file keep the change.
 - **New part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
   new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. A song that is already
   there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there.
@@ -1839,7 +1848,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Guitar techniques**: **Change string up**, **Change string down**, **Move to string**, **Hammer-on/pull-off**,
   **Palm mute**, **Let ring**, **Dead note**, **Slide**, **Natural harmonic**, **Other harmonics**, **Tapping**, **Pick stroke**,
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
-- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track** and **New track**. The kit, the
+- **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track**, **New track** and **Sound change**. The kit, the
   drum staff and the other drum marks are described under **Drums** in the Editor chapter.
 - **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.

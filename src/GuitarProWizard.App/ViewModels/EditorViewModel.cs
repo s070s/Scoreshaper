@@ -1377,7 +1377,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolbar = new EditorToolbar(screen);
         keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard, ChoosePiece = pieces => PastePieceChooser.Choose(pieces, toolRunner, screen) };
         sidePanel = new EditorSidePanel(screen, toolbar);
-        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw), askBarCount: Dialogs.AskBarCount);
+        menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw), askBarCount: Dialogs.AskBarCount, askSound: track => Dialogs.AskSound(screen.Score, track));
         songOverview = new SongOverview(screen);
         Overview = songOverview;
         IsGoToOpen = false;
@@ -1388,7 +1388,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         TrackChoices.Clear();
         foreach (var track in result.Song.Score.Tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
         }
 
         screen.Mixer.Changed += (sender, eventArgs) =>
@@ -1507,6 +1507,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         for (int index = 0; index < TrackChoices.Count; index++)
         {
+            TrackChoices[index].Sound = AddTrackChoices.SoundNameOf(screen.Score.Tracks[index]);
             TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index),
                 screen.Mixer.VolumePercent(index), screen.Mixer.Pan(index));
         }
@@ -1696,7 +1697,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         TrackChoices.Clear();
         foreach (var track in tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
         }
 
         ShowActiveTrack(Math.Min(screen.ActiveTrack, tracks.Count - 1));

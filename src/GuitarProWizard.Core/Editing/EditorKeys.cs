@@ -340,6 +340,7 @@ public enum EditorAction
     TrackClef,
     ChangeClef,
     ChangeInstrument,
+    SoundChange,
     WrittenPitch,
     PickupBar,
     Barline,

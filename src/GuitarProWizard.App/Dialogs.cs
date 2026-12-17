@@ -94,6 +94,13 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.Command : null;
     }
 
+    /// <summary>The Sound window of one track (its menu's Sound line): the General MIDI program chosen, or null after Cancel.</summary>
+    public static int? AskSound(AlphaTab.Model.Score score, AlphaTab.Model.Track track)
+    {
+        var window = new AddTrackWindow(score, track) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.SoundProgram : null;
+    }
+
     /// <summary>The Parts window of the song (File menu): it changes the song's parts as the musician works, and returns when it is closed.</summary>
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 

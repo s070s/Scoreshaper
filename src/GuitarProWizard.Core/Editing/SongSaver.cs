@@ -107,7 +107,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
                 return lost;
             }
 
-            rounding?.AddParts([.. marksWritten.RoundedParts(marksBack), .. SectionLetters.DuplicateParts(score), .. jumpProblems.Select(jump => jump.WarningPart)]);
+            rounding?.AddParts([.. marksWritten.RoundedParts(marksBack), .. SectionLetters.DuplicateParts(score), .. jumpProblems.Select(jump => jump.WarningPart), .. GuitarProSounds.ChangedParts(score, reopened)]);
         }
 
         bool replaces = File.Exists(targetPath);

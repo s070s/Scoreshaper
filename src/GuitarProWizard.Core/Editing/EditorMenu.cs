@@ -23,9 +23,10 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// </summary>
 /// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
 /// <param name="askBarCount">Asks how many bars Insert bar after puts in (the box has 1 filled in); returns null after Esc or Cancel. Null asks nothing and means 1.</param>
+/// <param name="askSound">Asks which sound a pitched track gets (the Sound list, for the track given); returns the General MIDI program, or null after Esc or Cancel. Null refuses the Sound line.</param>
 /// <param name="tools">Runs the score tools of the Tools submenu; null leaves the submenu out.</param>
 /// <param name="registry">The tools to list; the registered ones (<see cref="EditorTools.Registry"/>) when null.</param>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null, Func<int?>? askBarCount = null)
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null, Func<int?>? askBarCount = null, Func<Track, int?>? askSound = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
 
@@ -254,6 +255,11 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         int track = Cursor.Track;
         bool isStringed = screen.Score.Tracks[track].Staves[0].IsStringed;
         var items = new List<MenuEntry> { new(EditorMenuBar.RenameTrackLine, Opens: PanelField.TrackName) };
+        if (!screen.Score.Tracks[track].IsPercussion)
+        {
+            items.Add(new(EditorMenuBar.SoundLine, Run: () => ChangeSound(track)));
+        }
+
         if (isStringed)
         {
             items.Add(new("Tuning", Opens: PanelField.Tuning));
@@ -285,6 +291,17 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(new(isMuted ? "Unmute track" : "Mute track", Run: () => SwitchMixer(() => screen.Mixer.SetMuted(track, !isMuted))));
         items.Add(new(isSoloed ? "Unsolo track" : "Solo track", Run: () => SwitchMixer(() => screen.Mixer.SetSoloed(track, !isSoloed))));
         return items;
+    }
+
+    /// <summary>The Sound list of one pitched track: the chosen sound is one undo step; Esc or Cancel changes nothing.</summary>
+    private EditResult ChangeSound(int track)
+    {
+        if (askSound is null)
+        {
+            return EditResult.Refused("This window cannot ask for a sound.");
+        }
+
+        return askSound(screen.Score.Tracks[track]) is { } program ? screen.Apply(new ChangeSoundCommand(track, program)) : EditResult.Done([]);
     }
 
     /// <summary>The Kit map window of a drum track: OK keeps the kit as one undo step; Cancel leaves the song as it was.</summary>

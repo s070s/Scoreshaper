@@ -176,6 +176,9 @@ public class EditorMenuBarTests
         Assert.False(On("Tuning", demo with { IsStringedTrack = false }));
         Assert.False(On(EditorMenuBar.KitMapLine, demo));
         Assert.True(On(EditorMenuBar.KitMapLine, demo with { IsStringedTrack = false, IsDrumTrack = true }));
+        Assert.True(On(EditorMenuBar.SoundLine, demo));
+        Assert.True(On(EditorMenuBar.SoundLine, demo with { IsStringedTrack = false }));
+        Assert.False(On(EditorMenuBar.SoundLine, demo with { IsStringedTrack = false, IsDrumTrack = true }));
         Assert.True(On("Staff only", demo with { IsStringedTrack = false }));
         Assert.False(On("Mute track", noSong));
         Assert.True(On("Solo track", demo));

@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -46,6 +47,123 @@ public class TrackToolsTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Single(screen.Score.Tracks);
+    }
+
+    private const int OverdrivenGuitar = 29;
+    private const int Violin = 40;
+
+    private static EditorScreen OpenAtBar(int bar)
+    {
+        var screen = Open();
+        screen.Cursor.GoToBar(bar, 0);
+        return screen;
+    }
+
+    private static List<double> SoundChangesAt(EditorScreen screen, int bar) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Automations.Where(automation => automation.Type == AlphaTab.Model.AutomationType.Instrument).Select(automation => automation.Value)];
+
+    [Fact]
+    public void SoundChange_IsInTheToolsMenuTracksGroupWithOneSoundSettingAndNoKey_OkPutsTheChangeAtTheCursorsBar_BackToTheTracksSoundTakesItOff_EachOneUndoStep()
+    {
+        using var folder = new TempFolder("soundchangetool");
+        var screen = OpenAtBar(1);
+        string chosen = "Overdriven guitar";
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("sound", chosen));
+        var (barLine, line) = Lines(screen, runner, "Sound change…");
+        var tool = Tool(EditorAction.SoundChange);
+
+        Assert.Equal(["sound"], tool.Fields.Select(field => field.Key));
+        Assert.Equal(["Back to the track's sound", .. InstrumentFamilies.SoundNames], tool.Fields[0].Choices);
+        Assert.Equal("", barLine.KeyText);
+        Assert.Equal("", line.Shortcut);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(line.Run!().Success);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(screen, 1));
+        Assert.Equal("Overdriven guitar", screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+        Assert.DoesNotContain((double)OverdrivenGuitar, SoundChangesAt(screen, 0));
+        Assert.Equal(1, screen.History.UndoSteps);
+
+        chosen = TrackTools.BackToTrackSound;
+        Assert.True(line.Run!().Success);
+        Assert.Empty(SoundChangesAt(screen, 1));
+        Assert.Equal(2, screen.History.UndoSteps);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([OverdrivenGuitar], SoundChangesAt(screen, 1));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Empty(SoundChangesAt(screen, 1));
+    }
+
+    [Fact]
+    public void SoundChange_CancelChangesNothing_AndTheFirstBarADrumTrackAndABarWithoutAChangeAreRefused()
+    {
+        using var folder = new TempFolder("soundchangerefuse");
+        var cancelled = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null);
+        var screen = OpenAtBar(1);
+
+        Assert.True(cancelled.Run(Tool(EditorAction.SoundChange), screen).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        var first = OpenAtBar(0);
+        var result = TrackTools.RunSoundChange(first, ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Violin"));
+        Assert.False(result.Success);
+        Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", result.Message);
+
+        var drums = OpenAtBar(1);
+        drums.Score.Tracks[0].Staves[0].IsPercussion = true;
+        Assert.Equal("A drum track has no strings, tuning or sound to change.", TrackTools.RunSoundChange(drums, ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Violin")).Message);
+
+        var none = TrackTools.RunSoundChange(screen, ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", TrackTools.BackToTrackSound));
+        Assert.Equal((false, "This bar has no sound change."), (none.Success, none.Message));
+        Assert.False(TrackTools.RunSoundChange(screen, ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Kazoo")).Success);
+        Assert.False(TrackTools.RunSoundChange(screen, ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Drums")).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SoundChange_TheDialogOpensWithTheBarsSound_AndTheSentenceSaysWhatTheBarGets()
+    {
+        var screen = OpenAtBar(1);
+        var values = ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Violin");
+
+        Assert.Empty(TrackTools.SoundChangeStartWith(screen));
+        Assert.Equal("A plays Violin from bar 2 until the next sound change; the name is written above the bar.", TrackTools.SoundChangePreview(screen, values));
+        Assert.Equal("Bar 2 has no sound change.", TrackTools.SoundChangePreview(screen, values.With("sound", TrackTools.BackToTrackSound)));
+
+        Assert.True(TrackTools.RunSoundChange(screen, values).Success);
+        Assert.Equal([("sound", "Violin")], TrackTools.SoundChangeStartWith(screen));
+        Assert.Equal("A goes back to the sound it had before bar 2.", TrackTools.SoundChangePreview(screen, values.With("sound", TrackTools.BackToTrackSound)));
+        Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", TrackTools.SoundChangePreview(OpenAtBar(0), values));
+    }
+
+    [Fact]
+    public void SoundLine_OfTheTrackMenu_AsksForTheSound_ChangesOnlyThatTrackInOneUndoStep_CancelChangesNothing_AndADrumTrackHasNone()
+    {
+        var screen = OpenAtBar(0);
+        int? answer = Violin;
+        var asked = new List<string>();
+        var menu = new EditorMenu(screen, new EditorToolbar(screen), new EditorKeyActions(screen, new EditorToolbar(screen)), null, null, null, null, null,
+            track => { asked.Add(track.Name); return answer; });
+        var line = menu.TrackEntry(EditorMenuBar.SoundLine)!;
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.Equal("Sound…", line.Label);
+        Assert.True(line.Run!().Success);
+        Assert.Equal(["A"], asked);
+        Assert.Equal(Violin, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+
+        answer = null;
+        Assert.True(line.Run!().Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(25, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
+
+        screen.Score.Tracks[0].Staves[0].IsPercussion = true;
+        Assert.Null(menu.TrackEntry(EditorMenuBar.SoundLine));
     }
 
     [Fact]

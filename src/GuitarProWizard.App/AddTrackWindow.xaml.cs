@@ -1,37 +1,109 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
 using AlphaTab.Model;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// Asks what a new track is: its instrument (every General MIDI sound, the short list and Drums on top), its name and, for a
-/// guitar or bass, its tuning. The name follows the instrument until the musician types one of their own.
+/// The Sound list: every General MIDI sound in its family (Drums on top for a new track), a Find box that narrows it as Find a song does, and a click on a line plays
+/// a short chord with that sound. Add track also asks the new track's name (it follows the sound until the musician types one) and, for a guitar or bass, its tuning.
+/// The Sound line of one track's menu opens the same window for that track: no name, tuning or Drums, and the chord is on the track's middle note.
 /// </summary>
-public partial class AddTrackWindow : Window
+public partial class AddTrackWindow : Window, IDisposable
 {
     private readonly Score score;
+    private readonly Track? soundOf;
+    private readonly SongPlayer player = new() { LogsPlays = false };
     private bool isNameTyped;
     private bool isSettingName;
 
-    public AddTrackWindow(Score score)
+    /// <summary>The Add track window (<paramref name="soundOf"/> null), or the Sound window of that track.</summary>
+    public AddTrackWindow(Score score, Track? soundOf = null)
     {
         this.score = score;
+        this.soundOf = soundOf;
         InitializeComponent();
-        InstrumentBox.ItemsSource = AddTrackChoices.InstrumentNames;
-        InstrumentBox.SelectedIndex = 0;
-        Loaded += (sender, eventArgs) => InstrumentBox.Focus();
+        player.Finished += _ => player.Stop();
+        Closed += (sender, eventArgs) => Dispose();
+        if (soundOf is not null)
+        {
+            Title = "Sound";
+            NamePanel.Visibility = Visibility.Collapsed;
+            OkButton.Content = "Change";
+            AutomationProperties.SetName(OkButton, "Change");
+        }
+
+        int program = soundOf is null ? AddTrackChoices.DefaultProgram : (int)soundOf.PlaybackInfo.Program;
+        ShowLines(AddTrackChoices.Lines(IsNewTrack).FirstOrDefault(line => line.Choice.Family != InstrumentFamily.Drums && line.Choice.Program == program));
+        Loaded += (sender, eventArgs) => FindBox.Focus();
     }
 
-    /// <summary>The track to add once the musician pressed Add; null after Cancel.</summary>
+    private bool IsNewTrack => soundOf is null;
+
+    /// <summary>The track to add once the musician pressed Add; null after Cancel (and in the Sound window).</summary>
     public AddTrackCommand? Command { get; private set; }
 
-    private InstrumentChoice? Instrument => InstrumentBox.SelectedItem is string name ? AddTrackChoices.Find(name) : null;
+    /// <summary>The General MIDI program chosen in the Sound window once the musician pressed Change; null after Cancel (and in the Add track window).</summary>
+    public int? SoundProgram { get; private set; }
 
-    private void OnInstrumentChanged(object sender, SelectionChangedEventArgs eventArgs)
+    private SoundLine? Selected => SoundList.SelectedItem as SoundLine;
+
+    /// <summary>Stops a chord that is still sounding and deletes its temporary MIDI.</summary>
+    public void Dispose()
     {
-        if (Instrument is not { } instrument)
+        player.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Shows the lines with the Find text in their name, keeping <paramref name="select"/> (or else the line that was selected, or else the first line) selected.</summary>
+    private void ShowLines(SoundLine? select)
+    {
+        var keep = select ?? Selected;
+        var lines = AddTrackChoices.Matching(IsNewTrack, FindBox.Text).ToList();
+        var view = new ListCollectionView(lines);
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SoundLine.Group)));
+        SoundList.ItemsSource = view;
+        ProblemText.Text = lines.Count == 0 ? $"No sound matches \"{FindBox.Text.Trim()}\"." : "";
+        SoundList.SelectedItem = lines.FirstOrDefault(line => line == keep) ?? lines.FirstOrDefault();
+        if (SoundList.SelectedItem is not null)
+        {
+            SoundList.ScrollIntoView(SoundList.SelectedItem);
+        }
+    }
+
+    private void OnFindChanged(object sender, TextChangedEventArgs eventArgs)
+    {
+        if (IsInitialized && SoundList is not null)
+        {
+            ShowLines(null);
+        }
+    }
+
+    /// <summary>A click on a line plays the chord with its sound (no sound while the mouse is only over it).</summary>
+    private void OnLineClick(object sender, MouseButtonEventArgs eventArgs)
+    {
+        if (sender is not ListBoxItem { DataContext: SoundLine line })
+        {
+            return;
+        }
+
+        byte[]? bytes = AddTrackChoices.PreviewMidi(soundOf, line.Choice);
+        if (bytes is not null)
+        {
+            player.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        }
+    }
+
+    private void OnSoundChanged(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!IsNewTrack || Selected?.Choice is not { } instrument)
         {
             return;
         }
@@ -56,11 +128,18 @@ public partial class AddTrackWindow : Window
         }
     }
 
-    private void OnAddClick(object sender, RoutedEventArgs eventArgs)
+    private void OnOkClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (Instrument is not { } instrument)
+        if (Selected?.Choice is not { } instrument)
         {
             ProblemText.Text = "Choose a sound from the list.";
+            return;
+        }
+
+        if (!IsNewTrack)
+        {
+            SoundProgram = instrument.Program;
+            DialogResult = true;
             return;
         }
 

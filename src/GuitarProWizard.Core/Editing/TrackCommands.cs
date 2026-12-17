@@ -412,6 +412,218 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
 }
 
 /// <summary>
+/// Changes only the sound (General MIDI program, any of the 128) of a pitched track, as the Sound list does; the notes, strings, tuning and staff stay, and so do the
+/// sound changes at later bars. The sound on the first beat of the song (the one a Guitar Pro file keeps) follows. Drum tracks are refused.
+/// </summary>
+public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditCommand
+{
+    private double oldProgram;
+    private double oldShift;
+    private List<(Automation Automation, double Value)> oldFirstSounds = [];
+    private Beat? firstBeat;
+    private Automation? addedFirstSound;
+
+    public string Description => "Change sound";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length == 0 && (program < MusicLimits.LowestMidiNumber || program > MusicLimits.HighestMidiNumber))
+        {
+            problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
+        }
+
+        if (problem.Length == 0 && (int)score.Tracks[trackIndex].PlaybackInfo.Program == program)
+        {
+            problem = "This track has this sound already.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var track = score.Tracks[trackIndex];
+        (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
+        oldFirstSounds = SetInstrumentCommand.FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
+        // Guitar and bass are written an octave above they sound: a track that changes between those and the other sounds moves its staff by that octave.
+        double shift = oldShift + TrackLayout.DisplayShift(program) - TrackLayout.DisplayShift((int)oldProgram);
+        SetInstrumentCommand.Set(track, program, shift);
+        oldFirstSounds.ForEach(old => old.Automation.Value = program);
+        // A Guitar Pro file keeps a track's sound only as the instrument change on its first beat (the writer ignores the track's own program number when one is there),
+        // so a track that has none gets one; without it a Guitar Pro save would bring the old sound back.
+        (firstBeat, addedFirstSound) = (track.Staves[0].Bars[0].Voices[0].Beats.FirstOrDefault(), null);
+        if (oldFirstSounds.Count == 0 && firstBeat is not null)
+        {
+            addedFirstSound = Automation.BuildInstrumentAutomation(false, 0, program);
+            firstBeat.Automations.Add(addedFirstSound);
+        }
+
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
+        oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
+        if (addedFirstSound is not null)
+        {
+            firstBeat!.Automations.Remove(addedFirstSound);
+        }
+    }
+}
+
+/// <summary>Where a sound change of a track sits: the first beat of the bar's first voice, as an instrument automation (Guitar Pro keeps it there); the shared steps of the two sound change commands.</summary>
+internal static class SoundChangeSpot
+{
+    /// <summary>"" when the bar of the track can hold a sound change, else why not; <paramref name="beat"/> is the bar's first beat and <paramref name="change"/> its sound change (null when it has none).</summary>
+    public static string Find(Score score, int trackIndex, int barIndex, out Beat? beat, out Automation? change)
+    {
+        (beat, change) = (null, null);
+        string problem = TrackLayout.CheckPitched(score, trackIndex);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var bars = score.Tracks[trackIndex].Staves[0].Bars;
+        if (barIndex < 0 || barIndex >= bars.Count)
+        {
+            return "There is no such bar in this song.";
+        }
+
+        if (barIndex == 0)
+        {
+            return "The first bar has the track's own sound: change it with Sound in the track's menu.";
+        }
+
+        beat = bars[barIndex].Voices[0].Beats.FirstOrDefault();
+        if (beat is null)
+        {
+            return "This bar has no beat to hold a sound change.";
+        }
+
+        change = beat.Automations.FirstOrDefault(automation => automation.Type == AutomationType.Instrument && !SoundCarrier.IsEmptyInstrumentChange(automation));
+        return "";
+    }
+
+    /// <summary>The sound name above the bar is the beat's text; a text the musician wrote there is not ours and stays.</summary>
+    public static bool IsOurText(Beat beat, Automation? change) =>
+        string.IsNullOrEmpty(beat.Text) || (change is not null && beat.Text == InstrumentFamilies.SoundName((int)change.Value));
+}
+
+/// <summary>
+/// Puts a sound change at the start of a bar of a track: from there on the track plays the sound (an instrument change, which a Guitar Pro or MIDI save keeps),
+/// and the sound's name is written above the bar, unless the bar's first beat has a text of the musician's own. A bar with a change takes the new sound in its place.
+/// </summary>
+public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int program) : IEditCommand
+{
+    private Beat? beat;
+    private Automation? added;
+    private Automation? replaced;
+    private double replacedValue;
+    private string? oldText;
+
+    public string Description => "Change sound at bar";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out var firstBeat, out var change);
+        if (problem.Length == 0 && (program < MusicLimits.LowestMidiNumber || program > MusicLimits.HighestMidiNumber))
+        {
+            problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
+        }
+
+        if (problem.Length == 0 && change is not null && (int)change.Value == program)
+        {
+            problem = "This bar has this sound change already.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        beat = firstBeat!;
+        oldText = beat.Text;
+        bool writesName = SoundChangeSpot.IsOurText(beat, change);
+        (added, replaced) = (null, null);
+        if (change is null)
+        {
+            added = Automation.BuildInstrumentAutomation(false, 0, program);
+            beat.Automations.Add(added);
+        }
+        else
+        {
+            (replaced, replacedValue) = (change, change.Value);
+            change.Value = program;
+        }
+
+        if (writesName)
+        {
+            beat.Text = InstrumentFamilies.SoundName(program);
+        }
+
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        if (added is not null)
+        {
+            beat!.Automations.Remove(added);
+        }
+        else
+        {
+            replaced!.Value = replacedValue;
+        }
+
+        beat!.Text = oldText;
+    }
+}
+
+/// <summary>Takes the sound change off a bar ("Back to the track's sound"): the track keeps the sound it had before the bar, and the sound name above the bar goes with it; refused for a bar without a change.</summary>
+public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEditCommand
+{
+    private Beat? beat;
+    private Automation? removed;
+    private int removedAt;
+    private string? oldText;
+
+    public string Description => "Back to the track's sound";
+
+    public EditResult Apply(Score score)
+    {
+        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out var firstBeat, out var change);
+        if (problem.Length == 0 && change is null)
+        {
+            problem = "This bar has no sound change.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        (beat, removed, oldText) = (firstBeat!, change!, firstBeat!.Text);
+        removedAt = beat.Automations.IndexOf(removed);
+        beat.Automations.Remove(removed);
+        if (SoundChangeSpot.IsOurText(beat, removed))
+        {
+            beat.Text = null;
+        }
+
+        return EditResult.Done([]);
+    }
+
+    public void Undo(Score score)
+    {
+        beat!.Automations.Insert(removedAt, removed!);
+        beat.Text = oldText;
+    }
+}
+
+/// <summary>
 /// Shows a track as standard staff, tab or both. A guitar's staff and tab are one staff that draws the same notes
 /// twice, so they stay linked; there is no way to unlink them.
 /// </summary>
