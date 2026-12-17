@@ -122,7 +122,7 @@ public sealed record RollPaintInput(
     RollViewport View,
     RollColours Colours,
     IReadOnlySet<SelectedItem> Selected,
-    int GridStepTicks,
+    double GridStepTicks,
     RollRulerMarks Marks,
     bool IsDrumStaff = false,
     PitchRange? Range = null,

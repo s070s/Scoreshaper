@@ -62,11 +62,12 @@ public sealed class RollTimeMap
         return found >= 0 ? found : ~found - 1;
     }
 
-    /// <summary>The tick of every grid step of the bar, from its start; the step must be more than 0.</summary>
-    public IEnumerable<long> GridSteps(int bar, int stepTicks)
+    /// <summary>The tick of every grid step of the bar, from its start (each rounded from its own count, so a step that is not whole ticks does not drift); the step must be more than 0.</summary>
+    public IEnumerable<long> GridSteps(int bar, double stepTicks)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(stepTicks, 0);
-        for (long tick = starts[bar]; tick < ends[bar]; tick += stepTicks)
+        long count = 0;
+        for (long tick = starts[bar]; tick < ends[bar]; tick = starts[bar] + (long)Math.Round(++count * stepTicks))
         {
             yield return tick;
         }

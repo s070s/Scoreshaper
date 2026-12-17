@@ -42,8 +42,10 @@
       </ToggleButton>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Snap" IsChecked="{Binding SnapsToGrid}" Focusable="False" Margin="12,0,0,0"
                     ToolTip="Notes snap to the grid. Hold Alt while dragging to place a note off the grid." AutomationProperties.Name="Snap to the grid" />
-      <ComboBox ItemsSource="{Binding GridSteps}" SelectedItem="{Binding GridStep}" DisplayMemberPath="Name" MinWidth="110" Margin="6,0,0,0" VerticalAlignment="Center"
-                ToolTip="The grid step: where notes snap to, and the lines the roll draws." AutomationProperties.Name="Grid step" />
+      <ComboBox ItemsSource="{Binding GridValues}" SelectedItem="{Binding GridValue}" DisplayMemberPath="Name" MinWidth="90" Margin="6,0,0,0" VerticalAlignment="Center"
+                ToolTip="The grid step: the note value notes snap to, and the lines the roll draws." AutomationProperties.Name="Grid step" />
+      <ComboBox ItemsSource="{Binding GridTuplets}" Text="{Binding GridTupletText, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" MinWidth="70" Margin="6,0,0,0" VerticalAlignment="Center"
+                ToolTip="The tuplet of the grid step: none, 3:2 (triplet), 5:4, 6:4, 7:4, or type another such as 9:8 (notes in the time of that many). Notes drawn on it are written as a tuplet." AutomationProperties.Name="Grid tuplet" />
       <!-- The scale the roll lights up, and Scale lock. -->
       <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleChoice}" IsEnabled="{Binding CanUseScale}" MinWidth="110" Margin="12,0,0,0" VerticalAlignment="Center"
                 ToolTip="Light up the rows of a scale: none, the song's key, or one scale of the list." AutomationProperties.Name="Scale" />

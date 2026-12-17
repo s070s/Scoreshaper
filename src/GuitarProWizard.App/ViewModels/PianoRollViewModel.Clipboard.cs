@@ -93,7 +93,7 @@ public sealed partial class PianoRollViewModel
 
         long tick = atTick ?? CursorTick();
         var step = GridStep;
-        var made = RollOperations.PasteAt(Model, rollClipboard, tick, pitchShift: null, step.Ticks, step.IsTriplet);
+        var made = RollOperations.PasteAt(Model, rollClipboard, tick, pitchShift: null, step.Ticks, step.Tuplet);
         if (made.Command is not { } command)
         {
             host.ShowMessage(made.Refusal);
@@ -138,7 +138,7 @@ public sealed partial class PianoRollViewModel
     private long MouseTick()
     {
         long tick = Math.Max(0, RollHitTest.At(Model!, View, lastPoint.X, lastPoint.Y).Tick);
-        return SnapsToGrid && Model!.Time.BarCount > 0 ? RollGrid.Snap(Model.Time, tick, GridStep.Ticks) : tick;
+        return SnapsToGrid && Model!.Time.BarCount > 0 ? RollGrid.Snap(Model.Time, tick, GridStep.ExactTicks) : tick;
     }
 
     /// <summary>The Editor's lines for the menu, where Copy, Cut, Paste and Select all are the roll's own (they work on the roll's notes and its clipboard).</summary>

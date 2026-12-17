@@ -128,7 +128,7 @@ public sealed partial class PianoRollViewModel
                 StatusText = $"Time selection: bar.beat {Model.Time.BarBeatText(TimeSelection.Start)} to {Model.Time.BarBeatText(TimeSelection.End)}";
                 break;
             case ExtrasDrag.BoxHandle:
-                long placed = SnapsToGrid && !placesFreely ? RollGrid.Snap(Model!.Time, tick, step.Ticks) : tick;
+                long placed = SnapsToGrid && !placesFreely ? RollGrid.Snap(Model!.Time, tick, step.ExactTicks) : tick;
                 boxNow = RollSelectionExtras.Dragged(boxBeforeDrag!, draggedBoxHandle, placed, View.PitchAt(y));
                 ShowGhosts(RollSelectionExtras.StretchGhosts(boxNotes, boxBeforeDrag!, boxNow));
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
@@ -171,7 +171,7 @@ public sealed partial class PianoRollViewModel
 
         var result = finished == ExtrasDrag.BoxHandle
             ? RollOperations.StretchBox(screen.Score, Model, SelectedNotes(), boxNow!)
-            : RollOperations.Repeat(screen.Score, Model, SelectedNotes(), repeatCopies, step.Ticks, step.IsTriplet);
+            : RollOperations.Repeat(screen.Score, Model, SelectedNotes(), repeatCopies, step.Ticks, step.Tuplet);
         if (result.Command is not { } command)
         {
             host.ShowMessage(result.Refusal);

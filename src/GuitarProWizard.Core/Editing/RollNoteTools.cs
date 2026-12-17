@@ -80,13 +80,13 @@ public static class RollNoteTools
     public static IReadOnlyList<ToolField> LengthFields { get; } = [ToolField.Choice(LengthKey, "Length", GridStepChoice, LengthChoices).WithKeysThenNames("grid-step")];
 
     public static EditResult DuplicateAfter(EditorScreen screen, ToolValues values) =>
-        Run(screen, (model, selection) => RollOperations.DuplicateAfter(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+        Run(screen, (model, selection) => RollOperations.DuplicateAfter(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet));
 
     public static EditResult Join(EditorScreen screen, ToolValues values) =>
         Run(screen, (model, selection) => RollOperations.Join(screen.Score, model, selection));
 
     public static EditResult SplitAtGrid(EditorScreen screen, ToolValues values) =>
-        Run(screen, (model, selection) => RollOperations.SplitAtGrid(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+        Run(screen, (model, selection) => RollOperations.SplitAtGrid(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet));
 
     public static EditResult Legato(EditorScreen screen, ToolValues values) =>
         Run(screen, (model, selection) => RollOperations.Legato(screen.Score, model, selection));
@@ -100,7 +100,7 @@ public static class RollNoteTools
     public static EditResult SetLength(EditorScreen screen, ToolValues values)
     {
         var step = LengthStep(screen, values);
-        return Run(screen, (model, selection) => RollOperations.SetLength(screen.Score, model, selection, step.Ticks, step.IsTriplet));
+        return Run(screen, (model, selection) => RollOperations.SetLength(screen.Score, model, selection, step.Ticks, step.Tuplet));
     }
 
     public static EditResult SetPitch(EditorScreen screen, ToolValues values)
@@ -120,7 +120,7 @@ public static class RollNoteTools
         int inversion = RollStampChoices.InversionNamed(values.Text(InversionKey));
         var voicing = RollStampChoices.VoicingNamed(values.Text(VoicingKey));
         return Run(screen, (model, selection) =>
-            RollChordStamp.BuildChordOn(screen.Score, model, selection, type, inversion, voicing, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+            RollChordStamp.BuildChordOn(screen.Score, model, selection, type, inversion, voicing, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet));
     }
 
     /// <summary>The sentence under the chord settings: how many notes become the root of which chord.</summary>

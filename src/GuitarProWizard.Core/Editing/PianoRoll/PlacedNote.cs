@@ -29,6 +29,9 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     /// <summary>The effects of the beat the note was read from; they travel with the note when it moves. Null for a new note.</summary>
     internal BeatEffects? BeatEffects { get; init; }
 
+    /// <summary>The tuplet group of the beat the note was read from (null = a plain beat or a new note). The layout keeps the note in it while the note still sits on whole places of it.</summary>
+    internal TupletCell? Cell { get; init; }
+
     /// <summary>A brand-new note with the same written and sound length; a null string is chosen when it is written.</summary>
     public static PlacedNote New(long start, int ticks, int pitch, int? stringNumber = null) =>
         new(start, ticks, ticks, pitch, stringNumber, new Note());

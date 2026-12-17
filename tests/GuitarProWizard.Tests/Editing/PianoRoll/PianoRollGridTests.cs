@@ -237,13 +237,15 @@ public class PianoRollGridTests
     }
 
     [Fact]
-    public void TripletGrid_NotesOnTheStraightPositionsOnly_WriteNoTuplet()
+    public void TripletGrid_NotesOfATripletLengthOnTheStraightPositions_AreEachATupletWithRests()
     {
         var screen = Screen(":1 r |");
 
         AssertDone(screen.Apply(Command([NewNote(Quarter, EighthTriplet), NewNote(2 * Quarter, EighthTriplet)], EighthTriplet, tripletGrid: true)));
 
-        Assert.All(BeatsOf(screen.Score), beat => Assert.False(IsTuplet(beat)));
+        Assert.Equal(
+            "0+960:Quarter:r 960+320:Eighth:45[3:2] 1280+640:Quarter:r[3:2] 1920+320:Eighth:45[3:2] 2240+640:Quarter:r[3:2] 2880+960:Quarter:r",
+            Describe(screen.Score));
         Assert.Equal([960L, 1920L], NotesRead(screen.Score).Select(note => note.Start));
     }
 
@@ -313,18 +315,17 @@ public class PianoRollGridTests
     }
 
     [Fact]
-    public void TripletGrid_ATimeEditInsideTheWrittenTuplet_IsStillRefused()
+    public void TripletGrid_ATimeEditInABarWithAWrittenTuplet_KeepsTheTupletAndWritesTheNewNote()
     {
         var screen = Screen(":1 r |");
         var additions = new[] { NewNote(0, EighthTriplet), NewNote(EighthTriplet, EighthTriplet), NewNote(2 * EighthTriplet, EighthTriplet) };
         AssertDone(screen.Apply(Command(additions, EighthTriplet, tripletGrid: true)));
-        string before = Describe(screen.Score);
 
-        var result = screen.Apply(Command([NewNote(2 * Quarter, Quarter)], EighthTriplet, tripletGrid: true));
+        AssertDone(screen.Apply(Command([NewNote(2 * Quarter, Quarter)], EighthTriplet, tripletGrid: true)));
 
-        Assert.False(result.Success);
-        Assert.Contains("tuplet", result.Message);
-        Assert.Equal(before, Describe(screen.Score));
+        Assert.Equal(
+            "0+320:Eighth:45[3:2] 320+320:Eighth:45[3:2] 640+320:Eighth:45[3:2] 960+960:Quarter:r 1920+960:Quarter:45 2880+960:Quarter:r",
+            Describe(screen.Score));
     }
 
     [Fact]

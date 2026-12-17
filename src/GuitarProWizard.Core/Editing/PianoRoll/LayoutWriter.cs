@@ -11,14 +11,13 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats, double firstBeatId)
 {
-    private const int TupletNotes = 3; // a triplet is 3 notes in the time of 2
-    private const int TupletInTimeOf = 2;
+    private const int NoTuplet = -1; // alphaTab's value for a beat that is not in a tuplet
 
     private double nextBeatId = firstBeatId;
     private long[]? latestEndUpTo;
 
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
-    private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, bool InTuplet = false);
+    private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, TupletCell? InCell = null);
 
     /// <summary>The new beats of the bar, in order. <paramref name="oldBeats"/> are the bar's beats now, by their start tick.</summary>
     public List<Beat> BuildBar(BarSpan bar, Voice voice, IReadOnlyDictionary<long, Beat> oldBeats)
@@ -40,11 +39,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             BeatEffects.Apply(style, EffectsOf(piece));
             var beat = NewBeat(voice, style, piece.Duration, piece.Dots);
             AddNotes(beat, piece);
-            if (piece.InTuplet)
-            {
-                beat.TupletNumerator = TupletNotes;
-                beat.TupletDenominator = TupletInTimeOf;
-            }
+            // The style is a copy of the old beat at this tick, so a plain piece must not keep the tuplet the old beat had.
+            beat.TupletNumerator = piece.InCell?.Notes ?? NoTuplet;
+            beat.TupletDenominator = piece.InCell?.InTimeOf ?? NoTuplet;
 
             made.Add(beat);
         }
@@ -63,9 +60,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             int from = (int)(Math.Max(beat.Start, bar.Start) - bar.Start);
             int to = (int)(Math.Min(beat.End, bar.End) - bar.Start);
             AddRests(pieces, bar, cursor, from, splits);
-            if (beat.TupletUnit > 0)
+            if (beat.Cell is not null)
             {
-                AddTupletPiece(pieces, beat);
+                AddTuplet(pieces, beat);
             }
             else
             {
@@ -203,12 +200,22 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     private static bool HasTickMarks(Beat old) =>
         !string.IsNullOrEmpty(old.Text) || !string.IsNullOrEmpty(old.ChordId) || old.Lyrics is { Count: > 0 } || old.Automations.Count > 0;
 
-    /// <summary>A beat of a 3:2 tuplet is one beat (never tied): its written value is its length times 3/2, and a beat without notes is a tuplet rest.</summary>
-    private static void AddTupletPiece(List<Piece> pieces, LayoutBeat beat)
+    /// <summary>
+    /// A beat of a tuplet group is its places written as the note values of the group (the places times the place value, tied when no one value shows it:
+    /// five sixteenths of a 7:4 group are a quarter tied to a sixteenth), and a beat without notes is a tuplet rest.
+    /// </summary>
+    private static void AddTuplet(List<Piece> pieces, LayoutBeat beat)
     {
-        var written = MeterGrid.LengthOf(beat.Span * TupletNotes / TupletInTimeOf)!;
+        var cell = beat.Cell!;
         var holder = beat.Notes.Count > 0 ? beat : null;
-        pieces.Add(new Piece(beat.Start, written.Duration, written.Dots, holder, IsFirst: true, IsLast: true, InTuplet: true));
+        int done = 0;
+        while (done < beat.Places)
+        {
+            var written = LayoutPieces.Cut(0, (beat.Places - done) * cell.PlaceTicks)[0];
+            int places = written.Ticks / cell.PlaceTicks;
+            pieces.Add(new Piece(cell.PlaceStart(beat.FirstPlace + done), written.Duration, written.Dots, holder, IsFirst: done == 0, IsLast: done + places == beat.Places, cell));
+            done += places;
+        }
     }
 
     // ----- Beats -----

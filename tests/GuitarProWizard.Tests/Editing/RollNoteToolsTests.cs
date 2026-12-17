@@ -149,9 +149,9 @@ public sealed class RollNoteToolsTests
         var triplet = RollOperations.SetLength(screen.Score, model, selection, tripletTicks, isTriplet: true);
         var straight = RollOperations.SetLength(screen.Score, model, selection, RollChoices.GridStepNamed("1/8").Ticks);
 
-        Assert.True(triplet.Command!.TripletGrid);
+        Assert.Equal(GridTuplet.Triplet, triplet.Command!.TripletGrid);
         Assert.Equal(tripletTicks, triplet.Command.GridStepTicks);
-        Assert.False(straight.Command!.TripletGrid);
+        Assert.True(straight.Command!.TripletGrid.IsNone);
     }
 
     [Fact]

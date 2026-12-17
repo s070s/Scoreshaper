@@ -49,7 +49,7 @@ public static partial class RollOperations
     /// copy, on this song or another.
     /// </summary>
     public static RollOperationResult PasteAt(
-        RollModel model, IReadOnlyList<RollClipboardNote> clipboardNotes, long tick, int? pitchShift = null, int stepTicks = 0, bool tripletGrid = false)
+        RollModel model, IReadOnlyList<RollClipboardNote> clipboardNotes, long tick, int? pitchShift = null, int stepTicks = 0, GridTuplet tripletGrid = default)
     {
         if (clipboardNotes.Count == 0)
         {

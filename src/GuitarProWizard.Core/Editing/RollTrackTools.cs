@@ -44,7 +44,7 @@ public static class RollTrackTools
 
         var model = RollNoteTools.ModelOf(screen);
         var made = RollOperations.MoveToTrack(
-            screen.Score, model, RollNoteTools.SelectedItems(screen, model), target, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet);
+            screen.Score, model, RollNoteTools.SelectedItems(screen, model), target, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
         if (made.Command is not { } command)
         {
             return EditResult.Refused(made.Refusal);

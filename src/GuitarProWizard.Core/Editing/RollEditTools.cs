@@ -55,12 +55,12 @@ public static class RollEditTools
 
     public static EditResult DuplicateBefore(EditorScreen screen, ToolValues values) =>
         RollNoteTools.Run(screen, (model, selection) =>
-            RollOperations.DuplicateBefore(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+            RollOperations.DuplicateBefore(screen.Score, model, selection, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet));
 
     /// <summary>Duplicate into time: the time selection comes from the roll's ruler (without a roll there is none).</summary>
     public static EditResult DuplicateIntoTimeSelection(EditorScreen screen, ToolValues values) =>
         RollNoteTools.Run(screen, (model, selection) =>
-            RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, screen.RollView?.TimeSelection, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet));
+            RollOperations.DuplicateIntoTimeSelection(screen.Score, model, selection, screen.RollView?.TimeSelection, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet));
 
     public static EditResult FlipUpsideDown(EditorScreen screen, ToolValues values) =>
         RollNoteTools.Run(screen, (model, selection) => RollOperations.FlipUpsideDown(screen.Score, model, selection));

@@ -120,7 +120,7 @@ public static class RollChordStamp
 
     /// <summary>The edit that places the chord with its root on the row at the tick (FR-B16): every note one beat or the given length long, one undo step.</summary>
     public static RollEdit? StampEdit(
-        Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, bool tripletGrid,
+        Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, GridTuplet tripletGrid,
         RollStampBass bass = RollStampBass.Chord)
     {
         var notes = Notes(staff, root, chordType, inversion, voicing, bass);
@@ -140,7 +140,7 @@ public static class RollChordStamp
     /// </summary>
     public static RollOperationResult BuildChordOn(
         Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, ChordQuality chordType, int inversion = 0, ChordVoicing voicing = ChordVoicing.GuitarShape,
-        int stepTicks = 0, bool tripletGrid = false)
+        int stepTicks = 0, GridTuplet tripletGrid = default)
     {
         var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
 

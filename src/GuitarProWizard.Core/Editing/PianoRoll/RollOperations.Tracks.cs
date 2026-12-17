@@ -50,7 +50,7 @@ public static partial class RollOperations
     /// track (either side), the same track, a track that is not in the song, and when the notes do not fit the other track (a tuplet in its bars, no string for
     /// a pitch). Tuplet and grace notes of the selection stay where they are and are named.
     /// </summary>
-    public static MoveResult MoveToTrack(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int targetTrack, int stepTicks = 0, bool tripletGrid = false)
+    public static MoveResult MoveToTrack(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int targetTrack, int stepTicks = 0, GridTuplet tripletGrid = default)
     {
         string problem = MoveProblem(score, model, targetTrack);
         if (problem.Length > 0)

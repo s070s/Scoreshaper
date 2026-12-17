@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Where a take goes and how its notes are written: the track, staff and voice that were active when recording started, and the roll's grid (FR-N23).
 /// <paramref name="Track"/> is the track itself: its place in the song may change while the take runs (null: the index alone is trusted).
 /// </summary>
-public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex, int VoiceIndex, int GridStepTicks, bool TripletGrid, Track? Track = null);
+public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex, int VoiceIndex, int GridStepTicks, GridTuplet TripletGrid, Track? Track = null);
 
 /// <summary>
 /// What ended a recording: the command that writes the take (null when nothing was played, so there is no undo step) and one plain line for the status

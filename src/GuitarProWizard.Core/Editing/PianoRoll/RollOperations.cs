@@ -14,7 +14,7 @@ public static partial class RollOperations
     private const int HighestPitch = 127;
 
     /// <summary>Duplicate after (FR-E09): copies of the selected notes right after the selection, the originals kept (GL17: refused when the copies do not fit).</summary>
-    public static RollOperationResult DuplicateAfter(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    public static RollOperationResult DuplicateAfter(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
         if (chosen.Refusal.Length > 0)
@@ -89,7 +89,7 @@ public static partial class RollOperations
     }
 
     /// <summary>Split notes at the grid (FR-E39): each selected note longer than one step is cut at every grid step line it crosses (counted from bar starts).</summary>
-    public static RollOperationResult SplitAtGrid(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    public static RollOperationResult SplitAtGrid(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         if (stepTicks <= 0)
         {
@@ -198,9 +198,9 @@ public static partial class RollOperations
 
     /// <summary>
     /// Set length (FR-E42): every selected note gets this written and sound length. A length that no written note can show is kept exactly for
-    /// playback and written as the notes that add up to it (D-odd, <see cref="VoiceLayout"/>). A triplet step (<paramref name="isTriplet"/>) is written as a 3:2 tuplet.
+    /// playback and written as the notes that add up to it (D-odd, <see cref="VoiceLayout"/>). A tuplet step (<paramref name="isTriplet"/>, 3:2 for true) is written as a tuplet of that ratio.
     /// </summary>
-    public static RollOperationResult SetLength(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int ticks, bool isTriplet = false)
+    public static RollOperationResult SetLength(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int ticks, GridTuplet isTriplet = default)
     {
         if (ticks <= 0)
         {
@@ -221,7 +221,7 @@ public static partial class RollOperations
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing.Select(note => new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart)).ToList();
-        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length", ticks, isTriplet, writesTripletLengths: isTriplet);
+        return RollOperationSupport.Make(model, chosen, removals, changes, "Set length", ticks, isTriplet);
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ public static partial class RollOperations
     /// triplet grid a result of a triplet length is written as a tuplet, as in Set length.
     /// </summary>
     public static RollOperationResult LengthBy(
-        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, bool longer, LengthByUnit unit, int amount, int gridTicks = 0, bool isTriplet = false)
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, bool longer, LengthByUnit unit, int amount, int gridTicks = 0, GridTuplet isTriplet = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
         if (chosen.Refusal.Length > 0)
@@ -259,7 +259,7 @@ public static partial class RollOperations
         }
 
         string description = longer ? "Lengthen by" : "Shorten by";
-        return RollOperationSupport.Make(model, chosen, removals, changes, description, gridTicks, isTriplet, writesTripletLengths: isTriplet);
+        return RollOperationSupport.Make(model, chosen, removals, changes, description, gridTicks, isTriplet);
     }
 
     /// <summary>

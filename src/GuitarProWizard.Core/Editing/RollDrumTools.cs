@@ -36,7 +36,7 @@ public static class RollDrumTools
         }
 
         return RollNoteTools.Run(screen, (model, _) => RollOperations.FillDrumRow(
-            screen.Score, model, sound.Value, values.Int(EveryKey), screen.RollGridChoice.Ticks, screen.RollView?.TimeSelection, screen.RollGridChoice.IsTriplet));
+            screen.Score, model, sound.Value, values.Int(EveryKey), screen.RollGridChoice.Ticks, screen.RollView?.TimeSelection, screen.RollGridChoice.Tuplet));
     }
 
     /// <summary>The sentence under the Fill settings: which drum, every how many steps, and where.</summary>

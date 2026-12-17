@@ -13,7 +13,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// tracks keep no pedal. A take without notes is refused, so it leaves no undo step.
 /// </summary>
 public sealed class RollRecordTakeCommand(
-    int trackIndex, int staffIndex, int voiceIndex, RollTake take, int gridStepTicks = 0, bool tripletGrid = false) : IEditCommand
+    int trackIndex, int staffIndex, int voiceIndex, RollTake take, int gridStepTicks = 0, GridTuplet tripletGrid = default) : IEditCommand
 {
     private const string EmptyTake = "Nothing was played, so the song stays as it is.";
     private const string NoDrumRow = "None of the keys played is a drum of this track.";

@@ -14,14 +14,14 @@ public sealed partial class RollGestures
             return Math.Max(0, tick);
         }
 
-        return roundToNearest ? RollGrid.Snap(Model.Time, tick, GridStepTicks, allowsPastEnd) : RollGrid.SnapDown(Model.Time, tick, GridStepTicks);
+        return roundToNearest ? RollGrid.Snap(Model.Time, tick, ExactStepTicks, allowsPastEnd) : RollGrid.SnapDown(Model.Time, tick, ExactStepTicks);
     }
 
     /// <summary>The nearest grid tick whether snapping is on or not; the tick itself when the song has no grid to speak of.</summary>
     private long GridTick(long tick)
     {
         bool hasGrid = GridStepTicks > 0 && Model.Time.BarCount > 0;
-        return hasGrid ? RollGrid.Snap(Model.Time, tick, GridStepTicks) : Math.Max(0, tick);
+        return hasGrid ? RollGrid.Snap(Model.Time, tick, ExactStepTicks) : Math.Max(0, tick);
     }
 
     private RollAction? DragResult() => dragKind switch
@@ -174,7 +174,17 @@ public sealed partial class RollGestures
     private RollNoteChange MovedNote(RollNote note)
     {
         int pitch = MovedPitch(note, movePitch);
-        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
+        bool followsGrid = note.InTuplet && moveTicks != 0 && SnapsNow;
+        int writtenTicks = followsGrid ? OnGridLength(note.WrittenTicks) : note.WrittenTicks;
+        int soundTicks = followsGrid ? OnGridLength(note.SoundTicks) : note.SoundTicks;
+        return new RollNoteChange(note.Start + moveTicks, writtenTicks, soundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
+    }
+
+    /// <summary>A length as a whole number of grid steps, at least one: a tuplet note that moves to a grid of another tuplet takes that grid's length.</summary>
+    private int OnGridLength(int ticks)
+    {
+        double steps = Math.Max(1, Math.Round(ticks / ExactStepTicks, MidpointRounding.AwayFromZero));
+        return (int)Math.Round(steps * ExactStepTicks, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it (0 to 24), else null and the fret choice picks one.</summary>

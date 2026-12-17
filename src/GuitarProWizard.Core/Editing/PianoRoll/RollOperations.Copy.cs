@@ -13,7 +13,7 @@ public static partial class RollOperations
     public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
 
     /// <summary>Duplicate before (FR-E10): copies of the selected notes right before the selection, as far back as the selection is long (rounded up to the grid); the originals are kept.</summary>
-    public static RollOperationResult DuplicateBefore(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, bool tripletGrid = false)
+    public static RollOperationResult DuplicateBefore(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
         if (chosen.Refusal.Length > 0)
@@ -38,7 +38,7 @@ public static partial class RollOperations
     /// one that runs over the end is cut there; a copy that would sit exactly on a selected note is not made.
     /// </summary>
     public static RollOperationResult DuplicateIntoTimeSelection(
-        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollTimeRange? timeSelection, int stepTicks, bool tripletGrid = false)
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollTimeRange? timeSelection, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
         if (chosen.Refusal.Length > 0)
@@ -87,7 +87,7 @@ public static partial class RollOperations
     /// Repeat (FR-D11): <paramref name="copies"/> copies of the selected notes, one after the other, the first right after the selection (as far on as the
     /// selection is long, rounded up to the grid, like Duplicate after); the originals are kept. A click on the repeat button makes one copy.
     /// </summary>
-    public static RollOperationResult Repeat(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, bool tripletGrid = false)
+    public static RollOperationResult Repeat(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, GridTuplet tripletGrid = default)
     {
         if (copies < 1)
         {

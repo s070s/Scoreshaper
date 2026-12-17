@@ -586,7 +586,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         var otherTracks = sync!.OtherTracks;
         paintedOtherTracksVersion = otherTracks.Version;
         var input = new RollPaintInput(
-            Model!, View, colours, selection, GridStep.Ticks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
+            Model!, View, colours, selection, GridStep.ExactTicks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
             otherTracks, TimeSelection, editorSettings().RollShowDegrees, PitchLabelShift(), RollHands.IsKeyboard(track), PedalSpans())
         {
             ColourMode = NoteColourMode,

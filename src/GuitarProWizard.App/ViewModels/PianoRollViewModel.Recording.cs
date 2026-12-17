@@ -79,7 +79,7 @@ public sealed partial class PianoRollViewModel
         double clockNow = MidiInputHub.NowMilliseconds;
         var settings = MidiInputHub.Settings;
         var step = GridStep;
-        var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid && step.IsTriplet, screen.Score.Tracks[ModelTrack]);
+        var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid ? step.Tuplet : default, screen.Score.Tracks[ModelTrack]);
         var tempoMap = RollTempoMap.From(screen.Score, Model.Time);
         recording.Start(
             tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying,

@@ -20,6 +20,7 @@ public sealed class VoiceLayout
     private readonly int voiceIndex;
     private readonly List<PlacedNote> notesAsRead = [];
     private readonly Dictionary<SelectedItem, PlacedNote> notesByItem = [];
+    private readonly Dictionary<Beat, TupletCell> cellOf = new(ReferenceEqualityComparer.Instance);
     private string refusalSentence = "";
 
     private VoiceLayout(int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
@@ -49,11 +50,8 @@ public sealed class VoiceLayout
     /// <summary>The grid step in ticks the notes were placed on (0 = none or free).</summary>
     public int GridStepTicks { get; set; }
 
-    /// <summary>True when the grid step is a triplet step: a stretch of three steps that the notes and rests fill exactly is written as a 3:2 tuplet (BR-GB5).</summary>
-    public bool TripletGrid { get; set; }
-
-    /// <summary>With <see cref="TripletGrid"/>: a note of a triplet length on a stretch's first step also makes a tuplet (Set length with a triplet step).</summary>
-    public bool WritesTripletLengths { get; set; }
+    /// <summary>The tuplet of the grid step (none for a straight step): a stretch of its places that the notes fill is written as a tuplet group, the places no note takes as rests (BR-GB5).</summary>
+    public GridTuplet TripletGrid { get; set; }
 
     /// <summary>After <see cref="Write"/>: "" or the one-line note that hammer-ons or slides were dropped because no note follows them on their string any more.</summary>
     public string Notice { get; private set; } = "";
@@ -91,7 +89,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars) { TripletStepTicks = TripletGrid ? GridStepTicks : 0, WritesTripletLengths = WritesTripletLengths };
+        var planner = new LayoutPlanner(staff, bars) { GridStepTicks = GridStepTicks, GridTuplet = TripletGrid };
         string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), notesAsRead);
         if (problem.Length > 0)
         {
@@ -137,20 +135,32 @@ public sealed class VoiceLayout
         }
     }
 
+    /// <summary>
+    /// Finds the beats the notes cannot be moved or resized in: a grace note, or a tuplet that is not whole groups of its ratio (the whole groups are read
+    /// into <see cref="cellOf"/>, and the layout writes them again).
+    /// </summary>
     private void FindRefusal(Staff staff)
     {
-        foreach (var beat in VoicesOfRange(staff).SelectMany(voice => voice.Beats))
+        foreach (var voice in VoicesOfRange(staff))
         {
-            var reason = beat.GraceType != GraceType.None ? SkipReason.Grace : VoiceFlow.IsTuplet(beat) ? SkipReason.Tuplet : (SkipReason?)null;
-            if (reason is null)
+            var starts = BeatStarts(voice, (long)Math.Round(voice.Bar.MasterBar.Start));
+            var cells = TupletCells.Read(starts, out var brokenTuplet);
+            foreach (var (beat, cell) in cells)
+            {
+                cellOf[beat] = cell;
+            }
+
+            var grace = voice.Beats.FirstOrDefault(beat => beat.GraceType != GraceType.None);
+            var beatWithReason = grace ?? brokenTuplet;
+            if (beatWithReason is null || Refusal is not null)
             {
                 continue;
             }
 
+            var reason = grace is not null ? SkipReason.Grace : SkipReason.Tuplet;
             Refusal = reason;
             string what = reason == SkipReason.Grace ? "a grace note" : "a tuplet";
-            refusalSentence = $"Bar {beat.Voice.Bar.Index + 1} has {what}, so its notes cannot be moved or resized in time. {SkipRules.FixFor(reason.Value)}";
-            return;
+            refusalSentence = $"Bar {beatWithReason.Voice.Bar.Index + 1} has {what}, so its notes cannot be moved or resized in time. {SkipRules.FixFor(reason)}";
         }
     }
 
@@ -165,11 +175,9 @@ public sealed class VoiceLayout
                 continue;
             }
 
-            long beatStart = (long)Math.Round(bar.MasterBar.Start);
-            foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
+            foreach (var (beat, beatStart) in BeatStarts(voice, (long)Math.Round(bar.MasterBar.Start)))
             {
                 ReadBeatNotes(beat, beatStart);
-                beatStart += (long)Math.Round(beat.DisplayDuration);
             }
         }
     }
@@ -179,7 +187,7 @@ public sealed class VoiceLayout
         var effects = BeatEffects.Of(beat);
         foreach (var note in beat.Notes.Where(StartsChain))
         {
-            var placed = ReadNote(note, beatStart, effects);
+            var placed = ReadNote(note, beatStart, effects) with { Cell = cellOf.GetValueOrDefault(beat) };
             Notes.Add(placed);
             notesByItem[new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note))] = placed;
         }
@@ -213,11 +221,23 @@ public sealed class VoiceLayout
     internal static Dictionary<long, Beat> BeatsByStart(Voice voice, long barStart)
     {
         var starts = new Dictionary<long, Beat>();
-        long cursor = barStart;
+        foreach (var (beat, start) in BeatStarts(voice, barStart))
+        {
+            starts.TryAdd(start, beat);
+        }
+
+        return starts;
+    }
+
+    /// <summary>The beats of the voice (an empty voice's placeholder not) with the tick each starts at; the lengths are added up exactly before they are rounded (<see cref="TupletTime"/>), so a tuplet's places do not drift.</summary>
+    private static List<(Beat Beat, long Start)> BeatStarts(Voice voice, long barStart)
+    {
+        var starts = new List<(Beat, long)>();
+        double offset = 0;
         foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
         {
-            starts.TryAdd(cursor, beat);
-            cursor += (long)Math.Round(beat.DisplayDuration);
+            starts.Add((beat, barStart + (long)Math.Round(offset)));
+            offset += TupletTime.ExactDuration(beat);
         }
 
         return starts;

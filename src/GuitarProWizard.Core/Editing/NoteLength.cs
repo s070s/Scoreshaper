@@ -18,7 +18,7 @@ public static class NoteLength
         double total = 0;
         for (var link = note; link is not null; link = link.TieDestination)
         {
-            total += link.Beat.DisplayDuration;
+            total += PianoRoll.TupletTime.ExactDuration(link.Beat);
         }
 
         return (int)Math.Round(total);

@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// of a drum staff (the same ones the viewport has): on a drum staff the pitch keys move hits between those rows.
 /// </summary>
 public sealed record RollKeyContext(
-    int TrackIndex, int StaffIndex, int VoiceIndex, bool IsDrumStaff, int GridStepTicks, bool TripletGrid, RollDrumRows? DrumRows = null);
+    int TrackIndex, int StaffIndex, int VoiceIndex, bool IsDrumStaff, int GridStepTicks, GridTuplet TripletGrid, RollDrumRows? DrumRows = null);
 
 /// <summary>The place the notes of a key edit end up: ticks and pitches, ends included. The roll scrolls to it (FR-E08).</summary>
 public sealed record RollArea(long FromTick, long ToTick, int LowPitch, int HighPitch);

@@ -52,7 +52,7 @@ public static class RollLengthByTool
         bool isSteps = IsSteps(values);
         int amount = AmountOf(values, grid.Ticks);
         return RollNoteTools.Run(screen, (model, selection) =>
-            RollOperations.LengthBy(screen.Score, model, selection, longer, UnitOf(values), amount, isSteps ? grid.Ticks : 0, isSteps && grid.IsTriplet));
+            RollOperations.LengthBy(screen.Score, model, selection, longer, UnitOf(values), amount, isSteps ? grid.Ticks : 0, isSteps ? grid.Tuplet : default));
     }
 
     /// <summary>The sentence under the settings: how many notes get how much shorter or longer.</summary>

@@ -31,16 +31,16 @@ public sealed record RollNoteChange(
 /// note) and adds the notes in <paramref name="additions"/> to one voice, and <see cref="VoiceLayout"/> writes the bars again. A move lists the note
 /// in both; a copy lists it in additions only. A refused change (a tuplet or grace note in the bars, a pitch outside 0-127, a note no string can play,
 /// a full bar) leaves the song as it was. No Beat or Note is kept between Apply and Undo, so Redo (Apply again) works.
-/// <paramref name="gridStepTicks"/> and <paramref name="tripletGrid"/> tell <see cref="VoiceLayout"/> the grid the notes were placed on: on a triplet
-/// grid a stretch filled exactly on that grid is written as a tuplet (BR-GB5). The default (0, false) writes no tuplet.
-/// With <paramref name="writesTripletLengths"/> a single note of a triplet length is written as a tuplet too (Set length).
+/// <paramref name="gridStepTicks"/> and <paramref name="tripletGrid"/> tell <see cref="VoiceLayout"/> the grid the notes were placed on: on a tuplet
+/// grid (3:2, 5:4, any n:m) a stretch filled on that grid, even by one note of a tuplet length, is written as a tuplet group with rests in its other places
+/// (BR-GB5). The default (0, no tuplet) writes no tuplet.
 /// With <paramref name="addsBarsAtEnd"/> (drawing a note, FR-A21) a note that ends after the last bar first adds the empty bars it needs at the end of
 /// every track (same time signature as the last bar); they are part of the same undo step, so Undo removes the note and the bars together.
 /// </summary>
 public sealed class RollChangeCommand(
     int trackIndex, int staffIndex, int voiceIndex,
     IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
-    int gridStepTicks = 0, bool tripletGrid = false, bool addsBarsAtEnd = false, bool writesTripletLengths = false) : IEditCommand
+    int gridStepTicks = 0, GridTuplet tripletGrid = default, bool addsBarsAtEnd = false) : IEditCommand
 {
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
@@ -52,10 +52,10 @@ public sealed class RollChangeCommand(
 
     public string Description => description;
 
-    /// <summary>The grid step the notes were placed on, in ticks (0 = none), and whether it is a triplet step.</summary>
+    /// <summary>The grid step the notes were placed on, in ticks (0 = none), and its tuplet (none for a straight step).</summary>
     public int GridStepTicks => gridStepTicks;
 
-    public bool TripletGrid => tripletGrid;
+    public GridTuplet TripletGrid => tripletGrid;
 
     /// <summary>Valid after Apply: the selection items of the notes the command made or moved, in the order of the additions.</summary>
     public IReadOnlyList<SelectedItem> Placed => placed;
@@ -172,7 +172,6 @@ public sealed class RollChangeCommand(
 
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
-        layout.WritesTripletLengths = writesTripletLengths;
         string problem = ChangeNotes(staff, layout, out var plans);
         if (problem.Length > 0)
         {

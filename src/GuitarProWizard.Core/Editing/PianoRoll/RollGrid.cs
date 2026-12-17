@@ -1,7 +1,54 @@
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>One choice of the grid list: its plain-words name ("1/8 triplet"), its length in ticks (a quarter note is 960) and its kind.</summary>
-public sealed record RollGridStep(string Name, int Ticks, bool IsTriplet, bool IsDotted);
+/// <summary>
+/// A tuplet of the grid: <paramref name="Notes"/> places in the time of <paramref name="InTimeOf"/> of the note value (3:2 is a triplet, 5:4 a quintuplet).
+/// The default value (and false) means no tuplet; true means a triplet, 3:2.
+/// </summary>
+public readonly record struct GridTuplet(int Notes, int InTimeOf)
+{
+    public static GridTuplet Triplet { get; } = new(3, 2);
+
+    public bool IsNone => Notes <= 1 || InTimeOf <= 0;
+
+    /// <summary>"3:2", or "none".</summary>
+    public string Text => IsNone ? "none" : $"{Notes}:{InTimeOf}";
+
+    public static implicit operator GridTuplet(bool isTriplet) => isTriplet ? Triplet : default;
+
+    /// <summary>The written length of one place (the note value of the tuplet) for a step of <paramref name="stepTicks"/> ticks.</summary>
+    public int PlaceTicksOf(double stepTicks) => IsNone ? (int)Math.Round(stepTicks) : (int)Math.Round(stepTicks * Notes / InTimeOf);
+
+    /// <summary>The exact length of a step whose rounded length is <paramref name="stepTicks"/> (a 7:4 sixteenth step is 137.14 ticks, not 137).</summary>
+    public double ExactStepTicks(int stepTicks) => IsNone ? stepTicks : (double)PlaceTicksOf(stepTicks) * InTimeOf / Notes;
+
+    /// <summary>The tuplet typed as "5:4" (spaces allowed); false when it is not two whole numbers or a ratio a Guitar Pro file keeps.</summary>
+    public static bool TryParse(string? text, out GridTuplet tuplet)
+    {
+        tuplet = default;
+        var parts = (text ?? "").Split(':', StringSplitOptions.TrimEntries);
+        if (parts.Length != 2 || !int.TryParse(parts[0], out int notes) || !int.TryParse(parts[1], out int inTimeOf) || CustomTuplet.Problem(notes, inTimeOf).Length > 0)
+        {
+            return false;
+        }
+
+        tuplet = new GridTuplet(notes, inTimeOf);
+        return true;
+    }
+}
+
+/// <summary>
+/// One choice of the grid list: its plain-words name ("1/8 triplet", "1/16 5:4"), its length in ticks (a quarter note is 960) and its kind.
+/// <see cref="ExactTicks"/> is the step before rounding to whole ticks (a 7:4 step is not a whole number of ticks).
+/// </summary>
+public sealed record RollGridStep(string Name, int Ticks, GridTuplet Tuplet, bool IsDotted)
+{
+    public bool IsTriplet => Tuplet == GridTuplet.Triplet;
+
+    /// <summary>The written length of the note value the step is of: the step itself for a straight step, one place of a tuplet.</summary>
+    public int ValueTicks => Tuplet.PlaceTicksOf(Ticks);
+
+    public double ExactTicks => Tuplet.ExactStepTicks(Ticks);
+}
 
 /// <summary>
 /// The grid of the piano roll in one place (FR-H02 to FR-H04, FR-H15): the list of grid steps, the step that follows the zoom, and snapping a tick,
@@ -15,27 +62,62 @@ public static class RollGrid
     /// <summary>The grid list in the order the roll shows it: straight steps, then triplet steps, then dotted steps.</summary>
     public static IReadOnlyList<RollGridStep> Steps { get; } =
     [
-        new("1/1", WholeTicks, false, false),
-        new("1/2", WholeTicks / 2, false, false),
-        new("1/4", WholeTicks / 4, false, false),
-        new("1/8", WholeTicks / 8, false, false),
-        new("1/16", WholeTicks / 16, false, false),
-        new("1/32", WholeTicks / 32, false, false),
-        new("1/64", WholeTicks / 64, false, false),
-        new("1/2 triplet", WholeTicks / 3, true, false),
-        new("1/4 triplet", WholeTicks / 6, true, false),
-        new("1/8 triplet", WholeTicks / 12, true, false),
-        new("1/16 triplet", WholeTicks / 24, true, false),
-        new("1/4 dotted", WholeTicks / 4 * 3 / 2, false, true),
-        new("1/8 dotted", WholeTicks / 8 * 3 / 2, false, true),
-        new("1/16 dotted", WholeTicks / 16 * 3 / 2, false, true),
+        new("1/1", WholeTicks, default, false),
+        new("1/2", WholeTicks / 2, default, false),
+        new("1/4", WholeTicks / 4, default, false),
+        new("1/8", WholeTicks / 8, default, false),
+        new("1/16", WholeTicks / 16, default, false),
+        new("1/32", WholeTicks / 32, default, false),
+        new("1/64", WholeTicks / 64, default, false),
+        new("1/2 triplet", WholeTicks / 3, GridTuplet.Triplet, false),
+        new("1/4 triplet", WholeTicks / 6, GridTuplet.Triplet, false),
+        new("1/8 triplet", WholeTicks / 12, GridTuplet.Triplet, false),
+        new("1/16 triplet", WholeTicks / 24, GridTuplet.Triplet, false),
+        new("1/4 dotted", WholeTicks / 4 * 3 / 2, default, true),
+        new("1/8 dotted", WholeTicks / 8 * 3 / 2, default, true),
+        new("1/16 dotted", WholeTicks / 16 * 3 / 2, default, true),
     ];
+
+    /// <summary>
+    /// The grid step of a note value (a straight or dotted step of the list) with a tuplet: the value itself for no tuplet, else its steps are the value
+    /// times InTimeOf over Notes (a 1/8 in 5:4 is 384 ticks). A tuplet is of a plain value, so a dotted value loses its dot.
+    /// </summary>
+    public static RollGridStep WithTuplet(RollGridStep value, GridTuplet tuplet)
+    {
+        if (tuplet.IsNone)
+        {
+            return value;
+        }
+
+        string plainName = value.Name.Replace(" dotted", "", StringComparison.Ordinal);
+        var plain = Steps.First(step => step.Tuplet.IsNone && step.Name == plainName);
+        var listed = Steps.FirstOrDefault(step => step.Tuplet == tuplet && step.ValueTicks == plain.Ticks);
+        return listed ?? new RollGridStep($"{plain.Name} {tuplet.Text}", (int)Math.Round((double)plain.Ticks * tuplet.InTimeOf / tuplet.Notes), tuplet, false);
+    }
+
+    /// <summary>The grid step with this name: a name of the list ("1/8 triplet") or a note value with a tuplet ("1/16 5:4"); null for any other text.</summary>
+    public static RollGridStep? Named(string? name)
+    {
+        if (Steps.FirstOrDefault(step => step.Name == name) is { } listed)
+        {
+            return listed;
+        }
+
+        int split = name?.LastIndexOf(' ') ?? -1;
+        if (name is null || split < 0 || !GridTuplet.TryParse(name[(split + 1)..], out var tuplet))
+        {
+            return null;
+        }
+
+        var value = Steps.FirstOrDefault(step => step.Tuplet.IsNone && !step.IsDotted && step.Name == name[..split]);
+        return value is null ? null : WithTuplet(value, tuplet);
+    }
 
     /// <summary>
     /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick after the last bar
     /// is counted from the last bar's start and may stay past the song end when <paramref name="allowsPastEnd"/> is set (a new note that adds bars).
     /// </summary>
-    public static long Snap(RollTimeMap time, long tick, int stepTicks, bool allowsPastEnd = false)
+    public static long Snap(RollTimeMap time, long tick, double stepTicks, bool allowsPastEnd = false)
     {
         if (stepTicks <= 0 || time.BarCount == 0)
         {
@@ -44,14 +126,14 @@ public static class RollGrid
 
         int bar = time.BarAt(tick);
         long barStart = time.BarStart(bar);
-        double steps = (tick - barStart) / (double)stepTicks;
-        long snapped = barStart + ((long)Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
+        double steps = (tick - barStart) / stepTicks;
+        long snapped = barStart + (long)Math.Round(Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
         bool isPastSongEnd = allowsPastEnd && tick >= time.SongEnd;
         return Math.Max(0, isPastSongEnd ? snapped : Math.Min(snapped, time.BarEnd(bar)));
     }
 
-    /// <summary>The step line at or before the tick (counted from the start of the tick's bar), never before tick 0.</summary>
-    public static long SnapDown(RollTimeMap time, long tick, int stepTicks)
+    /// <summary>The step line at or before the tick (counted from the start of the tick's bar), never before tick 0. A step line is rounded to a whole tick, so a 7:4 step still adds up to its bar.</summary>
+    public static long SnapDown(RollTimeMap time, long tick, double stepTicks)
     {
         if (stepTicks <= 0 || time.BarCount == 0)
         {
@@ -59,18 +141,18 @@ public static class RollGrid
         }
 
         long barStart = time.BarStart(time.BarAt(tick));
-        double steps = (tick - barStart) / (double)stepTicks;
-        return Math.Max(0, barStart + ((long)Math.Floor(steps) * stepTicks));
+        double steps = (tick - barStart) / stepTicks;
+        return Math.Max(0, barStart + (long)Math.Round(Math.Floor(steps) * stepTicks));
     }
 
     /// <summary>A distance moved, rounded to a whole number of steps (a move keeps a note's place inside the grid).</summary>
-    public static long SnapDelta(long delta, int stepTicks)
+    public static long SnapDelta(long delta, double stepTicks)
     {
         if (stepTicks <= 0)
         {
             return delta;
         }
 
-        return (long)Math.Round(delta / (double)stepTicks, MidpointRounding.AwayFromZero) * stepTicks;
+        return (long)Math.Round(Math.Round(delta / stepTicks, MidpointRounding.AwayFromZero) * stepTicks);
     }
 }

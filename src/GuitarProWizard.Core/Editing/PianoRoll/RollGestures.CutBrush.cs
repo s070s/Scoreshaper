@@ -187,7 +187,7 @@ public sealed partial class RollGestures
     private long BrushCellStart(long tick)
     {
         long clamped = Math.Max(0, tick);
-        return GridStepTicks > 0 ? RollGrid.SnapDown(Model.Time, clamped, GridStepTicks) : clamped / NewNoteTicks * NewNoteTicks;
+        return GridStepTicks > 0 ? RollGrid.SnapDown(Model.Time, clamped, ExactStepTicks) : clamped / NewNoteTicks * NewNoteTicks;
     }
 
     private void AddBrushCell(long tick, int pitch)

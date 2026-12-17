@@ -119,6 +119,40 @@ public sealed partial class PianoRollViewModel
 
     public IReadOnlyList<RollGridStep> GridSteps => RollGrid.Steps;
 
+    /// <summary>The note values of the grid picker: the straight and dotted steps (the tuplet is chosen next to it).</summary>
+    public IReadOnlyList<RollGridStep> GridValues { get; } = [.. RollGrid.Steps.Where(step => step.Tuplet.IsNone)];
+
+    /// <summary>The tuplets of the picker; any other n:m can be typed in.</summary>
+    public IReadOnlyList<string> GridTuplets { get; } = [new GridTuplet().Text, "3:2", "5:4", "6:4", "7:4"];
+
+    /// <summary>The note value of the grid step: a 1/8 for "1/8", "1/8 triplet" and "1/8 5:4".</summary>
+    public RollGridStep? GridValue
+    {
+        get => GridValues.FirstOrDefault(step => step.Ticks == GridStep.ValueTicks && step.IsDotted == GridStep.IsDotted);
+        set
+        {
+            if (value is not null)
+            {
+                GridStep = RollGrid.WithTuplet(value, GridStep.Tuplet);
+            }
+        }
+    }
+
+    /// <summary>The tuplet of the grid step as "3:2", or "none". Typed text that is not a tuplet (yet) changes nothing.</summary>
+    public string GridTupletText
+    {
+        get => GridStep.Tuplet.Text;
+        set
+        {
+            bool isNone = string.Equals(value?.Trim(), new GridTuplet().Text, StringComparison.OrdinalIgnoreCase);
+            bool isTuplet = GridTuplet.TryParse(value, out var tuplet);
+            if (isNone || isTuplet)
+            {
+                GridStep = RollGrid.WithTuplet(GridValue ?? GridStep, tuplet);
+            }
+        }
+    }
+
     /// <summary>The grid step: where notes snap to and which lines the roll draws.</summary>
     public RollGridStep GridStep
     {
@@ -134,6 +168,8 @@ public sealed partial class PianoRollViewModel
             saveSettings();
             ShareGridWithEditor();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(GridValue));
+            OnPropertyChanged(nameof(GridTupletText));
             needsPaint = true;
             Update();
         }
@@ -409,7 +445,7 @@ public sealed partial class PianoRollViewModel
         gestures.IsDrumStaff = IsDrumTrack;
         gestures.Snaps = SnapsToGrid;
         gestures.GridStepTicks = step.Ticks;
-        gestures.TripletGrid = step.IsTriplet;
+        gestures.TripletGrid = step.Tuplet;
         gestures.PencilTicks = host.PencilTicks;
         gestures.VibratoSettings = host.VibratoSettings;
         gestures.CurveLimit = CurrentBendLimit;

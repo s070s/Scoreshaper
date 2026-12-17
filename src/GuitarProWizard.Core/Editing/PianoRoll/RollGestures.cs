@@ -126,7 +126,10 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     public int GridStepTicks { get; set; } = 960;
 
     /// <summary>True when the grid step is a triplet step: the edits then write a beat filled on that grid as a tuplet (BR-GB5).</summary>
-    public bool TripletGrid { get; set; }
+    public GridTuplet TripletGrid { get; set; }
+
+    /// <summary>The grid step before rounding to whole ticks (a 7:4 step is 137.14 ticks), for the snapping.</summary>
+    private double ExactStepTicks => TripletGrid.ExactStepTicks(GridStepTicks);
 
     /// <summary>The length of a note the Pencil adds by a click: the Editor's current note length.</summary>
     public int PencilTicks { get; set; } = 960;
@@ -508,7 +511,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     }
 
     /// <summary>
-    /// A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid.
+    /// A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid; a tuplet note goes to the nearest grid line.
     /// With Alt the note goes to the exact spot of the mouse (FR-C04): no vertical lock and no grid.
     /// </summary>
     private long SnappedMoveTicks(long rawTicks)
@@ -530,21 +533,31 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             return rawTicks;
         }
 
-        return RollGrid.SnapDelta(rawTicks, GridStepTicks);
+        if (pressHit.Note is { InTuplet: true } grabbed)
+        {
+            // A tuplet note follows the grid it is moved on: it lands on the grid (steps counted from its bar), so a triplet moved on a straight grid becomes straight.
+            return RollGrid.Snap(Model.Time, Math.Max(0, grabbed.WrittenStart + rawTicks), ExactStepTicks, allowsPastEnd: true) - grabbed.WrittenStart;
+        }
+
+        return RollGrid.SnapDelta(rawTicks, ExactStepTicks);
     }
 
     private void UpdateResize(double x)
     {
         var note = pressHit.Note!;
         long pointerTick = SnapTick(View.TickAt(x), roundToNearest: true);
+        // A tuplet note follows the grid it is resized on: its start and end go to that grid too (a triplet resized on a straight grid becomes straight).
+        bool followsGrid = note.InTuplet && SnapsNow;
+        long noteStart = followsGrid ? SnapTick(note.Start, roundToNearest: true) : note.Start;
+        long noteEnd = followsGrid ? SnapTick(note.Start + note.SoundTicks, roundToNearest: true) : note.Start + note.SoundTicks;
         if (dragKind == DragKind.ResizeEnd)
         {
-            draftStart = note.Start;
-            draftTicks = (int)Math.Max(MinimumTicks, pointerTick - note.Start);
+            draftStart = noteStart;
+            draftTicks = (int)Math.Max(MinimumTicks, pointerTick - noteStart);
         }
         else
         {
-            long end = note.Start + note.SoundTicks;
+            long end = noteEnd;
             draftStart = Math.Max(0, Math.Min(pointerTick, end - MinimumTicks));
             draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
         }

@@ -137,7 +137,7 @@ public static class RollGuitarTools
     {
         var staff = StaffOf(screen);
         var strings = RollStrings.ViewOf(staff);
-        var context = new RollKeyContext(screen.ActiveTrack, RollStaff, RollVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.IsTriplet);
+        var context = new RollKeyContext(screen.ActiveTrack, RollStaff, RollVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
         return RollNoteTools.Run(screen, (model, selection) =>
         {
             var edit = build(model, strings, selection, context);

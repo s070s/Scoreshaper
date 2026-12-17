@@ -84,7 +84,7 @@ public sealed record RollNote(
         var beat = note.Beat;
         var performance = NotePerformances.Get(note);
         bool isStringed = beat.Voice.Bar.Staff.IsStringed;
-        long writtenStart = barStart + (long)Math.Round(beat.DisplayStart);
+        long writtenStart = barStart + (long)Math.Round(TupletTime.StartInBar(beat));
         var position = BeatPosition.Of(beat);
         bool isGrace = beat.GraceType != GraceType.None;
         int soundTicks = isGrace ? (int)Math.Round(beat.PlaybackDuration) : NoteLength.SoundTicks(note);

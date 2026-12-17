@@ -1498,7 +1498,7 @@ More ways to work:
 - **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
 - A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note
   that no string can play is refused and the status line says why. A chord never puts two notes on one string.
-- A change that does not fit (a bar that would become too full, a note outside the 0 to 127 range, a bar with a tuplet) is
+- A change that does not fit (a bar that would become too full, a note outside the 0 to 127 range, a bar with a tuplet that is not whole groups) is
   refused and the song is left as it was; the status line names the reason.
 
 ### Select notes
@@ -1524,9 +1524,14 @@ More ways to work:
   note puts it on the exact spot of the mouse. The exact length or start is a MIDI value: a **.mid** file keeps it, and a
   Guitar Pro file rounds it with one warning when you save. Undo takes it back exactly.
 - The **grid step** list sets the distance between lines: **1/1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32** and
-  **1/64**; the triplet steps **1/2 triplet**, **1/4 triplet**, **1/8 triplet** and **1/16 triplet**; and the dotted steps **1/4 dotted**,
-  **1/8 dotted** and **1/16 dotted**.
-- A triplet step writes real triplets in the score when a whole beat (or half a beat) is filled that way.
+  **1/64**, and the dotted steps **1/4 dotted**, **1/8 dotted** and **1/16 dotted**.
+- The **tuplet** box next to it makes the step a tuplet of that note value: **none**, **3:2** (triplet), **5:4**, **6:4**, **7:4**, or any
+  ratio you type, such as **9:8** (3 to 13 notes in the time of 2 to 8). **1/8** with **5:4** is five eighths in the time of four.
+  A tuplet needs a plain note value, so a dotted value takes its plain value when you choose a tuplet.
+- Notes drawn, moved and resized on a tuplet step are written as that tuplet in the score. A single note of a tuplet length is written
+  inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
+- A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
+  The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
 - A note that does not start on a written position keeps a small timing shift; see **What a Guitar Pro save keeps** under
   **The roll and your Guitar Pro file**.
 
@@ -1864,7 +1869,7 @@ holds the exact values, so you can save a **.mid** afterwards.
 What the roll cannot do:
 
 - It edits one voice of a track: voice 1. Notes of other voices are drawn faintly and are not edited.
-- A change in a bar that holds a tuplet or a grace note is refused for time edits (pitch and loudness can still change).
+- A change in a bar that holds a grace note, or a tuplet that is not whole groups of its ratio, is refused for time edits (pitch and loudness can still change).
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.
 - A **.gp** save rounds the exact values as described above.

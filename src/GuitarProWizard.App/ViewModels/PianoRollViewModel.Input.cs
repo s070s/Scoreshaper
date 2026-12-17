@@ -231,7 +231,7 @@ public sealed partial class PianoRollViewModel
         long tick = Math.Max(0, RollHitTest.At(Model, View, x, y).Tick);
         if (SnapsToGrid && Model.Time.BarCount > 0)
         {
-            tick = RollGrid.Snap(Model.Time, tick, GridStep.Ticks, allowsPastEnd: true);
+            tick = RollGrid.Snap(Model.Time, tick, GridStep.ExactTicks, allowsPastEnd: true);
         }
 
         var result = AddMidiFile(path, tick);

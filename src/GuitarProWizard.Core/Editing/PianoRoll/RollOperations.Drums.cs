@@ -15,7 +15,7 @@ public static partial class RollOperations
     /// is. Refused on a track that is not a drum view, on a drum the track's kit lacks, and when every step already has its hit.
     /// </summary>
     public static RollOperationResult FillDrumRow(
-        Score score, RollModel model, int sound, int everySteps, int stepTicks, RollTimeRange? timeSelection, bool tripletGrid = false)
+        Score score, RollModel model, int sound, int everySteps, int stepTicks, RollTimeRange? timeSelection, GridTuplet tripletGrid = default)
     {
         var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
         if (!RollDrumRows.IsDrumView(staff))
