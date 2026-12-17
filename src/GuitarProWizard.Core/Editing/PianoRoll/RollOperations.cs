@@ -225,6 +225,44 @@ public static partial class RollOperations
     }
 
     /// <summary>
+    /// Shorten by and Lengthen by: every selected note gets its own sound length less or more the amount (<see cref="LengthByCommand.TicksAfter"/>), as Set length
+    /// writes it, so an odd length is kept exactly for playback. <paramref name="gridTicks"/> and <paramref name="isTriplet"/> are the grid of a step amount: on a
+    /// triplet grid a result of a triplet length is written as a tuplet, as in Set length.
+    /// </summary>
+    public static RollOperationResult LengthBy(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, bool longer, LengthByUnit unit, int amount, int gridTicks = 0, bool isTriplet = false)
+    {
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return RollOperationResult.Refused(chosen.Refusal);
+        }
+
+        var removals = new List<SelectedItem>();
+        var changes = new List<RollNoteChange>();
+        foreach (var note in chosen.Notes)
+        {
+            double tempo = RollPlayLine.TempoAt(score, model.Time.BarAt(note.Start));
+            int ticks = LengthByCommand.TicksAfter(note.SoundTicks, longer, unit, amount, tempo);
+            if (note.WrittenTicks == ticks && note.SoundTicks == ticks)
+            {
+                continue;
+            }
+
+            removals.Add(note.Item);
+            changes.Add(new RollNoteChange(note.Start, ticks, ticks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
+        }
+
+        if (changes.Count == 0)
+        {
+            return RollOperationResult.Refused("No selected note changes with this amount.");
+        }
+
+        string description = longer ? "Lengthen by" : "Shorten by";
+        return RollOperationSupport.Make(model, chosen, removals, changes, description, gridTicks, isTriplet, writesTripletLengths: isTriplet);
+    }
+
+    /// <summary>
     /// Remove duplicate notes (FR-C17, GL14, GL60): of the notes with the same pitch and the same start (within 2 ticks) one is kept, the longest,
     /// then the loudest. Works on the selected notes, or on the whole track when nothing is selected (the description says which).
     /// </summary>

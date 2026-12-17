@@ -18,6 +18,8 @@ The table lists every score action of the Editor's key list (the tools with thei
 
 One tool takes a Guitar Pro letter too: **B** opens the Bend window (Guitar Pro: Bend). It is a tool, so it is not a row of the table below. In the piano roll **B** stays the Brush tool.
 
+Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Increase velocity and **Shift+Down** is Decrease velocity (they step by the Velocity step of the Settings page). They are tools, so they are not rows of the table below; they work in the score and in the piano roll.
+
 <!-- keys:start -->
 
 | Action | Old key | New key | Guitar Pro 8 | Note |

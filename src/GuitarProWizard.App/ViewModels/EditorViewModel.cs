@@ -1359,6 +1359,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
             MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver()),
+            VelocityStep = () => editorSettings().VelocityStep,
         };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;

@@ -113,6 +113,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetLengthCommand(At(0), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6.4{d} 2.6.8 3.6.4 0.6.4 |"), () => new DotCommand(At(0), 0)),
         OnThreeTracks(() => new ScaleLengthsCommand(At(1), false)),
+        OnThreeTracks(() => new LengthByCommand(At(1), false, LengthByUnit.Ticks, 480)),
         OnThreeTracks(() => RestCommand.ToRest(At(1), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6 2.6 |"), () => RestCommand.Insert(Beat(0, 1), Duration.Eighth)),
         OnThreeTracks(() => new ClearBarsCommand(At(0))),

@@ -254,6 +254,21 @@ public static class EditorTools
             Fields = SetVelocityTool.Fields,
             Preview = SetVelocityTool.Preview,
         })
+        // Increase velocity / Decrease velocity: the selected notes get louder or softer by the step of the Settings page (10 at first), kept to 1-127, at once with no window; exact in MIDI, rounded with one warning in Guitar Pro. Also lines of the piano roll's note menu. One undo step.
+        .Register(new EditorTool("increase-velocity", "Increase velocity", VelocityNotes.Group,
+            Key(EditorAction.IncreaseVelocity, "Up", false, true, "Make the notes louder by the velocity step of the Settings page"),
+            VelocityStepTool.RunIncrease))
+        .Register(new EditorTool("decrease-velocity", "Decrease velocity", VelocityNotes.Group,
+            Key(EditorAction.DecreaseVelocity, "Down", false, true, "Make the notes softer by the velocity step of the Settings page"),
+            VelocityStepTool.RunDecrease))
+        // Velocity by: the same window as Change velocity (points or percent), a second line for it beside the two quick actions.
+        .Register(new EditorTool("velocity-by", "Velocity by", VelocityNotes.Group,
+            Key(EditorAction.VelocityBy, EditorKeys.NoKey + EditorAction.VelocityBy, false, false, "Type an amount to make the notes louder or softer (the window of Change velocity)"),
+            ChangeVelocityTool.Run)
+        {
+            Fields = ChangeVelocityTool.Fields,
+            Preview = ChangeVelocityTool.Preview,
+        })
         // Velocity ramp: a crescendo or decrescendo over the selected notes by their time, from a start to an end velocity, straight or curved, blended with the current velocities by an influence percent (0 = unchanged, 100 = the pure ramp); exact in MIDI, rounded to dynamics with one warning in Guitar Pro. One undo step.
         .Register(new EditorTool("velocity-ramp", "Velocity ramp", VelocityNotes.Group,
             Key(EditorAction.RampVelocity, "6", true, true, "Fade the notes from one velocity to another"),
@@ -510,6 +525,22 @@ public static class EditorTools
             Fields = ChangeDurationTool.Fields,
             Preview = ChangeDurationTool.Preview,
         })
+        // Shorten by: every selected beat gets its own written length less the amount (a note value, milliseconds at the tempo, or a percentage of its own length), written as the closest valid note value (dots included); the start stays and the time left becomes rests, as in Halve lengths. One undo step.
+        .Register(new EditorTool("shorten-by", "Shorten by", NoteLength.Group,
+            Key(EditorAction.ShortenBy, EditorKeys.NoKey + EditorAction.ShortenBy, false, false, "Make the selected notes shorter by a note value, milliseconds or a percentage; the piano roll's twin is Shorten by (piano roll)"),
+            LengthByTool.RunShorten)
+        {
+            Fields = LengthByTool.ShortenFields,
+            Preview = LengthByTool.PreviewShorten,
+        })
+        // Lengthen by: every selected beat gets its own written length plus the amount, written as the closest valid note value (dots included); the music after it is pushed on and ties at bar lines, as in Double lengths. One undo step.
+        .Register(new EditorTool("lengthen-by", "Lengthen by", NoteLength.Group,
+            Key(EditorAction.LengthenBy, EditorKeys.NoKey + EditorAction.LengthenBy, false, false, "Make the selected notes longer by a note value, milliseconds or a percentage; the piano roll's twin is Lengthen by (piano roll)"),
+            LengthByTool.RunLengthen)
+        {
+            Fields = LengthByTool.LengthenFields,
+            Preview = LengthByTool.PreviewLengthen,
+        })
         // Remove overlap: no selected note rings past the next note of its staff; a longer MIDI sound is cut at the next note (never below the written length) and Let ring goes off on the selected notes; the same pitch in two voices at once is left and named. No dialog. One undo step.
         .Register(new EditorTool("remove-overlap", "Remove overlap", NoteLength.Group,
             Key(EditorAction.RemoveOverlap, "F4", false, true, "Stop the notes from ringing past the next note; the piano roll's twin is Shorten overlaps"),
@@ -698,6 +729,24 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = RollEditTools.PercentFields,
             Preview = RollEditTools.PreviewGate,
+        })
+        // Shorten by (piano roll): every selected note gets its own length less the amount (grid steps, milliseconds at the tempo, or a percentage of its own length), as the Set length operation writes it. One undo step.
+        .RegisterRoll(new EditorTool("roll-shorten-by", "Shorten by (piano roll)", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.RollShortenBy, "Make the selected notes shorter by grid steps, milliseconds or a percentage; the score's twin is Shorten by"),
+            RollLengthByTool.RunShorten)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollLengthByTool.ShortenFields,
+            Preview = RollLengthByTool.PreviewShorten,
+        })
+        // Lengthen by (piano roll): every selected note gets its own length plus the amount, as the Set length operation writes it. One undo step.
+        .RegisterRoll(new EditorTool("roll-lengthen-by", "Lengthen by (piano roll)", RollNoteTools.TimingGroup,
+            RollNoKey(EditorAction.RollLengthenBy, "Make the selected notes longer by grid steps, milliseconds or a percentage; the score's twin is Lengthen by"),
+            RollLengthByTool.RunLengthen)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = RollLengthByTool.LengthenFields,
+            Preview = RollLengthByTool.PreviewLengthen,
         })
         // The piano roll's guitar and bass operations (RollGuitarTools): each works on the selected notes of the active track as the roll edits it and is one undo step; on a track without strings they refuse.
         // Change string up / down: each selected note moves to the next string above or below that can play its pitch; the pitch and time stay.

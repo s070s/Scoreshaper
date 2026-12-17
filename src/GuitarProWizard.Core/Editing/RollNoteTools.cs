@@ -41,9 +41,9 @@ public static class RollNoteTools
     [
         EditorAction.DuplicateAfter, EditorAction.JoinRollNotes, EditorAction.SetPitch, EditorAction.SetLength, EditorAction.SplitAtGrid,
         EditorAction.Legato, EditorAction.ShortenOverlaps, EditorAction.RemoveDuplicates, EditorAction.SelectUnderneath,
-        EditorAction.SetVelocity, EditorAction.Humanize, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
+        EditorAction.SetVelocity, EditorAction.IncreaseVelocity, EditorAction.DecreaseVelocity, EditorAction.VelocityBy, EditorAction.Humanize, EditorAction.BuildChord, EditorAction.ChordProgression, EditorAction.Harmonize,
         EditorAction.DuplicateBefore, EditorAction.DuplicateIntoTimeSelection, EditorAction.FlipUpsideDown, EditorAction.FlipBackToFront,
-        EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent,
+        EditorAction.StretchToTempo, EditorAction.ExactTimingNudge, EditorAction.FixedLengthPercent, EditorAction.RollShortenBy, EditorAction.RollLengthenBy,
         EditorAction.ChopNotes, EditorAction.GrooveAndSwing, EditorAction.AddGraceNote,
         EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
@@ -176,7 +176,7 @@ public static class RollNoteTools
     private static RollGridStep LengthStep(EditorScreen screen, ToolValues values) =>
         RollGrid.Steps.FirstOrDefault(candidate => candidate.Name == values.Text(LengthKey)) ?? screen.RollGridChoice;
 
-    private static int SelectedNoteCount(EditorScreen screen)
+    internal static int SelectedNoteCount(EditorScreen screen)
     {
         var model = ModelOf(screen);
         return RollOperationSupport.SelectedNotes(screen.Score, model, SelectedItems(screen, model)).Count;

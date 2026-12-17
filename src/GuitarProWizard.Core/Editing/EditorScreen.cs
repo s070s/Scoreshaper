@@ -169,6 +169,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The grid step of the piano roll, for the roll's tools that cut or place notes by the grid (Split notes at the grid, Duplicate after, Set length); the roll sets it when its grid step changes.</summary>
     public RollGridStep RollGridChoice { get; set; } = RollChoices.GridStepNamed(null);
 
+    /// <summary>The velocity points that Increase velocity and Decrease velocity change the selected notes by; the window sets a function that reads the Settings page (the setting can change while a song is open).</summary>
+    public Func<int> VelocityStep { get; set; } = () => EditorSettings.DefaultVelocityStep;
+
     /// <summary>Where New part saves its song and what happens to it afterwards; the window sets it, null where nothing can be saved (the tool then says so).</summary>
     public NewPartTarget? PartTarget { get; set; }
 

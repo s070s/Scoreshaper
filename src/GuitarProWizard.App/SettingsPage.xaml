@@ -168,6 +168,12 @@
               <app:SettingRow Title="Copyright" Description="Written into every new song in the Editor. Songs you open keep their own.">
                 <TextBox Style="{StaticResource CardTextBox}" MaxLength="200" Text="{Binding Settings.NewSongCopyright, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Copyright for new songs" />
               </app:SettingRow>
+
+              <TextBlock Text="Editor velocity" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Velocity step" Description="How many points Increase velocity and Decrease velocity (Shift+Up and Shift+Down) change the selected notes by, in the score and the piano roll (1 to 126). The velocity stays between 1 and 127."
+                              Error="{Binding Errors[Editor.VelocityStep]}">
+                <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Editor.VelocityStep" Text="{Binding Settings.VelocityStep, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocity step" />
+              </app:SettingRow>
               </StackPanel>
             </Grid>
           </ScrollViewer>

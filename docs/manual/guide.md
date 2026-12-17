@@ -836,12 +836,16 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 |---|---|---|
 | Change velocity… | **Ctrl+Shift+4** | Makes the notes louder or softer. |
 | Set velocity… | **Ctrl+Shift+5** | Gives every note one velocity. |
+| Increase velocity | **Shift+Up** | Makes the notes louder by the velocity step, with no window. |
+| Decrease velocity | **Shift+Down** | Makes the notes softer by the velocity step, with no window. |
+| Velocity by… | | Opens the window of **Change velocity** for a typed amount. |
 | Velocity ramp… | **Ctrl+Shift+6** | Fades from one velocity to another. |
 | Compress/expand velocity… | **Ctrl+Shift+7** | Squeezes or widens the differences. |
 | Humanize… | **Ctrl+Shift+8** | Makes velocity, note starts and note ends slightly random (the quick version of Randomize). |
 | Randomize… | **Ctrl+Shift+9** | Randomizes length, velocity, timing or pitch. |
 
 - **Change velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
+- **Increase velocity** and **Decrease velocity** have no window: the selected notes get louder or softer by the **Velocity step** (10 at first; change it on the **Settings** page under **Editor velocity**, 1 to 126). The result stays within 1-127, and one undo takes it back. They work in the score and in the piano roll (also from the roll's right-click menu); **Velocity by…** is the window of **Change velocity** in a line of its own.
 - **Set velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
 - **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (%)**, as in **Pitch bend ramp**, by the notes' time.
 - **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (%)**.
@@ -887,6 +891,8 @@ These tools change how long a note sounds or is written.
 | Change durations… | **Shift+F3** | Sets or scales how long the notes sound. |
 | Remove overlap | **Shift+F4** | Stops notes from ringing past the next note. |
 | Lengthen into gaps | **Shift+F5** | Makes each note last until the next note. |
+| Shorten by… | | Makes each selected note shorter by an amount. |
+| Lengthen by… | | Makes each selected note longer by an amount. |
 | Close gaps | **Ctrl+F12** | Deletes the rests and pulls the music earlier. |
 | Soloize… | **Shift+F7** | Keeps one note where notes sound together. |
 | Split notes… | **Shift+F11** | Cuts notes into shorter notes. |
@@ -894,6 +900,7 @@ These tools change how long a note sounds or is written.
 - **Change durations**: **Change by** (**Set to a length** with **Length**, 1/1 to 1/64, or **Scale by percent** with **Percent**) and **Let
   the sound overlap the next note**. This changes how long the note *sounds*; the written note stays. Without the overlap box
   the sound stops at the next note.
+- **Shorten by** and **Lengthen by**: **Change by** (**Note value** with **Note value**, 1/1 to 1/64 and the dotted 1/2 to 1/32; **Milliseconds** at the tempo of the bar; or **Percent** of each note's own length, up to 100 for **Shorten by**). The *written* note value changes, to the closest valid note value (a dot when that is closer, so 150 ms off a quarter at 120 bpm becomes a dotted eighth); a result that keeps the written value is refused. Time moves as for the length keys: a longer note pushes the music on and ties at bar lines, a shorter note keeps its start and leaves rests. One undo step. In the piano roll the twins are **Shorten by (piano roll)** and **Lengthen by (piano roll)** (**Roll rhythm** in the note menu), with **Grid steps** (of the roll's grid) instead of the note value; they set the exact new length of each note as **Set length** does, never below a 1/64 note.
 - **Remove overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let ring goes off. The same pitch in
   two voices at once is left and named.
 - **Lengthen into gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
@@ -1292,6 +1299,8 @@ from the same table the program uses.
 | `Ctrl+Shift+X` | Harmonize: add harmony notes or chords to the selected notes |
 | `Ctrl+Shift+4` | Change velocity: make the notes louder or softer |
 | `Ctrl+Shift+5` | Set velocity: give the notes one velocity |
+| `Shift+Up` | Increase velocity: make the notes louder by the velocity step of the Settings page |
+| `Shift+Down` | Decrease velocity: make the notes softer by the velocity step of the Settings page |
 | `Ctrl+Shift+6` | Velocity ramp: fade the notes from one velocity to another |
 | `Ctrl+Shift+7` | Compress/expand velocity: squeeze or widen the range of the velocities |
 | `Ctrl+Shift+8` | Humanize: make velocity, note starts and note ends slightly random (the quick version of Randomize) |
@@ -1790,7 +1799,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
-  into the next one of the same pitch), **Set length** (one exact length), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
+  into the next one of the same pitch), **Set length** (one exact length), **Shorten by (piano roll)** and **Lengthen by (piano roll)** (each note gets its own length less or more an amount in grid steps, milliseconds or percent), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 1/64 note are refused.
   Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
   **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,

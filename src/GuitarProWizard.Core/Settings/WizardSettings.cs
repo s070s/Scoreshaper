@@ -367,6 +367,10 @@ public static class SheetRules
 /// <summary>The songs the Editor opened lately (newest first) and the ones pinned to the top of its Recent list (RecentSongs works on them).</summary>
 public sealed class EditorSettings
 {
+    public const int DefaultVelocityStep = 10;
+    public const int LeastVelocityStep = 1;
+    public const int MostVelocityStep = 126;
+
     public List<string> RecentSongs { get; set; } = [];
     public List<string> PinnedSongs { get; set; } = [];
     /// <summary>The Transcriber (Guitar Pro's tab author) that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>
@@ -393,6 +397,8 @@ public sealed class EditorSettings
     public int LineDelayMilliseconds { get; set; }
     /// <summary>A tool dialog shows its change in the music while it is open (Cancel puts the music back).</summary>
     public bool ToolShowsChange { get; set; } = true;
+    /// <summary>The velocity points that Increase velocity and Decrease velocity (score and piano roll) add to or take from the selected notes (1 to 126); an old settings file has none and loads 10.</summary>
+    public int VelocityStep { get; set; } = DefaultVelocityStep;
     /// <summary>The music's size in the Editor, 30 to 200 (100 = Guitar Pro's size); a song opens at the size it was last shown at.</summary>
     public int ZoomPercent { get; set; } = 100;
     /// <summary>The page layout's sheet fills the width of the music area (the zoom follows the window).</summary>
