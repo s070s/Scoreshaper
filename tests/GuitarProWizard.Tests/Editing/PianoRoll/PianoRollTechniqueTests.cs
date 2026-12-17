@@ -15,7 +15,7 @@ public sealed class PianoRollTechniqueTests
 {
     private const string Header = "\\title \"T\" . ";
     private const string HighHarmonicNote = Header + ":4 14.3 r r r |";
-    private const string NaturalSong = Header + ":4 19.6 12.6 3.6 r |";
+    private const string NaturalSong = Header + ":4 19.6 12.6 1.6 r |";
     private const string Chord = Header + ":4 (14.3 3.5) r r r |";
     private const string TappedNote = Header + ":4 3.5{tt} r r r |";
     private const string Plain = Header + ":4 3.5 5.5 7.5 r |";
@@ -113,7 +113,7 @@ public sealed class PianoRollTechniqueTests
     }
 
     [Fact]
-    public void NaturalHarmonic_OnTheTwelfthFret_KeepsTheFretAndAPitchWithNoNodeIsSkippedAndNamed()
+    public void NaturalHarmonic_OnTheTwelfthFret_KeepsTheFretAndAFretWhereNothingRingsIsSkippedAndNamed()
     {
         var twelfth = OpenSelected(NaturalSong, 1);
         Assert.True(Run(twelfth, EditorAction.NaturalHarmonic).Success);
@@ -163,10 +163,11 @@ public sealed class PianoRollTechniqueTests
     }
 
     [Fact]
-    public void OtherHarmonics_OnANoteThatSoundsLessThanAnOctaveAboveItsStringAreSkipped_AndInAChordOnlyTheSelectedNoteChanges()
+    public void OtherHarmonics_OnANoteBelowTheOctaveKeepItsFret_AndInAChordOnlyTheSelectedNoteChanges()
     {
         var low = OpenSelected(Plain, 0);
-        AssertRefusedWithoutChange(low, Run(low, EditorAction.OtherHarmonics));
+        Assert.True(Run(low, EditorAction.OtherHarmonics).Success);
+        Assert.Equal((3, RollMark.ArtificialHarmonic), (RollNotes(low)[0].Fret, MarksOf(low, 0)));
 
         var chord = OpenSelectedOnString(Chord, 3);
         var pitches = RollNotes(chord).Select(note => note.Pitch).ToList();

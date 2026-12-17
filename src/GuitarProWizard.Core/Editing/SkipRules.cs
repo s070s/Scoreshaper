@@ -220,7 +220,7 @@ public static class SkipRules
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
         SkipReason.NoNoteToHammerTo => "Write the note it goes to after it on the same string.",
         SkipReason.NoWrittenLength => "Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.",
-        SkipReason.NoHarmonicPlace => "A natural harmonic rings only at the 12th, 7th, 5th and 4th frets, so the note must sound one of those; an artificial, pinch or tapped harmonic needs the note to sound at least an octave above its open string.",
+        SkipReason.NoHarmonicPlace => "A natural harmonic rings only on a fret where the string has a harmonic (such as the 3rd, 4th, 5th, 7th, 9th, 12th, 16th, 19th or 24th), not on an open string; an artificial, pinch or tapped harmonic needs a touch fret that rings (such as 12) and a fret that exists on the string.",
         SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
         SkipReason.MarkNotOnDrums => "This mark does not apply to drum hits; select notes of a pitched track.",
         SkipReason.NoWhammyBefore => "Give the beat before it a dive, rise or slack first, then continue it.",

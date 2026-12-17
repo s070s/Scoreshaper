@@ -45,6 +45,9 @@ public static class HarmonicPitches
         return 0;
     }
 
+    /// <summary>True when a harmonic at this touch value rings at all (not one of the values where alphaTab and Guitar Pro sound nothing).</summary>
+    public static bool Rings(double value) => Above(value) > 0;
+
     /// <summary>The fret of a natural harmonic that sounds this many semitones above the open string, if there is one.</summary>
     public static bool TryNaturalNode(int semitonesAboveOpen, out int fret) => NaturalNodes.TryGetValue(semitonesAboveOpen, out fret);
 }

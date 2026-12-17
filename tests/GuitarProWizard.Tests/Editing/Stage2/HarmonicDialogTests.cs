@@ -37,15 +37,14 @@ public class HarmonicDialogTests
     }
 
     [Fact]
-    public void ANaturalHarmonic_MovesToTheTwelfthSeventhOrFifthFret_AndTheNoteWithNoPlaceIsSkippedAndNamed()
+    public void ANaturalHarmonic_MovesToTheTwelfthSeventhOrFifthFret_AndAFifthFretNoteKeepsItsFretAsGuitarProDoes()
     {
         var score = Make();
 
         var result = new HarmonicCommand(Beats(GuitarTrack, 0, 1, 2, 3), HarmonicType.Natural).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("12/Natural/52,7/Natural/59,5/Natural/64,5/None/45", Notes(score));
-        Assert.Contains("bar 1 beat 4", result.Message);
+        Assert.Equal("12/Natural/52,7/Natural/59,5/Natural/64,5/Natural/64", Notes(score));
     }
 
     [Fact]

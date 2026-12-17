@@ -192,6 +192,27 @@ public sealed class RollMarkCommand : NoteEffectCommand
             RollMark.TappedHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Tap, RollMarks.OctaveHarmonicValue),
             _ => (reach, HarmonicType.None, 0),
         };
-        return place is { } found && StaffPitch.FretFits(staff, found.Fret) ? place : null;
+        return place is { } found && StaffPitch.FretFits(staff, found.Fret) ? place : KeepFret(note);
+    }
+
+    /// <summary>
+    /// Where no fret rings the current pitch as the harmonic, the note keeps its fret and the harmonic is set on it, as Guitar Pro does (a natural harmonic on fret 5,
+    /// an artificial, pinch or tapped harmonic touched an octave above fret 5); null when taking a harmonic off, or when that harmonic would ring nothing.
+    /// </summary>
+    private (int Fret, HarmonicType Type, double Value)? KeepFret(Note note)
+    {
+        if (!isOn)
+        {
+            return null;
+        }
+
+        var (type, value) = mark switch
+        {
+            RollMark.NaturalHarmonic => (HarmonicType.Natural, note.Fret),
+            RollMark.ArtificialHarmonic => (HarmonicType.Artificial, (double)RollMarks.OctaveHarmonicValue),
+            RollMark.PinchHarmonic => (HarmonicType.Pinch, (double)RollMarks.OctaveHarmonicValue),
+            _ => (HarmonicType.Tap, (double)RollMarks.OctaveHarmonicValue),
+        };
+        return HarmonicPitches.Rings(value) ? ((int)note.Fret, type, value) : null;
     }
 }

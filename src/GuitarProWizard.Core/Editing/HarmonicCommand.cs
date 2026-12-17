@@ -88,7 +88,22 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
             place = above == 0 ? null : (reach - above, kind, touch);
         }
 
-        return place is { } found && StaffPitch.FretFits(note.Beat.Voice.Bar.Staff, found.Fret) ? place : null;
+        return place is { } found && StaffPitch.FretFits(note.Beat.Voice.Bar.Staff, found.Fret) ? place : KeepFret(note);
+    }
+
+    /// <summary>
+    /// Where no fret rings the current pitch as the harmonic, the note keeps its fret and the harmonic is set on it, as Guitar Pro does (a natural harmonic on fret 5,
+    /// an artificial or pinch harmonic touched 12 frets above fret 5); null when taking a harmonic off, or when that harmonic would ring nothing.
+    /// </summary>
+    private (int Fret, HarmonicType Type, double Value)? KeepFret(Note note)
+    {
+        if (kind == HarmonicType.None)
+        {
+            return null;
+        }
+
+        double value = kind == HarmonicType.Natural ? note.Fret : IsTouchChosen ? touchFret : OctaveTouch;
+        return HarmonicPitches.Rings(value) ? ((int)note.Fret, kind, value) : null;
     }
 
     /// <summary>Only an artificial and a tapped harmonic take the touch point from the dialog; the others ring an octave up.</summary>
