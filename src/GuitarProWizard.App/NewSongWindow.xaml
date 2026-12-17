@@ -26,10 +26,6 @@
           <TextBlock Text="Time" Margin="0,0,0,6" />
           <ComboBox x:Name="TimeBox" Width="100" AutomationProperties.Name="Time" ToolTip="Beats in a bar." />
         </StackPanel>
-        <StackPanel Margin="0,0,16,0">
-          <TextBlock Text="Pickup in 1/16" Margin="0,0,0,6" />
-          <TextBox x:Name="PickupBox" Width="100" Text="0" AutomationProperties.Name="Pickup in 1/16" ToolTip="How long the first bar is, in sixteenth notes (4 is one beat of 4/4). 0 for none." />
-        </StackPanel>
         <StackPanel>
           <TextBlock Text="Tempo" Margin="0,0,0,6" />
           <TextBox x:Name="TempoBox" Width="100" AutomationProperties.Name="Tempo" ToolTip="Beats per minute." />

@@ -40,16 +40,10 @@ public partial class NewSongWindow : Window
             return;
         }
 
-        if (!int.TryParse(PickupBox.Text, NumberStyles.None, CultureInfo.CurrentCulture, out int pickup))
-        {
-            ProblemText.Text = "Type the pickup as a number of sixteenth notes, for example 4, or 0 for none.";
-            return;
-        }
-
         var instrument = (InstrumentChoice)InstrumentBox.SelectedItem;
         var (beats, unit) = NewSongChoices.TimeSignatures[TimeBox.SelectedIndex];
         string title = string.IsNullOrWhiteSpace(TitleBox.Text) ? defaultTitle : TitleBox.Text.Trim();
-        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright, pickup);
+        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright);
         ProblemText.Text = result.Message;
         if (result.Song is not null)
         {
