@@ -1184,13 +1184,13 @@ public partial class EditorView : UserControl
     private bool RunWindowKey(KeyEventArgs eventArgs)
     {
         var modifiers = Keyboard.Modifiers;
-        if (Model is null || modifiers.HasFlag(ModifierKeys.Alt) || Keyboard.FocusedElement is TextBoxBase or ComboBox or ComboBoxItem || IsInSongTree(Keyboard.FocusedElement))
+        if (Model is null || Keyboard.FocusedElement is TextBoxBase or ComboBox or ComboBoxItem || IsInSongTree(Keyboard.FocusedElement))
         {
             return false;
         }
 
         string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
-        var action = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift))?.Action;
+        var action = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), alt: modifiers.HasFlag(ModifierKeys.Alt))?.Action;
         if (action is not { } found || !EditorKeys.IsRunByWindow(found))
         {
             return false;

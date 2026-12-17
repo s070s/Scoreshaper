@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -199,6 +200,18 @@ public static class Dialogs
         var window = new DialogWindow(title, body, [rename, new DialogButton("Cancel", IsCancel: true)], new DialogInput(currentName, check)) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == rename ? window.InputText : null;
+    }
+
+    /// <summary>
+    /// The Insert bar after box: how many bars, with 1 filled in. Enter presses Insert; Esc and Cancel close it. Returns the number of bars, or null when it was closed.
+    /// The window stays open, with the sentence of the check under the field, until the text is a number it accepts.
+    /// </summary>
+    public static int? AskBarCount()
+    {
+        var insert = new DialogButton("Insert", DialogButtonKind.Main);
+        var window = new DialogWindow("Insert bars after this bar", "How many bars?", [insert, new DialogButton("Cancel", IsCancel: true)], new DialogInput("1", EditorMenu.CheckBarCount)) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        return window.Clicked == insert ? int.Parse(window.InputText, CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>

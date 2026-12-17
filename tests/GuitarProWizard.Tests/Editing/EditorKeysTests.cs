@@ -324,7 +324,7 @@ public class EditorKeysTests
         var everywhere = AppKeys.All.Where(key => key.Group == AppKeys.EverywhereGroup);
 
         Assert.All(everywhere, key => Assert.Null(EditorKeys.Find(key.KeyName, key.Ctrl, false)));
-        Assert.All(EditorKeys.All.Where(row => EditorKeys.IsRunByWindow(row.Action)), row => Assert.Equal(row, EditorKeys.Find(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift)));
+        Assert.All(EditorKeys.All.Where(row => EditorKeys.IsRunByWindow(row.Action)), row => Assert.Equal(row, EditorKeys.Find(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift, alt: row.Alt)));
     }
 
     [Fact]
@@ -356,13 +356,28 @@ public class EditorKeysTests
         var menu = new EditorMenu(screen, new EditorToolbar(screen), keys);
         var actions = new[]
         {
-            EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
+            EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.InsertBarAfter, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
             EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         };
 
         Assert.All(actions, action => Assert.Equal(EditorKeys.ShortcutOf(action), menu.EntryFor(action)?.Shortcut));
         Assert.True(menu.EntryFor(EditorAction.InsertBar)!.Run!().Success);
         Assert.Equal(4, screen.Score.MasterBars.Count);
+        Assert.True(menu.EntryFor(EditorAction.InsertBarAfter)!.Run!().Success);
+        Assert.Equal(5, screen.Score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void AltInsert_InsertsBarsAfterTheBar_AndCtrlInsertStaysInsertBefore()
+    {
+        var row = EditorKeys.Find("Insert", false, false, alt: true);
+
+        Assert.Equal(EditorAction.InsertBarAfter, row?.Action);
+        Assert.Equal("Alt+Insert", EditorKeys.ShortcutOf(EditorAction.InsertBarAfter));
+        Assert.Contains("Alt+Insert  Insert bars after this one", EditorKeys.HelpText());
+        Assert.Equal(EditorAction.InsertBar, EditorKeys.Find("Insert", true, false)?.Action);
+        Assert.Equal("Insert a bar before this one", EditorKeys.All.Single(key => key.Action == EditorAction.InsertBar).Words);
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.InsertBarAfter));
     }
 
     [Fact]
@@ -593,7 +608,7 @@ public class EditorKeysTests
 
         Assert.Equal(EditorKeys.With(new ToolRegistry()).Count + 2, rows.Count);
         Assert.Contains(rows, row => row.Action == ToolTestSamples.Insert.Action && row.Group == EditorTools.KeyGroup && row.Keys == "F5");
-        var used = rows.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift, row.Scope))).ToList();
+        var used = rows.SelectMany(row => EditorKeys.KeysOf(row).Select(key => (key, row.Ctrl, row.Shift, row.Alt, row.Scope))).ToList();
         Assert.Equal(used.Count, used.Distinct().Count());
     }
 

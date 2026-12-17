@@ -313,6 +313,7 @@ public static class EditorMenuBar
         [
             Line("Select bar", EditorAction.SelectBar),
             Line("Insert bar before", EditorAction.InsertBar),
+            Line("Insert bar after", EditorAction.InsertBarAfter),
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
             Line(AddVoiceLine, EditorAction.AddVoice),

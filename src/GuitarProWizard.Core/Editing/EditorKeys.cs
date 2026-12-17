@@ -64,6 +64,7 @@ public enum EditorAction
     Print,
     SelectBar,
     InsertBar,
+    InsertBarAfter,
     DeleteBar,
     Ending,
     TimeSignature,
@@ -387,7 +388,7 @@ public static class EditorKeys
     private static readonly HashSet<EditorAction> RunByWindow =
     [
         EditorAction.NewSong, EditorAction.SaveAs, EditorAction.SaveCopy, EditorAction.CloseSong, EditorAction.DeleteSong, EditorAction.ShowInFolder, EditorAction.Print,
-        EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
+        EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.InsertBarAfter, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
         EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
         EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
@@ -460,6 +461,7 @@ public static class EditorKeys
         new("W", true, false, EditorAction.CloseSong, FileGroup, "Close the song"),
         new("B", true, false, EditorAction.SelectBar, BarGroup, "Select the bar"),
         new("Insert", true, false, EditorAction.InsertBar, BarGroup, "Insert a bar before this one"),
+        new("Insert", false, false, EditorAction.InsertBarAfter, BarGroup, "Insert bars after this one (asks how many)", Alt: true),
         new("Insert", true, true, EditorAction.AddTrack, TrackGroup, "Add a track"),
         new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar or the selected bars"),
         new("Delete", false, true, EditorAction.ClearBar, BarGroup, "Clear the bar: one whole-bar rest"),

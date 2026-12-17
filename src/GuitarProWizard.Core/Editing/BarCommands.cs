@@ -229,10 +229,19 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
     }
 }
 
-/// <summary>Deletes the bars (0-based, ends included) in every track. A repeat sign goes with its bar, so a start must not be left without its end.</summary>
+/// <summary>
+/// Deletes the bars (0-based, ends included) in every track. A repeat sign goes with its bar, so a start must not be left without its end.
+/// Deleting every bar keeps the first one, cleared to one whole-bar rest in voice 1 of every track (the other voices empty) with its time signature, key and tempo.
+/// </summary>
 public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
 {
     private List<BarColumn> removed = [];
+
+    /// <summary>The first bar that is taken out: the first bar itself, unless every bar goes and bar 1 stays.</summary>
+    private int removedFrom;
+
+    /// <summary>The first bar as it was before it was cleared (when every bar was deleted), so Undo can put it back.</summary>
+    private (List<(Voice Voice, List<Beat> Beats)> Voices, bool IsRepeatStart, double RepeatCount, double AlternateEndings)? firstBarBefore;
 
     /// <summary>
     /// The automations of the beats in and next to the deleted bars, as they were. Finishing the bars after the first one is gone gives the bar that becomes the
@@ -256,15 +265,41 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         var jumpsFailingBefore = JumpCheck.Problems(score).Select(jump => jump.Bar).ToHashSet();
         automationsBefore = BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList())).ToList();
-        removed = Enumerable.Range(firstBar, last - firstBar + 1).Select(_ => BarLayout.Take(score, firstBar)).ToList();
+        bool isEveryBar = firstBar == 0 && last == score.MasterBars.Count - 1;
+        removedFrom = isEveryBar ? 1 : firstBar;
+        firstBarBefore = null;
+        removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
+        if (isEveryBar)
+        {
+            ClearFirstBar(score);
+        }
+
         if (repeatsWereFine && OutputValidator.CheckRepeatSigns(score).Length > 0)
         {
             Undo(score);
             return EditResult.Refused("A repeat start would be left without its end: delete the whole repeat.");
         }
 
-        BarLayout.Settle(score, firstBar, 0);
+        BarLayout.Settle(score, removedFrom, 0);
         return new EditResult(true, DependentJumps(score, jumpsFailingBefore), [firstBar]);
+    }
+
+    /// <summary>
+    /// The bar that is left when every bar goes: every voice of every track is emptied and voice 1 gets the rests of a whole bar. The repeat signs and endings
+    /// go too, as the bars they belonged to are gone; the time signature, key and tempo stay with the bar.
+    /// </summary>
+    private void ClearFirstBar(Score score)
+    {
+        var masterBar = score.MasterBars[0];
+        var bars = BarLayout.StavesOf(score).Select(staff => staff.Bars[0]).ToList();
+        var voices = bars.SelectMany(bar => bar.Voices).ToList();
+        firstBarBefore = (voices.Select(voice => (voice, voice.Beats.ToList())).ToList(), masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings);
+        voices.ForEach(voice => voice.Beats.Clear());
+        InsertBarsCommand.FillWithRests(bars);
+        masterBar.IsRepeatStart = false;
+        masterBar.RepeatCount = 0;
+        masterBar.AlternateEndings = 0;
+        score.RebuildRepeatGroups();
     }
 
     /// <summary>The deleted bars took their markers with them: "" or one sentence naming the jumps that cannot be played any more (the bar numbers are those after the delete).</summary>
@@ -278,15 +313,39 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
     {
         for (int step = 0; step < removed.Count; step++)
         {
-            BarLayout.Put(score, firstBar + step, removed[step]);
+            BarLayout.Put(score, removedFrom + step, removed[step]);
         }
 
-        BarLayout.Settle(score, firstBar, removed.Count);
+        RestoreFirstBar(score);
+        BarLayout.Settle(score, removedFrom, removed.Count);
         foreach (var (beat, automations) in automationsBefore)
         {
             beat.Automations.Clear();
             automations.ForEach(beat.Automations.Add);
         }
+    }
+
+    private void RestoreFirstBar(Score score)
+    {
+        if (firstBarBefore is null)
+        {
+            return;
+        }
+
+        var (voices, isRepeatStart, repeatCount, alternateEndings) = firstBarBefore.Value;
+        foreach (var (voice, beats) in voices)
+        {
+            voice.Beats.Clear();
+            beats.ForEach(voice.Beats.Add);
+            RhythmCommand.Renumber(voice, 0);
+        }
+
+        var masterBar = score.MasterBars[0];
+        masterBar.IsRepeatStart = isRepeatStart;
+        masterBar.RepeatCount = repeatCount;
+        masterBar.AlternateEndings = alternateEndings;
+        score.RebuildRepeatGroups();
+        firstBarBefore = null;
     }
 
     protected virtual string NoBarsProblem(Score score) => BarLayout.NoSuchBar(score);
@@ -298,9 +357,10 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
             return NoBarsProblem(score);
         }
 
-        if (last - firstBar + 1 >= score.MasterBars.Count)
+        // Every bar goes (the first one stays, cleared): a tie then has both its ends in the cleared bars.
+        if (firstBar == 0 && last == score.MasterBars.Count - 1)
         {
-            return "A song needs at least one bar.";
+            return "";
         }
 
         return BarLayout.CheckNoTies(score, firstBar, last);

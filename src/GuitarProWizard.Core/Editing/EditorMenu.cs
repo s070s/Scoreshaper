@@ -22,11 +22,15 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// a menu line does exactly what its key does. The window only shows the lines.
 /// </summary>
 /// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
+/// <param name="askBarCount">Asks how many bars Insert bar after puts in (the box has 1 filled in); returns null after Esc or Cancel. Null asks nothing and means 1.</param>
 /// <param name="tools">Runs the score tools of the Tools submenu; null leaves the submenu out.</param>
 /// <param name="registry">The tools to list; the registered ones (<see cref="EditorTools.Registry"/>) when null.</param>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null)
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null, Func<int?>? askBarCount = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
+
+    /// <summary>The most bars the Insert bar after box takes at once.</summary>
+    public const int MostBarsToInsert = 999;
 
     private EditorCursor Cursor => screen.Cursor;
 
@@ -218,6 +222,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         [
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
             Key(EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
+            Key(EditorAction.InsertBarAfter, () => InsertBarsAfter(bar)),
             Key(EditorAction.DeleteBar, DeleteBars),
             Key(EditorAction.ClearBar),
             EndingItem(bar),
@@ -321,6 +326,17 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// </summary>
     private MenuEntry Key(EditorAction action, Func<EditResult>? run = null, string? label = null, PanelField? opens = null) =>
         new(label ?? EditorMenuBar.LabelOf(action), EditorKeys.ShortcutOf(action), opens is null ? run ?? (() => keys.Do(action)) : null, opens, Action: action);
+
+    /// <summary>"" when the text of the Insert bar after box is a whole number of bars from 1 to <see cref="MostBarsToInsert"/>, else the sentence that says what to type.</summary>
+    public static string CheckBarCount(string text) =>
+        int.TryParse(text.Trim(), out int count) && count >= 1 && count <= MostBarsToInsert ? "" : $"Type a number from 1 to {MostBarsToInsert}.";
+
+    /// <summary>Asks how many bars, then puts them after the bar (every track, the bar's time signature and key) as one undo step; Esc or Cancel in the box changes nothing.</summary>
+    private EditResult InsertBarsAfter(int bar)
+    {
+        int? count = askBarCount is null ? 1 : askBarCount();
+        return count is { } howMany ? ApplyBarChange(new InsertBarsCommand(bar + 1, howMany)) : EditResult.Done([]);
+    }
 
     /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the cursor's bar.</summary>
     private EditResult DeleteBars()

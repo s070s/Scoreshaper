@@ -116,7 +116,7 @@ public class EditorMenuTests
             ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
-        Assert.Equal(["Select bar", "Insert bar before", "Delete bar", "Clear bar", "Ending", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Insert bar after", "Delete bar", "Clear bar", "Ending", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
         Assert.Contains("Rename track…", Find(items, "Track").Children!.Select(item => item.Label));
         Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);
@@ -251,6 +251,88 @@ public class EditorMenuTests
         Assert.True(Find(menu.Items(MenuTarget.Bar), label).Run!().Success);
 
         Assert.Equal(expectedBars, screen.Score.MasterBars.Count);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void BarMenu_InsertBarAfterAsksHowManyAndPutsThatManyEmptyBarsAfterTheCursorsBarInEveryTrack_InOneUndoStep()
+    {
+        var (screen, _) = Open();
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), askBarCount: () => 2);
+        screen.Cursor.GoToBar(0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        int steps = screen.History.UndoSteps;
+        var line = Find(menu.Items(MenuTarget.Bar), "Insert bar after");
+
+        Assert.Equal("Alt+Insert", line.Shortcut);
+        Assert.True(line.Run!().Success);
+
+        Assert.Equal(5, screen.Score.MasterBars.Count);
+        Assert.Equal(steps + 1, screen.History.UndoSteps);
+        Assert.All(screen.Score.Tracks, track =>
+        {
+            Assert.Equal(5, track.Staves[0].Bars.Count);
+            Assert.Contains(track.Staves[0].Bars[0].Voices[0].Beats, beat => beat.Notes.Count > 0);
+            Assert.All(track.Staves[0].Bars[1].Voices[0].Beats, beat => Assert.True(beat.IsRest));
+            Assert.All(track.Staves[0].Bars[2].Voices[0].Beats, beat => Assert.True(beat.IsRest));
+            Assert.Contains(track.Staves[0].Bars[3].Voices[0].Beats, beat => beat.Notes.Count > 0);
+        });
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void BarMenu_InsertBarAfterTheLastBarAddsAtTheEnd_AndCancellingTheBoxChangesNothing()
+    {
+        var (screen, _) = Open();
+        var toolbar = new EditorToolbar(screen);
+        int? answer = null;
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), askBarCount: () => answer);
+        screen.Cursor.GoToBar(2);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        int steps = screen.History.UndoSteps;
+
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after").Run!().Success);
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+        Assert.Equal(steps, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+
+        answer = 1;
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after").Run!().Success);
+        Assert.Equal(4, screen.Score.MasterBars.Count);
+        Assert.Equal(steps + 1, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("1", "")]
+    [InlineData(" 12 ", "")]
+    [InlineData("999", "")]
+    [InlineData("0", "Type a number from 1 to 999.")]
+    [InlineData("-3", "Type a number from 1 to 999.")]
+    [InlineData("1000", "Type a number from 1 to 999.")]
+    [InlineData("two", "Type a number from 1 to 999.")]
+    [InlineData("", "Type a number from 1 to 999.")]
+    public void CheckBarCount_AcceptsOneToNinetyNineHundredNinetyNine(string text, string expected)
+    {
+        Assert.Equal(expected, EditorMenu.CheckBarCount(text));
+    }
+
+    [Fact]
+    public void BarMenu_DeleteBarOnEveryBarSelectedClearsTheFirstBarWithoutAMessage_InOneUndoStep()
+    {
+        var (screen, menu) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 1, 0, 2);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Find(menu.Items(MenuTarget.Bar), "Delete bar").Run!();
+
+        Assert.True(result.Success);
+        Assert.Equal("", result.Message);
+        Assert.Single(screen.Score.MasterBars);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Score.Tracks.SelectMany(track => track.Staves[0].Bars[0].Voices[0].Beats).All(beat => beat.IsRest));
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }

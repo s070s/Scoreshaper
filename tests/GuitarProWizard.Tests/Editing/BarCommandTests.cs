@@ -80,6 +80,21 @@ public class BarCommandTests
     }
 
     [Fact]
+    public void InsertBars_AfterABarCopyItsTimeSignatureAndKey()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 0.6 | \\ts 3 4 \\ks D 0.6 2.6 3.6 | 5.6 5.6 5.6 |"));
+        var command = new InsertBarsCommand(2, 2);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal([4.0, 3.0, 3.0, 3.0, 3.0], score.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
+        Assert.Equal([0, 2, 2, 2, 2], score.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+        Assert.Equal(2880, score.Tracks[0].Staves[0].Bars[3].Voices[0].CalculateDuration());
+        command.Undo(score);
+        Assert.Equal(3, score.MasterBars.Count);
+    }
+
+    [Fact]
     public void InsertBars_OutsideTheSongOrZeroBarsIsRefused()
     {
         AssertRefused(TwoBars, new InsertBarsCommand(3, 1), "The song has bars 1 to 2.");
@@ -125,10 +140,85 @@ public class BarCommandTests
     }
 
     [Fact]
-    public void DeleteBars_EveryBarOrNoSuchBarIsRefused()
+    public void DeleteBars_NoSuchBarIsRefused()
     {
-        AssertRefused(TwoBars, new DeleteBarsCommand(0, 1), "A song needs at least one bar.");
         AssertRefused(TwoBars, new DeleteBarsCommand(5, 5), "The song has bars 1 to 2.");
+    }
+
+    [Fact]
+    public void DeleteBars_EveryBarLeavesTheFirstBarClearedToOneWholeRestInEveryTrack()
+    {
+        Prove(ThreeTracks, () => new DeleteBarsCommand(0, 2), Header +
+            "\\track \"A\" :4 r.1 | \\track \"B\" :4 r.1 | \\track \"C\" :4 r.1 |");
+    }
+
+    [Fact]
+    public void DeleteBars_TheOnlyBarIsClearedAndKeepsItsTimeSignatureKeyAndTempo_WithTheOtherVoicesEmptied()
+    {
+        const string song = "\\title \"T\" \\tempo 90 \\ts 3 4 \\ks D . \\track \"A\" :4 0.6 2.6 3.6 | 5.6 5.6 5.6 | \\voice 5.5.2 r.4 | r.2 r.4 | \\track \"B\" :4 2.6 2.6 2.6 | 3.6 3.6 3.6 |";
+        var oneBar = TestSongs.FromAlphaTex(song);
+        Assert.True(new DeleteBarsCommand(1, 1).Apply(oneBar).Success);
+        var command = new DeleteBarsCommand(0, 0);
+
+        var result = command.Apply(oneBar);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Single(oneBar.MasterBars);
+        Assert.Equal((3.0, 4.0), (oneBar.MasterBars[0].TimeSignatureNumerator, oneBar.MasterBars[0].TimeSignatureDenominator));
+        Assert.Equal(2, (int)oneBar.MasterBars[0].KeySignature);
+        Assert.Equal(90, oneBar.MasterBars[0].TempoAutomations.Single().Value);
+        Assert.Equal(0, ScoreFacts.CountNotes(oneBar));
+        foreach (var bar in oneBar.Tracks.SelectMany(track => track.Staves).Select(staff => staff.Bars[0]))
+        {
+            Assert.Equal(2880, bar.Voices[0].CalculateDuration());
+            Assert.All(bar.Voices[0].Beats, beat => Assert.True(beat.IsRest));
+            Assert.All(bar.Voices.Skip(1), voice => Assert.True(voice.IsEmpty));
+        }
+
+        AssertAligned(oneBar);
+        Assert.Equal("", OutputValidator.CheckMidi(MidiWriter.ToBytes(oneBar)));
+        command.Undo(oneBar);
+        Assert.Single(oneBar.MasterBars);
+        Assert.Equal(7, ScoreFacts.CountNotes(oneBar));
+    }
+
+    [Fact]
+    public void DeleteBars_EveryBarIsOneUndoStepThatRestoresEverything()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | \\voice 5.5.2 r.2 | r.1 | \\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 |";
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new DeleteBarsCommand(0, 1));
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(song), new DeleteBarsCommand(0, 1));
+
+        var score = TestSongs.FromAlphaTex(song);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+        Assert.True(history.Do(new DeleteBarsCommand(0, 99)).Success);
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Single(score.MasterBars);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void DeleteBars_EveryBarWithATieOrARepeatClearsTheSongToo()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 0.6 | 0.6 -.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |"));
+        score.MasterBars[0].IsRepeatStart = true;
+        score.MasterBars[2].RepeatCount = 2;
+        score.RebuildRepeatGroups();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DeleteBarsCommand(0, 2);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Single(score.MasterBars);
+        Assert.Equal("", OutputValidator.CheckRepeats(score));
+        Assert.False(score.MasterBars[0].IsRepeatStart);
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(score.MasterBars[0].IsRepeatStart);
+        Assert.Equal(2, score.MasterBars[2].RepeatCount);
     }
 
     [Fact]
@@ -160,6 +250,18 @@ public class BarCommandTests
     {
         Prove(TwoEmptyEndBars, () => TrimEmptyEndCommand.For(TestSongs.FromAlphaTex(TwoEmptyEndBars)), Header +
             "\\track \"A\" :4 0.6.4 0.6.4 0.6.4 0.6.4 | \\track \"B\" :4 2.6.4 2.6.4 2.6.4 2.6.4 |");
+    }
+
+    [Fact]
+    public void TrimEmptyEnd_OfASongWithOnlyEmptyBarsKeepsTheFirstBar()
+    {
+        const string song = Header + "\\track \"A\" :4 r r r r | r r r r | r r r r |";
+        var score = TestSongs.FromAlphaTex(song);
+
+        Assert.True(TrimEmptyEndCommand.For(score).Apply(score).Success);
+        Assert.Single(score.MasterBars);
+        const string oneEmptyBar = Header + "\\track \"A\" :4 r r r r |";
+        AssertRefused(oneEmptyBar, TrimEmptyEndCommand.For(TestSongs.FromAlphaTex(oneEmptyBar)), "There are no empty bars at the end.");
     }
 
     [Fact]
