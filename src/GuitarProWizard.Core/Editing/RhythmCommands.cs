@@ -740,17 +740,22 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
     }
 }
 
-/// <summary>Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests.</summary>
+/// <summary>
+/// Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests,
+/// or they become empty space (the time stays, later beats keep their start, nothing is drawn or played there).
+/// </summary>
 public sealed class DeleteBeatsCommand : RhythmCommand
 {
     private readonly bool closeGap;
+    private readonly bool leavesSpace;
 
-    private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool closeGap) : base(positions)
+    private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool closeGap, bool leavesSpace = false) : base(positions)
     {
         this.closeGap = closeGap;
+        this.leavesSpace = leavesSpace;
     }
 
-    public override string Description => closeGap ? "Delete and close the gap" : "Delete notes";
+    public override string Description => leavesSpace ? "Delete rest" : closeGap ? "Delete and close the gap" : "Delete notes";
 
     /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
     public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions) => new(positions, false);
@@ -758,10 +763,16 @@ public sealed class DeleteBeatsCommand : RhythmCommand
     /// <summary>The beats and their time go; later beats move earlier and rests fill the end of the bar.</summary>
     public static DeleteBeatsCommand CloseGap(IReadOnlyList<BeatPosition> positions) => new(positions, true);
 
+    /// <summary>
+    /// Each rest becomes empty space. alphaTab times a beat from the beats before it, so taking a beat out would pull the later notes earlier; the beat
+    /// stays as alphaTab's own empty beat (a rest that is not drawn and sounds nothing), which keeps every later start.
+    /// </summary>
+    public static DeleteBeatsCommand LeaveSpace(IReadOnlyList<BeatPosition> positions) => new(positions, false, true);
+
     protected override string Check(Beat beat)
     {
         // Taking time out of a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
-        if (closeGap)
+        if (closeGap || leavesSpace)
         {
             return base.Check(beat);
         }
@@ -773,6 +784,12 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     protected override void Change(Beat beat)
     {
+        if (leavesSpace)
+        {
+            beat.IsEmpty = true;
+            return;
+        }
+
         if (!closeGap)
         {
             base.Change(beat);

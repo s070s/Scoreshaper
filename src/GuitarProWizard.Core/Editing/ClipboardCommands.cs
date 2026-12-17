@@ -77,7 +77,8 @@ public sealed class ClipboardContent
                 return null;
             }
 
-            if (beat.IsEmpty)
+            // A beat of an empty voice holds nothing; empty space inside a voice is copied, so the notes after it keep their place.
+            if (beat.IsEmpty && beat.Voice.IsEmpty)
             {
                 continue;
             }
@@ -565,7 +566,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 }
 
-/// <summary>Deletes the selection: a selected beat becomes a rest of its length (DeleteBeatsCommand), a selected note is taken out of its chord (RemoveNoteCommand).</summary>
+/// <summary>Deletes the selection: a selected beat becomes a rest of its length and a selected rest becomes empty space (DeleteBeatsCommand), a selected note is taken out of its chord (RemoveNoteCommand).</summary>
 public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private List<IEditCommand> applied = [];
@@ -582,7 +583,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         }
 
         // Single notes go first and whole beats become rests next: neither changes how many beats a bar has, so the
-        // places stay right. Selected rests go last: their time is taken out and the later beats of the bar move earlier.
+        // places stay right. Selected rests go last: they become empty space and the later beats of the bar keep their start.
         var wholeBeats = items.Where(item => item.IsWholeBeat).Select(item => item.Position).Distinct().ToList();
         var restBeats = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsRemovableRest(beat)).ToList();
         var noteBeats = wholeBeats.Except(restBeats).ToList();
@@ -596,7 +597,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
 
         if (restBeats.Count > 0)
         {
-            commands.Add(DeleteBeatsCommand.CloseGap(restBeats));
+            commands.Add(DeleteBeatsCommand.LeaveSpace(restBeats));
         }
 
         var changedBars = new SortedSet<int>();
@@ -629,7 +630,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         applied = [];
     }
 
-    /// <summary>A rest whose time can be taken out of its bar: not part of a tuplet (that group would break) and not an empty voice.</summary>
+    /// <summary>A rest that can become empty space: not part of a tuplet (that group would break) and not an empty voice.</summary>
     private static bool IsRemovableRest(Beat beat) =>
         beat.Notes.Count == 0 && !beat.IsEmpty && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 }

@@ -185,14 +185,14 @@ public class ClipboardTests
     }
 
     [Fact]
-    public void Delete_ARestTakesItsTimeOut_TheLaterNotesOfTheBarMoveEarlier_AndARestFillsTheEnd()
+    public void Delete_ARestBecomesEmptySpace_TheLaterNotesOfTheBarKeepTheirStart()
     {
         const string song = Header + ":4 0.6 r 2.6 3.6 | 7.6 7.6 7.6 7.6 |";
 
-        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 1)]), Song("0.6 2.6 3.6 r | 7.6 7.6 7.6 7.6 |"));
-        // A note and a rest together: the note becomes a rest where it is, the rest's time goes.
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 1)]), Song("0.6 r 2.6 3.6 | 7.6 7.6 7.6 7.6 |"));
+        // A note and a rest together: the note becomes a rest where it is, the rest becomes empty space.
         EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 0), Whole(0, 0, 1)]),
-            Song("r 2.6 3.6 r | 7.6 7.6 7.6 7.6 |"));
+            Song("r r 2.6 3.6 | 7.6 7.6 7.6 7.6 |"));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new DeleteSelectionCommand([Whole(0, 0, 0), Whole(0, 0, 1)]));
     }
 

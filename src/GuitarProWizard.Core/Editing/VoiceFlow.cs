@@ -267,7 +267,7 @@ internal sealed class VoiceFlow
         }
 
         var beats = bar.Voices[voiceIndex].Beats;
-        if (beats.Any(beat => beat.IsEmpty))
+        if (beats.Count > 0 && beats.All(beat => beat.IsEmpty))
         {
             queue.AddRange(RestSlots((int)bar.MasterBar.CalculateDuration()));
             return isFirst ? NotPushable : "";
