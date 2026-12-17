@@ -73,6 +73,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private readonly object gate = new();
     private readonly int[,] sounding = new int[ChannelCount, KeyCount];
     private readonly int[,] soundingChunk = new int[ChannelCount, KeyCount];
+    private readonly Dictionary<(int Channel, int Controller), int> liveControllers = [];
     private HashSet<int> silentChunks = [];
     private IReadOnlyList<SoundEvent> countInClicks = [];
     private int countInNext;
@@ -168,6 +169,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             }
 
             report = new PlayReport(0, 0, 0);
+            liveControllers.Clear();
             timeline = song;
             rangeEnd = until;
             endAt = EndOf(song);
@@ -193,6 +195,22 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             timeline = song;
             endAt = EndOf(song);
             next = song.IndexAt(Math.Max(songTime, floor));
+        }
+    }
+
+    /// <summary>
+    /// Sets a controller of a channel now (a track's volume or pan moved while playing) and keeps the value for what is sent later of the song (the chase after a
+    /// seek, a loop or a reopened device, and the song's own messages of that controller), until the next <see cref="Play"/> brings a song that holds it.
+    /// </summary>
+    public void SetChannelController(int channel, int controller, int value)
+    {
+        lock (gate)
+        {
+            liveControllers[(channel, controller)] = value;
+            if (output.IsOpen)
+            {
+                output.Send(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, value).Packed);
+            }
         }
     }
 
@@ -393,7 +411,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     /// <summary>Sends the settings of the place that plays now (not the ones the device already holds); no note is ended and no controller reset.</summary>
     private void SendChase()
     {
-        foreach (var setting in ChannelState.ChaseBefore(timeline!, next))
+        foreach (var setting in ChannelState.ChaseBefore(timeline!, next).Select(WithLiveValue))
         {
             if (!output.HasSetting(setting.Packed))
             {
@@ -524,12 +542,16 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
 
         isQuiet = false;
-        output.Send(message.Packed);
+        output.Send(WithLiveValue(message).Packed);
         if (message.IsNoteOn)
         {
             PerfLog.NoteOnSent();
         }
     }
+
+    /// <summary>A controller message of the song with the value a live change (<see cref="SetChannelController"/>) gave that channel's controller; any other message as it is.</summary>
+    private SoundEvent WithLiveValue(SoundEvent message) =>
+        message.Kind == SoundEvent.ControllerKind && liveControllers.TryGetValue((message.Channel, message.Data1), out int value) ? message with { Data2 = (byte)value } : message;
 
     /// <summary>Ends every note the engine started (a note struck twice gets two note-offs).</summary>
     private void SilenceNotes()

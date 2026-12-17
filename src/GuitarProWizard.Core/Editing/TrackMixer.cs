@@ -1,19 +1,141 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Mute and Solo of the Editor's tracks, for this session only: nothing is saved in the song or the settings. A track keeps its
+/// The Editor's mixer. Mute and Solo are for this session only: nothing is saved in the song or the settings. A track keeps its
 /// state when the track list changes (moved, deleted and put back by undo). While any track is soloed only soloed tracks are heard;
-/// otherwise every track that is not muted is heard.
+/// otherwise every track that is not muted is heard. Volume and pan are in the song's track (its Guitar Pro volume and balance, which
+/// the .gp and the .mid files hold): the volume is a percent of the volume the track had when the mixer first saw it (100 = the
+/// song's own), the pan runs from Left 100 (-100) over Centre (0) to Right 100 (100). Both are kept in whole Guitar Pro levels (0 to 16),
+/// the steps the .gp file holds, so what plays is what is saved. Mute keeps the volume.
 /// </summary>
 public sealed class TrackMixer(Score score)
 {
+    public const int OwnVolumePercent = 100;
+    public const int LeftPan = -100;
+    public const int CentrePan = 0;
+    public const int RightPan = 100;
+
+    // alphaTab keeps a track's volume and balance from 0 to 16 (balance 8 is the centre) and writes them to MIDI on the 0 to 127 scale.
+    private const double MostGuitarProLevel = 16;
+    private const double CentreBalance = 8;
+    private const double GuitarProLevelsPerPan = CentreBalance / RightPan;
+    private const double MidiPerGuitarProLevel = 8;
+    private const int MostMidiValue = 127;
+    private const int VolumeController = 7;
+    private const int PanController = 10;
+
     private readonly HashSet<Track> muted = [];
     private readonly HashSet<Track> soloed = [];
+    private readonly Dictionary<Track, (double Volume, double Balance)> own = [];
 
     /// <summary>Raised after a Mute or Solo changed.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>Raised with the track's index after its volume or pan changed (by a drag, a command, an undo or a reset): playing sounds it at once.</summary>
+    public event Action<int>? LevelsChanged;
+
+    /// <summary>The volume of the track in percent of the song's own volume (0 to 100); 100 for a track whose own volume is silent.</summary>
+    public int VolumePercent(int track)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return OwnVolumePercent;
+        }
+
+        double ownVolume = OwnOf(found).Volume;
+        return ownVolume <= 0 ? OwnVolumePercent : Math.Clamp((int)Math.Round(found.PlaybackInfo.Volume / ownVolume * OwnVolumePercent), 0, OwnVolumePercent);
+    }
+
+    /// <summary>The pan of the track: -100 (Left 100) to 100 (Right 100), 0 is the centre.</summary>
+    public int Pan(int track) =>
+        TrackAt(track) is { } found ? Math.Clamp((int)Math.Round((found.PlaybackInfo.Balance - CentreBalance) / GuitarProLevelsPerPan), LeftPan, RightPan) : CentrePan;
+
+    /// <summary>Sets the track's volume (percent of the song's own, 0 to 100; a value outside is cut to the range). No undo step: the commands make those.</summary>
+    public void SetVolume(int track, int volumePercent)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return;
+        }
+
+        double ownVolume = OwnOf(found).Volume;
+        int percent = Math.Clamp(volumePercent, 0, OwnVolumePercent);
+        found.PlaybackInfo.Volume = percent == OwnVolumePercent ? ownVolume : Math.Round(ownVolume * percent / OwnVolumePercent, MidpointRounding.AwayFromZero);
+        LevelsChanged?.Invoke(track);
+    }
+
+    /// <summary>Sets the track's pan (-100 Left 100, 0 Centre, 100 Right 100; a value outside is cut to the range). No undo step: the commands make those.</summary>
+    public void SetPan(int track, int pan)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return;
+        }
+
+        found.PlaybackInfo.Balance = Math.Round(CentreBalance + (Math.Clamp(pan, LeftPan, RightPan) * GuitarProLevelsPerPan), MidpointRounding.AwayFromZero);
+        LevelsChanged?.Invoke(track);
+    }
+
+    /// <summary>The track's volume and balance exactly as the song holds them now (an undo step keeps them, so it puts back exactly what was there).</summary>
+    public TrackLevels LevelsOf(int track) =>
+        TrackAt(track) is { } found ? new TrackLevels(found.PlaybackInfo.Volume, found.PlaybackInfo.Balance) : new TrackLevels(0, CentreBalance);
+
+    /// <summary>The volume and balance the song had when the mixer first saw the track: what Reset goes back to.</summary>
+    public TrackLevels OwnLevels(int track) =>
+        TrackAt(track) is { } found ? new TrackLevels(OwnOf(found).Volume, OwnOf(found).Balance) : new TrackLevels(0, CentreBalance);
+
+    /// <summary>Puts back levels taken with <see cref="LevelsOf"/> or <see cref="OwnLevels"/>.</summary>
+    public void Restore(int track, TrackLevels levels)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return;
+        }
+
+        found.PlaybackInfo.Volume = levels.Volume;
+        found.PlaybackInfo.Balance = levels.Balance;
+        LevelsChanged?.Invoke(track);
+    }
+
+    /// <summary>
+    /// The controller messages that give the track's channels (both the track's MIDI channels) its volume (7) and pan (10) as the MIDI file holds them,
+    /// for the sound that is playing now.
+    /// </summary>
+    public IReadOnlyList<SoundEvent> LiveMessages(int track)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return [];
+        }
+
+        var info = found.PlaybackInfo;
+        int volume = ControllerValue(info.Volume);
+        int pan = ControllerValue(info.Balance);
+        var channels = new[] { (int)info.PrimaryChannel, (int)info.SecondaryChannel }.Distinct();
+        return [.. channels.SelectMany(channel => new[]
+        {
+            SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, VolumeController, volume),
+            SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, PanController, pan),
+        })];
+    }
+
+    /// <summary>The value on the 0 to 127 scale alphaTab's MIDI writer gives a Guitar Pro level (0 to 16): eight times the level, 127 at the most.</summary>
+    private static int ControllerValue(double level) => Math.Clamp((int)(Math.Clamp(level, 0, MostGuitarProLevel) * MidiPerGuitarProLevel), 0, MostMidiValue);
+
+    /// <summary>The track's own levels: what it had when first seen (a track added later is seen when it is first asked about).</summary>
+    private (double Volume, double Balance) OwnOf(Track track)
+    {
+        if (!own.TryGetValue(track, out var levels))
+        {
+            levels = (track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
+            own[track] = levels;
+        }
+
+        return levels;
+    }
 
     public bool IsMuted(int track) => TrackAt(track) is { } found && muted.Contains(found);
 
@@ -49,3 +171,6 @@ public sealed class TrackMixer(Score score)
 
     private Track? TrackAt(int track) => track >= 0 && track < score.Tracks.Count ? score.Tracks[track] : null;
 }
+
+/// <summary>A track's volume and balance as the song holds them (Guitar Pro levels, 0 to 16; balance 8 is the centre).</summary>
+public readonly record struct TrackLevels(double Volume, double Balance);

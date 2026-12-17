@@ -1059,6 +1059,23 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    /// <summary>The mouse took the thumb of a volume or pan slider of the track strip: the drag sounds the value on the way and is one undo step.</summary>
+    private void OnLevelDragStarted(object sender, DragStartedEventArgs eventArgs)
+    {
+        if (sender is FrameworkElement { DataContext: TrackChoice choice, Tag: string kind })
+        {
+            Model?.BeginLevelDrag(choice, kind == "Volume");
+        }
+    }
+
+    private void OnLevelDragCompleted(object sender, DragCompletedEventArgs eventArgs)
+    {
+        if (sender is FrameworkElement { DataContext: TrackChoice choice })
+        {
+            Model?.EndLevelDrag(choice);
+        }
+    }
+
     /// <summary>The "..." of a track in the track strip: the track menu of that track, under the button.</summary>
     private void OnTrackStripMenuClick(object sender, RoutedEventArgs eventArgs)
     {

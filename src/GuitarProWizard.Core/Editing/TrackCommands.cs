@@ -455,3 +455,72 @@ public sealed class SetStaffViewCommand(int trackIndex, bool showStandard, bool 
         }
     }
 }
+
+/// <summary>
+/// The shared steps of the mixer commands: the track and the values are checked, the song's levels are kept for Undo, and nothing but the
+/// track's volume and balance changes. <paramref name="before"/> are the levels from before a drag began (the drag showed its values on the way, so one
+/// step takes the whole drag back); null takes the levels the track has when the command is applied.
+/// </summary>
+public abstract class TrackMixCommand(TrackMixer mixer, int trackIndex, TrackLevels? before) : IEditCommand, IKeepsPlaying
+{
+    private TrackLevels undoLevels;
+
+    public abstract string Description { get; }
+
+    public EditResult Apply(Score score)
+    {
+        string problem = TrackLayout.CheckTrack(score, trackIndex);
+        problem = problem.Length > 0 ? problem : Check(mixer, trackIndex);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var levelsNow = mixer.LevelsOf(trackIndex);
+        undoLevels = before ?? levelsNow;
+        Change(mixer, trackIndex);
+        // A step that moved nothing (a value that snaps to the level the track has) is no undo step; a drag's end is judged by the window.
+        bool isNoChange = before is null && mixer.LevelsOf(trackIndex) == levelsNow;
+        return isNoChange ? EditResult.Refused("The track sounds like that already.") : EditResult.Done([]);
+    }
+
+    public void Undo(Score score) => mixer.Restore(trackIndex, undoLevels);
+
+    /// <summary>"" when the change can be made, else why not.</summary>
+    protected abstract string Check(TrackMixer mixer, int track);
+
+    protected abstract void Change(TrackMixer mixer, int track);
+}
+
+/// <summary>Sets a track's volume to a percent of the song's own volume (0 to 100); one step, also for a whole drag.</summary>
+public sealed class SetTrackVolumeCommand(TrackMixer mixer, int trackIndex, int percent, TrackLevels? before = null) : TrackMixCommand(mixer, trackIndex, before)
+{
+    public override string Description => "Change track volume";
+
+    protected override string Check(TrackMixer mixer, int track) =>
+        percent >= 0 && percent <= TrackMixer.OwnVolumePercent ? "" : $"Volume runs from 0 to {TrackMixer.OwnVolumePercent} percent.";
+
+    protected override void Change(TrackMixer mixer, int track) => mixer.SetVolume(track, percent);
+}
+
+/// <summary>Sets a track's pan from Left 100 (-100) over Centre (0) to Right 100 (100); one step, also for a whole drag.</summary>
+public sealed class SetTrackPanCommand(TrackMixer mixer, int trackIndex, int pan, TrackLevels? before = null) : TrackMixCommand(mixer, trackIndex, before)
+{
+    public override string Description => "Change track pan";
+
+    protected override string Check(TrackMixer mixer, int track) =>
+        pan >= TrackMixer.LeftPan && pan <= TrackMixer.RightPan ? "" : $"Pan runs from Left {-TrackMixer.LeftPan} to Right {TrackMixer.RightPan}.";
+
+    protected override void Change(TrackMixer mixer, int track) => mixer.SetPan(track, pan);
+}
+
+/// <summary>Gives a track back the volume and pan the song had (the Reset line of the track's menu); refused when it has them already.</summary>
+public sealed class ResetTrackMixCommand(TrackMixer mixer, int trackIndex) : TrackMixCommand(mixer, trackIndex, null)
+{
+    public override string Description => "Reset track volume and pan";
+
+    protected override string Check(TrackMixer mixer, int track) =>
+        mixer.LevelsOf(track) == mixer.OwnLevels(track) ? "This track has the song's own volume and pan already." : "";
+
+    protected override void Change(TrackMixer mixer, int track) => mixer.Restore(track, mixer.OwnLevels(track));
+}

@@ -519,7 +519,8 @@
           </DockPanel>
         </Border>
 
-        <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo and its menu (...). Mute and Solo last for this session.
+        <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo, its volume and pan (View menu, Mixer) and its menu (...). Mute and Solo last for this session.
+             The mixer's two sliders are narrow, and open to full size while the mouse is over them or the keyboard is in them, so a track still fits one row at 1366 pixels.
              One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
           <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
@@ -538,10 +539,32 @@
                                   ToolTip="Mute: this track is silent when playing (until the song is closed)." />
                     <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"
                                   ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
+                    <StackPanel x:Name="MixerPanel" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding DataContext.IsMixerShown, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
+                      <Slider x:Name="VolumeSlider" Width="48" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}" Tag="Volume"
+                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Volume of {0}'}"
+                              ToolTip="Volume in percent of the track's volume in the song (100 = as the song has it). Mute keeps it. Reset is in the track's menu." />
+                      <TextBlock Text="{Binding VolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                      <Slider x:Name="PanSlider" Width="36" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="25" VerticalAlignment="Center" Margin="6,0,0,0" Value="{Binding Pan}" Tag="Pan"
+                              Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Pan of {0}'}"
+                              ToolTip="Pan: Left 100 on the left, Centre in the middle, Right 100 on the right. Reset is in the track's menu." />
+                      <TextBlock x:Name="PanLabel" Text="{Binding PanText}" MinWidth="34" Margin="2,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                     <Button Content="…" MinWidth="30" Padding="6,2" Margin="4,0,0,0" Click="OnTrackStripMenuClick" AutomationProperties.Name="{Binding Name, StringFormat='Menu of {0}'}" ToolTip="The menu of this track." />
                   </StackPanel>
                 </Border>
                 <DataTemplate.Triggers>
+                  <Trigger SourceName="MixerPanel" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="VolumeSlider" Property="Width" Value="110" />
+                    <Setter TargetName="PanSlider" Property="Width" Value="80" />
+                    <Setter TargetName="PanLabel" Property="Visibility" Value="Visible" />
+                  </Trigger>
+                  <Trigger SourceName="MixerPanel" Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="VolumeSlider" Property="Width" Value="110" />
+                    <Setter TargetName="PanSlider" Property="Width" Value="80" />
+                    <Setter TargetName="PanLabel" Property="Visibility" Value="Visible" />
+                  </Trigger>
                   <DataTrigger Binding="{Binding IsActive}" Value="True">
                     <Setter TargetName="TrackCard" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                   </DataTrigger>

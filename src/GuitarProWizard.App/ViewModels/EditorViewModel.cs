@@ -156,6 +156,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<TrackChoice> TrackChoices { get; } = [];
 
+    /// <summary>The slider thumb the mouse holds in the track strip: the track, whether it is the volume (else the pan), and the levels from before the drag.</summary>
+    private (int Track, bool IsVolume, TrackLevels Before)? levelDrag;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSong))]
     [NotifyPropertyChangedFor(nameof(HasNoSong))]
@@ -1385,7 +1388,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         TrackChoices.Clear();
         foreach (var track in result.Song.Score.Tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged));
         }
 
         screen.Mixer.Changed += (sender, eventArgs) =>
@@ -1393,6 +1396,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             ShowTrackStates();
             UpdateSilentTracks();
         };
+        screen.Mixer.LevelsChanged += SoundTrackLevels;
         ShowActiveTrack(0);
         ShowSavedView();
         ShowFirstUnsureNote();
@@ -1418,6 +1422,81 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.Mixer.SetSoloed(track, changed.IsSoloed);
     }
 
+    /// <summary>A track's volume or pan changed (a drag, an undo, a reset) while the song plays: the player sounds it at once.</summary>
+    private void SoundTrackLevels(int track)
+    {
+        if (screen is null || transport?.IsPlaying != true)
+        {
+            return;
+        }
+
+        foreach (var message in screen.Mixer.LiveMessages(track))
+        {
+            player.SetChannelController(message.Channel, message.Data1, message.Data2);
+        }
+    }
+
+    /// <summary>
+    /// A volume or pan slider of the track strip moved. A drag (<see cref="BeginLevelDrag"/> to <see cref="EndLevelDrag"/>) only sounds the value on the way, and its end
+    /// is one undo step; a key press or a click on the slider is its own step.
+    /// </summary>
+    private void OnTrackLevelChanged(TrackChoice changed, bool isVolume)
+    {
+        int track = TrackChoices.IndexOf(changed);
+        if (screen is null || track < 0)
+        {
+            return;
+        }
+
+        if (levelDrag is not null)
+        {
+            if (isVolume)
+            {
+                screen.Mixer.SetVolume(track, changed.Volume);
+            }
+            else
+            {
+                screen.Mixer.SetPan(track, changed.Pan);
+            }
+
+            return;
+        }
+
+        var result = Apply(isVolume ? new SetTrackVolumeCommand(screen.Mixer, track, changed.Volume) : new SetTrackPanCommand(screen.Mixer, track, changed.Pan));
+        Message = result.Success ? "" : result.Message;
+        ShowTrackStates();
+    }
+
+    /// <summary>The mouse took a slider thumb of the track strip: what the track has now is what Undo goes back to.</summary>
+    public void BeginLevelDrag(TrackChoice choice, bool isVolume)
+    {
+        int track = TrackChoices.IndexOf(choice);
+        if (screen is not null && track >= 0)
+        {
+            levelDrag = (track, isVolume, screen.Mixer.LevelsOf(track));
+        }
+    }
+
+    /// <summary>The mouse let go of the slider thumb: the whole drag is one undo step (none when the value is back where it began).</summary>
+    public void EndLevelDrag(TrackChoice choice)
+    {
+        if (levelDrag is not { } drag || screen is null)
+        {
+            return;
+        }
+
+        levelDrag = null;
+        if (screen.Mixer.LevelsOf(drag.Track) != drag.Before)
+        {
+            IEditCommand command = drag.IsVolume
+                ? new SetTrackVolumeCommand(screen.Mixer, drag.Track, choice.Volume, drag.Before)
+                : new SetTrackPanCommand(screen.Mixer, drag.Track, choice.Pan, drag.Before);
+            Message = Apply(command) is { Success: false } result ? result.Message : "";
+        }
+
+        ShowTrackStates();
+    }
+
     /// <summary>The track strip shows which tracks are muted or soloed and which one has the cursor.</summary>
     private void ShowTrackStates()
     {
@@ -1428,7 +1507,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         for (int index = 0; index < TrackChoices.Count; index++)
         {
-            TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index));
+            TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index),
+                screen.Mixer.VolumePercent(index), screen.Mixer.Pan(index));
         }
     }
 
@@ -1616,7 +1696,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         TrackChoices.Clear();
         foreach (var track in tracks)
         {
-            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged));
+            TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged));
         }
 
         ShowActiveTrack(Math.Min(screen.ActiveTrack, tracks.Count - 1));

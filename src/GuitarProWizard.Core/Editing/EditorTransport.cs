@@ -365,7 +365,8 @@ public sealed class EditorTransport : IDisposable
     private void OnSongChanged()
     {
         playback.MarkChanged();
-        if (IsPlaying)
+        // A volume or pan change is sounded at once by the player (it sends the controllers); the song's sound is made again for the next play.
+        if (IsPlaying && !screen.History.ChangeKeepsPlaying)
         {
             Pause();
             SongChanged?.Invoke();

@@ -298,6 +298,14 @@ Nothing changes in a song file until you save.
   last and gets the cursor. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
+- Each track has a **volume** and a **pan** in the track strip, between **S** and **…**. The volume slider goes from 0 to 100 percent,
+  where 100 is the volume the track has in the song (it cannot be made louder than the song wrote it), with its number beside it. The pan slider goes from
+  **Left 100** over **Centre** (0) to **Right 100**. Both are narrow until the mouse is over them or the keyboard is in them, then they open to full size, and the pan says
+  **C**, **L** or **R** with its number. Click and drag, or click a slider and use the arrow keys; they move in the steps Guitar Pro has (16 levels), so what you hear is what is saved.
+  The sound changes at once, also while the song plays. One drag is one undo step. **Mute** only silences the track: its slider keeps its value.
+  **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. The volume and pan are saved in
+  the song: a .gp file keeps them, and a .mid file gets them as controller 7 (volume) and 10 (pan) at the start of the track's channel. The **Mixer**
+  line of the **View** menu (**Ctrl+Shift+B**) shows or hides the two sliders in every track. The Demo has them too; it only does not save.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
   into it and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos
   it and **…** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
@@ -500,7 +508,7 @@ the selection. The **Bar** submenu has **Select bar**, **Insert bar before**, **
 first ending of its repeat; on a bar that has an ending it says **Remove ending**), **Time signature…**, **Key signature…**,
 **Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Tuning**, **Capo**, **Show** (**Staff only**,
 **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
-asks once first, **Duplicate track**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
+asks once first, **Duplicate track**, **Reset mixer**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
@@ -1254,6 +1262,7 @@ from the same table the program uses.
 | `Ctrl+Shift+D` | Show or hide the details panel |
 | `Ctrl+F6` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
+| `Ctrl+Shift+B` | Show or hide the volume and pan sliders in the track strip |
 | `F3` | Switch between the score and the piano roll |
 
 **Play**

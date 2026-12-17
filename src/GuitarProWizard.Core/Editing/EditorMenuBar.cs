@@ -41,6 +41,7 @@ public enum MenuSetting
     DetailsPanel,
     Fretboard,
     Percussion,
+    Mixer,
     PageLayout,
 
     /// <summary>Voices 2 to 4 are drawn in their own colours in the score and the piano roll.</summary>
@@ -159,6 +160,7 @@ public static class EditorMenuBar
     public const string RenameTrackLine = "Rename track…";
     public const string DuplicateTrackLine = "Duplicate track";
     public const string KitMapLine = "Kit map…";
+    public const string ResetMixLine = "Reset mixer";
 
     // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
     // A line that opens a window or asks first ends in the one-sign ellipsis.
@@ -358,6 +360,7 @@ public static class EditorMenuBar
             Separator,
             Line("Add track…", EditorAction.AddTrack),
             TrackLineItem(DuplicateTrackLine, DuplicateTrackLine),
+            TrackLineItem(ResetMixLine, ResetMixLine),
             new("Mute track", Setting: MenuSetting.MuteTrack),
             new("Solo track", Setting: MenuSetting.SoloTrack),
             Separator,
@@ -410,6 +413,7 @@ public static class EditorMenuBar
             Line("Page down", EditorAction.PageDown),
             Line("Fretboard", EditorAction.ToggleFretboard, setting: MenuSetting.Fretboard),
             Line("Percussion", EditorAction.TogglePercussion, setting: MenuSetting.Percussion),
+            Line("Mixer", EditorAction.ToggleMixer, setting: MenuSetting.Mixer),
             Line("Piano roll", EditorAction.SwitchPianoRoll, setting: MenuSetting.PianoRoll),
             Line("Split view", EditorAction.SplitPianoRoll, setting: MenuSetting.PianoRollSplit),
             new("Velocity lane", Setting: MenuSetting.VelocityLane),
@@ -482,7 +486,7 @@ public static class EditorMenuBar
 
     /// <summary>The setting only shows a tick: choosing its line runs the key action of the line (the switch itself is the key's).</summary>
     public static bool IsTickOnly(MenuSetting setting) =>
-        setting is MenuSetting.InsertMode or MenuSetting.FilesPanel or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout;
+        setting is MenuSetting.InsertMode or MenuSetting.FilesPanel or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout;
 
     /// <summary>The words of the Selection mode line, which says the mode that is on ("Selection mode: Add").</summary>
     public static string SelectionModeLine(SelectionMode mode) => $"Selection mode: {mode}";
@@ -505,7 +509,7 @@ public static class EditorMenuBar
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
-            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice)
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice)
         {
             return state.HasSong;
         }

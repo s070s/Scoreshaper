@@ -17,3 +17,11 @@ public interface IEditCommand
     /// <summary>Puts the song back as it was before Apply.</summary>
     void Undo(Score score);
 }
+
+/// <summary>
+/// A command that changes only how the song sounds (a track's volume or pan), which playing follows at once: the sound goes on
+/// when it is done, undone or redone, instead of stopping as it does for a change of the music.
+/// </summary>
+public interface IKeepsPlaying
+{
+}

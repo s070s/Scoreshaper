@@ -27,6 +27,9 @@ public sealed class EditHistory(Score score)
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
 
+    /// <summary>True while <see cref="Changed"/> is raised for a command that only changes how the song sounds (<see cref="IKeepsPlaying"/>): playing goes on.</summary>
+    public bool ChangeKeepsPlaying { get; private set; }
+
     /// <summary>Says where the cursor is when a command is applied; the history keeps it, so an undo or redo can bring the cursor back (E33).</summary>
     public Func<CursorPlace>? PlaceSource { get; set; }
 
@@ -91,8 +94,21 @@ public sealed class EditHistory(Score score)
         Remember(command, place, result);
         undoList.Add(command);
         redoList.Clear();
-        Changed?.Invoke();
+        RaiseChanged(command);
         return result;
+    }
+
+    private void RaiseChanged(IEditCommand command)
+    {
+        ChangeKeepsPlaying = command is IKeepsPlaying;
+        try
+        {
+            Changed?.Invoke();
+        }
+        finally
+        {
+            ChangeKeepsPlaying = false;
+        }
     }
 
     /// <summary>Makes the last <paramref name="count"/> steps one step (one Undo takes them all back); does nothing for fewer than two.</summary>
@@ -166,7 +182,7 @@ public sealed class EditHistory(Score score)
         LastMovedPlace = PlaceOf(command);
         undoList.RemoveAt(undoList.Count - 1);
         redoList.Add(command);
-        Changed?.Invoke();
+        RaiseChanged(command);
         return EditResult.Done([]);
     }
 
@@ -193,7 +209,7 @@ public sealed class EditHistory(Score score)
         LastMovedPlace = PlaceOf(command);
         redoList.RemoveAt(redoList.Count - 1);
         undoList.Add(command);
-        Changed?.Invoke();
+        RaiseChanged(command);
         return result;
     }
 

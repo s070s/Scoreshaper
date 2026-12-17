@@ -641,6 +641,23 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void MixerToggle_IsCtrlShiftB_RunByTheWindow_HasAViewMenuLineThatNeedsASong_AndAKeyInTheShortcutsText()
+    {
+        var row = EditorKeys.Find("B", true, true);
+
+        Assert.Equal(EditorAction.ToggleMixer, row?.Action);
+        Assert.Equal("Ctrl+Shift+B", EditorKeys.ShortcutOf(EditorAction.ToggleMixer));
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleMixer));
+        Assert.Contains("Ctrl+Shift+B  Show or hide the volume and pan sliders in the track strip", EditorKeys.HelpText());
+        var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Items.Single(item => item.Action == EditorAction.ToggleMixer);
+        Assert.Equal("Mixer", line.Label);
+        Assert.Equal("Ctrl+Shift+B", line.KeyText);
+        Assert.True(EditorMenuBar.IsTickOnly(line.Setting));
+        Assert.True(EditorMenuBar.IsEnabled(line, new EditorMenuState(true, false, false, false, false, false, false, false, true)));
+        Assert.False(EditorMenuBar.IsEnabled(line, new EditorMenuState(false, false, false, false, false, false, false, false, false)));
+    }
+
+    [Fact]
     public void RegisteredTool_AddsItsKeyRowOnce_AndNoKeyIsUsedTwice()
     {
         var rows = EditorKeys.With(ToolTestSamples.Registry());

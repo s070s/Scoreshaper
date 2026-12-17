@@ -18,6 +18,10 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     private bool isPercussionShown;
 
+    /// <summary>The volume and pan sliders in the track strip (View menu, Mixer); on by default, for this session.</summary>
+    [ObservableProperty]
+    private bool isMixerShown = true;
+
     /// <summary>Shows the cursor in the panes that are on screen; every cursor move and edit comes through RefreshToolbar.</summary>
     private void RefreshPanes()
     {

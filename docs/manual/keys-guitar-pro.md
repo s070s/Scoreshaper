@@ -120,6 +120,7 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 | `ContextMenu` | `Menu key` or `Shift+F10` | `Menu key` or `Shift+F10` | No Guitar Pro equal | Windows' own keys |
 | `ToggleFretboard` | `Ctrl+9` | `Ctrl+F6` | Show/Hide Instrument View (Ctrl+F6) | Guitar Pro's key |
 | `TogglePercussion` | `Ctrl+0` | `Ctrl+0` | No Guitar Pro equal | |
+| `ToggleMixer` | New action | `Ctrl+Shift+B` | No Guitar Pro equal | Guitar Pro 8 has no key for its Mixer; the only free Ctrl+Shift letter, and not one of Guitar Pro's keys |
 | `SwitchPianoRoll` | `F3` | `F3` | No Guitar Pro equal | Guitar Pro's F3 is Multitrack |
 | `FindTool` | `Ctrl+Q` | `Ctrl+Q` | No Guitar Pro equal | |
 | `SelectAlternating` | `Ctrl+Shift+L` | `Ctrl+Shift+L` | No Guitar Pro equal | |

@@ -45,6 +45,15 @@ public class UndoTests(ITestOutputHelper output)
 
     private static Case OnThreeTracks(Func<IEditCommand> make, Action<Score>? setup = null) => On(ThreeTracks, make, setup);
 
+    /// <summary>A reset of a track whose volume and pan were moved (the mixer that moved them knows the song's own values).</summary>
+    private static ResetTrackMixCommand ResetOfChangedTrack(Score score)
+    {
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(1, 30);
+        mixer.SetPan(1, 40);
+        return new ResetTrackMixCommand(mixer, 1);
+    }
+
     private static PitchRemap Remap(string rules) => PitchRemap.TryParse(rules, out var table, out _) ? table : throw new ArgumentException(rules);
 
     /// <summary>Gives the second note an exact curve (the first has a Guitar Pro bend and the third a vibrato mark in <see cref="CurveSong"/>).</summary>
@@ -147,6 +156,9 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new DuplicateTrackCommand(1)),
         OnThreeTracks(() => new MoveTrackCommand(2, -1)),
         OnThreeTracks(() => new SetTrackNameCommand(1, "Rhythm", "Rh")),
+        new Case(ThreeTracks, score => new SetTrackVolumeCommand(new TrackMixer(score), 1, 50)),
+        new Case(ThreeTracks, score => new SetTrackPanCommand(new TrackMixer(score), 1, -60)),
+        new Case(ThreeTracks, score => ResetOfChangedTrack(score)),
         OnThreeTracks(() => new SetInstrumentCommand(1, OverdrivenGuitar)),
         OnThreeTracks(() => new SetStaffViewCommand(0, false, true)),
         OnThreeTracks(() => new SetTuningCommand(0, DropD, 0, TuningKeep.Sound)),

@@ -1,12 +1,14 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// One track in the Editor's track choice and the track strip under the music: its name, whether its staves are on screen,
-/// whether it is muted or soloed (for this session) and whether the cursor is in it.
+/// whether it is muted or soloed (for this session), its volume and pan sliders, and whether the cursor is in it.
 /// </summary>
-public sealed partial class TrackChoice(string name, Action<TrackChoice> shownChanged, Action<TrackChoice>? mixerChanged = null) : ObservableObject
+public sealed partial class TrackChoice(string name, Action<TrackChoice> shownChanged, Action<TrackChoice>? mixerChanged = null, Action<TrackChoice, bool>? levelChanged = null) : ObservableObject
 {
     private string trackName = name;
     private bool isShowingMixer;
@@ -29,6 +31,22 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     [ObservableProperty]
     private bool isActive;
 
+    /// <summary>The volume slider: percent of the song's own volume (0 to 100).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumeText))]
+    private int volume = TrackMixer.OwnVolumePercent;
+
+    /// <summary>The pan slider: -100 (Left 100) to 100 (Right 100), 0 is the centre.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PanText))]
+    private int pan = TrackMixer.CentrePan;
+
+    /// <summary>The number beside the volume slider.</summary>
+    public string VolumeText => Volume.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>What the pan control says: "C", "L 40" or "R 40".</summary>
+    public string PanText => Pan == TrackMixer.CentrePan ? "C" : Pan < TrackMixer.CentrePan ? $"L {-Pan}" : $"R {Pan}";
+
     /// <summary>A screen reader reads an item of the track list by this text: the track's name.</summary>
     public override string ToString() => Name;
 
@@ -44,11 +62,23 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     }
 
     /// <summary>Shows the mixer, cursor and shown state of the song (a menu line, an undo, a move or a hidden track the cursor went to changed it) without switching anything back.</summary>
-    public void ShowState(bool muted, bool soloed, bool active, bool shown)
+    public void ShowState(bool muted, bool soloed, bool active, bool shown, int volumePercent, int panValue)
     {
         isShowingMixer = true;
-        (IsMuted, IsSoloed, IsActive, IsShown) = (muted, soloed, active, shown);
+        (IsMuted, IsSoloed, IsActive, IsShown, Volume, Pan) = (muted, soloed, active, shown, volumePercent, panValue);
         isShowingMixer = false;
+    }
+
+    partial void OnVolumeChanged(int value) => ReportLevel(true);
+
+    partial void OnPanChanged(int value) => ReportLevel(false);
+
+    private void ReportLevel(bool isVolume)
+    {
+        if (!isShowingMixer)
+        {
+            levelChanged?.Invoke(this, isVolume);
+        }
     }
 
     partial void OnIsMutedChanged(bool value) => ReportMixer();

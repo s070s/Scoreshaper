@@ -1,4 +1,10 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -56,5 +62,247 @@ public class TrackMixerTests
         Assert.Empty(mixer.SilentTracks());
         delete.Undo(score);
         Assert.Equal([1], mixer.SilentTracks());
+    }
+
+    private const int OwnVolume = 12;
+    private const int OwnBalance = 8;
+
+    /// <summary>A song whose first track has a written volume of 12 (of 16) and the centre balance, so a percent maps to a whole level.</summary>
+    private static Score SongWithOwnLevels()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        score.Tracks[0].PlaybackInfo.Volume = OwnVolume;
+        score.Tracks[0].PlaybackInfo.Balance = OwnBalance;
+        return score;
+    }
+
+    private static List<ControlChangeEvent> ControllersAtStart(byte[] midi, int channel) =>
+        [.. MidiFile.Read(new MemoryStream(midi)).GetTimedEvents().Where(timed => timed.Time == 0 && timed.Event is ControlChangeEvent change && change.Channel == channel)
+            .Select(timed => (ControlChangeEvent)timed.Event)];
+
+    [Fact]
+    public void VolumeAndPan_MapBothWays_AndTheSongsOwnVolumeIs100Percent()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+
+        Assert.Equal(100, mixer.VolumePercent(0));
+        Assert.Equal(0, mixer.Pan(0));
+
+        mixer.SetVolume(0, 50);
+        mixer.SetPan(0, -50);
+
+        Assert.Equal(6, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(4, score.Tracks[0].PlaybackInfo.Balance);
+        Assert.Equal(50, mixer.VolumePercent(0));
+        Assert.Equal(-50, mixer.Pan(0));
+
+        mixer.SetVolume(0, 0);
+        mixer.SetPan(0, 100);
+
+        Assert.Equal(0, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(16, score.Tracks[0].PlaybackInfo.Balance);
+        mixer.SetVolume(0, 100);
+        mixer.SetPan(0, -100);
+        Assert.Equal(OwnVolume, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(0, score.Tracks[0].PlaybackInfo.Balance);
+        Assert.Equal(100, mixer.VolumePercent(0));
+    }
+
+    [Fact]
+    public void ValuesOutsideTheRange_AreCut_AndAnUnknownTrackIsLeftAlone()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+
+        mixer.SetVolume(0, 250);
+        mixer.SetPan(0, -400);
+        mixer.SetVolume(9, 10);
+        mixer.SetPan(9, 10);
+
+        Assert.Equal(100, mixer.VolumePercent(0));
+        Assert.Equal(-100, mixer.Pan(0));
+        Assert.Equal(100, mixer.VolumePercent(9));
+        Assert.Equal(0, mixer.Pan(9));
+        Assert.Empty(mixer.LiveMessages(9));
+    }
+
+    [Fact]
+    public void Mute_KeepsTheVolumeAndPan()
+    {
+        var mixer = new TrackMixer(SongWithOwnLevels());
+        mixer.SetVolume(0, 25);
+        mixer.SetPan(0, 25);
+
+        mixer.SetMuted(0, true);
+
+        Assert.Equal(25, mixer.VolumePercent(0));
+        Assert.Equal(25, mixer.Pan(0));
+        Assert.Equal([0], mixer.SilentTracks());
+    }
+
+    [Fact]
+    public void GuitarProFile_KeepsVolumeAndPan()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(0, 50);
+        mixer.SetPan(0, 50);
+        using var folder = new TempFolder("mixer");
+        string target = Path.Combine(folder.Path, "mixer.gp");
+
+        Assert.Equal("", new SongSaver(_ => "", _ => true, null, false).Save(score, target));
+
+        var info = ScoreReader.LoadFile(target).Tracks[0].PlaybackInfo;
+        Assert.Equal(6, info.Volume);
+        Assert.Equal(12, info.Balance);
+    }
+
+    [Fact]
+    public void VolumeAndPan_SnapToTheWholeLevelsTheGuitarProFileHolds()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(0, 33);
+        mixer.SetPan(0, 37);
+        using var folder = new TempFolder("mixer");
+        string target = Path.Combine(folder.Path, "mixer.gp");
+
+        Assert.Equal("", new SongSaver(_ => "", _ => true, null, false).Save(score, target));
+
+        var info = ScoreReader.LoadFile(target).Tracks[0].PlaybackInfo;
+        Assert.Equal(4, info.Volume);
+        Assert.Equal(11, info.Balance);
+        Assert.Equal(33, mixer.VolumePercent(0));
+        Assert.Equal(38, mixer.Pan(0));
+    }
+
+    [Fact]
+    public void MidiFile_HasControllers7And10AtTheStartOfTheTracksChannel_AsTheLiveMessagesSendThem()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(0, 50);
+        mixer.SetPan(0, 50);
+        int channel = (int)score.Tracks[0].PlaybackInfo.PrimaryChannel;
+
+        var controllers = ControllersAtStart(MidiWriter.ToBytes(score), channel);
+
+        Assert.Equal(6 * 8, controllers.Last(change => change.ControlNumber == 7).ControlValue);
+        Assert.Equal(12 * 8, controllers.Last(change => change.ControlNumber == 10).ControlValue);
+        var live = mixer.LiveMessages(0).Where(message => message.Channel == channel).ToList();
+        Assert.Equal(controllers.Last(change => change.ControlNumber == 7).ControlValue, live.Single(message => message.Data1 == 7).Data2);
+        Assert.Equal(controllers.Last(change => change.ControlNumber == 10).ControlValue, live.Single(message => message.Data1 == 10).Data2);
+    }
+
+    [Fact]
+    public void LevelsChanged_NamesTheTrack_ForEverySetAndRestore()
+    {
+        var mixer = new TrackMixer(SongWithOwnLevels());
+        var changed = new List<int>();
+        mixer.LevelsChanged += changed.Add;
+
+        mixer.SetVolume(1, 20);
+        mixer.SetPan(1, 0);
+        mixer.Restore(1, mixer.OwnLevels(1));
+
+        Assert.Equal([1, 1, 1], changed);
+    }
+
+    [Fact]
+    public void Reset_GivesBackTheSongsOwnValues_AndIsRefusedWhenThereIsNothingToReset()
+    {
+        var score = SongWithOwnLevels();
+        score.Tracks[0].PlaybackInfo.Balance = 5;
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        Assert.False(history.Do(new ResetTrackMixCommand(mixer, 0)).Success);
+
+        mixer.SetVolume(0, 10);
+        mixer.SetPan(0, 90);
+        Assert.True(history.Do(new ResetTrackMixCommand(mixer, 0)).Success);
+
+        Assert.Equal(OwnVolume, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(5, score.Tracks[0].PlaybackInfo.Balance);
+        history.Undo();
+        Assert.Equal(1, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.False(history.Do(new ResetTrackMixCommand(mixer, 7)).Success);
+    }
+
+    [Fact]
+    public void OneDrag_IsOneUndoStep_ThatPutsBackTheValueBeforeTheDrag()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        var beforeDrag = mixer.LevelsOf(0);
+
+        foreach (int percent in new[] { 75, 50, 25 })
+        {
+            mixer.SetVolume(0, percent);
+        }
+
+        Assert.True(history.Do(new SetTrackVolumeCommand(mixer, 0, 25, beforeDrag)).Success);
+
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Equal("Undo Change track volume", history.UndoText);
+        history.Undo();
+        Assert.Equal(beforeDrag, mixer.LevelsOf(0));
+        history.Redo();
+        Assert.Equal(25, mixer.VolumePercent(0));
+    }
+
+    [Fact]
+    public void PanDrag_IsOneUndoStep_AndKeepsTheVolume()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        mixer.SetVolume(0, 50);
+        var beforeDrag = mixer.LevelsOf(0);
+        mixer.SetPan(0, 25);
+        mixer.SetPan(0, -75);
+
+        Assert.True(history.Do(new SetTrackPanCommand(mixer, 0, -75, beforeDrag)).Success);
+
+        Assert.Equal(50, mixer.VolumePercent(0));
+        Assert.Equal(-75, mixer.Pan(0));
+        history.Undo();
+        Assert.Equal(beforeDrag, mixer.LevelsOf(0));
+    }
+
+    [Fact]
+    public void ValuesOutsideTheRangeAreRefused_AndLeaveTheSongAsItWas()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        var before = mixer.LevelsOf(0);
+
+        Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 0, 101)).Success);
+        Assert.False(history.Do(new SetTrackPanCommand(mixer, 0, -101)).Success);
+        Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 5, 50)).Success);
+
+        Assert.Equal(0, history.UndoSteps);
+        Assert.Equal(before, mixer.LevelsOf(0));
+    }
+
+    [Fact]
+    public void MixerCommands_KeepPlayingWhileTheyAreDoneUndoneAndRedone_AnyOtherEditStopsIt()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        var keeps = new List<bool>();
+        history.Changed += () => keeps.Add(history.ChangeKeepsPlaying);
+
+        history.Do(new SetTrackVolumeCommand(mixer, 0, 50));
+        history.Undo();
+        history.Redo();
+        history.Do(new SetTrackNameCommand(0, "Other", ""));
+        history.MarkSaved();
+
+        Assert.Equal([true, true, true, false, false], keeps);
+        Assert.False(history.ChangeKeepsPlaying);
     }
 }

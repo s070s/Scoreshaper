@@ -64,6 +64,9 @@ public sealed partial class EditorViewModel
             case EditorAction.TogglePercussion:
                 IsPercussionShown = !IsPercussionShown;
                 break;
+            case EditorAction.ToggleMixer:
+                IsMixerShown = !IsMixerShown;
+                break;
             case EditorAction.SwitchPianoRoll:
                 SwitchPianoRoll();
                 break;
@@ -186,6 +189,7 @@ public sealed partial class EditorViewModel
         MenuSetting.DetailsPanel => IsSidePanelShown,
         MenuSetting.Fretboard => IsFretboardShown,
         MenuSetting.Percussion => IsPercussionShown,
+        MenuSetting.Mixer => IsMixerShown,
         MenuSetting.PageLayout => IsPageLayout,
         MenuSetting.ColourVoices => ColourVoices,
         MenuSetting.EditOneVoice => EditOneVoice,

@@ -104,6 +104,38 @@ public class PlaybackEngineTests
     private static int Resets(SentList output) => output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal) || word.StartsWith("cc 123", StringComparison.Ordinal));
 
     [Fact]
+    public void SetChannelController_SendsTheControllerAtOnce_AndTheChaseAfterASeekUsesItInsteadOfTheSongsValue()
+    {
+        var (engine, _, output) = NewEngine();
+        var chunk = new Dry.TrackChunk(new Dry.ControlChangeEvent((SevenBitNumber)7, (SevenBitNumber)100));
+        chunk.Events.Add(new Dry.NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100) { DeltaTime = 96 });
+        chunk.Events.Add(new Dry.NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { DeltaTime = 384 });
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunk) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+        engine.Play(SoundTimeline.From(stream.ToArray()), 0);
+        output.Take();
+
+        engine.SetChannelController(0, 7, 47);
+
+        Assert.Equal(["cc 7=47"], output.Take());
+        engine.Seek(100);
+        Assert.Contains("cc 7=47", output.Take());
+    }
+
+    [Fact]
+    public void SetChannelController_IsForgottenWhenAnotherSongStarts()
+    {
+        var (engine, _, output) = NewEngine();
+        engine.Play(Song(60), 0);
+        engine.SetChannelController(0, 7, 47);
+        output.Take();
+
+        engine.Play(Song(60), 0);
+
+        Assert.DoesNotContain("cc 7=47", output.Take());
+    }
+
+    [Fact]
     public void Play_RightAfterAStop_DoesNotEndTheNotesAndResetTheChannelsAgain()
     {
         var (engine, _, output) = NewEngine();

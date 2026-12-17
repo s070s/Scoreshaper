@@ -279,6 +279,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
         items.Add(new("Delete track", Run: () => DeleteTrack(track)));
         items.Add(new(EditorMenuBar.DuplicateTrackLine, Run: () => screen.Apply(new DuplicateTrackCommand(track))));
+        items.Add(new(EditorMenuBar.ResetMixLine, Run: () => screen.Apply(new ResetTrackMixCommand(screen.Mixer, track))));
         bool isMuted = screen.Mixer.IsMuted(track);
         bool isSoloed = screen.Mixer.IsSoloed(track);
         items.Add(new(isMuted ? "Unmute track" : "Mute track", Run: () => SwitchMixer(() => screen.Mixer.SetMuted(track, !isMuted))));

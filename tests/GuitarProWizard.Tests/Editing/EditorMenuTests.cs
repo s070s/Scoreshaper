@@ -32,6 +32,26 @@ public class EditorMenuTests
     private static Hit HitOn(Beat beat) => new(0, StaffKind.Tab, beat, beat.Notes[0], (int)beat.Notes[0].String, (int)beat.Notes[0].RealValue);
 
     [Fact]
+    public void TrackMenu_ResetMixerGivesTheTrackTheSongsOwnVolumeAndPan_AsOneUndoStep_AndSaysWhenThereIsNothingToReset()
+    {
+        var (screen, menu) = Open();
+        var resetLine = () => Find(menu.Items(MenuTarget.Track), EditorMenuBar.ResetMixLine);
+        var track = screen.Score.Tracks[0].PlaybackInfo;
+        double ownVolume = track.Volume;
+        double ownBalance = track.Balance;
+
+        Assert.False(resetLine().Run!().Success);
+        screen.Mixer.SetVolume(0, 25);
+        screen.Mixer.SetPan(0, -50);
+        Assert.NotEqual((ownVolume, ownBalance), (track.Volume, track.Balance));
+
+        Assert.True(resetLine().Run!().Success);
+
+        Assert.Equal((ownVolume, ownBalance), (track.Volume, track.Balance));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
     public void Select_ANoteAnEmptySpotOfABeatAndARestGiveTheNoteMenu_AStaffTheTrackMenu_ElseNoMenu()
     {
         var (screen, menu) = Open();
