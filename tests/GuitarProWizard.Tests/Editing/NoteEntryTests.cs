@@ -202,6 +202,86 @@ public class NoteEntryTests
     }
 
     [Fact]
+    public void EnterCursorPitch_OnARestLongerThanTheChosenLength_WritesTheCursorsNote_TheRestOfTheTimeStaysARest()
+    {
+        var start = Start(Song("0.6 r.2 0.6.4 |"), StaffKind.Standard, beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        AssertSaved(start.Score, Song("0.6.4 5.6.8 r.4{d} 0.6.4 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        Assert.Equal(2, start.Cursor.Beat);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void EnterCursorPitch_OnARestWithMoreChosenLengthThanTheBarHasLeft_FillsTheBarAndTiesIntoTheNextBar()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), StaffKind.Standard, beat: 3);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r |"));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void EnterCursorPitch_OnAnExistingNote_KeepsTheNotesLengthWhateverIsChosen()
+    {
+        var start = Start(Song("0.6.2 2.6.4 3.6.4 |"), StaffKind.Standard);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        var first = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.Equal(Duration.Half, first.Duration);
+        Assert.Equal(LowA, (int)first.Notes.Single().RealValue);
+        Assert.Equal(3, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+    }
+
+    [Fact]
+    public void EnterCursorPitch_InInsertMode_PushesTheLaterMusicOn_AndWritesTheCursorsNote()
+    {
+        var start = Start(Song("0.6 2.6 3.6 |"), StaffKind.Standard, beat: 1);
+        start.Entry.IsInsertMode = true;
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        var beats = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(LowA, (int)beats[1].Notes.Single().RealValue);
+        Assert.Equal(4, beats.Count);
+    }
+
+    [Fact]
+    public void TypeFret_OnTheStaffWithChooseString_PutsTheFretOnTheStringNearestTheCursorsPitch()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r |"), StaffKind.Standard, beat: 3);
+
+        Assert.True(start.Entry.TypeFret(0, choosesString: true).Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 0.5 |"));
+    }
+
+    [Fact]
+    public void TypeFret_OnTheStaffWithChooseString_JoinsASecondQuickDigitIntoOneFret()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r |"), StaffKind.Standard, beat: 3, pitch: 52);
+
+        Assert.True(start.Entry.TypeFret(1, choosesString: true).Success);
+        Assert.True(start.Entry.TypeFret(2, choosesString: true).Success);
+
+        var note = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].Notes.Single();
+        Assert.Equal(12, (int)note.Fret);
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
     public void TypeFret_OnAnExistingNote_KeepsTheNotesLengthWhateverIsChosen()
     {
         var start = Start(Song("0.6.2 2.6.4 3.6.4 |"));

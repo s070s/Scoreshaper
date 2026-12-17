@@ -196,18 +196,62 @@ public class EditorKeysTests
     }
 
     [Fact]
-    public void Digits_OnTheStaffSayWhereToTypeAndChangeNothing()
+    public void Digits_OnTheStaffWriteThatFretOnTheStringNearestTheCursorsLine()
     {
         var (screen, keys) = Open();
         Press(keys, "Tab");
-        var before = EditTestHelper.SavedContent(screen.Score);
+        int cursorPitch = screen.Cursor.Pitch;
+        var staff = screen.Score.Tracks[0].Staves[0];
+        int expectedString = Enumerable.Range(1, staff.Tuning.Count)
+            .MinBy(number => Math.Abs((int)staff.Tuning[staff.Tuning.Count - number] + (int)staff.Capo + 7 - (int)staff.TranspositionPitch - cursorPitch));
 
         var result = Press(keys, "D7");
 
+        Assert.True(result.Success);
+        var written = BeatAt(screen, 0, 0).Notes.Single(note => (int)note.Fret == 7);
+        Assert.Equal(expectedString, (int)written.String);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Enter_OnTheStaffWritesTheNoteAtTheCursorsLineOrSpace_AndUpAndDownMoveItOneStep()
+    {
+        var (screen, keys) = Open();
+        Press(keys, "Tab");
+        Press(keys, "Up");
+        Press(keys, "Up");
+        int pitch = screen.Cursor.Pitch;
+
+        var result = Press(keys, "Return");
+
+        Assert.True(result.Success);
+        var first = BeatAt(screen, 0, 0);
+        Assert.Equal(pitch, (int)first.Notes.Single().RealValue);
+        Assert.Equal(Duration.Quarter, first.Duration);
+        Assert.Equal(1, screen.Cursor.Beat);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Enter_OnTheTab_SaysWhereToTypeAndChangesNothing()
+    {
+        var (screen, keys) = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Press(keys, "Return");
+
         Assert.False(result.Success);
-        Assert.Equal("Type A-G here, or press Tab for the tab.", result.Message);
+        Assert.Equal("Press Tab to type on the staff, or type a fret.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Enter_IsAScoreKey_AndTheRollKeepsItsOwnEnter()
+    {
+        Assert.Equal(EditorAction.EnterNote, EditorKeys.Find("Return", false, false)?.Action);
+        Assert.Equal(EditorAction.EnterNote, EditorKeys.Find("Enter", false, false)?.Action);
+        Assert.Contains(EditorKeys.All, row => row.Action == EditorAction.RollStampPlace && row.Scope == EditorKeyScope.Roll);
     }
 
     [Fact]

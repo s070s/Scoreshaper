@@ -154,6 +154,22 @@ public class EditorCursorTests
     }
 
     [Fact]
+    public void PitchStep_FollowsTheKeySignature_OneLineOrSpaceAtATime()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" \\ks G . :4 1.6 1.6 1.6 1.6 |");
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 65);
+
+        cursor.PitchStep(1);
+        Assert.Equal(66, cursor.Pitch);
+        cursor.PitchStep(1);
+        Assert.Equal(67, cursor.Pitch);
+        cursor.PitchStep(-1);
+        cursor.PitchStep(-1);
+        cursor.PitchStep(-1);
+        Assert.Equal(62, cursor.Pitch);
+    }
+
+    [Fact]
     public void MatchingNote_IsTheNoteOnTheOtherStaff_ByStringOrByPitch()
     {
         var score = Song();

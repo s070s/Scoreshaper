@@ -340,10 +340,12 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with **Up** and **Down**
   between the digits. **Right** goes to the next beat. A second digit within a second makes a two-digit fret on the same
   note, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
-- Digits on the staff say where to type: type A-G there, or press **Tab** for the tab.
+- On the staff, a digit **0** to **9** writes that fret on the string where it sounds nearest the cursor's line or space.
 - On the staff, type a letter **A** to **G**: the note nearest to the one before it is entered. **Up** and **Down** move
-  the cursor to the next higher or lower note, and **Ctrl+Up** and **Ctrl+Down** go an octave.
-- A letter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
+  the cursor to the next higher or lower line or space of the key, and **Ctrl+Up** and **Ctrl+Down** go an octave. **Enter**
+  writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
+  that line or space (also in Insert mode); it never adds a note.
+- A letter or Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
 - Typing over a note keeps that note's length. A note typed on a rest, or as a new beat at the end of the song, gets the
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
@@ -1122,6 +1124,7 @@ from the same table the program uses.
 | `0-9` | Fret on the string |
 | `Ctrl+Alt+1-4` | Choose the voice typing goes to (voice 1 to 4) |
 | `A-G` | Note on the staff |
+| `Enter` | Note at the cursor's line or space on the staff |
 | `-` | Shorter note |
 | `+` | Longer note |
 | `R` | Rest |

@@ -9,6 +9,7 @@ public class EditorClickTests
     // alphaTab counts strings from the lowest: the chord (0.6 2.5 2.4) is on strings 1, 2 and 3.
     private const int ChordString = 2;
     private const double TinyMovePixels = 6;
+    private const double LowerClickUnits = 16;
 
     private static EditorScreen DrawnScreen()
     {
@@ -116,6 +117,33 @@ public class EditorClickTests
         mouse.Press(rest.X, rest.Y, false, false);
 
         Assert.Equal([(1, (int?)null)], Selected(screen));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AClickOnAnEmptyPlaceOfTheStaff_PutsTheCursorOnThatLineOrSpace_AndNeverAddsANote(bool isInsertMode)
+    {
+        var screen = DrawnScreen();
+        screen.Entry.IsInsertMode = isInsertMode;
+        var mouse = new EditorMouse(screen);
+        var (placed, staffSpot) = screen.Placed.SelectMany(placed => placed.Line.Staves.Select(spot => (placed, spot)))
+            .First(item => item.spot.Kind == StaffKind.Standard);
+        var rest = screen.Placed.SelectMany(placed => placed.Line.Beats).First(spot => spot.Kind == StaffKind.Standard && spot.Beat.Index == 1);
+        double x = placed.X + ((rest.Box.X + (rest.Box.Width / 2)) * screen.DrawScale);
+        double topLineY = placed.Y + (staffSpot.Box.Y * screen.DrawScale);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        mouse.Press(x, topLineY, false, false);
+        mouse.Release();
+        int topLinePitch = screen.Cursor.Pitch;
+        mouse.Press(x, topLineY + (screen.DrawScale * LowerClickUnits), false, false);
+        mouse.Release();
+
+        Assert.Equal(StaffKind.Standard, screen.Cursor.Kind);
+        Assert.True(screen.Cursor.Pitch < topLinePitch, "A click lower on the staff must put the cursor on a lower pitch.");
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
     }
 
     [Fact]

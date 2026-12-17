@@ -316,7 +316,7 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public byte[]? EntrySound(EditorAction action, BeatPosition? before)
     {
-        if (!HearsEntries || IsPlaying || action is not (EditorAction.Fret or EditorAction.Letter))
+        if (!HearsEntries || IsPlaying || action is not (EditorAction.Fret or EditorAction.Letter or EditorAction.EnterNote))
         {
             return null;
         }

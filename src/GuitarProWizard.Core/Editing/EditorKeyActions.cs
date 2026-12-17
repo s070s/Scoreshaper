@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 {
     private const string NothingHere = "Place the cursor on a note or rest first.";
-    private const string DigitsOnTheStaff = "Type A-G here, or press Tab for the tab.";
+    private const string EnterOnTheTab = "Press Tab to type on the staff, or type a fret.";
     private const string NothingCopied = "Copy or cut some music first.";
     private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
     private const string SavedByTheWindow = "Ctrl+S saves from the window.";
@@ -30,6 +30,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         {
             EditorAction.Fret => TypeFret(typed - '0'),
             EditorAction.Letter => TypeLetter(typed),
+            EditorAction.EnterNote => EnterCursorNote(),
             EditorAction.ActiveVoice => cursor.SetVoice(typed - '0'),
             EditorAction.ShorterNote => ChangeLength(shorter: true),
             EditorAction.LongerNote => ChangeLength(shorter: false),
@@ -113,7 +114,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         return () => screen.Cursor.PitchStep(direction);
     }
 
-    /// <summary>Typing ends the selection (like a move does), so the next dot, tie or length goes to the beat under the screen.Cursor. On the staff a digit says where digits go; on a drum track any digit puts the screen.Cursor's drum in or takes it out.</summary>
+    /// <summary>Typing ends the selection (like a move does), so the next dot, tie or length goes to the beat under the screen.Cursor. On the staff a digit writes that fret on the string nearest the cursor's line or space; on a drum track any digit puts the screen.Cursor's drum in or takes it out.</summary>
     private EditResult TypeFret(int fret)
     {
         if (screen.Cursor.IsOnDrums)
@@ -122,13 +123,25 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         }
 
         bool isStringed = screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed;
-        if (screen.Cursor.Kind == StaffKind.Standard && isStringed)
+        screen.Selection.Clear();
+        return screen.Finish(screen.Entry.TypeFret(fret, choosesString: screen.Cursor.Kind == StaffKind.Standard && isStringed));
+    }
+
+    /// <summary>Enter: on the staff the note at the cursor's line or space; on a drum track the hit of the cursor's drum (as a digit does); on the tab nothing (the digits write there).</summary>
+    private EditResult EnterCursorNote()
+    {
+        if (screen.Cursor.IsOnDrums)
         {
-            return EditResult.Refused(DigitsOnTheStaff);
+            return PaneEntry.ToggleDrum(screen, screen.Cursor.Pitch);
+        }
+
+        if (screen.Cursor.Kind == StaffKind.Tab)
+        {
+            return EditResult.Refused(EnterOnTheTab);
         }
 
         screen.Selection.Clear();
-        return screen.Finish(screen.Entry.TypeFret(fret));
+        return screen.Finish(screen.Entry.EnterCursorPitch());
     }
 
     private EditResult TypeLetter(char letter)

@@ -5,6 +5,7 @@ public enum EditorAction
 {
     Fret,
     Letter,
+    EnterNote,
     ShorterNote,
     LongerNote,
     Rest,
@@ -402,6 +403,7 @@ public static class EditorKeys
         new("0-9", false, false, EditorAction.Fret, NotesGroup, "Fret on the string"),
         new("1-4", true, false, EditorAction.ActiveVoice, NotesGroup, "Choose the voice typing goes to (voice 1 to 4)", Alt: true),
         new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff"),
+        new("Enter", false, false, EditorAction.EnterNote, NotesGroup, "Note at the cursor's line or space on the staff"),
         new("-", false, false, EditorAction.ShorterNote, NotesGroup, "Shorter note"),
         new("+", false, false, EditorAction.LongerNote, NotesGroup, "Longer note"),
         new("R", false, false, EditorAction.Rest, NotesGroup, "Rest"),

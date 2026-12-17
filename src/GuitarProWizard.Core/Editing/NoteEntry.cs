@@ -196,8 +196,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// A digit sets or adds the note on the cursor's string and keeps the beat's other notes and its length (a new beat at the
     /// end of the song gets the chosen length); the cursor stays on the beat, so a second digit within the window makes one
     /// two-digit fret on the same note when the string has it. Insert mode and filling a rhythm's rests still move on.
+    /// With <paramref name="choosesString"/> (a digit on the staff) the note goes on the string where this fret sounds nearest the cursor's line or space.
     /// </summary>
-    public EditResult TypeFret(int digit)
+    public EditResult TypeFret(int digit, bool choosesString = false)
     {
         if (digit < 0 || digit > HighestDigit)
         {
@@ -207,11 +208,16 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         int stringNumber = cursor.StringNumber;
         int fret = digit;
         var earlier = pending;
-        bool isTwoDigit = earlier is not null && CanJoin(earlier, digit);
+        bool isTwoDigit = earlier is not null && CanJoin(earlier, digit, checksString: !choosesString);
         if (isTwoDigit)
         {
             TakeBack(earlier!);
             fret = earlier!.Fret * DigitBase + digit;
+        }
+
+        if (choosesString)
+        {
+            stringNumber = StringNearestCursorPitch(fret);
         }
 
         bool addsBar = cursor.IsAtEnd;
@@ -237,16 +243,19 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>A letter A-G enters that note nearest to the note before; a typed string chooses its string, otherwise ScoreShaper does.</summary>
     public EditResult TypeLetter(char letter)
     {
-        pending = null;
         int? pitch = PitchInput.FromLetter(letter, PreviousPitch());
-        if (pitch is null)
-        {
-            return EditResult.Refused("A note is typed with the letters A to G.");
-        }
+        return pitch is null ? EditResult.Refused("A note is typed with the letters A to G.") : EnterPitch(pitch.Value);
+    }
 
+    /// <summary>Enter on the staff: the note at the cursor's line or space (its pitch follows the clef and key), with the length rules of a typed letter.</summary>
+    public EditResult EnterCursorPitch() => EnterPitch(cursor.Pitch);
+
+    private EditResult EnterPitch(int pitch)
+    {
+        pending = null;
         int stringNumber = typedString;
         typedString = StaffPitch.ChooseString;
-        return Enter(position => new SetPitchCommand(position, pitch.Value, stringNumber));
+        return Enter(position => new SetPitchCommand(position, pitch, stringNumber));
     }
 
     /// <summary>The string for the next typed letter, as Guitar Pro numbers it (1 = highest); 0 lets ScoreShaper choose.</summary>
@@ -317,10 +326,18 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return cursor.IsAtEnd ? EditResult.Refused("Place the cursor in a bar first.") : history.Do(new FillBarCommand(cursor.Position!, Length));
     }
 
-    private bool CanJoin(PendingFret earlier, int digit)
+    /// <summary>The string where the fret sounds nearest the cursor's pitch (the lowest string on a tie).</summary>
+    private int StringNearestCursorPitch(int fret)
+    {
+        var staff = score.Tracks[cursor.Track].Staves[0];
+        return Enumerable.Range(1, staff.Tuning.Count)
+            .MinBy(stringNumber => Math.Abs(StaffPitch.OpenPitch(staff, stringNumber) + fret - (int)staff.TranspositionPitch - cursor.Pitch));
+    }
+
+    private bool CanJoin(PendingFret earlier, int digit, bool checksString = true)
     {
         bool isSameSpot = earlier.UndoSteps == history.UndoSteps && earlier.Bar == cursor.Bar && earlier.Beat == cursor.Beat
-            && earlier.AtEnd == cursor.IsAtEnd && earlier.StringNumber == cursor.StringNumber;
+            && earlier.AtEnd == cursor.IsAtEnd && (!checksString || earlier.StringNumber == cursor.StringNumber);
         bool isQuick = clock.GetUtcNow() - earlier.At <= TwoDigitWindow;
         int highestFret = BarRules.HighestFret(score.Tracks[cursor.Track].Staves[0]);
         return isSameSpot && isQuick && earlier.Fret > 0 && earlier.Fret * DigitBase + digit <= highestFret;
