@@ -185,6 +185,27 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_VoicePart_NamesTheVoiceMenuAndEveryLineOfIt_AndTheStatusLineLists()
+    {
+        string guide = ReadGuide();
+        int start = guide.IndexOf("#### Voices", StringComparison.Ordinal);
+        int end = guide.IndexOf("\n#", start + 1, StringComparison.Ordinal);
+        string voices = guide[start..end];
+        string[] lines =
+        [
+            EditorMenuBar.AddVoiceLine, EditorMenuBar.RemoveVoiceLine, EditorMenuBar.DeleteEmptyRestsLine, EditorMenuBar.MoveToVoiceLine, EditorMenuBar.CopyVoiceLine,
+            EditorMenuBar.SplitIntoVoicesLine, EditorMenuBar.MergeVoicesLine, EditorMenuBar.MergeTracksLine, "Voice 1", "Voice 4",
+        ];
+
+        var missing = lines.Where(line => !voices.Contains("**" + line + "**", StringComparison.Ordinal)).ToList();
+
+        Assert.True(missing.Count == 0, "The voice part does not name these Voice menu lines in bold: " + string.Join(", ", missing));
+        Assert.Contains("**" + EditorMenuBar.VoiceMenuTitle + "** menu", voices, StringComparison.Ordinal);
+        Assert.DoesNotContain("**Bar** menu", voices, StringComparison.Ordinal);
+        Assert.Contains("**Ctrl+Alt+1** to **Ctrl+Alt+4**", voices, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Guide_PianoRollChapter_PointsToMarksOnNotes()
     {
         string guide = ReadGuide();

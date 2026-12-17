@@ -10,6 +10,28 @@
     <ItemsPanelTemplate x:Key="HorizontalPanel">
       <StackPanel Orientation="Horizontal" />
     </ItemsPanelTemplate>
+    <!-- A status line item that opens a short list to pick from (EditorView.xaml.cs, OnStatusPickClick). It looks like the voice box did: a thin frame, the caption text. -->
+    <Style x:Key="StatusPickButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Margin" Value="0,0,20,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Padding="6,0" BorderThickness="1" CornerRadius="{StaticResource ControlRadius}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="Transparent">
+              <TextBlock Text="{TemplateBinding Content}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <DataTemplate x:Key="ToolbarChoiceTemplate" DataType="{x:Type vm:ToolbarChoice}">
       <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}" />
     </DataTemplate>
@@ -271,6 +293,8 @@
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
+        <ItemsControl ItemsSource="{Binding VoiceChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0"
+                      AutomationProperties.Name="Voice" />
         <ListBox Style="{StaticResource SegmentedControl}" Focusable="False" SelectedIndex="{Binding TypingIndex}" Margin="0,0,10,0" AutomationProperties.Name="Typing goes to"
                  PreviewMouseLeftButtonDown="OnUnfocusableChoiceMouseDown"
                  ToolTip="{local:KeyText Text='Where typing goes; a click on a note on the staff switches to Staff', Editor=SwitchStaff}">
@@ -532,16 +556,18 @@
                 AutomationProperties.Name="Status line">
           <!-- A DockPanel: the hint gets what is left and is cut short (its tooltip has all of it) instead of running under the Details panel. -->
           <DockPanel>
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Bar}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Bar}" Tag="{x:Static edit:StatusPickKind.Bar}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="Bar" ToolTip="Go to a bar" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Track}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Track}" Tag="{x:Static edit:StatusPickKind.Track}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="Track" ToolTip="Choose the active track" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Typing}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
-            <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Mode}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
-            <Border DockPanel.Dock="Left" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" CornerRadius="{StaticResource ControlRadius}" Padding="6,0" Margin="0,0,20,0"
-                    ToolTip="{local:KeyText Text='The voice typing goes to', Editor=ActiveVoice}" AutomationProperties.Name="Active voice">
-              <TextBlock Text="{Binding Status.Voice}" Style="{StaticResource Caption}" />
-            </Border>
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Typing}" Tag="{x:Static edit:StatusPickKind.Typing}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="Typing goes to" ToolTip="{local:KeyText Text='Choose where typing goes: the tab or the staff', Editor=SwitchStaff}" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Mode}" Tag="{x:Static edit:StatusPickKind.Mode}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="Entry mode" ToolTip="{local:KeyText Text='Choose overwrite or insert mode', Editor=InsertMode}" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Voice}" Tag="{x:Static edit:StatusPickKind.Voice}" Click="OnStatusPickClick"
+                    AutomationProperties.Name="Active voice" ToolTip="{local:KeyText Text='Change the voice typing goes to', Editor=ActiveVoice}" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Text}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverHint}" />

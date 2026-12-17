@@ -204,11 +204,13 @@ public class Stage3VoiceSplitTests
     }
 
     [Fact]
-    public void TheEditMenu_HasSplitIntoVoices_WithNoKey_AndTheToolIsRegistered()
+    public void TheVoiceMenu_HasSplitIntoVoices_WithNoKey_AndTheToolIsRegistered()
     {
+        var voice = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle);
         var edit = EditorMenuBar.Menus.Single(menu => menu.Title == "Edit");
 
-        Assert.Contains("Split into voices", edit.Lines.Select(line => line.Label));
+        Assert.Contains("Split into voices", voice.Lines.Select(line => line.Label));
+        Assert.DoesNotContain("Split into voices", edit.Lines.Select(line => line.Label));
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.SplitIntoVoices));
         Assert.NotNull(EditorTools.Registry.ForId("split-into-voices"));
     }

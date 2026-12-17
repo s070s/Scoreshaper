@@ -128,12 +128,15 @@ public class Stage3VoiceTests
     }
 
     [Fact]
-    public void TheBarMenu_HasAddVoiceAndRemoveVoice()
+    public void TheVoiceMenu_HasAddVoiceAndRemoveVoice_AndTheBarMenuNoLonger()
     {
-        var lines = EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Select(line => line.Label).ToList();
+        var lines = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle).Lines.Select(line => line.Label).ToList();
+        var barLines = EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Select(line => line.Label).ToList();
 
         Assert.Contains("Add voice", lines);
         Assert.Contains("Remove voice…", lines);
+        Assert.DoesNotContain("Add voice", barLines);
+        Assert.DoesNotContain("Remove voice…", barLines);
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.AddVoice));
     }
 

@@ -224,10 +224,11 @@ public class Stage3VoiceLockTests
     }
 
     [Fact]
-    public void DeleteEmptyRests_IsABarMenuLineAndATool_OneUndoStep()
+    public void DeleteEmptyRests_IsAVoiceMenuLineAndATool_OneUndoStep()
     {
         using var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
-        Assert.Contains("Delete empty rests", EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Select(line => line.Label));
+        Assert.Contains("Delete empty rests", EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle).Lines.Select(line => line.Label));
+        Assert.DoesNotContain("Delete empty rests", EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Select(line => line.Label));
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
 
         var result = VoiceTool.DeleteEmptyRestsRun(screen, new ToolValues());

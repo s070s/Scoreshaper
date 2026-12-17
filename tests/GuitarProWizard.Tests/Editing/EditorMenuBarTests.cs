@@ -44,15 +44,15 @@ public class EditorMenuBarTests
         // Duplicate section and Renumber markers have a line in the Bar menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.DuplicateSection);
         actions.Remove(EditorAction.RenumberMarkers);
-        // Add voice, Remove voice and Delete empty rests have a line in the Bar menu and, as tools, one in the Tools menu.
+        // Add voice, Remove voice and Delete empty rests have a line in the Voice menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.AddVoice);
         actions.Remove(EditorAction.RemoveVoice);
         actions.Remove(EditorAction.DeleteEmptyRests);
-        // Split into voices has a line in the Edit menu and, as a tool, one in the Tools menu.
+        // Split into voices has a line in the Voice menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.SplitIntoVoices);
-        // Merge voices into chords, Merge tracks as voices and Split into tracks have a line in the Edit menu and, as tools, one in the Tools menu.
+        // Merge voices into chords and Merge tracks as voices have a line in the Voice menu, Split into tracks one in the Edit menu, and all three, as tools, one in the Tools menu.
         new[] { EditorAction.MergeVoices, EditorAction.MergeTracksAsVoices, EditorAction.SplitIntoTracks }.ToList().ForEach(action => actions.Remove(action));
-        // Move to voice 1 to 4 and Copy voice to have a line in the Edit menu and, as tools, one in the Tools menu.
+        // Move to voice 1 to 4 and Copy voice to have a line in the Voice menu and, as tools, one in the Tools menu.
         new[] { EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4, EditorAction.CopyVoice }.ToList().ForEach(action => actions.Remove(action));
         // The piano roll's keys are not in the bar, but a tool with a roll key (Join notes: J) has its line in the Tools menu.
         var editorActions = EditorKeys.All.Where(row => row.Scope == EditorKeyScope.Editor).Select(row => row.Action);
@@ -92,18 +92,51 @@ public class EditorMenuBarTests
             Assert.DoesNotContain('_', item.Label);
             Assert.InRange(item.Label.Split(' ').Length, 1, 5); // five: the two play switches that say plainly what they do
         });
-        Assert.Equal(["File", "Edit", "Note", "Bar", "Track", "View", "Play"], EditorMenuBar.Menus.Take(7).Select(menu => menu.Title));
+        Assert.Equal(["File", "Edit", "Note", "Bar", "Voice", "Track", "View", "Play"], EditorMenuBar.Menus.Take(8).Select(menu => menu.Title));
     }
 
     [Fact]
     public void Menus_EachOpenWithAnAltLetterOfItsOwn_TrackWithRAndToolsWithT()
     {
-        Assert.Equal(['F', 'E', 'N', 'B', 'R', 'V', 'P', 'C', 'T'], EditorMenuBar.Menus.Select(menu => menu.AccessLetter!.Value));
+        Assert.Equal(['F', 'E', 'N', 'B', 'O', 'R', 'V', 'P', 'C', 'T'], EditorMenuBar.Menus.Select(menu => menu.AccessLetter!.Value));
         Assert.All(EditorMenuBar.Menus, menu => Assert.DoesNotContain('_', menu.Title));
         var letters = EditorMenuBar.Menus.Select(menu => menu.AccessLetter).ToList();
         Assert.DoesNotContain(null, letters);
         Assert.Equal(letters.Count, letters.Distinct().Count());
         Assert.Null(new MenuBarMenu("Other", []).AccessLetter);
+    }
+
+    [Fact]
+    public void VoiceMenu_HoldsVoice1To4WithTheirKeys_ThenEveryVoiceAction_EachOnceInOneTopMenu()
+    {
+        var voice = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle);
+        var choices = voice.Lines.Where(line => line.Voice > 0).ToList();
+
+        Assert.Equal(["Voice 1", "Voice 2", "Voice 3", "Voice 4"], choices.Select(line => line.Label));
+        Assert.Equal(["Ctrl+Alt+1", "Ctrl+Alt+2", "Ctrl+Alt+3", "Ctrl+Alt+4"], choices.Select(line => line.KeyText));
+        Assert.Equal(
+            [EditorMenuBar.AddVoiceLine, EditorMenuBar.RemoveVoiceLine, EditorMenuBar.MoveToVoiceLine, EditorMenuBar.CopyVoiceLine, EditorMenuBar.SplitIntoVoicesLine,
+             EditorMenuBar.MergeVoicesLine, EditorMenuBar.MergeTracksLine, EditorMenuBar.DeleteEmptyRestsLine],
+            voice.Items.Where(line => !line.IsSeparator && line.Voice == 0).Select(line => line.Label));
+
+        var voiceActions = new[]
+        {
+            EditorAction.AddVoice, EditorAction.RemoveVoice, EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4,
+            EditorAction.CopyVoice, EditorAction.SplitIntoVoices, EditorAction.MergeVoices, EditorAction.MergeTracksAsVoices, EditorAction.DeleteEmptyRests,
+        };
+        var barMenus = EditorMenuBar.Menus.Where(menu => menu.Title != EditorMenuBar.ToolsMenuTitle).ToList();
+        Assert.All(voiceActions, action => Assert.Equal(["Voice"], barMenus.Where(menu => menu.Lines.Any(line => line.Action == action)).Select(menu => menu.Title)));
+    }
+
+    [Fact]
+    public void VoiceMenuChoices_AreOnOnlyWithASong_AndTheirKeyIsTheKeyListsVoiceRow()
+    {
+        var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
+        var choices = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle).Lines.Where(line => line.Voice > 0).ToList();
+
+        Assert.All(choices, line => Assert.False(EditorMenuBar.IsEnabled(line, noSong)));
+        Assert.All(choices, line => Assert.True(EditorMenuBar.IsEnabled(line, OpenSong)));
+        Assert.Equal("Ctrl+Alt+1-4", EditorKeys.ShortcutOf(EditorAction.ActiveVoice));
     }
 
     [Theory]

@@ -75,7 +75,8 @@ public enum MenuSetting
 /// One line of the menu bar: its words, and what it does. It runs a key action (<paramref name="Action"/>), a line of the track menu
 /// (<paramref name="TrackLine"/>, the label EditorMenu gives it) or switches a setting. A line with no words is a separator.
 /// <paramref name="TakesKeyboard"/>: the line puts the keyboard in a box (a side-panel field, the Go to box), so the music must not take it back.
-/// A line with <paramref name="Children"/> opens a submenu of those lines and does nothing itself.
+/// A line with <paramref name="Children"/> opens a submenu of those lines and does nothing itself. A line with a <paramref name="Voice"/> (1 to 4) is a Voice menu choice of the voice
+/// typing goes to: it shows a tick when that voice is the active one, and its key is Ctrl+Alt with that number.
 /// </summary>
 public sealed record MenuBarItem(
     string Label,
@@ -84,7 +85,8 @@ public sealed record MenuBarItem(
     MenuSetting Setting = MenuSetting.None,
     bool TakesKeyboard = false,
     IReadOnlyList<MenuBarItem>? Children = null,
-    AppKeyAction? App = null)
+    AppKeyAction? App = null,
+    int Voice = 0)
 {
     public bool IsSeparator => Label.Length == 0;
 
@@ -92,7 +94,7 @@ public sealed record MenuBarItem(
     public bool IsGroup => Children is { Count: > 0 };
 
     /// <summary>The key words shown at the right of the line ("Ctrl+Z"), taken from the key list; "" for a line without a key.</summary>
-    public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : App is { } app ? AppKeys.CaptionOf(app) : "";
+    public string KeyText => Action is { } action ? EditorKeys.ShortcutOf(action) : App is { } app ? AppKeys.CaptionOf(app) : Voice > 0 ? EditorKeys.VoiceShortcut(Voice) : "";
 }
 
 /// <summary>One menu of the bar: its title and its lines.</summary>
@@ -110,6 +112,7 @@ public sealed record MenuBarMenu(string Title, IReadOnlyList<MenuBarItem> Items)
         ["Edit"] = 'E',
         ["Note"] = 'N',
         ["Bar"] = 'B',
+        [EditorMenuBar.VoiceMenuTitle] = 'O',
         ["Track"] = 'R',
         ["View"] = 'V',
         ["Play"] = 'P',
@@ -217,6 +220,9 @@ public static class EditorMenuBar
     /// <summary>The line of one choice of the Metronome volume list: "Off", "25 %", ...</summary>
     public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent}%";
 
+    /// <summary>The title of the menu of the voices: the voice typing goes to and every action that adds, moves, copies, splits or merges voices.</summary>
+    public const string VoiceMenuTitle = "Voice";
+
     /// <summary>The title of the menu of the score tools.</summary>
     public const string ToolsMenuTitle = "Tools";
 
@@ -259,17 +265,6 @@ public static class EditorMenuBar
             Line("Paste", EditorAction.Paste),
             Line("Delete", EditorAction.Delete),
             Line("Clear techniques", EditorAction.ClearTechniques),
-            new(MoveToVoiceLine, Children:
-            [
-                Line("Voice 1", EditorAction.MoveToVoice1),
-                Line("Voice 2", EditorAction.MoveToVoice2),
-                Line("Voice 3", EditorAction.MoveToVoice3),
-                Line("Voice 4", EditorAction.MoveToVoice4),
-            ]),
-            Line(CopyVoiceLine, EditorAction.CopyVoice),
-            Line(SplitIntoVoicesLine, EditorAction.SplitIntoVoices),
-            Line(MergeVoicesLine, EditorAction.MergeVoices),
-            Line(MergeTracksLine, EditorAction.MergeTracksAsVoices),
             Line(SplitIntoTracksLine, EditorAction.SplitIntoTracks),
             Separator,
             Line("Select all", EditorAction.SelectAll),
@@ -316,9 +311,6 @@ public static class EditorMenuBar
             Line("Insert bar after", EditorAction.InsertBarAfter),
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
-            Line(AddVoiceLine, EditorAction.AddVoice),
-            Line(RemoveVoiceLine, EditorAction.RemoveVoice),
-            Line(DeleteEmptyRestsLine, EditorAction.DeleteEmptyRests),
             Separator,
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
@@ -336,6 +328,28 @@ public static class EditorMenuBar
             Line(MakeSlashesLine, EditorAction.MakeSlashes),
             Line(BackToNotesLine, EditorAction.BackToNotes),
             Line(CleanUpLine, EditorAction.CleanUp),
+        ]),
+        new(VoiceMenuTitle,
+        [
+            VoiceChoice(1),
+            VoiceChoice(2),
+            VoiceChoice(3),
+            VoiceChoice(4),
+            Separator,
+            Line(AddVoiceLine, EditorAction.AddVoice),
+            Line(RemoveVoiceLine, EditorAction.RemoveVoice),
+            new(MoveToVoiceLine, Children:
+            [
+                Line("Voice 1", EditorAction.MoveToVoice1),
+                Line("Voice 2", EditorAction.MoveToVoice2),
+                Line("Voice 3", EditorAction.MoveToVoice3),
+                Line("Voice 4", EditorAction.MoveToVoice4),
+            ]),
+            Line(CopyVoiceLine, EditorAction.CopyVoice),
+            Line(SplitIntoVoicesLine, EditorAction.SplitIntoVoices),
+            Line(MergeVoicesLine, EditorAction.MergeVoices),
+            Line(MergeTracksLine, EditorAction.MergeTracksAsVoices),
+            Line(DeleteEmptyRestsLine, EditorAction.DeleteEmptyRests),
         ]),
         new("Track",
         [
@@ -501,6 +515,11 @@ public static class EditorMenuBar
             return true;
         }
 
+        if (item.Voice > 0)
+        {
+            return state.HasSong;
+        }
+
         if (item.IsGroup)
         {
             return item.Children!.Any(child => IsEnabled(child, state));
@@ -551,6 +570,8 @@ public static class EditorMenuBar
 
     private static MenuBarItem Line(string label, EditorAction action, bool takesKeyboard = false, MenuSetting setting = MenuSetting.None) =>
         new(label, action, Setting: setting, TakesKeyboard: takesKeyboard);
+
+    private static MenuBarItem VoiceChoice(int voice) => new($"Voice {voice}", Voice: voice);
 
     private static MenuBarItem TrackLineItem(string label, string trackLine, bool takesKeyboard = false) => new(label, TrackLine: trackLine, TakesKeyboard: takesKeyboard);
 }

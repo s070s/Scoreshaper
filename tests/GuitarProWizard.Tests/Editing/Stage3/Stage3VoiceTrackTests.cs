@@ -278,13 +278,16 @@ public class Stage3VoiceTrackTests
     }
 
     [Fact]
-    public void TheEditMenu_HasTheThreeLines_WithNoKeys_AndTheToolsAreRegistered()
+    public void TheMergeLines_AreInTheVoiceMenu_SplitIntoTracksInTheEditMenu_WithNoKeys_AndTheToolsAreRegistered()
     {
+        var voice = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle);
         var edit = EditorMenuBar.Menus.Single(menu => menu.Title == "Edit");
 
-        Assert.Contains("Merge voices into chords", edit.Lines.Select(line => line.Label));
-        Assert.Contains("Merge tracks as voices…", edit.Lines.Select(line => line.Label));
+        Assert.Contains("Merge voices into chords", voice.Lines.Select(line => line.Label));
+        Assert.Contains("Merge tracks as voices…", voice.Lines.Select(line => line.Label));
         Assert.Contains("Split into tracks…", edit.Lines.Select(line => line.Label));
+        Assert.DoesNotContain("Merge voices into chords", edit.Lines.Select(line => line.Label));
+        Assert.DoesNotContain("Merge tracks as voices…", edit.Lines.Select(line => line.Label));
         Assert.All(new[] { EditorAction.MergeVoices, EditorAction.MergeTracksAsVoices, EditorAction.SplitIntoTracks }, action => Assert.Equal("", EditorKeys.ShortcutOf(action)));
         Assert.NotNull(EditorTools.Registry.ForId("merge-voices"));
         Assert.NotNull(EditorTools.Registry.ForId("merge-tracks-as-voices"));

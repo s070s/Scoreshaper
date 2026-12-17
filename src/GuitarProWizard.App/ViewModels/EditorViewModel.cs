@@ -110,6 +110,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             new ToolbarChoice("Rest", "Rest", () => EditorKeys.WithKey("Put a rest here", EditorAction.Rest), () => toolbar?.IsRest == true, () => Run(current => current.Rest())),
             new ToolbarChoice("Insert", "Insert mode", () => EditorKeys.WithKey("Insert mode: a new note pushes the music after it later. Off, it replaces what is there", EditorAction.InsertMode), () => screen?.Entry.IsInsertMode == true, ToggleInsertMode),
         ];
+        VoiceChoices = Enumerable.Range(1, AddVoiceCommand.MostVoices).Select(voice => new ToolbarChoice($"{voice}", $"Voice {voice}",
+            () => $"Type in voice {voice} ({EditorKeys.VoiceShortcut(voice)})",
+            () => IsActiveVoice(voice), () => PickStatus(StatusPickKind.Voice, voice - 1))).ToList();
     }
 
     /// <summary>The length buttons, whole to 32nd.</summary>
@@ -117,6 +120,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>The dot, triplet, tie and rest buttons.</summary>
     public IReadOnlyList<ToolbarChoice> MarkChoices { get; }
+
+    /// <summary>The voice buttons 1 to 4: the one that is on is the voice typing goes to; a click makes another voice the one (the Voice menu's lines do the same).</summary>
+    public IReadOnlyList<ToolbarChoice> VoiceChoices { get; }
 
     /// <summary>The files panel on the left.</summary>
     public EditorFilesViewModel Files { get; }
@@ -1574,7 +1580,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         CanRedo = history.RedoSteps > 0;
         UndoTip = CanUndo ? $"{history.UndoText} ({EditorKeys.ShortcutOf(EditorAction.Undo)})" : EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
         RedoTip = CanRedo ? $"{history.RedoText} ({EditorKeys.ShortcutOf(EditorAction.Redo)})" : EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
-        LengthChoices.Concat(MarkChoices).ToList().ForEach(choice => choice.Refresh());
+        LengthChoices.Concat(MarkChoices).Concat(VoiceChoices).ToList().ForEach(choice => choice.Refresh());
         OnPropertyChanged(nameof(TypingIndex));
         OnPropertyChanged(nameof(SelectModeIndex));
         SidePanel.Show(sidePanel);

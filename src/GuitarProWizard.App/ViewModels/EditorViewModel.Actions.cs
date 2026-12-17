@@ -196,12 +196,19 @@ public sealed partial class EditorViewModel
         _ => false,
     };
 
+    /// <summary>Whether the voice (1 to 4) is the one typing goes to now: the Voice menu ticks it.</summary>
+    public bool IsActiveVoice(int voice) => screen is not null && screen.Cursor.ActiveVoice == voice - 1;
+
     /// <summary>A line of the menu bar was chosen: it does what its key (or its line of the track menu) does.</summary>
     public void RunMenuBarItem(MenuBarItem item)
     {
         if (item.Setting != MenuSetting.None && !EditorMenuBar.IsTickOnly(item.Setting))
         {
             SwitchSetting(item.Setting);
+        }
+        else if (item.Voice > 0)
+        {
+            PickStatus(StatusPickKind.Voice, item.Voice - 1);
         }
         else if (item.Action is { } action)
         {
@@ -312,6 +319,39 @@ public sealed partial class EditorViewModel
 
         var row = EditorKeys.All.First(candidate => candidate.Action == action);
         PressKey(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift);
+    }
+
+    /// <summary>The lines of the list a status line item opens (StatusPicks); none with no song.</summary>
+    public IReadOnlyList<StatusPickChoice> StatusChoices(StatusPickKind kind) => screen is null ? [] : StatusPicks.Choices(screen, kind);
+
+    /// <summary>A line of a status line list was chosen (Bar opens the Go to box instead). The track goes through the Active track box's own path, so a hidden track is shown and the music scrolls to it.</summary>
+    public void PickStatus(StatusPickKind kind, int index)
+    {
+        if (screen is null)
+        {
+            return;
+        }
+
+        if (kind == StatusPickKind.Bar)
+        {
+            OpenGoTo();
+            return;
+        }
+
+        if (kind == StatusPickKind.Track)
+        {
+            if (index >= 0 && index < TrackChoices.Count)
+            {
+                ActiveTrackIndex = index;
+                ShowTrackStates();
+            }
+
+            return;
+        }
+
+        var result = StatusPicks.Pick(screen, kind, index);
+        Message = result.Success ? "" : result.Message;
+        UpdateOverlay();
     }
 
     /// <summary>The Insert button: the same switch as the Insert key.</summary>

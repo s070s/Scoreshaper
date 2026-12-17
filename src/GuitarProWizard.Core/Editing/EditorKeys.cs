@@ -587,6 +587,9 @@ public static class EditorKeys
     /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no row or its row has no key.</summary>
     public static string ShortcutOf(EditorAction action) => All.Where(row => row.Action == action).Select(Shortcut).FirstOrDefault() ?? "";
 
+    /// <summary>The key words of choosing one voice ("Ctrl+Alt+2"): the voice row of the key list stands for 1 to 4 ("1-4").</summary>
+    public static string VoiceShortcut(int voice) => ShortcutOf(EditorAction.ActiveVoice).Replace("1-4", voice.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
     /// <summary>A tooltip that ends with the key in brackets: "Save the song (Ctrl+S)".</summary>
     public static string WithKey(string words, EditorAction action) => ShortcutOf(action) is { Length: > 0 } shortcut ? $"{words} ({shortcut})" : words;
 

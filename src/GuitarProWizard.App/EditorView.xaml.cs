@@ -756,6 +756,11 @@ public partial class EditorView : UserControl
                 line.Icon = model.IsSettingOn(item.Setting) ? CheckMarkIcon : null;
             }
 
+            if (item.Voice > 0)
+            {
+                line.Icon = model.IsActiveVoice(item.Voice) ? CheckMarkIcon : null;
+            }
+
             if (item.Action == EditorAction.SelectionMode)
             {
                 line.Header = model.SelectionModeLine;
@@ -1063,6 +1068,39 @@ public partial class EditorView : UserControl
             // Handled: the editor's click handler would give the keys to the music, and the menu closes when it loses them.
             eventArgs.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// A status line item was clicked, or pressed with Enter or Space: Bar opens the Go to box; the others open their short list (StatusPicks) above the item, the value that is on ticked.
+    /// A pick closes the list, so does Esc; the keyboard then goes back to the music.
+    /// </summary>
+    private void OnStatusPickClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not Button { Tag: StatusPickKind kind } button || Model is not { } model)
+        {
+            return;
+        }
+
+        // Handled: the editor's click handler would give the keys to the music, and the list closes when it loses them.
+        eventArgs.Handled = true;
+        if (kind == StatusPickKind.Bar)
+        {
+            model.PickStatus(kind, 0);
+            return;
+        }
+
+        var list = new ContextMenu { Style = (Style)FindResource("IconContextMenu"), PlacementTarget = button, Placement = PlacementMode.Top };
+        var choices = model.StatusChoices(kind);
+        for (int index = 0; index < choices.Count; index++)
+        {
+            int picked = index;
+            var line = new MenuItem { Header = choices[index].Label, Style = (Style)FindResource("IconMenuItem"), Icon = choices[index].IsCurrent ? CheckMarkIcon : null };
+            line.Click += (_, _) => model.PickStatus(kind, picked);
+            list.Items.Add(line);
+        }
+
+        list.Closed += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, FocusMusic);
+        list.IsOpen = true;
     }
 
     /// <summary>Opens the menu of the selected item under the cursor (the menu key, Shift+F10).</summary>

@@ -249,13 +249,16 @@ public class Stage3VoiceMoveTests
     }
 
     [Fact]
-    public void TheEditMenu_HasMoveToVoiceOneToFour_AndCopyVoiceTo_WithNoKeys_AndTheToolsAreRegistered()
+    public void TheVoiceMenu_HasMoveToVoiceOneToFour_AndCopyVoiceTo_WithNoKeys_AndTheToolsAreRegistered()
     {
+        var voice = EditorMenuBar.Menus.Single(menu => menu.Title == EditorMenuBar.VoiceMenuTitle);
         var edit = EditorMenuBar.Menus.Single(menu => menu.Title == "Edit");
-        var move = edit.Items.Single(item => item.Label == "Move to voice");
+        var move = voice.Items.Single(item => item.Label == "Move to voice");
 
         Assert.Equal(["Voice 1", "Voice 2", "Voice 3", "Voice 4"], move.Children!.Select(line => line.Label));
-        Assert.Contains("Copy voice to…", edit.Lines.Select(line => line.Label));
+        Assert.Contains("Copy voice to…", voice.Lines.Select(line => line.Label));
+        Assert.DoesNotContain(edit.Items, item => item.Label == "Move to voice");
+        Assert.DoesNotContain("Copy voice to…", edit.Lines.Select(line => line.Label));
         Assert.All(
             new[] { EditorAction.MoveToVoice1, EditorAction.MoveToVoice2, EditorAction.MoveToVoice3, EditorAction.MoveToVoice4, EditorAction.CopyVoice },
             action => Assert.Equal("", EditorKeys.ShortcutOf(action)));

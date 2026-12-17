@@ -323,8 +323,10 @@ Nothing changes in a song file until you save.
     (the cursor sits on its line of the drum staff) and any number key puts its hit at the cursor or takes it away. The **Drums**
     part below says more about the kit, the hits and the drum marks.
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
-  staff), insert or overwrite mode and how many steps can be undone. A dot next to the song title means it has changes
-  that are not saved.
+  staff), insert or overwrite mode, the voice and how many steps can be undone. A dot next to the song title means it has changes
+  that are not saved. Five of its items open a short list when you click them, or press **Enter** or **Space** on them: the **bar**
+  (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
+  **Esc** closes the list.
 
 ### Enter notes
 
@@ -551,14 +553,14 @@ If the last track of a part is deleted from the song, the part is deleted too, a
 
 #### Voices
 
-A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice 2 and 4 down, and all of them play together. Each bar has the voices it needs.
+A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice 2 and 4 down, and all of them play together. Each bar has the voices it needs. Every voice action is in the **Voice** menu (Alt+O), and only there.
 
-- **Add voice** (**Bar** menu) puts a new voice of whole-bar rests into the selected bars of the track; **Remove voice…** asks which voice (2, 3 or 4) and takes it out of the selected bars (one undo brings it back; voice 1 stays). A fifth voice is refused with a sentence. **Delete empty rests** takes the whole-bar rests of voices 2 to 4 out of the selected bars.
-- **Ctrl+Alt+1** to **Ctrl+Alt+4** choose the voice you type in; the toolbar's voice box shows it, and the cursor takes the voice's colour. A voice the bar does not have yet is made with rests, then the note goes in.
-- **Move to voice** (**Edit** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
-- **Copy voice to…** (**Edit** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
-- **Split into voices** (**Edit** menu) puts the notes of the selection that overlap but do not start together into a new voice; a MIDI or MusicXML file is never split by itself. **Merge voices into chords** does the opposite: notes at the same time become chords, and a note that cannot be joined is named in a warning.
-- **Merge tracks as voices…** (**Edit** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. **Split into tracks…** gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**).
+- **Add voice** (**Voice** menu) puts a new voice of whole-bar rests into the selected bars of the track; **Remove voice…** asks which voice (2, 3 or 4) and takes it out of the selected bars (one undo brings it back; voice 1 stays). A fifth voice is refused with a sentence. **Delete empty rests** (**Voice** menu) takes the whole-bar rests of voices 2 to 4 out of the selected bars.
+- **Voice 1** to **Voice 4** at the top of the **Voice** menu choose the voice you type in (the one that is on has a tick), with the keys **Ctrl+Alt+1** to **Ctrl+Alt+4**. The toolbar's voice buttons **1** to **4** show the voice and set it, and so does a click on the voice in the status line under the music; the cursor takes the voice's colour. A voice the bar does not have yet is made with rests, then the note goes in.
+- **Move to voice** (**Voice** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
+- **Copy voice to…** (**Voice** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
+- **Split into voices** (**Voice** menu) puts the notes of the selection that overlap but do not start together into a new voice; a MIDI or MusicXML file is never split by itself. **Merge voices into chords** (**Voice** menu) does the opposite: notes at the same time become chords, and a note that cannot be joined is named in a warning.
+- **Merge tracks as voices…** (**Voice** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. **Split into tracks…** (**Edit** menu) gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**).
 - In the **View** menu **Colour voices** draws voices 2 to 4 in their own colours in the score and the piano roll, **Edit one voice** fades the other voices and keeps clicks on the active one, and **Hide empty rests** hides the whole-bar rests of voices 2 to 4 on the screen (the rests stay in the song). The sheets keep their own **Hide extra voice** setting. A Guitar Pro file with more than four voices opens as it is read.
 
 #### Clefs, pickup bar, barlines and bar numbers
