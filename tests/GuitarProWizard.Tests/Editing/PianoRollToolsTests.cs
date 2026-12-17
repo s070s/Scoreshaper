@@ -61,8 +61,13 @@ public sealed class PianoRollToolsTests
         {
             string key = EditorKeys.KeysOf(tool.Key).First();
 
-            // The roll looks at its own keys first (no Ctrl): none may take the key. Then the window runs the tool's key from anywhere in the Editor.
-            Assert.Null(tool.Key.Ctrl ? null : EditorKeys.Find(key, false, tool.Key.Shift, EditorKeyScope.Roll));
+            // The roll looks at its own keys first (no Ctrl): none may take the key, except plain P (owner 2026-12-17: the Point tool wins in the roll, Palm mute is P in the score).
+            if (tool.Action != EditorAction.PalmMute)
+            {
+                Assert.Null(tool.Key.Ctrl ? null : EditorKeys.Find(key, false, tool.Key.Shift, EditorKeyScope.Roll));
+            }
+
+            // Then the window runs the tool's key from anywhere in the Editor.
             Assert.Equal(tool.Action, EditorKeys.Find(key, tool.Key.Ctrl, tool.Key.Shift)?.Action);
             Assert.True(EditorKeys.IsRunByWindow(tool.Action), $"{tool.Id} is not run by the window.");
         }

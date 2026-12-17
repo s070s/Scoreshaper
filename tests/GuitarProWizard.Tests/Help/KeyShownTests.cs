@@ -7,12 +7,12 @@ namespace GuitarProWizard.Tests.Help;
 /// <summary>SS-UX-HELP-B: every key of AppKeys and EditorKeys is shown where its action sits, and the shown text comes from those lists.</summary>
 public partial class KeyShownTests
 {
-    /// <summary>Actions that no single button or menu item stands for: typing keys and moves of the cursor, and Ctrl+Shift+L (a second key of the Select with offset line), which the shortcuts window lists.</summary>
+    /// <summary>Actions that no single button or menu item stands for: typing keys and moves of the cursor, and Ctrl+Shift+L (a second key of the Select with offset line), which the shortcuts window lists, and Print, whose only line is File > Print… of the menu bar (built from EditorMenuBar, so no XAML names it).</summary>
     private static readonly HashSet<string> KeysWithoutControl =
     [
         "Fret", "Letter", "ShorterNote", "LongerNote", "InsertMode", "PreviousBeat", "NextBeat", "Up", "Down", "OctaveUp", "OctaveDown",
         "BarStart", "BarEnd", "SongStart", "SongEnd", "PageUp", "PageDown", "ExtendLeft", "ExtendRight", "SelectAll",
-        "ContextMenu", "SelectAlternating", "RollUp", "RollDown", "RollLeft", "RollRight", "RollBeatLeft", "RollBeatRight", "RollDelete", "RollCancel", "RollInsertNote", "RollStampPlace",
+        "ContextMenu", "SelectAlternating", "RollUp", "RollDown", "RollLeft", "RollRight", "RollBeatLeft", "RollBeatRight", "RollDelete", "RollCancel", "RollInsertNote", "RollStampPlace", "Print",
     ];
 
     [GeneratedRegex("""(ToolTip|InputGestureText)="[^"{][^"]*\b(Ctrl|Shift|Alt)\+(?!mouse)""")]

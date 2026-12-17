@@ -34,6 +34,9 @@ public sealed partial class EditorViewModel
             case EditorAction.SaveCopy:
                 RunIfEnabled(SaveCopyCommand);
                 break;
+            case EditorAction.Print:
+                OpenPrint();
+                break;
             case EditorAction.CloseSong:
                 CloseSong();
                 break;
@@ -250,9 +253,6 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.ExportWindow:
                 OpenExport();
-                break;
-            case MenuSetting.PrintWindow:
-                OpenPrint();
                 break;
             case MenuSetting.ShowDynamics when screen is not null:
                 Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));

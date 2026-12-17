@@ -606,7 +606,7 @@ public class EditorKeysTests
     }
 
     [Theory]
-    [InlineData("P", true, false, "palm-mute")]
+    [InlineData("P", false, false, "palm-mute")]
     [InlineData("U", true, false, "let-ring")]
     [InlineData("H", true, false, "dead-note")]
     [InlineData("F1", true, true, "ghost-note")]
@@ -638,5 +638,33 @@ public class EditorKeysTests
         screen.Selection.SelectNote(note);
         Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
         Assert.False(note.IsPalmMute || note.IsLetRing || note.IsDead || note.IsGhost);
+    }
+
+    [Fact]
+    public void PlainP_TogglesPalmMuteInTheScore_AndStillIsThePointToolInTheRoll()
+    {
+        var (screen, _) = Open();
+        screen.Selection.SelectNote(BeatAt(screen, 0, 0).Notes[0]);
+        var row = EditorKeys.Find("P", false, false);
+
+        Assert.Equal(EditorAction.PalmMute, row?.Action);
+        Assert.Equal(EditorAction.RollPoint, EditorKeys.Find("P", false, false, EditorKeyScope.Roll)?.Action);
+        Assert.Equal("P", EditorKeys.ShortcutOf(EditorAction.PalmMute));
+
+        var tool = EditorTools.Registry.ForAction(row!.Action)!;
+        Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
+        Assert.True(BeatAt(screen, 0, 0).Notes[0].IsPalmMute);
+    }
+
+    [Fact]
+    public void CtrlP_RunsPrint_AsAFileKeyTheWindowRuns_AndIsInTheKeyList()
+    {
+        var row = EditorKeys.Find("P", true, false);
+
+        Assert.Equal(EditorAction.Print, row?.Action);
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.Print));
+        Assert.Equal("Ctrl+P", EditorKeys.ShortcutOf(EditorAction.Print));
+        Assert.Contains("Ctrl+P  Print the song", EditorKeys.HelpText());
+        Assert.Equal("Ctrl+P", EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Label == EditorMenuBar.PrintLine).KeyText);
     }
 }

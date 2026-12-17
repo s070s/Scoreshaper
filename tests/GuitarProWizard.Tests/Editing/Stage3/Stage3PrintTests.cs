@@ -98,13 +98,13 @@ public sealed class Stage3PrintTests : IDisposable
     }
 
     [Fact]
-    public void Menu_FileHasPrint_NoKey_OnWhenASongCanBeSaved_OffInTheDemo()
+    public void Menu_FileHasPrint_OnCtrlP_OnWhenASongCanBeSaved_OffInTheDemo()
     {
         var state = new EditorMenuState(true, true, true, true, true, true, true, true, true);
-        var print = EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Setting == MenuSetting.PrintWindow);
+        var print = EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Action == EditorAction.Print);
 
         Assert.Equal("Print…", print.Label);
-        Assert.Null(print.Action);
+        Assert.Equal("Ctrl+P", print.KeyText);
         Assert.True(EditorMenuBar.IsEnabled(print, state));
         Assert.False(EditorMenuBar.IsEnabled(print, state with { CanSave = false }));
         Assert.False(EditorMenuBar.IsEnabled(print, state with { HasSong = false }));

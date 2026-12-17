@@ -61,6 +61,7 @@ public enum EditorAction
     CloseSong,
     DeleteSong,
     ShowInFolder,
+    Print,
     SelectBar,
     InsertBar,
     DeleteBar,
@@ -385,7 +386,7 @@ public static class EditorKeys
     /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
     private static readonly HashSet<EditorAction> RunByWindow =
     [
-        EditorAction.NewSong, EditorAction.SaveAs, EditorAction.SaveCopy, EditorAction.CloseSong, EditorAction.DeleteSong, EditorAction.ShowInFolder,
+        EditorAction.NewSong, EditorAction.SaveAs, EditorAction.SaveCopy, EditorAction.CloseSong, EditorAction.DeleteSong, EditorAction.ShowInFolder, EditorAction.Print,
         EditorAction.SelectBar, EditorAction.InsertBar, EditorAction.DeleteBar, EditorAction.Ending, EditorAction.TimeSignature, EditorAction.KeySignature,
         EditorAction.Tempo, EditorAction.Repeat, EditorAction.SpellSharp, EditorAction.SpellFlat, EditorAction.SpellNatural, EditorAction.SpellAutomatic,
         EditorAction.ZoomIn, EditorAction.ZoomOut, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.Follow,
@@ -455,6 +456,7 @@ public static class EditorKeys
         new("F2", false, false, EditorAction.RenameSong, FileGroup, "Rename the open song, or the song picked in the files panel"),
         new("Delete", true, true, EditorAction.DeleteSong, FileGroup, "Delete the open song (asks first)"),
         new("E", true, true, EditorAction.ShowInFolder, FileGroup, "Show the song in its folder"),
+        new("P", true, false, EditorAction.Print, FileGroup, "Print the song"),
         new("W", true, false, EditorAction.CloseSong, FileGroup, "Close the song"),
         new("B", true, false, EditorAction.SelectBar, BarGroup, "Select the bar"),
         new("Insert", true, false, EditorAction.InsertBar, BarGroup, "Insert a bar before this one"),

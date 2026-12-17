@@ -67,9 +67,6 @@ public enum MenuSetting
     /// <summary>The line opens the Export window (File menu; no key). It works like Save: off in the Demo.</summary>
     ExportWindow,
 
-    /// <summary>The line opens the Print window and then the Windows print dialog (File menu; no key, Ctrl+P is Palm mute). It works like Export: off in the Demo.</summary>
-    PrintWindow,
-
     /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
     PartChoice,
 }
@@ -242,7 +239,7 @@ public static class EditorMenuBar
             Line(SaveAsLine, EditorAction.SaveAs),
             Line(SaveCopyLine, EditorAction.SaveCopy),
             new(ExportLine, Setting: MenuSetting.ExportWindow),
-            new(PrintLine, Setting: MenuSetting.PrintWindow),
+            Line(PrintLine, EditorAction.Print),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
             new(PartsLine, Setting: MenuSetting.PartsWindow),
@@ -487,7 +484,7 @@ public static class EditorMenuBar
             return state.HasSong && state.IsPageLayout;
         }
 
-        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.PrintWindow)
+        if (item.Setting == MenuSetting.ExportWindow)
         {
             return state.HasSong && state.CanSave;
         }
@@ -522,6 +519,7 @@ public static class EditorMenuBar
         {
             EditorAction.OpenSong or EditorAction.NewSong or EditorAction.ToggleFiles => true,
             EditorAction.Save or EditorAction.SaveAs or EditorAction.SaveCopy => state.CanSave,
+            EditorAction.Print => state.HasSong && state.CanSave,
             EditorAction.RenameSong or EditorAction.DeleteSong => state.CanChangeOpenFile,
             EditorAction.ShowInFolder => state.HasOpenFile,
             EditorAction.Undo => state.CanUndo,

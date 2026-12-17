@@ -386,7 +386,7 @@ are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has grou
 - The **Technique** drop-down in the **Details** panel (under **This note**) lists every mark with a tick on the ones the note under the cursor
   has; a click on a line turns that mark on or off. **Clear techniques** (**Edit** menu) takes every playing mark off the selected notes
   in one step; the notes, texts and lyrics stay. **Select by criteria** can select notes by a technique (see **Score tools**).
-- The marks that most players use most have keys: **Ctrl+P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
+- The marks that most players use most have keys: **P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
   **Ctrl+Shift+F1** (**Ghost note**). The other lines have no key; use the menu or **Find a tool**.
 
 ![The Note menu with its Technique submenu open: the groups Pitch, Slides, Right hand, Touch, Accents, Grace notes, Fingering and Drums](images/guide-2.8.0-technique-menu.png)
@@ -589,7 +589,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 - **Bars per line…** (**View** menu) fixes how many bars each line of the sheet and the print holds (**Auto** fits as many as look good). A Guitar Pro file keeps the number.
 - **Track names…** (**View** menu) chooses the names at the start of each line (full names, short names or none) and whether the tuning of a track with an unusual tuning is written above the first line.
 - **Export…** (**File** menu; off in the Demo, like **Save**) opens one window for **Guitar Pro**, **MIDI**, **PDF** and **PNG**. Choose the parts (all by default), the bars (**All bars**, a **Bar range** or **The selection**), for PDF **One PDF per part** or **One PDF with all the parts**, and for PNG the **Resolution** (one file per page, numbered). The files go to the folder you choose (the song's folder at first) and a file name that exists gets a number.
-- **Print…** (**File** menu; off in the Demo) asks for the parts and the bars, then opens the Windows print dialog for the printer, the pages and the copies. **Microsoft Print to PDF** there makes a PDF file. It has no key, because **Ctrl+P** is **Palm mute**.
+- **Print…** (**File** menu; off in the Demo) asks for the parts and the bars, then opens the Windows print dialog for the printer, the pages and the copies. **Microsoft Print to PDF** there makes a PDF file. Its key is **Ctrl+P**.
 
 ### Lyrics, chord names and texts
 
@@ -1209,6 +1209,7 @@ from the same table the program uses.
 | `F2` | Rename the open song, or the song picked in the files panel |
 | `Ctrl+Shift+Delete` | Delete the open song (asks first) |
 | `Ctrl+Shift+E` | Show the song in its folder |
+| `Ctrl+P` | Print the song |
 | `Ctrl+W` | Close the song |
 
 **Bar**
@@ -1327,7 +1328,7 @@ from the same table the program uses.
 | `Ctrl+7` | New track: copy the selection into a new track |
 | `Ctrl+8` | New part: save the selection as a new song |
 | `Ctrl+D` | Duplicate after: copy the selected notes right after themselves; the score's twin is Repeat selected |
-| `Ctrl+P` | Palm mute: turn palm mute on or off for the selected notes |
+| `P` | Palm mute: turn palm mute on or off for the selected notes |
 | `Ctrl+U` | Let ring: turn let ring on or off for the selected notes |
 | `Ctrl+H` | Dead note: turn the selected notes into dead (muted) notes, or back |
 | `Ctrl+Shift+F1` | Ghost note: mark the selected notes as ghost notes (soft, in brackets), or take the mark away |

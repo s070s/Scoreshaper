@@ -43,7 +43,7 @@ Layout
 
 Export and print
 - File > Export: Guitar Pro, MIDI, PDF and PNG pictures in one window, for a bar range if you like.
-- File > Print: a print window and the Windows print dialog.
+- File > Print (Ctrl+P): a print window and the Windows print dialog. Palm mute moves to the P key, because Ctrl+P is Print now.
 
 Fixes
 - Batch tools work with songs that use the new features.

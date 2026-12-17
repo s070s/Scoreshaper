@@ -737,7 +737,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
         })
         .RegisterRoll(new EditorTool("palm-mute", "Palm mute", RollNoteTools.TechniqueGroup,
-            Key(EditorAction.PalmMute, "P", true, false, "Turn palm mute on or off for the selected notes"),
+            Key(EditorAction.PalmMute, "P", false, false, "Turn palm mute on or off for the selected notes"),
             RollGuitarTools.PalmMute)
         {
             Needs = ToolNeeds.Song,
