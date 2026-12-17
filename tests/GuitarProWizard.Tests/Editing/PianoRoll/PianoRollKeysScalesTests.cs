@@ -224,6 +224,65 @@ public class PianoRollKeysScalesTests
         Assert.Equal("48 50 50", Pitches(screen));
     }
 
+    // Guitar: a chord with two notes outside C major, three out-of-scale notes on one string, a tied pair, and the highest frets.
+    private const string MessyGuitar = Header + ":4 (4.5 4.4).4 4.5 5.5 4.5 | 4.5 {t} -.5 1.3 1.3 1.3 | 23.1 21.1 18.1 24.1 |";
+
+    [Fact]
+    public void SnapToScale_AllListedNotesOfAGuitarTrackWithTheSongsKey_MoveInOneUndoStepAndTheListEmpties()
+    {
+        var screen = Screen(MessyGuitar);
+        var model = ModelOf(screen);
+        var scaleView = RollScaleView.Following(screen.Score);
+        var items = RollOutOfScale.Find(model, scaleView).Select(outside => outside.Note.Item).ToList();
+        Assert.True(items.Count >= 8);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var made = RollOperations.SnapToScale(screen.Score, model, items, scaleView);
+
+        Assert.False(made.IsRefused, made.Refusal);
+        AssertDone(screen.Apply(made.Command!));
+        Assert.Empty(RollOutOfScale.Find(ModelOf(screen), scaleView));
+
+        AssertDone(screen.Undo());
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void SnapToScale_WithACapoTheNewFretMustFitTheFewerFrets_AndTheNoteGoesToAnotherString()
+    {
+        // Capo 2 leaves frets 0-22. B (83, fret 22 of string 2) is outside E-flat major and snaps up to C (84), which is fret 23 there: too high, so string 1 plays it.
+        var screen = Screen(Header + "\\capo 2 \\ks Eb :4 22.2 r r r | r r r r |");
+
+        var made = SnapAll(screen);
+
+        Assert.False(made.IsRefused, made.Refusal);
+        AssertDone(screen.Apply(made.Command!));
+        Assert.Equal("84", Pitches(screen));
+        Assert.Empty(RollOutOfScale.Find(ModelOf(screen), RollScaleView.Following(screen.Score)));
+    }
+
+    [Fact]
+    public void SnapToScale_NearestScaleNoteBeyondTheNeck_GoesToTheNearestScaleNoteTheGuitarCanPlay()
+    {
+        // E (88, fret 24 of string 1) is outside D-flat major; the nearest scale note is F (89, fret 25: no such fret), so it goes down to E-flat (87).
+        var screen = Screen(Header + "\\ks Db :4 24.1 r r r | r r r r |");
+
+        var made = SnapAll(screen);
+
+        Assert.False(made.IsRefused, made.Refusal);
+        AssertDone(screen.Apply(made.Command!));
+        Assert.Equal("87", Pitches(screen));
+        Assert.Empty(RollOutOfScale.Find(ModelOf(screen), RollScaleView.Following(screen.Score)));
+    }
+
+    private static RollOperationResult SnapAll(EditorScreen screen)
+    {
+        var model = ModelOf(screen);
+        var scaleView = RollScaleView.Following(screen.Score);
+        var items = RollOutOfScale.Find(model, scaleView).Select(outside => outside.Note.Item).ToList();
+        return RollOperations.SnapToScale(screen.Score, model, items, scaleView);
+    }
+
     [Fact]
     public void SnapToScale_OneNoteOfTheList_LeavesTheOtherNotesOutsideAsTheyWere()
     {
