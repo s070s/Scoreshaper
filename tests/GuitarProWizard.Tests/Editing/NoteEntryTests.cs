@@ -126,6 +126,94 @@ public class NoteEntryTests
     }
 
     [Fact]
+    public void TypeLetter_OnARestLongerThanTheChosenLength_MakesANoteOfTheChosenLength_TheRestOfTheTimeStaysARest()
+    {
+        var start = Start(Song("0.6 r.2 0.6.4 |"), StaffKind.Standard, beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.TypeLetter('A').Success);
+
+        AssertSaved(start.Score, Song("0.6.4 5.6.8 r.4{d} 0.6.4 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeFret_OnARestWithMoreChosenLengthThanTheBarHasLeft_FillsTheBarAndTiesIntoTheNextBar_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), beat: 3);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeLetter_OnARestWithMoreChosenLengthThanTheBarHasLeft_FillsTheBarAndTiesIntoTheNextBar_InOneUndoStep()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), StaffKind.Standard, beat: 3);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.TypeLetter('A').Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r |"));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeLetter_OnAnExistingNote_KeepsTheNotesLengthWhateverIsChosen()
+    {
+        var start = Start(Song("0.6.2 2.6.4 3.6.4 |"), StaffKind.Standard);
+        var before = EditTestHelper.SavedContent(start.Score);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.TypeLetter('B').Success);
+
+        Assert.Equal(Duration.Half, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+        Assert.Equal(3, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeLetter_OnAnExistingDottedNote_KeepsItsLengthAndDot()
+    {
+        var start = Start(Song("0.6.4{d} 2.6.8 3.6.4 |"), StaffKind.Standard);
+        ChooseLengthAtTheEnd(start, Duration.Sixteenth);
+        start.Entry.TypeString(LowestStringLabel);
+
+        Assert.True(start.Entry.TypeLetter('A').Success);
+
+        AssertSaved(start.Score, Song("5.6.4{d} 2.6.8 3.6.4 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeFret_OnAnExistingNote_KeepsTheNotesLengthWhateverIsChosen()
+    {
+        var start = Start(Song("0.6.2 2.6.4 3.6.4 |"));
+        ChooseLengthAtTheEnd(start, Duration.Sixteenth);
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("7.6.2 2.6.4 3.6.4 |"));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
     public void TypeFret_ASecondDigitInTimeMakesATwoDigitFretOnTheSameNoteInOneStep()
     {
         var start = Start(TwoEmptyBars);

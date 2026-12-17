@@ -362,6 +362,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool makesVoice = addsBar ? cursor.ActiveVoice > 0 : !cursor.HasActiveVoiceIn(bar);
         var position = new BeatPosition(cursor.Track, 0, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
         var steps = new List<IEditCommand>();
+        int keptDots = 0;
         if (addsBar)
         {
             steps.Add(new InsertBarsCommand(bar, 1));
@@ -378,16 +379,27 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         bool turnsRest = makeNote is not null && !makesVoice && IsRhythmRestUnderCursor;
-        bool keepsBeat = staysOnBeat && !addsBar && !makesVoice;
+        bool isOnExistingBeat = makeNote is not null && !addsBar && !makesVoice && !IsInsertMode && !turnsRest;
+        bool isOnRest = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 };
+        bool isOnNote = isOnExistingBeat && cursor.CurrentBeat is { Notes.Count: > 0 };
+        bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest;
         if (!turnsRest && !keepsBeat)
         {
-            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], Length));
+            // A new note over an existing one keeps that note's length; its dots come back after the note is in.
+            var replaced = isOnNote ? cursor.CurrentBeat : null;
+            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], replaced?.Duration ?? Length));
+            keptDots = replaced is null ? 0 : (int)replaced.Dots;
         }
 
         var note = makeNote?.Invoke(position);
         if (note is not null)
         {
             steps.Add(note);
+        }
+
+        if (keptDots > 0)
+        {
+            steps.Add(new DotCommand([position], keptDots));
         }
 
         if (note is not null && keepsBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 } rest)
