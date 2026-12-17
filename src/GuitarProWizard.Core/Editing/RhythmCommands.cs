@@ -39,6 +39,24 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>A tie never blocks the change: the ties of these beats (by default the changed ones) are taken off first, in the same undo step.</summary>
     protected virtual IEnumerable<Beat> TiesToRelease(List<Beat> beats) => beats;
 
+    /// <summary>Takes the ties off one of the beats of <see cref="TiesToRelease"/>; by default every tie of its notes, both sides.</summary>
+    protected virtual void ReleaseTies(Beat beat) => TieRelease.Release(beat);
+
+    /// <summary>
+    /// For a command that only changes lengths: a note is held into the next note only while the beat keeps its time, so only a beat that
+    /// gets shorter (it leaves a gap) lets go of the next note. The tie into the beat from the note before always stays.
+    /// </summary>
+    protected void ReleaseTiesOfShorterBeat(Beat beat)
+    {
+        var length = LengthFor(beat);
+        if (Ticks(length.Duration, length.Dots) >= Ticks(beat.Duration, (int)beat.Dots))
+        {
+            return;
+        }
+
+        beat.Notes.ToList().ForEach(TieRelease.ReleaseToAfter);
+    }
+
     public virtual EditResult Apply(Score score)
     {
         flows.Clear();
@@ -66,7 +84,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
-        untied.ForEach(TieRelease.Release);
+        untied.ForEach(ReleaseTies);
 
         Prepare(beats.OfType<Beat>().ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
@@ -135,7 +153,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         var untied = TiesToRelease(beats).ToList();
         tiesBefore = BeatSnapshot.Take(untied.Concat(TieRelease.Partners(untied)));
-        untied.ForEach(TieRelease.Release);
+        untied.ForEach(ReleaseTies);
         var changed = new List<int>(tiesBefore.BarIndexes);
         var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key);
         foreach (var voice in voices)
@@ -471,6 +489,8 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
     }
 
     protected override NewLength LengthFor(Beat beat) => new(duration, (int)beat.Dots, false);
+
+    protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 }
 
 /// <summary>Sets no dot, one dot or two dots on the beats; the length stays as it is.</summary>
@@ -492,6 +512,8 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
     }
 
     protected override NewLength LengthFor(Beat beat) => new(beat.Duration, dots, false);
+
+    protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 }
 
 /// <summary>Makes every beat one step longer or shorter (a range doubles or halves). Shorter beats leave rests, longer ones must fit the bar.</summary>
@@ -513,6 +535,8 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
     }
 
     protected override NewLength LengthFor(Beat beat) => new(Scaled(beat), (int)beat.Dots, false);
+
+    protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 
     private Duration Scaled(Beat beat) => longer ? (Duration)((int)beat.Duration / 2) : (Duration)((int)beat.Duration * 2);
 }
