@@ -81,6 +81,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Shows the Chord box window and says whether OK was pressed (the window supplies it; unset, the window is never shown and nothing is written).</summary>
     public Func<ChordBoxWindowState, bool> ShowChordBox { get; set; } = _ => false;
 
+    /// <summary>Shows the Tempo changes window (the window supplies it; unset, nothing is shown). The window changes the song itself, one undo step for each change, through the Tempo command.</summary>
+    public Action<TempoChangesWindowState> ShowTempoChanges { get; set; } = _ => { };
+
     /// <summary>
     /// Runs the tool; a tool that goes on (<see cref="EditorTool.Continue"/>, the Chord name window's Next) opens its dialog again after each OK that
     /// worked, with the settings the tool gives, until the musician cancels or the tool has nowhere to go on.
@@ -113,6 +116,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         if (tool.Id == ChordBoxTool.Id)
         {
             return RunChordBox(screen);
+        }
+
+        if (tool.Id == TempoChangesWindowState.ToolId)
+        {
+            return RunTempoChanges(screen);
         }
 
         if (IsMissingSelection(tool, screen))
@@ -207,6 +215,13 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         return ShowChordBox(state) ? ChordBoxTool.Write(screen, state) : EditResult.Done([]);
+    }
+
+    /// <summary>The Tempo changes window: it lists the song's tempos and changes them itself; the music is drawn again afterwards (the result names no bar).</summary>
+    private EditResult RunTempoChanges(EditorScreen screen)
+    {
+        ShowTempoChanges(new TempoChangesWindowState(screen));
+        return EditResult.Done([]);
     }
 
     private EditResult RunWith(EditorTool tool, EditorScreen screen, ToolValues values)

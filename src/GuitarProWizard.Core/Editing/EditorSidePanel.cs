@@ -46,7 +46,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private const int HighestCapo = 12;
     private const int NewRepeatPlays = 2;
-    private const string TempoFormat = "0.##";
+    internal const string TempoFormat = "0.##";
     private const string NoNote = "Place the cursor on a note first.";
     private const string NoTechnique = "None";
     private const int LowestOctave = 0;
@@ -54,7 +54,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private static readonly IReadOnlyList<string> OctaveChoices =
         [.. Enumerable.Range(LowestOctave, HighestOctave - LowestOctave + 1).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
-    private const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
+    internal const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
@@ -460,15 +460,12 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return screen.Apply(new KeySignatureCommand(Bar, key.Key, key.IsMinor));
     }
 
-    private EditResult SetTempo(string text)
-    {
-        if (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double tempo))
-        {
-            return EditResult.Refused(NoTempo);
-        }
+    private EditResult SetTempo(string text) =>
+        TryReadTempo(text, out double tempo) ? screen.Apply(new TempoCommand(Bar, tempo)) : EditResult.Refused(NoTempo);
 
-        return screen.Apply(new TempoCommand(Bar, tempo));
-    }
+    /// <summary>Reads a typed tempo (a comma or a point for the decimals); false when the text is not a number.</summary>
+    internal static bool TryReadTempo(string text, out double tempo) =>
+        double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out tempo);
 
     /// <summary>
     /// Sets the repeat signs of the bar in one undo step. A repeat start needs a repeat end at or after its bar, so when

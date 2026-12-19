@@ -20,6 +20,8 @@ One tool takes a Guitar Pro letter too: **B** opens the Bend window (Guitar Pro:
 
 Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Increase velocity and **Shift+Down** is Decrease velocity (they step by the Velocity step of the Settings page). They are tools, so they are not rows of the table below; they work in the score and in the piano roll.
 
+**Tempo** is a tool too: a small window with the tempo number and **Same as the bar before**. Guitar Pro 8 has no key for it (it sets the tempo in Edit Automations, F10, which Windows keeps for its menu), so it keeps its old free key **Ctrl+M**; it is not a row of the table below. **Tempo ramp** and **Tempo changes** have no key.
+
 <!-- keys:start -->
 
 | Action | Old key | New key | Guitar Pro 8 | Note |
@@ -90,7 +92,6 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 | `Ending` | `Ctrl+E` | `Ctrl+E` | No Guitar Pro equal | |
 | `TimeSignature` | `Ctrl+M` | `Ctrl+T` | Time Signature (Ctrl+T) | Guitar Pro's key |
 | `KeySignature` | `Ctrl+K` | `Ctrl+K` | Key signature (Ctrl+K) | Same |
-| `Tempo` | `Ctrl+T` | `Ctrl+M` | No Guitar Pro equal | Lost Ctrl+T to Time signature; new free key (Guitar Pro sets tempo in Edit Automations, F10, which Windows keeps for its menu) |
 | `Repeat` | `Ctrl+R` | `Ctrl+R` | Repeat Open / Close ([ / ]) | Symbols not bound, old key kept; Guitar Pro's Ctrl+R is Multirest |
 | `SpellSharp` | `Ctrl+Shift+3` | `Ctrl+9` | Sharp (Ctrl+9) | Guitar Pro's key |
 | `SpellFlat` | `Ctrl+Shift+B` | `Ctrl+7` | Flat (Ctrl+7) | Guitar Pro's key |

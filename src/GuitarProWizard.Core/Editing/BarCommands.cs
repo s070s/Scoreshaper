@@ -770,17 +770,24 @@ public sealed class KeySignatureCommand : IEditCommand
     }
 }
 
-/// <summary>Sets the tempo a bar starts with, in beats per minute (a quarter note), replacing the tempo that bar started with.</summary>
-public sealed class TempoCommand(int barIndex, double beatsPerMinute) : IEditCommand
+/// <summary>
+/// Sets the tempo a bar starts with, in beats per minute (a quarter note), replacing the tempo that bar started with; <see cref="Remove"/> takes it off, so the bar plays
+/// the tempo of the bar before ("Same as the bar before"). The first bar always has a tempo, so it can be changed but not removed. The score, the piano roll, the Tempo
+/// window, the ramp and the list of tempo changes all set tempos through this one command; a tempo in the middle of a bar is never touched.
+/// </summary>
+public sealed class TempoCommand(int barIndex, double? beatsPerMinute) : IEditCommand
 {
-    public const double LowestTempo = 10;
+    public const double LowestTempo = 20;
     public const double HighestTempo = 400;
     private const int Decimals = 2;
 
     private List<Automation> oldMarks = [];
 
+    /// <summary>Takes the tempo off the start of the bar ("Same as the bar before"); refused for the first bar and for a bar that has none.</summary>
+    public static TempoCommand Remove(int barIndex) => new(barIndex, null);
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
-    public string Description => $"Set tempo {beatsPerMinute}";
+    public string Description => beatsPerMinute is { } tempo ? $"Set tempo {tempo}" : "Remove tempo";
 
     public EditResult Apply(Score score)
     {
@@ -789,21 +796,43 @@ public sealed class TempoCommand(int barIndex, double beatsPerMinute) : IEditCom
             return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
-        if (beatsPerMinute < LowestTempo || beatsPerMinute > HighestTempo)
-        {
-            return EditResult.Refused($"A tempo goes from {LowestTempo} to {HighestTempo} beats per minute.");
-        }
-
-        if (Math.Round(beatsPerMinute, Decimals) != beatsPerMinute)
-        {
-            return EditResult.Refused($"A tempo has at most {Decimals} decimals.");
-        }
-
         var masterBar = score.MasterBars[barIndex];
+        var startMarks = masterBar.TempoAutomations.Where(mark => mark.RatioPosition <= 0).ToList();
+        string problem = beatsPerMinute is { } tempo ? CheckTempo(tempo) : CheckRemove(barIndex, startMarks.Count);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         oldMarks = masterBar.TempoAutomations.ToList();
-        oldMarks.Where(mark => mark.RatioPosition <= 0).ToList().ForEach(mark => masterBar.TempoAutomations.Remove(mark));
-        masterBar.TempoAutomations.Insert(0, new Automation { Type = AutomationType.Tempo, Value = beatsPerMinute, RatioPosition = 0, IsLinear = false });
+        startMarks.ForEach(mark => masterBar.TempoAutomations.Remove(mark));
+        if (beatsPerMinute is { } newTempo)
+        {
+            // Visible: alphaTab draws only the tempo marks that are, and a Guitar Pro file keeps the flag.
+            masterBar.TempoAutomations.Insert(0, new Automation { Type = AutomationType.Tempo, Value = newTempo, RatioPosition = 0, IsLinear = false, IsVisible = true });
+        }
+
         return EditResult.Done([barIndex]);
+    }
+
+    private static string CheckTempo(double tempo)
+    {
+        if (tempo < LowestTempo || tempo > HighestTempo)
+        {
+            return $"A tempo goes from {LowestTempo} to {HighestTempo} beats per minute.";
+        }
+
+        return Math.Round(tempo, Decimals) != tempo ? $"A tempo has at most {Decimals} decimals." : "";
+    }
+
+    private static string CheckRemove(int barIndex, int startMarkCount)
+    {
+        if (barIndex == 0)
+        {
+            return "The first bar needs a tempo: type another tempo to change it.";
+        }
+
+        return startMarkCount == 0 ? $"Bar {barIndex + 1} has no tempo change: it plays the tempo of the bar before already." : "";
     }
 
     public void Undo(Score score)

@@ -152,6 +152,10 @@ public static class Dialogs
         return window.ShowDialog() == true;
     }
 
+    /// <summary>The Tempo changes window: it changes the song itself (one undo step each); <paramref name="changed"/> draws the music again after each change.</summary>
+    public static void ShowTempoChanges(TempoChangesWindowState state, Action changed) =>
+        new TempoChangesWindow(state, changed) { Owner = CurrentOwner() }.ShowDialog();
+
     /// <summary>The tool dialog of a score tool: the settings the musician chose with OK, or null for Cancel (ToolRunner asks through here).</summary>
     public static ToolValues? AskTool(ToolRequest request)
     {

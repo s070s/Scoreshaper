@@ -1583,6 +1583,35 @@ public static class EditorTools
             StartWith = ClefTool.StartWithBar,
             ForgottenKeys = ClefTool.ForgottenKeys,
         })
+        // Tempo: the tempo of the cursor's bar, 20 to 400 beats per minute (a quarter note), or "Same as the bar before" to take it off (not on the first bar). The one tempo command of the score, the piano roll and the lists below. Its line is in the Bar menu and the right-click menu; its key (Ctrl+M) is the old Tempo key. One undo step.
+        .Register(new EditorTool("tempo", "Tempo", TempoTool.Group,
+            new EditorKey("M", true, false, EditorAction.Tempo, EditorKeys.BarGroup, "Set the tempo of the bar, or take it off with Same as the bar before"),
+            TempoTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TempoTool.Fields,
+            StartWith = TempoTool.StartWith,
+            ForgottenKeys = TempoTool.ForgottenKeys,
+            Preview = TempoTool.Preview,
+        })
+        // Tempo ramp: one tempo for each bar from the cursor's bar, from a start tempo to an end tempo over 2 to 64 bars; rit. or accel. is written above the first bar (unless the beat has a text of the musician's own); the last bar gets the end tempo and nothing says "a tempo" after it. No key. One undo step.
+        .Register(new EditorTool("tempo-ramp", "Tempo ramp", TempoTool.Group,
+            Key(EditorAction.TempoRamp, EditorKeys.NoKey + EditorAction.TempoRamp, false, false, "Slow down or speed up gradually over 2 to 64 bars, one tempo for each bar"),
+            TempoRampTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TempoRampTool.Fields,
+            Preview = TempoRampTool.Preview,
+        })
+        // Tempo changes: a window (TempoChangesWindowState, shown by the runner) that lists the first bar and every bar with a tempo of its own, with Change and Remove through the Tempo command; up to 400 rows. No key.
+        .Register(new EditorTool(TempoChangesWindowState.ToolId, "Tempo changes", TempoTool.Group,
+            Key(EditorAction.TempoChanges, EditorKeys.NoKey + EditorAction.TempoChanges, false, false, "List the tempo of the first bar and of every bar that changes it, to change or remove them"),
+            (_, _) => EditResult.Refused("Choose Tempo changes… in the Tools menu to open the window."))
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+            OpensOwnWindow = true,
+        })
         // Pickup bar: the length of the first bar in sixteenths, 0 for none; the notes it cuts off are named in a question first. Its line is in the Bar menu; no key.
         .Register(new EditorTool("pickup-bar", "Pickup bar", SongInformationTool.Group,
             Key(EditorAction.PickupBar, EditorKeys.NoKey + EditorAction.PickupBar, false, false, "Make the first bar shorter than the time signature, or a full bar again"),

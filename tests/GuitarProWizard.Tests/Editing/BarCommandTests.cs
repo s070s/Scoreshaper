@@ -5,6 +5,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Validation;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -474,7 +475,7 @@ public class BarCommandTests
     }
 
     [Theory]
-    [InlineData(10)]
+    [InlineData(20)]
     [InlineData(33.33)]
     [InlineData(120.55)]
     [InlineData(400)]
@@ -489,10 +490,134 @@ public class BarCommandTests
     [Fact]
     public void Tempo_OutsideTheRangeOrWithMoreDecimalsIsRefused()
     {
-        AssertRefused(FourBars, new TempoCommand(1, 9.99), "A tempo goes from 10 to 400 beats per minute.");
-        AssertRefused(FourBars, new TempoCommand(1, 400.5), "A tempo goes from 10 to 400 beats per minute.");
+        AssertRefused(FourBars, new TempoCommand(1, 19.99), "A tempo goes from 20 to 400 beats per minute.");
+        AssertRefused(FourBars, new TempoCommand(1, 400.5), "A tempo goes from 20 to 400 beats per minute.");
         AssertRefused(FourBars, new TempoCommand(1, 100.123), "A tempo has at most 2 decimals.");
         AssertRefused(FourBars, new TempoCommand(4, 100), "The song has bars 1 to 4.");
+    }
+
+    private static double SecondsOf(byte[] midi) =>
+        MidiFile.Read(new MemoryStream(midi)).GetDuration<MetricTimeSpan>().TotalMicroseconds / 1_000_000.0;
+
+    /// <summary>The last tempo the MIDI file sets at its very start (the song's own tempo comes first, a bar 1 tempo after it).</summary>
+    private static double MidiStartTempo(Score score) => MidiFileReader.Read(MidiWriter.ToBytes(score)).Tempos.Where(tempo => tempo.Tick == 0).Last().BeatsPerMinute;
+
+    [Fact]
+    public void Tempo_AtTheFirstBar_IsKeptInGuitarProAndMidi_AndUndoRestoresIt()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new TempoCommand(0, 150).Apply(score).Success);
+
+        var reopened = Reopened(score);
+        Assert.Equal(150, reopened.Tempo);
+        Assert.Equal(150, reopened.MasterBars[0].TempoAutomations.Last().Value);
+        Assert.Equal(150, MidiStartTempo(score), 2);
+        Assert.Equal(4 * 4 * 60 / 150.0, MidiSeconds(score), 1);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(FourBars), new TempoCommand(0, 150));
+    }
+
+    [Fact]
+    public void Tempo_ASetTempoIsAVisibleMark_SoAlphaTabDrawsItAboveTheBar()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new TempoCommand(2, 90).Apply(score).Success);
+
+        Assert.True(score.MasterBars[2].TempoAutomations.Single().IsVisible);
+        Assert.True(Reopened(score).MasterBars[2].TempoAutomations.Single().IsVisible);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, 1200);
+        var tempoBars = page.DrawWindow(0).SelectMany(line => line.Fields).Where(field => field.Kind == FieldKind.Tempo).Select(field => field.Bar).Order().ToList();
+        Assert.Contains(2, tempoBars);
+    }
+
+    [Fact]
+    public void Tempo_SameAsTheBarBeforeTakesTheMarkOff_InGuitarProAndMidi_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        double plain = MidiSeconds(score);
+        Assert.True(new TempoCommand(2, 60).Apply(score).Success);
+        Assert.Equal(2 * 2.0 + 2 * 4.0, MidiSeconds(score), 1);
+
+        var remove = TempoCommand.Remove(2);
+        Assert.True(remove.Apply(score).Success);
+        Assert.Equal("Remove tempo", remove.Description);
+        Assert.Empty(score.MasterBars[2].TempoAutomations);
+        Assert.Empty(Reopened(score).MasterBars[2].TempoAutomations);
+        Assert.Equal(plain, MidiSeconds(score), 1);
+
+        remove.Undo(score);
+        Assert.Equal(60, score.MasterBars[2].TempoAutomations.Single().Value);
+        var withTempo = TestSongs.FromAlphaTex(FourBars);
+        new TempoCommand(1, 80).Apply(withTempo);
+        EditTestHelper.AssertUndoRestoresBytes(withTempo, TempoCommand.Remove(1));
+    }
+
+    [Fact]
+    public void Tempo_TheFirstBarCannotBeTakenOff_AndABarWithoutATempoChangeSaysSo()
+    {
+        AssertRefused(FourBars, TempoCommand.Remove(0), "The first bar needs a tempo: type another tempo to change it.");
+        AssertRefused(FourBars, TempoCommand.Remove(2), "Bar 3 has no tempo change: it plays the tempo of the bar before already.");
+        AssertRefused(FourBars, TempoCommand.Remove(4), "The song has bars 1 to 4.");
+    }
+
+    [Fact]
+    public void Tempo_ChangingAndRemoving_LeavesATempoInTheMiddleOfTheBarAlone()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        score.MasterBars[1].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 70, RatioPosition = 0.5, IsLinear = false, IsVisible = true });
+
+        Assert.True(new TempoCommand(1, 100).Apply(score).Success);
+        Assert.Equal([(100.0, 0.0), (70.0, 0.5)], score.MasterBars[1].TempoAutomations.Select(mark => (mark.Value, mark.RatioPosition)));
+        Assert.True(TempoCommand.Remove(1).Apply(score).Success);
+        Assert.Equal([(70.0, 0.5)], score.MasterBars[1].TempoAutomations.Select(mark => (mark.Value, mark.RatioPosition)));
+    }
+
+    [Fact]
+    public void Tempo_SetAndRemove_AreOneUndoStepEach_AndRedoRepeatsThem()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new TempoCommand(1, 90)).Success);
+        Assert.True(history.Do(TempoCommand.Remove(1)).Success);
+        Assert.Equal(2, history.UndoSteps);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(90, score.MasterBars[1].TempoAutomations.Single().Value);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(history.Redo().Success);
+        Assert.True(history.Redo().Success);
+        Assert.Empty(score.MasterBars[1].TempoAutomations);
+    }
+
+    [Fact]
+    public void Tempo_TheSpeedListScalesEveryTempo_OfTheSongAsWritten()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        Assert.True(new TempoCommand(0, 120).Apply(score).Success);
+        Assert.True(new TempoCommand(2, 60).Apply(score).Success);
+        byte[] midi = MidiWriter.ToBytes(score);
+        double full = SecondsOf(midi);
+        Assert.Equal(2 * 2.0 + 2 * 4.0, full, 1);
+
+        foreach (int percent in new[] { 50, 70, 150 })
+        {
+            Assert.True(PracticePlayback.TryMake(midi, new PracticeRequest(percent), out var result, out string problem), problem);
+            Assert.Equal(full * 100 / percent, SecondsOf(result!.Midi), 1);
+        }
+    }
+
+    [Fact]
+    public void Tempo_ARepeatedBarPlaysItsTempoAsWrittenOnEveryPass()
+    {
+        var score = Repeated(_ => [new TempoCommand(1, 120), new TempoCommand(2, 60), RepeatCommand.End(2, 3), RepeatCommand.Start(1, true)]);
+        Assert.Equal("", OutputValidator.CheckRepeats(score));
+
+        // Bar 1 plays once (2 s at 120); bars 2 and 3 play three times: bar 2 at 120 (2 s), bar 3 at 60 (4 s); bar 4 follows the last pass at 60 (4 s).
+        double expected = 2 + 3 * (2 + 4) + 4;
+        Assert.Equal(expected, MidiSeconds(score), 1);
+        Assert.True(PracticePlayback.TryMake(MidiWriter.ToBytes(score), new PracticeRequest(50), out var half, out string problem), problem);
+        Assert.Equal(expected * 2, SecondsOf(half!.Midi), 1);
     }
 
     private static Score Repeated(Func<Score, IEditCommand[]> commands)

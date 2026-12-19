@@ -149,6 +149,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
         OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),
         OnThreeTracks(() => new TempoCommand(1, 90)),
+        OnThreeTracks(() => TempoCommand.Remove(1), score => new TempoCommand(1, 90).Apply(score)),
+        OnThreeTracks(() => new TempoRampCommand(0, 1, 3, 140, 100, true)),
         OnThreeTracks(() => RepeatCommand.End(1, 2)),
         OnThreeTracks(() => new EndingCommand(1, 1, 1), SetUpRepeat),
         OnThreeTracks(() => new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead")),

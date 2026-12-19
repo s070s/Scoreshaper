@@ -584,6 +584,12 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 - **Bar numbers…** (**View** menu) shows the numbers **Every bar**, on the **First bar of each line**, or never, on the sheet and in print; a pickup bar counts as bar 1.
 - **Repeat…** may nest repeats inside each other, but a repeat start inside an ending crosses the repeats and is refused with a sentence. A time or key signature that cannot be written is refused with a sentence too.
 
+#### Tempo
+
+- **Tempo…** (**Bar** menu, the right-click menu and **Ctrl+M**) opens a small window for the cursor's bar: type the tempo, 20 to 400 beats per minute (quarter notes), or tick **Same as the bar before** to take the bar's tempo off so it plays the tempo of the bar before. Any bar can have a tempo, the first bar too; the first bar always has one, so it can be changed but not taken off. The tempo is drawn above the bar as the tempo mark, kept by a Guitar Pro and a MIDI save, and the same tempo command is used by the side panel's **Tempo** box, the piano roll's tap tempo and the lists below. One undo step. A tempo in the middle of a bar (from a MIDI file) is left alone. The speed list scales every tempo of the song, and a repeated bar plays its tempo as written on every pass.
+- **Tempo ramp…** (**Tools** menu, **Song** group; no key) slows down or speeds up gradually: type the **Start tempo** and the **End tempo** (20 to 400), the number of **Bars** (2 to 64, counted from the cursor's bar) and the **Direction**, **Slow down (rit.)** or **Speed up (accel.)**. Each bar gets one tempo in equal steps, the last bar gets the end tempo exactly, and the music goes on at the end tempo after it (no "a tempo" text is written). The words **rit.** or **accel.** are written above the first bar, on the first beat of the active track; a text of your own on that beat stays, and a Guitar Pro file keeps no text on a beat that has no note. The piano roll's tempo line shows the same bar tempos. One undo step.
+- **Tempo changes…** (**Tools** menu, **Song** group; no key) lists the first bar and every bar that has a tempo of its own, as bar and tempo, with a scroll bar. Pick a row, type a tempo and press **Change**, or press **Remove** to take the tempo off (the first bar cannot be taken off). Each change is one undo step. The list shows at most 400 rows and says "showing the first 400" when the song has more.
+
 #### Rhythm and notation
 
 - **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print.
@@ -1257,8 +1263,8 @@ from the same table the program uses.
 | `Ctrl+E` | First ending on the bar, or take it off |
 | `Ctrl+T` | Time signature of the bar |
 | `Ctrl+K` | Key of the bar |
-| `Ctrl+M` | Tempo of the bar |
 | `Ctrl+R` | Repeat of the bar |
+| `Ctrl+M` | Tempo: set the tempo of the bar, or take it off with Same as the bar before |
 
 **View**
 

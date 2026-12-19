@@ -229,10 +229,14 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             EndingItem(bar),
             Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
             Key(EditorAction.KeySignature, opens: PanelField.Key),
-            Key(EditorAction.Tempo, opens: PanelField.Tempo),
+            TempoItem(),
             Key(EditorAction.Repeat, opens: PanelField.Repeat),
         ];
     }
+
+    /// <summary>"Tempo…" opens the Tempo window, the tool of the Tools menu; a menu without a tool runner (no windows) opens the side panel's tempo box instead.</summary>
+    private MenuEntry TempoItem() =>
+        tools is not null && (registry ?? EditorTools.Registry).ForAction(EditorAction.Tempo) is { } tool ? ToolEntry(tool) : Key(EditorAction.Tempo, opens: PanelField.Tempo);
 
     /// <summary>"Ending" makes the bar a first ending; on a bar that has one the same place says "Remove ending" and takes it off.</summary>
     private MenuEntry EndingItem(int bar)

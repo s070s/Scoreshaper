@@ -41,6 +41,8 @@ public class EditorMenuBarTests
         actions.Remove(EditorAction.ChordBox);
         // Lyrics has a line in the Note menu and, as a tool, one in the Tools menu.
         actions.Remove(EditorAction.Lyrics);
+        // Tempo has a line in the Bar menu and, as a tool, one in the Tools menu.
+        actions.Remove(EditorAction.Tempo);
         // Duplicate section and Renumber markers have a line in the Bar menu and, as tools, one in the Tools menu.
         actions.Remove(EditorAction.DuplicateSection);
         actions.Remove(EditorAction.RenumberMarkers);

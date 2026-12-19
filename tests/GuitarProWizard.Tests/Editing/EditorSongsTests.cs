@@ -85,7 +85,7 @@ public class EditorSongsTests
         var result = EditorSongs.CreateEmpty("Idea", tempo: 5);
 
         Assert.Null(result.Song);
-        Assert.Equal("A tempo goes from 10 to 400 beats per minute.", result.Message);
+        Assert.Equal("A tempo goes from 20 to 400 beats per minute.", result.Message);
     }
 
     [Fact]

@@ -344,6 +344,8 @@ public enum EditorAction
     WrittenPitch,
     PickupBar,
     Barline,
+    TempoRamp,
+    TempoChanges,
     BarNumbers,
     BarsPerLine,
     StaffNames,
@@ -381,7 +383,7 @@ public static class EditorKeys
     private const string EditGroup = "Edit";
     private const string PlayGroup = "Play";
     private const string FileGroup = "File";
-    private const string BarGroup = "Bar";
+    internal const string BarGroup = "Bar";
     private const string ViewGroup = "View";
     private const string CheckGroup = "Check";
     private const string TrackGroup = "Track";
@@ -476,7 +478,6 @@ public static class EditorKeys
         new("E", true, false, EditorAction.Ending, BarGroup, "First ending on the bar, or take it off"),
         new("T", true, false, EditorAction.TimeSignature, BarGroup, "Time signature of the bar"),
         new("K", true, false, EditorAction.KeySignature, BarGroup, "Key of the bar"),
-        new("M", true, false, EditorAction.Tempo, BarGroup, "Tempo of the bar"),
         new("R", true, false, EditorAction.Repeat, BarGroup, "Repeat of the bar"),
         new("9", true, false, EditorAction.SpellSharp, NotesGroup, "Write the note with a sharp"),
         new("7", true, false, EditorAction.SpellFlat, NotesGroup, "Write the note with a flat"),

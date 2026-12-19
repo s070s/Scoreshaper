@@ -317,7 +317,7 @@ public static class EditorMenuBar
             Separator,
             Line("Time signature…", EditorAction.TimeSignature, takesKeyboard: true),
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
-            Line("Tempo…", EditorAction.Tempo, takesKeyboard: true),
+            Line("Tempo…", EditorAction.Tempo),
             Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
             Line("Ending", EditorAction.Ending),
             Line(JumpLine, EditorAction.Jump),
