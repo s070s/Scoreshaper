@@ -1,0 +1,51 @@
+<Window x:Class="GuitarProWizard.App.ChordLibraryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chord library"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the button at the right. A click on a fingering writes it; Hear strums it; the window stays open for the next one. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="440">
+      <StackPanel Orientation="Horizontal">
+        <StackPanel Margin="0,0,12,0">
+          <TextBlock Text="Root" Margin="0,0,0,6" />
+          <ComboBox x:Name="RootBox" Width="80" SelectionChanged="OnChordChanged" AutomationProperties.Name="Chord root" ToolTip="The first note of the chord." />
+        </StackPanel>
+        <StackPanel Margin="0,0,12,0">
+          <TextBlock Text="Chord" Margin="0,0,0,6" />
+          <ComboBox x:Name="QualityBox" Width="170" MaxDropDownHeight="360" SelectionChanged="OnChordChanged" AutomationProperties.Name="Chord kind" ToolTip="The kind of chord: the same kinds as the Chord builder." />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Inversion" Margin="0,0,0,6" />
+          <ComboBox x:Name="InversionBox" Width="80" SelectionChanged="OnChordChanged" AutomationProperties.Name="Chord inversion" ToolTip="Which tone of the chord is the lowest note: 0 the root, 1 the next tone." />
+        </StackPanel>
+      </StackPanel>
+      <TextBlock x:Name="SentenceText" TextWrapping="Wrap" Margin="0,12,0,8" />
+      <ListBox x:Name="FingeringList" Height="300" AutomationProperties.Name="Fingerings" ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnListKeyDown"
+               ToolTip="Click a fingering to write it at the cursor.">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="2,2">
+              <Button DockPanel.Dock="Right" Content="Hear" Click="OnHearClick" Margin="8,0,0,0" AutomationProperties.Name="Hear fingering" ToolTip="Strum this fingering with the sound of the track." />
+              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" MouseLeftButtonUp="OnLineClick" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Close" MinWidth="90" IsDefault="True" IsCancel="True" Style="{StaticResource AccentButtonStyle}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

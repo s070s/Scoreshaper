@@ -35,7 +35,38 @@ public static class ChordShapes
         return search.Best;
     }
 
-    private sealed class Search(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass)
+    /// <summary>
+    /// Every shape <see cref="Find"/> would accept (a run of neighbouring strings, the bass class lowest, every pitch class sounding, the fretted notes within the hand span),
+    /// each as the fret of every string (lowest string first; -1 = not played). The easiest first: the smallest span, then the lowest fretted fret, then the shape that plays more
+    /// strings, then the lower frets.
+    /// </summary>
+    public static IReadOnlyList<int[]> FindAll(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass)
+    {
+        var shapes = new List<int[]>();
+        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, shapes);
+        for (int start = 0; start < openPitches.Count; start++)
+        {
+            search.Run(start, start);
+        }
+
+        return [.. shapes
+            .OrderBy(Span)
+            .ThenBy(LowestFret)
+            .ThenByDescending(shape => shape.Count(fret => fret != NotPlayed))
+            .ThenBy(shape => string.Join(',', shape.Select(fret => fret.ToString("D2", System.Globalization.CultureInfo.InvariantCulture))), StringComparer.Ordinal)];
+    }
+
+    /// <summary>How many frets lie between the lowest and the highest fretted note of a shape (open and silent strings are free); 0 for a shape with one fretted note or none.</summary>
+    public static int Span(IReadOnlyList<int> shape)
+    {
+        var fretted = shape.Where(fret => fret > 0).ToList();
+        return fretted.Count == 0 ? 0 : fretted.Max() - fretted.Min();
+    }
+
+    /// <summary>The lowest fretted fret of a shape; 0 for a shape with open strings only.</summary>
+    public static int LowestFret(IReadOnlyList<int> shape) => shape.Where(fret => fret > 0).DefaultIfEmpty(0).Min();
+
+    private sealed class Search(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, List<int[]>? all = null)
     {
         private readonly int[] frets = Enumerable.Repeat(NotPlayed, openPitches.Count).ToArray();
         private int bestCost = int.MaxValue;
@@ -85,6 +116,12 @@ public static class ChordShapes
                 return;
             }
 
+            if (all is not null)
+            {
+                all.Add(ShapeOf(start, last));
+                return;
+            }
+
             int highestFretted = played.Max();
             int silentStrings = openPitches.Count - played.Count;
             int cost = ((highestFretted + silentStrings) * StepWeight) + played.Sum();
@@ -94,7 +131,10 @@ public static class ChordShapes
             }
 
             bestCost = cost;
-            Best = Enumerable.Range(0, openPitches.Count).Select(index => index >= start && index <= last ? frets[index] : NotPlayed).ToArray();
+            Best = ShapeOf(start, last);
         }
+
+        private int[] ShapeOf(int start, int last) =>
+            Enumerable.Range(0, openPitches.Count).Select(index => index >= start && index <= last ? frets[index] : NotPlayed).ToArray();
     }
 }

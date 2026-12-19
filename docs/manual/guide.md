@@ -272,9 +272,18 @@ Nothing changes in a song file until you save.
   it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
-- The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, an **Instrument** (Acoustic guitar,
-  Electric guitar, Bass, Piano, Strings, Flute or Drums), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
+- The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, **Start from** (a template: **Guitar and bass**,
+  **Band**, **Piano** or **Drums**, then the templates you saved), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
   then press **Create**. A new song has no file yet: you choose its name and place when you save it.
+  - A template holds **tracks only**, each with its sound and tuning, and the line under the list names them. **Guitar and bass** is an
+    acoustic guitar and an electric bass, both in standard tuning; **Band** is an electric guitar, an electric bass, a piano and drums;
+    **Piano** and **Drums** are one track each. The key, time and tempo always come from the boxes of the window. The list starts on
+    the template you used last time (**Guitar and bass** the first time).
+  - **Save as template…** (**File** menu; off in the Demo; no key) asks a name and keeps the tracks of the open song, with their names, sounds
+    and tunings but none of the music, as a **.gp** file in the **templates** folder next to the settings file (the folder of
+    **settings.json**). The templates are listed in **Start from** after the four ready ones. A name that a ready template has, or that
+    another saved template has, is refused with a sentence, and so is a song with a track that has strings but not a guitar or bass sound.
+    Right-click a saved template in the list for **Rename** or **Delete**; **Delete** moves the file to the Recycle Bin, so you can get it back from there.
 
 ### The screen
 
@@ -330,7 +339,12 @@ Nothing changes in a song file until you save.
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
   **Fretboard** pane does not play the note; a click on a drum button of the **Percussion** pane plays the drum first (see **Drums**).
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
-    notes at the cursor. **Scale** and its root drop-down mark the tones of a scale, **Chord** and its root drop-down mark
+    notes at the cursor. **Scale** and its root drop-down mark the tones of a scale; the line under them gives its intervals
+    ("1 b2 b3 4 5 b6 b7") and its note names for that root. The **Find** box narrows the **Scale** list by what you type, and **Hear**
+    plays the scale up from its root with the sound of the track (a note the track's strings cannot play is refused with a sentence, and
+    nothing plays). **Frets** (two boxes, 0 to 24; they start at 0 and 24) limit the drawing to those frets: a mark outside them is not drawn.
+    **Selected notes** (a choice in **Scale**, after **Song key**) marks the scale found from the notes that are selected,
+    built on the lowest of them. **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale
     of the key the notes suggest (natural minor when the song is written in that minor key). **My scales…** makes scales of your
     own: a name and the notes above the root, ticked; they are listed after the built-in scales here and in every tool. Click a fret or a key to put that note at the cursor; click it again to take it away. A
@@ -837,6 +851,20 @@ These tools turn a melody round. A chord moves as one unit.
 |---|---|---|
 | Chord builder… | **Ctrl+Shift+W** | Rebuilds the selected beats as one chord. |
 | Harmonize… | **Ctrl+Shift+X** | Adds a harmony note or chord to each note. |
+| Find scale of selection… | no key | Lists the 5 scales that fit the selected notes best. |
+| Chord library… | no key | Shows the fingerings of a chord on the track's strings. |
+
+- **Find scale of selection…** (**Tools** menu, **Harmony** group; no key) needs selected notes. It tries every scale of the list (with **My scales…**) on all 12
+  roots and lists the **5 best**: first the share of the selected notes that are in the scale ("100% of the notes"), then the scale whose root is the note
+  used most, then the scale with fewer tones. A click on a line closes the window and sets the **Fretboard** pane's **Scale** and root (the pane opens);
+  nothing in the song changes and there is no undo step.
+- **Chord library…** (**Tools** menu, **Harmony** group; no key) opens a window that stays open for the next chord: **Root**, **Chord** (the kinds of **Chord builder**) and
+  **Inversion** (which tone is the lowest). Under them are the fingerings of that chord on the strings of the track under the cursor, found from the track's
+  tuning and capo (not from a stored table) within a hand span of 4 frets, the easiest first (the smallest span, then the lowest fret), at most 30. A line reads like
+  "x32010   frets 1 to 3" (the lowest string first, **x** not played). **Hear** on a line strums it with the track's sound. A click on a line writes the chord at the cursor
+  as one undo step, with its name above (as **Chord builder** names it) and the notes of the beat replaced; while the piano roll is on screen the same click writes the chord's pitches at the roll's play line instead.
+  Every note's pitch is the string's pitch plus its fret, so a fingering is right on guitar, drop D, bass and 7 strings. A chord the strings cannot play within 4 frets says so under the list;
+  a track without strings is refused with a sentence.
 
 - **Chord builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash

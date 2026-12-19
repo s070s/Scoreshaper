@@ -72,7 +72,7 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.RollBendLimits, Editor.KeyOverrides,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.NewSongTemplate, Editor.RollBendLimits, Editor.KeyOverrides,
             MidiInput.OnDevices, MidiInput.OffDevices,
         ];
         return inner.All(part => part != null)
@@ -378,6 +378,8 @@ public sealed class EditorSettings
     public string NewSongTranscriber { get; set; } = "";
     /// <summary>The Copyright line that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>
     public string NewSongCopyright { get; set; } = "";
+    /// <summary>The name of the template New song's Start from list started on the last time (a ready one or a saved one); "" for none yet, then the first one. Old settings files load it empty.</summary>
+    public string NewSongTemplate { get; set; } = "";
     /// <summary>The play line is the whole sounding bar highlighted, not a thin line.</summary>
     public bool PlayLineIsBar { get; set; }
     /// <summary>A note entered or changed with the keyboard is heard.</summary>

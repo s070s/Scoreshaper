@@ -96,7 +96,7 @@ public class PaneHighlightTests
     [Fact]
     public void TheChoiceLists_StartWithOff_AndRootsAreTheTwelveNotesFromC()
     {
-        Assert.Equal([PaneHighlight.Off, PaneHighlight.SongKey, "Major"], PaneHighlight.ScaleChoices.Take(3));
+        Assert.Equal([PaneHighlight.Off, PaneHighlight.SongKey, PaneHighlight.SelectedNotes, "Major"], PaneHighlight.ScaleChoices.Take(4));
         Assert.Equal([PaneHighlight.Off, "Major", "Minor"], PaneHighlight.ChordChoices.Take(3));
         Assert.Equal(12, PaneHighlight.RootChoices.Count);
         Assert.Equal("C", PaneHighlight.RootChoices[0]);

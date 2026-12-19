@@ -289,6 +289,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.MusicXmlExport:
                 ExportMusicXml();
                 break;
+            case MenuSetting.SaveTemplate:
+                SaveAsTemplate();
+                break;
             case MenuSetting.ShowDynamics when screen is not null:
                 Apply(new ShowDynamicsCommand(screen.Score.Stylesheet.HideDynamics));
                 break;

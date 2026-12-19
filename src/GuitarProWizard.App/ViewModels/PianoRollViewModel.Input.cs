@@ -135,6 +135,9 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
+    /// <summary>The Chord library writes a chord here: the pitches are entered as one chord at the play line, as a chord played on the computer keyboard is.</summary>
+    public void EnterChordAtPlayLine(IReadOnlyList<int> chord) => EnterChord(chord);
+
     private void EnterChord(IReadOnlyList<int> chord) => EnterKeys([.. chord.Select(pitch => new PlayedKey(pitch, computerKeyboard.Velocity))]);
 
     /// <summary>Enters the keys as one chord at the step place, one undo step: the end of both the computer keyboard's chord and the MIDI keyboard's (FR-N03, N05).</summary>

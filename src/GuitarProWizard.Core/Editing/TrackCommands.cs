@@ -14,10 +14,10 @@ internal static class TrackLayout
 {
     private const string NoSuchTrack = "There is no such track in this song.";
     private const string DrumTrack = "A drum track has no strings, tuning or sound to change.";
-    private const int PercussionChannel = 9;
+    internal const int PercussionChannel = 9;
     private const int GuitarStrings = 6;
     private const int BassStrings = 4;
-    private const int LastChannel = 15;
+    internal const int LastChannel = 15;
     private const int OctaveSemitones = MusicLimits.SemitonesPerOctave;
 
     // The lowest and highest sounding MIDI pitch a player of the family can reach (guitar E2 to E6, bass E1 to G4, ...).

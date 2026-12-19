@@ -40,6 +40,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
     private readonly Func<int> backupMinutes;
+    private readonly TemplateStore templateStore = new();
     private EditorScreen? screen;
     private ClickBeat beatDot;
     private EditorMouse? mouse;
@@ -81,7 +82,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
-        FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane);
+        FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane, HearPaneSound);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
@@ -97,6 +98,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
         toolRunner.ShowChordBox = Dialogs.AskChordBox;
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
+        toolRunner.ShowScaleFinder = state => Dialogs.ShowScaleFinder(state, ShowScaleInPane);
+        toolRunner.ShowChordLibrary = ShowChordLibrary;
         playTimer.Tick += (_, _) => OnPlayTick();
         prepareTimer.Tick += (_, _) =>
         {
@@ -1248,9 +1251,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var result = Dialogs.AskNewSong(NewSongTitle, editorSettings().NewSongTranscriber, editorSettings().NewSongCopyright);
+        string template = editorSettings().NewSongTemplate;
+        var result = Dialogs.AskNewSong(NewSongTitle, editorSettings().NewSongTranscriber, editorSettings().NewSongCopyright, templateStore, ref template);
         if (result is not null)
         {
+            // The last template used is the one the list starts on next time.
+            editorSettings().NewSongTemplate = template;
+            saveSettings();
             // A song still being read would replace this new song when it arrives.
             openings.DropAll();
             IsOpening = false;

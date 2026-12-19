@@ -9,6 +9,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
@@ -140,10 +141,12 @@ public static class Dialogs
     }
 
     /// <summary>The New song window: returns the new song, or null when the musician cancels.</summary>
-    public static EditorSongResult? AskNewSong(string defaultTitle, string transcriber, string copyright)
+    public static EditorSongResult? AskNewSong(string defaultTitle, string transcriber, string copyright, TemplateStore templates, ref string lastTemplate)
     {
-        var window = new NewSongWindow(defaultTitle, transcriber, copyright) { Owner = CurrentOwner() };
-        return window.ShowDialog() == true ? window.Result : null;
+        var window = new NewSongWindow(defaultTitle, transcriber, copyright, templates, lastTemplate) { Owner = CurrentOwner() };
+        bool isCreated = window.ShowDialog() == true;
+        lastTemplate = isCreated ? window.TemplateName : lastTemplate;
+        return isCreated ? window.Result : null;
     }
 
     /// <summary>The Add track window: the track to add, or null after Cancel.</summary>
@@ -215,6 +218,14 @@ public static class Dialogs
     public static void ShowTempoChanges(TempoChangesWindowState state, Action changed) =>
         new TempoChangesWindow(state, changed) { Owner = CurrentOwner() }.ShowDialog();
 
+    /// <summary>The Find scale of selection window: a click on a scale calls <paramref name="chosen"/> with it and closes the window.</summary>
+    public static void ShowScaleFinder(ScaleFinderState state, Action<ScaleChoice> chosen) =>
+        new ScaleFinderWindow(state, chosen) { Owner = CurrentOwner() }.ShowDialog();
+
+    /// <summary>The Chord library window: a click on a fingering writes it through the state; Hear gives its short MIDI to <paramref name="hear"/>, which says in a sentence why it did not play.</summary>
+    public static void ShowChordLibrary(ChordLibraryState state, Func<byte[], string> hear) =>
+        new ChordLibraryWindow(state, hear) { Owner = CurrentOwner() }.ShowDialog();
+
     /// <summary>The Song check window: a click on a line calls <paramref name="goTo"/> after the cursor moved; Fix all changes the song and calls <paramref name="fixedAll"/> with its result.</summary>
     public static void ShowSongCheck(SongCheckWindowState state, Action goTo, Action<EditResult> fixedAll) =>
         new SongCheckWindow(state, goTo, fixedAll) { Owner = CurrentOwner() }.ShowDialog();
@@ -264,13 +275,13 @@ public static class Dialogs
     }
 
     /// <summary>
-    /// A question with a name field and the buttons "Rename" and "Cancel". Returns the typed name (trimmed), or null for Cancel.
+    /// A question with a name field and the buttons "Rename" (or <paramref name="buttonText"/>) and "Cancel". Returns the typed name (trimmed), or null for Cancel.
     /// The window stays open, with the sentence of the check under the field, until the name does.
     /// </summary>
-    public static string? AskName(string message, string currentName, Func<string, string> check)
+    public static string? AskName(string message, string currentName, Func<string, string> check, string buttonText = "Rename")
     {
         (string title, string body) = DialogText.Split(message);
-        var rename = new DialogButton("Rename", DialogButtonKind.Main);
+        var rename = new DialogButton(buttonText, DialogButtonKind.Main);
         var window = new DialogWindow(title, body, [rename, new DialogButton("Cancel", IsCancel: true)], new DialogInput(currentName, check)) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == rename ? window.InputText : null;

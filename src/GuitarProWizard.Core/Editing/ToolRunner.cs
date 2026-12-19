@@ -81,6 +81,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Shows the Chord box window and says whether OK was pressed (the window supplies it; unset, the window is never shown and nothing is written).</summary>
     public Func<ChordBoxWindowState, bool> ShowChordBox { get; set; } = _ => false;
 
+    /// <summary>Shows the Find scale of selection window (the window supplies it; unset, nothing is shown). A click on a scale in it is passed on to the Fretboard pane by the window's owner.</summary>
+    public Action<ScaleFinderState> ShowScaleFinder { get; set; } = _ => { };
+
+    /// <summary>Shows the Chord library window (the window supplies it; unset, nothing is shown). The window writes the chord itself, one undo step for each click, through the state.</summary>
+    public Action<ChordLibraryState> ShowChordLibrary { get; set; } = _ => { };
+
     /// <summary>Shows the Tempo changes window (the window supplies it; unset, nothing is shown). The window changes the song itself, one undo step for each change, through the Tempo command.</summary>
     public Action<TempoChangesWindowState> ShowTempoChanges { get; set; } = _ => { };
 
@@ -121,6 +127,16 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         if (tool.Id == TempoChangesWindowState.ToolId)
         {
             return RunTempoChanges(screen);
+        }
+
+        if (tool.Id == ScaleFinderTool.Id)
+        {
+            return RunScaleFinder(screen);
+        }
+
+        if (tool.Id == ChordLibraryTool.Id)
+        {
+            return RunChordLibrary(screen);
         }
 
         if (IsMissingSelection(tool, screen))
@@ -215,6 +231,30 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         return ShowChordBox(state) ? ChordBoxTool.Write(screen, state) : EditResult.Done([]);
+    }
+
+    /// <summary>The Find scale of selection window: it lists the best scales for the selected notes. Nothing in the song changes.</summary>
+    private EditResult RunScaleFinder(EditorScreen screen)
+    {
+        if (ScaleFinderTool.Open(screen, out string problem) is not { } state)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        ShowScaleFinder(state);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The Chord library window: it lists the fingerings of a chord on the cursor's track and writes the clicked one itself; the music is drawn again afterwards (the result names no bar).</summary>
+    private EditResult RunChordLibrary(EditorScreen screen)
+    {
+        if (ChordLibraryTool.Open(screen, out string problem) is not { } state)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        ShowChordLibrary(state);
+        return EditResult.Done([]);
     }
 
     /// <summary>The Tempo changes window: it lists the song's tempos and changes them itself; the music is drawn again afterwards (the result names no bar).</summary>

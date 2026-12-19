@@ -23,6 +23,9 @@ public sealed class FretboardControl : FrameworkElement
     public static readonly DependencyProperty HighlightProperty = DependencyProperty.Register(
         nameof(Highlight), typeof(PaneHighlight), typeof(FretboardControl), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty FretsProperty = DependencyProperty.Register(
+        nameof(Frets), typeof(FretRange), typeof(FretboardControl), new FrameworkPropertyMetadata(FretRange.All, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private const double RowHeight = 22;
     private const double LabelWidth = 28;
     private const double NumberRowHeight = 18;
@@ -56,6 +59,13 @@ public sealed class FretboardControl : FrameworkElement
     {
         get => (PaneHighlight?)GetValue(HighlightProperty);
         set => SetValue(HighlightProperty, value);
+    }
+
+    /// <summary>The frets the scale and chord marks are drawn on (the notes under the cursor are always drawn).</summary>
+    public FretRange Frets
+    {
+        get => (FretRange)GetValue(FretsProperty);
+        set => SetValue(FretsProperty, value);
     }
 
     private double GridWidth => Math.Max(0, ActualWidth - LabelWidth);
@@ -122,14 +132,10 @@ public sealed class FretboardControl : FrameworkElement
             return;
         }
 
-        for (int stringNumber = 1; stringNumber <= board.StringCount; stringNumber++)
+        foreach (var (spot, mark) in board.MarksIn(highlight, Frets))
         {
-            for (int fret = 0; fret <= board.HighestFret; fret++)
-            {
-                var spot = new FretSpot(stringNumber, fret);
-                var (x, y) = board.CentreOf(spot, width, height);
-                PaneDrawing.DrawMark(drawingContext, highlight.MarkOf(board.PitchAt(spot)), new Point(LabelWidth + x, y));
-            }
+            var (x, y) = board.CentreOf(spot, width, height);
+            PaneDrawing.DrawMark(drawingContext, mark, new Point(LabelWidth + x, y));
         }
     }
 

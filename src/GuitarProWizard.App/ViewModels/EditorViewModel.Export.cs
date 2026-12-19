@@ -122,6 +122,25 @@ public sealed partial class EditorViewModel
         SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
     }
 
+    /// <summary>File, Save as template…: asks a name and keeps the tracks of the open song (no music) as a template of New song's Start from list (TemplateStore does the work).</summary>
+    private void SaveAsTemplate()
+    {
+        if (screen is not { } current || !CanSave)
+        {
+            return;
+        }
+
+        string? name = Dialogs.AskName("Save as template?\n\nType a name. The template keeps the tracks of this song with their sounds and tunings, not the music, and is listed under Start from in New song.",
+            "", TemplateStore.NameProblem, "Save");
+        if (name is null)
+        {
+            return;
+        }
+
+        string problem = templateStore.Save(name, current.Score);
+        ShowSaveNotice(problem.Length > 0 ? problem : $"Saved the template {name}. It is listed under Start from in New song.", problem.Length > 0 ? NoticeKind.Error : NoticeKind.Success);
+    }
+
     /// <summary>File, Copy as text tab: the same text, on the clipboard.</summary>
     private void CopyTextTab()
     {

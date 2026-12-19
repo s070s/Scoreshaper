@@ -17,8 +17,24 @@
     <StackPanel Margin="24" Width="360">
       <TextBlock Text="Title" Margin="0,0,0,6" />
       <TextBox x:Name="TitleBox" AutomationProperties.Name="Title" ToolTip="The name of the song. You choose the file name when you save." />
-      <TextBlock Text="Instrument" Margin="0,12,0,6" />
-      <ComboBox x:Name="InstrumentBox" AutomationProperties.Name="Instrument" ToolTip="The sound and staff of the first track." />
+      <TextBlock Text="Start from" Margin="0,12,0,6" />
+      <ComboBox x:Name="TemplateBox" AutomationProperties.Name="Start from" SelectionChanged="OnTemplateChanged"
+                ToolTip="The tracks the song starts with, with their sounds and tunings. Right-click a template you saved to rename or delete it.">
+        <ComboBox.ItemContainerStyle>
+          <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <EventSetter Event="ContextMenuOpening" Handler="OnTemplateMenuOpening" />
+            <Setter Property="ContextMenu">
+              <Setter.Value>
+                <ContextMenu>
+                  <MenuItem Header="Rename" Click="OnRenameTemplateClick" />
+                  <MenuItem Header="Delete" Click="OnDeleteTemplateClick" />
+                </ContextMenu>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ComboBox.ItemContainerStyle>
+      </ComboBox>
+      <TextBlock x:Name="TemplateText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.7" />
       <TextBlock Text="Key" Margin="0,12,0,6" />
       <app:KeyPicker x:Name="KeyBox" KeyText="C Major" HorizontalAlignment="Left" />
       <StackPanel Orientation="Horizontal" Margin="0,12,0,0">

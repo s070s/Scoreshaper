@@ -50,6 +50,7 @@ public class SettingsJsonFormatTests
         settings.Editor.CountInBars = 2;
         settings.Editor.PlayRepeats = false;
         settings.Editor.MidiKeyboardEntry = true;
+        settings.Editor.NewSongTemplate = "Band";
         settings.Editor.SpeedTrainerTopPercent = 120;
         settings.Editor.MusicView = MusicViewKind.Roll;
         settings.Editor.RollSplitShare = 0.35;

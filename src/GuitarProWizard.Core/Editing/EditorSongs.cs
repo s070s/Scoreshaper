@@ -35,17 +35,27 @@ public static class EditorSongs
     // A one-track song with one whole rest; its track is replaced by the one the musician chose.
     private const string StartSong = "\\title \"Untitled\" . \\track \"Start\" :1 r |";
 
-    /// <summary>A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default; the Transcriber and Copyright are the New song settings; a pickup (in sixteenths, 0 for none) makes the first bar shorter.</summary>
+    /// <summary>
+    /// A song with one empty bar and one track (a guitar with staff and tab by default), in C/Am, 4/4 and 120 bpm by default; the Transcriber and Copyright are the New song settings;
+    /// a pickup (in sixteenths, 0 for none) makes the first bar shorter. A <paramref name="template"/> gives the tracks instead (their names, sounds and tunings, in order); the key, time,
+    /// pickup and tempo are still the ones asked for.
+    /// </summary>
     public static EditorSongResult CreateEmpty(string title, InstrumentFamily family = InstrumentFamily.Guitars, int program = AcousticGuitar,
         MusicalKey? key = null, bool isMinor = false, int beats = DefaultBeats, int unit = DefaultUnit, double tempo = DefaultTempo,
-        string transcriber = "", string copyright = "", int pickup = 0)
+        string transcriber = "", string copyright = "", int pickup = 0, SongTemplate? template = null)
     {
+        var tracks = template?.Tracks ?? [new TemplateTrack(family == InstrumentFamily.Guitars ? "Guitar" : family.ToString(), family, program)];
+        if (tracks.Count == 0)
+        {
+            return new EditorSongResult(null, "The template has no track.");
+        }
+
         var score = ScoreReader.ImportAlphaTex(StartSong);
         score.Title = title;
         score.Stylesheet.BarNumberDisplay = BarNumberDisplay.FirstOfSystem; // the New song default: a small number on the first bar of each line
         score.Tab = Shortened(transcriber);
         score.Copyright = Shortened(copyright);
-        var steps = new List<IEditCommand> { new AddTrackCommand(family, program, family == InstrumentFamily.Guitars ? "Guitar" : family.ToString()), new DeleteTrackCommand(0) };
+        var steps = new List<IEditCommand>([.. tracks.Select(track => new AddTrackCommand(track.Family, track.Program, track.Name, track.Tuning)), new DeleteTrackCommand(0)]);
         if (beats != DefaultBeats || unit != DefaultUnit)
         {
             steps.Add(new TimeSignatureCommand(0, beats, unit));
@@ -71,13 +81,20 @@ public static class EditorSongs
             }
         }
 
-        // Guitar Pro's first track plays on the first two channels (a drum track on the drum channel).
-        if (family != InstrumentFamily.Drums)
-        {
-            score.Tracks[0].PlaybackInfo.PrimaryChannel = 0;
-            score.Tracks[0].PlaybackInfo.SecondaryChannel = 1;
-        }
+        GiveFirstChannels(score);
         return new EditorSongResult(new EditorSong(score, "", SongPlace.New, [], []), "");
+    }
+
+    /// <summary>Guitar Pro's first track plays on the first two channels, the next on the two after them, and so on (a drum track stays on the drum channel, which no other track uses).</summary>
+    private static void GiveFirstChannels(Score score)
+    {
+        var channels = Enumerable.Range(0, TrackLayout.LastChannel + 1).Where(channel => channel != TrackLayout.PercussionChannel).ToList();
+        int next = 0;
+        foreach (var track in score.Tracks.Where(track => !track.IsPercussion))
+        {
+            track.PlaybackInfo.PrimaryChannel = channels[next++];
+            track.PlaybackInfo.SecondaryChannel = channels[next++];
+        }
     }
 
     /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>

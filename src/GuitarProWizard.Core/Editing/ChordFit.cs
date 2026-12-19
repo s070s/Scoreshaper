@@ -66,7 +66,7 @@ public static class ChordFit
     }
 
     // A scale with a minor third and no major third is named like its relative major (D minor has B flat).
-    private static bool UsesFlats(ScaleChoice key)
+    internal static bool UsesFlats(ScaleChoice key)
     {
         bool isMinor = key.Scale.Intervals.Contains(MinorThird) && !key.Scale.Intervals.Contains(MajorThird);
         return KeyNames.UsualKey(isMinor ? key.Root + MinorThird : key.Root).Signature < 0;

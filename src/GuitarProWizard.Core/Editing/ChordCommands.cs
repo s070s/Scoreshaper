@@ -49,10 +49,12 @@ internal static class ChordWriting
     /// <summary>As above, and <paramref name="usedVoicing"/> is the voicing that was placed (not the chosen one when that could not be played).</summary>
     public static IReadOnlyList<ChordPlace>? PlaceOn(Beat beat, ChordSpec spec, out ChordVoicing usedVoicing, ShapeCache? shapes = null)
     {
-        var staff = beat.Voice.Bar.Staff;
         usedVoicing = spec.Voicing;
-        return staff.IsStringed && beat.Notes.All(IsRemovable) ? ChordPlacement.Place(staff, spec, StaffPitch.HandPositionBefore(beat), out usedVoicing, shapes) : null;
+        return CanTakeChord(beat) ? ChordPlacement.Place(beat.Voice.Bar.Staff, spec, StaffPitch.HandPositionBefore(beat), out usedVoicing, shapes) : null;
     }
+
+    /// <summary>Whether a chord can be written on the beat: its staff has strings and none of its notes is tied.</summary>
+    public static bool CanTakeChord(Beat beat) => beat.Voice.Bar.Staff.IsStringed && beat.Notes.All(IsRemovable);
 
     /// <summary>
     /// Takes the notes out and puts the new ones in, then checks every new note sounds exactly at its pitch (else puts everything back and
@@ -116,15 +118,24 @@ internal static class ChordWriting
 /// without one, the name the beat showed before is taken off (it would name the old chord over the new one).
 /// A command that builds many chords one after another (the chord progression) hands them one <paramref name="sharedIds"/> and one
 /// <paramref name="sharedShapes"/>, so the song is scanned for the next free note id once and each guitar shape is searched once.
+/// The Chord library writes a chosen fingering the same way, with exactly its strings and frets (<see cref="ChordLibrary.WriteAtCursor"/>).
 /// </summary>
 public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label = null, IdSource? sharedIds = null, ShapeCache? sharedShapes = null) : IEditCommand
 {
     private const string LabelIdStart = "ss:";
 
     private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private IReadOnlyList<ChordPlace>? exactPlaces;
     private BeatSnapshot? snapshot;
 
-    public string Description => "Build chord";
+    /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
+    internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
+        : this(items, spec, label)
+    {
+        this.exactPlaces = exactPlaces;
+    }
+
+    public string Description => exactPlaces is null ? "Build chord" : "Write chord shape";
 
     public EditResult Apply(Score score)
     {
@@ -146,7 +157,8 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         string voicingNote = "";
         foreach (var beat in beats)
         {
-            var places = ChordWriting.PlaceOn(beat, spec, out var usedVoicing, shapes);
+            var usedVoicing = spec.Voicing;
+            var places = exactPlaces is null ? ChordWriting.PlaceOn(beat, spec, out usedVoicing, shapes) : ChordWriting.CanTakeChord(beat) ? exactPlaces : null;
             if (places is null)
             {
                 skipped.Add(beat);

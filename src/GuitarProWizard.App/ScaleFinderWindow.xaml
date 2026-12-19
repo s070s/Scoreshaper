@@ -1,0 +1,38 @@
+<Window x:Class="GuitarProWizard.App.ScaleFinderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Find scale of selection"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the button at the right. A click on a line shows that scale in the Fretboard pane and closes the window. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="400">
+      <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,8" />
+      <ListBox x:Name="FitList" AutomationProperties.Name="Best scales" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ToolTip="Click a scale to show it in the Fretboard pane.">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding Label}" Margin="4,4" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnLineClick" />
+          </Style>
+        </ListBox.ItemContainerStyle>
+      </ListBox>
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Close" MinWidth="90" IsDefault="True" IsCancel="True" Style="{StaticResource AccentButtonStyle}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

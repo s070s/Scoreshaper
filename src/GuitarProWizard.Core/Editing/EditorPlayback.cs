@@ -453,6 +453,43 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>
+    /// The short MIDI of pitches played one after the other on the track's own instrument: note n starts <paramref name="stepTicks"/> after note n-1 and lasts
+    /// <paramref name="noteTicks"/> (480 ticks are a quarter note). A scale is heard with a step as long as the notes, a chord strummed with a short step.
+    /// Null when there are no pitches or one of them is no MIDI key: a pitch is never moved to play it.
+    /// </summary>
+    public static byte[]? PreviewRunMidi(Track track, IReadOnlyList<int> pitches, int stepTicks, int noteTicks)
+    {
+        if (pitches.Count == 0 || pitches.Any(pitch => pitch is < 0 or > MaxKey))
+        {
+            return null;
+        }
+
+        var channel = (FourBitNumber)(int)track.PlaybackInfo.PrimaryChannel;
+        var chunk = new TrackChunk();
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(int)track.PlaybackInfo.Program) { Channel = channel });
+        var moments = new List<(long Tick, bool IsOn, int Pitch)>();
+        for (int index = 0; index < pitches.Count; index++)
+        {
+            moments.Add((index * (long)stepTicks, true, pitches[index]));
+            moments.Add(((index * (long)stepTicks) + noteTicks, false, pitches[index]));
+        }
+
+        long previousTick = 0;
+        foreach (var (tick, isOn, pitch) in moments.OrderBy(moment => moment.Tick).ThenBy(moment => moment.IsOn))
+        {
+            MidiEvent midiEvent = isOn
+                ? new Melanchall.DryWetMidi.Core.NoteOnEvent((SevenBitNumber)pitch, (SevenBitNumber)PreviewVelocity) { Channel = channel, DeltaTime = tick - previousTick }
+                : new Melanchall.DryWetMidi.Core.NoteOffEvent((SevenBitNumber)pitch, (SevenBitNumber)0) { Channel = channel, DeltaTime = tick - previousTick };
+            chunk.Events.Add(midiEvent);
+            previousTick = tick;
+        }
+
+        using var stream = new MemoryStream();
+        new DryWetFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(PreviewTicksPerQuarter) }.Write(stream);
+        return stream.ToArray();
+    }
+
+    /// <summary>
     /// The short MIDI of one pad of a drum track as playback sounds it: the drum on the drum channel at the beat's velocity (null: the usual preview loudness),
     /// with the track's volume as the channel volume. Null for a muted track and for a sound that is no MIDI key.
     /// </summary>

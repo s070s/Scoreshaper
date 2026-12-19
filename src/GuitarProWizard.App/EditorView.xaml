@@ -504,13 +504,24 @@
                         ToolTip="{local:KeyText Text='Move the cursor to the next beat', Editor=NextBeat}" />
               </StackPanel>
               <WrapPanel>
+                <TextBlock Text="Find" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Text="{Binding ScaleFind, UpdateSourceTrigger=PropertyChanged}" MinWidth="80" Margin="0,0,12,0" VerticalContentAlignment="Center" AutomationProperties.Name="Fretboard scale find"
+                         ToolTip="Type part of a scale name to narrow the Scale list to the scales that have it in their name." />
                 <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleName}" DropDownClosed="OnPaneChoiceClosed" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale"
-                          ToolTip="Mark the notes of a scale. Song key marks the scale of the key the notes suggest (major, or natural minor for a minor song)." />
+                          ToolTip="Mark the notes of a scale. Song key marks the scale of the key the notes suggest (major, or natural minor for a minor song). Selected notes marks the notes that are selected, as a scale on the lowest of them." />
                 <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ScaleRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="56" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale root"
-                          ToolTip="The first note of the scale (not used for Song key)." />
-                <Button Content="My scales…" Click="OnMyScalesClick" Margin="0,0,16,0" AutomationProperties.Name="My scales"
+                          ToolTip="The first note of the scale (not used for Song key and Selected notes)." />
+                <Button Content="Hear" Command="{Binding HearScaleCommand}" Margin="0,0,6,0" AutomationProperties.Name="Hear scale"
+                        ToolTip="Play the scale up one octave with the sound of the track." />
+                <Button Content="My scales…" Click="OnMyScalesClick" Margin="0,0,12,0" AutomationProperties.Name="My scales"
                         ToolTip="Make your own scales: they are listed after the built-in scales here and in the tools." />
+                <TextBlock Text="Frets" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Text="{Binding FretFrom, UpdateSourceTrigger=PropertyChanged}" Width="36" Margin="0,0,4,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="Fretboard first fret"
+                         ToolTip="The first fret the scale and the chord are marked on, 0 to 24 (0 is the open string)." />
+                <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBox Text="{Binding FretTo, UpdateSourceTrigger=PropertyChanged}" Width="36" Margin="0,0,16,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="Fretboard last fret"
+                         ToolTip="The last fret the scale and the chord are marked on, 0 to 24." />
                 <TextBlock Text="Chord" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding ChordChoices}" SelectedItem="{Binding ChordName}" DropDownClosed="OnPaneChoiceClosed" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard chord"
                           ToolTip="Mark the notes of a chord." />
@@ -518,7 +529,10 @@
                           ToolTip="The first note of the chord." />
               </WrapPanel>
             </DockPanel>
-            <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" SpotClicked="OnFretSpotClicked"
+            <TextBlock Text="{Binding ScaleDescription}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="Scale intervals and notes"
+                       Visibility="{Binding HasScale, Converter={StaticResource ShowWhenTrue}}" />
+            <TextBlock Text="{Binding HearProblem}" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="{Binding HasHearProblem, Converter={StaticResource ShowWhenTrue}}" />
+            <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" Frets="{Binding Frets}" SpotClicked="OnFretSpotClicked"
                                     AutomationProperties.Name="Fretboard strings and frets"
                                     ToolTip="Click a fret to put a note at the cursor. Click the same fret again to take it away." />
             <TextBlock Text="This track has no strings, so there is no fretboard." Style="{StaticResource Hint}"

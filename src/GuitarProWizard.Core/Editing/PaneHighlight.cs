@@ -26,11 +26,14 @@ public sealed class PaneHighlight
     /// <summary>The scale choice for the song's key: the major scale of the key the notes suggest.</summary>
     public const string SongKey = "Song key";
 
+    /// <summary>The scale choice for the selected notes: the notes themselves, as a scale on the lowest of them (none while no note is selected).</summary>
+    public const string SelectedNotes = "Selected notes";
+
     /// <summary>Nothing marked.</summary>
     public static readonly PaneHighlight None = new(null, null);
 
-    /// <summary>The scale names a drop-down lists: Off, the song's key, then every scale (the saved ones of My scales last).</summary>
-    public static IReadOnlyList<string> ScaleChoices { get; } = ScaleCatalog.Listed([Off, SongKey], []);
+    /// <summary>The scale names a drop-down lists: Off, the song's key, the selected notes, then every scale (the saved ones of My scales last).</summary>
+    public static IReadOnlyList<string> ScaleChoices { get; } = ScaleCatalog.Listed([Off, SongKey, SelectedNotes], []);
 
     /// <summary>The chord names a drop-down lists: Off, then the chord kinds.</summary>
     public static IReadOnlyList<string> ChordChoices { get; } = [Off, .. ChordQualities.All.Select(quality => quality.Name)];
@@ -51,14 +54,23 @@ public sealed class PaneHighlight
 
     /// <summary>
     /// The highlight for the choices of the drop-downs. <paramref name="songScale"/> is what "Song key" shows (<see cref="SongScaleOf"/>, worked out
-    /// once, since it reads the whole song). A scale or chord name that is not listed shows nothing.
+    /// once, since it reads the whole song). <paramref name="selectedScale"/> is what "Selected notes" shows (<see cref="ScaleFinder.ScaleOfNotes"/>; null shows nothing).
+    /// A scale or chord name that is not listed shows nothing.
     /// </summary>
-    public static PaneHighlight Build(string scaleName, int scaleRoot, ScaleChoice songScale, string chordName, int chordRoot)
+    public static PaneHighlight Build(string scaleName, int scaleRoot, ScaleChoice songScale, string chordName, int chordRoot, ScaleChoice? selectedScale = null)
     {
-        ScaleChoice? chosenScale = scaleName == SongKey ? songScale : ScaleCatalog.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null;
+        ScaleChoice? chosenScale = ScaleOf(scaleName, scaleRoot, songScale, selectedScale);
         var quality = ChordQualities.Find(chordName);
         return new PaneHighlight(chosenScale, quality is null ? null : new ChordSpec(chordRoot, quality));
     }
+
+    /// <summary>The scale a scale choice stands for: the song's key, the selected notes' scale, or the named scale on the root; null for Off and for a name that is not listed.</summary>
+    public static ScaleChoice? ScaleOf(string scaleName, int scaleRoot, ScaleChoice songScale, ScaleChoice? selectedScale) => scaleName switch
+    {
+        SongKey => songScale,
+        SelectedNotes => selectedScale,
+        _ => ScaleCatalog.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null,
+    };
 
     /// <summary>The scale "Song key" shows: the major scale of the song's key, natural minor for a song written in minor (C major for a song without notes).</summary>
     public static ScaleChoice SongScaleOf(Score score) => DiatonicStep.SongScaleOf(score);

@@ -1,27 +1,34 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
 
-/// <summary>Asks what a new song starts with: title, first instrument, key, time, pickup and tempo. The first choices are the defaults.</summary>
+/// <summary>
+/// Asks what a new song starts with: title, the Start from template (its tracks with their sounds and tunings), key, time, pickup and tempo. The list starts on the template used last;
+/// a template the person saved can be renamed or deleted from its right-click menu.
+/// </summary>
 public partial class NewSongWindow : Window
 {
     private readonly string defaultTitle;
     private readonly string transcriber;
     private readonly string copyright;
+    private readonly TemplateStore templates;
 
     /// <param name="transcriber">The Transcriber of the New song settings, written into the new song.</param>
     /// <param name="copyright">The Copyright of the New song settings, written into the new song.</param>
-    public NewSongWindow(string defaultTitle, string transcriber, string copyright)
+    /// <param name="templates">The ready templates and the ones the person saved.</param>
+    /// <param name="lastTemplate">The name of the template used last; the list starts on it.</param>
+    public NewSongWindow(string defaultTitle, string transcriber, string copyright, TemplateStore templates, string lastTemplate)
     {
         this.defaultTitle = defaultTitle;
         this.transcriber = transcriber;
         this.copyright = copyright;
+        this.templates = templates;
         InitializeComponent();
         TitleBox.Text = defaultTitle;
-        InstrumentBox.ItemsSource = NewSongChoices.Instruments;
-        InstrumentBox.SelectedIndex = 0;
+        ShowTemplates(lastTemplate);
         TimeBox.ItemsSource = NewSongChoices.TimeSignatures.Select(NewSongChoices.TimeSignatureText).ToList();
         TimeBox.SelectedIndex = 0;
         TempoBox.Text = EditorSongs.DefaultTempo.ToString(CultureInfo.CurrentCulture);
@@ -32,6 +39,61 @@ public partial class NewSongWindow : Window
     /// <summary>The new song once the musician pressed Create; null after Cancel.</summary>
     public EditorSongResult? Result { get; private set; }
 
+    /// <summary>The name of the template that was chosen.</summary>
+    public string TemplateName => (TemplateBox.SelectedItem as SongTemplate)?.Name ?? "";
+
+    private void ShowTemplates(string select)
+    {
+        var all = templates.All();
+        TemplateBox.ItemsSource = all;
+        TemplateBox.SelectedItem = SongTemplates.Choose(all, select);
+    }
+
+    private void OnTemplateChanged(object sender, SelectionChangedEventArgs eventArgs) =>
+        TemplateText.Text = (TemplateBox.SelectedItem as SongTemplate)?.Description ?? "";
+
+    /// <summary>Right-click on a line of the list: only a template the person saved has the menu.</summary>
+    private void OnTemplateMenuOpening(object sender, ContextMenuEventArgs eventArgs)
+    {
+        if (sender is not FrameworkElement { DataContext: SongTemplate { IsOwn: true } })
+        {
+            eventArgs.Handled = true;
+        }
+    }
+
+    private void OnRenameTemplateClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (TemplateOf(sender) is not { } template)
+        {
+            return;
+        }
+
+        string? newName = Dialogs.AskName($"Rename the template {template.Name}?\n\nType the new name.", template.Name, TemplateStore.NameProblem);
+        if (newName is null || newName == template.Name)
+        {
+            return;
+        }
+
+        string problem = templates.Rename(template, newName);
+        ProblemText.Text = problem;
+        ShowTemplates(problem.Length == 0 ? newName : template.Name);
+    }
+
+    private void OnDeleteTemplateClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (TemplateOf(sender) is not { } template
+            || !Dialogs.Ask($"Move the template {template.Name} to the Recycle Bin?\n\nYou can get it back from there.", "Move to Recycle Bin", removesFiles: true))
+        {
+            return;
+        }
+
+        ProblemText.Text = templates.Delete(template);
+        ShowTemplates("");
+    }
+
+    private static SongTemplate? TemplateOf(object sender) =>
+        (sender as FrameworkElement)?.DataContext as SongTemplate;
+
     private void OnCreateClick(object sender, RoutedEventArgs eventArgs)
     {
         if (!double.TryParse(TempoBox.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double tempo))
@@ -40,10 +102,10 @@ public partial class NewSongWindow : Window
             return;
         }
 
-        var instrument = (InstrumentChoice)InstrumentBox.SelectedItem;
+        var template = (SongTemplate)TemplateBox.SelectedItem;
         var (beats, unit) = NewSongChoices.TimeSignatures[TimeBox.SelectedIndex];
         string title = string.IsNullOrWhiteSpace(TitleBox.Text) ? defaultTitle : TitleBox.Text.Trim();
-        var result = EditorSongs.CreateEmpty(title, instrument.Family, instrument.Program, KeyBox.Pick.Key, KeyBox.Pick.IsMinor, beats, unit, tempo, transcriber, copyright);
+        var result = EditorSongs.CreateEmpty(title, key: KeyBox.Pick.Key, isMinor: KeyBox.Pick.IsMinor, beats: beats, unit: unit, tempo: tempo, transcriber: transcriber, copyright: copyright, template: template);
         ProblemText.Text = result.Message;
         if (result.Song is not null)
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,15 +15,32 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 /// <param name="runEdit">Runs an edit of the open song and shows it (a click on the board or the keyboard).</param>
 /// <param name="step">The Previous beat and Next beat buttons: the cursor goes this many beats on.</param>
-public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step) : ObservableObject
+/// <param name="hear">Plays a short MIDI (the Hear button) and gives back the plain sentence of why not ("" when it plays).</param>
+public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step, Func<byte[], string> hear) : ObservableObject
 {
+    private const string NoScaleToHear = "Choose a scale first: there is nothing to play.";
+    private const string NotPlayable = "This scale cannot be played as sound here.";
+
     private Score? score;
+    private EditorScreen? shownScreen;
+    private Track? shownTrack;
     private Score? songKeyRead;
     private ScaleChoice songScale = new(ScaleTable.All[0], 0);
     private Staff? shownStaff;
+    private string keptScaleName = PaneHighlight.Off;
 
-    /// <summary>A copy each time, so <see cref="RefreshScaleChoices"/> shows scales saved or deleted in My scales.</summary>
-    public IReadOnlyList<string> ScaleChoices => [.. PaneHighlight.ScaleChoices];
+    /// <summary>
+    /// A copy each time, so <see cref="RefreshScaleChoices"/> shows scales saved or deleted in My scales. The Find box narrows it to the names that have its text in them;
+    /// the scale chosen now stays in the list, so narrowing never changes the choice.
+    /// </summary>
+    public IReadOnlyList<string> ScaleChoices
+    {
+        get
+        {
+            var matching = ScaleText.Matching(PaneHighlight.ScaleChoices, ScaleFind);
+            return [.. PaneHighlight.ScaleChoices.Where(name => name == ScaleName || matching.Contains(name))];
+        }
+    }
 
     /// <summary>My scales changed: the Scale list is read again.</summary>
     public void RefreshScaleChoices() => OnPropertyChanged(nameof(ScaleChoices));
@@ -49,7 +67,30 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     private PaneHighlight highlight = PaneHighlight.None;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScaleChoices))]
+    private string scaleFind = "";
+
+    [ObservableProperty]
     private string scaleName = PaneHighlight.Off;
+
+    /// <summary>The first and last fret that scale and chord marks are drawn on (the two boxes of the pane, 0 to 24).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Frets))]
+    private string fretFrom = FretRange.LowestFret.ToString(CultureInfo.InvariantCulture);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Frets))]
+    private string fretTo = FretRange.HighestFret.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The intervals and the notes of the scale chosen now ("Intervals 1 b2 2 ...  Notes C Db D ..."); empty while no scale is chosen.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasScale))]
+    private string scaleDescription = "";
+
+    /// <summary>Why Hear played nothing, in a plain sentence; empty when it played.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHearProblem))]
+    private string hearProblem = "";
 
     [ObservableProperty]
     private string scaleRoot = PaneHighlight.RootChoices[0];
@@ -62,13 +103,21 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
     public bool HasNoBoard => Board is null;
 
+    public bool HasScale => ScaleDescription.Length > 0;
+
+    public bool HasHearProblem => HearProblem.Length > 0;
+
+    public FretRange Frets => FretRange.Read(FretFrom, FretTo);
+
     /// <summary>Shows the song under the cursor: the board and keyboard of its track, its notes and the marks. A null screen (no song) empties the pane.</summary>
     public void Refresh(EditorScreen? screen)
     {
         score = screen?.Score;
+        shownScreen = screen;
         if (screen is null)
         {
             shownStaff = null;
+            shownTrack = null;
             Board = null;
             Piano = null;
             Notes = [];
@@ -77,7 +126,8 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
             return;
         }
 
-        var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
+        shownTrack = screen.Score.Tracks[screen.Cursor.Track];
+        var staff = shownTrack.Staves[0];
         if (staff != shownStaff)
         {
             shownStaff = staff;
@@ -97,6 +147,30 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
     public void ClickKey(int pitch) => runEdit(screen => PaneEntry.TogglePitch(screen, pitch));
 
+    /// <summary>A scale found for the selected notes was clicked: the Scale and Root boxes show it (a scale of My scales or a built-in one).</summary>
+    public void UseScale(ScaleChoice choice)
+    {
+        ScaleFind = "";
+        ScaleName = choice.Scale.Name;
+        ScaleRoot = PaneHighlight.RootChoices[choice.Root];
+    }
+
+    /// <summary>The Hear button: the chosen scale, up one octave, with the sound of the track under the cursor. A scale the strings cannot play is refused in a sentence.</summary>
+    [RelayCommand]
+    private void HearScale()
+    {
+        HearProblem = "";
+        if (CurrentScale() is not { } choice || shownTrack is null)
+        {
+            HearProblem = NoScaleToHear;
+            return;
+        }
+
+        var pitches = PaneSound.ScalePitches(Board, choice, out string problem);
+        byte[]? bytes = pitches is null ? null : PaneSound.ScaleMidi(shownTrack, pitches);
+        HearProblem = pitches is null ? problem : bytes is null ? NotPlayable : hear(bytes);
+    }
+
     [RelayCommand]
     private void PreviousStep() => step(-1);
 
@@ -105,6 +179,14 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
     partial void OnScaleNameChanged(string value)
     {
+        // A drop-down whose list is made again (the Find box, My scales) lets go of its choice for a moment and says "nothing"; the choice stays.
+        if (value is null)
+        {
+            ScaleName = keptScaleName;
+            return;
+        }
+
+        keptScaleName = value;
         songKeyRead = null;
         RebuildHighlight();
     }
@@ -128,6 +210,14 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
             songKeyRead = score;
         }
 
-        Highlight = PaneHighlight.Build(ScaleName, PaneHighlight.RootOf(ScaleRoot), songScale, ChordName, PaneHighlight.RootOf(ChordRoot));
+        Highlight = PaneHighlight.Build(ScaleName, PaneHighlight.RootOf(ScaleRoot), songScale, ChordName, PaneHighlight.RootOf(ChordRoot), SelectedScale());
+        ScaleDescription = CurrentScale() is { } choice ? $"Intervals: {ScaleText.DegreesText(choice.Scale)}.   Notes: {ScaleText.NotesText(choice)}." : "";
     }
+
+    /// <summary>The scale the Scale box shows now: the song's key, the selected notes' scale or a named scale on the root; null for Off.</summary>
+    private ScaleChoice? CurrentScale() => PaneHighlight.ScaleOf(ScaleName, PaneHighlight.RootOf(ScaleRoot), songScale, SelectedScale());
+
+    /// <summary>The scale of the selected notes, read only while "Selected notes" is chosen (it reads the selection).</summary>
+    private ScaleChoice? SelectedScale() =>
+        ScaleName == PaneHighlight.SelectedNotes && shownScreen is not null ? ScaleFinder.ScaleOfNotes(ScaleFinder.SelectedPitches(shownScreen)) : null;
 }

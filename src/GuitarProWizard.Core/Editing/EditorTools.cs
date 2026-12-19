@@ -461,6 +461,23 @@ public static class EditorTools
             SavedItems = PolyrhythmTool.Saved,
             Preview = PolyrhythmTool.Preview,
         })
+        // Find scale of selection: a window (shown by the runner) with the best 5 scales for the selected notes, by the share of the notes in the scale, then the most-used root; a click sets the Fretboard pane's Scale and root. It changes no music. No key.
+        .Register(new EditorTool(ScaleFinderTool.Id, "Find scale of selection", ScaleFinderTool.Group,
+            Key(EditorAction.FindScale, EditorKeys.NoKey + EditorAction.FindScale, false, false, "List the 5 scales that fit the selected notes best, to show one in the Fretboard pane"),
+            (_, _) => EditResult.Refused("Choose Find scale of selection… in the Tools menu to open the window."))
+        {
+            NoTrial = true,
+            OpensOwnWindow = true,
+        })
+        // Chord library: a window (ChordLibraryState, shown by the runner) with the fingerings of a chord of the Chord builder's kinds on the strings of the cursor's track, found by a search within a 4-fret hand span, the easiest first; Hear strums one, a click writes it at the cursor (or the roll's play line) as one undo step. No key.
+        .Register(new EditorTool(ChordLibraryTool.Id, "Chord library", ChordLibraryTool.Group,
+            Key(EditorAction.ChordLibrary, EditorKeys.NoKey + EditorAction.ChordLibrary, false, false, "Show the fingerings of a chord on the strings of the track, to hear one or write it at the cursor"),
+            (_, _) => EditResult.Refused("Choose Chord library… in the Tools menu to open the window."))
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+            OpensOwnWindow = true,
+        })
         // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("chord-progression", "Chord progression", ProgressionTool.Group,
             Key(EditorAction.ChordProgression, "F5", true, false, "Write a chord progression from Roman numerals"),

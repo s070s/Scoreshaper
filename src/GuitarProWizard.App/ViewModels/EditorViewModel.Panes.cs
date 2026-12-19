@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -54,11 +56,14 @@ public sealed partial class EditorViewModel
     }
 
     /// <summary>A click in a pane: runs the edit at the cursor as typing would, shows it, and says in plain words when it was refused.</summary>
-    private void RunPaneEdit(Func<EditorScreen, EditResult> edit)
+    private void RunPaneEdit(Func<EditorScreen, EditResult> edit) => RunShownEdit(edit);
+
+    /// <summary>As <see cref="RunPaneEdit"/>, and gives back the result (the Chord library window shows a refusal in its own words too).</summary>
+    private EditResult RunShownEdit(Func<EditorScreen, EditResult> edit)
     {
         if (screen is null)
         {
-            return;
+            return EditResult.Refused("There is no song open.");
         }
 
         var result = edit(screen);
@@ -66,7 +71,7 @@ public sealed partial class EditorViewModel
         if (!result.Success)
         {
             UpdateOverlay();
-            return;
+            return result;
         }
 
         if (result.ChangedBars.Count == 0)
@@ -74,20 +79,48 @@ public sealed partial class EditorViewModel
             // A change that names no bar can show anywhere: all lines are drawn again.
             screen.SetTracks(screen.ShownTracks.ToList());
             Redraw();
-            return;
+            return result;
         }
 
         if (screen.ShowCursor())
         {
             Redraw();
-            return;
+            return result;
         }
 
         Finished(result);
+        return result;
+    }
+
+    /// <summary>The Chord library window: a click writes a fingering at the cursor (or at the roll's play line while the piano roll is on screen), shown at once, one undo step each.</summary>
+    private void ShowChordLibrary(ChordLibraryState state)
+    {
+        state.RunEdit = RunShownEdit;
+        state.WriteInRoll = ShowsRoll ? PianoRoll.EnterChordAtPlayLine : null;
+        Dialogs.ShowChordLibrary(state, HearPaneSound);
     }
 
     /// <summary>A click on a drum pad while the piano roll shows the drum track: the roll puts the hit at its cursor and plays it (FR-R14). False when the pane does it.</summary>
     private bool AddPaneHitInRoll(int sound) => ShowsRoll && PianoRoll.AddDrumHitAtCursor(sound);
+
+    /// <summary>A scale clicked in the Find scale of selection window: the Fretboard pane is shown with that scale and root.</summary>
+    private void ShowScaleInPane(ScaleChoice choice)
+    {
+        FretboardPane.UseScale(choice);
+        IsFretboardShown = true;
+    }
+
+    /// <summary>The Hear button of the Fretboard pane: plays the short MIDI with the second player (it never stops the song); the sentence says why not while the song plays.</summary>
+    private string HearPaneSound(byte[] bytes)
+    {
+        if (transport?.IsPlaying == true)
+        {
+            return "Stop playing to hear it.";
+        }
+
+        entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);
+        return "";
+    }
 
     /// <summary>The Previous beat and Next beat buttons of a pane: the Left and Right keys.</summary>
     private void StepPane(int direction) => PressKey(direction < 0 ? "Left" : "Right", false, false);

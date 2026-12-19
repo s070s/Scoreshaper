@@ -1,10 +1,34 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>A place on the fretboard: the string (alphaTab's number, 1 = lowest) and the fret (0 = open string).</summary>
 public readonly record struct FretSpot(int StringNumber, int Fret);
+
+/// <summary>
+/// The frets the pane marks the scale and the chord on: from the first to the last, both included, between 0 (the open string) and 24. Two boxes of the pane
+/// set it; a box that is empty or not a whole number keeps the end of the board it stands for, and a first fret above the last is swapped with it.
+/// </summary>
+public readonly record struct FretRange(int First, int Last)
+{
+    public const int LowestFret = 0;
+    public const int HighestFret = MusicLimits.HighestFret;
+
+    /// <summary>Every fret: 0 to 24.</summary>
+    public static FretRange All { get; } = new(LowestFret, HighestFret);
+
+    public bool Contains(int fret) => fret >= First && fret <= Last;
+
+    /// <summary>The range the two boxes' texts say, kept between 0 and 24.</summary>
+    public static FretRange Read(string? firstText, string? lastText)
+    {
+        int first = Math.Clamp(int.TryParse(firstText?.Trim(), out int firstFret) ? firstFret : LowestFret, LowestFret, HighestFret);
+        int last = Math.Clamp(int.TryParse(lastText?.Trim(), out int lastFret) ? lastFret : HighestFret, LowestFret, HighestFret);
+        return new FretRange(Math.Min(first, last), Math.Max(first, last));
+    }
+}
 
 /// <summary>
 /// The fretboard of a stringed track: its strings and frets on the track's tuning and capo, which fret on which string sounds which
@@ -49,6 +73,26 @@ public sealed class Fretboard
         }
 
         return spots;
+    }
+
+    /// <summary>The spots that the highlight marks (a scale note, a chord tone, a root) within the fret range, string by string from the lowest, with the mark of each.</summary>
+    public IReadOnlyList<(FretSpot Spot, PaneMark Mark)> MarksIn(PaneHighlight highlight, FretRange range)
+    {
+        var marks = new List<(FretSpot, PaneMark)>();
+        for (int stringNumber = 1; stringNumber <= StringCount; stringNumber++)
+        {
+            for (int fret = range.First; fret <= Math.Min(range.Last, HighestFret); fret++)
+            {
+                var spot = new FretSpot(stringNumber, fret);
+                var mark = highlight.MarkOf(PitchAt(spot));
+                if (mark != PaneMark.None)
+                {
+                    marks.Add((spot, mark));
+                }
+            }
+        }
+
+        return marks;
     }
 
     /// <summary>The note name of the open string ("E", "A#"), for the label at the left of its row.</summary>
