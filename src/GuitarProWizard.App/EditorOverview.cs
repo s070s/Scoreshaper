@@ -72,7 +72,9 @@ public sealed class EditorOverview : FrameworkElement
         drawingContext.PushOpacity(FilledCellOpacity);
         for (int track = 0; track < model.TrackCount; track++)
         {
-            model.FilledRuns(track).ToList().ForEach(run => drawingContext.DrawRectangle(note, null, RunRectangle(run, unit, model.RowTop(track), cellHeight)));
+            // A track the person gave a colour (track menu, Colour) shows its row in it.
+            Brush rowBrush = TrackColourBrushes.Of(model.ColourOf(track)) ?? note;
+            model.FilledRuns(track).ToList().ForEach(run => drawingContext.DrawRectangle(rowBrush, null, RunRectangle(run, unit, model.RowTop(track), cellHeight)));
         }
 
         drawingContext.Pop();

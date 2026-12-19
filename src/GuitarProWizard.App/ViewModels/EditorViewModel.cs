@@ -1382,7 +1382,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
             MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver()),
             VelocityStep = () => editorSettings().VelocityStep,
+            SongPath = () => openSong?.FilePath ?? "",
         };
+        screen.TrackColoursChanged += OnTrackColoursChanged;
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
         screen.LoopChanged += OnLoopChanged;
@@ -1529,9 +1531,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         for (int index = 0; index < TrackChoices.Count; index++)
         {
             TrackChoices[index].Sound = AddTrackChoices.SoundNameOf(screen.Score.Tracks[index]);
+            TrackChoices[index].Colour = TrackColourBrushes.Of(TrackColours.Of(screen.Score.Tracks[index]));
             TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index),
                 screen.Mixer.VolumePercent(index), screen.Mixer.Pan(index));
         }
+    }
+
+    /// <summary>A track was given a colour or lost it: the name box of the strip, the overview row and the roll's notes show it.</summary>
+    private void OnTrackColoursChanged()
+    {
+        ShowTrackStates();
+        OverviewVersion++;
+        PianoRoll.ColoursChanged();
     }
 
     /// <summary>A click on a track's name in the track strip: the cursor goes to that track at the same bar.</summary>

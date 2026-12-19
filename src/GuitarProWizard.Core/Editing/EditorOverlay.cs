@@ -36,6 +36,12 @@ public enum OverlayKind
 
     /// <summary>The same band after a click on it: it has a ring, and Esc clears the loop.</summary>
     LoopBandFocused,
+
+    /// <summary>A "+" above the bar number: a bar of the Check bar lengths that is too long (SS-ED4-CHECK-BARLEN).</summary>
+    BarTooLongMark,
+
+    /// <summary>A "-" above the bar number: a bar of the Check bar lengths that is too short.</summary>
+    BarTooShortMark,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -58,6 +64,8 @@ public static class EditorOverlay
     private const double EndColumnUnits = 12;
     private const double LoopBandHeightUnits = 4;
     private const double LoopBandAboveStaffUnits = 14;
+    private const double LengthMarkAboveStaffUnits = 30;
+    private const double LengthMarkUnits = 14;
 
     /// <param name="unsure">The notes of a song made from audio still to check: amber, with a dotted ring on the staff and a dotted box in the tab.</param>
     /// <param name="playing">The beats that sound while playing: their notes light up and the play line or bar is drawn.</param>
@@ -85,6 +93,10 @@ public static class EditorOverlay
             shapes.AddRange(Playing(playing, placed, scale));
             shapes.AddRange(MarkTips(placed, scale));
             shapes.AddRange(LoopBand(placed, loopBars, isLoopBandFocused, scale));
+            if (screen.ShowsBarLengthMarks)
+            {
+                shapes.AddRange(BarLengthMarks(screen, placed, scale));
+            }
         }
 
         if (dragBox is { } box)
@@ -253,6 +265,27 @@ public static class EditorOverlay
         }
     }
 
+    /// <summary>
+    /// The Check bar lengths marks of one line: a "+" (too long) or "-" (too short) above the number of each bar that has a wrong voice, on the top staff shown for that bar;
+    /// a bar that is too long in one voice and too short in another gets the "+". The tip names every wrong voice of the bar.
+    /// </summary>
+    private static IEnumerable<OverlayShape> BarLengthMarks(EditorScreen screen, PlacedLine placed, double scale)
+    {
+        var inLine = screen.BarLengthMarks.Where(item => item.BarIndex >= placed.Line.FirstBar && item.BarIndex <= placed.Line.LastBar).GroupBy(item => item.BarIndex);
+        foreach (var bar in inLine)
+        {
+            var top = placed.Line.Staves.Where(spot => spot.Bar.Index == bar.Key).OrderBy(spot => spot.Box.Y).FirstOrDefault();
+            if (top is null)
+            {
+                continue;
+            }
+
+            string tip = string.Join("\n", bar.Select(item => $"Bar {item.BarIndex + 1}, {screen.Score.Tracks[item.TrackIndex].Name}, voice {item.VoiceIndex + 1}: {item.Detail}"));
+            var kind = bar.Any(item => item.IsTooLong) ? OverlayKind.BarTooLongMark : OverlayKind.BarTooShortMark;
+            yield return Shape(kind, placed, new SpotBox(top.Box.X, top.Box.Y - LengthMarkAboveStaffUnits, LengthMarkUnits, LengthMarkUnits), scale, tip);
+        }
+    }
+
     /// <summary>"Bar 3, Guitar, voice 1: 3.5 of 4 quarter notes (too short)".</summary>
     private static string ProblemTip(EditorScreen screen, BarLengthProblem problem)
     {
@@ -263,7 +296,7 @@ public static class EditorOverlay
         return $"Bar {problem.BarIndex + 1}, {track}, voice {problem.VoiceIndex + 1}: {actual} of {expected} quarter notes ({verdict})";
     }
 
-    private static string QuarterNotes(double ticks) => (ticks / MeterGrid.QuarterTicks).ToString("0.##", CultureInfo.InvariantCulture);
+    private static string QuarterNotes(double ticks) => SongCheck.QuarterNotes(ticks);
 
     private static IEnumerable<OverlayShape> Selected(PlacedLine placed, double scale, HashSet<BeatPosition> wholeBeats, HashSet<(BeatPosition, int?)> notes)
     {

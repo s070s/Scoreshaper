@@ -1,0 +1,140 @@
+using AlphaTab.Model;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// Fix all of the Song check's bar lengths in one undo step: a bar that is too short gets rests at its end (grouped by the time signature, by
+/// <see cref="FillBarCommand"/>), a bar that is too long loses the rests at its end when they are exactly the extra length. A note is never removed: a long bar
+/// that ends with a note, or whose rests are longer than the extra length, is left as it is (<see cref="WhyNotFixed"/> says why in the list).
+/// Refused when no bar could be fixed. Undo puts every bar back as it was.
+/// </summary>
+public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand
+{
+    private readonly List<Action<Score>> undoSteps = [];
+
+    public string Description => "Fix bar lengths";
+
+    public EditResult Apply(Score score)
+    {
+        undoSteps.Clear();
+        var changedBars = new SortedSet<int>();
+        foreach (var problem in problems.Where(item => item.Kind == SongCheckKind.BarLength))
+        {
+            var result = SongCheck.VoiceOf(score, problem) is { } voice ? FixOne(score, voice) : null;
+            if (result is null)
+            {
+                continue;
+            }
+
+            if (!result.Success)
+            {
+                Undo(score);
+                return result;
+            }
+
+            changedBars.UnionWith(result.ChangedBars);
+        }
+
+        return undoSteps.Count == 0 ? EditResult.Refused("No bar could be fixed.") : EditResult.Done([.. changedBars]);
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var step in Enumerable.Reverse(undoSteps))
+        {
+            step(score);
+        }
+
+        undoSteps.Clear();
+    }
+
+    /// <summary>How many rests at the end of the voice, taken together, are exactly the extra length; 0 when the extra length is not made of whole rests at the end.</summary>
+    internal static int TrailingRestCount(Voice voice, double excess)
+    {
+        double left = excess;
+        int count = 0;
+        // The first beat stays, so a voice is never emptied.
+        for (int index = voice.Beats.Count - 1; index > 0 && IsRest(voice.Beats[index]); index--)
+        {
+            left -= voice.Beats[index].PlaybackDuration;
+            count++;
+            if (Math.Abs(left) <= BarRules.TickTolerance)
+            {
+                return count;
+            }
+
+            if (left < 0)
+            {
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>The sentence the list gives a long bar Fix all leaves alone.</summary>
+    internal static string WhyNotFixed(Voice voice)
+    {
+        bool endsWithNote = voice.Beats.Count > 0 && !IsRest(voice.Beats[^1]);
+        return endsWithNote
+            ? "Not fixed: the bar ends with a note, and notes are never removed."
+            : "Not fixed: the extra length is not made of whole rests at the end of the bar.";
+    }
+
+    private static bool IsRest(Beat beat) => beat.Notes.Count == 0 && !beat.IsEmpty;
+
+    private EditResult? FixOne(Score score, Voice voice)
+    {
+        double difference = voice.CalculateDuration() - voice.Bar.MasterBar.CalculateDuration();
+        if (difference < -BarRules.TickTolerance)
+        {
+            return AddRests(score, voice);
+        }
+
+        return difference > BarRules.TickTolerance ? RemoveRests(voice, difference) : null;
+    }
+
+    private EditResult AddRests(Score score, Voice voice)
+    {
+        var place = new BeatPosition((int)voice.Bar.Staff.Track.Index, (int)voice.Bar.Staff.Index, (int)voice.Bar.Index, (int)voice.Index, 0);
+        var fill = new FillBarCommand(place, Duration.Quarter, true);
+        var result = fill.Apply(score);
+        if (result.Success)
+        {
+            undoSteps.Add(fill.Undo);
+        }
+
+        return result;
+    }
+
+    private EditResult? RemoveRests(Voice voice, double excess)
+    {
+        int count = TrailingRestCount(voice, excess);
+        if (count == 0)
+        {
+            return null;
+        }
+
+        var removed = voice.Beats.Skip(voice.Beats.Count - count).ToList();
+        removed.ForEach(_ => voice.Beats.RemoveAt(voice.Beats.Count - 1));
+        var bar = voice.Bar;
+        BarRules.Finish([bar]);
+        string problem = BarRules.Check([bar]);
+        if (problem.Length > 0)
+        {
+            PutBack(voice, removed);
+            return EditResult.Refused(problem);
+        }
+
+        NoteCommand.RefreshBars([bar]);
+        undoSteps.Add(_ => PutBack(voice, removed));
+        return EditResult.Done([(int)bar.Index]);
+    }
+
+    private static void PutBack(Voice voice, List<Beat> removed)
+    {
+        removed.ForEach(voice.Beats.Add);
+        BarRules.Finish([voice.Bar]);
+        NoteCommand.RefreshBars([voice.Bar]);
+    }
+}

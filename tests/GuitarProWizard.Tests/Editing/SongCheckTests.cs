@@ -1,0 +1,249 @@
+using AlphaTab.Model;
+using System.Diagnostics;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>The Song check (SS-ED4-CHECK-BARLEN, SS-ED4-CHECK-MORE): bar lengths with Fix all, and one song for each other kind of fault.</summary>
+public sealed class SongCheckTests
+{
+    private const string Header = "\\title \"C\" . \\track \"Guitar\" \\instrument 25 ";
+    private const string Clean = Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 |";
+    private const int ManyBars = 600;
+    private const int BigSongBars = 300;
+    private const int BigSongTracks = 6;
+    private const int TimeLimitMilliseconds = 2000;
+
+    private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    private static List<SongCheckKind> KindsOf(Score score) => SongCheck.Run(score).Select(problem => problem.Kind).ToList();
+
+    private static int NoteCount(Score score) => score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+        .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Sum(beat => beat.Notes.Count);
+
+    // ----- Bar lengths -----
+
+    [Fact]
+    public void CleanSong_GivesNoLines()
+    {
+        Assert.Empty(SongCheck.Run(TestSongs.FromAlphaTex(Clean)));
+    }
+
+    [Fact]
+    public void ShortBar_IsListedWithTrackBarVoiceAndAMinus()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 | 3.6 5.6 7.6 8.6 |");
+
+        var problem = Assert.Single(SongCheck.Run(score));
+
+        Assert.Equal((SongCheckKind.BarLength, 0, 1, 0), (problem.Kind, problem.TrackIndex, problem.BarIndex, problem.VoiceIndex));
+        Assert.False(problem.IsTooLong);
+        Assert.Contains("too short", problem.Detail);
+        Assert.True(problem.IsFixable);
+    }
+
+    [Fact]
+    public void LongBar_IsListedAsTooLong()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 r |");
+
+        var problem = Assert.Single(SongCheck.BarLengths(score));
+
+        Assert.True(problem.IsTooLong);
+        Assert.Equal(1, problem.BarIndex);
+        Assert.True(problem.IsFixable);
+    }
+
+    [Fact]
+    public void ShortFirstBar_IsAPickup_AndShortBarBeforeARepeatEndIsAllowed_ButAShortMiddleBarIsNot()
+    {
+        var pickup = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 | 8.6 7.6 5.6 3.6 |");
+        Assert.Empty(SongCheck.BarLengths(pickup));
+
+        var repeated = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 | 3.6 5.6 7.6 8.6 |");
+        Assert.Single(SongCheck.BarLengths(repeated));
+        Assert.True(RepeatCommand.End(1, 2).Apply(repeated).Success);
+        Assert.Empty(SongCheck.BarLengths(repeated));
+    }
+
+    [Fact]
+    public void EmptySpace_IsValid_AndIsNotReportedAsAWrongBarLength()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 r 5.6 3.6 |");
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[1].IsEmpty = true;
+        Assert.True(BarRules.HasEmptySpace(score.Tracks[0].Staves[0].Bars[1]));
+
+        Assert.Empty(SongCheck.BarLengths(score));
+    }
+
+    [Fact]
+    public void FixAll_FillsShortBarsAndTakesTrailingRestsOffLongOnes_AsOneUndoStep_WithoutRemovingANote()
+    {
+        var screen = Open(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 | 3.6 5.6 7.6 8.6 r | 3.6 5.6 7.6 8.6 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        int notes = NoteCount(screen.Score);
+        var state = new SongCheckWindowState(screen, onlyBarLengths: true);
+        Assert.Equal(2, state.Total);
+
+        var result = state.FixAll();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Empty(SongCheck.BarLengths(screen.Score));
+        Assert.Empty(BarRules.FindLengthProblems(screen.Score));
+        Assert.Equal(notes, NoteCount(screen.Score));
+        Assert.Equal("Song check: no problems found.", state.Heading);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(2, SongCheck.BarLengths(screen.Score).Count);
+    }
+
+    [Fact]
+    public void LongBarEndingWithANote_IsLeftAsItIs_AndTheListSaysWhy()
+    {
+        var screen = Open(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 2.6 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new SongCheckWindowState(screen);
+
+        var row = Assert.Single(state.Rows);
+        Assert.Contains("the bar ends with a note, and notes are never removed", row.Text);
+        Assert.False(state.CanFix);
+
+        var result = state.FixAll();
+
+        Assert.False(result.Success);
+        Assert.Equal("No bar could be fixed.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void LongBarWhoseRestIsLongerThanTheExtra_IsLeftAsItIs()
+    {
+        var screen = Open(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 r.2 |");
+        var state = new SongCheckWindowState(screen);
+
+        var row = Assert.Single(state.Rows);
+        Assert.Equal(SongCheckKind.BarLength, row.Problem.Kind);
+        Assert.Contains("not made of whole rests", row.Text);
+    }
+
+    [Fact]
+    public void Window_ShowsAtMost500Lines_AndSaysSo_AndAClickGoesToTheBar()
+    {
+        string bars = string.Join(" | ", Enumerable.Repeat("3.6 5.6 7.6", ManyBars));
+        var screen = Open(Header + ":4 3.6 5.6 7.6 8.6 | " + bars + " |");
+
+        var state = new SongCheckWindowState(screen);
+
+        Assert.Equal(ManyBars, state.Total);
+        Assert.Equal(SongCheck.MostLines, state.Rows.Count);
+        Assert.Equal("Song check: 600 problems. Showing the first 500.", state.Heading);
+        var row = state.Rows[41];
+        Assert.Equal((43, 1, 1), (row.Bar, row.Voice, row.Problem.TrackIndex + 1));
+        state.GoTo(row);
+        Assert.Equal(42, screen.Cursor.Bar); // counted from 0
+    }
+
+    [Fact]
+    public void ThreeHundredBarsOfSixTracks_AreCheckedInUnderTwoSeconds()
+    {
+        string bar = "3.6 5.6 7.6 8.6";
+        string track = string.Join(" | ", Enumerable.Repeat(bar, BigSongBars));
+        string song = "\\title \"Big\" . " + string.Join(" ", Enumerable.Range(1, BigSongTracks).Select(number => $"\\track \"T{number}\" :4 {track} |"));
+        var score = TestSongs.FromAlphaTex(song);
+
+        var timer = Stopwatch.StartNew();
+        var problems = SongCheck.Run(score);
+        timer.Stop();
+
+        Assert.Empty(problems);
+        Assert.True(timer.ElapsedMilliseconds < TimeLimitMilliseconds, $"The check took {timer.ElapsedMilliseconds} ms.");
+    }
+
+    [Fact]
+    public void Marks_AreOffUntilSwitchedOn_AndFollowTheEdits()
+    {
+        var screen = Open(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 | 3.6 5.6 7.6 8.6 |");
+
+        Assert.False(screen.ShowsBarLengthMarks);
+        Assert.Equal([1], screen.BarLengthMarks.Select(mark => mark.BarIndex));
+
+        Assert.True(screen.Apply(new FixBarLengthsCommand(screen.BarLengthMarks)).Success);
+
+        Assert.Empty(screen.BarLengthMarks);
+    }
+
+    // ----- More checks: one fault each -----
+
+    [Fact]
+    public void IncompleteTuplet_IsListedOnce_ACompleteOneIsNot()
+    {
+        var complete = TestSongs.FromAlphaTex(Header + ":4 3.6 :8 5.6 {tu 3} 7.6 {tu 3} 8.6 {tu 3} :4 3.6 3.6 |");
+        Assert.Empty(SongCheck.Run(complete));
+
+        var broken = TestSongs.FromAlphaTex(Header + ":4 3.6 :8 5.6 {tu 3} 7.6 {tu 3} :4 8.6 3.6 3.6 |");
+        var problem = Assert.Single(SongCheck.Run(broken), item => item.Kind == SongCheckKind.Tuplet);
+        Assert.Equal(1, problem.BarIndex + 1);
+        Assert.Contains("3:2 tuplet", problem.Detail);
+    }
+
+    [Theory]
+    [InlineData(":4 5.6 {h} 7.6 3.6 3.6 |", 0)]
+    [InlineData(":4 7.6 {h} 5.6 3.6 3.6 |", 0)]
+    [InlineData(":4 5.6 {h} 5.6 3.6 3.6 |", 1)]
+    [InlineData(":4 5.6 {h} 7.5 3.6 3.6 |", 1)]
+    public void HammerOn_IsImpossibleOnTheSameFret_OrAnotherString_ButALowerFretIsAPullOff(string beats, int expectedLines)
+    {
+        var score = TestSongs.FromAlphaTex(Header + beats);
+
+        Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HammerOn));
+    }
+
+    [Fact]
+    public void FretAboveTheTracksHighestFret_IsListedOnce()
+    {
+        var score = TestSongs.FromAlphaTex(Clean);
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[2].Notes[0].Fret = 30;
+
+        var problem = Assert.Single(SongCheck.Run(score), item => item.Kind == SongCheckKind.HighFret);
+
+        Assert.Equal(1, problem.BarIndex);
+        Assert.Contains("fret 30", problem.Detail);
+    }
+
+    [Fact]
+    public void SamePitchSoundingTwice_IsListedOnce()
+    {
+        // String 6 fret 5 and string 5 fret 0 are both A2.
+        var score = TestSongs.FromAlphaTex(Header + ":4 (5.6 0.5) 5.6 7.6 8.6 |");
+
+        var problem = Assert.Single(SongCheck.Run(score));
+
+        Assert.Equal(SongCheckKind.OverlappingNotes, problem.Kind);
+        Assert.Contains("A2", problem.Detail);
+    }
+
+    [Fact]
+    public void NotesOutsideTheTracksRange_AreListedLikeTheRedNotes()
+    {
+        var screen = Open(Clean);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 47))).Success);
+
+        var lines = SongCheck.Run(screen.Score);
+
+        Assert.All(lines, line => Assert.Equal(SongCheckKind.OutOfRange, line.Kind));
+        Assert.Equal(TrackRanges.OutsideNotes(screen.Score).Count(), lines.Count);
+    }
+
+    [Fact]
+    public void EveryKind_HasItsOwnName()
+    {
+        var names = Enum.GetValues<SongCheckKind>().Select(SongCheck.NameOf).ToList();
+
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range"], names);
+        Assert.Empty(KindsOf(TestSongs.FromAlphaTex(Clean)));
+    }
+}

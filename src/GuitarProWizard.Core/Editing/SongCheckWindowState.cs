@@ -1,0 +1,74 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>One line of the Song check window: the kind, where it is (track name, bar and voice counted from 1) and what is wrong.</summary>
+public sealed record SongCheckRow(SongCheckProblem Problem, string TrackName)
+{
+    public string Kind => Problem.KindName;
+
+    public int Bar => Problem.BarIndex + 1;
+
+    public int Voice => Problem.VoiceIndex + 1;
+
+    /// <summary>What is wrong, and for a long bar that Fix all cannot change, why it is left.</summary>
+    public string Text => Problem.NotFixedReason.Length > 0 ? $"{Problem.Detail}. {Problem.NotFixedReason}" : Problem.Detail;
+}
+
+/// <summary>
+/// The logic of the Song check window (Check menu): the problems of the open song as rows, at most <see cref="SongCheck.MostLines"/>, a click goes to the bar,
+/// and Fix all runs <see cref="FixBarLengthsCommand"/> (one undo step) and reads the rows again. With <paramref name="onlyBarLengths"/> (Check bar lengths, F4)
+/// only the wrong bar lengths are listed. The song is only read until Fix all.
+/// </summary>
+public sealed class SongCheckWindowState
+{
+    private readonly EditorScreen screen;
+    private readonly bool onlyBarLengths;
+
+    public SongCheckWindowState(EditorScreen screen, bool onlyBarLengths = false)
+    {
+        this.screen = screen;
+        this.onlyBarLengths = onlyBarLengths;
+        Refresh();
+    }
+
+    /// <summary>The first <see cref="SongCheck.MostLines"/> problems, in the order of <see cref="SongCheckKind"/>, then song order.</summary>
+    public IReadOnlyList<SongCheckRow> Rows { get; private set; } = [];
+
+    /// <summary>How many problems the song has, also those that are not listed.</summary>
+    public int Total { get; private set; }
+
+    /// <summary>True when some listed bar length can be fixed (the Fix all button works).</summary>
+    public bool CanFix { get; private set; }
+
+    /// <summary>The sentence above the list.</summary>
+    public string Heading => Total switch
+    {
+        0 => "Song check: no problems found.",
+        > SongCheck.MostLines => $"Song check: {Total} problems. Showing the first {SongCheck.MostLines}.",
+        1 => "Song check: 1 problem.",
+        _ => $"Song check: {Total} problems.",
+    };
+
+    /// <summary>Puts the cursor at the start of the row's bar, in its track.</summary>
+    public void GoTo(SongCheckRow row)
+    {
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(row.Problem.BarIndex, row.Problem.TrackIndex);
+    }
+
+    /// <summary>Fixes every wrong bar length that can be fixed, as one undo step; refused with a plain sentence when none can.</summary>
+    public EditResult FixAll()
+    {
+        var result = screen.Apply(new FixBarLengthsCommand(SongCheck.BarLengths(screen.Score)));
+        Refresh();
+        return result;
+    }
+
+    /// <summary>Checks the song again (after Fix all, or an undo made meanwhile).</summary>
+    public void Refresh()
+    {
+        var problems = onlyBarLengths ? SongCheck.BarLengths(screen.Score) : SongCheck.Run(screen.Score);
+        Total = problems.Count;
+        CanFix = problems.Any(problem => problem.IsFixable);
+        Rows = [.. problems.Take(SongCheck.MostLines).Select(problem => new SongCheckRow(problem, screen.Score.Tracks[problem.TrackIndex].Name))];
+    }
+}

@@ -14,7 +14,7 @@ public sealed record BarLengthProblem(int TrackIndex, int StaffIndex, int BarInd
 public static class BarRules
 {
     // alphaTab counts time in ticks as whole numbers held in doubles; one tick of slack covers rounding in tuplets.
-    private const double TickTolerance = 1;
+    internal const double TickTolerance = 1;
 
     /// <summary>Finishes only the given bars again (voice by voice), so beats, durations and links are right after a change.</summary>
     public static void Finish(IEnumerable<Bar> bars)

@@ -283,8 +283,15 @@ Nothing changes in a song file until you save.
 - The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
   **Tools** for the score tools (see **Score tools** below).
   Every action of the Editor is in one of them, with its key beside it; a line that cannot work now is greyed. **Play** also
-  holds the three switches that are under **More** (a tick shows what is on), and **Check** is for songs made from audio.
+  holds the three switches that are under **More** (a tick shows what is on), and **Check** has the Song check (below) and the lines for songs made from audio.
   After a menu closes the keys go back to the music.
+- **Song check** (the **Check** menu) finds the faults of the open song and only reads it until you press **Fix all**. **Check bar lengths** (**F4**, Guitar Pro's key) puts a **+** (too long) or a **-**
+  (too short) above the number of every bar that does not fill its time signature and opens the list; **F4** again takes the marks away. **Check song…** (no key) opens the same list with more kinds,
+  each line naming its kind: **Bar length**, **Tuplet** (a tuplet that is not complete), **Hammer-on** (the next note is on another string or on the same fret; a lower fret is a pull-off and is fine), **Fret too high** (above the
+  track's highest fret, less the capo), **Overlapping notes** (the same pitch starting while it still sounds in one staff) and **Out of range** (the red notes). Each line shows the kind, track, bar and voice; a click
+  on it puts the cursor in that bar. The list shows at most 500 lines and then says "Showing the first 500". A short first bar is a pickup, a short bar that ends a repeat is allowed, and empty space left on purpose
+  is not a wrong length. **Fix all** adds rests to the bars that are too short and takes the rests at the end off the bars that are too long, as one undo step (**Ctrl+Z**); it never removes a note, and a long bar that
+  ends with a note, or whose end is not whole rests, stays as it is with the reason in its line. Saving does not run the check.
 - The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
   are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar.
@@ -496,7 +503,7 @@ sound changes.
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
   where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
 - **Track**: **Name**, **Sound**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
-  named tuning or set each string, choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
+  named tuning or set each string (**Hear** next to a string plays that one note, with the capo, in the track's own sound), choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays where it is and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings
   among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
   sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead; the **Tuning** score tool asks the same question.
@@ -1308,7 +1315,8 @@ from the same table the program uses.
 |---|---|
 | `F8` | Next unsure note |
 | `Shift+F8` | Previous unsure note |
-| `F4` | Keep note |
+| `Ctrl+F4` | Keep note |
+| `F4` | Check bar lengths: mark the bars that do not fill their time signature with a + or a - and list them, or switch the marks off |
 | `Shift+F9` | Delete note |
 | `Ctrl+F9` | Accept all unsure notes |
 
@@ -1985,7 +1993,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 ![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.8.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
-- **Keep note** (**F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
+- **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.

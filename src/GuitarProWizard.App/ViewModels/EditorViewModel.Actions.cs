@@ -91,6 +91,12 @@ public sealed partial class EditorViewModel
             case EditorAction.AcceptAllUnsure:
                 AcceptAllUnsure();
                 break;
+            case EditorAction.CheckBarLengths:
+                RunCheckBarLengths();
+                break;
+            case EditorAction.CheckSong:
+                OpenSongCheck(onlyBarLengths: false);
+                break;
             case EditorAction.FindTool:
                 OpenToolFinder();
                 break;

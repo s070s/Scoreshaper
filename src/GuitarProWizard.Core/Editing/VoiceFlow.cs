@@ -354,7 +354,7 @@ internal sealed class VoiceFlow
 
     internal static bool IsTuplet(Beat beat) => beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
 
-    private static bool IsSameTuplet(Beat first, Beat second) =>
+    internal static bool IsSameTuplet(Beat first, Beat second) =>
         first.TupletNumerator == second.TupletNumerator && first.TupletDenominator == second.TupletDenominator;
 
     private static IEnumerable<Slot> RestSlots(int ticks) =>

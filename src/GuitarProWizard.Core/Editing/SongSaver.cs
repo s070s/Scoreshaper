@@ -119,6 +119,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
             // The file cannot hold the tracks' pitch ranges, so they are kept beside it (see TrackRanges).
             TrackRanges.Store.Save(targetPath, score);
             SongParts.Store.Save(targetPath, score);
+            TrackColours.Store.Save(targetPath, score);
         }
 
         return problem;

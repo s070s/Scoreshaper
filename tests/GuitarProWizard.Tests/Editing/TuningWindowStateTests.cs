@@ -196,6 +196,25 @@ public class TuningWindowStateTests
     }
 
     [Fact]
+    public void Hear_FollowsTheTuningAsSetInTheWindow_NotTheTuningOfTheSong()
+    {
+        var screen = Open(Song);
+        var state = new TuningWindowState(screen.Score, 0);
+        Assert.True(state.ChooseNamed("Drop D"));
+        Assert.True(state.SetString(5, "F4").Success);
+        int[] dropDWithHighF = [38, 45, 50, 55, 59, 65];
+
+        for (int index = 0; index < state.StringCount; index++)
+        {
+            using var stream = new MemoryStream(state.HearMidi(index)!);
+            var played = MidiFile.Read(stream).GetTrackChunks().Single().Events.OfType<NoteOnEvent>().Select(note => (int)note.NoteNumber);
+            Assert.Equal([dropDWithHighF[index] + 2], played);
+        }
+
+        Assert.Equal(StandardPitches, Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
+    }
+
+    [Fact]
     public void Apply_KeepSound_IsOneUndoStep_AndTheNotesSoundTheSame()
     {
         var screen = Open(Song);

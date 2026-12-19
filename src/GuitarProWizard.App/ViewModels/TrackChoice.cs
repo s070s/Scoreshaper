@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Editing;
 
@@ -26,6 +27,10 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NameTip))]
     private string sound = "";
+
+    /// <summary>The colour the person gave the track (track menu, Colour): the stripe of its name box in the strip; null = none.</summary>
+    [ObservableProperty]
+    private Brush? colour;
 
     [ObservableProperty]
     private bool isShown = true;

@@ -285,6 +285,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         }
 
         items.Add(new("Show", Children: views));
+        items.Add(new(EditorMenuBar.ColourLine, Children: ColourItems(track)));
         items.Add(Key(EditorAction.PreviousTrack));
         items.Add(Key(EditorAction.NextTrack));
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
@@ -298,6 +299,13 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(new(isSoloed ? "Unsolo track" : "Solo track", Run: () => SwitchMixer(() => screen.Mixer.SetSoloed(track, !isSoloed))));
         return items;
     }
+
+    /// <summary>The eight colours of the roll, then "No colour": the choice for the track's strip name, overview row and roll notes (not an undo step, see <see cref="EditorScreen.SetTrackColour"/>).</summary>
+    private List<MenuEntry> ColourItems(int track) =>
+    [
+        .. TrackColours.Names.Select((name, number) => new MenuEntry(name, Run: () => screen.SetTrackColour(track, number))),
+        new(EditorMenuBar.NoColourLine, Run: () => screen.SetTrackColour(track, null)),
+    ];
 
     /// <summary>The Sound list of one pitched track: the chosen sound is one undo step; Esc or Cancel changes nothing.</summary>
     private EditResult ChangeSound(int track)

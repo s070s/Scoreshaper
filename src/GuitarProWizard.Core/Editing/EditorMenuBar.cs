@@ -167,6 +167,10 @@ public static class EditorMenuBar
     public const string SoundLine = "Sound…";
     public const string ResetMixLine = "Reset mixer";
 
+    /// <summary>The Track menu's Colour submenu: the eight roll colours (<see cref="TrackColours.Names"/>) and this line, which takes the colour away.</summary>
+    public const string ColourLine = "Colour";
+    public const string NoColourLine = "No colour";
+
     // One name per action, shared by this bar, the More menu and the files panel (EditorView.xaml uses these through x:Static).
     // A line that opens a window or asks first ends in the one-sign ellipsis.
     public const string OpenSongLine = "Open song…";
@@ -222,6 +226,10 @@ public static class EditorMenuBar
     public const string LoopBarsLine = "Loop these bars";
     public const string ClearLoopLine = "Clear the loop";
     public const string SpeedTrainerLine = "Speed trainer…";
+
+    /// <summary>The Check menu lines of the Song check (the second also lists tuplets, hammer-ons, frets, overlapping notes and notes out of range).</summary>
+    public const string CheckBarLengthsLine = "Check bar lengths";
+    public const string CheckSongLine = "Check song…";
 
     /// <summary>The More menu list that draws the play line later, for sound that reaches the ears late.</summary>
     public const string LineDelayMenuLine = "Play line later";
@@ -392,6 +400,7 @@ public static class EditorMenuBar
             TrackLineItem("Staff only", "Staff only"),
             TrackLineItem("Tab only", "Tab only"),
             TrackLineItem("Staff and tab", "Staff and tab"),
+            new(ColourLine, Children: [.. TrackColours.Names.Append(NoColourLine).Select(name => TrackLineItem(name, name))]),
             Separator,
             TrackLineItem("Move up", "Move up"),
             TrackLineItem("Move down", "Move down"),
@@ -470,6 +479,9 @@ public static class EditorMenuBar
             Line("Keep note", EditorAction.KeepUnsure),
             Line("Delete note", EditorAction.DeleteUnsure),
             Line("Accept all unsure notes", EditorAction.AcceptAllUnsure),
+            Separator,
+            Line(CheckBarLengthsLine, EditorAction.CheckBarLengths),
+            Line(CheckSongLine, EditorAction.CheckSong),
         ]),
     ];
 

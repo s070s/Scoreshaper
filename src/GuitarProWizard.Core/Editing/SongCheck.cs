@@ -1,0 +1,254 @@
+using System.Globalization;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Sheets;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The kinds of problem the Song check lists, in the order the list shows them.</summary>
+public enum SongCheckKind
+{
+    BarLength,
+    Tuplet,
+    HammerOn,
+    HighFret,
+    OverlappingNotes,
+    OutOfRange,
+}
+
+/// <summary>
+/// One line of the Song check: what is wrong, and where (track, staff, bar and voice, all counted from 0). <see cref="IsTooLong"/> and
+/// <see cref="NotFixedReason"/> belong to a wrong bar length: a bar that is too long is fixed only when its extra length is rests at its end.
+/// </summary>
+public sealed record SongCheckProblem(
+    SongCheckKind Kind, int TrackIndex, int StaffIndex, int BarIndex, int VoiceIndex, string Detail, bool IsTooLong = false, string NotFixedReason = "")
+{
+    /// <summary>The words of the kind, as the list names it.</summary>
+    public string KindName => SongCheck.NameOf(Kind);
+
+    /// <summary>True for a wrong bar length that Fix all can change.</summary>
+    public bool IsFixable => Kind == SongCheckKind.BarLength && NotFixedReason.Length == 0;
+}
+
+/// <summary>
+/// The Song check (Check menu): every problem of the opened song in one list that names its kind. It only reads the song. Bar lengths: a voice that does not fill
+/// its time signature, except a short first bar (a pickup), a short bar that ends a repeat, and a voice with empty space (<see cref="BarRules.HasEmptySpace"/>),
+/// which is valid. The other kinds: a tuplet that is not complete, a hammer-on that does not go to a higher fret of the same string, a fret above the
+/// track's highest fret, notes of the same pitch that sound at once in one staff, and notes outside the track's range (the red notes).
+/// </summary>
+public static class SongCheck
+{
+    /// <summary>The most lines a check list shows; the window says so when there are more.</summary>
+    public const int MostLines = 500;
+
+    private const double TickTolerance = BarRules.TickTolerance;
+
+    /// <summary>The words that name a kind in the list.</summary>
+    public static string NameOf(SongCheckKind kind) => kind switch
+    {
+        SongCheckKind.BarLength => "Bar length",
+        SongCheckKind.Tuplet => "Tuplet",
+        SongCheckKind.HammerOn => "Hammer-on",
+        SongCheckKind.HighFret => "Fret too high",
+        SongCheckKind.OverlappingNotes => "Overlapping notes",
+        _ => "Out of range",
+    };
+
+    /// <summary>Every problem of every kind, kind by kind.</summary>
+    public static List<SongCheckProblem> Run(Score score) =>
+    [
+        .. BarLengths(score),
+        .. Tuplets(score),
+        .. HammerOns(score),
+        .. HighFrets(score),
+        .. OverlappingNotes(score),
+        .. OutOfRange(score),
+    ];
+
+    /// <summary>The voices that do not fill their bar and are not allowed to (pickup, repeat end, empty space).</summary>
+    public static List<SongCheckProblem> BarLengths(Score score)
+    {
+        var problems = new List<SongCheckProblem>();
+        foreach (var voice in VoicesOf(score))
+        {
+            if (BarLengthOf(voice) is { } problem)
+            {
+                problems.Add(problem);
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>The voice a problem names; null when the song no longer has it.</summary>
+    internal static Voice? VoiceOf(Score score, SongCheckProblem problem)
+    {
+        bool hasTrack = problem.TrackIndex < score.Tracks.Count && problem.StaffIndex < score.Tracks[problem.TrackIndex].Staves.Count;
+        var bars = hasTrack ? score.Tracks[problem.TrackIndex].Staves[problem.StaffIndex].Bars : null;
+        bool hasVoice = bars is not null && problem.BarIndex < bars.Count && problem.VoiceIndex < bars[problem.BarIndex].Voices.Count;
+        return hasVoice ? bars![problem.BarIndex].Voices[problem.VoiceIndex] : null;
+    }
+
+    /// <summary>"3.5" (quarter notes) from ticks.</summary>
+    internal static string QuarterNotes(double ticks) => (ticks / MeterGrid.QuarterTicks).ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static IEnumerable<Voice> VoicesOf(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices);
+
+    private static SongCheckProblem? BarLengthOf(Voice voice)
+    {
+        // An empty beat is empty space left on purpose; a voice that is empty from end to end is an unused voice.
+        if (voice.IsEmpty || voice.Beats.Any(beat => beat.IsEmpty))
+        {
+            return null;
+        }
+
+        var bar = voice.Bar;
+        double expected = bar.MasterBar.CalculateDuration();
+        double actual = voice.CalculateDuration();
+        double difference = actual - expected;
+        bool isTooLong = difference > TickTolerance;
+        bool isTooShort = difference < -TickTolerance;
+        bool isAllowedShort = bar.Index == 0 || bar.MasterBar.IsRepeatEnd;
+        if (!isTooLong && (!isTooShort || isAllowedShort))
+        {
+            return null;
+        }
+
+        string detail = $"{QuarterNotes(actual)} of {QuarterNotes(expected)} quarter notes ({(isTooLong ? "too long, shown as +" : "too short, shown as -")})";
+        string notFixed = isTooLong && FixBarLengthsCommand.TrailingRestCount(voice, difference) == 0 ? FixBarLengthsCommand.WhyNotFixed(voice) : "";
+        return new SongCheckProblem(SongCheckKind.BarLength, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)voice.Index, detail, isTooLong, notFixed);
+    }
+
+    private static SongCheckProblem At(SongCheckKind kind, Beat beat, string detail)
+    {
+        var bar = beat.Voice.Bar;
+        return new SongCheckProblem(kind, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)beat.Voice.Index, detail);
+    }
+
+    // ----- Tuplets: a run of beats of one tuplet must fill whole groups -----
+
+    private static List<SongCheckProblem> Tuplets(Score score)
+    {
+        var problems = new List<SongCheckProblem>();
+        foreach (var voice in VoicesOf(score))
+        {
+            var run = new List<Beat>();
+            foreach (var beat in voice.Beats.Append(null))
+            {
+                if (beat is not null && !beat.IsEmpty && VoiceFlow.IsTuplet(beat) && (run.Count == 0 || VoiceFlow.IsSameTuplet(run[0], beat)))
+                {
+                    run.Add(beat);
+                    continue;
+                }
+
+                if (run.Count > 0 && !IsWholeGroups(run))
+                {
+                    problems.Add(At(SongCheckKind.Tuplet, run[0], $"{run.Count} beats of a {run[0].TupletNumerator}:{run[0].TupletDenominator} tuplet do not fill it"));
+                }
+
+                run.Clear();
+                if (beat is not null && !beat.IsEmpty && VoiceFlow.IsTuplet(beat))
+                {
+                    run.Add(beat);
+                }
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>A tuplet group takes the time of "denominator" of its shortest written notes, so the run must be a whole number of such groups.</summary>
+    private static bool IsWholeGroups(List<Beat> run)
+    {
+        double written = run.Min(beat => beat.PlaybackDuration * beat.TupletNumerator / beat.TupletDenominator);
+        double group = written * run[0].TupletDenominator;
+        double total = run.Sum(beat => beat.PlaybackDuration);
+        double rest = total % group;
+        double slack = run.Count + 1;
+        return rest <= slack || group - rest <= slack;
+    }
+
+    // ----- Hammer-ons -----
+
+    private static List<SongCheckProblem> HammerOns(Score score)
+    {
+        var problems = new List<SongCheckProblem>();
+        foreach (var note in AllNotes(score).Where(note => note.IsHammerPullOrigin && note.Beat.Voice.Bar.Staff.IsStringed))
+        {
+            var next = note.Beat.NextBeat?.GetNoteOnString(note.String);
+            if (next is null)
+            {
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {note.String} has no note on the same string after it"));
+            }
+            else if (next.Fret == note.Fret)
+            {
+                // A lower fret is a pull-off, which Guitar Pro's H covers too.
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {note.String} goes to the same fret"));
+            }
+        }
+
+        return problems;
+    }
+
+    // ----- Frets above the track's highest fret -----
+
+    private static List<SongCheckProblem> HighFrets(Score score)
+    {
+        var problems = new List<SongCheckProblem>();
+        foreach (var note in AllNotes(score).Where(note => note.Beat.Voice.Bar.Staff.IsStringed))
+        {
+            int highest = BarRules.HighestFret(note.Beat.Voice.Bar.Staff);
+            if (note.Fret > highest)
+            {
+                problems.Add(At(SongCheckKind.HighFret, note.Beat, $"fret {note.Fret} on string {note.String}; this track's frets go up to {highest}"));
+            }
+        }
+
+        return problems;
+    }
+
+    // ----- Notes of the same pitch that sound at once in one staff -----
+
+    private static List<SongCheckProblem> OverlappingNotes(Score score)
+    {
+        var problems = new List<SongCheckProblem>();
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            var byPitch = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+                .Where(note => !note.IsPercussion && !note.IsTieDestination).GroupBy(note => (int)note.RealValue);
+            foreach (var pitchGroup in byPitch)
+            {
+                problems.AddRange(OverlapsOfPitch(pitchGroup.Key, pitchGroup.OrderBy(note => note.Beat.AbsolutePlaybackStart).ToList()));
+            }
+        }
+
+        return problems;
+    }
+
+    private static IEnumerable<SongCheckProblem> OverlapsOfPitch(int pitch, List<Note> inTimeOrder)
+    {
+        double endOfSounding = double.MinValue;
+        foreach (var note in inTimeOrder)
+        {
+            double start = note.Beat.AbsolutePlaybackStart;
+            if (start < endOfSounding - TickTolerance)
+            {
+                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} starts while the same note is still sounding");
+            }
+
+            endOfSounding = Math.Max(endOfSounding, start + note.Beat.PlaybackDuration);
+        }
+    }
+
+    // ----- Notes outside the track's range: the red notes -----
+
+    private static List<SongCheckProblem> OutOfRange(Score score) =>
+    [
+        .. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
+            $"{NoteNames.ToName((int)note.RealValue)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})")),
+    ];
+
+    private static IEnumerable<Note> AllNotes(Score score) =>
+        VoicesOf(score).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion);
+}

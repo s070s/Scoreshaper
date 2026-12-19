@@ -132,6 +132,9 @@ public sealed class SongOverview(EditorScreen screen)
 
     public IReadOnlyList<BarRun> FilledRuns(int track) => RunsOf(filled[track]);
 
+    /// <summary>The number (0 to 7) of the colour the person gave the track's row, or null for the usual colour (<see cref="TrackColours"/>).</summary>
+    public int? ColourOf(int track) => track < screen.Score.Tracks.Count ? TrackColours.Of(screen.Score.Tracks[track]) : null;
+
     public IReadOnlyList<BarRun> SelectedRuns(int track) => RunsOf(selected[track]);
 
     /// <summary>The bars with this kind of change (for drawing one lane of marks).</summary>

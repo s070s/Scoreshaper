@@ -30,6 +30,7 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double SelectedNoteGrowth = 2;
     private const double VoiceCursorFillOpacity = 0.18;
     private const double LoopBandRingGrowth = 2;
+    private const double LengthMarkFontSize = 14;
 
     /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): the voice colours of the score and the roll (<see cref="VoiceColours"/>).</summary>
     private static readonly Brush[] VoiceBrushes = Enumerable.Range(1, VoiceColours.VoiceCount - 1)
@@ -145,6 +146,10 @@ public sealed class ScoreOverlay : FrameworkElement
                     }
 
                     break;
+                case OverlayKind.BarTooLongMark:
+                case OverlayKind.BarTooShortMark:
+                    DrawLengthMark(drawingContext, shape.Kind == OverlayKind.BarTooLongMark ? "+" : "-", critical, area);
+                    break;
                 case OverlayKind.MarkTip:
                     break; // only the tooltip
                 case OverlayKind.MatchingNote:
@@ -155,6 +160,15 @@ public sealed class ScoreOverlay : FrameworkElement
                     break;
             }
         }
+    }
+
+    /// <summary>A bold "+" or "-" in the critical colour above a bar number (Check bar lengths); the shape's box also carries the tooltip.</summary>
+    private void DrawLengthMark(DrawingContext drawingContext, string sign, Brush brush, Rect area)
+    {
+        var typeface = new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var text = new FormattedText(sign, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection, typeface, LengthMarkFontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        drawingContext.DrawRectangle(Brushes.Transparent, null, area);
+        drawingContext.DrawText(text, new Point(area.X + ((area.Width - text.Width) / 2), area.Y + ((area.Height - text.Height) / 2)));
     }
 
     /// <summary>The cursor in the active voice's colour (voices 2 to 4); voice 1 uses the theme's fill and box colours.</summary>

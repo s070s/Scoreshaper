@@ -198,7 +198,7 @@ internal static class RollNotePainter
     {
         var colours = input.Colours;
         var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange
-            : VoiceColourOf(input, note) ?? RollNoteColours.Of(input.ColourMode, note, colours) ?? (IsLeftHand(input, note) ? colours.LeftHand : colours.Note);
+            : VoiceColourOf(input, note) ?? RollNoteColours.Of(input.ColourMode, note, colours) ?? input.TrackColour ?? (IsLeftHand(input, note) ? colours.LeftHand : colours.Note);
         float loudness = Math.Clamp(velocity, 0, MaxVelocity) / (float)MaxVelocity;
         return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
     }

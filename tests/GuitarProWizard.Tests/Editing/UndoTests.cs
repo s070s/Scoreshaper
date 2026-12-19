@@ -151,6 +151,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new TempoCommand(1, 90)),
         OnThreeTracks(() => TempoCommand.Remove(1), score => new TempoCommand(1, 90).Apply(score)),
         OnThreeTracks(() => new TempoRampCommand(0, 1, 3, 140, 100, true)),
+        new(Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 r |", score => new FixBarLengthsCommand(SongCheck.BarLengths(score))),
         OnThreeTracks(() => RepeatCommand.End(1, 2)),
         OnThreeTracks(() => new EndingCommand(1, 1, 1), SetUpRepeat),
         OnThreeTracks(() => new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Lead")),

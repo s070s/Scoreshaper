@@ -115,7 +115,8 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 | `NextBar` | `Ctrl+Page Down` | `Ctrl+Page Down` | No Guitar Pro equal | |
 | `NextToCheck` | `F8` | `F8` | No Guitar Pro equal | Guitar Pro's F8 is Show/Hide Global View |
 | `PreviousToCheck` | `Shift+F8` | `Shift+F8` | No Guitar Pro equal | |
-| `KeepUnsure` | `F9` | `F4` | No Guitar Pro equal | Lost F9 to Toggle loop; new free key (Guitar Pro's F4 is Check bar duration, which ScoreShaper does not have) |
+| `KeepUnsure` | `F9` | `Ctrl+F4` | No Guitar Pro equal | Lost F9 to Toggle loop and then F4 to Check bar lengths; new free key |
+| `CheckBarLengths` | New action | `F4` | Check bar duration (F4) | Guitar Pro's key: marks the bars that do not fill their time signature with a + or a - and lists them; **Check song…** (Check menu) has no key |
 | `DeleteUnsure` | `Shift+F9` | `Shift+F9` | No Guitar Pro equal | |
 | `AcceptAllUnsure` | `Ctrl+F9` | `Ctrl+F9` | No Guitar Pro equal | Guitar Pro's Ctrl+F9 is Relative Speed |
 | `ContextMenu` | `Menu key` or `Shift+F10` | `Menu key` or `Shift+F10` | No Guitar Pro equal | Windows' own keys |
@@ -135,7 +136,7 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 | Octave up | Ctrl+Up | Previous track (Guitar Pro) | Ctrl+Shift+Up |
 | Octave down | Ctrl+Down | Next track (Guitar Pro) | Ctrl+Shift+Down |
 | Tempo of the bar | Ctrl+T | Time signature (Guitar Pro) | Ctrl+M |
-| Keep note (check) | F9 | Toggle loop (Guitar Pro) | F4 |
+| Keep note (check) | F9 | Toggle loop (Guitar Pro); then F4, Check bar duration (Guitar Pro) | Ctrl+F4 |
 | New track (tool) | Ctrl+7 | Flat (Guitar Pro) | Ctrl+Shift+N |
 | New part (tool) | Ctrl+8 | Natural (Guitar Pro) | Ctrl+Shift+3 |
 | Fretboard pane | Ctrl+9 | Sharp (Guitar Pro; the pane is Guitar Pro's Instrument View) | Ctrl+F6 (Guitar Pro's key for it) |

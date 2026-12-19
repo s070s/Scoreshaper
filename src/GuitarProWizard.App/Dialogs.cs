@@ -157,6 +157,10 @@ public static class Dialogs
     public static void ShowTempoChanges(TempoChangesWindowState state, Action changed) =>
         new TempoChangesWindow(state, changed) { Owner = CurrentOwner() }.ShowDialog();
 
+    /// <summary>The Song check window: a click on a line calls <paramref name="goTo"/> after the cursor moved; Fix all changes the song and calls <paramref name="fixedAll"/> with its result.</summary>
+    public static void ShowSongCheck(SongCheckWindowState state, Action goTo, Action<EditResult> fixedAll) =>
+        new SongCheckWindow(state, goTo, fixedAll) { Owner = CurrentOwner() }.ShowDialog();
+
     /// <summary>The tool dialog of a score tool: the settings the musician chose with OK, or null for Cancel (ToolRunner asks through here).</summary>
     public static ToolValues? AskTool(ToolRequest request)
     {

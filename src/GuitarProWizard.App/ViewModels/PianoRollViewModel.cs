@@ -589,6 +589,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         {
             ColourMode = NoteColourMode,
             ColourVoices = editorSettings().ColourVoices,
+            TrackColour = TrackColours.Of(track) is { } trackColour ? RollTrackColours.Of(trackColour, colours) : null,
             LaneKind = LaneKind,
             DynamicsBeats = dynamicsBeats,
             Original = OriginalToShow(),

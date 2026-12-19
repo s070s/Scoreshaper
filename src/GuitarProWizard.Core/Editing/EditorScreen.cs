@@ -51,6 +51,7 @@ public sealed class EditorScreen : IDisposable
         score = song.Score;
         TrackRanges.Store.Load(song.FilePath, score);
         SongParts.Store.Load(song.FilePath, score);
+        TrackColours.Store.Load(song.FilePath, score);
         History = new EditHistory(score);
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
@@ -83,6 +84,50 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>The bars whose voices are shorter or longer than the bar (red marks); looked up again after every edit, never changed by opening.</summary>
     public IReadOnlyList<BarLengthProblem> LengthProblems { get; private set; }
+
+    /// <summary>The path of the file the song is saved in now ("" while it has none); the track colours are kept under it (the window sets it).</summary>
+    public Func<string> SongPath { get; set; } = () => "";
+
+    /// <summary>Raised after a track was given a colour or lost it: the strip, the overview and the roll draw it again.</summary>
+    public event Action? TrackColoursChanged;
+
+    /// <summary>
+    /// Gives the track one of the eight colours (0 to 7), or takes its colour away with null. A colour is no edit of the song, so it is not an undo step; it is kept at once
+    /// beside the song file when the song has one (<see cref="TrackColourStore"/>), else with the next save.
+    /// </summary>
+    public EditResult SetTrackColour(int track, int? colour)
+    {
+        if (track < 0 || track >= score.Tracks.Count || colour is < 0 || colour >= TrackColours.Names.Count)
+        {
+            return EditResult.Refused("This track or colour does not exist.");
+        }
+
+        TrackColours.Set(score.Tracks[track], colour);
+        TrackColours.Store.Save(SongPath(), score);
+        TrackColoursChanged?.Invoke();
+        return EditResult.Done([]);
+    }
+
+    /// <summary>The Check bar lengths marks (a + or - above the bar number) are on; the song is not changed, and it lasts until the song is closed or the check is switched off.</summary>
+    public bool ShowsBarLengthMarks { get; set; }
+
+    private IReadOnlyList<BarLengthProblem>? marksSource;
+    private IReadOnlyList<SongCheckProblem> marks = [];
+
+    /// <summary>The wrong bar lengths the marks stand for (<see cref="SongCheck.BarLengths"/>), looked up again only after an edit (<see cref="LengthProblems"/> is a new list then).</summary>
+    public IReadOnlyList<SongCheckProblem> BarLengthMarks
+    {
+        get
+        {
+            if (!ReferenceEquals(marksSource, LengthProblems))
+            {
+                marksSource = LengthProblems;
+                marks = SongCheck.BarLengths(score);
+            }
+
+            return marks;
+        }
+    }
 
     /// <summary>The bar at the top (or left) of the window, 0-based.</summary>
     public int FirstBar { get; private set; }
