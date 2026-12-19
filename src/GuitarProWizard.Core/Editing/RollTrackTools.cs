@@ -11,12 +11,23 @@ namespace GuitarProWizard.Core.Editing;
 public static class RollTrackTools
 {
     private const string TrackKey = "track";
+    private const string CopyKey = "copy";
+    private const string TracksKey = "tracks";
     private const int FirstTrackNumber = 1;
     private const string ChooseTrack = "Choose the track the notes move to.";
+    private const string TickTracks = "Tick the tracks the notes are copied to.";
     private const string NoPedalRange = "Select notes, or choose a stretch of time on the ruler, for the pedal.";
 
-    /// <summary>The setting of Move to another track: a drop-down of the other tracks, by number and name (<see cref="SongChoices"/>).</summary>
-    public static IReadOnlyList<ToolField> MoveFields { get; } = [ToolField.SongChoice(TrackKey, "Move to track")];
+    /// <summary>
+    /// The settings of Move to another track: a drop-down of the other tracks, by number and name (<see cref="SongChoices"/>); with Copy instead of move on, tick boxes
+    /// for those tracks take its place, so one run copies to several tracks.
+    /// </summary>
+    public static IReadOnlyList<ToolField> MoveFields { get; } =
+    [
+        ToolField.Toggle(CopyKey, "Copy instead of move", false),
+        ToolField.SongChoice(TrackKey, "Move to track").ShownOnlyWhen(values => !values.Flag(CopyKey)),
+        ToolField.SongTicks(TracksKey, "Copy to tracks").ShownOnlyWhen(values => values.Flag(CopyKey)),
+    ];
 
     /// <summary>The tracks the notes may move to, by number (counted from 1 as the track list counts) and name: every track but the active one and the drum tracks.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
@@ -26,16 +37,24 @@ public static class RollTrackTools
             .Where(index => index != screen.ActiveTrack && !RollDrumRows.IsDrumView(tracks[index].Staves[0]))
             .Select(index => $"{index + FirstTrackNumber}: {tracks[index].Name}")
             .ToList();
-        return new Dictionary<string, IReadOnlyList<string>> { [TrackKey] = choices };
+        return new Dictionary<string, IReadOnlyList<string>> { [TrackKey] = choices, [TracksKey] = choices };
     }
 
     /// <summary>The dialog opens on the first track the notes may move to, not the track typed last (that one may be the active track now).</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
         SongChoices(screen)[TrackKey] is { Count: > 0 } choices ? [(TrackKey, choices[0])] : [];
 
-    /// <summary>Move to another track: the selected notes leave the active track and go to the chosen track, one undo step; the notes in their new track are the selection.</summary>
+    /// <summary>
+    /// Move to another track: the selected notes leave the active track and go to the chosen track, one undo step; the notes in their new track are the selection.
+    /// With Copy instead of move on, the notes stay and a copy goes to every ticked track (<see cref="CopyToTracks"/>).
+    /// </summary>
     public static EditResult MoveToTrack(EditorScreen screen, ToolValues values)
     {
+        if (values.Flag(CopyKey))
+        {
+            return CopyToTracks(screen, values);
+        }
+
         int target = TargetTrack(values);
         if (target < 0)
         {
@@ -61,6 +80,20 @@ public static class RollTrackTools
         return result;
     }
 
+    private static EditResult CopyToTracks(EditorScreen screen, ToolValues values)
+    {
+        var targets = TickedTracks(values);
+        if (targets.Count == 0)
+        {
+            return EditResult.Refused(TickTracks);
+        }
+
+        var model = RollNoteTools.ModelOf(screen);
+        var made = RollOperations.CopyToTracks(
+            screen.Score, model, RollNoteTools.SelectedItems(screen, model), targets, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
+        return made.Command is { } command ? screen.Apply(command) : EditResult.Refused(made.Refusal);
+    }
+
     /// <summary>The sentence under the Move settings: how many notes go to which track.</summary>
     public static string PreviewMove(EditorScreen screen, ToolValues values)
     {
@@ -72,10 +105,22 @@ public static class RollTrackTools
             return RollOperationSupport.NoneSelected;
         }
 
+        if (values.Flag(CopyKey))
+        {
+            int tracks = TickedTracks(values).Count;
+            return tracks == 0 ? TickTracks : $"{RollOperationSupport.Plural(count, "note", "is", "are")} copied to {tracks} {(tracks == 1 ? "track" : "tracks")}.";
+        }
+
         return target >= 0 && target < screen.Score.Tracks.Count
             ? $"{RollOperationSupport.Plural(count, "note", "moves", "move")} to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name})."
             : ChooseTrack;
     }
+
+    /// <summary>The places (from 0) of the tracks ticked in the tick boxes: the numbers of the text, each a track of the song; a number that is no track counts too, so the copy names it and refuses.</summary>
+    private static List<int> TickedTracks(ToolValues values) =>
+        [.. values.Text(TracksKey).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(text => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number - FirstTrackNumber : -1)
+            .Where(track => track >= 0)];
 
     /// <summary>The place (from 0) of the track the setting names: its text starts with the track number ("2: Bass", or just "2"); -1 when it does not.</summary>
     private static int TargetTrack(ToolValues values)

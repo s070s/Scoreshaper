@@ -360,7 +360,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     private void PlaceNote(Note note, BeatNote planned)
     {
         var placed = planned.Note;
-        bool moved = placed.TemplatePitch != placed.Pitch || (staff.IsStringed && (int)placed.Template.String != planned.StringNumber);
+        // The same string number in a staff with another tuning may need another fret for the same pitch, so a different fret counts as a move too.
+        bool moved = placed.TemplatePitch != placed.Pitch || (staff.IsStringed && ((int)placed.Template.String != planned.StringNumber || (int)placed.Template.Fret != planned.Fret));
         if (!moved)
         {
             return;

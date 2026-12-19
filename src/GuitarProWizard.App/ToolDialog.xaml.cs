@@ -96,6 +96,7 @@ public partial class ToolDialog : Window
         var (element, focus, read, write) = field.Kind switch
         {
             ToolFieldKind.Choice => MakeChoice(field, text),
+            ToolFieldKind.SongTicks => MakeSongTicks(field, text),
             ToolFieldKind.Number => MakeNumber(field, text),
             ToolFieldKind.Pitch => MakePitch(field, text),
             ToolFieldKind.SavedName => MakeSavedName(field, text),
@@ -191,6 +192,32 @@ public partial class ToolDialog : Window
         var box = new ComboBox { ItemsSource = choices, SelectedItem = text };
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
         return (box, box, () => box.SelectedItem as string ?? "", text => box.SelectedItem = text);
+    }
+
+    /// <summary>A tick box for each choice the song gives (the tracks, "2: Bass"); kept as the ticked numbers with spaces between ("2 3").</summary>
+    private (FrameworkElement, Control, Func<string>, Action<string>) MakeSongTicks(ToolField field, string text)
+    {
+        var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : [];
+        var panel = new StackPanel();
+        var boxes = new List<(CheckBox Box, string Number)>();
+        foreach (string choice in choices)
+        {
+            string number = new([.. choice.TakeWhile(char.IsAsciiDigit)]);
+            var box = new CheckBox { Content = choice, Margin = new Thickness(0, 2, 0, 2) };
+            box.Click += (sender, eventArgs) => OnChanged();
+            boxes.Add((box, number));
+            panel.Children.Add(box);
+        }
+
+        void Write(string ticked)
+        {
+            var numbers = ticked.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            boxes.ForEach(entry => entry.Box.IsChecked = numbers.Contains(entry.Number));
+        }
+
+        Write(text);
+        Control focus = boxes.Count > 0 ? boxes[0].Box : new ContentControl();
+        return (panel, focus, () => string.Join(' ', boxes.Where(entry => entry.Box.IsChecked == true).Select(entry => entry.Number)), Write);
     }
 
     /// <summary>A note and its octave as two drop-downs (C4 is middle C); kept as the note's name, such as C#4.</summary>

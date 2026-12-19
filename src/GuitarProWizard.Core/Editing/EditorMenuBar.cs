@@ -205,6 +205,7 @@ public static class EditorMenuBar
     public const string MergeVoicesLine = "Merge voices into chords";
     public const string MergeTracksLine = "Merge tracks as voices…";
     public const string SplitIntoTracksLine = "Split into tracks…";
+    public const string MoveToTrackLine = "Move to track…";
     public const string MakeSlashesLine = "Make slashes";
     public const string BackToNotesLine = "Back to notes";
     public const string CleanUpLine = "Clean up";
@@ -295,6 +296,7 @@ public static class EditorMenuBar
             Line("Delete", EditorAction.Delete),
             Line("Clear techniques", EditorAction.ClearTechniques),
             Line(SplitIntoTracksLine, EditorAction.SplitIntoTracks),
+            Line(MoveToTrackLine, EditorAction.MoveToTrack),
             Separator,
             Line("Select all", EditorAction.SelectAll),
             Line("Select left", EditorAction.ExtendLeft),

@@ -87,7 +87,7 @@ public static class EditorTools
 
     /// <summary>The Move to voice tool of one voice: it runs at once on the selected notes.</summary>
     private static EditorTool MoveToVoiceTool(int voiceNumber, EditorAction action) =>
-        new($"move-to-voice-{voiceNumber}", $"Move to voice {voiceNumber}", BarTools.Group,
+        new($"move-to-voice-{voiceNumber}", $"Move to voice {voiceNumber}", BarTools.VoicesGroup,
             Key(action, EditorKeys.NoKey + action, false, false, $"Move the selected notes to voice {voiceNumber} (a rest stays where they were)"),
             (screen, _) => VoiceMoveTool.MoveRun(screen, voiceNumber));
 
@@ -351,6 +351,10 @@ public static class EditorTools
             Fields = QuantizeTool.Fields,
             Preview = QuantizeTool.Preview,
         })
+        // Clear exact playback: the selected notes lose their exact MIDI start offset, sound length and velocity (Humanize, Strum, Swing and the roll's drags write them), so they play on the written grid at the velocity of their dynamic; pitch-wheel points and keyswitches stay. A Guitar Pro save keeps no exact values (it rounds them with a warning); a MIDI save keeps them, so this is the way back to the grid. No dialog, no key. One undo step.
+        .Register(new EditorTool("clear-playback", "Clear exact playback", QuantizeTool.Group,
+            Key(EditorAction.ClearPlayback, EditorKeys.NoKey + EditorAction.ClearPlayback, false, false, "Put the selected notes back on the written timing and velocity"),
+            (screen, _) => screen.Apply(new ClearPlaybackCommand(screen.Selection.Items))))
         // Apply swing: the off-beat eighths or sixteenths of the selection start later (amount 50-75 percent; 50 = straight) as an added MIDI timing offset, the notation unchanged; a Guitar Pro save gives each swung bar the nearest triplet-feel mark and warns once. Exact in a MIDI save. One undo step.
         .Register(new EditorTool("swing", "Apply swing", QuantizeTool.Group,
             Key(EditorAction.Swing, "1", true, true, "Swing the off-beat notes; the piano roll's twin is Groove and swing"),
@@ -476,6 +480,25 @@ public static class EditorTools
             Fields = TuningTool.Fields,
             SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,
+        })
+        // Refret: the selected notes keep their pitch and move to other strings and frets inside a string range and a fret area (TabPlanner picks the places); a beat moves only when all its selected notes fit, else its notes stay and the message says how many; a tied note, a harmonic and a note of a track without strings stay. Menu and Find a tool only, no key. One undo step.
+        .Register(new EditorTool("refret", "Refret selected notes", RefretTool.Group,
+            Key(EditorAction.Refret, EditorKeys.NoKey + EditorAction.Refret, false, false, "Move the selected notes to other strings and frets, keeping their pitch"),
+            RefretTool.Run)
+        {
+            Fields = RefretTool.Fields,
+            Preview = RefretTool.Preview,
+        })
+        // Apply a technique over a range: let ring or palm mute, on or off only (no strength), for the notes of the cursor's track on the chosen strings in the chosen bars; the same command as the roll's Palm mute and Let ring (one undo step, a beat that cannot take it is skipped and named). Menu and Find a tool only, no key.
+        .Register(new EditorTool("technique-over-range", "Apply technique over range", TechniqueRangeTool.Group,
+            Key(EditorAction.TechniqueOverRange, EditorKeys.NoKey + EditorAction.TechniqueOverRange, false, false, "Turn let ring or palm mute on or off for chosen strings and bars"),
+            TechniqueRangeTool.Run)
+        {
+            Needs = ToolNeeds.Song,
+            Fields = TechniqueRangeTool.Fields,
+            ForgottenKeys = TechniqueRangeTool.ForgottenKeys,
+            StartWith = TechniqueRangeTool.StartWith,
+            Preview = TechniqueRangeTool.Preview,
         })
         // Change instrument: the cursor's stringed track becomes a guitar, bass, ukulele, banjo or mandolin; its sound, strings and tuning follow and every note keeps its pitch (a note that cannot be played on the new strings refuses the change); the capo stays or is taken off (reset to defaults). Its line is in the Tools menu (the Track menu is full); no key. One undo step.
         .Register(new EditorTool("change-instrument", "Change instrument", TuningTool.Group,
@@ -1489,13 +1512,13 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
         })
         // Add voice and Remove voice: up to four voices on a staff, on the selected bars. Add voice runs at once; Remove voice asks which voice. Their lines are in the Bar menu.
-        .Register(new EditorTool("add-voice", "Add voice", BarTools.Group,
+        .Register(new EditorTool("add-voice", "Add voice", BarTools.VoicesGroup,
             Key(EditorAction.AddVoice, EditorKeys.NoKey + EditorAction.AddVoice, false, false, "Add a voice of whole-bar rests to the selected bars (a staff has at most four voices)"),
             VoiceTool.AddRun)
         {
             Needs = ToolNeeds.Song,
         })
-        .Register(new EditorTool("remove-voice", "Remove voice", BarTools.Group,
+        .Register(new EditorTool("remove-voice", "Remove voice", BarTools.VoicesGroup,
             Key(EditorAction.RemoveVoice, EditorKeys.NoKey + EditorAction.RemoveVoice, false, false, "Take voice 2, 3 or 4 out of the selected bars"),
             VoiceTool.RemoveRun)
         {
@@ -1503,7 +1526,7 @@ public static class EditorTools
             Fields = VoiceTool.Fields,
         })
         // Delete empty rests: takes the voices 2 to 4 that hold only rests out of the selected bars (View > Hide empty rests only stops drawing them). Its line is in the Bar menu; no key.
-        .Register(new EditorTool("delete-empty-rests", "Delete empty rests", BarTools.Group,
+        .Register(new EditorTool("delete-empty-rests", "Delete empty rests", BarTools.VoicesGroup,
             Key(EditorAction.DeleteEmptyRests, EditorKeys.NoKey + EditorAction.DeleteEmptyRests, false, false, "Take the voices 2 to 4 that hold only rests out of the selected bars"),
             VoiceTool.DeleteEmptyRestsRun)
         {
@@ -1514,12 +1537,22 @@ public static class EditorTools
         .Register(MoveToVoiceTool(2, EditorAction.MoveToVoice2))
         .Register(MoveToVoiceTool(3, EditorAction.MoveToVoice3))
         .Register(MoveToVoiceTool(4, EditorAction.MoveToVoice4))
-        .Register(new EditorTool("copy-voice", "Copy voice to", BarTools.Group,
+        .Register(new EditorTool("copy-voice", "Copy voice to", BarTools.VoicesGroup,
             Key(EditorAction.CopyVoice, EditorKeys.NoKey + EditorAction.CopyVoice, false, false, "Copy one voice over another, or swap two voices, on the selected bars or the whole song"),
             VoiceMoveTool.CopyRun)
         {
             Needs = ToolNeeds.Song,
             Fields = VoiceMoveTool.Fields,
+        })
+        // Join bars and Split bar: menu and Find a tool only, no key. Join bars needs music selected in two or more bars; Split bar cuts the cursor's bar in front of the cursor's beat.
+        .Register(new EditorTool("join-bars", "Join bars", BarTools.Group,
+            Key(EditorAction.JoinBars, EditorKeys.NoKey + EditorAction.JoinBars, false, false, "Make the selected bars one bar, with their time signatures added up"),
+            BarTools.JoinRun))
+        .Register(new EditorTool("split-bar", "Split bar", BarTools.Group,
+            Key(EditorAction.SplitBar, EditorKeys.NoKey + EditorAction.SplitBar, false, false, "Cut the cursor's bar in two in front of the cursor's beat, in every track"),
+            BarTools.SplitRun)
+        {
+            Needs = ToolNeeds.Song,
         })
         // Split into voices: the selected notes that overlap a later note go to another voice, by time (never on opening a file). Its line is in the Edit menu; no key. It sits with Remove overlapping notes in Note length (the Bars and repeats group is full).
         .Register(new EditorTool("split-into-voices", "Split into voices", NoteLength.Group,

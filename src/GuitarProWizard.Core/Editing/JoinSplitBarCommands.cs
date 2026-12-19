@@ -1,0 +1,646 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// What Join bars and Split bar share: the voices they rebuild, the marks of a bar (tempo, pedal, fermata) that keep their time when the bar gets another length,
+/// and the undo steps they record while they work (each change notes how to take itself back; Undo runs them in reverse).
+/// </summary>
+internal sealed class BarRebuild
+{
+    private readonly List<Action> undoSteps = [];
+
+    public void Undo()
+    {
+        for (int index = undoSteps.Count - 1; index >= 0; index--)
+        {
+            undoSteps[index]();
+        }
+
+        undoSteps.Clear();
+    }
+
+    public void Remember(Action revert) => undoSteps.Add(revert);
+
+    private const double SameLengthTicks = 1;
+
+    /// <summary>
+    /// A voice that holds nothing: alphaTab's placeholder beat of a voice that is not used. Empty space is not this: a voice that is one gap from the bar's start to its end
+    /// (a bar whose only rest was deleted) has beats that add up to the bar.
+    /// </summary>
+    public static bool IsUnused(Voice voice) =>
+        voice.IsEmpty && voice.Beats.All(beat => beat.IsEmpty)
+        && Math.Abs(voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) - voice.Bar.MasterBar.CalculateDuration()) >= SameLengthTicks;
+
+    /// <summary>The voice holds exactly these beats from now on (they may come from another voice); undo gives every beat back to the voice it came from.</summary>
+    public void SetBeats(Voice voice, IReadOnlyList<Beat> beats)
+    {
+        KeepForUndo(voice);
+        Fill(voice, beats);
+    }
+
+    /// <summary>Notes how to give the voice the beats it has now (a voice whose beats go elsewhere keeps its own list for the undo).</summary>
+    public void KeepForUndo(Voice voice)
+    {
+        var before = voice.Beats.ToList();
+        Remember(() => Fill(voice, before));
+    }
+
+    /// <summary>The voice's beats are these (the voice's empty flag is worked out again when the bar is finished).</summary>
+    private static void Fill(Voice voice, IReadOnlyList<Beat> beats)
+    {
+        voice.Beats.Clear();
+        foreach (var beat in beats)
+        {
+            voice.AddBeat(beat);
+        }
+    }
+
+    /// <summary>The position inside a bar after the bar changed: a mark at <paramref name="ratio"/> of a bar of <paramref name="oldTicks"/>, moved <paramref name="shiftTicks"/> later, in a bar of <paramref name="newTicks"/>.</summary>
+    public static double Moved(double ratio, double oldTicks, double shiftTicks, double newTicks) => (shiftTicks + (ratio * oldTicks)) / newTicks;
+
+    public void SetRatio(Automation tempo, double ratio)
+    {
+        double before = tempo.RatioPosition;
+        tempo.RatioPosition = ratio;
+        Remember(() => tempo.RatioPosition = before);
+    }
+
+    public void AddTempo(MasterBar masterBar, Automation tempo)
+    {
+        masterBar.TempoAutomations.Add(tempo);
+        Remember(() => masterBar.TempoAutomations.Remove(tempo));
+    }
+
+    public void RemoveTempo(MasterBar masterBar, Automation tempo)
+    {
+        int place = masterBar.TempoAutomations.IndexOf(tempo);
+        masterBar.TempoAutomations.RemoveAt(place);
+        Remember(() => masterBar.TempoAutomations.Insert(place, tempo));
+    }
+
+    public void SetPedalRatio(SustainPedalMarker pedal, double ratio)
+    {
+        double before = pedal.RatioPosition;
+        pedal.RatioPosition = ratio;
+        Remember(() => pedal.RatioPosition = before);
+    }
+
+    public void MovePedal(SustainPedalMarker pedal, Bar from, Bar to)
+    {
+        from.SustainPedals.Remove(pedal);
+        to.SustainPedals.Add(pedal);
+        pedal.Bar = to;
+        Remember(() =>
+        {
+            to.SustainPedals.Remove(pedal);
+            from.SustainPedals.Add(pedal);
+            pedal.Bar = from;
+        });
+    }
+
+    public void MoveFermata(MasterBar from, double offset, MasterBar to, double newOffset)
+    {
+        var fermata = from.Fermata!.Get(offset)!;
+        from.Fermata.Delete(offset);
+        to.AddFermata(newOffset, fermata);
+        Remember(() =>
+        {
+            to.Fermata!.Delete(newOffset);
+            from.AddFermata(offset, fermata);
+        });
+    }
+
+    /// <summary>The rests of empty space (beats that are not played or drawn) that fill <paramref name="ticks"/> in the voice.</summary>
+    public static List<Beat> EmptySpace(int ticks, IdSource ids) =>
+        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = true, Id = ids.TakeBeatId(), Dynamics = DynamicValue.F })];
+}
+
+/// <summary>
+/// Join bars: the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> (0-based, ends included) become one bar in every track, with the time signature
+/// of all of them added up (four 4/4 bars become one 16/4 bar). The music of each voice of each staff follows in order, ties and all; empty space stays empty
+/// space and a bar a voice does not use becomes empty space of its length when the voice has music in another of the bars. Refused: a time signature, key or clef that
+/// differs in a later bar, a repeat that starts or ends between the bars, other endings, a section marker or jump in a later bar, a pickup bar, voices that differ in number, or a result
+/// of more than <see cref="MostBeats"/> beats. Tempo changes, fermatas and pedals keep their time. One undo step: the bars go back as they were.
+/// </summary>
+public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand
+{
+    /// <summary>The most beats (the top number of the time signature) the joined bar may have.</summary>
+    public const int MostBeats = 16;
+
+    private readonly BarRebuild rebuild = new();
+    private List<BarColumn> removed = [];
+
+    public string Description => "Join bars";
+
+    public EditResult Apply(Score score)
+    {
+        removed = [];
+        string problem = Check(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var masterBars = score.MasterBars;
+        var joined = masterBars[firstBar];
+        var lengths = Enumerable.Range(firstBar, lastBar - firstBar + 1).Select(index => masterBars[index].CalculateDuration()).ToList();
+        double total = lengths.Sum();
+        int beats = Enumerable.Range(firstBar, lengths.Count).Sum(index => (int)masterBars[index].TimeSignatureNumerator);
+        var ids = new IdSource(score);
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            JoinStaff(staff, lengths, total, ids);
+        }
+
+        JoinMasterBars(score, lengths, total);
+        removed = Enumerable.Range(0, lastBar - firstBar).Select(_ => BarLayout.Take(score, firstBar + 1)).ToList();
+        joined.TimeSignatureNumerator = beats;
+        joined.TimeSignatureCommon = false;
+        BarLayout.Settle(score, firstBar, 0);
+        var bars = BarLayout.Neighbourhood(score, firstBar, 1);
+        string lengthProblem = BarRules.Check(bars);
+        if (lengthProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(lengthProblem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done([firstBar]);
+    }
+
+    public void Undo(Score score)
+    {
+        for (int step = 0; step < removed.Count; step++)
+        {
+            BarLayout.Put(score, firstBar + 1 + step, removed[step]);
+        }
+
+        rebuild.Undo();
+        BarLayout.Settle(score, firstBar, removed.Count);
+        removed = [];
+    }
+
+    /// <summary>"" when the bars can join, else the sentence that says why not.</summary>
+    private string Check(Score score)
+    {
+        var masterBars = score.MasterBars;
+        if (firstBar < 0 || lastBar >= masterBars.Count || lastBar <= firstBar)
+        {
+            return "Select music in two or more bars to join them.";
+        }
+
+        var first = masterBars[firstBar];
+        int beats = 0;
+        for (int index = firstBar; index <= lastBar; index++)
+        {
+            string problem = CheckBar(score, first, index);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+
+            beats += (int)masterBars[index].TimeSignatureNumerator;
+        }
+
+        return beats > MostBeats ? $"The joined bar would have {beats} beats. A bar can have at most {MostBeats}: join fewer bars." : "";
+    }
+
+    private string CheckBar(Score score, MasterBar first, int index)
+    {
+        var masterBar = score.MasterBars[index];
+        bool isInner = index > firstBar;
+        int number = index + 1;
+        if (masterBar.IsAnacrusis)
+        {
+            return $"Bar {number} is a pickup bar, which cannot join with other bars.";
+        }
+
+        if (masterBar.TimeSignatureNumerator != first.TimeSignatureNumerator || masterBar.TimeSignatureDenominator != first.TimeSignatureDenominator)
+        {
+            return $"Bar {number} has another time signature than bar {firstBar + 1}: only bars with the same time signature join.";
+        }
+
+        if (isInner && (masterBar.IsRepeatStart || score.MasterBars[index - 1].RepeatCount > 0))
+        {
+            return $"A repeat starts or ends between bars {index} and {number}: only bars inside one repeat join.";
+        }
+
+        if (masterBar.AlternateEndings != first.AlternateEndings)
+        {
+            return $"Bar {number} is in other endings than bar {firstBar + 1}: only bars with the same endings join.";
+        }
+
+        if (isInner && (!SectionMarker.Of(masterBar).IsEmpty || masterBar.Directions?.Any() == true))
+        {
+            return $"Bar {number} has a section marker or a jump, which a join would lose: take it off first.";
+        }
+
+        if (masterBar.KeySignature != first.KeySignature || masterBar.KeySignatureType != first.KeySignatureType)
+        {
+            return $"Bar {number} has another key than bar {firstBar + 1}: only bars with the same key join.";
+        }
+
+        var differing = BarLayout.StavesOf(score).FirstOrDefault(staff => !SameSignature(staff, firstBar, index) || staff.Bars[index].Voices.Count != staff.Bars[firstBar].Voices.Count);
+        return differing is null ? "" : $"Bar {number} has another key, clef or number of voices than bar {firstBar + 1} in {differing.Track.Name}: only bars that match join.";
+    }
+
+    private static bool SameSignature(Staff staff, int first, int index)
+    {
+        var one = staff.Bars[first];
+        var other = staff.Bars[index];
+        return one.KeySignature == other.KeySignature && one.KeySignatureType == other.KeySignatureType && one.Clef == other.Clef && one.ClefOttava == other.ClefOttava;
+    }
+
+    /// <summary>The music of every voice goes into the first bar; later bars of the staff give their pedals too.</summary>
+    private void JoinStaff(Staff staff, List<double> lengths, double total, IdSource ids)
+    {
+        var bars = Enumerable.Range(firstBar, lengths.Count).Select(index => staff.Bars[index]).ToList();
+        for (int voiceIndex = 0; voiceIndex < bars[0].Voices.Count; voiceIndex++)
+        {
+            var parts = bars.Select(bar => bar.Voices[voiceIndex]).ToList();
+            if (parts.All(BarRebuild.IsUnused))
+            {
+                continue;
+            }
+
+            var beats = new List<Beat>();
+            for (int part = 0; part < parts.Count; part++)
+            {
+                beats.AddRange(BarRebuild.IsUnused(parts[part]) ? BarRebuild.EmptySpace((int)lengths[part], ids) : parts[part].Beats);
+                if (part > 0)
+                {
+                    rebuild.KeepForUndo(parts[part]);
+                }
+            }
+
+            rebuild.SetBeats(parts[0], beats);
+        }
+
+        double shift = 0;
+        for (int part = 0; part < bars.Count; part++)
+        {
+            foreach (var pedal in bars[part].SustainPedals.ToList())
+            {
+                rebuild.SetPedalRatio(pedal, BarRebuild.Moved(pedal.RatioPosition, lengths[part], shift, total));
+                if (part > 0)
+                {
+                    rebuild.MovePedal(pedal, bars[part], bars[0]);
+                }
+            }
+
+            shift += lengths[part];
+        }
+
+        var last = bars[^1];
+        var firstBarOfStaff = bars[0];
+        var lineBefore = firstBarOfStaff.BarLineRight;
+        firstBarOfStaff.BarLineRight = last.BarLineRight;
+        rebuild.Remember(() => firstBarOfStaff.BarLineRight = lineBefore);
+    }
+
+    /// <summary>The tempo changes and fermatas of the later bars move into the joined bar, every mark at its time; the repeat end of the last bar goes with it.</summary>
+    private void JoinMasterBars(Score score, List<double> lengths, double total)
+    {
+        var joined = score.MasterBars[firstBar];
+        double shift = 0;
+        for (int part = 0; part < lengths.Count; part++)
+        {
+            var masterBar = score.MasterBars[firstBar + part];
+            foreach (var tempo in masterBar.TempoAutomations.ToList())
+            {
+                rebuild.SetRatio(tempo, BarRebuild.Moved(tempo.RatioPosition, lengths[part], shift, total));
+                if (part > 0)
+                {
+                    rebuild.RemoveTempo(masterBar, tempo);
+                    rebuild.AddTempo(joined, tempo);
+                }
+            }
+
+            foreach (double offset in masterBar.Fermata?.Keys().ToList() ?? [])
+            {
+                if (part > 0)
+                {
+                    rebuild.MoveFermata(masterBar, offset, joined, offset + shift);
+                }
+            }
+
+            shift += lengths[part];
+        }
+
+        var last = score.MasterBars[lastBar];
+        double repeatBefore = joined.RepeatCount;
+        double numeratorBefore = joined.TimeSignatureNumerator;
+        bool commonBefore = joined.TimeSignatureCommon;
+        joined.RepeatCount = last.RepeatCount;
+        rebuild.Remember(() =>
+        {
+            joined.RepeatCount = repeatBefore;
+            joined.TimeSignatureNumerator = numeratorBefore;
+            joined.TimeSignatureCommon = commonBefore;
+        });
+    }
+}
+
+/// <summary>
+/// Split bar: the bar of the beat at <paramref name="position"/> is cut in two in front of that beat, in every track. The first bar keeps the section, the repeat start and
+/// the tempo of the start; the second bar has the key and clef of the first in every track (so the signature goes on), the repeat end, the jumps and the later tempo changes
+/// and fermatas. The two bars get time signatures of their lengths (the bar's unit when it fits, else a smaller one). A rest or empty space that crosses the cut is cut into two
+/// of the same kind; empty space stays empty space. Refused: a note or tuplet that crosses the cut, a pickup bar, a cut that no time signature fits, a tie into the next bar.
+/// One undo step: the bar is whole again.
+/// </summary>
+public sealed class SplitBarCommand(BeatPosition position) : IEditCommand
+{
+    private const double TickTolerance = 1;
+    private static readonly int[] Units = [1, 2, 4, 8, 16, 32];
+
+    private readonly BarRebuild rebuild = new();
+    private InsertBarsCommand? inserted;
+
+    public string Description => "Split bar";
+
+    public EditResult Apply(Score score)
+    {
+        inserted = null;
+        var beat = Selection.Find(score, position);
+        if (beat is null)
+        {
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        var masterBar = score.MasterBars[position.Bar];
+        int barTicks = (int)masterBar.CalculateDuration();
+        int cut = (int)Math.Round(beat.DisplayStart);
+        string problem = CheckCut(masterBar, cut, barTicks);
+        problem = problem.Length > 0 ? problem : CheckVoices(score, cut);
+        var signature = SignatureFor(cut, barTicks - cut, (int)masterBar.TimeSignatureDenominator);
+        if (problem.Length == 0 && signature is null)
+        {
+            problem = "The two bars would not get a time signature: split before a note that starts on a beat or on an eighth note.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var insert = new InsertBarsCommand(position.Bar + 1, 1);
+        var made = insert.Apply(score);
+        if (!made.Success)
+        {
+            return made;
+        }
+
+        inserted = insert;
+        var second = score.MasterBars[position.Bar + 1];
+        var ids = new IdSource(score).ScanNow();
+
+        // The voices are cut first: whether a voice is unused is read from the bar's length, which the new signatures change.
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            SplitStaff(staff, cut, barTicks, ids);
+        }
+
+        SplitMasterBar(masterBar, second, cut, barTicks, signature!.Value);
+
+        BarLayout.Settle(score, position.Bar, 1);
+        var bars = BarLayout.Neighbourhood(score, position.Bar, 2);
+        string lengthProblem = BarRules.Check(bars);
+        if (lengthProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(lengthProblem);
+        }
+
+        NoteCommand.RefreshBars(bars);
+        return EditResult.Done([position.Bar, position.Bar + 1]);
+    }
+
+    public void Undo(Score score)
+    {
+        rebuild.Undo();
+        inserted?.Undo(score);
+        inserted = null;
+    }
+
+    private static string CheckCut(MasterBar masterBar, int cut, int barTicks)
+    {
+        if (masterBar.IsAnacrusis)
+        {
+            return "A pickup bar cannot be split.";
+        }
+
+        if (cut <= 0 || cut >= barTicks)
+        {
+            return "A bar is split in front of a beat: put the cursor on the second or a later beat of the bar.";
+        }
+
+        return "";
+    }
+
+    /// <summary>"" when no note, tuplet or tie of any track is in the way of a cut at <paramref name="cut"/> ticks.</summary>
+    private string CheckVoices(Score score, int cut)
+    {
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            foreach (var voice in staff.Bars[position.Bar].Voices.Where(voice => !BarRebuild.IsUnused(voice)))
+            {
+                string problem = CheckVoice(voice, cut, $"{staff.Track.Name}, bar {position.Bar + 1}");
+                if (problem.Length > 0)
+                {
+                    return problem;
+                }
+            }
+        }
+
+        return "";
+    }
+
+    private static string CheckVoice(Voice voice, int cut, string where)
+    {
+        foreach (var beat in voice.Beats)
+        {
+            double start = beat.DisplayStart;
+            double end = start + beat.DisplayDuration;
+            bool crossesCut = start < cut - TickTolerance && end > cut + TickTolerance;
+            if (crossesCut && beat.Notes.Count > 0)
+            {
+                return $"A note in {where} passes the place where the bar is split: shorten it or cut it in two first.";
+            }
+
+            if (crossesCut && (beat.HasTuplet || !IsExactInRests(cut - (int)start) || !IsExactInRests((int)end - cut)))
+            {
+                return $"A rest in {where} that passes the place where the bar is split is part of a tuplet or has a length that cannot be cut: change it first.";
+            }
+
+            bool startsAtCut = Math.Abs(start - cut) <= TickTolerance;
+            if (startsAtCut && beat.HasTuplet && beat.PreviousBeat is not null && beat.PreviousBeat.TupletGroup == beat.TupletGroup)
+            {
+                return $"The place where the bar is split is inside a tuplet in {where}.";
+            }
+        }
+
+        return "";
+    }
+
+    private static bool IsExactInRests(int ticks) => BeatChunker.RestPieces(ticks).Sum(piece => piece.Ticks) == ticks;
+
+    /// <summary>The two numerators and the unit the two bars get: the bar's own unit when both lengths are whole numbers of it, else the next smaller unit that fits; null when none does.</summary>
+    private static (int First, int Second, int Unit)? SignatureFor(int firstTicks, int secondTicks, int unit)
+    {
+        foreach (int candidate in Units.Where(known => known >= unit))
+        {
+            int ticksPerCount = BeatChunker.TicksPerWhole / candidate;
+            if (firstTicks % ticksPerCount == 0 && secondTicks % ticksPerCount == 0)
+            {
+                return (firstTicks / ticksPerCount, secondTicks / ticksPerCount, candidate);
+            }
+        }
+
+        return null;
+    }
+
+    private void SplitMasterBar(MasterBar first, MasterBar second, int cut, int barTicks, (int First, int Second, int Unit) signature)
+    {
+        var before = (first.TimeSignatureNumerator, first.TimeSignatureDenominator, first.TimeSignatureCommon, first.RepeatCount);
+        first.TimeSignatureNumerator = signature.First;
+        first.TimeSignatureDenominator = signature.Unit;
+        first.TimeSignatureCommon = false;
+        second.TimeSignatureNumerator = signature.Second;
+        second.TimeSignatureDenominator = signature.Unit;
+        second.KeySignature = first.KeySignature;
+        second.KeySignatureType = first.KeySignatureType;
+        second.TripletFeel = first.TripletFeel;
+        second.IsFreeTime = first.IsFreeTime;
+        second.AlternateEndings = first.AlternateEndings;
+        second.RepeatCount = first.RepeatCount;
+        first.RepeatCount = 0;
+        rebuild.Remember(() => (first.TimeSignatureNumerator, first.TimeSignatureDenominator, first.TimeSignatureCommon, first.RepeatCount) = before);
+
+        foreach (var tempo in first.TempoAutomations.ToList())
+        {
+            double tick = tempo.RatioPosition * barTicks;
+            bool isLater = tick >= cut - TickTolerance;
+            rebuild.SetRatio(tempo, isLater ? BarRebuild.Moved(tempo.RatioPosition, barTicks, -cut, barTicks - cut) : BarRebuild.Moved(tempo.RatioPosition, barTicks, 0, cut));
+            if (isLater)
+            {
+                rebuild.RemoveTempo(first, tempo);
+                rebuild.AddTempo(second, tempo);
+            }
+        }
+
+        foreach (double offset in first.Fermata?.Keys().Where(offset => offset >= cut - TickTolerance).ToList() ?? [])
+        {
+            rebuild.MoveFermata(first, offset, second, offset - cut);
+        }
+
+        MoveJumps(first, second);
+    }
+
+    /// <summary>Jumps and Fine happen at the end of a bar, so they go to the second bar (the signs Segno and Coda mark where a bar starts and stay).</summary>
+    private void MoveJumps(MasterBar first, MasterBar second)
+    {
+        if (first.Directions is null)
+        {
+            return;
+        }
+
+        var atEnd = first.Directions.Where(direction => direction.ToString().StartsWith("Jump", StringComparison.Ordinal) || direction == Direction.TargetFine).ToList();
+        foreach (var direction in atEnd)
+        {
+            first.Directions.Delete(direction);
+            second.AddDirection(direction);
+        }
+
+        rebuild.Remember(() =>
+        {
+            foreach (var direction in atEnd)
+            {
+                second.Directions!.Delete(direction);
+                first.AddDirection(direction);
+            }
+        });
+    }
+
+    private void SplitStaff(Staff staff, int cut, int barTicks, IdSource ids)
+    {
+        var first = staff.Bars[position.Bar];
+        var second = staff.Bars[position.Bar + 1];
+        for (int voiceIndex = 0; voiceIndex < first.Voices.Count; voiceIndex++)
+        {
+            SplitVoice(first.Voices[voiceIndex], second.Voices[voiceIndex], cut, barTicks, ids);
+        }
+
+        foreach (var pedal in first.SustainPedals.ToList())
+        {
+            double tick = pedal.RatioPosition * barTicks;
+            bool isLater = tick >= cut - TickTolerance;
+            rebuild.SetPedalRatio(pedal, isLater ? BarRebuild.Moved(pedal.RatioPosition, barTicks, -cut, barTicks - cut) : BarRebuild.Moved(pedal.RatioPosition, barTicks, 0, cut));
+            if (isLater)
+            {
+                rebuild.MovePedal(pedal, first, second);
+            }
+        }
+
+        var lineBefore = first.BarLineRight;
+        second.BarLineRight = first.BarLineRight;
+        first.BarLineRight = BarLineStyle.Automatic;
+        rebuild.Remember(() => first.BarLineRight = lineBefore);
+    }
+
+    /// <summary>The beats that start at or after the cut go to the second bar; a rest or empty space across the cut is cut into two.</summary>
+    private void SplitVoice(Voice first, Voice second, int cut, int barTicks, IdSource ids)
+    {
+        bool isUnused = BarRebuild.IsUnused(first);
+        var stays = new List<Beat>();
+        var goes = new List<Beat>();
+        foreach (var beat in isUnused ? [] : first.Beats.ToList())
+        {
+            double start = beat.DisplayStart;
+            double end = start + beat.DisplayDuration;
+            if (start >= cut - TickTolerance)
+            {
+                goes.Add(beat);
+            }
+            else if (end <= cut + TickTolerance)
+            {
+                stays.Add(beat);
+            }
+            else
+            {
+                stays.AddRange(Pieces(beat, cut - (int)start, ids));
+                goes.AddRange(Pieces(beat, (int)end - cut, ids));
+            }
+        }
+
+        if (isUnused)
+        {
+            // Voice 1 is never unused in a song of this editor; if it is, the second bar still needs its rests.
+            if (first.Index == 0)
+            {
+                rebuild.SetBeats(second, BarChunkRests(barTicks - cut, ids));
+            }
+
+            return;
+        }
+
+        rebuild.SetBeats(first, stays);
+        if (goes.Count == 0 && first.Index == 0)
+        {
+            goes = BarChunkRests(barTicks - cut, ids);
+        }
+
+        if (goes.Count > 0)
+        {
+            rebuild.SetBeats(second, goes);
+        }
+    }
+
+    private static List<Beat> Pieces(Beat model, int ticks, IdSource ids) =>
+        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = model.IsEmpty, Id = ids.TakeBeatId(), Dynamics = model.Dynamics })];
+
+    private static List<Beat> BarChunkRests(int ticks, IdSource ids) =>
+        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, Id = ids.TakeBeatId(), Dynamics = DynamicValue.F })];
+}

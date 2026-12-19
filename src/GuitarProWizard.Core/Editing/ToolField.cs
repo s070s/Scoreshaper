@@ -44,6 +44,9 @@ public enum ToolFieldKind
 
     /// <summary>A curve drawn on a graph (the bend graph) with a list of preset curves; kept as "position:height" pairs, Min and Max are the lowest and highest height.</summary>
     Curve,
+
+    /// <summary>Tick boxes for things of the open song (the tracks), listed when the dialog opens (<see cref="EditorTool.SongChoices"/>); kept as the numbers at the start of the ticked choices, with spaces between.</summary>
+    SongTicks,
 }
 
 /// <summary>
@@ -99,6 +102,10 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// </summary>
     public static ToolField SongChoice(string key, string label) =>
         new(key, label, ToolFieldKind.Choice, "") { ChoicesFromSong = true, ChoicesAreNames = true };
+
+    /// <summary>Tick boxes for the tracks (or other things) of the open song, listed by <see cref="EditorTool.SongChoices"/> as "number: name"; kept as the ticked numbers, such as "2 3". The tool reads the text and refuses a wrong one.</summary>
+    public static ToolField SongTicks(string key, string label) =>
+        new(key, label, ToolFieldKind.SongTicks, "") { ChoicesFromSong = true };
 
     /// <summary>True for a <see cref="SongChoice"/>: the choices are not known to the field.</summary>
     public bool ChoicesFromSong { get; init; }

@@ -576,6 +576,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
 A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice 2 and 4 down, and all of them play together. Each bar has the voices it needs. Every voice action is in the **Voice** menu (Alt+O), and only there.
 
 - **Add voice** (**Voice** menu) puts a new voice of whole-bar rests into the selected bars of the track; **Remove voice…** asks which voice (2, 3 or 4) and takes it out of the selected bars (one undo brings it back; voice 1 stays). A fifth voice is refused with a sentence. **Delete empty rests** (**Voice** menu) takes the whole-bar rests of voices 2 to 4 out of the selected bars.
+- In **Tools** these voice tools (**Add voice**, **Remove voice**, **Move to voice**, **Delete empty rests** and **Copy voice to**) are in their own **Voices** group, so **Bars and repeats** stays short.
 - **Voice 1** to **Voice 4** at the top of the **Voice** menu choose the voice you type in (the one that is on has a tick), with the keys **Ctrl+Alt+1** to **Ctrl+Alt+4**. The toolbar's voice buttons **1** to **4** show the voice and set it, and so does a click on the voice in the status line under the music; the cursor takes the voice's colour. A voice the bar does not have yet is made with rests, then the note goes in.
 - **Move to voice** (**Voice** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
 - **Copy voice to…** (**Voice** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
@@ -819,6 +820,8 @@ These tools turn a melody round. A chord moves as one unit.
 
 #### Strum and trill
 
+In the **Tools** menu these five tools are in the **Timing** group (so the menu stays short).
+
 | Tool | Key | What it does |
 |---|---|---|
 | Chord to arpeggio… | **Ctrl+Shift+F2** | Plays the chord's notes one after the other. |
@@ -899,10 +902,15 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 | Rhythmic displacement… | **Ctrl+Shift+2** | Shifts the music inside the selection. |
 | Half/double time… | **Ctrl+Shift+V** | Doubles or halves the lengths. |
 | Map to subdivision… | **Shift+F2** | Writes each note as one short note and rests. |
+| Clear exact playback | no key | Puts the selected notes back on the written timing and velocity. |
 
 - **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (%)** (100 puts the note exactly on the grid, less moves it part of the
   way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
+- **Clear exact playback** has no dialog. The selected notes lose the exact values that move their sound off the written grid (the start shift that Humanize, Strum, Swing and
+  dragging in the roll write, the sound length and the exact velocity), so they start where they are written and play at the velocity of their dynamic. A note's pitch-wheel curve and keyswitch stay.
+  A note with no such values is left alone, and a run that changes no note is refused with a sentence. One undo step brings every value back. A Guitar Pro save keeps no exact values (it rounds them,
+  see **What a Guitar Pro save keeps**); a MIDI save keeps them, so this is the way back to the grid before a save.
 - **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (%)** (50 is straight) up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
   same unit (the amount you set is the amount you hear), so 50 takes the swing away.
@@ -957,8 +965,10 @@ These tools change how long a note sounds or is written.
 | Bar key signature… | no key | Sets a key signature from a bar on, until the next change. |
 | Insert bars… | no key | Puts empty bars in every track before or after a bar. |
 | Delete bars… | no key | Takes bars out of every track. |
+| Join bars | no key | Makes the selected bars one bar, in every track. |
+| Split bar | no key | Cuts the cursor's bar in two, in front of the cursor's beat, in every track. |
 
-**Arrange into bars**, **Fill with rests** and **Repeat last tool** have no dialog. The last four are the piano roll's ruler tools:
+**Arrange into bars**, **Fill with rests**, **Repeat last tool**, **Join bars** and **Split bar** have no dialog. **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** are the piano roll's ruler tools:
 see **The play line, the ruler and loops** in the roll chapter.
 
 - **Arrange into bars** lays the music of the selected bars out again in the bars as they are now, so bar lines fall where the time
@@ -970,6 +980,14 @@ see **The play line, the ruler and loops** in the roll chapter.
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
   and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
   explained above.
+- **Join bars** makes the bars you selected (two or more) one longer bar in every track; the time signatures are added up (4/4 and 4/4 give 8/4) and every
+  note, rest and empty space keeps its place and length. It is refused, with a sentence, when the bars have different time signatures, when a repeat start or end, a different
+  repeat ending, a section marker or a jump sits at a bar line inside the joined bars, when the key signatures differ, or when the new bar would be longer than 16 beats.
+  Tempo marks and fermatas move with their music. It has **no key**: use **Tools**, **Bars and repeats**, or **Find a tool** (**Ctrl+Q**). One undo step.
+- **Split bar** cuts the cursor's bar into two bars in front of the cursor's beat, in every track (the cursor must not be on the first beat). Both bars keep the key signature and the other bar marks; a repeat end,
+  a jump or a tempo mark that came later in the bar moves to the second bar, and each bar gets the time signature that fits its length (3/4 cut after one beat gives 1/4 and 2/4). A rest or empty space that crosses the
+  cut is cut in two; a note that crosses the cut, a cut inside a tuplet, a bar with a pickup and a split that no time signature can hold are refused with a sentence. It has **no key**
+  (**Tools**, **Bars and repeats**, or **Find a tool**). One undo step.
 
 #### Drums and tracks
 
@@ -984,7 +1002,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 | Hi-hat state | no key | Changes the selected hi-hat hits to the next state: closed, half open, open. |
 | Rim shot | no key | Turns the selected snare hits into rim shots, or back into plain snare hits. |
 | Ghost note | **Ctrl+Shift+F1** | Marks the selected notes as ghost notes, or takes the mark away. |
-| Move to track… | no key | Moves the selected notes to another track, same time and pitch. |
+| Move to track… | no key | Moves or copies the selected notes to another track, same time and pitch. |
 
 **New track**, **New part**, **Flam** and **Ghost note** have no dialog; **Sound change…** has one setting, the sound. The tools without a key are the piano roll's: see **Drums** and
 **Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
@@ -992,6 +1010,9 @@ see **The play line, the ruler and loops** in the roll chapter.
 - **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
   sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
   voice and a second staff are refused.
+- **Move to track…** (also in the **Edit** menu and the right-click menu on notes; no key) takes the selected notes to the track you pick, at the same time and pitch: every note keeps its sounding pitch and goes
+  to a string and fret that play it in the other track's tuning. Tick **Copy instead of move** to leave the notes where they are; the **Copy to tracks** list then has a tick box for each other track, so one run can copy to several tracks. A note
+  that no string of a target track can play refuses the whole copy (the sentence names the track and the note) and nothing is written; a drum track (to or from a pitched track) and the track the notes are already in are refused. The move and the copy are one undo step.
 - **Sound change…** puts a change of sound at the start of the cursor's bar in the cursor's track: choose one of the 128 sounds and the track plays it from that bar until
   the next sound change. The sound's name is written above the bar (it is the text of the bar's first beat; a text you wrote there stays, and then the name is not shown). Choose
   **Back to the track's sound** on a bar with a change to take it off again. The first bar has the track's own sound (use **Sound…** in the track's menu), and a drum track has none.
@@ -1055,6 +1076,8 @@ These tools change the track under the cursor and need only an open song.
 | Tuning… | **Ctrl+F7** | Changes the strings and tuning. |
 | Pitch range… | **Ctrl+F8** | Sets the lowest and highest note of the track. |
 | Keyswitch… | **Ctrl+F10** | Adds keyswitch notes from a technique map. |
+| Refret selected notes… | no key | Moves the selected notes to other strings and frets, same pitch. |
+| Apply technique over range… | no key | Turns let ring or palm mute on or off for chosen strings and bars. |
 
 - **Tuning**: **Strings** (**As now**, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
   lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Existing notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
@@ -1062,6 +1085,13 @@ These tools change the track under the cursor and need only an open song.
 - **Pitch range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
+- **Refret selected notes**: **Highest string to use** and **Lowest string to use** (string 1 is the highest, as Guitar Pro numbers them) and **Lowest fret** and **Highest fret**. The selected notes keep their
+  sounding pitch and get a new string and fret inside that range and area, picked as ScoreShaper picks them for a chord (the notes of a beat on different strings, near one hand position). A beat moves only when all its
+  selected notes fit; otherwise its notes stay where they are, as do tied notes, harmonics and notes of a track without strings, and the message says how many notes stayed. When no note can move, nothing changes and a sentence says so. Every moved
+  note is checked to sound exactly as before. One undo step.
+- **Apply technique over range**: **Technique** (**Palm mute** or **Let ring**), **Turn it** (**On** or **Off**, nothing in between: palm mute has no strength), **From bar** and **To bar** (the window opens on the selected bars, else the cursor's bar to the end of the song) and
+  **Highest string to use** and **Lowest string to use**. It sets or clears the technique on every note of the cursor's track on those strings in those bars, in all voices; a beat that cannot take it is skipped and named, and a range with no notes, or a track without strings, is refused. It is the same
+  mark as the piano roll's **Palm mute** and **Let ring** and one undo step.
 - **Keyswitch**: **Action** (**Add keyswitches**, **Remove keyswitches** or **Only set the track's map**), **Map** (a row per technique: check it and pick its keyswitch note and octave; none checked = the track's map), **Lead time (ticks before
   the note; 960 = one beat)** and **Saved maps** (**Load** puts a map and its lead time in the rows; **Save**, **Rename…** and **Delete** act at once). A keyswitch is a MIDI note played just before a note to pick a sound of a sample library. It plays in a MIDI file and when you drag.
 
@@ -1085,6 +1115,8 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 
 Every Guitar Pro save is also opened again and compared with the song for every mark (bends, harmonics, slides, drum sounds, song info,
 section markers, chords, lyrics and the rest). If the file would lose a mark, nothing is saved and one sentence names the mark and the bar.
+
+**Clear exact playback** (**Tools**, **Timing**) takes the exact start shift, sound length and velocity off the selected notes again, so they play on the written grid.
 
 Your open song keeps the exact values after a Guitar Pro save, so you can still save a MIDI file with them. Two more limits of
 the MIDI file: a pitch wheel works on a whole channel, so notes that sound together on a track bend together; and the notes
@@ -1774,9 +1806,9 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
   active track.
-- **Move to track** (**Tools**, **Drums and tracks**) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
+- **Move to track** (**Tools**, **Drums and tracks**, the **Edit** menu, or the right-click menu) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
-  step, and it is not for drum tracks.
+  step, and it is not for drum tracks. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.
 - **New track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
@@ -1870,7 +1902,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   **Slap and pop**, **Tremolo picking**, **Trill**, **Accent** and **Staccato**.
 - **Drums and tracks**: **Fill drum row**, **Flam**, **Drum roll**, **Hi-hat state**, **Rim shot**, **Ghost note**, **Move to track**, **New track** and **Sound change**. The kit, the
   drum staff and the other drum marks are described under **Drums** in the Editor chapter.
-- **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars** and **Delete bars** (see **The ruler**).
+- **Bars and repeats**: **Bar time signature**, **Bar key signature**, **Insert bars**, **Delete bars** (see **The ruler**), **Join bars** and **Split bar**.
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
 - **Piano roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound

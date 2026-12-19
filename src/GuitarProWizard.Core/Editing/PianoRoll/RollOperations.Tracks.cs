@@ -6,8 +6,9 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Move to track (FR-S08) as one undo step: the notes leave the edited voice (<see cref="RollChangeCommand"/> with only removals) and are
 /// written into the first voice of the other track (the roll's paste, <see cref="RollOperations.PasteAt"/>, so every note keeps its techniques and exact
 /// values). If the second half is refused, the first is taken back and the song is as it was. <see cref="Placed"/> names the notes in their new track.
+/// Every moved note must sound as it did (<paramref name="pitches"/>, in the order of the notes written), or the move is taken back and refused.
 /// </summary>
-public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand addition) : IEditCommand
+public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand addition, IReadOnlyList<int> pitches) : IEditCommand
 {
     public string Description => "Move to track";
 
@@ -29,6 +30,13 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
             return written;
         }
 
+        string problem = RollOperations.PitchProblem(score, addition.Placed, pitches);
+        if (problem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(problem);
+        }
+
         return EditResult.Done([.. taken.ChangedBars.Union(written.ChangedBars).Order()]);
     }
 
@@ -39,10 +47,92 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
     }
 }
 
+/// <summary>
+/// Copy to tracks as one undo step: the notes stay where they are and a copy of them is written into the first voice of each chosen track (the same paste as
+/// Move to track). <paramref name="tracks"/> are the tracks (0-based) of <paramref name="additions"/>. If one track refuses, or a note would not sound as
+/// it did (<paramref name="pitches"/>), the tracks written before it are taken back and the song is as it was.
+/// </summary>
+public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> additions, IReadOnlyList<int> tracks, IReadOnlyList<int> pitches) : IEditCommand
+{
+    public string Description => "Copy to tracks";
+
+    public EditResult Apply(Score score)
+    {
+        var changedBars = new SortedSet<int>();
+        for (int index = 0; index < additions.Count; index++)
+        {
+            var written = additions[index].Apply(score);
+            string problem = written.Success ? RollOperations.PitchProblem(score, additions[index].Placed, pitches) : "";
+            if (!written.Success || problem.Length > 0)
+            {
+                UndoFirst(score, written.Success ? index + 1 : index);
+                return EditResult.Refused($"Track {tracks[index] + 1}: {(written.Success ? problem : written.Message)}");
+            }
+
+            changedBars.UnionWith(written.ChangedBars);
+        }
+
+        return EditResult.Done([.. changedBars]);
+    }
+
+    public void Undo(Score score) => UndoFirst(score, additions.Count);
+
+    private void UndoFirst(Score score, int count)
+    {
+        for (int index = count - 1; index >= 0; index--)
+        {
+            additions[index].Undo(score);
+        }
+    }
+}
+
 public static partial class RollOperations
 {
     /// <summary>What <see cref="MoveToTrack"/> made: the command, or the sentence that says why not.</summary>
     public sealed record MoveResult(MoveNotesToTrackCommand? Command, string Refusal);
+
+    /// <summary>What <see cref="CopyToTracks"/> made: the command, or the sentence that says why not.</summary>
+    public sealed record CopyResult(CopyNotesToTracksCommand? Command, string Refusal);
+
+    /// <summary>
+    /// Copy to tracks: the selected notes are copied to the first voice of every track in <paramref name="targetTracks"/> (0-based), at the same time and the same
+    /// sounding pitch, with the same refusals as <see cref="MoveToTrack"/> for each track. The notes themselves stay.
+    /// </summary>
+    public static CopyResult CopyToTracks(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, IReadOnlyList<int> targetTracks, int stepTicks = 0, GridTuplet tripletGrid = default)
+    {
+        if (targetTracks.Count == 0)
+        {
+            return new CopyResult(null, "Tick at least one track to copy to.");
+        }
+
+        string problem = targetTracks.Select(track => MoveProblem(score, model, track)).FirstOrDefault(found => found.Length > 0) ?? "";
+        if (problem.Length > 0)
+        {
+            return new CopyResult(null, problem);
+        }
+
+        var chosen = RollOperationSupport.Choose(score, selection, model);
+        if (chosen.Refusal.Length > 0)
+        {
+            return new CopyResult(null, chosen.Refusal);
+        }
+
+        var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
+        var additions = new List<RollChangeCommand>();
+        var tracks = targetTracks.Distinct().ToList();
+        foreach (int track in tracks)
+        {
+            var pasted = PasteAt(RollModel.Build(score, track, 0, 0), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+            if (pasted.Command is null)
+            {
+                return new CopyResult(null, $"Track {track + 1}: {pasted.Refusal}");
+            }
+
+            additions.Add(pasted.Command);
+        }
+
+        return new CopyResult(new CopyNotesToTracksCommand(additions, tracks, [.. clipboard.Select(note => note.Pitch)]), "");
+    }
 
     /// <summary>
     /// Move to another track (FR-S08): the selected notes go to the first voice of the track <paramref name="targetTrack"/> (0-based), at the same time and
@@ -73,7 +163,23 @@ public static partial class RollOperations
         }
 
         var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
-        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command), "");
+        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, [.. clipboard.Select(note => note.Pitch)]), "");
+    }
+
+    /// <summary>"" when every written note sounds as the copied note it came from (same order); else the sentence that says one would not.</summary>
+    internal static string PitchProblem(Score score, IReadOnlyList<SelectedItem> placed, IReadOnlyList<int> pitches)
+    {
+        for (int index = 0; index < placed.Count && index < pitches.Count; index++)
+        {
+            var beat = Selection.Find(score, placed[index].Position);
+            var note = beat is null || placed[index].NoteKey is not { } key ? null : Selection.NoteByKey(beat, key);
+            if (note is null || (int)note.RealValue != pitches[index])
+            {
+                return "A note would not sound the same in that track, so nothing was changed.";
+            }
+        }
+
+        return placed.Count == pitches.Count ? "" : "A note would not sound the same in that track, so nothing was changed.";
     }
 
     /// <summary>"" when the notes may go to the track; else the reason.</summary>

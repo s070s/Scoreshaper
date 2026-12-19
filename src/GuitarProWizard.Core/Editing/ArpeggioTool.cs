@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 public static class ArpeggioTool
 {
     /// <summary>The group of the playing-technique tools (arpeggio, strum) in the Tools menus.</summary>
-    public const string Group = "Strum and trill";
+    public const string Group = QuantizeTool.Group;
 
     internal const string PatternKey = "pattern";
     internal const string SubdivisionKey = "subdivision";

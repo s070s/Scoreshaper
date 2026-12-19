@@ -1,0 +1,44 @@
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>
+/// The settings and the run of the Refret tool: the selected notes keep their pitch and move to other strings and frets inside a string range and a fret
+/// area (<see cref="RefretCommand"/>). The defaults allow every string and every fret, so a run with no change only lets TabPlanner pick the places again.
+/// </summary>
+public static class RefretTool
+{
+    /// <summary>The group of the tool in the Tools menus (it sits with the tuning tools).</summary>
+    public const string Group = TuningTool.Group;
+
+    private const string HighestStringKey = "highestString";
+    private const string LowestStringKey = "lowestString";
+    private const string LowestFretKey = "lowestFret";
+    private const string HighestFretKey = "highestFret";
+    private const int FirstString = 1;
+    private const int MostStrings = 12;
+
+    /// <summary>The settings of the Refret dialog: the strings (1 is the highest, as Guitar Pro numbers them) and frets the notes may use.</summary>
+    public static IReadOnlyList<ToolField> Fields { get; } =
+    [
+        ToolField.Number(HighestStringKey, "Highest string to use", FirstString, FirstString, MostStrings).Explained("String 1 is the highest string."),
+        ToolField.Number(LowestStringKey, "Lowest string to use", MostStrings, FirstString, MostStrings),
+        ToolField.Number(LowestFretKey, "Lowest fret", 0, 0, MusicLimits.HighestFret),
+        ToolField.Number(HighestFretKey, "Highest fret", MusicLimits.HighestFret, 0, MusicLimits.HighestFret).Explained("A beat moves only when all its selected notes fit; else its notes stay and the message says how many."),
+    ];
+
+    /// <summary>Refrets the selected notes, as one undo step.</summary>
+    public static EditResult Run(EditorScreen screen, ToolValues values) =>
+        screen.Apply(new RefretCommand(screen.Selection.Items, values.Int(HighestStringKey), values.Int(LowestStringKey), values.Int(LowestFretKey), values.Int(HighestFretKey)));
+
+    /// <summary>The sentence under the settings: the range and area the notes may use.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        if (screen.Selection.Items.Count == 0)
+        {
+            return "Select the notes to refret first.";
+        }
+
+        return $"The notes keep their pitch and use strings {values.Int(HighestStringKey)} to {values.Int(LowestStringKey)}, frets {values.Int(LowestFretKey)} to {values.Int(HighestFretKey)}.";
+    }
+}
