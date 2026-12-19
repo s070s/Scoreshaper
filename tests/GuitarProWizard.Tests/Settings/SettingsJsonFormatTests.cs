@@ -49,6 +49,7 @@ public class SettingsJsonFormatTests
         settings.Editor.MetronomeSound = ClickSound.WoodBlock;
         settings.Editor.CountInBars = 2;
         settings.Editor.PlayRepeats = false;
+        settings.Editor.MidiKeyboardEntry = true;
         settings.Editor.SpeedTrainerTopPercent = 120;
         settings.Editor.MusicView = MusicViewKind.Roll;
         settings.Editor.RollSplitShare = 0.35;

@@ -85,6 +85,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
         PianoRoll.Show(ShowsRoll);
+        StartMidiKeyboard();
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
         toolRunner.ShowsChange = editorSettings().ToolShowsChange;
         toolRunner.ShowsChangeSet = isOn =>
@@ -151,6 +152,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         AppLook.ScoreColoursChanged -= OnScoreColoursChanged;
+        StopMidiKeyboard();
         PianoRoll.Dispose();
         ForgetBackups();
         playTimer.Stop();
@@ -830,6 +832,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             pointer = null; // the faint note and its hint go until the pointer moves again
         }
 
+        if (key.Action == EditorAction.Rest)
+        {
+            EnterHeldMidiChord();
+        }
+
         var before = screen.Cursor.Position;
         bool wasPlaying = transport?.IsPlaying == true;
         int shownTracksBefore = screen.ShownTracks.Count;
@@ -1018,6 +1025,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.Dispose();
         screen = null;
         PianoRoll.SetSong(null);
+        PublishScoreVoice();
         mouse = null;
         toolbar = null;
         keys = null;
@@ -1392,6 +1400,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen.History.Changed += prepareTimer.Stop;
         screen.History.Changed += prepareTimer.Start;
         PianoRoll.SetSong(screen);
+        PublishScoreVoice();
         syncedFirstBar = screen.FirstBar;
         PianoRoll.ColoursChanged();
         prepareTimer.Start();
@@ -1793,6 +1802,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshReview();
         RefreshTrackChoices();
         RefreshPanes();
+        PublishScoreVoice();
     }
 
     /// <summary>
@@ -1909,6 +1919,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
+        FinishScoreTakeNow();
         if (screen is null || openSong is null || toolbar?.HasUnsavedChanges != true)
         {
             return true;
@@ -2183,6 +2194,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             // A take is timed at one speed: a change while recording ends it, with what was played kept.
             PianoRoll.PlaybackRestarted();
+            ScorePlaybackRestarted();
             trainer = null; // a speed chosen by hand ends the speed trainer (the engine drops it in SetSpeed)
             ChangePlaySetting(nameof(PlaySpeedPercent), settings => settings.PlaySpeedPercent = value);
             player.SetSpeed(PlaySpeedPercent);
@@ -2342,6 +2354,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (!isStartingRecording)
         {
             PianoRoll.PlaybackRestarted();
+            ScorePlaybackRestarted();
         }
 
         player.Stop();
@@ -2419,6 +2432,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             BeatDot = ClickBeat.None;
             PianoRoll.ShowPlayLine(null, follows: false);
             PianoRoll.PlaybackStopped();
+            ScorePlaybackStopped();
         }
 
         OnPropertyChanged(nameof(PlayButtonText));

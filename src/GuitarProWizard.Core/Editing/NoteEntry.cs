@@ -240,6 +240,16 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return Enter(makeNote, staysOnBeat);
     }
 
+    /// <summary>
+    /// Keys played on a MIDI keyboard at the cursor: the notes are entered as a typed letter enters its note (the beat is replaced and gets the length of the length box,
+    /// the cursor moves on), in one history step. <paramref name="makeNotes"/> makes the one command that puts all the played keys on the beat.
+    /// </summary>
+    public EditResult EnterPlayed(Func<BeatPosition, IEditCommand> makeNotes)
+    {
+        pending = null;
+        return Enter(makeNotes);
+    }
+
     /// <summary>A letter A-G enters that note nearest to the note before; a typed string chooses its string, otherwise ScoreShaper does.</summary>
     public EditResult TypeLetter(char letter)
     {

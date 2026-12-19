@@ -56,10 +56,18 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.SetVoice(null);
     }
 
-    /// <summary>Gives the keyboard the sound of the roll's track (the drum kit on channel 10 for a drum track); no sound without a shown roll and track (BR-GH7).</summary>
+    /// <summary>
+    /// Gives the keyboard the sound of the roll's track (the drum kit on channel 10 for a drum track); no sound without a shown roll and track (BR-GH7).
+    /// While the roll is hidden the Editor gives the keyboard the sound of the score's track, so this leaves it alone.
+    /// </summary>
     private void PublishLiveVoice()
     {
-        if (!isShown || Model is null || screen is null || ModelTrack < 0 || ModelTrack >= screen.Score.Tracks.Count)
+        if (!isShown)
+        {
+            return;
+        }
+
+        if (Model is null || screen is null || ModelTrack < 0 || ModelTrack >= screen.Score.Tracks.Count)
         {
             MidiInputHub.SetVoice(null);
             return;
@@ -111,7 +119,7 @@ public sealed partial class PianoRollViewModel
         }
 
         // The same switch as the computer keyboard's entering (BR-GH9: the same step length too).
-        midiEntry.IsOn = entersKeyboardNotes && !recording.IsRecording;
+        midiEntry.IsOn = EntersKeyboardNotes && !recording.IsRecording;
         var finished = midiEntry.Accept(played);
         if (finished is not null)
         {
@@ -146,7 +154,7 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>The rest key of the Editor (R) adds a rest while a MIDI keyboard is on and entering is on (BR-GH11); without a MIDI keyboard the letter stays a piano key.</summary>
     private bool IsMidiRestKey(string keyName) =>
-        entersKeyboardNotes
+        EntersKeyboardNotes
         && !recording.IsRecording
         && EditorKeys.Find(keyName, ctrl: false, shift: false)?.Action == EditorAction.Rest
         && MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0);

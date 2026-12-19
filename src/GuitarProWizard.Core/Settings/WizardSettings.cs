@@ -382,6 +382,8 @@ public sealed class EditorSettings
     public bool PlayLineIsBar { get; set; }
     /// <summary>A note entered or changed with the keyboard is heard.</summary>
     public bool HearEnteredNotes { get; set; } = true;
+    /// <summary>Played keys enter notes: the Note menu's MIDI keyboard line in the score and the piano roll's Keyboard entry are this one switch; off by default, remembered. Old settings files load it off.</summary>
+    public bool MidiKeyboardEntry { get; set; }
     /// <summary>Tracks hidden in the Editor are silent when playing.</summary>
     public bool MuteHiddenTracks { get; set; }
     /// <summary>The song plays with its repeats and jumps as written; off, it plays straight through, each bar once (More menu, Play repeats).</summary>

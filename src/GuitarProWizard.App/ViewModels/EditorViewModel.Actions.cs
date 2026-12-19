@@ -207,6 +207,8 @@ public sealed partial class EditorViewModel
         MenuSetting.MultiBarRests => MultiBarRests,
         MenuSetting.ConcertPitch => ConcertPitch,
         MenuSetting.ShowDynamics => screen is not null && !screen.Score.Stylesheet.HideDynamics,
+        MenuSetting.MidiKeyboard => MidiKeyboardEntry,
+        MenuSetting.Record => scoreTake.IsRecording || PianoRoll.IsRecording,
         _ => false,
     };
 
@@ -292,6 +294,12 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.PlayLoops:
                 PlayLoops = !PlayLoops;
+                break;
+            case MenuSetting.MidiKeyboard:
+                MidiKeyboardEntry = !MidiKeyboardEntry;
+                break;
+            case MenuSetting.Record:
+                ToggleScoreRecording();
                 break;
             case MenuSetting.Metronome:
                 HasMetronome = !HasMetronome;

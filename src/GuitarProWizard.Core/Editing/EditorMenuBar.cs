@@ -83,6 +83,12 @@ public enum MenuSetting
 
     /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
     PartChoice,
+
+    /// <summary>Played keys of a MIDI keyboard enter notes at the cursor (Note menu; no key). The one switch of the piano roll's Keyboard entry, remembered.</summary>
+    MidiKeyboard,
+
+    /// <summary>The Play menu's Record: plays from the cursor and records what is played on a MIDI keyboard into the active track (no key); ticked while a take runs.</summary>
+    Record,
 }
 
 /// <summary>
@@ -223,6 +229,10 @@ public static class EditorMenuBar
     public const string CleanUpLine = "Clean up";
     public const string PartsLine = "Parts…";
 
+    /// <summary>The Note menu's switch for step entry from a MIDI keyboard, and the Play menu's line that records a take from it (neither has a key; Guitar Pro 8 has none).</summary>
+    public const string MidiKeyboardLine = "MIDI keyboard";
+    public const string RecordLine = "Record";
+
     public const string RenumberMarkersLine = "Renumber markers";
     public const string DeleteSongLine = "Delete song…";
     public const string CloseSongLine = "Close song";
@@ -338,6 +348,7 @@ public static class EditorMenuBar
             Line("Halve lengths", EditorAction.HalveLengths),
             Line("Double lengths", EditorAction.DoubleLengths),
             Line("Insert mode", EditorAction.InsertMode, setting: MenuSetting.InsertMode),
+            new(MidiKeyboardLine, Setting: MenuSetting.MidiKeyboard),
             Line("Tab or staff", EditorAction.SwitchStaff),
             Line(BeatTextLine, EditorAction.BeatText),
             Line(ChordNameLine, EditorAction.ChordName),
@@ -471,6 +482,7 @@ public static class EditorMenuBar
             Line("Play or pause", EditorAction.PlayPause),
             Line("Play selection", EditorAction.PlaySelection),
             Line("Stop", EditorAction.StopPlay),
+            new(RecordLine, Setting: MenuSetting.Record),
             Line("Previous bar", EditorAction.PreviousBar),
             Line("Next bar", EditorAction.NextBar),
             Line("Follow", EditorAction.Follow),
@@ -567,7 +579,7 @@ public static class EditorMenuBar
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
-            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice)
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice or MenuSetting.Record)
         {
             return state.HasSong;
         }

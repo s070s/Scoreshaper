@@ -14,7 +14,6 @@ namespace GuitarProWizard.App.Sound;
 internal static class MidiInputHub
 {
     private const int RescanSeconds = 2;
-    private const string UnpluggedSentence = "was unplugged or switched off, so MIDI input from it stopped.";
     private const string NoDevicesSentence = "No MIDI keyboard found. Plug one in and it appears here.";
 
     private static readonly LiveKeyPlayer Keys = new(new LiveOutput(), () => SoundDevice.IsPlaying);
@@ -212,7 +211,7 @@ internal static class MidiInputHub
 
     private static void ReportLost(string name)
     {
-        string sentence = $"MIDI keyboard {name} {UnpluggedSentence}";
+        string sentence = MidiInputDeviceList.LostSentence(name);
         Notice?.Invoke(sentence);
         DeviceLost?.Invoke(sentence);
     }

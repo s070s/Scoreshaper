@@ -185,6 +185,21 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_MidiKeyboardInTheScore_NamesTheNoteAndPlayLines_TheDrumKeys_AndTheKeys()
+    {
+        string guide = ReadGuide();
+        string part = PartOf(guide, "### MIDI keyboard in the score");
+
+        Assert.Contains("**" + EditorMenuBar.MidiKeyboardLine + "**", part, StringComparison.Ordinal);
+        Assert.Contains("**" + EditorMenuBar.RecordLine + "**", part, StringComparison.Ordinal);
+        Assert.Contains("**Percussion**", part, StringComparison.Ordinal);
+        Assert.Contains("no key", part, StringComparison.Ordinal);
+        Assert.Contains("**Keyboard entry**", part, StringComparison.Ordinal);
+        Assert.Contains("**Tidy takes**", part, StringComparison.Ordinal);
+        Assert.Contains("**" + EditorMenuBar.RecordLine + "**", PartOf(guide, "### Play"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Guide_MusicXmlExport_NamesTheMenuLine_TheFileEndings_AndWhatTheFileDoesNotCarry()
     {
         string guide = ReadGuide();

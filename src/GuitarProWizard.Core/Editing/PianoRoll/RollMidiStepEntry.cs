@@ -10,14 +10,19 @@ public readonly record struct PlayedKey(int Pitch, int Velocity);
 /// times lie within <see cref="ChordWindowMilliseconds"/> of the first key, and it is finished when every key is up or when the window has closed, whichever
 /// comes first. A finished chord is one <see cref="RollStepEntry.EnterChord(RollModel, RollKeyContext, long, IReadOnlyList{PlayedKey})"/> edit, so one undo step.
 /// The sustain pedal is ignored (BR-GH34). The keys held right now are always tracked, also while entering is off, for the chord name of FR-N28.
+/// The score's step entry uses it with <see cref="NoWindow"/>: there a beat is entered when every key is up, however far apart the keys went down.
 /// </summary>
-public sealed class RollMidiStepEntry
+/// <param name="chordWindowMilliseconds">How far apart the note-on times of one chord may be; <see cref="NoWindow"/> for no limit.</param>
+public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiStepEntry.ChordWindowMilliseconds)
 {
     /// <summary>
     /// How far apart the note-on times of one chord may be. Fingers never land on the same millisecond: a chord played with one hand spreads over about 20 to
     /// 30 ms, so 40 ms joins it, while two notes played one after the other (even fast, over 80 ms apart) stay separate.
     /// </summary>
     public const double ChordWindowMilliseconds = 40;
+
+    /// <summary>A window that never closes: a chord ends only when every key is up.</summary>
+    public const double NoWindow = double.PositiveInfinity;
 
     private readonly List<PlayedKey> chord = [];
     private double chordStartMilliseconds;
@@ -64,7 +69,7 @@ public sealed class RollMidiStepEntry
     private List<PlayedKey>? AddKey(MidiInputEvent played)
     {
         List<PlayedKey>? finished = null;
-        if (HasOpenChord && played.Milliseconds - chordStartMilliseconds >= ChordWindowMilliseconds)
+        if (HasOpenChord && played.Milliseconds - chordStartMilliseconds >= chordWindowMilliseconds)
         {
             finished = Finish();
         }

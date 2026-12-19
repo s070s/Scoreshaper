@@ -36,6 +36,19 @@
     <DataTemplate x:Key="ToolbarChoiceTemplate" DataType="{x:Type vm:ToolbarChoice}">
       <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding Label}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}" />
     </DataTemplate>
+    <!-- A drum button of the Percussion pane: its name and, small beside it, the General MIDI key that plays the drum (number and note name). -->
+    <DataTemplate x:Key="DrumChoiceTemplate" DataType="{x:Type vm:ToolbarChoice}">
+      <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding}" IsChecked="{Binding IsOn}" ToolTip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}">
+        <ToggleButton.ContentTemplate>
+          <DataTemplate DataType="{x:Type vm:ToolbarChoice}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding Label}" FontSize="12" />
+              <TextBlock Text="{Binding KeyHint}" FontSize="10" Opacity="0.6" Margin="6,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
+      </ToggleButton>
+    </DataTemplate>
     <!-- One field of the side panel: its label, and a typed box, a drop-down or (the tuning) the shown name with a button. The Tag names the field, so a click on a mark can put the keyboard in its box. -->
     <DataTemplate x:Key="PanelFieldTemplate" DataType="{x:Type vm:PanelFieldViewModel}">
       <DockPanel Margin="0,4">
@@ -528,7 +541,7 @@
             </StackPanel>
             <!-- A kit of many drums (a song may have 47) scrolls sideways. -->
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
-              <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" AutomationProperties.Name="Drums">
+              <ItemsControl ItemsSource="{Binding Pieces}" Focusable="False" ItemTemplate="{StaticResource DrumChoiceTemplate}" AutomationProperties.Name="Drums">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <!-- The standard kit has 18 drums: two rows of up to nine. -->

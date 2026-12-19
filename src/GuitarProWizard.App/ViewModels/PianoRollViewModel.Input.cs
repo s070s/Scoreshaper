@@ -21,11 +21,29 @@ public sealed partial class PianoRollViewModel
     private readonly RollComputerKeyboard computerKeyboard = new();
     private readonly RollStepEntry stepEntry = new();
     private bool isKeyboardPiano;
-    private bool entersKeyboardNotes;
     private bool isKeyboardVelocityLoaded;
 
     /// <summary>True while the letter keys of the roll play notes (the roll's own letter keys then wait).</summary>
     public bool IsKeyboardPiano => isKeyboardPiano;
+
+    /// <summary>
+    /// Whether played keys enter notes: the one switch of the roll's Keyboard entry and the Note menu's MIDI keyboard line of the score. It is remembered in the
+    /// Editor's settings, so it is there at the next start.
+    /// </summary>
+    private bool EntersKeyboardNotes
+    {
+        get => editorSettings().MidiKeyboardEntry;
+        set
+        {
+            if (editorSettings().MidiKeyboardEntry == value)
+            {
+                return;
+            }
+
+            editorSettings().MidiKeyboardEntry = value;
+            saveSettings();
+        }
+    }
 
     /// <summary>
     /// A key went down in the roll. True when the keyboard is a piano and the key is one of its keys (the key is used, a held key's repeat too), so the roll's
@@ -71,7 +89,7 @@ public sealed partial class PianoRollViewModel
 
         var chord = computerKeyboard.KeyUp(keyName);
         ShowHeldChord();
-        if (chord is null || !entersKeyboardNotes)
+        if (chord is null || !EntersKeyboardNotes)
         {
             return;
         }
@@ -163,7 +181,11 @@ public sealed partial class PianoRollViewModel
         }
 
         isKeyboardPiano = !isKeyboardPiano;
-        entersKeyboardNotes &= isKeyboardPiano;
+        if (!isKeyboardPiano)
+        {
+            EntersKeyboardNotes = false;
+        }
+
         ResetKeyboardInput();
         host.ShowNotice(isKeyboardPiano
             ? KeyboardPianoOnNotice + (editorSettings().HearEnteredNotes ? "" : " " + HearNotesOffSentence)
@@ -178,10 +200,10 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(NoRollShown);
         }
 
-        entersKeyboardNotes = !entersKeyboardNotes;
-        isKeyboardPiano |= entersKeyboardNotes;
+        EntersKeyboardNotes = !EntersKeyboardNotes;
+        isKeyboardPiano |= EntersKeyboardNotes;
         ResetKeyboardInput();
-        host.ShowNotice(entersKeyboardNotes
+        host.ShowNotice(EntersKeyboardNotes
             ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord."
             : "Played keys no longer enter notes.");
         return EditResult.Done([]);
@@ -284,7 +306,7 @@ public sealed partial class PianoRollViewModel
         List<RollMenuLine> keyboard =
         [
             new("Keyboard piano", IsChecked: isKeyboardPiano, Run: () => RunKeyTool(((IRollViewHost)this).ToggleComputerKeyboard)),
-            new("Keyboard entry", IsChecked: entersKeyboardNotes, Run: () => RunKeyTool(((IRollViewHost)this).ToggleKeyboardEntry)),
+            new("Keyboard entry", IsChecked: EntersKeyboardNotes, Run: () => RunKeyTool(((IRollViewHost)this).ToggleKeyboardEntry)),
             new("Octave down", EditorKeys.ShortcutOf(EditorAction.RollOctaveDown), Run: () => ShiftKeyboardOctave(-1), IsEnabled: isKeyboardPiano),
             new("Octave up", EditorKeys.ShortcutOf(EditorAction.RollOctaveUp), Run: () => ShiftKeyboardOctave(1), IsEnabled: isKeyboardPiano),
             ToolLine("Computer keyboard velocity…", EditorAction.ComputerKeyboardVelocity),

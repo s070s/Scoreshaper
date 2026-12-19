@@ -26,6 +26,9 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
     public const string InUseSentence = "In use by another program";
     public const string NotOpenedSentence = "Windows could not open this device";
 
+    /// <summary>The status line sentence when a keyboard that was on is gone (unplugged or switched off by Windows): its held notes have been let go.</summary>
+    public static string LostSentence(string name) => $"MIDI keyboard {name} was unplugged or switched off, so MIDI input from it stopped.";
+
     private readonly List<MidiInputDevice> devices = [];
     private bool hasScanned;
 

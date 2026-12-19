@@ -99,6 +99,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new RemoveNoteCommand(Beat(0, 0), 1)),
         OnThreeTracks(() => new AddChordNoteCommand(Beat(0, 0), 2, 3)),
         OnThreeTracks(() => new SetPitchCommand(Beat(0, 0), LowE + 12, 1)),
+        OnThreeTracks(() => new EnterPlayedKeysCommand(Beat(0, 0), [new PlayedKey(LowE + 12, 90), new PlayedKey(LowE + 16, 70)])),
         OnThreeTracks(() => new SpellingCommand(Beat(0, 1), 1, NoteAccidentalMode.ForceFlat)),
         OnThreeTracks(() => new MoveToStringCommand(Beat(1, 0), 1, true)),
         OnThreeTracks(() => new TransposeSelectionCommand([new SelectedItem(Beat(0, 0), null)], 2)),

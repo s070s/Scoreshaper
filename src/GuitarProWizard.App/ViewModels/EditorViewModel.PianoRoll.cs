@@ -47,6 +47,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
             OnPropertyChanged(nameof(MusicView));
             OnPropertyChanged(nameof(IsRollShown));
             PianoRoll.Show(ShowsRoll);
+            PublishScoreVoice();
         }
     }
 

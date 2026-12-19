@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -7,6 +9,9 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class PaneEntry
 {
+    /// <summary>The small hint next to a drum button of the Percussion pane: the General MIDI key that plays the drum, as its number and its note name ("36 C2"), so a MIDI keyboard player knows the key.</summary>
+    public static string DrumKeyHint(int sound) => $"{sound} {NoteNames.ToName(sound)}";
+
     /// <summary>
     /// A click on a fretboard spot: the note on that string and fret is removed; any other click puts that fret on the string (a note on the
     /// string with another fret moves to the clicked fret).

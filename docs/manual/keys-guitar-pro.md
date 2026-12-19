@@ -22,6 +22,8 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 
 **Tempo** is a tool too: a small window with the tempo number and **Same as the bar before**. Guitar Pro 8 has no key for it (it sets the tempo in Edit Automations, F10, which Windows keeps for its menu), so it keeps its old free key **Ctrl+M**; it is not a row of the table below. **Tempo ramp** and **Tempo changes** have no key.
 
+**MIDI keyboard** (Note menu, step entry from a MIDI keyboard) and **Record** (Play menu, records a take from it) are menu lines with no key: Guitar Pro 8's shortcut list has no key for either, so ScoreShaper binds none and no key conflicts with the table. They are not rows of the table below. The roll's **Keyboard entry** is the same switch as **MIDI keyboard**.
+
 <!-- keys:start -->
 
 | Action | Old key | New key | Guitar Pro 8 | Note |

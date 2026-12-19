@@ -53,7 +53,10 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
         piece.Name,
         $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away (MIDI {piece.Sound})",
         () => hits.Contains(piece.Sound),
-        () => AddOrToggle(piece.Sound));
+        () => AddOrToggle(piece.Sound))
+    {
+        KeyHint = PaneEntry.DrumKeyHint(piece.Sound),
+    };
 
     private void AddOrToggle(int sound)
     {

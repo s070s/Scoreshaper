@@ -456,7 +456,7 @@ Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more).
 with the **Drums** instrument.
 
 - **Enter hits**: with the cursor on a drum track, a click on a drum button of the **Percussion** pane (**Ctrl+0**) puts that hit at the cursor, and
-  a second click takes it away; you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
+  a second click takes it away (each button shows, small beside its name, the General MIDI key that plays the drum, for example **Kick 36 C2**); you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
   cursor sits on its line) and a number key puts its hit in or takes it out. Hold the pointer
   over the staff to see the drum and its MIDI number, for example "Snare, MIDI 38". A beat holds up to **6 hits** (one for each drum), and a drum hit cannot be tied.
 - **Kit map…** (**Track** menu and the track's menu, on a drum track) shows the drums of the kit in a list. Edit a cell to change a drum's **Name**, **MIDI number**,
@@ -473,6 +473,31 @@ with the **Drums** instrument.
   is one hit, rests stay rests). Drum music pasted into a track with strings or keys becomes rests of the same lengths. Drum music pasted into another drum track keeps its
   drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks.
 - A Guitar Pro save keeps the kit, the heads, flams, rim shots and hi-hat states; a roll in the buzz style comes back as a normal roll (see **What a Guitar Pro save keeps** under **Score tools**).
+
+### MIDI keyboard in the score
+
+A MIDI keyboard enters notes into the score and records what you play, the way it does in the piano roll. Connect the keyboard and switch it on first (**Settings**, **MIDI input**; see **MIDI keyboard** in the piano roll chapter).
+The notes you play sound through the instrument of the active track (the drum kit on a drum track), also while the song plays. While the piano roll is on screen it takes the keyboard itself, and the
+score takes it again when the roll is hidden.
+
+**Step entry.** Choose **Note**, **MIDI keyboard** (a check mark shows it is on; it is remembered, and has no key). It is the same switch as **Keyboard entry** in the piano roll. Then:
+
+- Keys you hold together become one chord in the beat under the cursor. The beat is entered when every key is up, however far apart the keys went down; there is no time limit. The note or chord
+  gets the length of the length buttons, as a typed note does, and the cursor moves on. Typing over a note keeps that note's length, as typing does. At the end of the song the next chord adds a bar in every track.
+- **R** enters a rest, as in the score. If keys are still held, the chord played so far is entered first.
+- Each note keeps the loudness you played it with (kept exactly in a **MIDI** save, and as the nearest dynamic in a Guitar Pro save), and the sustain pedal does nothing here.
+- On a guitar or bass track ScoreShaper chooses the strings together, so the notes sound exactly the keys you played and the hand stays near where it was. If one key cannot be played on a free string of the track,
+  the whole chord is refused with a plain sentence that names the key, and the song stays as it was.
+- On a drum track the keys are General MIDI drum numbers: key 36 is the kick, 38 the snare, 42 the closed hi-hat. The **Percussion** pane (**Ctrl+0**) shows the key of each drum next to its button, for example **Kick 36 C2**.
+  A key that is not a drum of the track refuses the chord and says which key it is.
+- Each chord is one undo step.
+- If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
+
+**Record.** Choose **Play**, **Record** (no key). The song plays from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
+choose **Record** again. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths), replaces the notes of the active track
+in the time you recorded (other tracks are not touched), and is one undo step. **Tidy takes** and **Timing offset** (**Settings**, **MIDI input**, **Recording**) work as in the piano roll, and the exact timing and loudness are kept for playback
+and for a **MIDI** save. While a take runs, step entry is paused. A take that cannot be written (a note no string can play) is refused whole, as in the roll. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
+While you hold keys, the message line names the chord they make.
 
 ### Select, copy and delete
 
@@ -1142,6 +1167,8 @@ preview. **Follow** scrolls with the play line again after you scrolled away. Un
 
 Right of the play row a small text reads the place of the play line, for example **Bar 12 beat 3  1:42**: the bar, the beat and the time that has gone at the speed you chose (at 50% the time runs twice as long as the song's own time). While nothing plays it shows the cursor's bar and beat. In the score the tempo of that bar (**120 BPM**) shows next to it. Both follow the speed list.
 
+**Record** (the **Play** menu, no key) plays from the cursor and records what you play on a MIDI keyboard into the active track; the notes appear after **Stop** (see **MIDI keyboard in the score**).
+
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F9**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
 (or two, see **Count-in length** below) before the music, on the song's own beats even when you start in the middle of a bar; a song that starts with a pickup bar counts in one full bar of the pickup's own time signature. A small dot next to **Count-in** lights on every beat of the metronome and the count-in, brighter on the first beat of a bar. It shows while **Metronome** or **Count-in** is on (it has no switch of its own), it keeps going when **Metronome volume** is **Off**, and it changes colour without fading. The speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
@@ -1729,7 +1756,7 @@ To connect a keyboard:
 If another program is using the keyboard, its line in **MIDI input** says **In use by another program**; close that program and the keyboard works. If you
 unplug a keyboard, the list says so and the roll goes on working. Plug it back in and it is listed again.
 
-**Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**). With it on, each key you play
+**Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**), and as the **MIDI keyboard** line of the **Note** menu in the score (see **MIDI keyboard in the score**). With it on, each key you play
 becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. The **R** key enters a rest. The sustain pedal is ignored here. Each note or chord is one undo step.
 
 While you hold keys, the status line names the chord they make. This works with a MIDI keyboard and with the computer keyboard.
@@ -2138,7 +2165,7 @@ out from the speed and variety of the busiest track.
 
 **Look** – the **Theme** (light or dark window, or as Windows has it), the **Main colour** (of Process, the play line and selected notes) and **Motion** (whether notices fade in).
 
-**MIDI input** – the MIDI keyboards that are connected, each with a switch to use it in the piano roll, and **Recording**
+**MIDI input** – the MIDI keyboards that are connected, each with a switch to use it in the piano roll and the score, and **Recording**
 (**Timing offset** and **Tidy takes**).
 
 ## Presets

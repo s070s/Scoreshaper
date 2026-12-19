@@ -18,6 +18,9 @@ public sealed class ToolbarChoice(string label, string name, Func<string> toolTi
 
     public string Name { get; } = name;
 
+    /// <summary>A small text shown beside the label (the General MIDI key of a drum button); "" for none.</summary>
+    public string KeyHint { get; init; } = "";
+
     /// <summary>The tooltip, made when it is first needed (a sentence with the key of the button needs the key table).</summary>
     public string ToolTip => toolTipText();
 
