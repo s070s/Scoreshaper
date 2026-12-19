@@ -30,8 +30,8 @@ public static class TechniqueRangeTool
     /// <summary>The settings: the technique, on or off, the bars and the strings (1 is the highest string, as Guitar Pro numbers them).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(TechniqueKey, "Technique", PalmMuteChoice, PalmMuteChoice, LetRingChoice),
-        ToolField.Choice(StateKey, "Turn it", OnChoice, OnChoice, OffChoice).Explained("Only on or off; palm mute has no strength."),
+        ToolField.Choice(TechniqueKey, "Technique", PalmMuteChoice, PalmMuteChoice, LetRingChoice).WithKeys("palm-mute", "let-ring"),
+        ToolField.Choice(StateKey, "Turn it", OnChoice, OnChoice, OffChoice).WithKeys("on", "off").Explained("Only on or off; palm mute has no strength."),
         ToolField.Number(FirstBarKey, "From bar", 1, 1, MostBars),
         ToolField.Number(LastBarKey, "To bar", 1, 1, MostBars),
         ToolField.Number(HighestStringKey, "Highest string to use", 1, 1, MostStrings).Explained("String 1 is the highest string."),
