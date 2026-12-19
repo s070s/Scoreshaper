@@ -240,7 +240,7 @@ public class EditorToolbarTests
 
         var status = toolbar.Status();
 
-        Assert.Equal(new StatusLine("Bar 1 of 2", "Beat 3", "Guitar", "String 6, fret 3", "Typing goes to the tab", "Overwrite mode", "0 undo steps", Voice: "Voice 1"), status);
+        Assert.Equal(new StatusLine("Bar 1 of 2", "Beat 3", "Guitar", "String 6, fret 3", "Typing goes to the tab", "Overwrite mode", "0 undo steps", Voice: "Voice 1", Spoken: "Bar 1, beat 3, string 6, fret 3, quarter note, G"), status);
 
         screen.Cursor.SwitchStaff();
         screen.Apply(new SetLengthCommand([screen.Cursor.Position!], Duration.Eighth));

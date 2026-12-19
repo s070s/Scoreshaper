@@ -104,6 +104,7 @@ Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Incr
 | `ToggleLayout` | `Ctrl+L` | `Ctrl+L` | No Guitar Pro equal | |
 | `ToggleFiles` | `Ctrl+Shift+F` | `Ctrl+Shift+F` | No Guitar Pro equal | |
 | `ToggleDetails` | `Ctrl+Shift+D` | `Ctrl+Shift+D` | No Guitar Pro equal | Guitar Pro's Ctrl+Shift+D is Arpeggio Down, a tool here |
+| `ToggleFullScreen` | New action | `Alt+Enter` | Full Screen (F11) | F11 is Count-in here (kept), so Full screen takes the key most Windows programs use for it |
 | `Follow` | `Ctrl+J` | `Ctrl+J` | No Guitar Pro equal | |
 | `PlayPause` | `Space` | `Space` | Play/Pause (Space) | Same |
 | `StopPlay` | `Shift+Space` | `Shift+Space` | No Guitar Pro equal | |

@@ -39,6 +39,9 @@ public sealed class SettingsStore
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
     }
 
+    /// <summary>The folder that holds settings.json, presets.json and the other files the app keeps for the person (%AppData%\ScoreShaper).</summary>
+    public string Folder => folder;
+
     public WizardSettings LoadLast()
     {
         string path = Path.Combine(folder, LastSettingsFileName);

@@ -774,6 +774,23 @@ public class EditorKeysTests
     }
 
     [Fact]
+    public void FullScreen_HasAViewMenuLine_AndAltEnter_BecauseF11IsCountIn_AndTheWindowRunsIt()
+    {
+        var row = EditorKeys.Find("Enter", false, false, alt: true);
+
+        Assert.Equal(EditorAction.ToggleFullScreen, row?.Action);
+        Assert.Equal("Alt+Enter", EditorKeys.ShortcutOf(EditorAction.ToggleFullScreen));
+        Assert.True(EditorKeys.IsRunByWindow(EditorAction.ToggleFullScreen));
+        // Guitar Pro's F11 is Full Screen, but it is taken here by Count-in, so Full screen must not share it.
+        Assert.Equal(EditorAction.ToggleCountIn, EditorKeys.Find("F11", false, false)?.Action);
+        var line = EditorMenuBar.Menus.Single(menu => menu.Title == "View").Lines.Single(item => item.Action == EditorAction.ToggleFullScreen);
+        Assert.Equal("Full screen", line.Label);
+        Assert.Equal("Alt+Enter", line.KeyText);
+        Assert.Equal(MenuSetting.FullScreen, line.Setting);
+        Assert.True(EditorMenuBar.IsTickOnly(line.Setting));
+    }
+
+    [Fact]
     public void CtrlP_RunsPrint_AsAFileKeyTheWindowRuns_AndIsInTheKeyList()
     {
         var row = EditorKeys.Find("P", true, false);

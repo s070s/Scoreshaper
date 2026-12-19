@@ -43,6 +43,9 @@ public enum MenuSetting
     InsertMode,
     FilesPanel,
     DetailsPanel,
+
+    /// <summary>The window covers the whole screen without its frame (View menu, Alt+Enter); for this session only, never saved.</summary>
+    FullScreen,
     Fretboard,
     Percussion,
     Mixer,
@@ -447,6 +450,7 @@ public static class EditorMenuBar
             Line("Page or line", EditorAction.ToggleLayout, setting: MenuSetting.PageLayout),
             Line("Files panel", EditorAction.ToggleFiles, setting: MenuSetting.FilesPanel),
             Line("Details panel", EditorAction.ToggleDetails, setting: MenuSetting.DetailsPanel),
+            Line("Full screen", EditorAction.ToggleFullScreen, setting: MenuSetting.FullScreen),
             new("Colour voices", Setting: MenuSetting.ColourVoices),
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
@@ -556,7 +560,7 @@ public static class EditorMenuBar
 
     /// <summary>The setting only shows a tick: choosing its line runs the key action of the line (the switch itself is the key's).</summary>
     public static bool IsTickOnly(MenuSetting setting) =>
-        setting is MenuSetting.InsertMode or MenuSetting.FilesPanel or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout;
+        setting is MenuSetting.InsertMode or MenuSetting.FilesPanel or MenuSetting.DetailsPanel or MenuSetting.FullScreen or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout;
 
     /// <summary>The words of the Selection mode line, which says the mode that is on ("Selection mode: Add").</summary>
     public static string SelectionModeLine(SelectionMode mode) => $"Selection mode: {mode}";

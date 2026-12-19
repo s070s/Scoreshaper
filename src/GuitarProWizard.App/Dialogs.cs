@@ -382,6 +382,13 @@ public static class Dialogs
         window.ShowDialog();
     }
 
+    /// <summary>A page that stays open beside the Editor, not a dialog (the Compare window): its links open songs in the Editor behind it.</summary>
+    public static void ShowTextBeside(string title, string text, PageExtras extras)
+    {
+        var window = new TextWindow(title, HelpPage.Parse(text), extras) { Owner = Application.Current.MainWindow };
+        window.Show();
+    }
+
     /// <param name="search">Text to type in the search box at once, such as "Piano roll".</param>
     public static void ShowShortcuts(string search = "")
     {

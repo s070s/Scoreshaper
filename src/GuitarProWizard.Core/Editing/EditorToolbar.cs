@@ -3,8 +3,8 @@ using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The words of the status line under the music (VIE-016).</summary>
-public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "", string Voice = "");
+/// <summary>The words of the status line under the music (VIE-016). <paramref name="Spoken"/> is the sentence a screen reader says when the cursor moves (<see cref="SpokenCursor"/>).</summary>
+public sealed record StatusLine(string Bar, string Beat, string Track, string Position, string Typing, string Mode, string UndoSteps, string Text = "", string Voice = "", string Spoken = "");
 
 /// <summary>
 /// What the Editor's toolbar rows and status line show and do, on one <see cref="EditorScreen"/>: the length, dot, tie and
@@ -156,10 +156,10 @@ public sealed class EditorToolbar(EditorScreen screen)
         string voice = $"Voice {cursor.ActiveVoice + 1}";
         if (cursor.IsAtEnd)
         {
-            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice);
+            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice, Spoken: SpokenCursor.Sentence(score, cursor));
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice);
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenCursor.Sentence(score, cursor));
     }
 
     /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>
@@ -203,7 +203,7 @@ public sealed class EditorToolbar(EditorScreen screen)
     }
 
     /// <summary>The beat of the bar the beat starts on, counted by the time signature's beat (a quarter in 4/4, a dotted quarter in 6/8: eighth notes give 1, 1, 1, 2, 2, 2).</summary>
-    private static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
+    internal static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
 
     /// <summary>"String 3, fret 7" as Guitar Pro numbers strings (1 = highest); the fret only when the cursor is on a note.</summary>
     private string StringAndFret()

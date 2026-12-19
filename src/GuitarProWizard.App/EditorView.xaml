@@ -146,6 +146,7 @@
                     <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
                       <MenuItem Icon="&#xE8D6;" Header="Open in piano roll" Click="OnOpenSongInRollClick" />
+                      <MenuItem Icon="&#xE8AB;" Header="Compare…" Click="OnCompareSongClick" ToolTip="Choose a second song and list the bars that differ." />
                       <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
                       <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
                       <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
@@ -646,6 +647,8 @@
                     AutomationProperties.Name="Active voice" ToolTip="{local:KeyText Text='Change the voice typing goes to', Editor=ActiveVoice}" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Text}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
+            <!-- The spoken cursor: a live region a screen reader announces when the cursor moves ("Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"). It is on screen but 1 pixel big and clear, so it is in the UI Automation tree without being seen; its name is its text. -->
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Status.Spoken}" Width="1" Height="1" Opacity="0" IsHitTestVisible="False" local:LiveText.Announces="True" />
             <TextBlock Text="{Binding HoverHint}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverHint}" />
           </DockPanel>
         </Border>

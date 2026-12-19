@@ -245,4 +245,64 @@ public class EditorCursorTests
 
         Assert.Equal((1, 2), Spot(cursor));
     }
+
+    /// <summary>The spoken sentence for a spot of a one-track song; the bar, beat and string are 0-based as the cursor has them (string 1 = the lowest).</summary>
+    private static string Spoken(string alphaTex, int bar, int beat, int stringNumber = 1, StaffKind kind = StaffKind.Tab)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        return SpokenCursor.Sentence(score, new EditorCursor(score, 0, kind, bar, beat, stringNumber));
+    }
+
+    [Fact]
+    public void Spoken_OfANote_SaysBarBeatStringFretLengthAndNoteName()
+    {
+        // Bar 3, beat 2: the A string (Guitar Pro string 5), fret 4 = C sharp. The cursor's string 2 counted from the bottom is Guitar Pro's string 5.
+        const string Song = "\\track \"A\" :4 r r r r | r r r r | r 4.5 r r |";
+
+        Assert.Equal("Bar 3, beat 2, string 5, fret 4, quarter note, C sharp", Spoken(Song, 2, 1, stringNumber: 2));
+        Assert.Equal("Bar 3, beat 2, string 4, fret 6, quarter note, G sharp", Spoken("\\track \"A\" :4 r r r r | r r r r | r 6.4 r r |", 2, 1, stringNumber: 3));
+    }
+
+    [Fact]
+    public void Spoken_OfARest_SaysItsLength_AndOfTheEnd_SaysEndOfSong()
+    {
+        var score = Song();
+        var atRest = new EditorCursor(score, 0, StaffKind.Tab, 0, 2);
+        var atEnd = new EditorCursor(score, 0, StaffKind.Tab, 2, 3);
+        atEnd.NextBeat();
+
+        Assert.Equal("Bar 1, beat 3, quarter rest", SpokenCursor.Sentence(score, atRest));
+        Assert.Equal("End of song", SpokenCursor.Sentence(score, atEnd));
+    }
+
+    [Fact]
+    public void Spoken_OnAChord_FollowsTheStringOfTheCursor_AndSaysSoWhenThatStringHasNoNote()
+    {
+        var score = Song();
+
+        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 1)));
+        Assert.Equal("Bar 1, beat 1, string 5, fret 2, quarter note, B", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 2)));
+        Assert.Equal("Bar 1, beat 1, string 4, no note here, quarter note", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 3)));
+    }
+
+    [Fact]
+    public void Spoken_SaysDottedAndTripletLengths_AndSpellsAFlatKeyWithFlats()
+    {
+        Assert.Equal("Bar 1, beat 1, string 3, fret 3, dotted eighth note, B flat", Spoken("\\ks F :8 3.3 {d} 3.3 |", 0, 0, stringNumber: 4));
+        Assert.Equal("Bar 1, beat 1, string 3, fret 3, triplet eighth note, A sharp", Spoken(":8 3.3 {tu 3} 3.3 {tu 3} 3.3 {tu 3} |", 0, 0, stringNumber: 4));
+    }
+
+    [Fact]
+    public void Status_CarriesTheSpokenSentence_ThatTheViewAnnounces()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+
+        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E", toolbar.Status().Spoken);
+        screen.Cursor.NextBeat();
+        Assert.Equal("Bar 1, beat 2, string 6, no note here, quarter note", toolbar.Status().Spoken);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.Equal("End of song", toolbar.Status().Spoken);
+    }
 }

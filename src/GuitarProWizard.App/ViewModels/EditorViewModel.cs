@@ -145,6 +145,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool isFilesPanelShown = true;
 
+    /// <summary>Full screen (View menu, Alt+Enter): the main window covers the whole screen without its frame (MainWindow follows this switch). Not saved: every start is a normal window.</summary>
+    [ObservableProperty]
+    private bool isFullScreen;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsSidePanel))]
     private bool isSidePanelShown = true;

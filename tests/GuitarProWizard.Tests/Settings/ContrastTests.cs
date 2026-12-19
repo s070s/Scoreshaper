@@ -93,6 +93,15 @@ public class ContrastTests
         Assert.Equal(new Rgb(200, 200, 200), ContrastColours.Over(new Rgb(10, 20, 30), 0, new Rgb(200, 200, 200)));
     }
 
+    [Fact]
+    public void HighContrast_FollowsWindowsAlone_ItHasNoSwitchInTheLookOrTheEditorSettings()
+    {
+        // The owner settled "automatic when Windows is in it, no new switch": AppLook reads SystemParameters.HighContrast, and every theme then gives Windows' own colours.
+        Assert.DoesNotContain(typeof(LookSettings).GetProperties(), property => property.Name.Contains("Contrast", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(typeof(EditorSettings).GetProperties(), property => property.Name.Contains("Contrast", StringComparison.OrdinalIgnoreCase));
+        Assert.All(Enum.GetValues<LookTheme>(), theme => Assert.Equal("Fluent.xaml", LookChoices.FluentDictionary(theme, highContrast: true)));
+    }
+
     private static IEnumerable<(string Name, Rgb Foreground, Rgb Background, double Minimum)> PairsOf(ThemeColours theme)
     {
         Rgb window = Flat(theme.Window, new Rgb(0, 0, 0));

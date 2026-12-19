@@ -73,8 +73,11 @@ public sealed partial class EditorViewModel : IPianoRollHost
         saveSettings();
     }
 
-    /// <summary>The Files panel's "Open in the piano roll" and the tool of the same name (FR-T15): the song opens and the roll shows alone. Nothing changes when the song did not open (the unsaved song stays, a question was answered No).</summary>
-    public void OpenPathInRoll(string path)
+    /// <summary>
+    /// The Files panel's "Open in the piano roll" and the tool of the same name (FR-T15): the song opens and the roll shows alone. Nothing changes when the song did not open (the unsaved song stays, a question was answered No).
+    /// With <paramref name="place"/> (a track and a bar, both 0-based; the Compare window gives one) the cursor goes there and the roll shows it.
+    /// </summary>
+    public void OpenPathInRoll(string path, (int Track, int Bar)? place = null)
     {
         // The song is read in the background, so the roll is chosen when the song has shown.
         OpenPath(path, () =>
@@ -83,8 +86,22 @@ public sealed partial class EditorViewModel : IPianoRollHost
             if (hasOpened)
             {
                 MusicView = MusicViewKind.Roll;
+                MoveCursorTo(place);
             }
         });
+    }
+
+    private void MoveCursorTo((int Track, int Bar)? place)
+    {
+        if (place is not { } target || screen is null)
+        {
+            return;
+        }
+
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(target.Bar, target.Track);
+        ShowCursorMove();
+        ScrollRollToCursor();
     }
 
     /// <summary>Shape in piano roll: only the score on screen becomes the score with the roll under it; the roll alone and the split view stay as they are.</summary>

@@ -4,6 +4,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -145,12 +146,22 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>At the start: asks about the backup copies a crash left behind; a restored song is shown in the Editor.</summary>
+    /// <summary>
+    /// At the start: asks about the backup copies a crash left behind; a restored song is shown in the Editor. With no song restored, Reopen last song
+    /// (when on) opens the last song if its file is still there.
+    /// </summary>
     public void OfferBackups()
     {
         if (Editor.OfferLeftOverBackups())
         {
             ShowArea(AppArea.Editor);
+            return;
+        }
+
+        string? lastSong = RecentSongs.SongToReopen(Settings.CurrentSettings.Editor);
+        if (lastSong is not null)
+        {
+            OpenSongInEditorArea(lastSong);
         }
     }
 

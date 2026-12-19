@@ -169,10 +169,23 @@
                 <TextBox Style="{StaticResource CardTextBox}" MaxLength="200" Text="{Binding Settings.NewSongCopyright, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Copyright for new songs" />
               </app:SettingRow>
 
+              <TextBlock Text="Editor start" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Reopen last song" Description="At the start the Editor opens the song you had open last, if its file is still there. Off by default.">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ReopenLastSong}" />
+              </app:SettingRow>
+
               <TextBlock Text="Editor velocity" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Velocity step" Description="How many points Increase velocity and Decrease velocity (Shift+Up and Shift+Down) change the selected notes by, in the score and the piano roll (1 to 126). The velocity stays between 1 and 127."
                               Error="{Binding Errors[Editor.VelocityStep]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Editor.VelocityStep" Text="{Binding Settings.VelocityStep, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Velocity step" />
+              </app:SettingRow>
+
+              <TextBlock Text="All settings" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Reset all settings" Description="Puts every setting back to what a new install has, after asking. Your songs, the songs and save folders, the key chosen for each song, your saved presets, track colours, templates and backups stay.">
+                <Button Content="Reset all settings" Command="{Binding ResetAllSettingsCommand}" />
+              </app:SettingRow>
+              <app:SettingRow Title="Show settings folder" Description="Opens the folder where ScoreShaper keeps its settings and saved presets.">
+                <Button Content="Show folder" Command="{Binding ShowSettingsFolderCommand}" AutomationProperties.Name="Show settings folder" />
               </app:SettingRow>
               </StackPanel>
             </Grid>

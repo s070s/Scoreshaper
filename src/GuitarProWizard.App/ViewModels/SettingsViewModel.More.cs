@@ -352,6 +352,14 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Editor.NewSongCopyright, value, settings.Editor, (editor, newValue) => editor.NewSongCopyright = newValue);
     }
 
+    // ----- Reopen last song (the Editor's start; kept when a preset is chosen) -----
+
+    public bool ReopenLastSong
+    {
+        get => settings.Editor.ReopenLastSong;
+        set => SetProperty(settings.Editor.ReopenLastSong, value, settings.Editor, (editor, newValue) => editor.ReopenLastSong = newValue);
+    }
+
     // ----- Velocity step (the Editor's Increase velocity and Decrease velocity; kept when a preset is chosen) -----
 
     public int VelocityStep
@@ -409,7 +417,7 @@ public sealed partial class SettingsViewModel
             or nameof(IncludeGuitarPro4) or nameof(IncludeGuitarPro3) or nameof(IncludeMidi) or nameof(IncludeMusicXml)
             or nameof(IncludePlainXml) or nameof(IncludeCapella) or nameof(IncludeAlphaTex)
             or nameof(BackupMinutes) or nameof(DragGapBars) or nameof(ParallelFiles) or nameof(ValidateOutputs)
-            or nameof(NewSongTranscriber) or nameof(NewSongCopyright) or nameof(VelocityStep);
+            or nameof(NewSongTranscriber) or nameof(NewSongCopyright) or nameof(VelocityStep) or nameof(ReopenLastSong);
 
     /// <summary>True for a change of the look: it is the person's own, so it is not a change of the preset and not a change of the results.</summary>
     public static bool IsLookProperty(string? propertyName) =>

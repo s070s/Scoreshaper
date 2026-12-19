@@ -1,0 +1,119 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>What differs in one bar of one track name: the track of each song (0-based) and the bar (1-based, as the musician counts), with the plain words.</summary>
+public sealed record BarDifference(string TrackName, int FirstTrack, int SecondTrack, int BarNumber, string What);
+
+/// <summary>The bars that differ between two songs, the tracks that only one of them has, and the sentence of a song that could not be read (then nothing else is set).</summary>
+public sealed record SongComparison(
+    IReadOnlyList<BarDifference> Differences,
+    IReadOnlyList<string> TracksOnlyInFirst,
+    IReadOnlyList<string> TracksOnlyInSecond,
+    int TracksCompared,
+    string Message);
+
+/// <summary>
+/// Compare two songs (the files panel's Compare…): for every track name both songs have, each bar's notes are compared by pitch, place and length.
+/// A copy that was transposed is different in every bar that has notes. Nothing is written or changed in either song: the songs are only read.
+/// </summary>
+public static class SongCompare
+{
+    /// <summary>The sentence when the same file is chosen twice.</summary>
+    public const string SameFile = "Choose two different songs to compare.";
+
+    private const string OnlyInFirst = "notes only in the first song";
+    private const string OnlyInSecond = "notes only in the second song";
+    private const string PitchDiffers = "pitch differs";
+    private const string LengthDiffers = "length or place differs";
+    private const string PitchAndLengthDiffer = "pitch and length differ";
+    private const string BarMissingInSecond = "the second song has no such bar";
+    private const string BarMissingInFirst = "the first song has no such bar";
+
+    /// <summary>Reads both song files (any kind the Editor opens) and compares them; a file that cannot be read gives its plain sentence in <see cref="SongComparison.Message"/>.</summary>
+    public static SongComparison Run(string firstPath, string secondPath)
+    {
+        if (Path.GetFullPath(firstPath).Equals(Path.GetFullPath(secondPath), StringComparison.OrdinalIgnoreCase))
+        {
+            return Failed(SameFile);
+        }
+
+        var first = EditorSongs.Open(firstPath, "", "");
+        if (first.Song is null)
+        {
+            return Failed(first.Message);
+        }
+
+        var second = EditorSongs.Open(secondPath, "", "");
+        return second.Song is null ? Failed(second.Message) : Find(first.Song.Score, second.Song.Score);
+    }
+
+    /// <summary>The differing bars of the tracks both songs have by name (names match without regard to capitals; a name that repeats pairs the tracks in order).</summary>
+    public static SongComparison Find(Score first, Score second)
+    {
+        var firstMusic = MusicReader.Read(first, Enumerable.Range(0, first.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
+        var secondMusic = MusicReader.Read(second, Enumerable.Range(0, second.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
+        var secondTracks = secondMusic.Tracks.ToList();
+        var differences = new List<BarDifference>();
+        var onlyInFirst = new List<string>();
+        int compared = 0;
+        foreach (var firstTrack in firstMusic.Tracks)
+        {
+            var partner = secondTracks.FirstOrDefault(track => SameName(track.Name, firstTrack.Name));
+            if (partner is null)
+            {
+                onlyInFirst.Add(firstTrack.Name);
+                continue;
+            }
+
+            secondTracks.Remove(partner);
+            compared++;
+            differences.AddRange(CompareTracks(firstTrack, partner));
+        }
+
+        differences.Sort((left, right) => left.BarNumber != right.BarNumber ? left.BarNumber.CompareTo(right.BarNumber) : left.FirstTrack.CompareTo(right.FirstTrack));
+        return new SongComparison(differences, onlyInFirst, secondTracks.Select(track => track.Name).ToList(), compared, "");
+    }
+
+    private static SongComparison Failed(string message) => new([], [], [], 0, message);
+
+    private static bool SameName(string first, string second) => first.Trim().Equals(second.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<BarDifference> CompareTracks(TrackMusic first, TrackMusic second)
+    {
+        int barCount = Math.Max(first.Bars.Count, second.Bars.Count);
+        for (int bar = 0; bar < barCount; bar++)
+        {
+            string? what = bar >= second.Bars.Count ? BarMissingInSecond : bar >= first.Bars.Count ? BarMissingInFirst : WhatDiffers(first.Bars[bar], second.Bars[bar]);
+            if (what is not null)
+            {
+                yield return new BarDifference(first.Name, first.TrackIndex, second.TrackIndex, bar + 1, what);
+            }
+        }
+    }
+
+    /// <summary>Null when the two bars have the same notes (pitch, place and length); else the words for what differs.</summary>
+    private static string? WhatDiffers(BarMusic first, BarMusic second)
+    {
+        if (first.IsEmpty != second.IsEmpty)
+        {
+            return first.IsEmpty ? OnlyInSecond : OnlyInFirst;
+        }
+
+        if (first.Notes.SequenceEqual(second.Notes))
+        {
+            return null;
+        }
+
+        bool isSamePitch = first.Notes.Select(note => note.Pitch).Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Order());
+        bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Order().SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Order());
+        if (isSameShape)
+        {
+            return PitchDiffers;
+        }
+
+        return isSamePitch ? LengthDiffers : PitchAndLengthDiffer;
+    }
+}

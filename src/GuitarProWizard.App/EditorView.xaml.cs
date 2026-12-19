@@ -619,6 +619,15 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>The Files panel's "Compare…": asks for a second song, then lists the bars that differ.</summary>
+    private void OnCompareSongClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if ((sender as FrameworkElement)?.DataContext is SongEntry song && Model is { } model)
+        {
+            _ = model.CompareAsync(song.Path);
+        }
+    }
+
     private void OnPinSongClick(object sender, RoutedEventArgs eventArgs)
     {
         if ((sender as FrameworkElement)?.DataContext is SongEntry song)

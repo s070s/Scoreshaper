@@ -45,6 +45,7 @@ public class SettingsJsonFormatTests
         settings.Run.ParallelFiles = false;
         settings.Editor.RecentSongs = [@"C:\Songs\one.gp", @"C:\Songs\two.gp"];
         settings.Editor.PinnedSongs = [@"C:\Songs\one.gp"];
+        settings.Editor.ReopenLastSong = true;
         settings.Editor.PlaySpeedPercent = 75;
         settings.Editor.MetronomeSound = ClickSound.WoodBlock;
         settings.Editor.CountInBars = 2;

@@ -117,4 +117,49 @@ public class RecentSongsTests
         File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"PresetName\": \"Custom\" }");
         Assert.Empty(new SettingsStore(temp.Path).LoadLast().Editor.RecentSongs);
     }
+
+    [Fact]
+    public void SongToReopen_IsTheNewestRecentSong_OnlyWhenTheSettingIsOnAndTheFileExists()
+    {
+        using var temp = new TempFolder("reopen");
+        string older = Path.Combine(temp.Path, "older.gp");
+        string newest = Path.Combine(temp.Path, "newest.gp");
+        File.WriteAllText(older, "x");
+        File.WriteAllText(newest, "x");
+        var editor = new EditorSettings();
+        RecentSongs.Add(editor, older);
+        RecentSongs.Add(editor, newest);
+
+        Assert.False(editor.ReopenLastSong);
+        Assert.Null(RecentSongs.SongToReopen(editor));
+
+        editor.ReopenLastSong = true;
+        Assert.Equal(Path.GetFullPath(newest), RecentSongs.SongToReopen(editor));
+
+        // The newest song's file is gone: nothing opens (not the older one).
+        File.Delete(newest);
+        Assert.Null(RecentSongs.SongToReopen(editor));
+    }
+
+    [Fact]
+    public void SongToReopen_IsNullWithNoRecentSongs()
+    {
+        Assert.Null(RecentSongs.SongToReopen(new EditorSettings { ReopenLastSong = true }));
+    }
+
+    [Fact]
+    public void ReopenLastSong_IsOffByDefault_SavesInTheFile_AndAnOldFileLoadsItOff()
+    {
+        using var temp = new TempFolder("reopen-setting");
+        var settings = new WizardSettings();
+        Assert.False(settings.Editor.ReopenLastSong);
+        settings.Editor.ReopenLastSong = true;
+
+        new SettingsStore(temp.Path).SaveLast(settings);
+
+        Assert.True(new SettingsStore(temp.Path).LoadLast().Editor.ReopenLastSong);
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"PresetName\": \"Custom\" }");
+        Assert.False(new SettingsStore(temp.Path).LoadLast().Editor.ReopenLastSong);
+        Assert.True(PersonalSettings.DoesNotChangeRunOutput("ReopenLastSong"));
+    }
 }

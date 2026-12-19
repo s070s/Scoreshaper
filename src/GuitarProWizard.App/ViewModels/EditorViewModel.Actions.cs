@@ -19,6 +19,9 @@ public sealed partial class EditorViewModel
             case EditorAction.ToggleFiles:
                 IsFilesPanelShown = !IsFilesPanelShown;
                 return;
+            case EditorAction.ToggleFullScreen:
+                IsFullScreen = !IsFullScreen;
+                return;
         }
 
         if (screen is null)
@@ -197,6 +200,7 @@ public sealed partial class EditorViewModel
         MenuSetting.InsertMode => screen?.Entry.IsInsertMode == true,
         MenuSetting.FilesPanel => IsFilesPanelShown,
         MenuSetting.DetailsPanel => IsSidePanelShown,
+        MenuSetting.FullScreen => IsFullScreen,
         MenuSetting.Fretboard => IsFretboardShown,
         MenuSetting.Percussion => IsPercussionShown,
         MenuSetting.Mixer => IsMixerShown,

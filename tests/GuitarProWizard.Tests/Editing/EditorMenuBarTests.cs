@@ -320,7 +320,7 @@ public class EditorMenuBarTests
     [Fact]
     public void OnOffLines_AllCarryASetting_SoEveryOneShowsATick_AndSelectionModeNamesItsMode()
     {
-        var withTick = new[] { EditorAction.InsertMode, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.ToggleLayout };
+        var withTick = new[] { EditorAction.InsertMode, EditorAction.ToggleFiles, EditorAction.ToggleDetails, EditorAction.ToggleFullScreen, EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.ToggleLayout };
         var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
 
         Assert.All(withTick, action =>

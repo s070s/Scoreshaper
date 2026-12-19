@@ -58,6 +58,9 @@ public partial class MainWindow : Window
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
+    private WindowStyle styleBeforeFullScreen = WindowStyle.SingleBorderWindow;
+    private WindowState stateBeforeFullScreen = WindowState.Normal;
+    private ResizeMode resizeBeforeFullScreen = ResizeMode.CanResize;
     public MainWindow()
     {
         InitializeComponent();
@@ -71,6 +74,7 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         BindEverywhereKeys();
         viewModel.PropertyChanged += OnViewModelChanged;
+        viewModel.Editor.PropertyChanged += OnEditorChanged;
         viewModel.ToastRequested += ResultsToast.Show;
         ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
         // The narrow page is as tall as the window needs, so the parts that size themselves (steps, notices) are measured again when they change.
@@ -89,6 +93,35 @@ public partial class MainWindow : Window
         Closed += (_, _) => viewModel.Dispose();
         ContentRendered += OnFirstRendered;
     }
+
+    /// <summary>Full screen (the Editor's View menu): the window loses its frame and covers the screen; turned off, it gets its frame, size and state back.</summary>
+    private void OnEditorChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName != nameof(EditorViewModel.IsFullScreen))
+        {
+            return;
+        }
+
+        if (viewModel.Editor.IsFullScreen)
+        {
+            styleBeforeFullScreen = WindowStyle;
+            stateBeforeFullScreen = WindowState;
+            resizeBeforeFullScreen = ResizeMode;
+            // Back to Normal first, so the window is maximised over the whole screen (the taskbar too) once the frame is gone.
+            WindowState = WindowState.Normal;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+            return;
+        }
+
+        WindowStyle = styleBeforeFullScreen;
+        ResizeMode = resizeBeforeFullScreen;
+        WindowState = stateBeforeFullScreen;
+    }
+
+    /// <summary>Full screen ends before the window's place is saved, so the saved place is the window's own and not the whole screen.</summary>
+    private void LeaveFullScreen() => viewModel.Editor.IsFullScreen = false;
 
     private EditorView CreateEditorPage()
     {
@@ -968,6 +1001,7 @@ public partial class MainWindow : Window
         }
 
         viewModel.SaveLastSettings();
+        LeaveFullScreen();
         WindowPlacementKeeper.Save(this, windowStore);
     }
 
@@ -995,6 +1029,7 @@ public partial class MainWindow : Window
         if (!viewModel.IsRunning)
         {
             viewModel.SaveLastSettings();
+            LeaveFullScreen();
             WindowPlacementKeeper.Save(this, windowStore);
             return;
         }
@@ -1038,6 +1073,12 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && viewModel.IsRunning)
         {
             ResultsToast.Dismiss();
+        }
+
+        // The View menu that ends full screen is the Editor's, so leaving the Editor ends it.
+        if (eventArgs.PropertyName == nameof(MainViewModel.SelectedArea) && viewModel.SelectedArea != AppArea.Editor)
+        {
+            LeaveFullScreen();
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))

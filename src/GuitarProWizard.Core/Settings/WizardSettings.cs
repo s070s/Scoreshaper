@@ -374,6 +374,8 @@ public sealed class EditorSettings
 
     public List<string> RecentSongs { get; set; } = [];
     public List<string> PinnedSongs { get; set; } = [];
+    /// <summary>Reopen last song (Settings page): at the start the Editor opens the song it had open last, if its file still exists; off by default. Old settings files load it off.</summary>
+    public bool ReopenLastSong { get; set; }
     /// <summary>The Transcriber (Guitar Pro's tab author) that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>
     public string NewSongTranscriber { get; set; } = "";
     /// <summary>The Copyright line that every new song starts with (up to 200 characters); songs that are opened keep their own. Old settings files have none and load empty.</summary>

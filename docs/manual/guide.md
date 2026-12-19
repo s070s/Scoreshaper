@@ -269,9 +269,14 @@ Nothing changes in a song file until you save.
   **Open a text tab**). You can also drag a song file onto the Editor.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
-  it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
+  it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Compare…**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
   **Files** (above the music) shows or hides the panel.
+- **Compare…** (right-click a song in the files panel) asks for a second song, then lists the bars that differ, for every track name both songs
+  have: **pitch differs**, **length or place differs**, or both. A copy that was transposed counts as different. A link beside each line opens the
+  first or the second song in the piano roll at that bar; the list stays open beside the Editor. Neither song is changed. Tracks that only one song has are named, not compared.
+- **Reopen last song** (the **Settings** page, under **Editor start**; off at first) opens the song you had open last when ScoreShaper starts,
+  if its file is still there; if the file is gone, nothing opens. A song restored from a backup copy comes first.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, **Start from** (a template: **Guitar and bass**,
   **Band**, **Piano** or **Drums**, then the templates you saved), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
   then press **Create**. A new song has no file yet: you choose its name and place when you save it.
@@ -334,6 +339,7 @@ Nothing changes in a song file until you save.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
+- **Full screen** (**View** menu, **Alt+Enter**) makes the window cover the whole screen without its frame; the same line or key ends it, and so does leaving the Editor. Guitar Pro's key for it, **F11**, is **Count-in** here, so it is not used. Full screen is not saved: ScoreShaper always starts in a normal window.
 - **Fretboard** (**Ctrl+F6**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
   menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous beat** and **Next beat**
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
@@ -1381,6 +1387,7 @@ from the same table the program uses.
 | `Ctrl+L` | Page view or line view |
 | `Ctrl+Shift+F` | Show or hide the files panel |
 | `Ctrl+Shift+D` | Show or hide the details panel |
+| `Alt+Enter` | Full screen on or off |
 | `Ctrl+F6` | Show or hide the fretboard and keyboard |
 | `Ctrl+0` | Show or hide the percussion pane |
 | `Ctrl+Shift+B` | Show or hide the volume and pan sliders in the track strip |
@@ -2132,7 +2139,7 @@ Press the gear at the top right (**All settings**) to see every group of setting
 Every page starts with a **Result:** sentence that says in plain words what its settings do to a song; it changes as you change a setting.
 A setting that does not apply is greyed, with the reason under it.
 
-**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, the save folder, and how often the Editor keeps backup copies.
+**Songs and files** – the songs folder, whether folders inside it are read, the file types that are read, the save folder, how often the Editor keeps backup copies, **Reopen last song** (off at first), and at the end **Reset all settings** and **Show settings folder**. **Reset all settings** asks first, then puts every setting back to what a new install has; your songs, the songs and save folders, the key chosen for each song, the recent songs, your saved presets, track colours, templates and backup copies stay. **Show settings folder** opens the folder where ScoreShaper keeps its settings.
 
 **Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
 By sections (markers in the file or found from the music), By repeats, Into [N] equal parts, At [N] empty bars in a row.

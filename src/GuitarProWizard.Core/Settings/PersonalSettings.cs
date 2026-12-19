@@ -12,7 +12,7 @@ public static class PersonalSettings
     /// which songs run, so those are not listed.
     /// </summary>
     public static bool DoesNotChangeRunOutput(string? propertyName) =>
-        propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright" or "VelocityStep";
+        propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright" or "VelocityStep" or "ReopenLastSong";
 
     /// <summary>Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current settings.</summary>
     public static void CopyInto(WizardSettings preset, WizardSettings current)

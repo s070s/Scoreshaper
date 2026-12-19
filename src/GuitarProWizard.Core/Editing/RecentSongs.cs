@@ -54,6 +54,18 @@ public static class RecentSongs
         editor.PinnedSongs.RemoveAll(item => IsSame(item, path));
     }
 
+    /// <summary>The song to open at the start: the newest recent one, when Reopen last song is on and its file still exists; otherwise null (nothing opens).</summary>
+    public static string? SongToReopen(EditorSettings editor)
+    {
+        if (!editor.ReopenLastSong || editor.RecentSongs.Count == 0)
+        {
+            return null;
+        }
+
+        string lastSong = editor.RecentSongs[0];
+        return File.Exists(lastSong) ? lastSong : null;
+    }
+
     /// <summary>Forgets the recent songs; the pinned ones stay.</summary>
     public static void Clear(EditorSettings editor) => editor.RecentSongs.Clear();
 
