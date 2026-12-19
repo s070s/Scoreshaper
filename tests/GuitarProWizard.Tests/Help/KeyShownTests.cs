@@ -75,7 +75,7 @@ public partial class KeyShownTests
             .Where(file => !file.EndsWith(".xaml.cs", StringComparison.Ordinal) && !file.EndsWith("EditorKeyActions.cs", StringComparison.Ordinal))
             .SelectMany(File.ReadLines)
             .Where(line => line.Contains("WithKey(") || line.Contains("ShortcutOf(") || line.Contains("CaptionOf(") || line.Contains("Key(\"")
-                || line.Contains("Key(EditorAction.") || line.Contains("Line(\""));
+                || line.Contains("Key(EditorAction.") || line.Contains("Line(\"") || (line.Contains("Line(") && line.Contains("EditorAction.")));
         return string.Join("\n", xaml.Concat(codeLines));
     }
 
