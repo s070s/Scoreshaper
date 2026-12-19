@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private int practiceSpeedPercent = PracticeSpeeds.FullSpeed;
 
-    /// <summary>True when the next Play starts with one bar of clicks.</summary>
+    /// <summary>True when the next Play starts with one or two bars of clicks (the Editor's Count-in length).</summary>
     [ObservableProperty]
     private bool isCountIn;
 
@@ -60,7 +60,7 @@ public sealed partial class MainViewModel
     private PracticeRequest CurrentPracticeRequest()
     {
         BarRange? loopBars = IsLooping ? MarkedBars : null;
-        return new PracticeRequest(PracticeSpeedPercent, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent);
+        return new PracticeRequest(PracticeSpeedPercent, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent, Editor.MetronomeSound, Editor.CountInBars);
     }
 
     /// <summary>Where the sound starts: the loop's start, else the line's place (the very start keeps its count-in).</summary>

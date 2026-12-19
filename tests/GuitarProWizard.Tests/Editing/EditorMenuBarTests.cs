@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -339,6 +340,15 @@ public class EditorMenuBarTests
     {
         Assert.Equal("Metronome volume", EditorMenuBar.MetronomeVolumeMenuLine);
         Assert.Equal(expected, EditorMenuBar.MetronomeVolumeLabel(percent));
+    }
+
+    [Fact]
+    public void MetronomeSoundAndCountInLengthLists_AreNamedInTheMoreMenu_WithTheirChoices()
+    {
+        Assert.Equal("Metronome sound", EditorMenuBar.MetronomeSoundMenuLine);
+        Assert.Equal(["Click", "Wood block"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
+        Assert.Equal("Count-in length", EditorMenuBar.CountInLengthMenuLine);
+        Assert.Equal(["1 bar", "2 bars"], new[] { ClickSounds.OneBar, ClickSounds.TwoBars }.Select(ClickSounds.CountInLabel));
     }
     [Fact]
     public void ToolsMenu_HoldsScoreToolsInItsGroups_AndEveryRollToolUnderOnePianoRollSubmenu()

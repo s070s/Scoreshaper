@@ -211,4 +211,202 @@ public class SoundTimelineTests
         Assert.Equal(8192, chase[^1].Data1 | (chase[^1].Data2 << 7));
         Assert.Empty(ChannelState.ChaseBefore(timeline, 0));
     }
+
+    private static readonly PlayedBar[] TwoBarsOfFour = [new PlayedBar(0, 2000, 4, 4, 500), new PlayedBar(2000, 4000, 4, 4, 500)];
+
+    private static List<(double Milliseconds, int Key, int Velocity)> Onsets(IEnumerable<SoundEvent> clicks) =>
+        [.. clicks.Where(click => click.IsNoteOn).Select(click => (click.Milliseconds, (int)click.Data1, (int)click.Data2))];
+
+    [Fact]
+    public void ClickSound_Click_KeepsTheUsualKeysAndVelocities_OnTheDrumChannelBeatsOnly()
+    {
+        var clicks = ClickTrack.For(TwoBarsOfFour, ClickTrack.LoudestVolumePercent, ClickSound.Click);
+
+        Assert.Equal(
+            [(0, 76, 110), (500, 77, 85), (1000, 77, 85), (1500, 77, 85), (2000, 76, 110), (2500, 77, 85), (3000, 77, 85), (3500, 77, 85)],
+            Onsets(clicks));
+        Assert.All(clicks, click => Assert.Equal((ClickTrack.ClickChunk, ClickTrack.DrumChannel), (click.Chunk, click.Channel)));
+        Assert.Equal(Onsets(ClickTrack.For(TwoBarsOfFour)), Onsets(clicks));
+    }
+
+    [Fact]
+    public void ClickSound_WoodBlock_PlaysTheClavesKeyOnEveryBeat_TheFirstBeatLouder()
+    {
+        var clicks = ClickTrack.For(TwoBarsOfFour, ClickTrack.LoudestVolumePercent, ClickSound.WoodBlock);
+
+        var onsets = Onsets(clicks);
+        Assert.Equal(8, onsets.Count);
+        Assert.All(onsets, onset => Assert.Equal(ClickSounds.ClavesKey, onset.Key));
+        Assert.Equal([110, 85, 85, 85, 110, 85, 85, 85], onsets.Select(onset => onset.Velocity));
+        Assert.Equal([0, 500, 1000, 1500, 2000, 2500, 3000, 3500], onsets.Select(onset => onset.Milliseconds));
+        Assert.All(clicks.Where(click => click.IsNoteOff), click => Assert.Equal(ClickSounds.ClavesKey, (int)click.Data1));
+        Assert.All(clicks, click => Assert.Equal(ClickTrack.DrumChannel, click.Channel));
+    }
+
+    [Theory]
+    [InlineData(ClickSound.Click)]
+    [InlineData(ClickSound.WoodBlock)]
+    public void ClickSound_BothSounds_FollowTheTimeSignatureAndTempoChanges_AndTheVolume(ClickSound sound)
+    {
+        // 6/8 at 250 ms an eighth, then a bar of 2/4 at 1000 ms a beat (a tempo change).
+        var bars = new[] { new PlayedBar(0, 1500, 6, 8, 250), new PlayedBar(1500, 3500, 2, 4, 1000) };
+
+        var onsets = Onsets(ClickTrack.For(bars, 50, sound));
+
+        Assert.Equal([0, 250, 500, 750, 1000, 1250, 1500, 2500], onsets.Select(onset => onset.Milliseconds));
+        Assert.Equal(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, 50), onsets[0].Velocity);
+        Assert.Equal(ClickTrack.VelocityAt(ClickTrack.BeatVelocity, 50), onsets[1].Velocity);
+        Assert.Equal(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, 50), onsets[6].Velocity);
+        Assert.Empty(ClickTrack.For(bars, ClickTrack.SilentVolumePercent, sound));
+    }
+
+    [Fact]
+    public void ClickSound_WithClicks_AddsTheChosenSoundToTheSong()
+    {
+        var song = SoundTimeline.From(Midi((0, On(60)), (480, Off(60))));
+
+        var wood = ClickTrack.WithClicks(song, TwoBarsOfFour, ClickTrack.LoudestVolumePercent, ClickSound.WoodBlock);
+
+        Assert.Equal(song.Events.Count + 16, wood.Events.Count);
+        Assert.Equal([ClickSounds.ClavesKey], wood.Events.Where(message => message.Chunk == ClickTrack.ClickChunk).Select(message => (int)message.Data1).Distinct());
+    }
+
+    [Fact]
+    public void ClickSounds_NameBothSounds_AndBothCountInLengths()
+    {
+        Assert.Equal(["Click", "Wood block"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
+        Assert.Equal(["1 bar", "2 bars"], new[] { ClickSounds.OneBar, ClickSounds.TwoBars }.Select(ClickSounds.CountInLabel));
+        Assert.Equal(ClickSounds.OneBar, ClickSounds.CountInBarsOf(0));
+        Assert.Equal(ClickSounds.OneBar, ClickSounds.CountInBarsOf(3));
+        Assert.Equal(ClickSounds.TwoBars, ClickSounds.CountInBarsOf(2));
+    }
+
+    [Fact]
+    public void CountIn_OneBar_ClicksTheBarBeforeTheStart_AndTwoBarsClickTwo()
+    {
+        var one = ClickTrack.CountInBefore(TwoBarsOfFour, 2000)!;
+        var two = ClickTrack.CountInBefore(TwoBarsOfFour, 2000, ClickTrack.LoudestVolumePercent, ClickSound.Click, ClickSounds.TwoBars)!;
+
+        Assert.Equal(2000, one.LengthMilliseconds);
+        Assert.Equal([(0, 76, 110), (500, 77, 85), (1000, 77, 85), (1500, 77, 85)], Onsets(one.Clicks));
+        Assert.Equal(4000, two.LengthMilliseconds);
+        Assert.Equal(
+            [(0, 76, 110), (500, 77, 85), (1000, 77, 85), (1500, 77, 85), (2000, 76, 110), (2500, 77, 85), (3000, 77, 85), (3500, 77, 85)],
+            Onsets(two.Clicks));
+        Assert.Equal(8, two.Clicks.Count(click => click.IsNoteOff));
+    }
+
+    [Fact]
+    public void CountIn_TwoBarsFromTheMiddleOfABar_FallOnTheSongsOwnBeats()
+    {
+        var bars = new[] { new PlayedBar(0, 2000, 4, 4, 500), new PlayedBar(2000, 4000, 4, 4, 500), new PlayedBar(4000, 6000, 4, 4, 500) };
+        double start = 4750;
+
+        var countIn = ClickTrack.CountInBefore(bars, start, ClickTrack.LoudestVolumePercent, ClickSound.WoodBlock, ClickSounds.TwoBars)!;
+
+        var metronome = Onsets(ClickTrack.For(bars, ClickTrack.LoudestVolumePercent, ClickSound.WoodBlock)).Select(onset => onset.Milliseconds).ToList();
+        var onsets = Onsets(countIn.Clicks);
+        Assert.Equal(4000, countIn.LengthMilliseconds);
+        Assert.Equal(8, onsets.Count);
+        Assert.All(onsets, onset => Assert.Contains(start - countIn.LengthMilliseconds + onset.Milliseconds, metronome));
+        // The real first beats of bars 2 and 3 (2000 and 4000 ms) carry the loud click.
+        Assert.Equal(2, onsets.Count(onset => onset.Velocity == ClickTrack.FirstBeatVelocity));
+        Assert.Equal(110, onsets.Single(onset => start - countIn.LengthMilliseconds + onset.Milliseconds == 4000).Velocity);
+        Assert.Equal(110, onsets.Single(onset => start - countIn.LengthMilliseconds + onset.Milliseconds == 2000).Velocity);
+    }
+
+    [Fact]
+    public void CountIn_TwoBarsAtTheStartOfTheSong_CarryTheFirstMeterBack()
+    {
+        var countIn = ClickTrack.CountInBefore(TwoBarsOfFour, 0, ClickTrack.LoudestVolumePercent, ClickSound.Click, ClickSounds.TwoBars)!;
+
+        var onsets = Onsets(countIn.Clicks);
+        Assert.Equal(4000, countIn.LengthMilliseconds);
+        Assert.Equal([0, 500, 1000, 1500, 2000, 2500, 3000, 3500], onsets.Select(onset => onset.Milliseconds));
+        Assert.Equal([76, 77, 77, 77, 76, 77, 77, 77], onsets.Select(onset => onset.Key));
+    }
+
+    [Fact]
+    public void CountIn_AnyOtherLength_CountsAsOneBar()
+    {
+        var odd = ClickTrack.CountInBefore(TwoBarsOfFour, 2000, ClickTrack.LoudestVolumePercent, ClickSound.Click, 5)!;
+
+        Assert.Equal(2000, odd.LengthMilliseconds);
+        Assert.Equal(4, odd.Clicks.Count(click => click.IsNoteOn));
+    }
+
+    [Fact]
+    public void CountIn_APickup_CountsInOneFullBarOfItsOwnSignature_AndTwoBarsCountTwoOfThem()
+    {
+        // A 3/4 pickup of one beat (500 ms a beat) before bars of 4/4: the count-in is the pickup's own 3/4 bar, not the next bar's four beats.
+        var bars = new[] { new PlayedBar(0, 500, 3, 4, 500), new PlayedBar(500, 2500, 4, 4, 500) };
+
+        var one = ClickTrack.CountInBefore(bars, 0)!;
+        var two = ClickTrack.CountInBefore(bars, 0, ClickTrack.LoudestVolumePercent, ClickSound.Click, ClickSounds.TwoBars)!;
+
+        Assert.Equal(1500, one.LengthMilliseconds);
+        Assert.Equal([(0, 76, 110), (500, 77, 85), (1000, 77, 85)], Onsets(one.Clicks));
+        Assert.Equal(3000, two.LengthMilliseconds);
+        Assert.Equal([76, 77, 77, 76, 77, 77], Onsets(two.Clicks).Select(onset => onset.Key));
+        Assert.Equal([0, 500, 1000, 1500, 2000, 2500], Onsets(two.Clicks).Select(onset => onset.Milliseconds));
+    }
+
+    [Fact]
+    public void CountIn_NoPlayedBarAtTheStart_IsNull()
+    {
+        Assert.Null(ClickTrack.CountInBefore(TwoBarsOfFour, 9999, ClickTrack.LoudestVolumePercent, ClickSound.Click, ClickSounds.TwoBars));
+        Assert.Null(ClickTrack.CountInBefore([], 0));
+    }
+
+    [Theory]
+    [InlineData(0, ClickBeat.FirstBeat)]
+    [InlineData(99, ClickBeat.FirstBeat)]
+    [InlineData(101, ClickBeat.None)]
+    [InlineData(500, ClickBeat.Beat)]
+    [InlineData(1700, ClickBeat.None)]
+    [InlineData(2000, ClickBeat.FirstBeat)]
+    [InlineData(3500, ClickBeat.Beat)]
+    [InlineData(4000, ClickBeat.None)]
+    [InlineData(-1500, ClickBeat.None)]
+    public void BeatDot_LightsOnEveryClickBeat_BrighterOnTheFirst_AndIsDarkOutsideTheBars(double milliseconds, ClickBeat expected)
+    {
+        Assert.Equal(expected, ClickTrack.BeatAt(TwoBarsOfFour, milliseconds));
+    }
+
+    [Theory]
+    [InlineData(ClickSounds.OneBar, 10, ClickBeat.FirstBeat)]
+    [InlineData(ClickSounds.OneBar, 510, ClickBeat.Beat)]
+    [InlineData(ClickSounds.OneBar, 300, ClickBeat.None)]
+    [InlineData(ClickSounds.TwoBars, 10, ClickBeat.FirstBeat)]
+    [InlineData(ClickSounds.TwoBars, 2010, ClickBeat.FirstBeat)]
+    [InlineData(ClickSounds.TwoBars, 3510, ClickBeat.Beat)]
+    public void BeatDot_DuringACountIn_LightsWithItsClicks_WhateverTheVolume(int countInBars, double countInTime, ClickBeat expected)
+    {
+        // The play starts at 4000 ms; the count-in is made at full volume (the dot ignores the volume), and the real one at volume Off has no clicks.
+        var bars = new[] { new PlayedBar(0, 2000, 4, 4, 500), new PlayedBar(2000, 4000, 4, 4, 500), new PlayedBar(4000, 6000, 4, 4, 500) };
+        var silent = ClickTrack.CountInBefore(bars, 4000, ClickTrack.SilentVolumePercent, ClickSound.Click, countInBars)!;
+        var full = ClickTrack.CountInBefore(bars, 4000, ClickTrack.LoudestVolumePercent, ClickSound.Click, countInBars)!;
+
+        double songTime = 4000 - full.LengthMilliseconds + countInTime;
+        Assert.Empty(silent.Clicks);
+        Assert.Equal(full.LengthMilliseconds, silent.LengthMilliseconds);
+        Assert.Equal(expected, ClickTrack.CountInBeatAt(full, 4000, songTime));
+    }
+
+    [Fact]
+    public void BeatDot_FollowsTheSignatureAndTempo_NotTheClickVolume()
+    {
+        // 6/8 at 250 ms an eighth: every eighth lights, the first of the bar brighter. A fast beat lights for half of it only.
+        var bars = new[] { new PlayedBar(0, 1500, 6, 8, 250), new PlayedBar(1500, 1700, 2, 4, 100) };
+
+        Assert.Equal(ClickBeat.FirstBeat, ClickTrack.BeatAt(bars, 10));
+        Assert.Equal(ClickBeat.Beat, ClickTrack.BeatAt(bars, 760));
+        Assert.Equal(ClickBeat.None, ClickTrack.BeatAt(bars, 900));
+        Assert.Equal(ClickBeat.FirstBeat, ClickTrack.BeatAt(bars, 1510));
+        Assert.Equal(ClickBeat.None, ClickTrack.BeatAt(bars, 1560));
+        Assert.Equal(ClickBeat.Beat, ClickTrack.BeatAt(bars, 1610));
+        Assert.Equal(ClickBeat.None, ClickTrack.BeatAt([], 0));
+        // The dot never looks at the volume: the same beats with the clicks silent.
+        Assert.Empty(ClickTrack.For(bars, ClickTrack.SilentVolumePercent));
+    }
 }

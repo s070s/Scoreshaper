@@ -83,6 +83,16 @@ public sealed class EditorTransport : IDisposable
     /// <summary>How loud the metronome's clicks and the count-in are, in percent of the usual click (FR-M12).</summary>
     public int MetronomeVolumePercent { get; set; } = ClickTrack.LoudestVolumePercent;
 
+    /// <summary>The sound of the metronome's clicks and the count-in (Click or Wood block).</summary>
+    public ClickSound MetronomeSound { get; set; } = ClickSound.Click;
+
+    /// <summary>How many bars the count-in clicks: 1 or 2.</summary>
+    public int CountInBars { get; set; } = ClickSounds.OneBar;
+
+    private double playFrom;
+    private IReadOnlyList<PlayedBar> playedBars = [];
+    private CountIn? countInAtFullVolume;
+
     /// <summary>The user scrolled, so the window stays where it is until <see cref="ResumeFollowing"/>.</summary>
     public bool IsFollowPaused { get; private set; }
 
@@ -105,7 +115,7 @@ public sealed class EditorTransport : IDisposable
     /// The same, but only the writing of the MIDI bytes waits (it reads the live song); reading them runs on a pool thread, so the window is not held
     /// for more than that. Play uses the result when it is there, else waits for it.
     /// </summary>
-    public void PrepareAheadInBackground() => playback.PrepareInBackground(HasMetronome ? MetronomeVolumePercent : null);
+    public void PrepareAheadInBackground() => playback.PrepareInBackground(HasMetronome ? MetronomeVolumePercent : null, MetronomeSound);
 
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()
@@ -147,6 +157,7 @@ public sealed class EditorTransport : IDisposable
         PlaysSelection = selectionOnly;
         PlayedTimeSelection = null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
+        RememberStart(start);
         return (start, "");
     }
 
@@ -213,6 +224,7 @@ public sealed class EditorTransport : IDisposable
         PlayedTimeSelection = isTimeSelection ? range : null;
         var loop = loops ? span : ((double, double)?)null;
         var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null);
+        RememberStart(start);
         return (start, "");
     }
 
@@ -222,11 +234,43 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The bars in the order they play, in milliseconds (a repeated bar is there once per time it plays); empty before the song is prepared.</summary>
     public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
 
-    /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
-    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent) : sound!;
+    /// <summary>
+    /// What the beat dot of the play row shows at the time heard (song milliseconds, before the start during a count-in): it follows the count-in's clicks while the
+    /// count-in plays and the metronome's after that, whatever the click volume. None when the metronome is off, nothing plays, or between beats.
+    /// </summary>
+    public ClickBeat BeatDotAt(double heardMilliseconds)
+    {
+        if (!IsPlaying)
+        {
+            return ClickBeat.None;
+        }
 
-    /// <summary>One bar of clicks before the start, on the song's own beats (the same ones the metronome clicks).</summary>
-    private CountIn? CountInAt(double milliseconds) => ClickTrack.CountInBefore(playback.PlayedBars(), milliseconds, MetronomeVolumePercent);
+        if (countInAtFullVolume is { } countIn && heardMilliseconds < playFrom && heardMilliseconds >= playFrom - countIn.LengthMilliseconds)
+        {
+            return ClickTrack.CountInBeatAt(countIn, playFrom, heardMilliseconds);
+        }
+
+        // A loop that started in its middle goes back to a place before the start: the metronome is there too.
+        bool isMetronomeShown = HasMetronome && (heardMilliseconds >= playFrom || Loops);
+        return isMetronomeShown ? ClickTrack.BeatAt(playedBars, heardMilliseconds) : ClickBeat.None;
+    }
+
+    /// <summary>
+    /// Keeps what <see cref="BeatDotAt"/> needs of the play that started last, so a tick does not make it again: where it begins, the bars, and its count-in made again at full volume
+    /// (the dot follows the beats even when the click volume is Off, which leaves the real count-in without clicks).
+    /// </summary>
+    private void RememberStart(PlayStart start)
+    {
+        playFrom = start.Milliseconds;
+        playedBars = playback.PlayedBars();
+        countInAtFullVolume = start.CountIn is null ? null : ClickTrack.CountInBefore(playedBars, playFrom, ClickTrack.LoudestVolumePercent, MetronomeSound, CountInBars);
+    }
+
+    /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
+    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent, MetronomeSound) : sound!;
+
+    /// <summary>One or two bars of clicks before the start, on the song's own beats (the same ones the metronome clicks).</summary>
+    private CountIn? CountInAt(double milliseconds) => ClickTrack.CountInBefore(playback.PlayedBars(), milliseconds, MetronomeVolumePercent, MetronomeSound, CountInBars);
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>
     public void Pause()

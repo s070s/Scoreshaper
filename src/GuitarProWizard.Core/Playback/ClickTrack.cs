@@ -18,7 +18,7 @@ public sealed record PlayedBar(double StartMilliseconds, double EndMilliseconds,
 
 /// <summary>
 /// The metronome: a click on every beat of the time signature (6/8 clicks every eighth), a higher click on the first
-/// beat of each bar, played on the drum channel. The count-in is one bar of the same clicks before the song starts.
+/// beat of each bar, played on the drum channel (the sound is Click or Wood block). The count-in is one or two bars of the same clicks before the song starts.
 /// </summary>
 public static class ClickTrack
 {
@@ -43,22 +43,22 @@ public static class ClickTrack
     private const double PercentDivisor = 100;
 
     /// <summary>The clicks of every played bar, in time order, at the volume (percent of the usual loudness).</summary>
-    public static IReadOnlyList<SoundEvent> For(IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent) =>
-        [.. bars.SelectMany(bar => BarClicks(bar, volumePercent)).OrderBy(click => click.Milliseconds).ThenBy(click => click.IsNoteOn ? 1 : 0)];
+    public static IReadOnlyList<SoundEvent> For(IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click) =>
+        [.. bars.SelectMany(bar => BarClicks(bar, volumePercent, sound)).OrderBy(click => click.Milliseconds).ThenBy(click => click.IsNoteOn ? 1 : 0)];
 
     /// <summary>One bar of clicks before the song, in the time signature and length of the bar where playing starts.</summary>
-    public static CountIn CountInFor(PlayedBar bar, int volumePercent = LoudestVolumePercent)
+    public static CountIn CountInFor(PlayedBar bar, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click)
     {
         double length = bar.EndMilliseconds - bar.StartMilliseconds;
-        return new CountIn(BarClicks(bar with { StartMilliseconds = 0, EndMilliseconds = length }, volumePercent).ToList(), length);
+        return new CountIn(BarClicks(bar with { StartMilliseconds = 0, EndMilliseconds = length }, volumePercent, sound).ToList(), length);
     }
 
     /// <summary>
-    /// One bar of clicks before <paramref name="startMilliseconds"/>, on the song's own beats: the clicks of the played bars that fall in the bar before the start, the high click on the real first beats.
-    /// The bar is as long as a full bar of the bar where playing starts (of the next bar after a pickup); before the first bar the same meter is carried back.
+    /// One or two bars (<paramref name="countInBars"/>) of clicks before <paramref name="startMilliseconds"/>, on the song's own beats: the clicks of the played bars that fall in the bars before the start, the high click on the real first beats.
+    /// A bar is as long as a full bar of the bar where playing starts (a pickup counts in a full bar of its own signature); before the first bar the same meter is carried back.
     /// Null when no bar is played at the start.
     /// </summary>
-    public static CountIn? CountInBefore(IReadOnlyList<PlayedBar> bars, double startMilliseconds, int volumePercent = LoudestVolumePercent)
+    public static CountIn? CountInBefore(IReadOnlyList<PlayedBar> bars, double startMilliseconds, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click, int countInBars = ClickSounds.OneBar)
     {
         int startIndex = bars.ToList().FindIndex(played => played.EndMilliseconds > startMilliseconds);
         if (startIndex < 0)
@@ -66,30 +66,37 @@ public static class ClickTrack
             return null;
         }
 
-        var meter = bars[startIndex].IsShort && startIndex + 1 < bars.Count ? bars[startIndex + 1] : bars[startIndex];
+        int barCount = ClickSounds.CountInBarsOf(countInBars);
+        var meter = bars[startIndex];
         double length = meter.FullLengthMilliseconds;
-        double countInStart = startMilliseconds - length;
+        double countInStart = startMilliseconds - (length * barCount);
         var before = bars.Where(played => played.EndMilliseconds > countInStart + EdgeMilliseconds && played.StartMilliseconds < startMilliseconds).ToList();
-        if (bars[0].StartMilliseconds > countInStart)
+        for (int carried = 1; carried <= barCount; carried++)
         {
-            before.Insert(0, meter with { StartMilliseconds = bars[0].StartMilliseconds - length, EndMilliseconds = bars[0].StartMilliseconds });
+            // Before the first bar the same meter is carried back, one bar at a time, as far as the count-in reaches.
+            double carriedStart = bars[0].StartMilliseconds - (length * carried);
+            if (carriedStart + length > countInStart + EdgeMilliseconds)
+            {
+                before.Insert(0, meter with { StartMilliseconds = carriedStart, EndMilliseconds = carriedStart + length });
+            }
         }
 
         // A click is a note-on and its note-off, one after the other. A faster bar before a slower start bar can put more than one bar's beats in the window: the last ones are the count.
         var found = before
-            .SelectMany(bar => BarClicks(bar, volumePercent).Chunk(2))
+            .SelectMany(bar => BarClicks(bar, volumePercent, sound).Chunk(2))
             .Where(click => click[0].Milliseconds >= countInStart - EdgeMilliseconds && click[0].Milliseconds < startMilliseconds - EdgeMilliseconds)
             .ToList();
         var clicks = found
-            .Skip(Math.Max(0, found.Count - Math.Max(1, meter.Numerator)))
+            .Skip(Math.Max(0, found.Count - (Math.Max(1, meter.Numerator) * barCount)))
             .SelectMany(click => click)
             .Select(click => click with { Milliseconds = click.Milliseconds - countInStart })
             .ToList();
-        return new CountIn(clicks, length);
+        return new CountIn(clicks, length * barCount);
     }
 
     /// <summary>The song with the clicks added: what is played while the metronome is on.</summary>
-    public static SoundTimeline WithClicks(SoundTimeline song, IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent) => song.With(For(bars, volumePercent));
+    public static SoundTimeline WithClicks(SoundTimeline song, IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click) =>
+        song.With(For(bars, volumePercent, sound));
 
     /// <summary>
     /// The channel volume (controller 7) a synth has before a song sets one: General MIDI says 100. The results' count-in clicks play on the song's drum
@@ -108,7 +115,61 @@ public static class ClickTrack
     public static int VelocityAt(int usualVelocity, int volumePercent) =>
         Math.Clamp((int)Math.Round(usualVelocity * Math.Clamp(volumePercent, SilentVolumePercent, LoudestVolumePercent) / PercentDivisor), 1, MostVelocity);
 
-    private static IEnumerable<SoundEvent> BarClicks(PlayedBar bar, int volumePercent)
+    /// <summary>How long the beat dot stays lit after a beat, at most (half a beat for a fast one).</summary>
+    public const double DotLitMilliseconds = 100;
+
+    /// <summary>
+    /// What the beat dot shows at a song time (milliseconds) inside the song: the same beats the metronome's clicks fall on, whatever the volume.
+    /// None between beats and outside the bars (the count-in's beats are <see cref="CountInBeatAt"/>).
+    /// </summary>
+    public static ClickBeat BeatAt(IReadOnlyList<PlayedBar> bars, double songMilliseconds)
+    {
+        var bar = bars.FirstOrDefault(played => songMilliseconds >= played.StartMilliseconds && songMilliseconds < played.EndMilliseconds);
+        if (bar is null)
+        {
+            return ClickBeat.None;
+        }
+
+        double beatLength = bar.BeatLengthMilliseconds;
+        double elapsed = songMilliseconds - bar.StartMilliseconds;
+        int beat = (int)Math.Floor(elapsed / beatLength);
+        if (beat >= BeatCount(bar) || !IsLit(elapsed - (beat * beatLength), beatLength))
+        {
+            return ClickBeat.None;
+        }
+
+        return beat == 0 ? ClickBeat.FirstBeat : ClickBeat.Beat;
+    }
+
+    /// <summary>
+    /// What the beat dot shows during a count-in that was made at full volume (the dot ignores the volume) for a play that starts at <paramref name="startMilliseconds"/>, at the song time
+    /// <paramref name="songMilliseconds"/> (before the start): lit with each click of the count-in, brighter on its first beats.
+    /// </summary>
+    public static ClickBeat CountInBeatAt(CountIn countIn, double startMilliseconds, double songMilliseconds)
+    {
+        double sinceCountInStart = songMilliseconds - (startMilliseconds - countIn.LengthMilliseconds);
+        var onsets = countIn.Clicks.Where(click => click.IsNoteOn).ToList();
+        for (int index = 0; index < onsets.Count; index++)
+        {
+            double beatLength = (index + 1 < onsets.Count ? onsets[index + 1].Milliseconds - onsets[index].Milliseconds : countIn.LengthMilliseconds - onsets[index].Milliseconds);
+            double elapsed = sinceCountInStart - onsets[index].Milliseconds;
+            if (elapsed >= 0 && elapsed < beatLength && IsLit(elapsed, beatLength))
+            {
+                return onsets[index].Data2 == FirstBeatVelocity ? ClickBeat.FirstBeat : ClickBeat.Beat;
+            }
+        }
+
+        return ClickBeat.None;
+    }
+
+    /// <summary>The dot is lit for the start of a beat: up to <see cref="DotLitMilliseconds"/>, and half a beat at most.</summary>
+    private static bool IsLit(double millisecondsSinceBeat, double beatLength) => millisecondsSinceBeat < Math.Min(DotLitMilliseconds, beatLength / 2);
+
+    /// <summary>The clicks of a bar: its beats, fewer for a bar shorter than its signature (a pickup).</summary>
+    private static int BeatCount(PlayedBar bar) =>
+        Math.Clamp((int)Math.Ceiling(((bar.EndMilliseconds - bar.StartMilliseconds) - EdgeMilliseconds) / bar.BeatLengthMilliseconds), 1, Math.Max(1, bar.Numerator));
+
+    private static IEnumerable<SoundEvent> BarClicks(PlayedBar bar, int volumePercent, ClickSound sound)
     {
         if (volumePercent <= SilentVolumePercent)
         {
@@ -116,12 +177,12 @@ public static class ClickTrack
         }
 
         double beatLength = bar.BeatLengthMilliseconds;
-        int beats = Math.Clamp((int)Math.Ceiling(((bar.EndMilliseconds - bar.StartMilliseconds) - EdgeMilliseconds) / beatLength), 1, Math.Max(1, bar.Numerator));
+        int beats = BeatCount(bar);
         double clickLength = Math.Min(ClickMilliseconds, beatLength / 2);
         for (int beat = 0; beat < beats; beat++)
         {
             double start = bar.StartMilliseconds + (beat * beatLength);
-            int key = beat == 0 ? FirstBeatKey : BeatKey;
+            int key = beat == 0 ? ClickSounds.FirstBeatKeyOf(sound) : ClickSounds.BeatKeyOf(sound);
             yield return SoundEvent.Of(start, ClickChunk, SoundEvent.NoteOnKind, DrumChannel, key, VelocityAt(beat == 0 ? FirstBeatVelocity : BeatVelocity, volumePercent));
             yield return SoundEvent.Of(start + clickLength, ClickChunk, SoundEvent.NoteOffKind, DrumChannel, key, 0);
         }

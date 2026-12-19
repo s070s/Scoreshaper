@@ -106,8 +106,8 @@ ignored.
   it never changes a file. Its colours come from the app's theme and were checked in Windows' light and dark setting at start-up.
 - **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
   line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (the same list as the Editor: 50 to 150% in tens, and 85%) is heard at once: a part that
-  plays starts again at the same place. **Count-in** (one bar of clicks before the music, once before the loop's first bar when the loop
-  starts later) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says.
+  plays starts again at the same place. **Count-in** (one or two bars of clicks before the music, once before the loop's first bar when the loop
+  starts later) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says, in the sound and for the length that the Editor's **Metronome sound** and **Count-in length** (under **More**) say.
 - **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
   matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
   **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the Editor** (or press
@@ -1093,9 +1093,9 @@ preview. **Follow** scrolls with the play line again after you scrolled away. Un
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F9**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
-before the music, on the song's own beats even when you start in the middle of a bar, and the speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
+(or two, see **Count-in length** below) before the music, on the song's own beats even when you start in the middle of a bar; a song that starts with a pickup bar counts in one full bar of the pickup's own time signature. A small dot next to **Count-in** lights on every beat of the metronome and the count-in, brighter on the first beat of a bar. It shows while **Metronome** or **Count-in** is on (it has no switch of its own), it keeps going when **Metronome volume** is **Off**, and it changes colour without fading. The speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
 **Ctrl+Shift+Page Up** faster). The Play menu has the same lines; the Editor remembers them. When the play line runs ahead
-of the sound you hear (wireless headphones, some sound cards), choose a delay under **More**, **Play line later** (**No delay**, **25 ms later**, and so on). Under **More**, **Metronome volume** (**Off**, **25%** to **100%**) sets how loud the metronome and the count-in click. Each play
+of the sound you hear (wireless headphones, some sound cards), choose a delay under **More**, **Play line later** (**No delay**, **25 ms later**, and so on). Under **More**, **Metronome volume** (**Off**, **25%** to **100%**) sets how loud the metronome and the count-in click. **Metronome sound** (**Click** or **Wood block**) sets what the clicks sound like, and **Count-in length** (**1 bar** or **2 bars**) how long the count-in is; a change of the sound is heard at once, a change of the length from the next **Play**. Neither is written into a saved song, and neither has a key. Each play
 adds a line to sound.log in the logs folder: how many notes were played and how many came too late on a busy PC.
 
 ### Save, rename and delete

@@ -41,6 +41,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Action saveSettings;
     private readonly Func<int> backupMinutes;
     private EditorScreen? screen;
+    private ClickBeat beatDot;
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
@@ -1991,11 +1992,54 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public const string MetronomeVolumeToolTip = "Metronome volume: how loud the metronome and the count-in click.";
 
+    /// <summary>The sound of the metronome and the count-in (the More menu's Metronome sound list); a change while playing is heard at once.</summary>
+    public ClickSound MetronomeSound
+    {
+        get => Enum.IsDefined(editorSettings().MetronomeSound) ? editorSettings().MetronomeSound : ClickSound.Click;
+        set => ChangePlaySetting(nameof(MetronomeSound), settings => settings.MetronomeSound = value);
+    }
+
+    /// <summary>The sounds of the More menu's Metronome sound list, as the numbers the choice list works with.</summary>
+    public static IReadOnlyList<int> MetronomeSoundChoices { get; } = [(int)ClickSound.Click, (int)ClickSound.WoodBlock];
+
+    public const string MetronomeSoundToolTip = "Metronome sound: the sound of the metronome and the count-in clicks.";
+
     public bool HasCountIn
     {
         get => editorSettings().CountIn;
         set => ChangePlaySetting(nameof(HasCountIn), settings => settings.CountIn = value);
     }
+
+    /// <summary>The beat dot of the play row is there while the Metronome or the Count-in is on (no switch of its own).</summary>
+    public bool ShowsBeatDot => HasMetronome || HasCountIn;
+
+    /// <summary>What the beat dot shows now: lit on a beat, brighter on the first beat of a bar; follows the clicks even when their volume is Off.</summary>
+    public ClickBeat BeatDot
+    {
+        get => beatDot;
+        private set
+        {
+            if (beatDot != value)
+            {
+                beatDot = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public const string BeatDotToolTip = "Beat dot: lights on every beat of the metronome and the count-in, brighter on the first beat of a bar.";
+
+    /// <summary>How many bars the count-in clicks, 1 or 2 (applies from the next Play).</summary>
+    public int CountInBars
+    {
+        get => ClickSounds.CountInBarsOf(editorSettings().CountInBars);
+        set => ChangePlaySetting(nameof(CountInBars), settings => settings.CountInBars = ClickSounds.CountInBarsOf(value));
+    }
+
+    /// <summary>The lengths of the More menu's Count-in length list.</summary>
+    public static IReadOnlyList<int> CountInBarsChoices { get; } = [ClickSounds.OneBar, ClickSounds.TwoBars];
+
+    public const string CountInBarsToolTip = "Count-in length: how many bars of clicks come before the music.";
 
     /// <summary>The speed choices: the same list as the Start area's Now playing bar.</summary>
     public static IReadOnlyList<int> SpeedChoices => PlaybackSpeeds.Choices;
@@ -2029,7 +2073,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public static string MetronomeToolTip => EditorKeys.WithKey("Metronome: a click on every beat while playing", EditorAction.ToggleMetronome);
 
-    public static string CountInToolTip => EditorKeys.WithKey("Count-in: one bar of clicks before the music", EditorAction.ToggleCountIn);
+    public static string CountInToolTip => EditorKeys.WithKey("Count-in: one or two bars of clicks before the music", EditorAction.ToggleCountIn);
 
     public static string SpeedToolTip => $"Speed of playing, in percent of the song's tempo ({EditorKeys.ShortcutOf(EditorAction.SlowerPlay)} slower, {EditorKeys.ShortcutOf(EditorAction.FasterPlay)} faster)";
 
@@ -2101,13 +2145,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         change(editorSettings());
         saveSettings();
         OnPropertyChanged(name);
+        if (name is nameof(HasMetronome) or nameof(HasCountIn))
+        {
+            OnPropertyChanged(nameof(ShowsBeatDot));
+        }
+
         ApplyPlaySettings();
         RebuildOverlay();
         if (restarts)
         {
             RestartIfPlaying();
         }
-        else if (transport?.IsPlaying == true && name is nameof(HasMetronome) or nameof(MetronomeVolumePercent))
+        else if (transport?.IsPlaying == true && name is nameof(HasMetronome) or nameof(MetronomeVolumePercent) or nameof(MetronomeSound))
         {
             player.ChangeTimeline(transport.SoundNow());
         }
@@ -2130,7 +2179,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.Loops = settings.PlayLoops;
         transport.HasMetronome = settings.Metronome;
         transport.MetronomeVolumePercent = MetronomeVolumePercent;
+        transport.MetronomeSound = MetronomeSound;
         transport.HasCountIn = settings.CountIn;
+        transport.CountInBars = CountInBars;
         player.LineDelayMilliseconds = LineDelayMilliseconds;
         UpdateSilentTracks();
     }
@@ -2226,6 +2277,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (transport?.IsPlaying != true)
         {
+            BeatDot = ClickBeat.None;
             PianoRoll.ShowPlayLine(null, follows: false);
             PianoRoll.PlaybackStopped();
         }
@@ -2286,6 +2338,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        BeatDot = transport.BeatDotAt(player.HeardMilliseconds);
         double milliseconds = player.Position.TotalMilliseconds;
         bool isChanged = transport.Tick(milliseconds);
         if (ShowsRoll)

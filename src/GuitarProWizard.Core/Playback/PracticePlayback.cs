@@ -9,9 +9,13 @@ using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Core.Playback;
 
-/// <summary>What to practise: a speed (one of <see cref="PlaybackSpeeds.Choices"/>), an optional count-in bar (its clicks as loud as the Editor's metronome volume says) and an optional loop of bars (both bar numbers or neither).</summary>
+/// <summary>
+/// What to practise: a speed (one of <see cref="PlaybackSpeeds.Choices"/>), an optional count-in of one or two bars (its clicks as loud as the Editor's metronome volume says, in the Editor's click sound)
+/// and an optional loop of bars (both bar numbers or neither).
+/// </summary>
 public sealed record PracticeRequest(
-    int SpeedPercent = PracticeSpeeds.FullSpeed, bool CountIn = false, int? FirstBar = null, int? LastBar = null, int ClickVolumePercent = ClickTrack.LoudestVolumePercent);
+    int SpeedPercent = PracticeSpeeds.FullSpeed, bool CountIn = false, int? FirstBar = null, int? LastBar = null, int ClickVolumePercent = ClickTrack.LoudestVolumePercent,
+    ClickSound Sound = ClickSound.Click, int CountInBars = ClickSounds.OneBar);
 
 /// <summary>The loop as places in the practice MIDI: the player starts there and goes back to Start when it reaches End.</summary>
 public sealed record PracticeLoop(TimeSpan Start, TimeSpan End);
@@ -123,7 +127,7 @@ public static class PracticePlayback
             return false;
         }
 
-        long shift = request.CountIn ? clock.FirstBeatTicks * clock.FirstBarBeats : 0;
+        long shift = request.CountIn ? clock.FirstBeatTicks * clock.FirstBarBeats * ClickSounds.CountInBarsOf(request.CountInBars) : 0;
         byte[] practiceBytes = MakeBytes(midi, request, shift, clock);
         var practiceClock = new TempoClock(MidiFileReader.Read(practiceBytes));
         PracticeLoop? loop = null;
@@ -154,7 +158,7 @@ public static class PracticePlayback
         if (shift > 0)
         {
             ShiftNotesAndLaterEvents(chunks, shift);
-            AddClicks(chunks[0], clock.FirstBeatTicks, clock.FirstBarBeats, request.ClickVolumePercent, DrumChannelVolume(chunks));
+            AddClicks(chunks[0], clock.FirstBeatTicks, clock.FirstBarBeats, ClickSounds.CountInBarsOf(request.CountInBars), request.ClickVolumePercent, request.Sound, DrumChannelVolume(chunks));
         }
 
         using var output = new MemoryStream();
@@ -227,10 +231,10 @@ public static class PracticePlayback
     }
 
     /// <summary>
-    /// One click per beat on the drum channel, the first one louder and higher: the metronome's keys and loudness (<see cref="ClickTrack"/>) at the chosen volume, with
-    /// the velocity raised by what the drum channel's own volume takes off, so the clicks keep their loudness. No clicks at volume 0.
+    /// One click per beat on the drum channel for each bar of the count-in, the first beat of each bar louder (and higher for the Click sound): the metronome's keys and loudness (<see cref="ClickTrack"/>)
+    /// at the chosen volume, with the velocity raised by what the drum channel's own volume takes off, so the clicks keep their loudness. No clicks at volume 0.
     /// </summary>
-    private static void AddClicks(TrackChunk chunk, long beatTicks, int beats, int volumePercent, int channelVolume)
+    private static void AddClicks(TrackChunk chunk, long beatTicks, int beatsPerBar, int bars, int volumePercent, ClickSound sound, int channelVolume)
     {
         if (volumePercent <= ClickTrack.SilentVolumePercent)
         {
@@ -240,10 +244,10 @@ public static class PracticePlayback
         long clickLength = Math.Max(1, beatTicks / ClickLengthShare);
         var channel = (FourBitNumber)DrumChannel;
         using var manager = chunk.ManageTimedEvents();
-        for (int beat = 0; beat < beats; beat++)
+        for (int beat = 0; beat < beatsPerBar * bars; beat++)
         {
-            bool isAccent = beat == 0;
-            var key = (SevenBitNumber)(isAccent ? ClickTrack.FirstBeatKey : ClickTrack.BeatKey);
+            bool isAccent = beat % beatsPerBar == 0;
+            var key = (SevenBitNumber)(isAccent ? ClickSounds.FirstBeatKeyOf(sound) : ClickSounds.BeatKeyOf(sound));
             int wanted = ClickTrack.VelocityAt(isAccent ? ClickTrack.FirstBeatVelocity : ClickTrack.BeatVelocity, volumePercent);
             var velocity = (SevenBitNumber)ClickTrack.VelocityOnChannel(wanted, channelVolume);
             long start = beat * beatTicks;

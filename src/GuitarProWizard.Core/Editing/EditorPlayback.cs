@@ -36,13 +36,14 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private SoundTimeline? timeline;
     private SoundTimeline? withClicks;
     private int withClicksVolume;
+    private ClickSound withClicksSound;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
     private readonly SongReadGate gate = readGate ?? new SongReadGate();
     private PreparationInFlight? inFlight;
 
     /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
-    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, SoundTimeline? WithClicks = null, int ClicksVolume = 0);
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, SoundTimeline? WithClicks = null, int ClicksVolume = 0, ClickSound ClicksSound = ClickSound.Click);
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
     private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
@@ -98,6 +99,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             timeline = made.Sound;
             withClicks = made.WithClicks;
             withClicksVolume = made.ClicksVolume;
+            withClicksSound = made.ClicksSound;
             sound = timeline;
             return true;
         }
@@ -117,15 +119,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// beside it, so the first play after an edit does not merge them on the window's thread.
     /// A failure is not reported here: <see cref="TryPrepare"/> tries again and reports it.
     /// </summary>
-    public void PrepareInBackground(int? clickVolumePercent = null)
+    public void PrepareInBackground(int? clickVolumePercent = null, ClickSound clickSound = ClickSound.Click)
     {
         if (timeline == null && inFlight is null)
         {
-            StartPrepare(out _, clickVolumePercent);
+            StartPrepare(out _, clickVolumePercent, clickSound);
         }
     }
 
-    private bool StartPrepare(out string problem, int? clickVolumePercent = null)
+    private bool StartPrepare(out string problem, int? clickVolumePercent = null, ClickSound clickSound = ClickSound.Click)
     {
         problem = "";
         try
@@ -135,7 +137,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             int touchesAtStart = gate.Touches;
             MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => MakeFromScore(clickVolumePercent, cancel.Token), cancel.Token);
+            var work = Task.Run(() => MakeFromScore(clickVolumePercent, clickSound, cancel.Token), cancel.Token);
             inFlight = new PreparationInFlight(work, cancel, touchesAtStart);
             return true;
         }
@@ -147,7 +149,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>Writes the MIDI bytes while the score is held still, then finishes them, reads them once and makes the clock and the sound from that one reading.</summary>
-    private Made MakeFromScore(int? clickVolumePercent, CancellationToken cancelled)
+    private Made MakeFromScore(int? clickVolumePercent, ClickSound clickSound, CancellationToken cancelled)
     {
         try
         {
@@ -159,7 +161,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
                 return MidiWriter.ToBytesInTwoSteps(score);
             });
             PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            return MakeFrom(draft, clickVolumePercent, cancelled);
+            return MakeFrom(draft, clickVolumePercent, clickSound, cancelled);
         }
         catch (OperationCanceledException)
         {
@@ -171,7 +173,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
     }
 
-    private static Made MakeFrom(MidiWriter.MidiDraft draft, int? clickVolumePercent, CancellationToken cancelled)
+    private static Made MakeFrom(MidiWriter.MidiDraft draft, int? clickVolumePercent, ClickSound clickSound, CancellationToken cancelled)
     {
         long started = Stopwatch.GetTimestamp();
         var file = MidiFileReader.ReadFile(MidiWriter.Finish(draft.Bytes, draft.TrackNames));
@@ -186,8 +188,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
 
         cancelled.ThrowIfCancellationRequested();
-        var clicked = ClickTrack.WithClicks(sound, PlayedBarsOn(clock, draft.PlayedBars), volume);
-        return new Made(sound, clock, draft.PlayedBars, "", clicked, volume);
+        var clicked = ClickTrack.WithClicks(sound, PlayedBarsOn(clock, draft.PlayedBars), volume, clickSound);
+        return new Made(sound, clock, draft.PlayedBars, "", clicked, volume, clickSound);
     }
 
     /// <summary>Every start of the beat in the MIDI, in milliseconds (one per time its bar is played); empty before <see cref="TryPrepare"/> or when the beat is not there.</summary>
@@ -195,12 +197,13 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         StartTicks(track, position).Select(tick => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond).ToList();
 
     /// <summary>The song's sound with the metronome's clicks (after <see cref="TryPrepare"/>).</summary>
-    public SoundTimeline WithClicks(int volumePercent = ClickTrack.LoudestVolumePercent)
+    public SoundTimeline WithClicks(int volumePercent = ClickTrack.LoudestVolumePercent, ClickSound sound = ClickSound.Click)
     {
-        if (withClicks is null || withClicksVolume != volumePercent)
+        if (withClicks is null || withClicksVolume != volumePercent || withClicksSound != sound)
         {
-            withClicks = ClickTrack.WithClicks(timeline!, PlayedBars(), volumePercent);
+            withClicks = ClickTrack.WithClicks(timeline!, PlayedBars(), volumePercent, sound);
             withClicksVolume = volumePercent;
+            withClicksSound = sound;
         }
 
         return withClicks;

@@ -5,7 +5,8 @@
              xmlns:vm="clr-namespace:GuitarProWizard.App.ViewModels"
              xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
              xmlns:layout="clr-namespace:GuitarProWizard.Core.Layout;assembly=GuitarProWizard.Core"
-             xmlns:edit="clr-namespace:GuitarProWizard.Core.Editing;assembly=GuitarProWizard.Core">
+             xmlns:edit="clr-namespace:GuitarProWizard.Core.Editing;assembly=GuitarProWizard.Core"
+             xmlns:playback="clr-namespace:GuitarProWizard.Core.Playback;assembly=GuitarProWizard.Core">
   <UserControl.Resources>
     <ItemsPanelTemplate x:Key="HorizontalPanel">
       <StackPanel Orientation="Horizontal" />
@@ -226,6 +227,8 @@
                 <MenuItem Header="{x:Static edit:EditorMenuBar.MuteHiddenTracksLine}" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
                 <MenuItem x:Name="LineDelayMenu" Header="{x:Static edit:EditorMenuBar.LineDelayMenuLine}" ToolTip="{x:Static vm:EditorViewModel.LineDelayToolTip}" />
                 <MenuItem x:Name="MetronomeVolumeMenu" Header="{x:Static edit:EditorMenuBar.MetronomeVolumeMenuLine}" ToolTip="{x:Static vm:EditorViewModel.MetronomeVolumeToolTip}" />
+                <MenuItem x:Name="MetronomeSoundMenu" Header="{x:Static edit:EditorMenuBar.MetronomeSoundMenuLine}" ToolTip="{x:Static vm:EditorViewModel.MetronomeSoundToolTip}" />
+                <MenuItem x:Name="CountInLengthMenu" Header="{x:Static edit:EditorMenuBar.CountInLengthMenuLine}" ToolTip="{x:Static vm:EditorViewModel.CountInBarsToolTip}" />
                 <MenuItem Icon="&#xE711;" Header="{x:Static edit:EditorMenuBar.CloseSongLine}" Click="OnCloseSongClick" InputGestureText="{local:KeyText Editor=CloseSong}" ToolTip="Close this song. Asks about unsaved changes." />
               </ContextMenu>
             </Button.ContextMenu>
@@ -288,6 +291,23 @@
           <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{x:Static vm:EditorViewModel.LoopToolTip}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{x:Static vm:EditorViewModel.MetronomeToolTip}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{x:Static vm:EditorViewModel.CountInToolTip}" />
+          <!-- The beat dot changes colour at once, never fades, so it also suits Windows' reduce animation setting. -->
+          <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Beat dot" ToolTip="{x:Static vm:EditorViewModel.BeatDotToolTip}"
+                   Visibility="{Binding ShowsBeatDot, Converter={StaticResource ShowWhenTrue}}">
+            <Ellipse.Style>
+              <Style TargetType="Ellipse">
+                <Setter Property="Fill" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding BeatDot}" Value="{x:Static playback:ClickBeat.Beat}">
+                    <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding BeatDot}" Value="{x:Static playback:ClickBeat.FirstBeat}">
+                    <Setter Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Ellipse.Style>
+          </Ellipse>
           <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}Speed {0}%" DropDownClosed="OnToolbarChoiceClosed" MinWidth="110" Margin="0,0,4,0"
                     AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
         </WrapPanel>

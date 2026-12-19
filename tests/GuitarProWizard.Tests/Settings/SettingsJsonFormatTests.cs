@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
@@ -45,6 +46,8 @@ public class SettingsJsonFormatTests
         settings.Editor.RecentSongs = [@"C:\Songs\one.gp", @"C:\Songs\two.gp"];
         settings.Editor.PinnedSongs = [@"C:\Songs\one.gp"];
         settings.Editor.PlaySpeedPercent = 75;
+        settings.Editor.MetronomeSound = ClickSound.WoodBlock;
+        settings.Editor.CountInBars = 2;
         settings.Editor.MusicView = MusicViewKind.Roll;
         settings.Editor.RollSplitShare = 0.35;
         settings.Look.Theme = LookTheme.Dark;

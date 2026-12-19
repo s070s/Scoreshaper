@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -391,8 +392,12 @@ public sealed class EditorSettings
     public bool Metronome { get; set; }
     /// <summary>How loud the metronome's clicks and the count-in are, in percent of the usual click (0 to 100).</summary>
     public int MetronomeVolumePercent { get; set; } = 100;
+    /// <summary>The sound of the metronome's clicks and the count-in: Click or WoodBlock (More menu, Metronome sound).</summary>
+    public ClickSound MetronomeSound { get; set; } = ClickSound.Click;
     /// <summary>A bar of clicks comes before the music.</summary>
     public bool CountIn { get; set; }
+    /// <summary>How many bars the count-in clicks, 1 or 2 (More menu, Count-in length); any other saved number counts as 1.</summary>
+    public int CountInBars { get; set; } = 1;
     /// <summary>The play line is drawn this much later (0 to 300 ms), for sound that reaches the ears late.</summary>
     public int LineDelayMilliseconds { get; set; }
     /// <summary>A tool dialog shows its change in the music while it is open (Cancel puts the music back).</summary>

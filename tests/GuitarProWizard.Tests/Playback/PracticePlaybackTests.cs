@@ -130,6 +130,36 @@ public sealed class PracticePlaybackTests : IDisposable
     }
 
     [Fact]
+    public void CountIn_TwoBars_ClicksTwoBarsInTheChosenSound_AndShiftsTheMusicByBoth()
+    {
+        byte[] original = FourFourSong();
+        var originalSong = MidiFileReader.Read(original);
+
+        var result = Make(original, new PracticeRequest(CountIn: true, Sound: ClickSound.WoodBlock, CountInBars: ClickSounds.TwoBars));
+
+        var practice = MidiFileReader.Read(result.Midi);
+        long barTicks = originalSong.TicksPerQuarter * 4;
+        var clicks = DrumClicks(result);
+        Assert.Equal(4.0, result.CountInLength.TotalSeconds, SecondsTolerance);
+        Assert.Equal(StartTicksOfMelodicNotes(originalSong).Select(tick => tick + (2 * barTicks)), StartTicksOfMelodicNotes(practice));
+        Assert.Equal(8, clicks.Count);
+        Assert.All(clicks, click => Assert.Equal(ClickSounds.ClavesKey, click.Pitch));
+        Assert.Equal(2, clicks.Count(click => click.Velocity == clicks[0].Velocity));
+        Assert.True(clicks[0].Velocity > clicks[1].Velocity);
+    }
+
+    [Fact]
+    public void CountIn_TwoBars_InTheClickSound_HighClickOnTheFirstBeatOfEachBar()
+    {
+        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, CountInBars: ClickSounds.TwoBars));
+
+        var clicks = DrumClicks(result);
+        Assert.Equal(
+            [ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey],
+            clicks.Select(click => click.Pitch));
+    }
+
+    [Fact]
     public void CountIn_AtVolumeZero_HasNoClicksButStillShiftsTheMusic()
     {
         var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: 0));

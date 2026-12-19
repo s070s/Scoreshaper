@@ -142,6 +142,70 @@ public class EditorTransportTests : IDisposable
     }
 
     [Fact]
+    public void MetronomeSound_WoodBlock_AndTwoBarCountIn_ReachTheClicksAndTheCountIn()
+    {
+        var (screen, transport) = Open();
+        transport.HasMetronome = true;
+        transport.HasCountIn = true;
+        transport.MetronomeSound = ClickSound.WoodBlock;
+        transport.CountInBars = ClickSounds.TwoBars;
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+
+        var clicks = start!.Sound.Events.Where(message => message.IsNoteOn && message.Chunk == ClickTrack.ClickChunk).ToList();
+        Assert.Equal(16, clicks.Count);
+        Assert.All(clicks, click => Assert.Equal(ClickSounds.ClavesKey, (int)click.Data1));
+        // Bar 2 plays at 60 beats per minute: a bar is 4000 ms, so two bars of count-in are 8000 ms and eight clicks.
+        Assert.InRange(Math.Abs(start.CountIn!.LengthMilliseconds - 8000), 0, TheSameMillisecond);
+        Assert.Equal(8, start.CountIn.Clicks.Count(click => click.IsNoteOn));
+        Assert.All(start.CountIn.Clicks, click => Assert.Equal(ClickSounds.ClavesKey, (int)click.Data1));
+        transport.MetronomeSound = ClickSound.Click;
+        Assert.Contains(transport.SoundNow().Events, message => message.Chunk == ClickTrack.ClickChunk && message.Data1 == ClickTrack.FirstBeatKey);
+    }
+
+    [Fact]
+    public void BeatDot_FollowsTheMetronomeBeats_AlsoAtVolumeOff_AndIsDarkWithoutTheMetronome()
+    {
+        var (_, transport) = Open();
+        transport.HasMetronome = true;
+        transport.MetronomeVolumePercent = ClickTrack.SilentVolumePercent;
+        transport.Begin();
+
+        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(10));
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(510));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(300));
+        // Bar 2 plays at 60 beats per minute: its beats are 1000 ms apart.
+        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(2010));
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(3010));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(3500));
+        transport.HasMetronome = false;
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(10));
+        transport.HasMetronome = true;
+        transport.Pause();
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(10));
+    }
+
+    [Fact]
+    public void BeatDot_DuringTheCountIn_FollowsItsClicks_AlsoAtVolumeOff_AndIsDarkAfterwardsWithoutTheMetronome()
+    {
+        var (screen, transport) = Open();
+        transport.HasCountIn = true;
+        transport.MetronomeVolumePercent = ClickTrack.SilentVolumePercent;
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+
+        // Playing starts at 2000 ms (bar 2, 4000 ms long); the count-in is the four beats of bar 1 before it (0, 500, 1000 and 1500 ms), the first one the real first beat.
+        Assert.Empty(start!.CountIn!.Clicks);
+        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(10));
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(510));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(300));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(-1990));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(start.Milliseconds + 10));
+    }
+
+    [Fact]
     public void Steps_MoveTheCursorByBarAndByBeat()
     {
         var (screen, transport) = Open();

@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -222,6 +223,12 @@ public static class EditorMenuBar
 
     /// <summary>The line of one choice of the Metronome volume list: "Off", "25 %", ...</summary>
     public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent}%";
+
+    /// <summary>The More menu list that sets the sound of the metronome and the count-in clicks: "Click" or "Wood block" (<see cref="ClickSounds.Label"/>).</summary>
+    public const string MetronomeSoundMenuLine = "Metronome sound";
+
+    /// <summary>The More menu list that sets how many bars the count-in clicks: "1 bar" or "2 bars" (<see cref="ClickSounds.CountInLabel"/>).</summary>
+    public const string CountInLengthMenuLine = "Count-in length";
 
     /// <summary>The title of the menu of the voices: the voice typing goes to and every action that adds, moves, copies, splits or merges voices.</summary>
     public const string VoiceMenuTitle = "Voice";

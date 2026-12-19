@@ -8,6 +8,7 @@ using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Layout;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -42,6 +43,8 @@ public partial class EditorView : UserControl
         BuildMenuBar();
         BuildChoiceMenu(LineDelayMenu, EditorViewModel.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
         BuildChoiceMenu(MetronomeVolumeMenu, EditorViewModel.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
+        BuildChoiceMenu(MetronomeSoundMenu, EditorViewModel.MetronomeSoundChoices, choice => ClickSounds.Label((ClickSound)choice), model => (int)model.MetronomeSound, (model, value) => model.MetronomeSound = (ClickSound)value);
+        BuildChoiceMenu(CountInLengthMenu, EditorViewModel.CountInBarsChoices, ClickSounds.CountInLabel, model => model.CountInBars, (model, value) => model.CountInBars = value);
         Loaded += OnLoaded;
         IsVisibleChanged += OnVisibleChanged;
         PreviewKeyDown += OnEditorKeyDown;
