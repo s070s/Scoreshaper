@@ -757,7 +757,7 @@
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="File type and file names of the new files. Folders inside your songs folder are made again in the save folder." />
 
               <TextBlock Text="Files" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program.">
+              <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program; MusicXML opens in other score programs; a text tab is one .txt file per song with every string track.">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFormats}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Format}" />
               </app:SettingRow>
               <app:SettingRow Title="PDF sheets" Description="Also a printable PDF with notes and tab for every part and practice speed. The look of the sheets is set on the Notation page."

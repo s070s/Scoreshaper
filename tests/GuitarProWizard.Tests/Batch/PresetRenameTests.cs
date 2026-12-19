@@ -9,6 +9,9 @@ namespace GuitarProWizard.Tests.Batch;
 public sealed class PresetRenameTests : IDisposable
 {
     private const int ExpectedPresetCount = 40;
+
+    /// <summary>Presets made after 1.2.2: they have no old name, so the rename table has no row for them.</summary>
+    private static readonly string[] PresetsWithoutOldName = [BuiltInPresets.ConvertOnlyPresetName];
     private const int BarCount = 20;
 
     private const string OldGuitarBassDrums = "Split guitar, bass and drums separately";
@@ -80,8 +83,8 @@ public sealed class PresetRenameTests : IDisposable
     [Fact]
     public void ThreeSplitSeparatelyPresets_BecomeOne_SoTheCountIsTwoLess()
     {
-        Assert.Equal(ExpectedPresetCount, BuiltInPresets.Names.Count);
-        Assert.Equal(ExpectedPresetCount, BuiltInPresets.Names.Distinct().Count());
+        Assert.Equal(ExpectedPresetCount + PresetsWithoutOldName.Length, BuiltInPresets.Names.Count);
+        Assert.Equal(ExpectedPresetCount + PresetsWithoutOldName.Length, BuiltInPresets.Names.Distinct().Count());
     }
 
     [Theory]
@@ -125,7 +128,7 @@ public sealed class PresetRenameTests : IDisposable
         var newNames = RenameTable().Select(row => (string)row[1]).Distinct().ToList();
 
         Assert.Equal(ExpectedPresetCount, newNames.Count);
-        Assert.Equal(newNames.Order(), BuiltInPresets.Names.Order());
+        Assert.Equal(newNames.Order(), BuiltInPresets.Names.Except(PresetsWithoutOldName).Order());
     }
 
     [Fact]

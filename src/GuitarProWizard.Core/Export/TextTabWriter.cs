@@ -41,6 +41,22 @@ public static class TextTabWriter
     /// <summary>The file's bytes: UTF-8 without a byte order mark.</summary>
     public static byte[] ToBytes(string text) => Utf8WithoutBom.GetBytes(text);
 
+    /// <summary>
+    /// The text tabs of every track with strings, one after the other, each under a line with the name of its track ("" for a song without such a track); the file of a whole song.
+    /// </summary>
+    public static string WriteAll(Score score)
+    {
+        var sections = score.Tracks.Where(track => StringedStaff(track) is not null)
+            .Select(track => HeadingOf(track) + LineEnd + Write(track));
+        return string.Concat(sections);
+    }
+
+    private static string HeadingOf(Track track)
+    {
+        string name = string.Concat(track.Name.Where(letter => !char.IsControl(letter))).Trim();
+        return name.Length > 0 ? name : $"Track {track.Index + 1}";
+    }
+
     /// <summary>The text tab of the track: every bar, in rows. Throws <see cref="ArgumentException"/> for a track without strings (<see cref="StringedStaff"/> says which).</summary>
     public static string Write(Track track)
     {

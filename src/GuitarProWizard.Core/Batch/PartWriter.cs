@@ -34,6 +34,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     public const string ExistsReason = "The files already exist.";
     /// <summary>Ending of an output entry that was not written because the file exists (If file exists = Skip).</summary>
     private const string SkippedOutputEnding = " (exists, skipped)";
+    private const string NoStringTrack = "The song has no track with strings (guitar, bass), so it has no text tab.";
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
     public const string TemporarySuffix = ".partial";
 
@@ -165,6 +166,20 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
                 continue;
             }
 
+            if (IsConvertedFormat(extension))
+            {
+                string convertProblem = WriteConverted(finalPath, extension, score, report);
+                if (convertProblem.Length > 0)
+                {
+                    return (convertProblem, wrote);
+                }
+
+                report.Outputs.Add(finalPath);
+                report.ReplacedFiles |= existedBefore;
+                wrote = true;
+                continue;
+            }
+
             bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
             byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
             string problem = WriteValidated(finalPath, bytes,
@@ -180,6 +195,32 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         return ("", wrote);
+    }
+
+    private static bool IsConvertedFormat(string extension) =>
+        extension.Equals(MusicXmlWriter.Extension, StringComparison.OrdinalIgnoreCase) || extension.Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Writes the MusicXML file (what it cannot hold goes into the part's warnings) or the text tab file (every string track) of the part; "" or the reason the part failed.
+    /// </summary>
+    private string WriteConverted(string finalPath, string extension, Score score, PartReport report)
+    {
+        if (extension.Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            string text = TextTabWriter.WriteAll(score);
+            return text.Length == 0 ? NoStringTrack : WriteValidated(finalPath, TextTabWriter.ToBytes(text), OutputValidator.CheckTextTab);
+        }
+
+        try
+        {
+            var written = MusicXmlWriter.Write(score);
+            report.Warnings.AddRange(written.Notices);
+            return WriteValidated(finalPath, written.Bytes, bytes => OutputValidator.CheckMusicXml(bytes, score.Tracks.Count));
+        }
+        catch (InvalidDataException error)
+        {
+            return error.Message;
+        }
     }
 
     /// <summary>

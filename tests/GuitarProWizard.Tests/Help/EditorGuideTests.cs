@@ -185,6 +185,17 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_MusicXmlExport_NamesTheMenuLine_TheFileEndings_AndWhatTheFileDoesNotCarry()
+    {
+        string guide = ReadGuide();
+
+        Assert.Contains("**" + EditorMenuBar.ExportMusicXmlLine + "**", guide, StringComparison.Ordinal);
+        Assert.Contains("**.musicxml**", guide, StringComparison.Ordinal);
+        Assert.Contains("**.mxl**", guide, StringComparison.Ordinal);
+        Assert.Contains("**What a MusicXML file does not carry**", guide, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Guide_VoicePart_NamesTheVoiceMenuAndEveryLineOfIt_AndTheStatusLineLists()
     {
         string guide = ReadGuide();

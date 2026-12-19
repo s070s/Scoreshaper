@@ -90,6 +90,8 @@ public static class Choices
         new(OutputFormat.GuitarProAndMidi, "Guitar Pro + MIDI"),
         new(OutputFormat.GuitarPro, "Guitar Pro"),
         new(OutputFormat.Midi, "MIDI"),
+        new(OutputFormat.MusicXml, "MusicXML"),
+        new(OutputFormat.TextTab, "Text tab"),
         new(OutputFormat.CatalogOnly, "Catalogue only"),
     ];
 

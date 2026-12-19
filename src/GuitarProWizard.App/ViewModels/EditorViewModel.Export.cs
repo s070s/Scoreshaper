@@ -88,6 +88,40 @@ public sealed partial class EditorViewModel
         SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
     }
 
+    /// <summary>File, Export as MusicXML…: the whole song as a .musicxml or .mxl file (EditorMusicXml does the work); what the file leaves out comes as a warning.</summary>
+    private void ExportMusicXml()
+    {
+        if (screen is not { } current || !CanSave)
+        {
+            return;
+        }
+
+        string problem = EditorMusicXml.Check(ProductInfo.IsDemo);
+        if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
+            return;
+        }
+
+        string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
+        string? path = Dialogs.PickMusicXmlSavePath(EditorMusicXml.SuggestedName(songName), ExportFolder());
+        if (path is null)
+        {
+            return;
+        }
+
+        var result = EditorMusicXml.SaveTo(current.Score, path, ProductInfo.IsDemo);
+        if (result.Problem.Length > 0)
+        {
+            ShowSaveNotice(result.Problem, NoticeKind.Error);
+            return;
+        }
+
+        string line = EditorExport.DoneLine(result.Files);
+        ShowSaveNotice(result.Warning.Length > 0 ? $"{line} {result.Warning}" : line, result.Warning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
+        SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
+    }
+
     /// <summary>File, Copy as text tab: the same text, on the clipboard.</summary>
     private void CopyTextTab()
     {

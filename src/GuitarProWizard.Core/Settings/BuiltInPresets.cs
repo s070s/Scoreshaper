@@ -9,6 +9,7 @@ public static class BuiltInPresets
     public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per family";
     public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, repeats left out, one set of files per family";
     public const string OneBarRiffsPresetName = "1-bar riffs from all songs, repeats left out";
+    public const string ConvertOnlyPresetName = "Convert only";
 
     private const string GuitarsBassDrums = "Guitars, Bass, Drums";
     private const string RiffFileNameTemplate = "{song} - {track} - bar {start:000}";
@@ -138,6 +139,8 @@ public static class BuiltInPresets
         },
 
         // ----- Whole songs (conversion and clean-up) -----
+        // Every song as it is: no cut, no track or pitch change, nothing left out; the file type is the "Save as" setting.
+        [ConvertOnlyPresetName] = settings => SetWholeSong(settings, OutputFormat.GuitarProAndMidi),
         ["Whole songs as MIDI files"] = settings => SetWholeSong(settings, OutputFormat.Midi),
         ["Whole songs as Guitar Pro files"] = settings => SetWholeSong(settings, OutputFormat.GuitarPro),
         ["Whole songs, repeat signs written out"] = settings =>

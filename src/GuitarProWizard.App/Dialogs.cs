@@ -52,6 +52,28 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    /// <summary>The save window for MusicXML: .musicxml (plain) or .mxl (compressed; the choice of the list decides). Returns the path, or null when the musician cancels.</summary>
+    public static string? PickMusicXmlSavePath(string suggestedName, string folder)
+    {
+        string plain = MusicXmlWriter.Extension;
+        string compressed = MusicXmlWriter.CompressedExtension;
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export as MusicXML",
+            FileName = suggestedName,
+            Filter = $"MusicXML (*{plain})|*{plain}|Compressed MusicXML (*{compressed})|*{compressed}",
+            DefaultExt = plain,
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     /// <summary>The save window for a text tab: only .txt files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
     public static string? PickTextTabSavePath(string suggestedName, string folder)
     {

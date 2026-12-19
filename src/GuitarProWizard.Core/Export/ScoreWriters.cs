@@ -47,6 +47,29 @@ public static class OutputFormats
             return extensions;
         }
 
+        if (format == OutputFormat.MusicXml)
+        {
+            extensions.Add(MusicXmlWriter.Extension);
+        }
+        else if (format == OutputFormat.TextTab)
+        {
+            extensions.Add(TextTabWriter.Extension);
+        }
+        else
+        {
+            AddGuitarProAndMidi(format, extensions);
+        }
+
+        if (makeSheets)
+        {
+            extensions.Add(Sheets.SheetWriter.Extension);
+        }
+
+        return extensions;
+    }
+
+    private static void AddGuitarProAndMidi(OutputFormat format, List<string> extensions)
+    {
         if (format != OutputFormat.Midi)
         {
             extensions.Add(GuitarProWriter.Extension);
@@ -56,13 +79,6 @@ public static class OutputFormats
         {
             extensions.Add(MidiWriter.Extension);
         }
-
-        if (makeSheets)
-        {
-            extensions.Add(Sheets.SheetWriter.Extension);
-        }
-
-        return extensions;
     }
 }
 

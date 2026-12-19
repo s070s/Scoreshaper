@@ -78,6 +78,9 @@ public enum MenuSetting
     /// <summary>The line puts the track under the cursor on the clipboard as a text tab (File menu; no key). Off in the Demo and on a track without strings.</summary>
     TextTabCopy,
 
+    /// <summary>The line writes the whole song as a MusicXML file (File menu; no key). Off in the Demo.</summary>
+    MusicXmlExport,
+
     /// <summary>The View menu's Part line: a list of the song's parts (and All tracks) that shows one at a time, filled in when the menu opens.</summary>
     PartChoice,
 }
@@ -185,6 +188,7 @@ public static class EditorMenuBar
     public const string ExportLine = "Export…";
     public const string ExportTextTabLine = "Export as text tab…";
     public const string CopyTextTabLine = "Copy as text tab";
+    public const string ExportMusicXmlLine = "Export as MusicXML…";
     public const string PrintLine = "Print…";
     public const string RenameFileLine = "Rename file…";
     public const string SongInformationLine = "Song information…";
@@ -285,6 +289,7 @@ public static class EditorMenuBar
             new(ExportLine, Setting: MenuSetting.ExportWindow),
             new(ExportTextTabLine, Setting: MenuSetting.TextTabExport),
             new(CopyTextTabLine, Setting: MenuSetting.TextTabCopy),
+            new(ExportMusicXmlLine, Setting: MenuSetting.MusicXmlExport),
             Line(PrintLine, EditorAction.Print),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
@@ -551,7 +556,7 @@ public static class EditorMenuBar
             return state.HasSong && state.IsPageLayout;
         }
 
-        if (item.Setting == MenuSetting.ExportWindow)
+        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport)
         {
             return state.HasSong && state.CanSave;
         }
@@ -645,7 +650,7 @@ public static class EditorMenuBar
             return PageLayoutOnlyReason;
         }
 
-        if (item.Setting == MenuSetting.ExportWindow)
+        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport)
         {
             return DemoDoesNotSaveReason;
         }

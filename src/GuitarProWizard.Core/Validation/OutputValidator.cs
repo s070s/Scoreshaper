@@ -75,6 +75,26 @@ public static class OutputValidator
         return CompareCounts(reopened, expected, "reopened Guitar Pro file");
     }
 
+    /// <summary>A MusicXML output must be well-formed XML (the DOCTYPE is not fetched) with one part for each track.</summary>
+    public static string CheckMusicXml(byte[] bytes, int expectedTracks)
+    {
+        try
+        {
+            using var stream = new MemoryStream(bytes);
+            using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Ignore, XmlResolver = null });
+            var root = System.Xml.Linq.XDocument.Load(reader).Root;
+            int parts = root?.Elements("part").Count() ?? 0;
+            return root?.Name.LocalName == "score-partwise" && parts == expectedTracks ? "" : "The MusicXML output does not hold the song's tracks.";
+        }
+        catch (System.Xml.XmlException error)
+        {
+            return ErrorText.Describe(error, "The MusicXML output could not be reopened", ErrorText.TryAgainOrSupport);
+        }
+    }
+
+    /// <summary>A text tab output must not be empty.</summary>
+    public static string CheckTextTab(byte[] bytes) => bytes.Length == 0 ? "The text tab output is empty." : "";
+
     public static string CheckMidi(byte[] bytes)
     {
         if (bytes.Length <= MidiHeaderLength)

@@ -172,6 +172,8 @@ public static class ResultSentences
         {
             OutputFormat.GuitarProAndMidi => "Guitar Pro and MIDI files",
             OutputFormat.GuitarPro => "Guitar Pro files",
+            OutputFormat.MusicXml => "MusicXML files",
+            OutputFormat.TextTab => "text tab files (.txt)",
             _ => "MIDI files",
         };
         string pdfs = !sheets.MakeSheets ? ""

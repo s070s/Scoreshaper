@@ -21,7 +21,7 @@ public enum OutputFilesMode { AllTogether, OnePerTrack, OnePerFamily }
 public enum ExistingFileMode { Skip, Overwrite, AddNumber }
 
 /// <summary>CatalogOnly: songs are only described in the catalog; no song files are written.</summary>
-public enum OutputFormat { GuitarProAndMidi, GuitarPro, Midi, CatalogOnly }
+public enum OutputFormat { GuitarProAndMidi, GuitarPro, Midi, CatalogOnly, MusicXml, TextTab }
 
 /// <summary>Paper size of printed sheets.</summary>
 public enum PaperSize { A4, Letter }

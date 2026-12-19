@@ -1,0 +1,366 @@
+using System.Globalization;
+using System.Xml;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
+
+namespace GuitarProWizard.Core.Export;
+
+/// <summary>Where a beat is written: its length in units, the voice and staff numbers (0 = the part has one staff), the spelling of its bar and whether the part is written at another height.</summary>
+internal readonly record struct MusicXmlSlot(int VoiceNumber, int StaffNumber, bool UsesFlats, int Duration = 0);
+
+/// <summary>The notes and rests of one part (<see cref="MusicXmlWriter"/> says what is written for a note).</summary>
+internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, int partNumber)
+{
+    private const int LowestWrittenPitch = 12;
+    private const int HighestWrittenPitch = 131;
+    private const int OctaveOfMidiZero = -1;
+    private const int TopStaffLinePosition = 38;
+    private const int DefaultDrumStaffLine = 3;
+    private const int StepsPerOctave = 7;
+    private const string Steps = "CDEFGAB";
+    private const string OutOfRange = "A note in this song is lower than C0 or higher than B9, which MusicXML cannot hold. Nothing was written.";
+
+    /// <summary>How many semitones the staff is written above its sound (its notes are written at the written pitch); 0 for a tab or drum staff.</summary>
+    public static int WrittenShiftOf(Staff staff) => staff.IsStringed || staff.IsPercussion ? 0 : -(int)staff.DisplayTranspositionPitch;
+
+    public void WriteRest(Beat beat, MusicXmlSlot slot)
+    {
+        writer.WriteStartElement("note");
+        WriteEmpty("rest");
+        WriteNumber("duration", slot.Duration);
+        WriteShape(beat, slot);
+        writer.WriteEndElement();
+    }
+
+    public void WriteNote(Beat beat, Note note, bool isChord, MusicXmlSlot slot)
+    {
+        CountLeftOut(beat, note, isFirstNote: !isChord);
+        // A tied note sounds as the note it is tied from, whatever fret a file gives it.
+        var sounding = MusicReader.TieStart(note);
+        writer.WriteStartElement("note");
+        if (isChord)
+        {
+            WriteEmpty("chord");
+        }
+
+        if (note.IsPercussion)
+        {
+            WriteUnpitched(note);
+        }
+        else
+        {
+            WritePitch(sounding, slot);
+        }
+
+        WriteNumber("duration", slot.Duration);
+        WriteTies(note);
+        if (note.IsPercussion)
+        {
+            writer.WriteStartElement("instrument");
+            writer.WriteAttributeString("id", MusicXmlPart.InstrumentId(partNumber, MusicReader.SoundingPitch(note)));
+            writer.WriteEndElement();
+        }
+
+        WriteShape(beat, slot);
+        WriteNotations(note, sounding);
+        writer.WriteEndElement();
+    }
+
+    private void WriteEmpty(string name)
+    {
+        writer.WriteStartElement(name);
+        writer.WriteEndElement();
+    }
+
+    private void WriteNumber(string name, int number) => writer.WriteElementString(name, number.ToString(CultureInfo.InvariantCulture));
+
+    // ----- Pitch -----
+
+    private void WritePitch(Note sounding, MusicXmlSlot slot)
+    {
+        int pitch = (int)sounding.RealValue + WrittenShiftOf(sounding.Beat.Voice.Bar.Staff);
+        if (pitch < LowestWrittenPitch || pitch > HighestWrittenPitch)
+        {
+            throw new InvalidDataException(OutOfRange);
+        }
+
+        var spelled = MusicXmlPitch.Spell(pitch, slot.UsesFlats);
+        writer.WriteStartElement("pitch");
+        writer.WriteElementString("step", spelled.Step);
+        if (spelled.Alter != 0)
+        {
+            WriteNumber("alter", spelled.Alter);
+        }
+
+        WriteNumber("octave", spelled.Octave);
+        writer.WriteEndElement();
+    }
+
+    /// <summary>A drum note stands where its drum is drawn on the drum staff (the top line is F5); the instrument id names the drum.</summary>
+    private void WriteUnpitched(Note note)
+    {
+        var articulations = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
+        int index = (int)note.PercussionArticulation;
+        int staffLine = index >= 0 && index < articulations.Count ? (int)Math.Round(articulations[index].StaffLine) : DefaultDrumStaffLine;
+        int position = Math.Max(0, TopStaffLinePosition - staffLine);
+        writer.WriteStartElement("unpitched");
+        writer.WriteElementString("display-step", Steps.Substring(position % StepsPerOctave, 1));
+        WriteNumber("display-octave", position / StepsPerOctave);
+        writer.WriteEndElement();
+    }
+
+    // ----- Length, ties -----
+
+    /// <summary>The voice, the kind of note, its dots, its tuplet and its staff, in the order the format asks for.</summary>
+    private void WriteShape(Beat beat, MusicXmlSlot slot)
+    {
+        WriteNumber("voice", slot.VoiceNumber);
+        writer.WriteElementString("type", TypeNameOf(beat.Duration));
+        for (int dot = 0; dot < (int)beat.Dots; dot++)
+        {
+            WriteEmpty("dot");
+        }
+
+        if (beat.HasTuplet && beat.TupletDenominator > 0)
+        {
+            writer.WriteStartElement("time-modification");
+            WriteNumber("actual-notes", (int)beat.TupletNumerator);
+            WriteNumber("normal-notes", (int)beat.TupletDenominator);
+            writer.WriteEndElement();
+        }
+
+        if (slot.StaffNumber > 0)
+        {
+            WriteNumber("staff", slot.StaffNumber);
+        }
+    }
+
+    private static string TypeNameOf(Duration duration) => (int)duration switch
+    {
+        -4 => "long",
+        -2 => "breve",
+        1 => "whole",
+        2 => "half",
+        4 => "quarter",
+        8 => "eighth",
+        16 => "16th",
+        32 => "32nd",
+        64 => "64th",
+        128 => "128th",
+        256 => "256th",
+        _ => "quarter",
+    };
+
+    private void WriteTies(Note note)
+    {
+        WriteTie(note.IsTieDestination, "stop");
+        WriteTie(note.IsTieOrigin, "start");
+    }
+
+    private void WriteTie(bool isTied, string type)
+    {
+        if (!isTied)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("tie");
+        writer.WriteAttributeString("type", type);
+        writer.WriteEndElement();
+    }
+
+    // ----- Notations: ties, slides, technical marks -----
+
+    private void WriteNotations(Note note, Note sounding)
+    {
+        bool isTied = note.IsTieDestination || note.IsTieOrigin;
+        bool hasSlide = IsSlideStart(note) || note.SlideOrigin is not null;
+        var technical = TechnicalMarksOf(note, sounding);
+        if (!isTied && !hasSlide && technical.Count == 0)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("notations");
+        WriteTied(note.IsTieDestination, "stop");
+        WriteTied(note.IsTieOrigin, "start");
+        WriteSlide(IsSlideStart(note), "start");
+        WriteSlide(note.SlideOrigin is not null, "stop");
+        if (technical.Count > 0)
+        {
+            writer.WriteStartElement("technical");
+            technical.ForEach(mark => mark());
+            writer.WriteEndElement();
+        }
+
+        writer.WriteEndElement();
+    }
+
+    private void WriteTied(bool isTied, string type)
+    {
+        if (!isTied)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("tied");
+        writer.WriteAttributeString("type", type);
+        writer.WriteEndElement();
+    }
+
+    private static bool IsSlideStart(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato && note.SlideTarget is not null;
+
+    private void WriteSlide(bool isSlide, string type)
+    {
+        if (!isSlide)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("slide");
+        writer.WriteAttributeString("type", type);
+        writer.WriteAttributeString("number", "1");
+        if (type == "start")
+        {
+            writer.WriteAttributeString("line-type", "solid");
+        }
+
+        writer.WriteEndElement();
+    }
+
+    /// <summary>What goes into the note's technical element, each as the call that writes it: the string and fret of a tab note, hammer-on, pull-off, bend and harmonic.</summary>
+    private List<Action> TechnicalMarksOf(Note note, Note sounding)
+    {
+        var marks = new List<Action>();
+        var staff = sounding.Beat.Voice.Bar.Staff;
+        int stringNumber = staff.Tuning.Count - (int)sounding.String + 1;
+        if (staff.IsStringed && sounding.IsStringed && stringNumber >= 1 && stringNumber <= staff.Tuning.Count)
+        {
+            marks.Add(() => WriteNumber("string", stringNumber));
+            marks.Add(() => WriteNumber("fret", (int)sounding.Fret));
+        }
+
+        if (note.IsHammerPullOrigin)
+        {
+            marks.Add(() => WriteHammerOrPull(HammerPullName(note, note.HammerPullDestination), "start"));
+        }
+
+        if (note.HammerPullOrigin is { } origin)
+        {
+            marks.Add(() => WriteHammerOrPull(HammerPullName(origin, note), "stop"));
+        }
+
+        marks.AddRange(BendStepsOf(note).Select(step => (Action)(() => WriteBend(step))));
+        if (note.HarmonicType != HarmonicType.None)
+        {
+            marks.Add(() => WriteHarmonic(note.HarmonicType));
+        }
+
+        return marks;
+    }
+
+    /// <summary>"pull-off" when the note it goes to is lower, else "hammer-on".</summary>
+    private static string HammerPullName(Note from, Note? to) =>
+        to is not null && MusicReader.SoundingPitch(to) < MusicReader.SoundingPitch(from) ? "pull-off" : "hammer-on";
+
+    private void WriteHammerOrPull(string name, string type)
+    {
+        writer.WriteStartElement(name);
+        writer.WriteAttributeString("type", type);
+        writer.WriteAttributeString("number", "1");
+        writer.WriteEndElement();
+    }
+
+    private void WriteHarmonic(HarmonicType type)
+    {
+        writer.WriteStartElement("harmonic");
+        WriteEmpty(type == HarmonicType.Natural ? "natural" : "artificial");
+        writer.WriteEndElement();
+    }
+
+    private readonly record struct BendStep(double Semitones, bool IsPreBend, bool IsRelease);
+
+    /// <summary>
+    /// The bend as steps one after another: a bend that starts raised is a pre-bend, then each rise is a bend and each fall a release (the points are in quarter tones,
+    /// MusicXML counts semitones). Where in the note each step happens is not written.
+    /// </summary>
+    private static List<BendStep> BendStepsOf(Note note)
+    {
+        var steps = new List<BendStep>();
+        var points = note.BendPoints?.OrderBy(point => point.Offset).ToList() ?? [];
+        double level = 0;
+        for (int index = 0; index < points.Count; index++)
+        {
+            double change = points[index].Value - level;
+            level = points[index].Value;
+            if (change == 0)
+            {
+                continue;
+            }
+
+            bool isPreBend = index == 0 && change > 0;
+            steps.Add(new BendStep(Math.Abs(change) / 2, isPreBend, IsRelease: change < 0));
+        }
+
+        return steps;
+    }
+
+    private void WriteBend(BendStep step)
+    {
+        writer.WriteStartElement("bend");
+        writer.WriteElementString("bend-alter", step.Semitones.ToString("0.##", CultureInfo.InvariantCulture));
+        if (step.IsPreBend)
+        {
+            WriteEmpty("pre-bend");
+        }
+
+        if (step.IsRelease)
+        {
+            WriteEmpty("release");
+        }
+
+        writer.WriteEndElement();
+    }
+
+    // ----- What is left out -----
+
+    /// <summary>Counts what the note and its beat carry that the file does not hold (the beat's marks are counted once, with its first note).</summary>
+    private void CountLeftOut(Beat beat, Note note, bool isFirstNote)
+    {
+        CountIf(note.IsPalmMute, "palm mute");
+        CountIf(note.IsLetRing, "let ring");
+        CountIf(note.IsStaccato, "staccato");
+        CountIf(note.Accentuated != AccentuationType.None, "accent");
+        CountIf(note.Vibrato != VibratoType.None, "vibrato");
+        CountIf(note.IsGhost, "ghost note");
+        CountIf(note.IsDead, "dead note");
+        CountIf(note.TrillValue >= 0, "trill");
+        CountIf(note.Ornament != NoteOrnament.None, "ornament");
+        CountIf(note.IsLeftHandTapped, "left-hand tap");
+        CountIf(note.IsSlurOrigin, "slur");
+        CountIf(note.SlideInType != SlideInType.None, "slide into a note");
+        CountIf(note.SlideOutType != SlideOutType.None && !IsSlideStart(note), "slide out of a note");
+        if (!isFirstNote)
+        {
+            return;
+        }
+
+        CountIf(beat.Vibrato != VibratoType.None, "vibrato");
+        CountIf(beat.IsPalmMute, "palm mute");
+        CountIf(beat.IsLetRing, "let ring");
+        CountIf(beat.Slap || beat.Pop || beat.Tap, "slap, pop or tap");
+        CountIf(beat.HasWhammyBar, "whammy bar");
+        CountIf(beat.BrushType != BrushType.None, "brush or arpeggio");
+        CountIf(beat.IsTremolo, "tremolo picking");
+        CountIf(beat.FadeIn, "fade in");
+        CountIf(beat.PickStroke != PickStroke.None, "pick stroke");
+    }
+
+    private void CountIf(bool isLeftOut, string name)
+    {
+        if (isLeftOut)
+        {
+            dropped.Add(name);
+        }
+    }
+}

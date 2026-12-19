@@ -44,13 +44,13 @@ dotnet run --project src/GuitarProWizard.Cli -c Release -- --input input --outpu
 
 Options: `--input <folder>` and `--output <folder>` (required), `--preset "<name>"` (default "Practice parts of about 16 bars, repeats left out"; a preset name from before 1.2.2 still works and the tool says its new name), `--settings <file>` (a saved settings JSON file), `--dry-run` (Preview only), `--key "<song>=<key>"` (pick the key of a song whose key is unclear; repeatable), `--only-chosen-keys` (process only those songs: the second pass of "Move to key"), `--help`, `-h` or `/?` (print the options and exit codes, exit code 0). Songs with an unclear key are printed with a ready-to-copy `--key` option. Exit code 0 = all fine, 1 = some files failed, 2 = bad options or settings, 3 = stopped with Ctrl+C (a second Ctrl+C ends the program at once), 4 = an unexpected problem (details saved in `%LocalAppData%\ScoreShaper\logs`). With `--dry-run` the summary says "Planned" instead of "Done".
 
-Built-in presets (40; the old names of 1.2.1 and earlier are in the rename table of the guide):
+Built-in presets (41; the old names of 1.2.1 and earlier are in the rename table of the guide):
 
 | Group | Presets |
 |---|---|
 | Cutting songs into parts | Practice parts of about 16 bars, repeats left out (default) · Practice parts of 4 / 8 / 16 / 32 bars · Practice parts of 4 bars, repeats left out · Practice parts of 1 beat · Practice parts of 2 beats · Practice parts of 2 beats, repeats left out · Practice parts by section · Practice parts by section, repeats left out · Practice parts between repeat signs · Practice parts cut at empty bars · Practice parts of equal length, 4 per song · Printable practice sheets, one per instrument · Printable practice sheets, whole band on one sheet · 1-bar riffs from all songs, repeats left out |
 | Leave out repeated music | Whole songs, repeats left out · Whole songs, repeats left out in any key |
-| Whole songs | Whole songs as MIDI files · Whole songs as Guitar Pro files · Whole songs, repeat signs written out · Whole songs, plain notes only (no lyrics, chords, markers, dynamics or techniques) |
+| Whole songs | Convert only (no change; Save as also offers MusicXML and a text tab) · Whole songs as MIDI files · Whole songs as Guitar Pro files · Whole songs, repeat signs written out · Whole songs, plain notes only (no lyrics, chords, markers, dynamics or techniques) |
 | Instruments in separate files | Whole songs, one file per instrument · Whole songs, one file per track · Practice parts of about 16 bars, repeats left out, one set of files per instrument · Whole songs, guitars only · Whole songs, bass only · Whole songs, drums only |
 | Play-along backing tracks | MIDI backing track without guitars / bass / drums |
 | Track changes | Tracks split into low and high at middle C · Guitar tracks merged into one track · Tracks in standard order (Vocals, Guitars, Keys, Bass, Drums) |

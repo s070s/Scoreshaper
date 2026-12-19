@@ -53,6 +53,8 @@ public static class PresetGuide
         ["Whole songs, repeats left out"] = (Duplicates, "Keeps whole songs, but leaves out bars that repeat earlier music."),
         ["Whole songs, repeats left out in any key"] = (Duplicates,
             "Keeps whole songs, leaves out bars that repeat earlier music, also when repeated higher or lower."),
+        [BuiltInPresets.ConvertOnlyPresetName] = (WholeSongs,
+            "Changes nothing in the music: every song is only converted. Under \"All settings\", \"Save as\" also offers MusicXML and a text tab (one .txt per song with every string track)."),
         ["Whole songs as MIDI files"] = (WholeSongs, "Turns every song into a MIDI file."),
         ["Whole songs as Guitar Pro files"] = (WholeSongs, "Saves every song as a Guitar Pro 7 file (.gp): turns MIDI, MusicXML and old .gp3-.gp5 files into Guitar Pro tab."),
         ["Whole songs, repeat signs written out"] = (WholeSongs, "Writes repeat signs out as plain bars, so the song plays straight through."),
