@@ -385,7 +385,7 @@ public static class Dialogs
     /// <summary>A page that stays open beside the Editor, not a dialog (the Compare window): its links open songs in the Editor behind it.</summary>
     public static void ShowTextBeside(string title, string text, PageExtras extras)
     {
-        var window = new TextWindow(title, HelpPage.Parse(text), extras) { Owner = Application.Current.MainWindow };
+        var window = new TextWindow(title, HelpPage.Parse(text), extras) { Owner = Application.Current.MainWindow, IsBeside = true };
         window.Show();
     }
 

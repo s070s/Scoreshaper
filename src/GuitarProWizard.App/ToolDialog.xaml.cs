@@ -58,7 +58,7 @@ public partial class ToolDialog : Window
         bool hasTrial = request.Trial is not null;
         ShowChangeBox.Visibility = hasTrial ? Visibility.Visible : Visibility.Collapsed;
         ShowChangeBox.IsChecked = hasTrial && request.ShowsChange;
-        ShowChangeBox.Click += (sender, eventArgs) => OnShowChangeClick();
+        WhenTicked(ShowChangeBox, OnShowChangeTicked);
         Closed += (sender, eventArgs) => trialTimer.Stop();
         OnChanged();
         MaxHeight = SystemParameters.WorkArea.Height * HighestShareOfScreen;
@@ -198,13 +198,16 @@ public partial class ToolDialog : Window
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeSongTicks(ToolField field, string text)
     {
         var choices = request.SongChoices.TryGetValue(field.Key, out var fromSong) ? fromSong : [];
+        // The field's label names the group; each box keeps its own track as its name (the first box was read as the label, without its track).
         var panel = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(panel, field.Label);
         var boxes = new List<(CheckBox Box, string Number)>();
         foreach (string choice in choices)
         {
             string number = new([.. choice.TakeWhile(char.IsAsciiDigit)]);
             var box = new CheckBox { Content = choice, Margin = new Thickness(0, 2, 0, 2) };
-            box.Click += (sender, eventArgs) => OnChanged();
+            System.Windows.Automation.AutomationProperties.SetName(box, choice);
+            WhenTicked(box, OnChanged);
             boxes.Add((box, number));
             panel.Children.Add(box);
         }
@@ -257,8 +260,18 @@ public partial class ToolDialog : Window
     private CheckBox MakeToggle(ToolField field, string text)
     {
         var box = new CheckBox { Content = field.Label, IsChecked = text == ToolField.ToggleText(true) };
-        box.Click += (sender, eventArgs) => OnChanged();
+        WhenTicked(box, OnChanged);
         return box;
+    }
+
+    /// <summary>
+    /// Runs the action when the box is ticked or unticked in any way. Click alone misses a tick set through UI Automation (the Toggle that voice
+    /// control and other assistive tools use), so the rows and the preview did not follow such a tick.
+    /// </summary>
+    private static void WhenTicked(CheckBox box, Action changed)
+    {
+        box.Checked += (sender, eventArgs) => changed();
+        box.Unchecked += (sender, eventArgs) => changed();
     }
 
     /// <summary>The settings as chosen now; the rows the saved-item buttons replace keep their defaults.</summary>
@@ -326,7 +339,7 @@ public partial class ToolDialog : Window
         ProblemText.Text = result.Success ? "" : result.Message;
     }
 
-    private void OnShowChangeClick()
+    private void OnShowChangeTicked()
     {
         bool isOn = ShowChangeBox.IsChecked == true;
         request.ShowsChangeSet?.Invoke(isOn);

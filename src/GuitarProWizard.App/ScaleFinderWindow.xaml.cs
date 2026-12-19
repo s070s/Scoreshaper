@@ -7,8 +7,8 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The Find scale of selection window (Tools, Harmony): the best scales for the selected notes, from <see cref="ScaleFinderState"/>. A click on a line gives that scale and its root to
-/// <paramref name="chosen"/> (the Fretboard pane shows it) and closes the window; nothing in the song changes.
+/// The Find scale of selection window (Tools, Harmony): the best scales for the selected notes, from <see cref="ScaleFinderState"/>. A click on a line, or Enter on it, gives that scale and its
+/// root to <paramref name="chosen"/> (the Fretboard pane shows it) and closes the window; nothing in the song changes.
 /// </summary>
 public partial class ScaleFinderWindow : Window
 {
@@ -26,8 +26,23 @@ public partial class ScaleFinderWindow : Window
     {
         if (sender is ListBoxItem { DataContext: ScaleFit fit })
         {
-            chosen(fit.Choice);
-            Close();
+            Choose(fit);
         }
+    }
+
+    /// <summary>Enter on a line chooses it, as the Chord library does: without it the window could only be used with a mouse.</summary>
+    private void OnListKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key == Key.Enter && FitList.SelectedItem is ScaleFit fit)
+        {
+            eventArgs.Handled = true;
+            Choose(fit);
+        }
+    }
+
+    private void Choose(ScaleFit fit)
+    {
+        chosen(fit.Choice);
+        Close();
     }
 }

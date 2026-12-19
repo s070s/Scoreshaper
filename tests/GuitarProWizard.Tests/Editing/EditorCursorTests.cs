@@ -276,6 +276,16 @@ public class EditorCursorTests
     }
 
     [Fact]
+    public void Spoken_OfEmptySpace_SaysEmptySpaceWithItsLength_NotRest()
+    {
+        // Delete on a rest leaves empty space: a beat without a rest sign, which must not be read out as a rest.
+        var score = Song();
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsEmpty = true;
+
+        Assert.Equal("Bar 1, beat 3, quarter of empty space", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 2)));
+    }
+
+    [Fact]
     public void Spoken_OnAChord_FollowsTheStringOfTheCursor_AndSaysSoWhenThatStringHasNoNote()
     {
         var score = Song();

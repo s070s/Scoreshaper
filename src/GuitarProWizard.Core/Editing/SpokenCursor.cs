@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The sentence a screen reader says when the cursor moves (the status line's live region): "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
-/// A rest says its length ("Bar 3, beat 2, quarter rest"); a track without strings leaves out the string and the fret; a spot with no note says so.
+/// A rest says its length ("Bar 3, beat 2, quarter rest"), and so does empty space ("quarter of empty space"); a track without strings leaves out the string and
+/// the fret; a spot with no note says so.
 /// The strings are counted as Guitar Pro does (1 = the highest), like the status line.
 /// </summary>
 public static class SpokenCursor
@@ -23,6 +24,13 @@ public static class SpokenCursor
         }
 
         var parts = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {EditorToolbar.BeatNumber(beat)}" };
+        // Empty space (left by Delete on a rest) has no rest sign, so it is not called a rest.
+        if (beat.IsEmpty)
+        {
+            parts.Add($"{LengthWords(beat)} of empty space");
+            return string.Join(", ", parts);
+        }
+
         if (beat.Notes.Count == 0)
         {
             parts.Add($"{LengthWords(beat)} rest");

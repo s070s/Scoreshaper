@@ -1,7 +1,23 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>One row of "Find a tool": the menu line it runs (as the menu bar runs it), its words, group (a tool's group, else the menu), live key, and whether it can run now (else why not).</summary>
-public sealed record FoundItem(MenuBarItem Line, string Label, string Group, string KeyText, bool IsEnabled, string OffReason);
+public sealed record FoundItem(MenuBarItem Line, string Label, string Group, string KeyText, bool IsEnabled, string OffReason)
+{
+    /// <summary>
+    /// What a screen reader says for the row (its list item takes this text as its name): "Undo, Edit, Ctrl+Z", and for a line that cannot run now
+    /// "Check song…, Check, off: This song has no notes to check."
+    /// </summary>
+    public override string ToString()
+    {
+        var parts = new List<string> { Label, Group, KeyText };
+        if (!IsEnabled && OffReason.Length > 0)
+        {
+            parts.Add($"off: {OffReason}");
+        }
+
+        return string.Join(", ", parts.Where(part => part.Length > 0));
+    }
+}
 
 /// <summary>
 /// "Find a tool" (Ctrl+Q): the tools whose name, group or key words hold every typed word, best first. A tool whose name starts

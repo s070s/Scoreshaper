@@ -15,8 +15,8 @@
     </Grid.RowDefinitions>
     <StackPanel Margin="24" Width="400">
       <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,8" />
-      <ListBox x:Name="FitList" AutomationProperties.Name="Best scales" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               ToolTip="Click a scale to show it in the Fretboard pane.">
+      <ListBox x:Name="FitList" AutomationProperties.Name="Best scales" ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnListKeyDown"
+               ToolTip="Click a scale (or press Enter on it) to show it in the Fretboard pane.">
         <ListBox.ItemTemplate>
           <DataTemplate>
             <TextBlock Text="{Binding Label}" Margin="4,4" />

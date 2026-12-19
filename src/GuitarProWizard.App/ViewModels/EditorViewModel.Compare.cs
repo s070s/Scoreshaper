@@ -41,12 +41,12 @@ public sealed partial class EditorViewModel
         }
         else if (comparison.Differences.Count == 0)
         {
-            lines.Add($"No bar differs in the {comparison.TracksCompared} tracks that both songs have by name.");
+            lines.Add(comparison.CountSentence);
         }
         else
         {
             string shown = comparison.Differences.Count > MostDifferencesListed ? $" The first {MostDifferencesListed} are listed." : "";
-            lines.Add($"{comparison.Differences.Count} bars differ, by pitch or length, in the {comparison.TracksCompared} tracks that both songs have by name.{shown} A link opens that song in the piano roll at the bar.");
+            lines.Add($"{comparison.CountSentence}{shown} A link opens that song in the piano roll at the bar.");
         }
 
         if (comparison.TracksOnlyInFirst.Count > 0)

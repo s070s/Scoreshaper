@@ -15,7 +15,7 @@
               ToolTip="Copy all lines of the log to the clipboard." />
       <Button Content="Open report folder" MinWidth="90" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open report folder"
               ToolTip="{Binding OpenLastReportHint}" ToolTipService.ShowOnDisabled="True" />
-      <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
+      <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnCloseClick" />
     </StackPanel>
     <ListBox x:Name="LogList" ItemsSource="{Binding LogLines}" Background="Transparent" MouseDoubleClick="OnLogDoubleClick" AutomationProperties.Name="Log"
              ToolTip="Double-click the &quot;Report saved in&quot; line to open that report folder."

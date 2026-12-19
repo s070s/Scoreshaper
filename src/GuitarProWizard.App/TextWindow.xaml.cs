@@ -50,7 +50,19 @@ public partial class TextWindow : Window
         Loaded += (sender, eventArgs) => PageScroll.Focus();
     }
 
+    /// <summary>True when the page is shown beside the app (Show, not ShowDialog), as Compare songs is. A Cancel button ends only a modal window by
+    /// itself, so such a page closes here on Close and Esc.</summary>
+    public bool IsBeside { get; init; }
+
     private void OnExtraClick(object sender, RoutedEventArgs eventArgs) => extraAction?.Invoke();
+
+    private void OnCloseClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (IsBeside)
+        {
+            Close();
+        }
+    }
 
     private void AddBlocksAndLinks(IReadOnlyList<HelpBlock> blocks, PageExtras extras)
     {

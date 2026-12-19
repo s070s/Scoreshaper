@@ -126,6 +126,17 @@ public sealed class ToolSearchItemsTests
     }
 
     [Fact]
+    public void ARowsText_ForScreenReaders_IsItsWordsGroupAndKey_AndWhyItIsOff()
+    {
+        // The list item of a row takes this text as its name; the record's own text ("FoundItem { Line = ... }") was read out before.
+        var undo = Single("Undo");
+        var offUndo = Single("Undo", Working with { CanUndo = false });
+
+        Assert.Equal($"Undo, Edit, {undo.KeyText}", undo.ToString());
+        Assert.Equal($"Undo, Edit, {undo.KeyText}, off: {EditorMenuBar.NothingToUndoReason}", offUndo.ToString());
+    }
+
+    [Fact]
     public void AToolThatNeedsAnySelection_IsGreyed_WithTheSelectionReason()
     {
         var quantize = Find("quantize", Working with { HasSelection = false }).First(item => item.Line.Action == EditorAction.Quantize);

@@ -76,6 +76,9 @@ public partial class DetailsWindow : Window
         return null;
     }
 
+    /// <summary>The Log is shown beside the app (Show, not ShowDialog): a Cancel button ends only a modal window by itself, so Close and Esc close it here.</summary>
+    private void OnCloseClick(object sender, RoutedEventArgs eventArgs) => Close();
+
     /// <summary>Copies every line of the log and shows "Copied" on the button; another program may hold the clipboard, then the buyer is told to try again.</summary>
     private void OnCopyClick(object sender, RoutedEventArgs eventArgs)
     {

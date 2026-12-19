@@ -22,15 +22,9 @@
                 ToolTip="The tracks the song starts with, with their sounds and tunings. Right-click a template you saved to rename or delete it.">
         <ComboBox.ItemContainerStyle>
           <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+            <!-- The menu is made in code: a Click handler inside a Setter.Value breaks the window's start (WPF wires it to the wrong element). -->
+            <EventSetter Event="Loaded" Handler="OnTemplateLineLoaded" />
             <EventSetter Event="ContextMenuOpening" Handler="OnTemplateMenuOpening" />
-            <Setter Property="ContextMenu">
-              <Setter.Value>
-                <ContextMenu>
-                  <MenuItem Header="Rename" Click="OnRenameTemplateClick" />
-                  <MenuItem Header="Delete" Click="OnDeleteTemplateClick" />
-                </ContextMenu>
-              </Setter.Value>
-            </Setter>
           </Style>
         </ComboBox.ItemContainerStyle>
       </ComboBox>

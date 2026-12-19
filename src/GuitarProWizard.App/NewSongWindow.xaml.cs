@@ -52,6 +52,22 @@ public partial class NewSongWindow : Window
     private void OnTemplateChanged(object sender, SelectionChangedEventArgs eventArgs) =>
         TemplateText.Text = (TemplateBox.SelectedItem as SongTemplate)?.Description ?? "";
 
+    /// <summary>Gives each line of the list its Rename and Delete menu once. It is made here, not in the XAML style: a Click handler inside a style's
+    /// Setter.Value is wired to the wrong element, and the window failed to open.</summary>
+    private void OnTemplateLineLoaded(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not ComboBoxItem { ContextMenu: null } line)
+        {
+            return;
+        }
+
+        var rename = new MenuItem { Header = "Rename" };
+        rename.Click += OnRenameTemplateClick;
+        var delete = new MenuItem { Header = "Delete" };
+        delete.Click += OnDeleteTemplateClick;
+        line.ContextMenu = new ContextMenu { Items = { rename, delete } };
+    }
+
     /// <summary>Right-click on a line of the list: only a template the person saved has the menu.</summary>
     private void OnTemplateMenuOpening(object sender, ContextMenuEventArgs eventArgs)
     {
@@ -92,7 +108,7 @@ public partial class NewSongWindow : Window
     }
 
     private static SongTemplate? TemplateOf(object sender) =>
-        (sender as FrameworkElement)?.DataContext as SongTemplate;
+        ((sender as MenuItem)?.Parent as ContextMenu)?.PlacementTarget is FrameworkElement { DataContext: SongTemplate template } ? template : null;
 
     private void OnCreateClick(object sender, RoutedEventArgs eventArgs)
     {

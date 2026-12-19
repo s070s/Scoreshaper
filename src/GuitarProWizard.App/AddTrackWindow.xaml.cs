@@ -36,6 +36,8 @@ public partial class AddTrackWindow : Window, IDisposable
         {
             Title = "Sound";
             NamePanel.Visibility = Visibility.Collapsed;
+            // The tuning is for a new track only; the Sound window changes the sound and keeps the strings, so its tuning list stayed empty.
+            TuningPanel.Visibility = Visibility.Collapsed;
             OkButton.Content = "Change";
             AutomationProperties.SetName(OkButton, "Change");
         }

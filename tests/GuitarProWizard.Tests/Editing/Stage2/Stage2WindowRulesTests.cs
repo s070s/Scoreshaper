@@ -33,7 +33,13 @@ public partial class Stage2WindowRulesTests
     [GeneratedRegex(@"(?:Content|Header|Title|Text|ToolTip|AutomationProperties\.Name)=""([^{""][^""]*)""")]
     private static partial Regex ShownText();
 
-    private static string AppFile(string name)
+    // A handler attribute (Click="On…", Checked="On…") inside a style's Setter.Value: WPF wires it to the wrong element and the window fails to open.
+    [GeneratedRegex(@"<Setter\.Value>(?:(?!</Setter\.Value>).)*?\s\w+=""On\w+""", RegexOptions.Singleline)]
+    private static partial Regex HandlerInSetterValue();
+
+    private static string AppFile(string name) => File.ReadAllText(Path.Combine(AppFolder(), name));
+
+    private static string AppFolder()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "GuitarProWizard.sln")))
@@ -42,7 +48,7 @@ public partial class Stage2WindowRulesTests
         }
 
         Assert.NotNull(folder);
-        return File.ReadAllText(Path.Combine(folder.FullName, "src", "GuitarProWizard.App", name));
+        return Path.Combine(folder.FullName, "src", "GuitarProWizard.App");
     }
 
     private static IEnumerable<MenuBarItem> EveryLine() => EditorMenuBar.Menus.SelectMany(menu => menu.Lines);
@@ -158,6 +164,77 @@ public partial class Stage2WindowRulesTests
         {
             Assert.True(field.Value.Contains("AutomationProperties.Name") || field.Value.Contains("AutomationProperties.LabeledBy"), field.Value);
         }
+    }
+
+    [Fact]
+    public void TheSoundWindow_ShowsNoTuning_WhichIsForANewTrackOnly()
+    {
+        // Track > Sound… reuses the Add track window; it showed an empty Tuning drop-down that did nothing there.
+        string code = AppFile("AddTrackWindow.xaml.cs");
+        int soundMode = code.IndexOf("Title = \"Sound\";", StringComparison.Ordinal);
+        int soundModeEnd = code.IndexOf('}', soundMode);
+
+        Assert.True(soundMode > 0, "the Sound window sets its title");
+        Assert.Contains("TuningPanel.Visibility = Visibility.Collapsed;", code[soundMode..soundModeEnd]);
+        Assert.Contains("if (!IsNewTrack || Selected?.Choice is not { } instrument)", code);
+    }
+
+    [Fact]
+    public void TheToolWindowsTickBoxes_FollowTheTickItself_NotOnlyAClick()
+    {
+        // A tick set through UI Automation (voice control, other assistive tools) raises Checked and Unchecked but no Click, so the rows a tick
+        // shows ("Copy to tracks" after "Copy instead of move") and the preview must follow those events.
+        string code = AppFile("ToolDialog.xaml.cs");
+
+        Assert.DoesNotContain("box.Click +=", code);
+        Assert.DoesNotContain("ShowChangeBox.Click", code);
+        Assert.Contains("box.Checked += ", code);
+        Assert.Contains("box.Unchecked += ", code);
+        Assert.Equal(3, Regex.Count(code, @"WhenTicked\((?!CheckBox)"));
+    }
+
+    [Fact]
+    public void EachTrackTickBox_IsNamedByItsTrack_AndTheGroupByTheLabel()
+    {
+        // The first box of "Copy to tracks" took the field's label as its name, so a screen reader did not say which track it ticks.
+        string code = AppFile("ToolDialog.xaml.cs");
+
+        Assert.Contains("AutomationProperties.SetName(box, choice);", code);
+        Assert.Contains("AutomationProperties.SetName(panel, field.Label);", code);
+    }
+
+    [Fact]
+    public void NoWindowWiresAHandlerInsideAStyleSetter_SoEveryWindowOpens()
+    {
+        // New song crashed on opening: its template lines' Rename and Delete menu had Click handlers inside a Setter.Value.
+        var broken = Directory.GetFiles(AppFolder(), "*.xaml", SearchOption.AllDirectories)
+            .Where(file => HandlerInSetterValue().IsMatch(File.ReadAllText(file)))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Empty(broken);
+        Assert.Contains("Handler=\"OnTemplateLineLoaded\"", AppFile("NewSongWindow.xaml"));
+    }
+
+    [Theory]
+    [InlineData("TextWindow")]
+    [InlineData("DetailsWindow")]
+    public void AWindowShownBesideTheApp_ClosesWithItsCloseButton(string name)
+    {
+        // Compare songs and the Log are shown with Show, not ShowDialog: their Close button (IsCancel) did nothing, as a Cancel button ends only a modal window.
+        Assert.Matches(@"<Button Content=""Close""[^>]*Click=""OnCloseClick""", AppFile(name + ".xaml"));
+        Assert.Contains("Close();", AppFile(name + ".xaml.cs"));
+        Assert.Contains("IsBeside = true", AppFile("Dialogs.cs").Split('\n').Single(line => line.Contains("new TextWindow(") && line.Contains("Application.Current.MainWindow")));
+    }
+
+    [Theory]
+    [InlineData("ScaleFinderWindow", "FitList")]
+    [InlineData("ChordLibraryWindow", "FingeringList")]
+    public void ALineOfTheHarmonyWindows_IsChosenWithEnterToo_NotOnlyWithTheMouse(string name, string list)
+    {
+        // Find scale of selection could only be used with a mouse; Enter on a line now chooses it, as in the Chord library.
+        Assert.Matches($@"<ListBox x:Name=""{list}""[^>]*KeyDown=""OnListKeyDown""", AppFile(name + ".xaml"));
+        Assert.Contains("eventArgs.Key == Key.Enter", AppFile(name + ".xaml.cs"));
     }
 
     [Theory]

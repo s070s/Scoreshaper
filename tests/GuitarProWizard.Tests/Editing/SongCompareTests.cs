@@ -37,6 +37,19 @@ public class SongCompareTests
     }
 
     [Fact]
+    public void CountSentence_AgreesWithTheCounts_OneBarDiffers_TwoBarsDiffer()
+    {
+        // The Compare songs window read "1 bars differ ... in the 1 tracks".
+        var oneBar = SongCompare.Find(Song("\\track \"Guitar\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 |"), Song("\\track \"Guitar\" :4 0.6 0.6 0.6 0.6 | 4.6 4.6 4.6 4.6 |"));
+        var threeBars = SongCompare.Find(Song(Original), Song(Changed));
+        var none = SongCompare.Find(Song(Original), Song(Original));
+
+        Assert.Equal("1 bar differs, by pitch or length, in the 1 track that both songs have by name.", oneBar.CountSentence);
+        Assert.Equal("3 bars differ, by pitch or length, in the 2 tracks that both songs have by name.", threeBars.CountSentence);
+        Assert.Equal("No bar differs in the 2 tracks that both songs have by name.", none.CountSentence);
+    }
+
+    [Fact]
     public void Find_CountsATransposedCopyAsDifferentInEveryBarWithNotes()
     {
         const string Higher =

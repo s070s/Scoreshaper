@@ -13,7 +13,21 @@ public sealed record SongComparison(
     IReadOnlyList<string> TracksOnlyInFirst,
     IReadOnlyList<string> TracksOnlyInSecond,
     int TracksCompared,
-    string Message);
+    string Message)
+{
+    /// <summary>The sentence over the list, with the counts in agreement: "1 bar differs, by pitch or length, in the 1 track that both songs have by name.",
+    /// "No bar differs in the 2 tracks that both songs have by name."</summary>
+    public string CountSentence
+    {
+        get
+        {
+            string tracks = Counts.Of(TracksCompared, "track");
+            return Differences.Count == 0
+                ? $"No bar differs in the {tracks} that both songs have by name."
+                : $"{Counts.Of(Differences.Count, "bar", "differs", "differ")}, by pitch or length, in the {tracks} that both songs have by name.";
+        }
+    }
+}
 
 /// <summary>
 /// Compare two songs (the files panel's Compare…): for every track name both songs have, each bar's notes are compared by pitch, place and length.

@@ -307,6 +307,9 @@ Nothing changes in a song file until you save.
   on it puts the cursor in that bar. The list shows at most 500 lines and then says "Showing the first 500". A short first bar is a pickup, a short bar that ends a repeat is allowed, and empty space left on purpose
   is not a wrong length. **Fix all** adds rests to the bars that are too short and takes the rests at the end off the bars that are too long, as one undo step (**Ctrl+Z**); it never removes a note, and a long bar that
   ends with a note, or whose end is not whole rests, stays as it is with the reason in its line. Saving does not run the check.
+
+![The Song check window: a list with Kind, Track, Bar, Voice and What is wrong, one Bar length line for bar 6 of the Guitar track, and the Fix all and Close buttons](images/guide-2.9.0-song-check.png)
+
 - The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
   are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar.
@@ -324,6 +327,9 @@ Nothing changes in a song file until you save.
   A .gp and a .mid file keep the sound. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
+
+![The Sound window of a track: "nylon" typed in the Sound box, the list narrowed to Acoustic guitar (nylon) under Guitar, and the Change and Cancel buttons](images/guide-2.9.0-sound.png)
+
 - Each track has a **volume** and a **pan** in the track strip, between **S** and **…**. The volume slider goes from 0 to 100 percent,
   where 100 is the volume the track has in the song (it cannot be made louder than the song wrote it), with its number beside it. The pan slider goes from
   **Left 100** over **Centre** (0) to **Right 100**. Both are narrow until the mouse is over them or the keyboard is in them, then they open to full size, and the pan says
@@ -332,6 +338,9 @@ Nothing changes in a song file until you save.
   **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. The volume and pan are saved in
   the song: a .gp file keeps them, and a .mid file gets them as controller 7 (volume) and 10 (pan) at the start of the track's channel. The **Mixer**
   line of the **View** menu (**Ctrl+Shift+B**) shows or hides the two sliders in every track. The Demo has them too; it only does not save.
+
+![The track strip under the music with the mixer shown: each track has its name, the show tick, M and S, then a volume slider at 100 and a pan slider, and the … button](images/guide-2.9.0-mixer.png)
+
 - **Colour** in the track's menu gives a track one of eight colours (or **No colour**). The colour shows in the track's name box, in its row of the overview and in its notes in the piano roll. It is kept on this PC for the song's file, not inside the song, so a Guitar Pro or MIDI file does not carry it and **Undo** does not take it back.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
   into it and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos
@@ -368,7 +377,8 @@ Nothing changes in a song file until you save.
   that are not saved. Five of its items open a short list when you click them, or press **Enter** or **Space** on them: the **bar**
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
-  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
+  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"; empty space is read as
+  "quarter of empty space", not as a rest.
 
 ### Enter notes
 
@@ -646,6 +656,8 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 - **Tempo ramp…** (**Tools** menu, **Song** group; no key) slows down or speeds up gradually: type the **Start tempo** and the **End tempo** (20 to 400), the number of **Bars** (2 to 64, counted from the cursor's bar) and the **Direction**, **Slow down (rit.)** or **Speed up (accel.)**. Each bar gets one tempo in equal steps, the last bar gets the end tempo exactly, and the music goes on at the end tempo after it (no "a tempo" text is written). The words **rit.** or **accel.** are written above the first bar, on the first beat of the active track; a text of your own on that beat stays, and a Guitar Pro file keeps no text on a beat that has no note. The piano roll's tempo line shows the same bar tempos. One undo step.
 - **Tempo changes…** (**Tools** menu, **Song** group; no key) lists the first bar and every bar that has a tempo of its own, as bar and tempo, with a scroll bar. Pick a row, type a tempo and press **Change**, or press **Remove** to take the tempo off (the first bar cannot be taken off). Each change is one undo step. The list shows at most 400 rows and says "showing the first 400" when the song has more.
 
+![The Tempo changes window: "The song has 6 tempo changes." over a list of bars and their tempos, a box to type a tempo with Change, then Remove and Close](images/guide-2.9.0-tempo-changes.png)
+
 #### Rhythm and notation
 
 - **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print.
@@ -864,7 +876,7 @@ These tools turn a melody round. A chord moves as one unit.
 
 - **Find scale of selection…** (**Tools** menu, **Harmony** group; no key) needs selected notes. It tries every scale of the list (with **My scales…**) on all 12
   roots and lists the **5 best**: first the share of the selected notes that are in the scale ("100% of the notes"), then the scale whose root is the note
-  used most, then the scale with fewer tones. A click on a line closes the window and sets the **Fretboard** pane's **Scale** and root (the pane opens);
+  used most, then the scale with fewer tones. A click on a line (or **Enter** on it) closes the window and sets the **Fretboard** pane's **Scale** and root (the pane opens);
   nothing in the song changes and there is no undo step.
 - **Chord library…** (**Tools** menu, **Harmony** group; no key) opens a window that stays open for the next chord: **Root**, **Chord** (the kinds of **Chord builder**) and
   **Inversion** (which tone is the lowest). Under them are the fingerings of that chord on the strings of the track under the cursor, found from the track's
