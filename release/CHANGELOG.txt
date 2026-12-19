@@ -1,5 +1,55 @@
 SCORESHAPER - VERSION HISTORY
 
+2.9.0 (2026-12)
+Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, and more ways to write and export songs.
+
+Keys
+- The score's keys follow Guitar Pro 8: + makes a note shorter and - makes it longer, Ctrl+Up and Ctrl+Down change track, Octave moves to Ctrl+Shift+Up and Ctrl+Shift+Down. The letters A to G no longer write notes: use Up, Down and Enter, or type a fret number.
+- New keys: F4 Check bar lengths, Ctrl+F4 Keep note, F9 Loop, Ctrl+M Tempo, Alt+Enter full screen, Ctrl+Shift+B Mixer, Shift+Up and Shift+Down for velocity, B for the Bend window, Alt+Insert for Insert bars after, Alt+O for the Voice menu.
+- Backspace no longer deletes; Delete does.
+- All settings > Editor keys: pick your own key for any score action, with a search box, Reset and Reset all.
+- Find a tool also lists the menu lines with their keys, and says why a line is greyed.
+
+Writing and editing
+- Delete on a rest, or on notes, leaves empty space and keeps every length; the bar number turns red where a bar has empty space, and empty space is saved as rests.
+- Typing into empty space writes the length you chose; typing on the staff keeps a note's length and ties a long note into the next bar. Enter writes a note at the staff cursor, and a number on the staff writes that fret on the nearest string.
+- Shorten by and Lengthen by (a note value, milliseconds or a percent), and a Velocity step you can set.
+- Insert bars after asks how many; deleting every bar leaves one clean bar.
+- The status line items (bar, track, where typing goes, insert or overwrite, voice) open short pick lists, and a Voice menu sits between Bar and Track.
+- Bend and Whammy bar windows have a curve graph with presets; drag, add and delete points.
+- Humanize also moves note ends and works from the piano roll's note menu.
+- The piano roll grid takes any tuplet from 3:2 and up, and a note in a tuplet keeps its place when you change the grid.
+- Join bars, Split a bar, Refret (move notes to other strings), Copy to tracks, and Apply technique over a range (palm mute or let ring).
+- Scales: show a scale as text, hear it, find the scale of a selection; a chord library; four ready templates and your own templates in New song.
+
+Playing and practising
+- Tempo at any bar (Tempo window), a tempo ramp for rit. and accel., and a list of all tempo changes.
+- Metronome sound (Click or Wood block), a one or two bar count-in, and a dot that lights on every beat.
+- Loop these bars with a band above the music, a speed trainer that gets 5% faster each time round, a Play repeats switch, and a counter with bar, beat and time.
+- Mixer: a volume and a pan for every track, played at once and saved in Guitar Pro and MIDI files.
+- Choose a track's sound from a list of 128 sounds, and put a sound change at any bar.
+- Clear exact playback puts the selected notes back on the written timing, length and velocity.
+
+Song check and files
+- Check bar lengths (F4) marks bars that are too long or too short and fixes them in one step; more checks find hammer-ons with no next note, frets that are too high, overlapping notes and notes out of range.
+- Export a song, or a selection, as a text tab, and open a text tab (.txt) as a song.
+- Export as MusicXML, and a Convert only preset that changes nothing in the songs and writes MusicXML or text tab.
+- A MIDI keyboard writes notes into the score and records a take while the song plays.
+- Track colours, Compare two songs bar by bar, Full screen, an option to reopen the last song, and Reset all settings.
+- A screen reader speaks the cursor's place as you move it.
+
+Fixes
+- Harmonics keep the fret, as in Guitar Pro, and refuse only where no sound rings.
+- Snap all into the scale no longer refuses a song with a capo or full chords.
+- A bar added past the last drawn line shows at once with its typed notes.
+- A loop of the whole song ends at the last bar's end, with its rests.
+- Lengthening or shortening a note keeps its ties instead of playing the tied end again.
+- Tuplets in the piano roll can be moved, and a single tuplet note is written with its rests.
+- Moving notes to a track with another tuning on the same string no longer gives a wrong pitch.
+- New song no longer asks for a pickup bar; Bars > Pickup bar stays.
+
+Not in this version: volume and pan automation along the song and a highest fret per track, because a Guitar Pro save cannot keep them.
+
 2.8.0 (2026-12)
 An editor for voices, marks, bars, rhythm, tracks, text, layout and printing.
 

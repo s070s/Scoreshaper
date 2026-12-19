@@ -332,6 +332,7 @@ Nothing changes in a song file until you save.
   **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. The volume and pan are saved in
   the song: a .gp file keeps them, and a .mid file gets them as controller 7 (volume) and 10 (pan) at the start of the track's channel. The **Mixer**
   line of the **View** menu (**Ctrl+Shift+B**) shows or hides the two sliders in every track. The Demo has them too; it only does not save.
+- **Colour** in the track's menu gives a track one of eight colours (or **No colour**). The colour shows in the track's name box, in its row of the overview and in its notes in the piano roll. It is kept on this PC for the song's file, not inside the song, so a Guitar Pro or MIDI file does not carry it and **Undo** does not take it back.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
   into it and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it, **M** mutes it, **S** solos
   it and **…** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
@@ -367,6 +368,7 @@ Nothing changes in a song file until you save.
   that are not saved. Five of its items open a short list when you click them, or press **Enter** or **Space** on them: the **bar**
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
+  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
 
 ### Enter notes
 
@@ -442,9 +444,9 @@ The groups of the **Technique** submenu:
   where that bend ended. A **Unison bend** needs two selected notes of one chord on neighbouring strings: the lower one bends up to
   the pitch of the other. A bend higher than the track's bend limit (see **Pitch curves** in the roll chapter), a note shorter than 1/16 and a
   drum or piano track are refused. A new bend is played once so you hear it (when **Hear notes while entering them** is on). **Shape in piano roll** opens the roll on the note with the **Point** tool, so you
-  can drag the points of its bend. **Bend and vibrato** and **Pitch bend ramp** are the score tools of the same names (exact pitch-wheel curves, see **Pitch bend**). **Hammer-on/pull-off**,
+  can drag the points of its bend. The top of the **Bend** window is a **bend graph**: the time across the note, the height up. Drag a point to move it (it snaps to a quarter tone), click the line to add a point, right-click a point to delete it, or pick a curve from the preset list (**Bend**, **Bend and release**, **Release**, **Pre-bend**, **Pre-bend and release**, **Pre-bend and bend**); the boxes under the graph follow it. A Guitar Pro file keeps at most four points of a bend, so the graph allows four. **Bend and vibrato** and **Pitch bend ramp** are the score tools of the same names (exact pitch-wheel curves, see **Pitch bend**). **Hammer-on/pull-off**,
   **Slide** (the **Slides** lines below), **Vibrato** (slight, then wide, then none, one press after another) and **Vibrato settings** work as in the roll.
-  **Whammy bar…** gives the beat a **Type** (**Dive**, **Dip**, **Rise**, **Scoop**, **Slack**, **Continue** or **None**) and a **Height**, from 3 tones down to 1 tone up, over the whole beat.
+  **Whammy bar…** gives the beat a **Type** (**Dive**, **Dip**, **Rise**, **Scoop**, **Slack**, **Continue** or **None**) and a **Height**, from 3 tones down to 1 tone up, over the whole beat. The same kind of graph sits at the top of its window, with dips below the middle line and the presets **Dive**, **Dip**, **Release (up)**, **Inverted dip**, **Return** and **Release (down)**; it also keeps at most four points, and a middle point that lies between the first and last heights is refused, because the Guitar Pro file would straighten it.
 - **Slides**: **Shift slide** (to the next note on the string, played again), **Legato slide** (to the next note on the string, not played again),
   **Slide in from below**, **Slide in from above**, **Slide out down** (a fall), **Slide out up** (a doit) and **No slide**. A shift or legato slide needs a note after it on the
   same string; a beat without one is skipped and named.
@@ -1234,6 +1236,15 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 
 These keys work in ScoreShaper; the Editor's keys follow. Mouse and menu entries that have a key show it too. This list comes
 from the same table the program uses.
+
+**Score keys follow Guitar Pro 8.** Where ScoreShaper has the same action as Guitar Pro 8, the Editor's score uses Guitar Pro's key, so a Guitar Pro player finds the keys where they expect them. The ones you most need to know:
+
+- **+** makes the note shorter and **-** makes it longer (the other way round than before), **Ctrl+.** is a double dot, and **Ctrl+Up** and **Ctrl+Down** go to the previous and next track (the octave keys are now **Ctrl+Shift+Up** and **Ctrl+Shift+Down**).
+- The letters **A** to **G** no longer write notes. Move the cursor with **Up** and **Down**, then press **Enter**, or press a number to write that fret.
+- **F4** runs **Check bar lengths** and **Ctrl+F4** is **Keep note**; **F9** is **Loop**; **Ctrl+M** opens **Tempo**; **Alt+Enter** is full screen; **Ctrl+Shift+B** shows the mixer; **Shift+Up** and **Shift+Down** change the velocity; **B** opens the **Bend** window; **Delete** deletes and **Backspace** does nothing.
+- A few keys stay as they were because they would clash: the voices on **Ctrl+Alt+1** to **Ctrl+Alt+4**, **P** for palm mute, **Ctrl+P** for print, **Alt+Insert** for **Insert bars after**.
+
+You can also choose your own key for any score action: open **All settings** (**Ctrl+,**), **Editor keys**, find the action, press **Change**, then the key you want (**Esc** cancels). A key another action has is refused with its name, and **Reset** or **Reset all** gives the standard keys back.
 
 <!-- keys:start -->
 **Everywhere**
