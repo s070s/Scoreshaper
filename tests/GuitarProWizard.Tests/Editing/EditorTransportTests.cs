@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -427,5 +428,33 @@ public class EditorTransportTests : IDisposable
         Assert.True(EditorTransport.RestartsPlay(EditorAction.PreviousBeat));
         Assert.False(EditorTransport.RestartsPlay(EditorAction.Fret));
         Assert.False(EditorTransport.RestartsPlay(EditorAction.PlayPause));
+    }
+
+
+    [Fact]
+    public void Counter_ReadsBarBeatAndRealTimeAtTheChosenSpeed_AndTheTempoOfTheBar()
+    {
+        var (_, transport) = Open();
+        transport.Begin();
+
+        // Bar 2 runs at 60 beats a minute from 2000 ms: its third beat sounds at 4000 ms.
+        var atHundred = transport.CounterAt(4001, 100);
+        var atFifty = transport.CounterAt(4001, 50);
+
+        Assert.Equal("Bar 2 beat 3  0:04", atHundred.Text);
+        Assert.Equal("60 BPM", atHundred.Tempo);
+        Assert.Equal("Bar 2 beat 3  0:08", atFifty.Text);
+        Assert.Equal("Bar 1 beat 1  0:00", transport.CounterAt(0, 100).Text);
+        Assert.Equal("Bar 2 beat 3  1:06", EditorTransport.CounterOf(RollTimeMap.From(TestSongs.FromAlphaTex(Tempos)), TestSongs.FromAlphaTex(Tempos), 3840 + (2 * 960), 99_000, 150).Text);
+    }
+
+    [Fact]
+    public void Counter_WhileNothingPlays_ReadsTheCursorsBarAndBeat()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(1);
+
+        Assert.StartsWith("Bar 2 beat 1  ", transport.CounterAtCursor(100).Text);
+        Assert.Equal("60 BPM", transport.CounterAtCursor(100).Tempo);
     }
 }

@@ -118,6 +118,9 @@ public sealed partial class EditorViewModel
             case EditorAction.FasterPlay:
                 StepSpeed(1);
                 break;
+            case EditorAction.SpeedTrainer:
+                OpenSpeedTrainer();
+                break;
             default:
                 RunMenuLine(action);
                 break;
@@ -175,6 +178,7 @@ public sealed partial class EditorViewModel
         MenuSetting.PlayLineAsBar => IsBarPlayLine,
         MenuSetting.HearEnteredNotes => HearsEnteredNotes,
         MenuSetting.MuteHiddenTracks => MutesHiddenTracks,
+        MenuSetting.PlayRepeats => PlayRepeats,
         MenuSetting.FitWidth => FitsWidth,
         MenuSetting.PlayLoops => PlayLoops,
         MenuSetting.Metronome => HasMetronome,
@@ -240,6 +244,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.MuteHiddenTracks:
                 MutesHiddenTracks = !MutesHiddenTracks;
+                break;
+            case MenuSetting.PlayRepeats:
+                PlayRepeats = !PlayRepeats;
                 break;
             case MenuSetting.FitWidth:
                 FitsWidth = !FitsWidth;

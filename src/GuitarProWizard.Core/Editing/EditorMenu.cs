@@ -132,6 +132,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         .. ChordNameItem(),
         .. TechniqueItems(),
         .. ToolItems(),
+        Key(EditorAction.LoopBars, screen.LoopTheseBars),
+        Key(EditorAction.ClearBarLoop, screen.ClearTheLoop),
         new("Bar", Children: BarItems()),
         new("Track", Children: TrackItems()),
     ];

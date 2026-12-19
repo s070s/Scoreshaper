@@ -133,7 +133,7 @@ public class EditorMenuTests
         var items = menu.Items(MenuTarget.Note);
 
         Assert.Equal(
-            ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Bar", "Track"],
+            ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Loop these bars", "Clear the loop", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
         Assert.Equal(["Select bar", "Insert bar before", "Insert bar after", "Delete bar", "Clear bar", "Ending", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));

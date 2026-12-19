@@ -384,8 +384,12 @@ public sealed class EditorSettings
     public bool HearEnteredNotes { get; set; } = true;
     /// <summary>Tracks hidden in the Editor are silent when playing.</summary>
     public bool MuteHiddenTracks { get; set; }
+    /// <summary>The song plays with its repeats and jumps as written; off, it plays straight through, each bar once (More menu, Play repeats).</summary>
+    public bool PlayRepeats { get; set; } = true;
     /// <summary>The Editor plays at this percent of the song's tempo (50 to 150, in tens).</summary>
     public int PlaySpeedPercent { get; set; } = 100;
+    /// <summary>The speed the speed trainer goes up to (50 to 150); the Speed trainer window opens with it.</summary>
+    public int SpeedTrainerTopPercent { get; set; } = SpeedTrainer.DefaultTopPercent;
     /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
     public bool PlayLoops { get; set; }
     /// <summary>The metronome clicks while the Editor plays.</summary>

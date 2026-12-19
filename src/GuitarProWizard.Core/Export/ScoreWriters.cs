@@ -108,14 +108,17 @@ public static class MidiWriter
     /// </summary>
     public static void TidyForWriting(Score score) => RemoveEmptyInstrumentChanges(score);
 
-    /// <summary>The first step of <see cref="ToBytes(Score, out IReadOnlyList{PlayedMasterBar})"/> under the time limit; the caller runs <see cref="Finish"/> later.</summary>
-    public static MidiDraft ToBytesInTwoSteps(Score score) => TimeLimit.Run(() => Draft(score), WriterStuck);
+    /// <summary>
+    /// The first step of <see cref="ToBytes(Score, out IReadOnlyList{PlayedMasterBar})"/> under the time limit; the caller runs <see cref="Finish"/> later.
+    /// With <paramref name="playsRepeats"/> false the song is made straight through (<see cref="StraightThrough"/>): each bar once, repeats and jumps left out.
+    /// </summary>
+    public static MidiDraft ToBytesInTwoSteps(Score score, bool playsRepeats = true) => TimeLimit.Run(() => Draft(score, playsRepeats), WriterStuck);
 
     /// <summary>The second step: the end markers and the track names, on the bytes only.</summary>
     public static byte[] Finish(byte[] draftBytes, IReadOnlyDictionary<int, string> trackNames) =>
         MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames);
 
-    private static MidiDraft Draft(Score score)
+    private static MidiDraft Draft(Score score, bool playsRepeats = true)
     {
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
@@ -127,8 +130,13 @@ public static class MidiWriter
         FermataHold.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
+        IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
+        if (!playsRepeats)
+        {
+            playedBars = StraightThrough.Apply(midiFile, playedBars, handler.TickShift);
+        }
+
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
-        var playedBars = generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar)).ToList();
         return new MidiDraft(bytes, playedBars, TrackNamesByChannel(score));
     }
 

@@ -29,6 +29,7 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double SelectedNoteOpacity = 0.4;
     private const double SelectedNoteGrowth = 2;
     private const double VoiceCursorFillOpacity = 0.18;
+    private const double LoopBandRingGrowth = 2;
 
     /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): the voice colours of the score and the roll (<see cref="VoiceColours"/>).</summary>
     private static readonly Brush[] VoiceBrushes = Enumerable.Range(1, VoiceColours.VoiceCount - 1)
@@ -54,6 +55,7 @@ public sealed class ScoreOverlay : FrameworkElement
         Brush fill = ResourceBrush("ScoreCursorFillBrush", Brushes.Transparent);
         Brush box = ResourceBrush("ScoreCursorBoxBrush", Brushes.DodgerBlue);
         Brush playing = ResourceBrush("ScorePlayingBrush", Brushes.DodgerBlue);
+        Brush accent = ResourceBrush("AccentFillColorDefaultBrush", Brushes.DodgerBlue);
         Brush critical = ResourceBrush("SystemFillColorCriticalBrush", Brushes.Red);
         var amber = ResourceBrush("SystemFillColorCautionBrush", Brushes.DarkOrange);
         var dotted = new Pen(amber, UnsureThickness) { DashStyle = DashStyles.Dot };
@@ -130,6 +132,18 @@ public sealed class ScoreOverlay : FrameworkElement
                     drawingContext.DrawRectangle(box, null, head);
                     drawingContext.Pop();
                     drawingContext.DrawRectangle(null, new Pen(box, CursorNoteThickness), head);
+                    break;
+                case OverlayKind.LoopBand:
+                case OverlayKind.LoopBandFocused:
+                    // One thin band in the accent blue over the bar numbers; a clicked band has a ring, so it shows that Esc clears the loop.
+                    drawingContext.DrawRectangle(accent, null, area);
+                    if (shape.Kind == OverlayKind.LoopBandFocused)
+                    {
+                        var ringArea = area;
+                        ringArea.Inflate(LoopBandRingGrowth, LoopBandRingGrowth);
+                        drawingContext.DrawRectangle(null, new Pen(accent, OutlineThickness), ringArea);
+                    }
+
                     break;
                 case OverlayKind.MarkTip:
                     break; // only the tooltip

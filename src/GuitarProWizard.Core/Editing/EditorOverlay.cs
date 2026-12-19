@@ -30,6 +30,12 @@ public enum OverlayKind
 
     /// <summary>A beat with a stage 3 mark: draws nothing, only carries the mark's hover tip (<see cref="Stage3Marks.TipFor"/>).</summary>
     MarkTip,
+
+    /// <summary>The loop of bars: one thin band over the bar numbers of the line, from its first bar to its last (SS-ED4-LOOP-BAND).</summary>
+    LoopBand,
+
+    /// <summary>The same band after a click on it: it has a ring, and Esc clears the loop.</summary>
+    LoopBandFocused,
 }
 
 /// <summary>A rectangle in the window's pixels drawn on top of the music; <see cref="Tip"/> is its tooltip text (may be empty).</summary>
@@ -50,12 +56,16 @@ public static class EditorOverlay
 
     private const double PlayLinePixels = 3;
     private const double EndColumnUnits = 12;
+    private const double LoopBandHeightUnits = 4;
+    private const double LoopBandAboveStaffUnits = 14;
 
     /// <param name="unsure">The notes of a song made from audio still to check: amber, with a dotted ring on the staff and a dotted box in the tab.</param>
     /// <param name="playing">The beats that sound while playing: their notes light up and the play line or bar is drawn.</param>
     /// <param name="pointer">The pointer over the music (window pixels) when no button is down: the empty spot under it gets a faint preview note.</param>
+    /// <param name="loopBars">The first and last bar (counted from 0) of the loop: a thin band over the bar numbers of each line that holds some of them; null for none.</param>
+    /// <param name="isLoopBandFocused">The band was clicked: it is drawn with a ring, and Esc clears the loop.</param>
     public static List<OverlayShape> Build(EditorScreen screen, SpotBox? dragBox = null, (double X, double Y)? pointer = null, PlayHighlight? playing = null,
-        IReadOnlyList<NoteMark>? unsure = null)
+        IReadOnlyList<NoteMark>? unsure = null, (int First, int Last)? loopBars = null, bool isLoopBandFocused = false)
     {
         var shapes = new List<OverlayShape>();
         double scale = screen.DrawScale;
@@ -74,6 +84,7 @@ public static class EditorOverlay
             shapes.AddRange(Unsure(screen.Score, unsure, placed, scale));
             shapes.AddRange(Playing(playing, placed, scale));
             shapes.AddRange(MarkTips(placed, scale));
+            shapes.AddRange(LoopBand(placed, loopBars, isLoopBandFocused, scale));
         }
 
         if (dragBox is { } box)
@@ -87,6 +98,31 @@ public static class EditorOverlay
         }
 
         return shapes;
+    }
+
+    /// <summary>
+    /// The loop band of one line: a thin strip over the bar numbers, from the left of the loop's first bar in the line to the right of its last. The band of a loop that goes on over
+    /// the next line starts again at the left of that line, so the start and end bars are where the band begins and ends.
+    /// </summary>
+    private static IEnumerable<OverlayShape> LoopBand(PlacedLine placed, (int First, int Last)? loopBars, bool isFocused, double scale)
+    {
+        if (loopBars is not { } bars)
+        {
+            yield break;
+        }
+
+        var inLoop = placed.Line.Staves.Where(spot => spot.Bar.Index >= bars.First && spot.Bar.Index <= bars.Last).ToList();
+        if (inLoop.Count == 0)
+        {
+            yield break;
+        }
+
+        double left = inLoop.Min(spot => spot.Box.X);
+        double right = inLoop.Max(spot => spot.Box.X + spot.Box.Width);
+        double top = placed.Line.Staves.Min(spot => spot.Box.Y) - LoopBandAboveStaffUnits;
+        string barWords = bars.First == bars.Last ? $"bar {bars.First + 1}" : $"bars {bars.First + 1} to {bars.Last + 1}";
+        string tip = isFocused ? $"Loop: {barWords}. Press Esc to clear it." : $"Loop: {barWords}. Click it, then press Esc to clear it, or use Clear the loop in the Play menu.";
+        yield return Shape(isFocused ? OverlayKind.LoopBandFocused : OverlayKind.LoopBand, placed, new SpotBox(left, top, right - left, LoopBandHeightUnits), scale, tip);
     }
 
     /// <summary>The tooltip of the first shape under the point, or "" when there is none.</summary>

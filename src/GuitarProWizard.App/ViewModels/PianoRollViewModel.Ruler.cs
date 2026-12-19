@@ -75,8 +75,7 @@ public sealed partial class PianoRollViewModel
                 SelectTime(result.Range!);
                 break;
             case RollRulerAction.MoveLoop:
-                loopRange = result.Range;
-                host.LoopChanged();
+                screen!.SetLoop(result.Range);
                 break;
         }
 

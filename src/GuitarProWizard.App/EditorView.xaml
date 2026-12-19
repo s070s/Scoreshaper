@@ -225,6 +225,7 @@
                 <MenuItem Header="{x:Static edit:EditorMenuBar.PlayLineAsBarLine}" IsCheckable="True" IsChecked="{Binding IsBarPlayLine, Mode=TwoWay}" ToolTip="Highlight the whole bar that sounds, not a thin line." />
                 <MenuItem Header="{x:Static edit:EditorMenuBar.HearNotesLine}" IsCheckable="True" IsChecked="{Binding HearsEnteredNotes, Mode=TwoWay}" ToolTip="Play a note when you type or change it." />
                 <MenuItem Header="{x:Static edit:EditorMenuBar.MuteHiddenTracksLine}" IsCheckable="True" IsChecked="{Binding MutesHiddenTracks, Mode=TwoWay}" ToolTip="Tracks that are hidden here are silent when playing." />
+                <MenuItem Header="{x:Static edit:EditorMenuBar.PlayRepeatsLine}" IsCheckable="True" IsChecked="{Binding PlayRepeats, Mode=TwoWay}" ToolTip="{x:Static vm:EditorViewModel.PlayRepeatsToolTip}" />
                 <MenuItem x:Name="LineDelayMenu" Header="{x:Static edit:EditorMenuBar.LineDelayMenuLine}" ToolTip="{x:Static vm:EditorViewModel.LineDelayToolTip}" />
                 <MenuItem x:Name="MetronomeVolumeMenu" Header="{x:Static edit:EditorMenuBar.MetronomeVolumeMenuLine}" ToolTip="{x:Static vm:EditorViewModel.MetronomeVolumeToolTip}" />
                 <MenuItem x:Name="MetronomeSoundMenu" Header="{x:Static edit:EditorMenuBar.MetronomeSoundMenuLine}" ToolTip="{x:Static vm:EditorViewModel.MetronomeSoundToolTip}" />
@@ -310,6 +311,8 @@
           </Ellipse>
           <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}Speed {0}%" DropDownClosed="OnToolbarChoiceClosed" MinWidth="110" Margin="0,0,4,0"
                     AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
+          <TextBlock Text="{Binding CounterText}" VerticalAlignment="Center" Margin="4,0,0,0" AutomationProperties.Name="Position" ToolTip="The bar and beat of the play line, and the time at the chosen speed" />
+          <TextBlock Text="{Binding ScoreTempoText}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Tempo" ToolTip="The tempo of this bar" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />

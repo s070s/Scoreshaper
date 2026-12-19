@@ -158,6 +158,9 @@ public enum EditorAction
     ToggleCountIn,
     SlowerPlay,
     FasterPlay,
+    LoopBars,
+    ClearBarLoop,
+    SpeedTrainer,
     SwitchPianoRoll,
     SplitPianoRoll,
     RollPencil,
@@ -405,6 +408,7 @@ public static class EditorKeys
         EditorAction.NextToCheck, EditorAction.PreviousToCheck, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.AcceptAllUnsure,
         EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.ToggleMixer, EditorAction.FindTool, EditorAction.AddTrack, EditorAction.SelectAlternating,
         EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn, EditorAction.SlowerPlay, EditorAction.FasterPlay,
+        EditorAction.LoopBars, EditorAction.ClearBarLoop, EditorAction.SpeedTrainer,
         EditorAction.SwitchPianoRoll, EditorAction.SplitPianoRoll,
     ];
 
@@ -497,6 +501,9 @@ public static class EditorKeys
         new("F11", false, false, EditorAction.ToggleCountIn, PlayGroup, "Count-in on or off"),
         new("PageDown", true, true, EditorAction.SlowerPlay, PlayGroup, "Play 10% slower"),
         new("PageUp", true, true, EditorAction.FasterPlay, PlayGroup, "Play 10% faster"),
+        new(NoKey + EditorAction.LoopBars, false, false, EditorAction.LoopBars, PlayGroup, "Loop the selected bars, or the cursor's bar (F9 then plays the loop)"),
+        new(NoKey + EditorAction.ClearBarLoop, false, false, EditorAction.ClearBarLoop, PlayGroup, "Take the loop away"),
+        new(NoKey + EditorAction.SpeedTrainer, false, false, EditorAction.SpeedTrainer, PlayGroup, "Loop that gets 5% faster each pass, up to a top speed"),
         new("PageUp", true, false, EditorAction.PreviousBar, PlayGroup, "Previous bar"),
         new("PageDown", true, false, EditorAction.NextBar, PlayGroup, "Next bar"),
         new("F8", false, false, EditorAction.NextToCheck, CheckGroup, "Next unsure note"),

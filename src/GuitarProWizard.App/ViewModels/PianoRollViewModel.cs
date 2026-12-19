@@ -136,7 +136,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         isScaleViewStale = true;
         rulerDrag.Cancel();
         TimeSelection = null;
-        loopRange = null;
         playTick = null;
         DropSync();
         ResetKeyboardInput();
@@ -209,7 +208,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private void OnBarsChanged(RollBarChange change)
     {
         TimeSelection = RollSync.KeepTimeRange(TimeSelection, change);
-        loopRange = RollSync.KeepTimeRange(loopRange, change);
     }
 
     /// <summary>Another staff of the track is edited (FR-T19); the roll reads it at the next update.</summary>

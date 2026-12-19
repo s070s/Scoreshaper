@@ -22,7 +22,6 @@ public sealed partial class PianoRollViewModel
     private double tappedTempo;
 
     private long? playTick;
-    private RollTimeRange? loopRange;
     private bool isSettingLoop;
     private int tempoBar = -1;
     private IReadOnlySet<int> selectedBars = new HashSet<int>();
@@ -50,7 +49,7 @@ public sealed partial class PianoRollViewModel
             return null;
         }
 
-        return RollLoopRules.KeptInside(loopRange, Model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(Model.Time) : null);
+        return RollLoopRules.KeptInside(screen?.Loop, Model.Time) ?? (host.IsLooping ? RollLoopRules.WholeSong(Model.Time) : null);
     }
 
     /// <summary>The Editor's loop is being switched on (F9, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
@@ -61,7 +60,7 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        loopRange = RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), Model.Time, RollLoopRules.IsEmptySong(screen!.Score));
+        screen!.SetLoop(RollLoopRules.WhenSwitchedOn(TimeSelection, EffectiveLoop(), Model.Time, RollLoopRules.IsEmptySong(screen!.Score)));
         ShowPlayMarks();
     }
 
@@ -253,25 +252,23 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        loopRange = range;
-        bool wasOn = host.IsLooping;
+        // The loop is the Editor's one (the score shows it as a band): setting it restarts the sound when it loops.
+        screen!.SetLoop(range);
         isSettingLoop = true;
         host.SetLooping(true);
         isSettingLoop = false;
-        if (wasOn)
-        {
-            host.LoopChanged();
-        }
-
         ShowPlayMarks();
     }
 
     private void ClearLoop()
     {
-        loopRange = null;
+        screen!.SetLoop(null);
         host.SetLooping(false);
         ShowPlayMarks();
     }
+
+    /// <summary>The loop changed somewhere else (the Play menu, the score's band): the flags are drawn again.</summary>
+    public void ShowLoopChange() => ShowPlayMarks();
 
     /// <summary>The roll's "Play" submenu: the Editor's own play actions with their keys (FR-A23, FR-M05, FR-M10, FR-M11, FR-M13).</summary>
     private RollMenuLine PlayMenuLine()

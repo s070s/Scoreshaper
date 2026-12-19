@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using Microsoft.Win32;
 
@@ -223,6 +224,20 @@ public static class Dialogs
         var window = new DialogWindow("Insert bars after this bar", "How many bars?", [insert, new DialogButton("Cancel", IsCancel: true)], new DialogInput("1", EditorMenu.CheckBarCount)) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == insert ? int.Parse(window.InputText, CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>
+    /// The speed trainer's window: the top speed the loop goes up to (50 to 150, "100" at first). The window stays open, with the sentence of the check under the field,
+    /// until the text is a number it accepts; null when the musician cancels.
+    /// </summary>
+    public static int? AskSpeedTrainerTop(int current)
+    {
+        var start = new DialogButton("Start", DialogButtonKind.Main);
+        const string question = "Top speed in percent. The loop plays at the speed in the speed list, then gets 5% faster each time round, up to this speed, and goes on there.";
+        var input = new DialogInput(current.ToString(CultureInfo.InvariantCulture), SpeedTrainer.CheckTop);
+        var window = new DialogWindow("Speed trainer", question, [start, new DialogButton("Cancel", IsCancel: true)], input) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        return window.Clicked == start ? int.Parse(window.InputText.Trim(), CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>

@@ -409,4 +409,40 @@ public class SoundTimelineTests
         // The dot never looks at the volume: the same beats with the clicks silent.
         Assert.Empty(ClickTrack.For(bars, ClickTrack.SilentVolumePercent));
     }
+
+
+    private static byte[] Finished(MidiWriter.MidiDraft draft) => MidiWriter.Finish(draft.Bytes, draft.TrackNames);
+
+    private const string RepeatedBars = "\\tempo 100 . :4 1.6 1.6 1.6 1.6 | \\ro 2.6 2.6 2.6 2.6 | \\rc 3 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |";
+
+    [Fact]
+    public void StraightThrough_PlaysEachBarOnce_InTheOrderWritten_AndKeepsEveryNoteEnd()
+    {
+        var score = TestSongs.FromAlphaTex(RepeatedBars);
+        var asWritten = MidiWriter.ToBytesInTwoSteps(score);
+        var straight = MidiWriter.ToBytesInTwoSteps(score, playsRepeats: false);
+
+        var writtenSong = SoundTimeline.From(Finished(asWritten));
+        var straightSong = SoundTimeline.From(Finished(straight));
+
+        Assert.Equal(32, writtenSong.Events.Count(message => message.IsNoteOn));
+        Assert.Equal(16, straightSong.Events.Count(message => message.IsNoteOn));
+        Assert.Equal(16, straightSong.Events.Count(message => message.IsNoteOff));
+        Assert.Equal([0, 1, 2, 3], straight.PlayedBars.Select(played => (int)played.Bar.Index));
+        Assert.Equal(4 * 2400, straightSong.LengthMilliseconds, 5);
+        var starts = straightSong.Events.Where(message => message.IsNoteOn).Select(message => message.Milliseconds).ToList();
+        Assert.Equal(starts.OrderBy(start => start), starts);
+        Assert.Equal(15 * 600, starts[^1], 5);
+    }
+
+    [Fact]
+    public void StraightThrough_OfASongWithoutRepeats_IsTheSameSongAsWritten()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+
+        var asWritten = Finished(MidiWriter.ToBytesInTwoSteps(score));
+        var straight = Finished(MidiWriter.ToBytesInTwoSteps(score, playsRepeats: false));
+
+        Assert.Equal(asWritten, straight);
+    }
 }

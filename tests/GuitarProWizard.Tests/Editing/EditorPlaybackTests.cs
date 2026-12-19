@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -436,5 +437,103 @@ public class EditorPlaybackTests
         Assert.True(start is not null, problem);
         Assert.Equal(0, start!.Loop!.Value.Start, OneMillisecond);
         Assert.Equal(3 * BarMilliseconds, start.Loop.Value.End, OneMillisecond);
+    }
+
+
+    // Four 4/4 bars at 100 beats a minute: 2400 ms a bar. Bars 1 to 2 repeat three times, so the bars sound in the order 0 1 2 1 2 1 2 3.
+    [Theory]
+    [InlineData(0, 1, 0, 4800)]
+    [InlineData(1, 1, 2400, 4800)]
+    [InlineData(1, 2, 2400, 16800)]
+    [InlineData(2, 3, 4800, 19200)]
+    public void LoopOfBars_PlaysTheRepeatsInsideItAsWritten(int firstBar, int lastBar, double from, double until)
+    {
+        var score = TestSongs.FromAlphaTex(Repeats);
+        var playback = new EditorPlayback(score);
+        Prepared(playback, out _);
+        var loop = RollLoopRules.Bars(RollTimeMap.From(score), firstBar, lastBar)!;
+
+        var span = playback.RangeOfLoopTicks(loop.Start, loop.End);
+
+        Assert.Equal(from, span!.Value.From, OneMillisecond);
+        Assert.Equal(until, span.Value.Until, OneMillisecond);
+    }
+
+    [Fact]
+    public void LoopOfBars_IsNothingOutsideTheSong_AndBarsCanBeRead()
+    {
+        var score = TestSongs.FromAlphaTex(Repeats);
+        var time = RollTimeMap.From(score);
+
+        Assert.Null(RollLoopRules.Bars(time, 2, 9));
+        Assert.Null(RollLoopRules.Bars(time, 3, 1));
+        Assert.Equal((1, 2), RollLoopRules.BarsOf(RollLoopRules.Bars(time, 1, 2)!, time));
+    }
+
+    [Fact]
+    public void LoopOfBars_SetOnTheScreen_PlaysAtTheLoopsStartWithACountIn_AndKeepsItsSongTimeAtAnySpeed()
+    {
+        var screen = OpenScreen(Repeats);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 2);
+        using var transport = new EditorTransport(screen) { Loops = true, HasCountIn = true };
+        Assert.True(screen.LoopTheseBars().Success);
+
+        var (start, problem) = transport.BeginTicks(transport.LoopToPlay()!, loops: true, fromRangeStart: true);
+
+        Assert.True(start is not null, problem);
+        Assert.Equal(2400, start!.Loop!.Value.Start, OneMillisecond);
+        Assert.Equal(16800, start.Loop.Value.End, OneMillisecond);
+        Assert.Equal(2400, start.Milliseconds, OneMillisecond);
+        Assert.NotNull(start.CountIn);
+        Assert.Equal((1, 2), transport.LoopBars());
+    }
+
+    [Fact]
+    public void LoopTheseBars_WithoutASelectionLoopsTheCursorsBar_AndClearTheLoopRefusesWithoutOne()
+    {
+        var screen = OpenScreen(Repeats);
+        screen.Cursor.GoToBar(3);
+        Assert.False(screen.ClearTheLoop().Success);
+        int told = 0;
+        screen.LoopChanged += () => told++;
+
+        Assert.True(screen.LoopTheseBars().Success);
+        Assert.Equal(RollLoopRules.Bars(RollTimeMap.From(screen.Score), 3, 3), screen.Loop);
+        Assert.True(screen.ClearTheLoop().Success);
+
+        Assert.Null(screen.Loop);
+        Assert.Equal(2, told);
+    }
+
+    [Fact]
+    public void ALoop_StaysAfterAnEditThatKeepsTheBars_AndGoesWhenBarsAreInsertedWithoutARoll()
+    {
+        var screen = OpenScreen(Repeats);
+        screen.Cursor.GoToBar(1);
+        screen.LoopTheseBars();
+
+        screen.Apply(new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, null)]));
+        Assert.NotNull(screen.Loop);
+
+        screen.Cursor.GoToBar(0);
+        Assert.True(screen.Apply(new InsertBarsCommand(0, 1)).Success);
+        Assert.Null(screen.Loop);
+    }
+
+    [Fact]
+    public void ASongChangeWhileLooping_StopsThePlayingAndTellsTheWindow()
+    {
+        var screen = OpenScreen(Repeats);
+        using var transport = new EditorTransport(screen) { Loops = true };
+        screen.LoopTheseBars();
+        int told = 0;
+        transport.SongChanged += () => told++;
+        transport.BeginTicks(transport.LoopToPlay()!, loops: true, fromRangeStart: true);
+        Assert.True(transport.IsPlaying);
+
+        screen.Apply(new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, null)]));
+
+        Assert.False(transport.IsPlaying);
+        Assert.Equal(1, told);
     }
 }

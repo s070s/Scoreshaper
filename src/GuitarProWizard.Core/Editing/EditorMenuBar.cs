@@ -10,6 +10,9 @@ public enum MenuSetting
     PlayLineAsBar,
     HearEnteredNotes,
     MuteHiddenTracks,
+
+    /// <summary>The song plays with its repeats and jumps as written (on by default); off, it plays straight through.</summary>
+    PlayRepeats,
     FitWidth,
 
     /// <summary>The cursor's track is silent when playing (for this session).</summary>
@@ -211,6 +214,14 @@ public static class EditorMenuBar
     public const string PlayLineAsBarLine = "Play line as a bar";
     public const string HearNotesLine = "Hear notes while entering them";
     public const string MuteHiddenTracksLine = "Mute hidden tracks";
+
+    /// <summary>The play switch of the Play menu and the More menu that plays the song with its repeats and jumps (on by default); off, it plays straight through.</summary>
+    public const string PlayRepeatsLine = "Play repeats";
+
+    /// <summary>The Play menu and right-click menu lines of the loop of bars and the speed trainer.</summary>
+    public const string LoopBarsLine = "Loop these bars";
+    public const string ClearLoopLine = "Clear the loop";
+    public const string SpeedTrainerLine = "Speed trainer…";
 
     /// <summary>The More menu list that draws the play line later, for sound that reaches the ears late.</summary>
     public const string LineDelayMenuLine = "Play line later";
@@ -441,8 +452,12 @@ public static class EditorMenuBar
             new(PlayLineAsBarLine, Setting: MenuSetting.PlayLineAsBar),
             new(HearNotesLine, Setting: MenuSetting.HearEnteredNotes),
             new(MuteHiddenTracksLine, Setting: MenuSetting.MuteHiddenTracks),
+            new(PlayRepeatsLine, Setting: MenuSetting.PlayRepeats),
             Separator,
             new("Loop", EditorAction.ToggleLoop, Setting: MenuSetting.PlayLoops),
+            Line(LoopBarsLine, EditorAction.LoopBars),
+            Line(ClearLoopLine, EditorAction.ClearBarLoop),
+            Line(SpeedTrainerLine, EditorAction.SpeedTrainer),
             new("Metronome", EditorAction.ToggleMetronome, Setting: MenuSetting.Metronome),
             new("Count-in", EditorAction.ToggleCountIn, Setting: MenuSetting.CountIn),
             Line("Slower", EditorAction.SlowerPlay),

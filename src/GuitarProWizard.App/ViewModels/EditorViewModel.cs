@@ -58,6 +58,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private bool windowIsMinimised;
     private bool pageIsShown = true;
     private bool hasSkippedTicks;
+    private bool isLoopBandFocused;
+    private SpeedTrainer? trainer;
+    private int shownTrainerSpeed;
+    private string counterText = "";
+    private string scoreTempoText = "";
     private readonly DispatcherTimer playTimer = new() { Interval = TimeSpan.FromMilliseconds(PlayTickMilliseconds) };
     private readonly DispatcherTimer prepareTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(PrepareAfterMilliseconds) };
     private bool isUpdatingScroll;
@@ -544,6 +549,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         // A click is the answer to a refusal line: it goes away (a refusal this click causes shows again below).
         Message = "";
+        if (FocusLoopBandAt(x, y))
+        {
+            return;
+        }
+
         int? track = screen?.TrackAt(x, y);
         if (track is not null)
         {
@@ -805,6 +815,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (key.Action == EditorAction.NextToCheck)
         {
             NextToCheck();
+            return true;
+        }
+
+        if (key.Action == EditorAction.ClearSelection && isLoopBandFocused)
+        {
+            // Esc with the loop band clicked takes the loop away (the selection stays as it is).
+            screen.ClearTheLoop();
             return true;
         }
 
@@ -1368,6 +1385,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         };
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
+        screen.LoopChanged += OnLoopChanged;
+        isLoopBandFocused = false;
         screen.History.Changed += prepareTimer.Stop;
         screen.History.Changed += prepareTimer.Start;
         PianoRoll.SetSong(screen);
@@ -1645,8 +1664,96 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void RebuildOverlay()
     {
-        OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes);
+        var loopBars = transport?.LoopBars();
+        isLoopBandFocused &= loopBars is not null;
+        OverlayShapes = screen is null ? [] : EditorOverlay.Build(screen, mouse?.DragBox, pointer, transport?.Highlight, screen.Review?.UnsureNotes, loopBars, isLoopBandFocused);
         HoverHint = OverlayShapes.Any(shape => shape.Kind == OverlayKind.HoverNote) ? EditorOverlay.EmptyStringHint : "";
+        if (transport?.IsPlaying != true)
+        {
+            ShowCounter(transport?.CounterAtCursor(PlaySpeedPercent));
+        }
+    }
+
+    /// <summary>
+    /// The counter right of the play row ("Bar 12 beat 3  1:42"): the bar, beat and real time of the play line while playing, of the cursor while not. The score shows the
+    /// tempo of that bar next to it. It follows the speed list: the time is the song's time at the chosen speed.
+    /// </summary>
+    public string CounterText
+    {
+        get => counterText;
+        private set => SetProperty(ref counterText, value);
+    }
+
+    /// <summary>The tempo of the bar at the play line or the cursor ("120 BPM"), shown in the score next to the counter; empty in the roll, which has its own.</summary>
+    public string ScoreTempoText
+    {
+        get => scoreTempoText;
+        private set => SetProperty(ref scoreTempoText, value);
+    }
+
+    private void ShowCounter(PlayCounter? counter)
+    {
+        CounterText = counter?.Text ?? "";
+        ScoreTempoText = ShowsRoll ? "" : counter?.Tempo ?? "";
+    }
+
+    /// <summary>The speed trainer's pass has a new speed: the status line says it (the speed list keeps the speed it was started from).</summary>
+    private void ShowTrainerSpeed()
+    {
+        if (trainer is null || player.SpeedPercent == shownTrainerSpeed)
+        {
+            return;
+        }
+
+        shownTrainerSpeed = player.SpeedPercent;
+        ShowNotice(shownTrainerSpeed >= trainer.TopPercent ? $"Speed trainer: {shownTrainerSpeed}%, the top speed. The loop goes on." : $"Speed trainer: {shownTrainerSpeed}%");
+    }
+
+    /// <summary>
+    /// Speed trainer (Play menu): asks for the top speed, then plays the loop from its start at the speed shown in the speed list, 5 percent faster each pass up to the top.
+    /// Looping turns on; the count-in is only before the first pass.
+    /// </summary>
+    private void OpenSpeedTrainer()
+    {
+        if (screen is null || transport is null)
+        {
+            return;
+        }
+
+        int? top = Dialogs.AskSpeedTrainerTop(editorSettings().SpeedTrainerTopPercent);
+        if (top is null)
+        {
+            return;
+        }
+
+        editorSettings().SpeedTrainerTopPercent = top.Value;
+        saveSettings();
+        PlayLoops = true;
+        Play(atLoopStart: true, withTrainer: new SpeedTrainer(PlaySpeedPercent, top.Value));
+    }
+
+    /// <summary>The loop was set, moved or cleared (the Play menu, the right-click menu, the roll's ruler or an edit that moved bars): the band, the roll's flags and a loop that plays follow it.</summary>
+    private void OnLoopChanged()
+    {
+        RebuildOverlay();
+        PianoRoll.ShowLoopChange();
+        if (PlayLoops)
+        {
+            RestartIfPlaying();
+        }
+    }
+
+    /// <summary>A click on the loop band above the music focuses it (Esc then clears the loop); true when the click was on the band, so it does nothing else.</summary>
+    private bool FocusLoopBandAt(double x, double y)
+    {
+        bool isOnBand = OverlayShapes.Any(shape => shape.Kind is OverlayKind.LoopBand or OverlayKind.LoopBandFocused && shape.Contains(x, y));
+        if (isOnBand != isLoopBandFocused)
+        {
+            isLoopBandFocused = isOnBand;
+            RebuildOverlay();
+        }
+
+        return isOnBand;
     }
 
     /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
@@ -1959,7 +2066,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         set => ChangePlaySetting(nameof(MutesHiddenTracks), settings => settings.MuteHiddenTracks = value);
     }
 
-    /// <summary>Playing goes round: the selection when playing it, else the whole song.</summary>
+    /// <summary>The song plays with its repeats and jumps as written (on by default); off, it plays straight through, each bar once (More menu, Play repeats). A change while playing starts the sound again.</summary>
+    public bool PlayRepeats
+    {
+        get => editorSettings().PlayRepeats;
+        set => ChangePlaySetting(nameof(PlayRepeats), settings => settings.PlayRepeats = value, restarts: true);
+    }
+
+    public const string PlayRepeatsToolTip = "Play repeats: play the repeats and jumps as written. Off, the song plays straight through, each bar once.";
+
+    /// <summary>Playing goes round: the loop set with Loop these bars, else the selection, else the whole song.</summary>
     public bool PlayLoops
     {
         get => editorSettings().PlayLoops;
@@ -2052,6 +2168,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             // A take is timed at one speed: a change while recording ends it, with what was played kept.
             PianoRoll.PlaybackRestarted();
+            trainer = null; // a speed chosen by hand ends the speed trainer (the engine drops it in SetSpeed)
             ChangePlaySetting(nameof(PlaySpeedPercent), settings => settings.PlaySpeedPercent = value);
             player.SetSpeed(PlaySpeedPercent);
         }
@@ -2177,6 +2294,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport.HearsEntries = settings.HearEnteredNotes;
         transport.MutesHiddenTracks = settings.MuteHiddenTracks;
         transport.Loops = settings.PlayLoops;
+        transport.PlaysRepeats = settings.PlayRepeats;
         transport.HasMetronome = settings.Metronome;
         transport.MetronomeVolumePercent = MetronomeVolumePercent;
         transport.MetronomeSound = MetronomeSound;
@@ -2192,12 +2310,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
     /// first note of the track (Play from bar).
     /// </summary>
-    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false)
+    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null)
     {
         if (transport is null)
         {
             return;
         }
+
+        // Any other play (a step, a click, a changed setting) ends the speed trainer: only its own start has it.
+        trainer = withTrainer;
+        shownTrainerSpeed = 0;
 
         PerfLog.PlayRequested(selectionOnly ? "Editor play selection" : "Editor play");
 
@@ -2220,7 +2342,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         lastPlayStart = start;
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
-            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn);
+            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer);
         playTimer.Start();
         ShowPlayState();
     }
@@ -2232,7 +2354,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: true, isTimeSelection: true);
         }
 
-        if (!selectionOnly && started.Loops && ShowsRoll && PianoRoll.EffectiveLoop() is { } loop)
+        // The loop set with Loop these bars is the same one in the score and in the roll; the roll adds the whole song when looping is on and no flags are set.
+        var loop = ShowsRoll ? PianoRoll.EffectiveLoop() : started.LoopToPlay();
+        if (!selectionOnly && started.Loops && loop is not null)
         {
             return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
         }
@@ -2341,6 +2465,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         BeatDot = transport.BeatDotAt(player.HeardMilliseconds);
         double milliseconds = player.Position.TotalMilliseconds;
         bool isChanged = transport.Tick(milliseconds);
+        ShowCounter(transport.CounterAt(milliseconds, trainer is null ? PlaySpeedPercent : player.SpeedPercent));
+        ShowTrainerSpeed();
         if (ShowsRoll)
         {
             PianoRoll.ShowPlayLine(transport.WrittenTickAt(milliseconds), follows: !transport.IsFollowPaused);

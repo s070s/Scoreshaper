@@ -90,6 +90,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private bool isQuiet;
     private (SoundTimeline Song, double Start, double End, bool HasSettings)? loopScan;
     private (double Start, double End)? loop;
+    private SpeedTrainer? trainer;
+    private int loopPass;
     private double lastPosition;
     private PlayReport report = new(0, 0, 0);
     private int seenOpened;
@@ -170,6 +172,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
             report = new PlayReport(0, 0, 0);
             liveControllers.Clear();
+            loopPass = 0;
             timeline = song;
             rangeEnd = until;
             endAt = EndOf(song);
@@ -281,6 +284,20 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
             SpeedPercent = Math.Clamp(percent, SlowestSpeedPercent, FastestSpeedPercent);
             speed = SpeedPercent / PercentPerWhole;
+            trainer = null;
+        }
+    }
+
+    /// <summary>
+    /// The loop gets faster each time round, as the trainer says (<see cref="SpeedTrainer.SpeedAtPass"/>), until a new speed is set with <see cref="SetSpeed"/> or the next
+    /// <see cref="Play"/>. Call it after <see cref="SetSpeed"/> and before <see cref="Play"/>; null ends it. The first pass plays at the speed set.
+    /// </summary>
+    public void SetSpeedTrainer(SpeedTrainer? value)
+    {
+        lock (gate)
+        {
+            trainer = value;
+            loopPass = 0;
         }
     }
 
@@ -336,6 +353,14 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             SendUpTo(range.End, songTime - LateLimitMilliseconds, includesLimit: false, noteOnsBefore: NoteOnsBefore());
             SilenceNotes();
             double wrapClock = clockStart + ((range.End - songStart) / speed);
+            loopPass++;
+            if (trainer is { } running)
+            {
+                // The next time round is faster; the speed changes here, where the loop starts again, so there is no jump (and no count-in: it plays once, before the first pass).
+                SpeedPercent = running.SpeedAtPass(loopPass);
+                speed = SpeedPercent / PercentPerWhole;
+            }
+
             // Far behind (the PC slept): start the loop now instead of going round it many times at once.
             // A loop with nothing but notes in it leaves the channels as they were, so the next round needs no reset and no chase: they would make its first notes late.
             StartAt(range.Start, now - wrapClock > range.End - range.Start ? now : wrapClock, sendsSettings: LoopHasSettings(range));

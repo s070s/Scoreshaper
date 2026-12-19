@@ -34,6 +34,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private const string PrepareKind = "prepare";
 
     private SoundTimeline? timeline;
+    private bool playsRepeats = true;
     private SoundTimeline? withClicks;
     private int withClicksVolume;
     private ClickSound withClicksSound;
@@ -47,6 +48,23 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
     private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
+
+    /// <summary>
+    /// The song is played as written, with its repeats and jumps (the default), or straight through: each bar once, in the order it is written
+    /// (the More menu's Play repeats). A change makes the sound again at the next <see cref="TryPrepare"/>.
+    /// </summary>
+    public bool PlaysRepeats
+    {
+        get => playsRepeats;
+        set
+        {
+            if (playsRepeats != value)
+            {
+                playsRepeats = value;
+                MarkChanged();
+            }
+        }
+    }
 
     /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
@@ -137,7 +155,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             int touchesAtStart = gate.Touches;
             MidiWriter.TidyForWriting(score);
             var cancel = new CancellationTokenSource();
-            var work = Task.Run(() => MakeFromScore(clickVolumePercent, clickSound, cancel.Token), cancel.Token);
+            bool withRepeats = playsRepeats;
+            var work = Task.Run(() => MakeFromScore(clickVolumePercent, clickSound, withRepeats, cancel.Token), cancel.Token);
             inFlight = new PreparationInFlight(work, cancel, touchesAtStart);
             return true;
         }
@@ -149,7 +168,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>Writes the MIDI bytes while the score is held still, then finishes them, reads them once and makes the clock and the sound from that one reading.</summary>
-    private Made MakeFromScore(int? clickVolumePercent, ClickSound clickSound, CancellationToken cancelled)
+    private Made MakeFromScore(int? clickVolumePercent, ClickSound clickSound, bool withRepeats, CancellationToken cancelled)
     {
         try
         {
@@ -158,7 +177,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             {
                 // A change that came before this thread got the score makes the writing pointless.
                 cancelled.ThrowIfCancellationRequested();
-                return MidiWriter.ToBytesInTwoSteps(score);
+                return MidiWriter.ToBytesInTwoSteps(score, withRepeats);
             });
             PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             return MakeFrom(draft, clickVolumePercent, clickSound, cancelled);
@@ -321,9 +340,49 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return null;
         }
 
-        var played = passes[pass];
+        return MillisecondsInPass(passes[pass], writtenTick);
+    }
+
+    /// <summary>The time of a written tick of the bar in one pass of it.</summary>
+    private double MillisecondsInPass(PlayedMasterBar played, long writtenTick)
+    {
         double fraction = (writtenTick - played.Bar.Start) / played.Bar.CalculateDuration();
         return MillisecondsAt(played.StartTick + (fraction * (played.EndTick - played.StartTick)));
+    }
+
+    /// <summary>
+    /// The time range (milliseconds) of a loop over the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/>, with the repeats played as written (SS-ED4-LOOP-CORE):
+    /// it starts at the first time the first bar is played and ends where the last bar is played for the last time inside the loop. A repeat that goes back to a bar of the loop is played
+    /// inside it; one that goes back to a bar before the loop is not. Null when the range is empty, outside the song or before <see cref="TryPrepare"/>.
+    /// </summary>
+    public (double From, double Until)? RangeOfLoopTicks(long fromTick, long toTick)
+    {
+        if (clock is null || toTick <= fromTick)
+        {
+            return null;
+        }
+
+        int firstPass = playedBars.ToList().FindIndex(played => IsInBar(played.Bar, fromTick, false));
+        var lastBar = playedBars.Select(played => played.Bar).FirstOrDefault(bar => IsInBar(bar, toTick, true));
+        if (firstPass < 0 || lastBar is null)
+        {
+            return null;
+        }
+
+        int firstBar = (int)playedBars[firstPass].Bar.Index;
+        for (int pass = firstPass; pass < playedBars.Count; pass++)
+        {
+            bool isLastBar = playedBars[pass].Bar.Index == lastBar.Index;
+            bool goesBackInside = pass + 1 < playedBars.Count && playedBars[pass + 1].Bar.Index >= firstBar && playedBars[pass + 1].Bar.Index <= lastBar.Index;
+            if (isLastBar && !goesBackInside)
+            {
+                double start = MillisecondsInPass(playedBars[firstPass], fromTick);
+                double end = MillisecondsInPass(playedBars[pass], toTick);
+                return end > start ? (start, end) : null;
+            }
+        }
+
+        return null;
     }
 
     private static bool IsInBar(MasterBar bar, long tick, bool endsRange) =>

@@ -554,15 +554,91 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Raised after a change that put bars into the song or took them out (only while <see cref="RollSync"/> is set): the roll's time selection and loop follow the music.</summary>
     public event Action<RollBarChange>? BarsChanged;
 
+    // ----- The loop of bars (SS-ED4-LOOP-CORE): one loop for the score and the roll, for this open song only, never saved -----
+
+    private const string NoLoopToClear = "There is no loop to clear.";
+
+    /// <summary>The loop set with "Loop these bars" or on the roll's ruler, in written ticks; null when none is set. It is not saved with the song.</summary>
+    public RollTimeRange? Loop { get; private set; }
+
+    /// <summary>Raised when the loop was set, moved or cleared, so the score's band, the roll's flags and a loop that plays follow it.</summary>
+    public event Action? LoopChanged;
+
+    /// <summary>Makes this the loop (null clears it). Nothing happens, and nothing is raised, when it is the loop already.</summary>
+    public void SetLoop(RollTimeRange? range)
+    {
+        var normal = range?.Normalized();
+        if (normal == Loop)
+        {
+            return;
+        }
+
+        Loop = normal;
+        LoopChanged?.Invoke();
+    }
+
+    /// <summary>Bars were put in or taken out: the loop stays on the same music.</summary>
+    private void KeepLoop(RollBarChange change) => SetLoop(RollSync.KeepTimeRange(Loop, change));
+
+    /// <summary>
+    /// A change with no piano roll to follow it: when it puts bars in or takes them out the loop would point at other music, so it is cleared
+    /// (with the roll's keeper the loop follows the bars, see <see cref="KeepLoop"/>).
+    /// </summary>
+    private EditResult RunDroppingLoopOnNewBars(Func<EditResult> change)
+    {
+        int barsBefore = score.MasterBars.Count;
+        var result = change();
+        if (score.MasterBars.Count != barsBefore)
+        {
+            SetLoop(null);
+        }
+
+        return result;
+    }
+
+    /// <summary>"Loop these bars": the bars of the selection from its first to its last, else the cursor's bar, are the loop. No undo step: the song does not change.</summary>
+    public EditResult LoopTheseBars()
+    {
+        var time = RollTimeMap.From(score);
+        var selectedBars = Selection.Items.Select(item => item.Position.Bar).ToList();
+        int cursorBar = Math.Min(Cursor.Bar, score.MasterBars.Count - 1);
+        int first = selectedBars.Count > 0 ? selectedBars.Min() : cursorBar;
+        int last = selectedBars.Count > 0 ? selectedBars.Max() : cursorBar;
+        if (RollLoopRules.Bars(time, first, last) is not { } range)
+        {
+            return EditResult.Refused("There are no bars to loop.");
+        }
+
+        SetLoop(range);
+        return EditResult.Done([]);
+    }
+
+    /// <summary>"Clear the loop": the loop is taken away. Refused with a plain sentence when there is none.</summary>
+    public EditResult ClearTheLoop()
+    {
+        if (Loop is null)
+        {
+            return EditResult.Refused(NoLoopToClear);
+        }
+
+        SetLoop(null);
+        return EditResult.Done([]);
+    }
+
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
     public EditResult Apply(IEditCommand command) => RunSynced(() => Finish(History.Do(command)));
 
     /// <summary>Runs a change through the roll's keeper; a change inside a change (a tool that applies several edits) is part of the outer one.</summary>
     private EditResult RunSynced(Func<EditResult> change)
     {
-        if (RollSync is not { } sync || isSyncing)
+        if (isSyncing)
         {
             return change();
+        }
+
+        if (RollSync is not { } sync)
+        {
+            return RunDroppingLoopOnNewBars(change);
         }
 
         isSyncing = true;
@@ -571,6 +647,7 @@ public sealed class EditorScreen : IDisposable
             var result = sync.Run(change);
             if (sync.LastBarChange is { } barChange)
             {
+                KeepLoop(barChange);
                 BarsChanged?.Invoke(barChange);
             }
 

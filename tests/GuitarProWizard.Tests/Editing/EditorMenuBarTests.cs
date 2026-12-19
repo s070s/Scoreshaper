@@ -301,7 +301,7 @@ public class EditorMenuBarTests
     {
         var noSong = new EditorMenuState(false, false, false, false, false, false, false, false, false);
         var viewSwitches = new[] { MenuSetting.FitWidth, MenuSetting.PianoRoll, MenuSetting.PianoRollSplit, MenuSetting.VelocityLane };
-        var playPreferences = new[] { MenuSetting.PlayLoops, MenuSetting.Metronome, MenuSetting.CountIn, MenuSetting.PlayLineAsBar, MenuSetting.HearEnteredNotes, MenuSetting.MuteHiddenTracks };
+        var playPreferences = new[] { MenuSetting.PlayLoops, MenuSetting.Metronome, MenuSetting.CountIn, MenuSetting.PlayLineAsBar, MenuSetting.HearEnteredNotes, MenuSetting.MuteHiddenTracks, MenuSetting.PlayRepeats };
 
         Assert.All(viewSwitches, setting =>
         {

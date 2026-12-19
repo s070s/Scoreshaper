@@ -723,4 +723,57 @@ public class PlaybackEngineTests
         Assert.Equal(Channels, output.Sent.Count(word => word.StartsWith("cc 123", StringComparison.Ordinal)));
         Assert.Equal(Channels, output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal)));
     }
+
+
+    [Fact]
+    public void ALoop_TakesTheSongTimeOfItsEnds_AtAnySpeed()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetSpeed(50);
+        engine.SetLoop(0, 1000);
+        engine.Play(NotesOnly(60, 62, 64), 0);
+        PumpAt(engine, clock, 1010 + 1900);
+        output.Sent.Clear();
+
+        PumpAt(engine, clock, 1010 + 2000);
+
+        Assert.Contains("on 60", output.Take());
+        Assert.DoesNotContain("on 64", output.Sent);
+    }
+
+    [Fact]
+    public void ASpeedTrainer_MakesEachRoundOfTheLoopFiveFasterUpToTheTop_AndGoesOnThere()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetSpeed(90);
+        engine.SetLoop(0, 1000);
+        engine.SetSpeedTrainer(new SpeedTrainer(90, 100));
+        engine.Play(NotesOnly(60, 62, 64), 0);
+        double wrap = 1010 + (1000 / 0.9);
+
+        PumpAt(engine, clock, wrap + 1);
+        Assert.Equal(95, engine.SpeedPercent);
+        wrap += 1000 / 0.95;
+        PumpAt(engine, clock, wrap + 1);
+        Assert.Equal(100, engine.SpeedPercent);
+        wrap += 1000;
+        PumpAt(engine, clock, wrap + 1);
+
+        Assert.Equal(100, engine.SpeedPercent);
+        Assert.True(engine.IsPlaying);
+    }
+
+    [Fact]
+    public void ASpeedChosenByHand_EndsTheSpeedTrainer()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.SetLoop(0, 1000);
+        engine.SetSpeedTrainer(new SpeedTrainer(90, 100));
+        engine.SetSpeed(80);
+        engine.Play(NotesOnly(60, 62, 64), 0);
+
+        PumpAt(engine, clock, 1010 + (1000 / 0.8) + 1);
+
+        Assert.Equal(80, engine.SpeedPercent);
+    }
 }

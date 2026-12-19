@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
@@ -30,6 +31,9 @@ public enum PlayStep
 public sealed record PlayStart(
     SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks, double? Until = null, (double Start, double End)? Loop = null, CountIn? CountIn = null);
 
+/// <summary>The counter text right of the play row ("Bar 12 beat 3  1:42") and the tempo text next to it ("120 BPM").</summary>
+public sealed record PlayCounter(string Text, string Tempo);
+
 /// <summary>What the overlay draws while playing: the beats that sound in the shown tracks, the bar of the cursor's track, and the beat the play line stands on.</summary>
 public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? LineBeat, IReadOnlyList<BeatPosition> Beats);
 
@@ -41,9 +45,14 @@ public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? L
 /// </summary>
 public sealed class EditorTransport : IDisposable
 {
+    private const double MillisecondsPerSecond = 1000;
+    private const double PercentPerWhole = 100;
+    private const int SecondsPerMinute = 60;
+
     private readonly EditorScreen screen;
     private readonly EditorPlayback playback;
     private BeatPosition? origin;
+    private RollTimeMap? timeMap;
 
     public EditorTransport(EditorScreen screen)
     {
@@ -73,6 +82,22 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>The stretch of the piano roll's ruler the play that started last plays, or null when it plays something else.</summary>
     public RollTimeRange? PlayedTimeSelection { get; private set; }
+
+    /// <summary>
+    /// The loop set with "Loop these bars" (or on the roll's ruler), kept inside the song, or null when none is set. While <see cref="Loops"/> is on, F9 plays
+    /// this loop; without one it loops the selection, else the whole song.
+    /// </summary>
+    public RollTimeRange? LoopToPlay() => RollLoopRules.KeptInside(screen.Loop, TimeMap);
+
+    /// <summary>The first and last bar (counted from 0) of the loop the band above the music shows; null when no loop is set.</summary>
+    public (int First, int Last)? LoopBars() => LoopToPlay() is { } loop ? RollLoopRules.BarsOf(loop, TimeMap) : null;
+
+    /// <summary>The song plays with its repeats and jumps as written (the default); off, it plays straight through, each bar once.</summary>
+    public bool PlaysRepeats
+    {
+        get => playback.PlaysRepeats;
+        set => playback.PlaysRepeats = value;
+    }
 
     /// <summary>The metronome clicks every beat while playing.</summary>
     public bool HasMetronome { get; set; }
@@ -198,8 +223,10 @@ public sealed class EditorTransport : IDisposable
             return (null, problem);
         }
 
+        // A loop plays the repeats inside it as written (SS-ED4-LOOP-CORE); a range played once stops before a repeat.
         var ticks = range.Normalized();
-        if (playback.RangeOfTicks(ticks.Start, ticks.End) is not { } span)
+        var found = loops ? playback.RangeOfLoopTicks(ticks.Start, ticks.End) : playback.RangeOfTicks(ticks.Start, ticks.End);
+        if (found is not { } span)
         {
             return (null, "This stretch of time cannot be played.");
         }
@@ -227,6 +254,47 @@ public sealed class EditorTransport : IDisposable
         RememberStart(start);
         return (start, "");
     }
+
+    /// <summary>
+    /// The counter right of the play row (SS-ED4-COUNTERS) while playing: the bar and beat that sound at the time heard (song milliseconds) and the time that has gone in real
+    /// seconds at the chosen speed ("Bar 12 beat 3  1:42"), and the tempo of that bar next to it ("120 BPM"). Before the start (a count-in) it reads the first beat.
+    /// </summary>
+    public PlayCounter CounterAt(double heardMilliseconds, int speedPercent)
+    {
+        double songMilliseconds = Math.Max(0, heardMilliseconds);
+        long tick = playback.WrittenTickAt(songMilliseconds) ?? 0;
+        return CounterOf(TimeMap, screen.Score, tick, songMilliseconds, speedPercent);
+    }
+
+    /// <summary>The same counter while nothing plays: the bar and beat of the cursor, and its time when the song's sound is made (a fresh edit leaves it out: 0:00).</summary>
+    public PlayCounter CounterAtCursor(int speedPercent)
+    {
+        var cursor = screen.Cursor;
+        int lastBar = screen.Score.MasterBars.Count - 1;
+        if (lastBar < 0 || cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
+        {
+            return CounterOf(TimeMap, screen.Score, TimeMap.BarCount == 0 ? 0 : TimeMap.BarStart(Math.Clamp(cursor.Bar, 0, Math.Max(0, lastBar))), 0, speedPercent);
+        }
+
+        long tick = (long)Math.Round(screen.Score.MasterBars[cursor.Bar].Start + beat.PlaybackStart);
+        var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+        return CounterOf(TimeMap, screen.Score, tick, starts.Count == 0 ? 0 : starts[0], speedPercent);
+    }
+
+    /// <summary>The words of the counter for a written tick and the song time of it: bar and beat counted from 1, the real time at the speed as minutes:seconds, and the tempo of the bar.</summary>
+    public static PlayCounter CounterOf(RollTimeMap time, Score score, long tick, double songMilliseconds, int speedPercent)
+    {
+        int bar = time.BarAt(tick);
+        string[] barAndBeat = time.BarBeatText(tick).Split('.');
+        double realSeconds = songMilliseconds / MillisecondsPerSecond * (PercentPerWhole / Math.Max(1, speedPercent));
+        int wholeSeconds = (int)realSeconds;
+        string clock = string.Create(CultureInfo.InvariantCulture, $"{wholeSeconds / SecondsPerMinute}:{wholeSeconds % SecondsPerMinute:00}");
+        string text = $"Bar {barAndBeat[0]} beat {barAndBeat[1]}  {clock}";
+        return new PlayCounter(text, score.MasterBars.Count == 0 ? "" : RollPlayLine.TempoText(score, bar));
+    }
+
+    /// <summary>The bars as ticks for the counter and the loop; made again after a change of the song.</summary>
+    private RollTimeMap TimeMap => timeMap ??= RollTimeMap.From(screen.Score);
 
     /// <summary>The written tick (alphaTab ticks) that sounds at the time, in milliseconds into the song; null when none does (FR-M03).</summary>
     public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
@@ -409,6 +477,7 @@ public sealed class EditorTransport : IDisposable
     private void OnSongChanged()
     {
         playback.MarkChanged();
+        timeMap = null;
         // A volume or pan change is sounded at once by the player (it sends the controllers); the song's sound is made again for the next play.
         if (IsPlaying && !screen.History.ChangeKeepsPlaying)
         {

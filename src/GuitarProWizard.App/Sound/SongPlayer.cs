@@ -82,7 +82,7 @@ public sealed class SongPlayer : IDisposable
     /// </summary>
     public void Play(
         SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100,
-        TimeSpan? until = null, CountIn? countIn = null)
+        TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null)
     {
         Stop();
         hasSound = true;
@@ -101,9 +101,13 @@ public sealed class SongPlayer : IDisposable
         isLogged = false;
         engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
+        engine.SetSpeedTrainer(loopsItself ? trainer : null);
         engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn);
         SoundDevice.Started();
     }
+
+    /// <summary>The speed the sound plays at now in percent (it changes with each pass of the speed trainer); 0 when this player does not play.</summary>
+    public int SpeedPercent => isOwner ? SoundDevice.Engine.SpeedPercent : 0;
 
     /// <summary>A new speed (50 to 150 percent) while playing: the music goes on from where it is.</summary>
     public void SetSpeed(int percent)

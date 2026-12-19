@@ -43,6 +43,17 @@ public static class RollLoopRules
     public static RollTimeRange? Bar(RollTimeMap time, int bar) =>
         bar < 0 || bar >= time.BarCount ? null : new RollTimeRange(time.BarStart(bar), time.BarEnd(bar));
 
+    /// <summary>"Loop these bars": from the start of the first bar to the end of the last (counted from 0). Null when a bar is not in the song or the last is before the first.</summary>
+    public static RollTimeRange? Bars(RollTimeMap time, int firstBar, int lastBar) =>
+        firstBar < 0 || lastBar < firstBar || lastBar >= time.BarCount ? null : new RollTimeRange(time.BarStart(firstBar), time.BarEnd(lastBar));
+
+    /// <summary>The first and the last bar (counted from 0) a loop touches: the last tick inside it belongs to the last bar, as the end of a loop on a bar line does.</summary>
+    public static (int First, int Last) BarsOf(RollTimeRange loop, RollTimeMap time)
+    {
+        var range = loop.Normalized();
+        return (time.BarAt(range.Start), time.BarAt(Math.Max(range.Start, range.End - 1)));
+    }
+
     /// <summary>"Loop to the end": from the start of the bar that holds the tick to the end of the song.</summary>
     public static RollTimeRange? ToEnd(RollTimeMap time, long tick) =>
         time.BarCount == 0 ? null : new RollTimeRange(time.BarStart(time.BarAt(tick)), time.SongEnd);
