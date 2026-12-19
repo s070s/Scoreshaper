@@ -1200,7 +1200,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
     public void OpenDropped(string path)
     {
-        if (InputFileTypes.All.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+        if (InputFileTypes.All.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) || TextTabReader.HasTextEnding(path))
         {
             OpenPath(path);
             return;
@@ -1430,6 +1430,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshSaveState();
         Redraw();
         StartBackups();
+        if (result.Song.Notice.Length > 0)
+        {
+            ShowSaveNotice(result.Song.Notice, NoticeKind.Warning);
+        }
     }
 
     /// <summary>A Mute or Solo button of the track strip was pressed.</summary>

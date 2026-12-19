@@ -1,0 +1,495 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+
+namespace GuitarProWizard.Core.Loading;
+
+/// <summary>The song made from a text tab, or the plain sentence of why there is none; <see cref="IgnoredLines"/> counts the lines of the text that were not part of a tab.</summary>
+public sealed record TextTabResult(Score? Score, string Message, int IgnoredLines);
+
+/// <summary>
+/// Reads a text tab (a .txt file) as a song, strictly. A tab is four to eight lines in a row that each start with an optional string letter and a bar line | and hold only dashes,
+/// spaces, bar lines, fret numbers, x (a dead note), (5) (a ghost note) and the marks h p b r ~ / and \ (see <see cref="TextTabWriter"/>); the bar lines stand in the same
+/// columns on every line. Notes that start in one column are one chord. The text has no rhythm: three columns are an eighth, so a note lasts until the next note, rounded to the nearest
+/// eighth (a gap of five eighths is a half note and an eighth rest), and the song has the bar length most bars have (the shorter one when two are equally common: a crowded bar is wider than its length). The first tab is track 1, the next track 2 and so on; a row that
+/// carries on the bar numbers of the tab above it (the numbers line above it) goes on with that track. The string letters give the tuning, else it is the standard tuning
+/// of the number of lines. Every other line of the text is ignored and counted. A fret above the highest fret cannot be played: the song is not opened.
+/// </summary>
+public static class TextTabReader
+{
+    public const string NoTab = "There is no tab in this file.";
+
+    private const int FewestLines = 4;
+    private const int MostLines = 8;
+    private const int MostFretDigits = 2;
+    private const int AcousticGuitar = 25;
+    private const int BassGuitar = 33;
+    private const int FewestBassLines = 4;
+    private const int MostBassLines = 5;
+    private const int Tempo = 120;
+
+    // The standard tuning of each number of lines, the highest string first: guitar, with a low B (7) and a low F# (8); bass, with a low B (5).
+    private static readonly int[][] StandardTunings =
+    [
+        [43, 38, 33, 28],
+        [43, 38, 33, 28, 23],
+        [64, 59, 55, 50, 45, 40],
+        [64, 59, 55, 50, 45, 40, 35],
+        [64, 59, 55, 50, 45, 40, 35, 30],
+    ];
+
+    // The longest note first: a length in eighths, its alphaTex duration and whether it is dotted.
+    private static readonly (int Eighths, int Duration, bool Dotted)[] Lengths = [(8, 1, false), (6, 2, true), (4, 2, false), (3, 4, true), (2, 4, false), (1, 8, false)];
+
+    private static readonly Regex TabLine = new(@"^\s*(?<label>[A-Ga-g][#b]?)?\s*(?<body>\|[-0-9xhpbr/\\~()| ]*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex NumberLine = new(@"^\s*(?<first>\d+)(\s+\d+)*\s*$", RegexOptions.CultureInvariant);
+
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    private sealed record TabNote(int Line, int Column, int Fret, bool IsDead, bool IsGhost, bool IsHammer, char Bend, bool IsVibrato, char SlideIn, char SlideOut, bool SlidesToNote = false);
+
+    private sealed record Onset(int Eighth, List<TabNote> Notes);
+
+    private sealed record TabBar(int Eighths, List<Onset> Onsets);
+
+    private sealed record TabBlock(string?[] Labels, List<TabBar> Bars, int? FirstNumber);
+
+    private sealed class TabTrack(TabBlock first)
+    {
+        public string?[] Labels { get; } = first.Labels;
+
+        public List<TabBar> Bars { get; } = [];
+
+        public int? NextNumber { get; set; }
+    }
+
+    public static bool HasTextEnding(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reads the file's bytes as a text tab; <paramref name="title"/> is the song's title.</summary>
+    public static TextTabResult Read(byte[] bytes, string title)
+    {
+        string text = Utf8.GetString(bytes).TrimStart('\uFEFF');
+        string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+        try
+        {
+            var blocks = FindBlocks(lines, out int ignored);
+            if (blocks.Count == 0)
+            {
+                return new TextTabResult(null, NoTab, ignored);
+            }
+
+            string alphaTex = AlphaTexOf(JoinRows(blocks), title);
+            return new TextTabResult(ScoreReader.ImportAlphaTex(alphaTex), "", ignored);
+        }
+        catch (InvalidDataException problem)
+        {
+            return new TextTabResult(null, problem.Message, 0);
+        }
+    }
+
+    // ----- Finding the tabs -----
+
+    private static List<TabBlock> FindBlocks(string[] lines, out int ignored)
+    {
+        var blocks = new List<TabBlock>();
+        int understood = 0;
+        int next = 0;
+        while (next < lines.Length)
+        {
+            if (!IsTabLine(lines[next]))
+            {
+                next++;
+                continue;
+            }
+
+            int first = next;
+            while (next < lines.Length && IsTabLine(lines[next]))
+            {
+                next++;
+            }
+
+            int count = next - first;
+            if (count < FewestLines || count > MostLines || ParseBlock(lines, first, count) is not { } block)
+            {
+                continue;
+            }
+
+            blocks.Add(block);
+            understood += count + (block.FirstNumber is null ? 0 : 1);
+        }
+
+        ignored = lines.Count(line => line.Trim().Length > 0) - understood;
+        return blocks;
+    }
+
+    private static bool IsTabLine(string line)
+    {
+        var match = TabLine.Match(line.TrimEnd());
+        return match.Success && match.Groups["body"].Value.Contains('-');
+    }
+
+    /// <summary>The block of lines as bars, or null when its bar lines do not stand in the same columns on every line (then it is no tab).</summary>
+    private static TabBlock? ParseBlock(string[] lines, int first, int count)
+    {
+        var labels = new string?[count];
+        var bodies = new string[count];
+        for (int line = 0; line < count; line++)
+        {
+            var match = TabLine.Match(lines[first + line].TrimEnd());
+            labels[line] = match.Groups["label"].Success ? match.Groups["label"].Value : null;
+            bodies[line] = match.Groups["body"].Value;
+        }
+
+        var barLines = BarLineColumns(bodies[0]);
+        bool aligned = bodies.All(body => body.Length == bodies[0].Length && BarLineColumns(body).SequenceEqual(barLines));
+        if (!aligned)
+        {
+            return null;
+        }
+
+        var bars = new List<TabBar>();
+        var edges = barLines.Append(bodies[0].Length).Distinct().ToList();
+        for (int edge = 0; edge + 1 < edges.Count; edge++)
+        {
+            int start = edges[edge] + 1;
+            int length = edges[edge + 1] - start;
+            if (length > 0)
+            {
+                bars.Add(ParseBar(bodies.Select(body => body.Substring(start, length)).ToList(), first));
+            }
+        }
+
+        int? firstNumber = first > 0 && NumberLine.Match(lines[first - 1]) is { Success: true } numbers ? int.Parse(numbers.Groups["first"].Value, CultureInfo.InvariantCulture) : null;
+        return new TabBlock(labels, bars, firstNumber);
+    }
+
+    private static List<int> BarLineColumns(string body) => [.. Enumerable.Range(0, body.Length).Where(column => body[column] == '|')];
+
+    private static TabBar ParseBar(List<string> segments, int firstLine)
+    {
+        var notes = new List<TabNote>();
+        for (int line = 0; line < segments.Count; line++)
+        {
+            notes.AddRange(NotesOf(segments[line], line, firstLine + line + 1));
+        }
+
+        int length = segments[0].Length;
+        int eighths = Math.Max(1, (int)Math.Round((length - 1) / (double)TextTabWriter.ColumnsPerEighth));
+        var onsets = new List<Onset>();
+        int previous = -1;
+        foreach (var group in notes.GroupBy(note => note.Column).OrderBy(group => group.Key))
+        {
+            // Two columns that round to the same eighth are two notes: the later one is moved to the next eighth.
+            int eighth = Math.Max(previous + 1, (int)Math.Round((group.Key - 1) / (double)TextTabWriter.ColumnsPerEighth));
+            onsets.Add(new Onset(eighth, [.. group]));
+            previous = eighth;
+        }
+
+        return new TabBar(eighths, onsets);
+    }
+
+    // ----- Reading the notes of one line of one bar -----
+
+    private static List<TabNote> NotesOf(string segment, int line, int fileLine)
+    {
+        var notes = new List<TabNote>();
+        int at = 0;
+        while (at < segment.Length)
+        {
+            if (segment[at] is '-' or ' ')
+            {
+                at++;
+                continue;
+            }
+
+            notes.Add(NoteAt(segment, ref at, line, fileLine));
+        }
+
+        return notes;
+    }
+
+    private static TabNote NoteAt(string segment, ref int at, int line, int fileLine)
+    {
+        int column = at;
+        char slideIn = '\0';
+        if (segment[at] is '/' or '\\')
+        {
+            slideIn = segment[at++];
+        }
+
+        bool isGhost = at < segment.Length && segment[at] == '(';
+        if (isGhost)
+        {
+            at++;
+        }
+
+        bool isDead = at < segment.Length && segment[at] == 'x';
+        int fret = 0;
+        if (isDead)
+        {
+            at++;
+        }
+        else
+        {
+            fret = ReadFret(segment, ref at, fileLine);
+        }
+
+        if (isGhost)
+        {
+            if (at >= segment.Length || segment[at] != ')')
+            {
+                throw Problem(fileLine, "a ghost note (5) is not closed with a )");
+            }
+
+            at++;
+        }
+
+        bool isHammer = false;
+        bool isVibrato = false;
+        char bend = '\0';
+        char slideOut = '\0';
+        while (at < segment.Length && "hpbr~/\\".Contains(segment[at]))
+        {
+            char mark = segment[at++];
+            bool isRepeated;
+            switch (mark)
+            {
+                case 'h' or 'p':
+                    isRepeated = isHammer;
+                    isHammer = true;
+                    break;
+                case 'b' or 'r':
+                    isRepeated = bend != '\0';
+                    bend = mark;
+                    break;
+                case '~':
+                    isRepeated = isVibrato;
+                    isVibrato = true;
+                    break;
+                default:
+                    isRepeated = slideOut != '\0';
+                    slideOut = mark;
+                    break;
+            }
+
+            if (isRepeated)
+            {
+                throw Problem(fileLine, $"a note has two marks of one kind (the {mark})");
+            }
+        }
+
+        return new TabNote(line, column, fret, isDead, isGhost, isHammer, bend, isVibrato, slideIn, slideOut);
+    }
+
+    private static int ReadFret(string segment, ref int at, int fileLine)
+    {
+        int start = at;
+        while (at < segment.Length && char.IsAsciiDigit(segment[at]))
+        {
+            at++;
+        }
+
+        if (at == start)
+        {
+            throw Problem(fileLine, start < segment.Length ? $"the \"{segment[start]}\" has no fret number" : "a fret number is missing at the end of a bar");
+        }
+
+        if (at - start > MostFretDigits)
+        {
+            throw Problem(fileLine, $"the fret number \"{segment[start..at]}\" has more than {MostFretDigits} digits");
+        }
+
+        return int.Parse(segment[start..at], CultureInfo.InvariantCulture);
+    }
+
+    private static InvalidDataException Problem(int fileLine, string what) =>
+        new($"Line {fileLine} of the text cannot be read as a tab: {what}. Nothing was opened.");
+
+    // ----- Tracks -----
+
+    /// <summary>The first tab is track 1 and the next track 2; a tab that carries on the bar numbers of the one before it (same number of lines) is another row of that track.</summary>
+    private static List<TabTrack> JoinRows(List<TabBlock> blocks)
+    {
+        var tracks = new List<TabTrack>();
+        foreach (var block in blocks)
+        {
+            var last = tracks.Count > 0 ? tracks[^1] : null;
+            bool carriesOn = last is not null && block.FirstNumber is { } number && last.NextNumber == number && last.Labels.Length == block.Labels.Length;
+            var track = carriesOn ? last! : new TabTrack(block);
+            if (!carriesOn)
+            {
+                tracks.Add(track);
+            }
+
+            track.Bars.AddRange(block.Bars);
+            track.NextNumber = block.FirstNumber is { } first ? first + block.Bars.Count : null;
+        }
+
+        tracks.ForEach(LinkSlides);
+        return tracks;
+    }
+
+    /// <summary>A slide mark on a note that has another note after it on its line slides to that note.</summary>
+    private static void LinkSlides(TabTrack track)
+    {
+        var onsets = track.Bars.SelectMany(bar => bar.Onsets).ToList();
+        for (int ordinal = 0; ordinal < onsets.Count; ordinal++)
+        {
+            var notes = onsets[ordinal].Notes;
+            for (int index = 0; index < notes.Count; index++)
+            {
+                int line = notes[index].Line;
+                if (notes[index].SlideOut != '\0' && onsets.Skip(ordinal + 1).Any(later => later.Notes.Any(note => note.Line == line)))
+                {
+                    notes[index] = notes[index] with { SlidesToNote = true };
+                }
+            }
+        }
+    }
+
+    // ----- The song, as alphaTex -----
+
+    private static string AlphaTexOf(List<TabTrack> tracks, string title)
+    {
+        int barEighths = tracks.SelectMany(track => track.Bars).GroupBy(bar => bar.Eighths).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
+        int barCount = tracks.Max(track => track.Bars.Count);
+        var text = new StringBuilder();
+        text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(title)} \\tempo {Tempo} . ");
+        for (int index = 0; index < tracks.Count; index++)
+        {
+            var track = tracks[index];
+            int[] tuning = TuningOf(track.Labels);
+            bool isBass = track.Labels.Length is >= FewestBassLines and <= MostBassLines;
+            text.Append(CultureInfo.InvariantCulture, $"\\track {Quote($"Tab {index + 1}")} \\instrument {(isBass ? BassGuitar : AcousticGuitar)} ");
+            text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.Select(NoteNames.ToName))} ");
+            for (int bar = 0; bar < barCount; bar++)
+            {
+                if (index == 0 && bar == 0)
+                {
+                    text.Append(SignatureOf(barEighths));
+                }
+
+                text.Append(":4 ");
+                AppendBar(text, bar < track.Bars.Count ? track.Bars[bar].Onsets : [], barEighths, tuning, $"Bar {bar + 1}{(tracks.Count > 1 ? $" of track {index + 1}" : "")}");
+                text.Append("| ");
+            }
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>"\ts 4 4 " for eight eighths: an even number of eighths is quarter notes, an odd one is eighths.</summary>
+    private static string SignatureOf(int eighths) =>
+        eighths % 2 == 0 ? $"\\ts {eighths / 2} 4 " : $"\\ts {eighths} 8 ";
+
+    /// <summary>The tuning from the letters of the first row (the pitch of each standard string moved to the nearest note of that letter), else the standard tuning of the lines.</summary>
+    private static int[] TuningOf(string?[] labels)
+    {
+        int[] standard = StandardTunings[labels.Length - FewestLines];
+        if (labels.Any(label => label is null))
+        {
+            return standard;
+        }
+
+        var tuning = new int[labels.Length];
+        for (int line = 0; line < labels.Length; line++)
+        {
+            // The letter is the pitch class; the octave is the one that puts the string nearest to the standard string of its line.
+            bool isNote = NoteNames.TryParse(labels[line] + "4", out int sample);
+            int distance = KeyNames.Modulo(sample - standard[line], MusicLimits.SemitonesPerOctave);
+            int nearest = distance > MusicLimits.SemitonesPerOctave / 2 ? distance - MusicLimits.SemitonesPerOctave : distance;
+            tuning[line] = isNote ? standard[line] + nearest : standard[line];
+        }
+
+        return tuning;
+    }
+
+    private static void AppendBar(StringBuilder text, List<Onset> onsets, int barEighths, int[] tuning, string where)
+    {
+        int cursor = 0;
+        for (int index = 0; index < onsets.Count; index++)
+        {
+            var onset = onsets[index];
+            AppendRests(text, onset.Eighth - cursor);
+            int end = index + 1 < onsets.Count ? onsets[index + 1].Eighth : barEighths;
+            var pieces = Split(Math.Max(1, end - onset.Eighth));
+            AppendNotes(text, onset, pieces[0], tuning, where);
+            foreach (var piece in pieces.Skip(1))
+            {
+                AppendRest(text, piece);
+            }
+
+            cursor = onset.Eighth + pieces.Sum(piece => piece.Eighths);
+        }
+
+        AppendRests(text, barEighths - cursor);
+    }
+
+    /// <summary>A length in eighths as the longest note lengths that add up to it.</summary>
+    private static List<(int Eighths, int Duration, bool Dotted)> Split(int eighths)
+    {
+        var pieces = new List<(int Eighths, int Duration, bool Dotted)>();
+        while (eighths > 0)
+        {
+            var piece = Lengths.First(length => length.Eighths <= eighths);
+            pieces.Add(piece);
+            eighths -= piece.Eighths;
+        }
+
+        return pieces;
+    }
+
+    private static void AppendRests(StringBuilder text, int eighths) => Split(Math.Max(0, eighths)).ForEach(piece => AppendRest(text, piece));
+
+    private static void AppendRest(StringBuilder text, (int Eighths, int Duration, bool Dotted) piece) =>
+        text.Append(CultureInfo.InvariantCulture, $"r.{piece.Duration} {(piece.Dotted ? "{d} " : "")}");
+
+    private static void AppendNotes(StringBuilder text, Onset onset, (int Eighths, int Duration, bool Dotted) piece, int[] tuning, string where)
+    {
+        var notes = onset.Notes.Select(note => NoteText(note, tuning, where));
+        text.Append(CultureInfo.InvariantCulture, $"({string.Join(" ", notes)}).{piece.Duration} {(piece.Dotted ? "{d} " : "")}");
+    }
+
+    /// <summary>"5.3{h}": the fret, the string (alphaTex counts from the highest string, as the lines do) and the marks. A note that cannot be played stops the whole song.</summary>
+    private static string NoteText(TabNote note, int[] tuning, string where)
+    {
+        if (note.Fret > MusicLimits.HighestFret || tuning[note.Line] + note.Fret > MusicLimits.HighestMidiNumber)
+        {
+            throw new InvalidDataException($"{where}, line {note.Line + 1}: fret {note.Fret} cannot be played (the highest fret is {MusicLimits.HighestFret}). Nothing was opened.");
+        }
+
+        var effects = new List<string>();
+        AddIf(effects, note.IsGhost, "g");
+        AddIf(effects, note.IsHammer, "h");
+        AddIf(effects, note.IsVibrato, "v");
+        effects.Add(note.Bend switch { 'b' => "b (0 4)", 'r' => "b (0 4 0)", _ => "" });
+        effects.Add(note.SlideIn switch { '/' => "sib", '\\' => "sia", _ => "" });
+        effects.Add(SlideOutEffect(note));
+        string braces = string.Join(" ", effects.Where(effect => effect.Length > 0));
+        string fret = note.IsDead ? "x" : note.Fret.ToString(CultureInfo.InvariantCulture);
+        return $"{fret}.{note.Line + 1}{(braces.Length > 0 ? "{" + braces + "}" : "")}";
+    }
+
+    /// <summary>A slide to the next note on the line is a shift slide (its direction is the notes' own); one with no note after it slides out up or down.</summary>
+    private static string SlideOutEffect(TabNote note) => note.SlideOut switch
+    {
+        '\0' => "",
+        _ when note.SlidesToNote => "ss",
+        '/' => "sou",
+        _ => "sod",
+    };
+
+    private static void AddIf(List<string> effects, bool condition, string effect)
+    {
+        if (condition)
+        {
+            effects.Add(effect);
+        }
+    }
+
+    private static string Quote(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+}

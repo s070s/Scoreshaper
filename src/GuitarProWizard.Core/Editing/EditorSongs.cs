@@ -13,9 +13,12 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>Where a song's file is, so saving later can offer the right folder.</summary>
 public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
 
-/// <summary>A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).</summary>
+/// <summary>
+/// A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).
+/// <paramref name="Notice"/> is the sentence the Editor shows once the song is open ("" for none): a text tab says its rhythm is a guess.
+/// </summary>
 public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
-    AudioCheck? AudioCheck = null);
+    AudioCheck? AudioCheck = null, string Notice = "");
 
 /// <summary>The opened or new song, or the plain sentence of why there is none.</summary>
 public sealed record EditorSongResult(EditorSong? Song, string Message);
@@ -85,9 +88,25 @@ public static class EditorSongs
     {
         var warnings = new List<string>();
         Score score;
+        string notice = "";
         try
         {
-            score = SongProcessor.ReadScore(ScoreReader.ReadSongFile(path), warnings, out _);
+            byte[] bytes = ScoreReader.ReadSongFile(path);
+            if (TextTabReader.HasTextEnding(path))
+            {
+                var tab = TextTabReader.Read(bytes, Path.GetFileNameWithoutExtension(path));
+                if (tab.Score is null)
+                {
+                    return new EditorSongResult(null, tab.Message);
+                }
+
+                score = tab.Score;
+                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count);
+            }
+            else
+            {
+                score = SongProcessor.ReadScore(bytes, warnings, out _);
+            }
         }
         catch (Exception error)
         {
@@ -96,7 +115,25 @@ public static class EditorSongs
 
         var place = IsInside(path, saveFolder) ? SongPlace.SaveFolder : IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
         JumpCheck.RememberOpened(score);
-        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), ReadAudioCheck(path, warnings)), "");
+        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), ReadAudioCheck(path, warnings), notice), "");
+    }
+
+    /// <summary>The notice after a text tab was opened: the rhythm came from the spacing, the lines that were not part of a tab, and what the Song check found.</summary>
+    public static string TextTabNotice(int ignoredLines, int checkProblems)
+    {
+        var sentences = new List<string> { "Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth." };
+        if (ignoredLines > 0)
+        {
+            sentences.Add(ignoredLines == 1 ? "1 other line of the text was ignored." : $"{ignoredLines} other lines of the text were ignored.");
+        }
+
+        if (checkProblems > 0)
+        {
+            string count = checkProblems == 1 ? "1 problem" : $"{checkProblems} problems";
+            sentences.Add($"The Song check found {count}: open Check song… in the Check menu.");
+        }
+
+        return string.Join(" ", sentences);
     }
 
     /// <summary>The song file's list of notes to check; a list that cannot be read opens the song as an ordinary one, and the warning says so.</summary>

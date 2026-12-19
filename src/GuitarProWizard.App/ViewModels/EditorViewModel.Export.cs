@@ -53,4 +53,55 @@ public sealed partial class EditorViewModel
         ShowSaveNotice(result.Warning.Length > 0 ? $"{line} {result.Warning}" : line, result.Warning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = folder;
     }
+
+    /// <summary>File, Export as text tab…: the track under the cursor as a .txt file (EditorTextTab does the work).</summary>
+    private void ExportTextTab()
+    {
+        if (screen is not { } current || !CanSave)
+        {
+            return;
+        }
+
+        int track = current.Cursor.Track;
+        string problem = EditorTextTab.Make(current.Score, track, ProductInfo.IsDemo).Problem;
+        if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
+            return;
+        }
+
+        string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
+        string? path = Dialogs.PickTextTabSavePath(EditorTextTab.SuggestedName(songName, current.Score.Tracks[track]), ExportFolder());
+        if (path is null)
+        {
+            return;
+        }
+
+        var result = EditorTextTab.SaveTo(current.Score, track, path, ProductInfo.IsDemo);
+        if (result.Problem.Length > 0)
+        {
+            ShowSaveNotice(result.Problem, NoticeKind.Error);
+            return;
+        }
+
+        ShowSaveNotice(EditorExport.DoneLine(result.Files), NoticeKind.Success);
+        SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
+    }
+
+    /// <summary>File, Copy as text tab: the same text, on the clipboard.</summary>
+    private void CopyTextTab()
+    {
+        if (screen is not { } current || !CanSave)
+        {
+            return;
+        }
+
+        var (problem, text) = EditorTextTab.Make(current.Score, current.Cursor.Track, ProductInfo.IsDemo);
+        if (problem.Length == 0 && !Dialogs.PutOnClipboard(text))
+        {
+            problem = "Could not copy because another program is using the clipboard. Try again.";
+        }
+
+        ShowSaveNotice(problem.Length > 0 ? problem : EditorTextTab.CopiedLine, problem.Length > 0 ? NoticeKind.Error : NoticeKind.Success);
+    }
 }

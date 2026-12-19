@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -41,7 +42,7 @@ public static class Dialogs
     /// <summary>Returns the chosen song file (any ending the app reads), or null when the musician cancels.</summary>
     public static string? PickSongFile(string title, string currentFolder)
     {
-        string endings = string.Join(";", InputFileTypes.All.Select(ending => "*" + ending));
+        string endings = string.Join(";", InputFileTypes.All.Append(TextTabWriter.Extension).Select(ending => "*" + ending));
         var dialog = new OpenFileDialog { Title = title, Filter = $"Songs ({endings})|{endings}|All files (*.*)|*.*" };
         if (Directory.Exists(currentFolder))
         {
@@ -49,6 +50,41 @@ public static class Dialogs
         }
 
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    /// <summary>The save window for a text tab: only .txt files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
+    public static string? PickTextTabSavePath(string suggestedName, string folder)
+    {
+        string ending = TextTabWriter.Extension;
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export as text tab",
+            FileName = suggestedName,
+            Filter = $"Text tab (*{ending})|*{ending}",
+            DefaultExt = ending,
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Puts the text on the clipboard; false when another program holds the clipboard.</summary>
+    public static bool PutOnClipboard(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (COMException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Returns the chosen MIDI file, or null when the musician cancels.</summary>

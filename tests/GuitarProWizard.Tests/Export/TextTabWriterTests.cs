@@ -1,0 +1,218 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Export;
+
+/// <summary>The text tab writer: the exact text of a small song and of every mark, bar numbers, chord names, rows of 80 characters, empty space, and the Export as text tab files.</summary>
+[Collection(AlphaTabCollection.Name)]
+public sealed class TextTabWriterTests : IDisposable
+{
+    // 25 characters: a leading dash and 24 columns, three for each eighth of a 4/4 bar.
+    private const string Dashes = "-------------------------";
+
+    private readonly TempFolder temp = new("texttab");
+
+    public void Dispose() => temp.Dispose();
+
+    private static Score Song(string bars) => TestSongs.FromAlphaTex("\\title \"T\" . " + bars);
+
+    private static string Lines(params string[] lines) => string.Join("\r\n", lines) + "\r\n";
+
+    private static string TabOf(Score score) => TextTabWriter.Write(score.Tracks[0]);
+
+    [Fact]
+    public void Write_ASmallSong_IsExactlyTheseRows()
+    {
+        var score = Song(":4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+
+        string expected = Lines(
+            "  1" + new string(' ', 25) + "2",
+            $"e|{Dashes}|{Dashes}|",
+            $"B|{Dashes}|{Dashes}|",
+            $"G|{Dashes}|{Dashes}|",
+            $"D|{Dashes}|{Dashes}|",
+            $"A|{Dashes}|{Dashes}|",
+            "E|-0-----2-----3-----0-----|-5-----5-----5-----5-----|",
+            "");
+
+        Assert.Equal(expected, TabOf(score));
+    }
+
+    [Fact]
+    public void Write_AChord_StandsInOneColumnOnItsStrings_AndTwoDigitFretsKeepTheirDigits()
+    {
+        var score = Song(":4 (3.1 2.2 0.3 0.4) 12.1 r r |");
+
+        string text = TabOf(score);
+
+        Assert.Contains("e|-3-----12", text);
+        Assert.Contains("B|-2----------", text);
+        Assert.Contains("G|-0----------", text);
+        Assert.Contains("D|-0----------", text);
+    }
+
+    [Fact]
+    public void Write_EveryMark_IsWrittenAfterItsFret()
+    {
+        // h and p (the destination decides), b and r, ~, x; one note per eighth, so two characters of mark never touch the next note.
+        var score = Song(":8 5.6{h} 7.6 7.6{h} 5.6 7.6{b (0 4)} 7.6{b (0 4 0)} 5.6{v} x.6 |");
+
+        string text = TabOf(score);
+
+        Assert.Contains("E|-5h-7--7p-5--7b-7r-5~-x--|", text);
+    }
+
+    [Fact]
+    public void Write_SlidesAndGhostNotes_AreWrittenWithTheirSigns()
+    {
+        // A slide into a note starts with / or \, a slide to the next note or out of the song ends with it; (5) is a ghost note.
+        var score = Song(":8 3.6{sib} 5.6{ss} 7.6{sod} r 5.6{g} r 7.6{sou} r |");
+
+        string text = TabOf(score);
+
+        Assert.Contains("E|-/3-5/-7\\----(5)---7/----|", text);
+    }
+
+    [Fact]
+    public void Write_AShiftSlideDown_EndsWithABackslash()
+    {
+        var score = Song(":8 7.6{ss} 5.6 r r r r r r |");
+
+        Assert.Contains("E|-7\\-5-", TabOf(score));
+    }
+
+    [Fact]
+    public void Write_NotesLongerThanAnEighth_StandWhereTheyStart_AndATiedNoteHasNoTextOfItsOwn()
+    {
+        var score = Song(":2 5.6 :4 7.6 -.6 | :1 -.6 |");
+
+        string text = TabOf(score);
+
+        Assert.Contains($"E|-5-----------7-----------|{Dashes}|", text);
+    }
+
+    [Fact]
+    public void Write_EmptySpace_IsBlank_NotDashes()
+    {
+        var score = Song(":4 5.6 r 7.6 r |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].IsEmpty = true;
+
+        string text = TabOf(score);
+
+        Assert.Contains($"E|-5-----      7-----------|", text);
+        Assert.Contains($"e|-------      ------------|", text);
+    }
+
+    [Fact]
+    public void Write_ChordNamesStandAboveTheirBeats_AndTheBarNumbersBelowThem()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 \\chord \"G7\" 3 2 0 0 0 1 :4 0.6{ch \"Am\"} 2.6 3.6{ch \"G7\"} 0.6 |");
+
+        string text = TabOf(score);
+
+        string[] lines = text.Split("\r\n");
+        Assert.Equal("   Am          G7", lines[0].TrimEnd());
+        Assert.Equal("  1", lines[1]);
+    }
+
+    [Fact]
+    public void Write_RowsAreAtMost80Characters_BarsAreNotSplit_AndTheBarNumbersCarryOn()
+    {
+        var score = Song(string.Concat(Enumerable.Repeat(":4 5.6 5.6 5.6 5.6 | ", 5)));
+
+        string[] lines = TabOf(score).Split("\r\n");
+
+        // Three bars of 26 characters and the two characters at the start of a row are 80; the next two bars start the next row.
+        Assert.StartsWith("  1", lines[0]);
+        Assert.Equal(80, lines[1].Length);
+        Assert.Equal(80, lines[6].Length);
+        Assert.StartsWith("  4", lines[8]);
+        Assert.Equal(2 + 26 * 2, lines[9].Length);
+        Assert.All(lines, line => Assert.True(line.Length <= TextTabWriter.RowWidth));
+    }
+
+    [Fact]
+    public void Write_AFrettedTrackOfFourStrings_HasFourLines_AndTheStringLettersOfItsTuning()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"B\" . \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 2.3 0.3 |");
+
+        string[] lines = TabOf(score).Split("\r\n");
+
+        Assert.Equal(["G|", "D|", "A|", "E|"], lines.Skip(1).Take(4).Select(line => line[..2]));
+        Assert.Equal("A|-------------2-----0-----|", lines[3]);
+        Assert.Equal("E|-0-----3-----------------|", lines[4]);
+    }
+
+    [Fact]
+    public void Write_ADrumTrack_OrATrackWithoutStrings_Throws()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
+
+        Assert.Null(TextTabWriter.StringedStaff(score.Tracks[0]));
+        Assert.Throws<ArgumentException>(() => TextTabWriter.Write(score.Tracks[0]));
+    }
+
+    [Fact]
+    public void ToBytes_IsUtf8WithoutAByteOrderMark_AndTheTextHasCrLfLineEnds()
+    {
+        string text = TabOf(Song(":4 5.6 5.6 5.6 5.6 |"));
+
+        byte[] bytes = TextTabWriter.ToBytes(text);
+
+        Assert.Equal((byte)' ', bytes[0]);
+        Assert.Equal(text.Count(letter => letter == '\n'), text.Count(letter => letter == '\r'));
+        Assert.DoesNotContain("\n", text.Replace("\r\n", ""));
+    }
+
+    [Fact]
+    public void SaveTo_WritesTheFile_AndTheDemoRefusesBeforeAnyFileIsMade()
+    {
+        var score = Song(":4 5.6 5.6 5.6 5.6 |");
+        string path = Path.Combine(temp.Path, "T - Track.txt");
+
+        var refused = EditorTextTab.SaveTo(score, 0, path, isDemo: true);
+        var saved = EditorTextTab.SaveTo(score, 0, path, isDemo: false);
+
+        Assert.Equal(EditorTextTab.DemoLine, refused.Problem);
+        Assert.Equal("", saved.Problem);
+        Assert.Equal([path], saved.Files);
+        Assert.Equal(TabOf(score), File.ReadAllText(path));
+        Assert.Equal("Exported T - Track.txt.", EditorExport.DoneLine(saved.Files));
+    }
+
+    [Fact]
+    public void SaveTo_ADrumTrack_SaysItHasNoStrings_AndWritesNothing()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
+        string path = Path.Combine(temp.Path, "D.txt");
+
+        var result = EditorTextTab.SaveTo(score, 0, path, isDemo: false);
+
+        Assert.Equal(EditorTextTab.NoStringsLine, result.Problem);
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void SaveTo_AFolderThatIsNotThere_GivesASentence_AndLeavesNoFile()
+    {
+        var score = Song(":4 5.6 5.6 5.6 5.6 |");
+        string path = Path.Combine(temp.Path, "nowhere", "T.txt");
+
+        var result = EditorTextTab.SaveTo(score, 0, path, isDemo: false);
+
+        Assert.NotEqual("", result.Problem);
+        Assert.Empty(result.Files);
+    }
+
+    [Fact]
+    public void Make_TheNameTheDialogStartsWith_IsSongAndTrack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Lead\" :4 5.6 5.6 5.6 5.6 |");
+
+        Assert.Equal("My song - Lead.txt", EditorTextTab.SuggestedName("My song", score.Tracks[0]));
+        Assert.Equal(("", TabOf(score)), EditorTextTab.Make(score, 0, isDemo: false));
+        Assert.Equal(EditorTextTab.NoStringsLine, EditorTextTab.Make(score, 3, isDemo: false).Problem);
+    }
+}
