@@ -72,6 +72,41 @@ public sealed class AudioAddonTests : IDisposable
         Assert.Equal(AudioContract.Version, new AudioAddonJob().ContractVersion);
 
     [Fact]
+    public void Job_RunsBelowNormalPriority_AndGivesTheOldPriorityBack()
+    {
+        var seen = new List<ThreadPriority>();
+        ThreadPriority before = Thread.CurrentThread.Priority;
+
+        new AudioAddonJob().Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar,
+            new RecordingProgress([], _ => seen.Add(Thread.CurrentThread.Priority)), CancellationToken.None);
+
+        Assert.NotEmpty(seen);
+        Assert.All(seen, priority => Assert.Equal(ThreadPriority.BelowNormal, priority));
+        Assert.Equal(before, Thread.CurrentThread.Priority);
+
+        string damaged = Path.Combine(folder, "damaged.wav");
+        File.WriteAllText(damaged, "not a sound");
+        Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(damaged, AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
+        Assert.Equal(before, Thread.CurrentThread.Priority); // also after a failed job
+    }
+
+    [Fact]
+    public void ContractVersion2_HasTheNewKindsAndResultFields()
+    {
+        Assert.Equal(2, AudioContract.Version);
+        Assert.True(Enum.IsDefined(AudioKind.Chords));
+        Assert.True(Enum.IsDefined(AudioKind.Piano));
+        Assert.Equal("Piano (from audio)", AudioMidiWriter.TrackName(AudioKind.Piano));
+
+        var tempo = new TempoChoice(120, []);
+        var plain = new AudioJobResult([], [], 120, tempo, tempo);
+        Assert.Equal((4, 4, false), (plain.TimeSignatureBeats, plain.TimeSignatureUnit, plain.TempoUnsure));
+
+        var waltz = new AudioJobResult([], [], 120, tempo, tempo, TimeSignatureBeats: 3, TimeSignatureUnit: 4, TempoUnsure: true);
+        Assert.Equal((3, 4, true), (waltz.TimeSignatureBeats, waltz.TimeSignatureUnit, waltz.TempoUnsure));
+    }
+
+    [Fact]
     public void DamagedFile_GivesOnePlainSentence()
     {
         string path = Path.Combine(folder, "damaged.wav");

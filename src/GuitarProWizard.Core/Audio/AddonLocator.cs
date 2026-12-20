@@ -40,7 +40,7 @@ public static class AddonMessages
 ///
 /// The file list "files.sha256" (written by release/make-addon.ps1) is a UTF-8 text file:
 ///   addon-version: 1.2.4              the add-on's version
-///   contract-version: 1               the AudioContract.Version it was built for
+///   contract-version: 2               the AudioContract.Version it was built for (only an equal one is accepted)
 ///   &lt;64 hex SHA-256&gt;  &lt;relative path with /&gt;   one line per file (the list itself is not in it)
 /// Empty lines and lines starting with # are ignored.
 /// </summary>
@@ -240,6 +240,17 @@ public sealed class AddonLocator
             string? path = resolver.ResolveAssemblyToPath(assemblyName);
             path ??= Path.Combine(Path.GetDirectoryName(addonPath)!, assemblyName.Name + ".dll");
             return File.Exists(path) ? LoadFromFile(path) : null;
+        }
+
+        /// <summary>
+        /// Native files (ONNX Runtime's onnxruntime.dll) come from the add-on's folder too. The managed DLLs are read from a stream,
+        /// so the runtime's own search would not know where the add-on lives.
+        /// </summary>
+        protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)
+        {
+            string? path = resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
+            path ??= Path.Combine(Path.GetDirectoryName(addonPath)!, unmanagedDllName + ".dll");
+            return File.Exists(path) ? LoadUnmanagedDllFromPath(path) : IntPtr.Zero;
         }
 
         /// <summary>Reads the file into memory first, so the add-on's files stay free to be replaced or deleted (an update, or a test's clean-up).</summary>

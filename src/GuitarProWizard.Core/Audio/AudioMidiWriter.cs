@@ -8,6 +8,7 @@ public static class AudioMidiWriter
 {
     private const int GuitarProgram = 27; // Electric Guitar (clean)
     private const int BassProgram = 33; // Electric Bass (finger)
+    private const int PianoProgram = 0; // Acoustic Grand Piano
     private const int VoiceProgram = 54; // Synth Voice
     private const int DrumChannel = 9; // MIDI channel 10, counted from 0
     private const int NoteVelocity = 90;
@@ -27,6 +28,8 @@ public static class AudioMidiWriter
         AudioKind.Guitar => "Guitar (from audio)",
         AudioKind.Bass => "Bass (from audio)",
         AudioKind.Voice => "Voice (from audio)",
+        AudioKind.Piano => "Piano (from audio)",
+        AudioKind.Chords => "Chords (from audio)",
         _ => "Drums (from audio)",
     };
 
@@ -85,6 +88,8 @@ public static class AudioMidiWriter
     {
         AudioKind.Guitar => GuitarProgram,
         AudioKind.Bass => BassProgram,
+        AudioKind.Chords => GuitarProgram,
+        AudioKind.Piano => PianoProgram,
         _ => VoiceProgram,
     };
 }

@@ -24,7 +24,17 @@ public sealed class AddonLocatorTests : IDisposable
 
     public AddonLocatorTests() => Directory.CreateDirectory(appFolder);
 
-    public void Dispose() => Directory.Delete(appFolder, recursive: true);
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(appFolder, recursive: true);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // A native file the test loaded (onnxruntime.dll) stays locked until the process ends; the temp folder is left for the next clean-up.
+        }
+    }
 
     [Fact]
     public void NoFolder_IsNotInstalledWithoutAMessage()
@@ -151,12 +161,56 @@ public sealed class AddonLocatorTests : IDisposable
         Assert.Empty(hashedFiles);
     }
 
-    private string AddonFolder => Path.Combine(appFolder, AddonLocator.FolderName);
+    [Fact]
+    public void OlderContractVersion_IsRefusedWithTheOlderSentence_AndNothingIsHashedOrLoaded()
+    {
+        InstallAddon(contractVersion: AudioContract.Version - 1);
+
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+
+        Assert.Equal(AddonState.Problem, lookup.State);
+        Assert.Null(lookup.Addon);
+        Assert.Equal(AddonMessages.OlderThanApp, lookup.Message);
+        Assert.Empty(hashedFiles);
+    }
+
+    [ModelFact]
+    public void LoadedAddon_RunsAModel_WithOnlyTheShippedRuntimeFiles_FromItsOwnFolder()
+    {
+        InstallAddon(withModels: true);
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+        Assert.Equal(AddonState.Ready, lookup.State);
+
+        // The add-on is loaded from a stream into its own context; its ONNX Runtime must come from the add-on's folder.
+        Type modelType = lookup.Addon!.GetType().Assembly.GetType("GuitarProWizard.AudioAddon.OnnxModel")!;
+        string modelPath = Path.Combine(AddonFolder, "models", ModelFiles.BeatThisName);
+        var model = (IDisposable)modelType.GetMethod("Open")!.Invoke(null, [modelPath, ModelFiles.BeatThisSha256])!;
+        int[] shape = [1, 300, 128];
+        using (model)
+        {
+            var answer = (IReadOnlyDictionary<string, float[]>)modelType.GetMethod("Run")!.Invoke(model, ["spectrogram", new float[300 * 128], shape])!;
+            Assert.Equal(300, answer["beat"].Length);
+        }
+
+        string runtimeFile = Path.Combine(AddonFolder, "onnxruntime.dll");
+        Assert.Contains(System.Diagnostics.Process.GetCurrentProcess().Modules.Cast<System.Diagnostics.ProcessModule>(),
+            module => string.Equals(module.FileName, runtimeFile, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void EqualContractVersion_IsReady()
+    {
+        InstallAddon(contractVersion: AudioContract.Version);
+
+        Assert.Equal(AddonState.Ready, NewLocator().Find(new WizardSettings()).State);
+    }
+
+    private string AddonFolder =>Path.Combine(appFolder, AddonLocator.FolderName);
 
     private AddonLocator NewLocator() => new(appFolder, hashedFiles.Add);
 
     /// <summary>Copies the built add-on into "Audio Add-on" and writes the file list the way release/make-addon.ps1 does.</summary>
-    private void InstallAddon(int contractVersion = AudioContract.Version)
+    private void InstallAddon(int contractVersion = AudioContract.Version, bool withModels = false)
     {
         Directory.CreateDirectory(AddonFolder);
         string builtFolder = AppContext.BaseDirectory;
@@ -166,6 +220,24 @@ public sealed class AddonLocatorTests : IDisposable
             string target = Path.Combine(AddonFolder, name);
             File.Copy(Path.Combine(builtFolder, name), target);
             list.Add($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(target)))}  {name}");
+        }
+
+        if (withModels)
+        {
+            // What release/make-addon.ps1 adds: ONNX Runtime (managed DLL and the win-x64 native file, both in the folder's root) and the models.
+            (string From, string To)[] extras =
+            [
+                ("Microsoft.ML.OnnxRuntime.dll", "Microsoft.ML.OnnxRuntime.dll"),
+                (Path.Combine("runtimes", "win-x64", "native", "onnxruntime.dll"), "onnxruntime.dll"),
+                (Path.Combine(ModelFiles.FolderName, ModelFiles.BeatThisName), $"{ModelFiles.FolderName}/{ModelFiles.BeatThisName}"),
+            ];
+            foreach ((string from, string to) in extras)
+            {
+                string target = Path.Combine(AddonFolder, to.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(Path.Combine(builtFolder, from), target);
+                list.Add($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(target)))}  {to}");
+            }
         }
 
         File.WriteAllLines(Path.Combine(AddonFolder, AddonLocator.FileListName), list);

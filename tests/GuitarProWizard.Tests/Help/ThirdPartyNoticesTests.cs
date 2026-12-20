@@ -62,6 +62,24 @@ public class ThirdPartyNoticesTests
     }
 
     [Fact]
+    public void TheAddonsNotices_NameOnnxRuntimeBasicPitchAndBeatThis_WithTheirLicenceTexts()
+    {
+        string script = File.ReadAllText(RepositoryFile.Path("release", "make-addon.ps1")).ReplaceLineEndings("\n");
+        string packages = File.ReadAllText(RepositoryFile.Path("Directory.Packages.props"));
+
+        Assert.Contains("ONNX Runtime 1.32.0", script, StringComparison.Ordinal);
+        Assert.Contains("Include=\"Microsoft.ML.OnnxRuntime\" Version=\"1.32.0\"", packages, StringComparison.Ordinal);
+        Assert.Contains("Copyright (c) Microsoft Corporation", script, StringComparison.Ordinal);
+        Assert.Contains("Beat This! \"small\" model", script, StringComparison.Ordinal);
+        Assert.Contains("Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria", script, StringComparison.Ordinal);
+        Assert.Contains("Basic Pitch (models/basic_pitch_nmp.onnx", script, StringComparison.Ordinal);
+        Assert.Contains("basic-pitch-LICENSE.txt", script, StringComparison.Ordinal);
+        Assert.Contains("basic-pitch-NOTICE.txt", script, StringComparison.Ordinal);
+        Assert.Contains("Apache License", File.ReadAllText(RepositoryFile.Path("release", "basic-pitch-LICENSE.txt")), StringComparison.Ordinal);
+        Assert.Contains("Copyright 2022 Spotify AB", File.ReadAllText(RepositoryFile.Path("release", "basic-pitch-NOTICE.txt")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheBuiltInBank_IsInTheRepository_AndTheReleaseScriptShipsItWithItsLicence()
     {
         var bank = new FileInfo(RepositoryFile.Path("release", "Sounds", "GeneralUser-GS.sf2"));

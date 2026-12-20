@@ -14,6 +14,13 @@
   <ItemGroup>
     <!-- Holds MediaFoundationReader and MediaFoundationEncoder; NAudio.Core (resampler, sample providers) comes with it. -->
     <PackageReference Include="NAudio.Wasapi" />
+    <!-- The CPU runtime that runs the Basic Pitch and beat_this models; only its win-x64 native part is shipped (release/make-addon.ps1). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The ONNX models sit in "models" beside the add-on's DLL, also in the test build (tests find them there); release/make-addon.ps1 packs them. -->
+    <Content Include="models\*.onnx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

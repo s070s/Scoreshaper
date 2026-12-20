@@ -179,8 +179,10 @@ Ask a buyer who reports a crash for the newest `problem-*.txt` file there.
    on it and compares with `tests/GuitarProWizard.AudioAccuracy/baseline.json`; a drop of more than 2 points or a changed tempo
    verdict stops the build before any zip. Then it publishes `src/GuitarProWizard.AudioAddon`, writes `files.sha256` and
    its `THIRD-PARTY-NOTICES.txt`, packs `ScoreShaper-Audio-Addon-<version>-win-x64.zip` with its checksum in `release/out`; it
-   stops when the zip is 10 MB or more). The folder holds only the add-on and NAudio (no `GuitarProWizard.Core.dll`: the app's Core is
-   used). A new NuGet package for the add-on needs its entry in the script's notices text and, if it must ship, in its `$keep` list.
+   stops when the zip is 40 MB or more). The folder holds only the add-on, NAudio, ONNX Runtime (its managed DLL and the win-x64
+   `onnxruntime.dll`) and the `models` folder (no `GuitarProWizard.Core.dll`: the app's Core is used). The two models, their sources and
+   hashes, and how to rebuild the beat_this one are in `release/model-sources.md`. A new NuGet package for the add-on needs its entry in
+   the script's notices text and, if it must ship, in its `$keep` list.
    Upload it with butler to channel `windows-audio-addon` (see `release/STORE-LISTING.md` section 6). The add-on's version is
    the app's `<Version>`, so rebuild and upload it with every release.
 

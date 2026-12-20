@@ -13,3 +13,4 @@
 *.midi binary
 *.zip binary
 *.sf2 binary
+*.onnx binary

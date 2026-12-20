@@ -28,6 +28,10 @@ public sealed class AudioAddonJob : IAudioAddon
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(progress);
 
+        // The job runs below normal priority, so the app stays responsive; the thread gets its old priority back at the end.
+        Thread thread = Thread.CurrentThread;
+        ThreadPriority priorityBefore = thread.Priority;
+        thread.Priority = ThreadPriority.BelowNormal;
         try
         {
             return Run(path, kind, progress, cancellation);
@@ -45,6 +49,10 @@ public sealed class AudioAddonJob : IAudioAddon
         {
             // Never an exception text: the musician reads one plain sentence.
             throw new InvalidDataException(AudioFailures.Unexpected);
+        }
+        finally
+        {
+            thread.Priority = priorityBefore;
         }
     }
 

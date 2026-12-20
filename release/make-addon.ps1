@@ -74,13 +74,26 @@ if ($LASTEXITCODE -ne 0) { throw 'Publishing the add-on failed.' }
 
 # The publish also copies everything Core needs (alphaTab, SkiaSharp with its 12 MB native file, DryWetMIDI, Core itself).
 # Those stay out: the app already has them, and AddonLocator takes GuitarProWizard.Core from the app so the types match.
-# Kept: the add-on, its deps file and NAudio with the one package NAudio.Core needs (System.Numerics.Tensors).
-$keep = 'GuitarProWizard.AudioAddon.dll', 'GuitarProWizard.AudioAddon.deps.json', 'NAudio.Core.dll', 'NAudio.Wasapi.dll', 'System.Numerics.Tensors.dll'
+# Kept: the add-on, its deps file, NAudio with the one package NAudio.Core needs (System.Numerics.Tensors), and ONNX Runtime:
+# its managed DLL and the win-x64 onnxruntime.dll only (not the GPU provider parts, which the add-on never uses).
+$keep = 'GuitarProWizard.AudioAddon.dll', 'GuitarProWizard.AudioAddon.deps.json', 'NAudio.Core.dll', 'NAudio.Wasapi.dll', 'System.Numerics.Tensors.dll',
+    'Microsoft.ML.OnnxRuntime.dll', 'onnxruntime.dll'
 foreach ($file in $keep) {
     $source = Join-Path $publishFolder $file
     if (-not (Test-Path $source)) { throw "The publish has no $file; nothing was packed." }
     Copy-Item $source $addonFolder
 }
+# The two ONNX models (release/model-sources.md): the add-on checks each against its pinned SHA-256 before it uses it.
+$modelsSource = Join-Path $publishFolder 'models'
+if (-not (Test-Path $modelsSource)) { throw 'The publish has no models folder; nothing was packed.' }
+Copy-Item $modelsSource $addonFolder -Recurse
+# ONNX Runtime's own list of the open-source parts inside it, from its NuGet package (shipped beside the add-on's notices).
+$onnxRuntimeVersion = ([xml](Get-Content "$repository\Directory.Packages.props")).Project.ItemGroup.PackageVersion |
+    Where-Object { $_.Include -eq 'Microsoft.ML.OnnxRuntime' } | ForEach-Object { $_.Version }
+$packagesFolder = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget\packages' }
+$onnxRuntimeNotices = Join-Path $packagesFolder "microsoft.ml.onnxruntime\$onnxRuntimeVersion\ThirdPartyNotices.txt"
+if (-not (Test-Path $onnxRuntimeNotices)) { throw "ONNX Runtime's ThirdPartyNotices.txt was not found at $onnxRuntimeNotices; nothing was packed." }
+Copy-Item $onnxRuntimeNotices (Join-Path $addonFolder 'ONNX-Runtime-ThirdPartyNotices.txt')
 Remove-Item $publishFolder -Recurse -Force
 
 $noticesText = @'
@@ -146,7 +159,77 @@ System.Numerics.Tensors 9.0.0 (used by NAudio.Core)
 Copyright (c) .NET Foundation and Contributors
 License: MIT (the MIT text above). Source code: https://github.com/dotnet/runtime
 ==============================================================================
+
+==============================================================================
+ONNX Runtime 1.32.0 (Microsoft.ML.OnnxRuntime: runs the two models below on the CPU)
+Copyright (c) Microsoft Corporation
+License: MIT. Source code: https://github.com/microsoft/onnxruntime and https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0
+The list of the open-source parts inside ONNX Runtime, with their licenses, is in ONNX-Runtime-ThirdPartyNotices.txt in this folder.
+==============================================================================
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Beat This! "small" model (models/beat_this_small0.onnx: finds the beats and downbeats)
+Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
+License: MIT. Source code and weights: https://github.com/CPJKU/beat_this
+The file is the small0 model of Beat This!, converted from PyTorch to ONNX without other changes.
+==============================================================================
+MIT License
+
+Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 '@
+# Basic Pitch (models/basic_pitch_nmp.onnx, Spotify's file unchanged): its Apache-2.0 license and its NOTICE are shipped as the license asks;
+# the two files are Spotify's own texts from the v0.4.0 tag (release/model-sources.md).
+$basicPitchHeader = @'
+
+==============================================================================
+Basic Pitch (models/basic_pitch_nmp.onnx: finds the notes)
+Copyright 2022 Spotify AB
+License: Apache-2.0. Source code and model: https://github.com/spotify/basic-pitch
+The file is Spotify's model file, unchanged. Its license text and its NOTICE follow.
+==============================================================================
+'@
+$basicPitchLicense = (Get-Content "$PSScriptRoot\basic-pitch-LICENSE.txt" -Raw).TrimEnd()
+$basicPitchNotice = (Get-Content "$PSScriptRoot\basic-pitch-NOTICE.txt" -Raw).TrimEnd()
+$noticesText = "$noticesText`n$basicPitchHeader`n$basicPitchLicense`n`n------------------------------------------------------------------------------`nNOTICE`n------------------------------------------------------------------------------`n$basicPitchNotice`n"
 # CRLF like the other notices; the file is written without a byte order mark.
 $utf8 = [Text.UTF8Encoding]::new($false)
 [IO.File]::WriteAllText((Join-Path $addonFolder 'THIRD-PARTY-NOTICES.txt'), (($noticesText -replace "`r?`n", "`r`n") + "`r`n"), $utf8)
@@ -166,6 +249,6 @@ $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
 "$hash  $name.zip" | Set-Content "$zip.sha256.txt"
 
 $sizeInMegabytes = (Get-Item $zip).Length / 1MB
-if ($sizeInMegabytes -ge 10) { throw ('The add-on zip is {0:N1} MB; the limit is 10 MB.' -f $sizeInMegabytes) }
+if ($sizeInMegabytes -ge 40) { throw ('The add-on zip is {0:N1} MB; the limit is 40 MB.' -f $sizeInMegabytes) }
 "Packed $zip ({0:N1} MB)" -f $sizeInMegabytes
 "SHA-256: $hash"
