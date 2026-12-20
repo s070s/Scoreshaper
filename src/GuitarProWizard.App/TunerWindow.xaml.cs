@@ -1,0 +1,144 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.App;
+
+/// <summary>
+/// The Tuner window (Tools, Strings and tuning): the note the microphone hears and how many cents it is from the nearest string of the track under the cursor (or from the nearest note in
+/// Free tuning), on a needle bar from -50 to +50 that shows green within 5 cents; each string is a button that plays its note at A4 = 440 Hz. The microphone is listened to on its own thread
+/// (<see cref="MicrophoneListener"/>); a timer on the window's thread shows what it last heard, and the listening stops when the window closes. Without a microphone the strings still play.
+/// </summary>
+public partial class TunerWindow : Window
+{
+    private const int ShowEveryMilliseconds = 50;
+    private const int QuietShowsBeforeListening = 6;
+    private const double NeedleBarWidth = 400;
+    private const double NeedleWidth = 4;
+    private const string NoMicrophoneNote = "No microphone";
+    private const string ListeningNote = "Play a string";
+
+    private readonly TunerState state;
+    private readonly Func<byte[], string> hear;
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(ShowEveryMilliseconds) };
+    private Action stopListening = () => { };
+    private double heardHertz = double.NaN;
+    private string? problemHeard;
+    private string microphoneProblem = "";
+    private int quietShows;
+    private bool isLoading = true;
+
+    public TunerWindow(TunerState state, Func<byte[], string> hear)
+    {
+        this.state = state;
+        this.hear = hear;
+        InitializeComponent();
+        StringList.ItemsSource = state.Strings;
+        StringsChoice.IsEnabled = state.Strings.Count > 0;
+        StringsChoice.IsChecked = !state.IsFree;
+        FreeChoice.IsChecked = state.IsFree;
+        isLoading = false;
+        ShowNothing(ListeningNote);
+        StartListening();
+        Closed += OnClosed;
+    }
+
+    private void StartListening()
+    {
+        var listener = new MicrophoneListener();
+        stopListening = listener.Dispose;
+        listener.PitchHeard += hertz => Volatile.Write(ref heardHertz, hertz ?? double.NaN);
+        listener.Problem += sentence => Volatile.Write(ref problemHeard, sentence);
+        microphoneProblem = listener.Start();
+        if (microphoneProblem.Length > 0)
+        {
+            ShowNothing(NoMicrophoneNote);
+            MessageText.Text = microphoneProblem;
+            return;
+        }
+
+        timer.Tick += OnTimerTick;
+        timer.Start();
+    }
+
+    private void OnClosed(object? sender, EventArgs eventArgs)
+    {
+        timer.Stop();
+        stopListening();
+    }
+
+    private void OnTimerTick(object? sender, EventArgs eventArgs)
+    {
+        if (Volatile.Read(ref problemHeard) is { } problem)
+        {
+            timer.Stop();
+            stopListening();
+            microphoneProblem = problem;
+            ShowNothing(NoMicrophoneNote);
+            MessageText.Text = problem;
+            return;
+        }
+
+        double hertz = Volatile.Read(ref heardHertz);
+        if (double.IsNaN(hertz))
+        {
+            quietShows++;
+            if (quietShows == QuietShowsBeforeListening)
+            {
+                ShowNothing(ListeningNote);
+            }
+
+            return;
+        }
+
+        quietShows = 0;
+        Show(state.Read(hertz));
+    }
+
+    private void Show(TunerReading reading)
+    {
+        var colour = (Brush)FindResource(reading.IsInTune ? "SystemFillColorSuccessBrush" : "TextFillColorPrimaryBrush");
+        NoteText.Text = reading.Note;
+        NoteText.Foreground = colour;
+        CentsText.Text = $"{reading.Cents.ToString("+0;-0;0", CultureInfo.InvariantCulture)} cents, {Describe(reading)}";
+        Needle.Fill = reading.IsInTune ? colour : (Brush)FindResource("TextFillColorPrimaryBrush");
+        Canvas.SetLeft(Needle, ((reading.Cents + TunerState.NeedleCents) / (2 * TunerState.NeedleCents) * NeedleBarWidth) - (NeedleWidth / 2));
+        Needle.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>The words beside the cents, so the colour is not the only sign: a note too low must be tightened, one too high loosened.</summary>
+    private static string Describe(TunerReading reading) =>
+        reading.IsInTune ? "in tune" : reading.Cents < 0 ? "too low, tighten the string" : "too high, loosen the string";
+
+    private void ShowNothing(string note)
+    {
+        NoteText.Text = note;
+        NoteText.Foreground = (Brush)FindResource("TextFillColorPrimaryBrush");
+        CentsText.Text = "";
+        Needle.Visibility = Visibility.Hidden;
+    }
+
+    private void OnModeChanged(object sender, RoutedEventArgs eventArgs)
+    {
+        if (!isLoading)
+        {
+            state.IsFree = FreeChoice.IsChecked == true;
+        }
+    }
+
+    private void OnStringClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not FrameworkElement { DataContext: TunerString tuned })
+        {
+            return;
+        }
+
+        byte[]? bytes = state.ReferenceMidi(tuned);
+        string sentence = bytes is null ? "This note cannot be played as sound here." : hear(bytes);
+        MessageText.Text = sentence.Length > 0 ? sentence : microphoneProblem;
+    }
+}

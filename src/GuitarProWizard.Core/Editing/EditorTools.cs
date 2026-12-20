@@ -478,6 +478,15 @@ public static class EditorTools
             NoTrial = true,
             OpensOwnWindow = true,
         })
+        // Tuner: a window (TunerState, shown by the runner) that listens to the microphone and shows the note and cents (-50 to +50, green within 5) against the nearest string of the cursor's track or, in Free tuning, the nearest note; each string is a button that plays its note at A4 = 440 Hz. It changes no music. No key.
+        .Register(new EditorTool(TunerTool.Id, "Tuner", TunerTool.Group,
+            Key(EditorAction.Tuner, EditorKeys.NoKey + EditorAction.Tuner, false, false, "Tune the strings with the microphone, or hear each string's note"),
+            (_, _) => EditResult.Refused("Choose Tuner… in the Tools menu to open the window."))
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+            OpensOwnWindow = true,
+        })
         // Chord progression: a typed progression (Roman numerals in a key and scale such as I-vi-IV-V, or chord names) is written over the selected bars (replaced): some chords share each bar and the typed list repeats as the bars need; each chord is held, or struck on every beat or half beat, with the Chord builder's voicing and octave and its name or Roman numeral above its first beat; a chord the track cannot play is left out and named; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("chord-progression", "Chord progression", ProgressionTool.Group,
             Key(EditorAction.ChordProgression, "F5", true, false, "Write a chord progression from Roman numerals"),

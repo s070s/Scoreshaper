@@ -296,6 +296,10 @@ public static class Dialogs
     public static void ShowChordLibrary(ChordLibraryState state, Func<byte[], string> hear) =>
         new ChordLibraryWindow(state, hear) { Owner = CurrentOwner() }.ShowDialog();
 
+    /// <summary>The Tuner window: the microphone's note and cents, and a button for each string's reference note, which <paramref name="hear"/> plays (it says in a sentence why it did not).</summary>
+    public static void ShowTuner(TunerState state, Func<byte[], string> hear) =>
+        new TunerWindow(state, hear) { Owner = CurrentOwner() }.ShowDialog();
+
     /// <summary>The Song check window: a click on a line calls <paramref name="goTo"/> after the cursor moved; Fix all changes the song and calls <paramref name="fixedAll"/> with its result.</summary>
     public static void ShowSongCheck(SongCheckWindowState state, Action goTo, Action<EditResult> fixedAll) =>
         new SongCheckWindow(state, goTo, fixedAll) { Owner = CurrentOwner() }.ShowDialog();

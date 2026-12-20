@@ -1,0 +1,57 @@
+<Window x:Class="GuitarProWizard.App.TunerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tuner"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the button at the right. The microphone shows the note and cents; each string is a button that plays its note. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="440">
+      <TextBlock x:Name="NoteText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" AutomationProperties.Name="Note heard" />
+      <TextBlock x:Name="CentsText" HorizontalAlignment="Center" Margin="0,2,0,12" AutomationProperties.Name="How far from the note" />
+      <Canvas x:Name="NeedleBar" Width="400" Height="32" HorizontalAlignment="Center" AutomationProperties.Name="Needle from minus 50 to plus 50 cents">
+        <Border Width="400" Height="32" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Rectangle x:Name="InTuneZone" Width="40" Height="32" Canvas.Left="180" Fill="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+        <Rectangle Width="1" Height="32" Canvas.Left="200" Fill="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Rectangle x:Name="Needle" Width="4" Height="32" Canvas.Left="198" Fill="{DynamicResource TextFillColorPrimaryBrush}" Visibility="Hidden" />
+      </Canvas>
+      <Grid Width="400" HorizontalAlignment="Center" Margin="0,4,0,0">
+        <TextBlock Text="-50" HorizontalAlignment="Left" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="0" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="+50" HorizontalAlignment="Right" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <RadioButton x:Name="StringsChoice" Content="Strings of this track" GroupName="TunerMode" Margin="0,0,16,0" Checked="OnModeChanged" ToolTip="Show how far you are from the nearest string of the track under the cursor." />
+        <RadioButton x:Name="FreeChoice" Content="Free tuning" GroupName="TunerMode" Checked="OnModeChanged" ToolTip="Show how far you are from the nearest note, whatever it is." />
+      </StackPanel>
+      <TextBlock Text="Hear a string" Margin="0,16,0,6" />
+      <ItemsControl x:Name="StringList" AutomationProperties.Name="Strings">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Button MinWidth="56" Margin="0,0,8,0" Click="OnStringClick" AutomationProperties.Name="{Binding Name}" ToolTip="Play this string's note (A4 = 440 Hz).">
+              <TextBlock Text="{Binding Name}" />
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock x:Name="MessageText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Close" MinWidth="90" IsDefault="True" IsCancel="True" Style="{StaticResource AccentButtonStyle}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,129 @@
+using GuitarProWizard.Core.Audio;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>SS-ED4-TUNER-PITCH: the Tuner's pitch finding on made sine and guitar-like waves (no sound device), within 3 cents from 70 to 1000 Hz.</summary>
+public sealed class TunerPitchTests
+{
+    private const double MostCents = 3;
+
+    // The open strings of a guitar and a bass, then notes up the neck to 1000 Hz.
+    private static readonly double[] Pitches = [70, 82.41, 98, 110, 146.83, 196, 246.94, 329.63, 440, 523.25, 659.26, 880, 987.77, 1000];
+
+    // How loud each harmonic is, the fundamental first: a plucked string, a string with a weak fundamental, and a bright one.
+    private static readonly double[][] Voices =
+    [
+        [1],
+        [1, 0.6, 0.4, 0.3, 0.2, 0.1],
+        [0.35, 1, 0.8, 0.5, 0.25],
+        [1, 0.9, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4],
+    ];
+
+    public static TheoryData<int, double, int> Cases()
+    {
+        var data = new TheoryData<int, double, int>();
+        foreach (int rate in new[] { 44100, 48000 })
+        {
+            foreach (double hertz in Pitches)
+            {
+                for (int voice = 0; voice < Voices.Length; voice++)
+                {
+                    data.Add(rate, hertz, voice);
+                }
+            }
+        }
+
+        return data;
+    }
+
+    private static float[] Tone(double hertz, double[] harmonics, int rate, double phase = 0.3)
+    {
+        float[] samples = new float[TunerPitch.FrameLength(rate)];
+        double loudest = harmonics.Sum();
+        for (int index = 0; index < samples.Length; index++)
+        {
+            double sum = 0;
+            for (int number = 0; number < harmonics.Length; number++)
+            {
+                sum += harmonics[number] * Math.Sin((2 * Math.PI * hertz * (number + 1) * index / rate) + phase + number);
+            }
+
+            samples[index] = (float)(0.5 * sum / loudest);
+        }
+
+        return samples;
+    }
+
+    private static double CentsBetween(double found, double expected) => 1200 * Math.Log2(found / expected);
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void ASteadyTone_IsFoundWithin3Cents(int rate, double hertz, int voice)
+    {
+        double? found = TunerPitch.Find(Tone(hertz, Voices[voice], rate), rate);
+
+        Assert.NotNull(found);
+        Assert.InRange(CentsBetween(found.Value, hertz), -MostCents, MostCents);
+    }
+
+    [Theory]
+    [InlineData(30.87)]
+    [InlineData(41.2)]
+    [InlineData(55)]
+    public void ABassStringBelow70Hz_IsFoundWithin3Cents(double hertz)
+    {
+        double? found = TunerPitch.Find(Tone(hertz, Voices[1], 48000), 48000);
+
+        Assert.NotNull(found);
+        Assert.InRange(CentsBetween(found.Value, hertz), -MostCents, MostCents);
+    }
+
+    [Fact]
+    public void ADetunedNote_IsFoundWhereItIs_SoTheNeedleCanShowTheDifference()
+    {
+        double sharp = 110 * Math.Pow(2, 20 / 1200.0);
+
+        double? found = TunerPitch.Find(Tone(sharp, Voices[1], 48000), 48000);
+
+        Assert.InRange(CentsBetween(found!.Value, 110), 17, 23);
+    }
+
+    [Fact]
+    public void Silence_HasNoPitch()
+    {
+        Assert.Null(TunerPitch.Find(new float[TunerPitch.FrameLength(48000)], 48000));
+    }
+
+    [Fact]
+    public void RoomNoise_HasNoPitch()
+    {
+        var random = new Random(7);
+        float[] noise = new float[TunerPitch.FrameLength(48000)];
+        for (int index = 0; index < noise.Length; index++)
+        {
+            noise[index] = (float)((random.NextDouble() - 0.5) * 0.4);
+        }
+
+        Assert.Null(TunerPitch.Find(noise, 48000));
+    }
+
+    [Fact]
+    public void ATooShortPieceOfSound_HasNoPitch()
+    {
+        Assert.Null(TunerPitch.Find(Tone(220, Voices[0], 48000).AsSpan(0, 500), 48000));
+    }
+
+    [Fact]
+    public void ANoteAboveTheHighestPitchLookedFor_HasNoPitchOrNotThatNote()
+    {
+        double? found = TunerPitch.Find(Tone(2500, Voices[0], 48000), 48000);
+
+        Assert.True(found is null || Math.Abs(CentsBetween(found.Value, 2500)) > MostCents);
+    }
+
+    [Fact]
+    public void ASoundRate_OfZero_HasNoPitch()
+    {
+        Assert.Null(TunerPitch.Find(new float[4096], 0));
+    }
+}

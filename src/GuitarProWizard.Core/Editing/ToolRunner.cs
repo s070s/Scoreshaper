@@ -87,6 +87,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Shows the Chord library window (the window supplies it; unset, nothing is shown). The window writes the chord itself, one undo step for each click, through the state.</summary>
     public Action<ChordLibraryState> ShowChordLibrary { get; set; } = _ => { };
 
+    /// <summary>Shows the Tuner window (the window supplies it; unset, nothing is shown). It changes no music; its reference notes play through the owner's player.</summary>
+    public Action<TunerState> ShowTuner { get; set; } = _ => { };
+
     /// <summary>Shows the Tempo changes window (the window supplies it; unset, nothing is shown). The window changes the song itself, one undo step for each change, through the Tempo command.</summary>
     public Action<TempoChangesWindowState> ShowTempoChanges { get; set; } = _ => { };
 
@@ -137,6 +140,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         if (tool.Id == ChordLibraryTool.Id)
         {
             return RunChordLibrary(screen);
+        }
+
+        if (tool.Id == TunerTool.Id)
+        {
+            ShowTuner(TunerTool.Open(screen));
+            return EditResult.Done([]);
         }
 
         if (IsMissingSelection(tool, screen))

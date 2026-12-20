@@ -100,6 +100,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
         toolRunner.ShowScaleFinder = state => Dialogs.ShowScaleFinder(state, ShowScaleInPane);
         toolRunner.ShowChordLibrary = ShowChordLibrary;
+        toolRunner.ShowTuner = state => Dialogs.ShowTuner(state, HearPaneSound);
         playTimer.Tick += (_, _) => OnPlayTick();
         waveformTimer.Tick += (_, _) => OnWaveformTick();
         prepareTimer.Tick += (_, _) =>
