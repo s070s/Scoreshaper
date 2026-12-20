@@ -79,18 +79,34 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
     /// </summary>
     public string BarChangeRefusal => unsure.Count == 0 ? "" : AudioReviewText.BarsRefusal;
 
+    // The beat that starts at the mark's place and holds the marked note, in any voice (piano notes of different lengths are in different voices);
+    // when no beat holds it, the first beat at that place (its note was changed or removed).
     internal static Beat? FindBeat(Score score, NoteMark mark)
     {
         var bar = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0)?.Bars.ElementAtOrDefault(mark.Bar);
-        return bar?.Voices.ElementAtOrDefault(0)?.Beats.FirstOrDefault(beat => (int)beat.PlaybackStart == mark.TickInBar);
+        var beatsHere = bar?.Voices.SelectMany(voice => voice.Beats).Where(beat => (int)beat.PlaybackStart == mark.TickInBar).ToList();
+        return beatsHere?.FirstOrDefault(beat => beat.Notes.Any(note => IsMarkedNote(note, mark))) ?? beatsHere?.FirstOrDefault();
     }
+
+    /// <summary>True for a note without a string on a track that is not a drum kit: a piano note, which the words name like any other note.</summary>
+    public bool IsPianoNote(NoteMark mark) =>
+        mark.String == 0 && score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0) is { IsPercussion: false };
 
     /// <summary>The note of the mark in the song, or null when it is not there any more.</summary>
     public static Note? FindNote(Score score, NoteMark mark) =>
         FindBeat(score, mark)?.Notes.FirstOrDefault(candidate => IsMarkedNote(candidate, mark));
 
-    internal static bool IsMarkedNote(Note note, NoteMark mark) =>
-        mark.String == 0 ? !note.IsStringed : note.IsStringed && (int)note.String == mark.String;
+    // A stringed note is found by its string. A note without a string is a drum hit (the beat has one note of the mark's drum sound) or a piano
+    // note, and a piano chord has many of them in one beat, so it is found by its pitch too.
+    internal static bool IsMarkedNote(Note note, NoteMark mark)
+    {
+        if (mark.String != 0)
+        {
+            return note.IsStringed && (int)note.String == mark.String;
+        }
+
+        return !note.IsStringed && (note.IsPercussion || (int)note.RealValue == mark.Pitch);
+    }
 
     private NoteMark? MoveBy(int step)
     {

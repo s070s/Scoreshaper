@@ -167,6 +167,7 @@
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <RadioButton Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="One instrument">
               <StackPanel>
@@ -174,7 +175,14 @@
                 <TextBlock Text="{x:Static audio:AudioChoice.OneInstrumentText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
               </StackPanel>
             </RadioButton>
-            <RadioButton Grid.Column="1" Style="{StaticResource ChoiceCard}" Margin="0" GroupName="AudioKind" IsChecked="{Binding Audio.IsDrums}" AutomationProperties.Name="Drums">
+            <RadioButton Grid.Column="1" Style="{StaticResource ChoiceCard}" GroupName="AudioKind" IsChecked="{Binding Audio.IsChords}" AutomationProperties.Name="Chords">
+              <StackPanel>
+                <TextBlock Text="{x:Static audio:AudioChoice.ChordsTitle}" FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static audio:AudioChoice.ChordsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
+                <TextBlock Text="{x:Static audio:AudioChoice.ChordsDistortionText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,6,0,0" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Grid.Column="2" Style="{StaticResource ChoiceCard}" Margin="0" GroupName="AudioKind" IsChecked="{Binding Audio.IsDrums}" AutomationProperties.Name="Drums">
               <StackPanel>
                 <TextBlock Text="{x:Static audio:AudioChoice.DrumsTitle}" FontWeight="SemiBold" />
                 <TextBlock Text="{x:Static audio:AudioChoice.DrumsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="360" Margin="0,2,0,0" />
@@ -189,7 +197,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,12,0">
               <TextBlock Style="{StaticResource Caption}" Text="Instrument" Margin="0,0,0,6" />
-              <ComboBox ItemsSource="{Binding Audio.InstrumentNames}" SelectedItem="{Binding Audio.SelectedInstrument}" IsEnabled="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="Instrument" />
+              <ComboBox ItemsSource="{Binding Audio.InstrumentNames}" SelectedItem="{Binding Audio.SelectedInstrument}" IsEnabled="{Binding Audio.IsOneInstrument}" AutomationProperties.Name="Instrument"
+                        Visibility="{Binding Audio.ShowSingleInstrumentBox, Converter={StaticResource ShowWhenTrue}}" />
+              <ComboBox ItemsSource="{Binding Audio.ChordInstrumentNames}" SelectedItem="{Binding Audio.SelectedChordInstrument}" AutomationProperties.Name="Instrument"
+                        Visibility="{Binding Audio.IsChords, Converter={StaticResource ShowWhenTrue}}" />
             </StackPanel>
             <StackPanel Grid.Column="1">
               <TextBlock Style="{StaticResource Caption}" Text="Saved in" Margin="0,0,0,6" />

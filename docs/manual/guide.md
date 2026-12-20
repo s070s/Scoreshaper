@@ -2089,9 +2089,12 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
 
 1. **Sound file.** Press **Choose** (**Change** once a file is chosen) or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
-2. **What is in it.** Choose one of two:
-   - **One instrument**: guitar, bass or voice playing single notes. Pick which one under **Instrument**. Chords are not
-     found.
+2. **What is in it.** Choose one of three:
+   - **One instrument**: guitar, bass or voice playing single notes only. Pick which one under **Instrument**.
+   - **Chords**: guitar or piano playing chords. Pick **Guitar** or **Piano** under **Instrument**. The notes are found together
+     and you check them in the Editor, the same way as single notes. Clean guitar works best; distorted chords find only about a
+     third. Guitar chords get strings and frets and have at most six notes; a note with no place on the strings is left out and
+     counted on the result page. Piano is one track in standard notation. No chord names are written.
    - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
 
    The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
@@ -2143,7 +2146,8 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 ### What it cannot do
 
 - **Full band mixes** are not supported. Use one instrument at a time.
-- **Chords** are not found. Only single notes are.
+- **Chords** are found less well than single notes, and ScoreShaper makes no claim about how many are right. A recording of
+  chords can be refused with a sentence when a bar would hold too many notes; try it again with half of the recording.
 - **Bends, slides and vibrato** become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
   are not found.
 - **Strings, frets and tuning** are ScoreShaper's choice: it picks one playable way, and the lowest note decides between

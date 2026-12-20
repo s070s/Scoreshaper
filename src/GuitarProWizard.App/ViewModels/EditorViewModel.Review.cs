@@ -18,7 +18,7 @@ public sealed partial class EditorViewModel
     /// <summary>A note to check is chosen: the side panel shows what the two checks heard, with Keep and Delete.</summary>
     public bool HasCurrentUnsure => screen?.Review?.Current is not null;
 
-    public string HeardText => screen?.Review?.Current is { } mark ? AudioReviewText.HeardLine(mark) : "";
+    public string HeardText => screen?.Review is { Current: { } mark } review ? AudioReviewText.HeardLine(mark, review.IsPianoNote(mark)) : "";
 
     public static string NextToCheckToolTip => EditorKeys.WithKey("Go to the next unsure note", EditorAction.NextToCheck);
 

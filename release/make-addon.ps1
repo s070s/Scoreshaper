@@ -18,7 +18,7 @@ if (-not $contractVersion) { throw 'AudioContract.Version was not found; nothing
 $temporaryFolder = Join-Path $env:TEMP 'claude'
 $casesFolder = Join-Path $temporaryFolder 'ss-audio-set'
 $scoresFolder = Join-Path $temporaryFolder 'ss-audio-scores'
-$caseNames = 'mono-clean', 'mono-distorted', 'fast-run', 'bends-slides', 'bass-line', 'sung-lead', 'drums'
+$caseNames = 'mono-clean', 'mono-distorted', 'fast-run', 'bends-slides', 'bass-line', 'sung-lead', 'drums', 'two-note', 'chords-clean', 'chords-distorted', 'piano'
 $renderedCases = $caseNames | Where-Object { Test-Path (Join-Path $casesFolder "$_\mix.wav") }
 if ($renderedCases.Count -ne $caseNames.Count) {
     # Render the set. FluidSynth and the sound bank are downloaded into the temp folder only, never shipped, and deleted after use.

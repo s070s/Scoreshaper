@@ -200,4 +200,78 @@ public sealed class AudioSongBuilderTests
         Assert.Null(song.KeySuggestion.Key);
         Assert.Contains(" | ", song.KeySuggestion.Text);
     }
+
+    // SS-AU2-CHORD-BUILD: chords and piano.
+    private static readonly int[] SixStringChord = [40, 47, 52, 55, 59, 64];
+    private static readonly int[] TenNoteChord = [36, 43, 48, 52, 55, 60, 64, 67, 72, 76];
+
+    private static List<FoundNote> ChordAt(double start, int[] pitches) => pitches.Select(pitch => Note(pitch, start)).ToList();
+
+    [Fact]
+    public void Build_ChordsAreOneGuitarTrackWithOneChordPerBeat_NoChordNamesAndNoSymbolTrack()
+    {
+        var notes = ChordAt(0, SixStringChord).Concat(ChordAt(1.0, [45, 52, 57, 60, 64])).ToList();
+
+        var song = AudioSongBuilder.Build(Result(notes), AudioKind.Chords);
+
+        var track = Assert.Single(song.Score.Tracks);
+        Assert.Equal(("Chords (from audio)", 27), (track.Name, (int)track.PlaybackInfo.Program));
+        Assert.True(track.Staves[0].IsStringed);
+        var beats = ScoreFacts.AllBeats(track).Where(beat => beat.Notes.Count > 0).ToList();
+        Assert.Equal([6, 5], beats.Select(beat => beat.Notes.Count));
+        Assert.Equal(6, beats[0].Notes.Select(note => (int)note.String).Distinct().Count());
+        Assert.Equal(SixStringChord.Concat([45, 52, 57, 60, 64]).Order(), SongPitches(song));
+        Assert.True(track.Staves[0].Chords is null || !track.Staves[0].Chords!.Keys().Any());
+        Assert.Equal("", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_ChordOfSevenNotes_LeavesOneNoteOutAndCountsItInASentence()
+    {
+        var song = AudioSongBuilder.Build(Result(ChordAt(0, [40, 45, 50, 55, 59, 64, 67]).Concat([Note(52, 1.0)]).ToList()), AudioKind.Chords);
+
+        Assert.Equal(7, SongPitches(song).Count);
+        Assert.Equal("1 note the guitar has no place for was left out.", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_ChordUnsureNoteIsMarkedAndTheOthersStaySure()
+    {
+        var notes = ChordAt(0, [40, 47, 52]).Select(note => note.Pitch == 47 ? note with { Sure = false, HeardAsPitch = 59 } : note).ToList();
+
+        var song = AudioSongBuilder.Build(Result(notes), AudioKind.Chords);
+
+        var unsure = Assert.Single(song.UnsureMarks);
+        Assert.Equal((47, 59), (unsure.Pitch, unsure.HeardAsPitch));
+        Assert.Equal(3, song.Marks.Count);
+    }
+
+    [Fact]
+    public void Build_PianoIsOneStandardNotationTrackWithAPianoSound_AndSkipsThePlanner()
+    {
+        var notes = ChordAt(0, TenNoteChord).Concat(ChordAt(1.0, [33, 40, 45, 52])).ToList();
+
+        var song = AudioSongBuilder.Build(Result(notes), AudioKind.Piano);
+
+        var track = Assert.Single(song.Score.Tracks);
+        Assert.Equal(("Piano (from audio)", 0), (track.Name, (int)track.PlaybackInfo.Program));
+        Assert.False(track.Staves[0].IsStringed);
+        Assert.False(track.Staves[0].ShowTablature);
+        Assert.True(track.Staves[0].ShowStandardNotation);
+        Assert.Equal(TenNoteChord.Concat([33, 40, 45, 52]).Order(), SongPitches(song));
+        Assert.All(song.Marks, mark => Assert.Equal(0, mark.String));
+        Assert.Equal("", song.LeftOutNotice);
+        var part = Assert.Single(ReadMidi(Result(notes), AudioKind.Piano).Parts);
+        Assert.Equal(("Piano (from audio)", 0, false), (part.Name, part.Program, part.IsDrums));
+    }
+
+    [Fact]
+    public void Build_SongWithTooManyBars_GivesOnePlainSentenceAndNoSong()
+    {
+        // 25 000 s at 120 bpm is 50 000 beats, more than the 10 000 bars a song can hold.
+        var error = Assert.Throws<InvalidDataException>(() => AudioSongBuilder.Build(Result([Note(52, 0), Note(55, 25000)]), AudioKind.Chords));
+
+        Assert.EndsWith("so no song was made.", error.Message);
+        Assert.DoesNotContain("MIDI", error.Message);
+    }
 }

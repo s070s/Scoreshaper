@@ -177,6 +177,8 @@ public sealed class AudioAddonTests : IDisposable
         Assert.Contains(steps, step => step.Done && step.Name == AudioStepNames.Notes && step.Result.EndsWith(" so far", StringComparison.Ordinal));
         Assert.Subset(result.Notes.Select(note => note.Pitch).ToHashSet(), new HashSet<int> { 60, 64, 67 }); // the three notes are all there
         Assert.All(result.Notes, note => Assert.True(note.EndSeconds > note.StartSeconds));
+        // The chord is grouped: the three tones were struck together, so each start is shared by all the notes that began there.
+        Assert.All(result.Notes.GroupBy(note => note.StartSeconds), start => Assert.True(start.Count() >= 3));
     }
 
     [ModelFact]

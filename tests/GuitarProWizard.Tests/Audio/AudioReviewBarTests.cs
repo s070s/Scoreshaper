@@ -76,6 +76,17 @@ public sealed class AudioReviewBarTests : IDisposable
     }
 
     [Fact]
+    public void SideText_NamesAPianoNoteByItsNoteName_AndTheBarSaysChordsAndTempoComeFromTheModels()
+    {
+        var piano = new NoteMark(0, 0, 0, D3, 0, Sure: false, E3, AfterBend: false);
+
+        Assert.StartsWith("Heard as D3, but the second check heard E3.", AudioReviewText.HeardLine(piano, isPianoNote: true), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as one drum sound", AudioReviewText.HeardLine(piano), StringComparison.Ordinal);
+        Assert.Contains("chords and tempo come from the models", AudioReviewText.BarExplanation, StringComparison.Ordinal);
+        Assert.DoesNotContain('_', AudioReviewText.BarExplanation);
+    }
+
+    [Fact]
     public void Overlay_MarksEachUnsureNoteOnTheStaffAndInTheTab_AndDropsItOnceChecked()
     {
         var score = TestSongs.FromAlphaTex(Song);

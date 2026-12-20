@@ -1,4 +1,5 @@
 using GuitarProWizard.AudioAccuracy;
+using GuitarProWizard.Core.Audio;
 
 namespace GuitarProWizard.Tests.Audio;
 
@@ -153,12 +154,38 @@ public sealed class AccuracyGateTests
     {
         IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));
 
-        Assert.Equal(AccuracyCase.Stage1Names.Count, baseline.Count);
+        Assert.Equal(AccuracyCase.Names.Count, baseline.Count);
         Assert.Equal(98.5, baseline["mono-clean"].Pitched!.Precision);
         Assert.Equal(81, baseline["mono-clean"].Cross!.Sure);
         Assert.Equal(52.6, baseline["drums"].Drums!.Precision);
         Assert.False(baseline["fast-run"].Tempo!.IsRight);
         Assert.Null(baseline["drums"].Pitched);
         Assert.Null(baseline["drums"].Cross);
+    }
+
+    [Fact]
+    public void Baseline_HasTheChordCases_WithTheResearchNumbers()
+    {
+        IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));
+
+        // The job's chord notes are compared with the raw Basic Pitch numbers (the overtone filter is off for chords and piano).
+        Assert.Equal((74.8, 94.3), (baseline["chords-clean"].Pitched!.Precision, baseline["chords-clean"].Pitched!.Recall));
+        Assert.Equal((34.8, 66.7), (baseline["chords-distorted"].Pitched!.Precision, baseline["chords-distorted"].Pitched!.Recall));
+        Assert.Equal((66.3, 94.9), (baseline["piano"].Pitched!.Precision, baseline["piano"].Pitched!.Recall));
+        // Two-note chords: the pass line is the overtone-filtered Basic Pitch row (86 / 100); the raw 47 / 100 is not a pass line.
+        Assert.Null(baseline["two-note"].Pitched);
+        Assert.Equal((85.9, 100), (baseline["two-note"].BasicPitchWhole!.Precision, baseline["two-note"].BasicPitchWhole!.Recall));
+        Assert.Equal((86.2, 100), (baseline["fast-run"].BasicPitchWhole!.Precision, baseline["fast-run"].BasicPitchWhole!.Recall));
+    }
+
+    [Theory]
+    [InlineData("chords-clean", AudioKind.Chords)]
+    [InlineData("chords-distorted", AudioKind.Chords)]
+    [InlineData("two-note", AudioKind.Chords)]
+    [InlineData("piano", AudioKind.Piano)]
+    public void ChordCases_AreRunAsChordsOrPiano(string name, AudioKind kind)
+    {
+        Assert.Contains(name, AccuracyCase.Names);
+        Assert.Equal(kind, AccuracyCase.KindOf(name));
     }
 }

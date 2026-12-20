@@ -42,7 +42,7 @@ if (method == null)
 }
 
 var cases = new List<AccuracyCase>();
-foreach (string name in AccuracyCase.Stage1Names.Where(name => onlyCase == null || name == onlyCase))
+foreach (string name in AccuracyCase.Names.Where(name => onlyCase == null || name == onlyCase))
 {
     string audioPath = Path.Combine(casesFolder, name, AccuracyCase.AudioFileName);
     if (!File.Exists(audioPath))

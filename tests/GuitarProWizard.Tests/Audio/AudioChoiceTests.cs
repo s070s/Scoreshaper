@@ -37,11 +37,47 @@ public sealed class AudioChoiceTests
     [Fact]
     public void KindFor_DrumsCardWinsOverTheInstrumentBox()
     {
-        Assert.Equal(AudioKind.Drums, AudioChoice.KindFor(true, "Bass"));
-        Assert.Equal(AudioKind.Bass, AudioChoice.KindFor(false, "Bass"));
-        Assert.Equal(AudioKind.Voice, AudioChoice.KindFor(false, "Voice"));
-        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(false, "Drums"));
-        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(false, "nonsense"));
+        Assert.Equal(AudioKind.Drums, AudioChoice.KindFor(AudioCard.Drums, "Bass"));
+        Assert.Equal(AudioKind.Bass, AudioChoice.KindFor(AudioCard.OneInstrument, "Bass"));
+        Assert.Equal(AudioKind.Voice, AudioChoice.KindFor(AudioCard.OneInstrument, "Voice"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(AudioCard.OneInstrument, "Drums"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(AudioCard.OneInstrument, "nonsense"));
+    }
+
+    [Fact]
+    public void KindFor_ChordsCardGivesChordsForGuitarAndPianoForPiano_AndOneInstrumentNeverGivesThem()
+    {
+        Assert.Equal(AudioKind.Chords, AudioChoice.KindFor(AudioCard.Chords, "Guitar"));
+        Assert.Equal(AudioKind.Piano, AudioChoice.KindFor(AudioCard.Chords, "Piano"));
+        Assert.Equal(AudioKind.Chords, AudioChoice.KindFor(AudioCard.Chords, "nonsense"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(AudioCard.OneInstrument, "Piano"));
+        Assert.Equal(AudioKind.Guitar, AudioChoice.KindFor(AudioCard.OneInstrument, "Chords"));
+    }
+
+    [Fact]
+    public void Cards_AreInTheOrderOneInstrumentChordsDrums_WithTheirTexts()
+    {
+        Assert.Equal([AudioCard.OneInstrument, AudioCard.Chords, AudioCard.Drums], Enum.GetValues<AudioCard>());
+        Assert.Equal(("One instrument", "Chords", "Drums"), (AudioChoice.OneInstrumentTitle, AudioChoice.ChordsTitle, AudioChoice.DrumsTitle));
+        Assert.Equal("Guitar, bass or voice playing single notes only.", AudioChoice.OneInstrumentText);
+        Assert.Equal("Guitar or piano playing chords. Notes are found together; you check them.", AudioChoice.ChordsText);
+        Assert.Equal("Clean guitar works best; distorted chords find only about a third.", AudioChoice.ChordsDistortionText);
+        Assert.Equal("Kick, snare and hi-hat. Toms and cymbals are not found yet.", AudioChoice.DrumsText); // unchanged
+        Assert.DoesNotContain("Chords are not found yet", AudioChoice.OneInstrumentText);
+    }
+
+    [Fact]
+    public void ChordsInstrumentBox_HasGuitarAndPianoOnly_AndTheOtherBoxIsUnchanged()
+    {
+        Assert.Equal(["Guitar", "Piano"], AudioChoice.ChordInstrumentNames);
+        Assert.Equal(["Guitar", "Bass", "Voice"], AudioChoice.InstrumentNames);
+    }
+
+    [Fact]
+    public void ChordsCard_SavesInTheSameFromAudioFolder_AndNeedsTheSameCheckingAsOtherNotes()
+    {
+        Assert.Equal(AudioChoice.CheckLine, AudioChoice.CheckLineFor(isDrums: false)); // the Chords card shows the notes line, not the drums one
+        Assert.Contains("From audio", AudioChoice.SavePlace);
     }
 
     [Fact]
@@ -64,7 +100,7 @@ public sealed class AudioChoiceTests
     [Fact]
     public void Texts_HaveNoAccessKeyUnderscores()
     {
-        string all = string.Concat(AudioChoice.OneInstrumentTitle, AudioChoice.OneInstrumentText, AudioChoice.DrumsTitle, AudioChoice.DrumsText, AudioChoice.DropText, AudioChoice.CheckLine, AudioChoice.DrumsCheckLine);
+        string all = string.Concat(AudioChoice.OneInstrumentTitle, AudioChoice.OneInstrumentText, AudioChoice.ChordsTitle, AudioChoice.ChordsText, AudioChoice.ChordsDistortionText, AudioChoice.DrumsTitle, AudioChoice.DrumsText, AudioChoice.DropText, AudioChoice.CheckLine, AudioChoice.DrumsCheckLine);
 
         Assert.DoesNotContain('_', all);
     }

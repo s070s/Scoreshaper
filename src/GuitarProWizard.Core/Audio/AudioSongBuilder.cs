@@ -59,7 +59,7 @@ public static class AudioSongBuilder
         var score = MidiImporter.ToScore(midi, []);
         var songNotes = SongNotes(score);
         var marks = MarkNotes(result, timeline, songNotes);
-        Prove(score);
+        Prove(score, kind);
         return new AudioSong(score, marks.Marks, KeyFinder.Find(score), LeftOutSentence(kind, marks.Unmatched));
     }
 
@@ -150,19 +150,25 @@ public static class AudioSongBuilder
             return $"{notes} {(unmatched == 1 ? "is" : "are")} not a drum sound ScoreShaper can write and {was} left out.";
         }
 
+        // Chords: a note outside the strings, or a chord of more notes than the guitar has strings (the planner leaves the extra one out).
+        if (kind == AudioKind.Chords)
+        {
+            return $"{notes} the guitar has no place for {was} left out.";
+        }
+
         string instrument = kind == AudioKind.Guitar ? "guitar" : kind == AudioKind.Bass ? "bass" : "instrument";
         return $"{notes} outside the {instrument}'s range {was} left out.";
     }
 
     /// <summary>Saves the song as Guitar Pro, reopens it and compares every note; refuses an overfull bar.</summary>
-    private static void Prove(Score score)
+    private static void Prove(Score score, AudioKind kind)
     {
         foreach (var bar in ScoreFacts.AllBars(score))
         {
             double barLength = bar.MasterBar.CalculateDuration();
             if (bar.Voices.Any(voice => voice.Beats.Sum(beat => beat.PlaybackDuration) > barLength))
             {
-                throw new InvalidDataException($"Bar {bar.Index + 1} would hold more music than fits in it, so no song was made.");
+                throw new InvalidDataException($"Bar {bar.Index + 1} would hold more music than fits in it, so no song was made.{OverfullHint(kind)}");
             }
         }
 
@@ -179,6 +185,9 @@ public static class AudioSongBuilder
             throw new InvalidDataException($"{problem} No song was made.");
         }
     }
+
+    // Chords and piano: a bar with too many notes is refused like any other, and the chords can be tried again with half the length.
+    private static string OverfullHint(AudioKind kind) => kind is AudioKind.Chords or AudioKind.Piano ? " Try the chords again with half of the recording." : "";
 
     private static bool SameNotes(Score first, Score second) =>
         Facts(first).SequenceEqual(Facts(second));

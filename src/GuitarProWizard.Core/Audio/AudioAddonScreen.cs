@@ -35,7 +35,7 @@ public sealed class AudioAddonScreen
     public static IReadOnlyList<AudioStage> Stages { get; } =
     [
         new("Sound file", "WAV, MP3, FLAC or M4A"),
-        new("What is in it", "One instrument, or drums"),
+        new("What is in it", "One instrument, chords or drums"),
         new("Find the notes", "About 30 seconds a minute"),
         new("Check the notes", "In the Editor"),
     ];

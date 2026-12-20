@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Audio;
 public static class AudioReviewText
 {
     /// <summary>What the bar says after the count: whose choice the song is, and what unchecked notes mean for runs.</summary>
-    public const string BarExplanation = "Made from audio: strings, frets and playing marks are ScoreShaper's choice. Until all are checked the song stays out of runs.";
+    public const string BarExplanation = "Made from audio: strings, frets and playing marks are ScoreShaper's choice, and chords and tempo come from the models. Until all are checked the song stays out of runs.";
 
     public const string AllCheckedLine = "All notes are checked. Save the song and runs can use it.";
 
@@ -31,11 +31,12 @@ public static class AudioReviewText
 
     /// <summary>
     /// What the two checks heard at a note. The mark's pitch is what the first check heard (and the song has); the second check's pitch
-    /// is <see cref="NoteMark.HeardAsPitch"/>. A note without a string is a drum sound: it has no note name, so the words are general.
+    /// is <see cref="NoteMark.HeardAsPitch"/>. A drum sound has no note name, so the words are general.
+    /// A note without a string is a drum sound or a piano note (which has a note name): <paramref name="isPianoNote"/> says it is a piano note.
     /// </summary>
-    public static string HeardLine(NoteMark mark)
+    public static string HeardLine(NoteMark mark, bool isPianoNote = false)
     {
-        bool isDrum = mark.String == 0;
+        bool isDrum = mark.String == 0 && !isPianoNote;
         string heard = isDrum ? "one drum sound" : NoteNames.ToName(mark.Pitch);
         if (mark.HeardAsPitch != mark.Pitch)
         {

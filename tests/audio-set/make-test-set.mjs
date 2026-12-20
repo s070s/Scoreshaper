@@ -1,7 +1,7 @@
-// Writes the stage-1 audio test set: one MIDI file per case with known right answers (truth.json).
+// Writes the audio test set (the stage-1 cases and, since Audio 2, the chord cases): one MIDI file per case with known right answers (truth.json).
 // Generated music only, never real artists' music (BR-001). Rendering to sound is render-test-set.mjs (FluidSynth).
 // Ported from research/audio/make-test-set.mjs (SS-AUDIO-RESEARCH). Every research case is still generated, in the
-// same order, because the cases share one seeded random generator: the seven written here are note for note the
+// same order, because the cases share one seeded random generator: the eleven written here are note for note the
 // ones the research measured.
 // Usage: node make-test-set.mjs <output folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ if (!outputFolder) {
     process.exit(1);
 }
 
-const STAGE_ONE_CASES = ['mono-clean', 'mono-distorted', 'fast-run', 'bends-slides', 'bass-line', 'sung-lead', 'drums'];
+const WRITTEN_CASES = ['mono-clean', 'mono-distorted', 'fast-run', 'two-note', 'chords-clean', 'chords-distorted', 'bends-slides', 'piano', 'sung-lead', 'bass-line', 'drums'];
 const TONIC_A = 9;
 const NATURAL_MINOR = [0, 2, 3, 5, 7, 8, 10];
 const BARS = 16;
@@ -194,7 +194,7 @@ for (const testCase of generatedCases()) {
     const bends = bendOfNotes(track, noteEvents);
     notes.forEach((note, index) => { note.bend = bends[index] ?? 0; });
     const truth = { case: testCase.name, kind: testCase.kind, bpm: testCase.bpm, beatsPerBar: BEATS_PER_BAR, bars: BARS, key: { tonic: TONIC_A, mode: 'minor' }, notes };
-    if (!STAGE_ONE_CASES.includes(testCase.name)) continue;
+    if (!WRITTEN_CASES.includes(testCase.name)) continue;
     writeCase(testCase.name, bytes, truth);
     writtenCases += 1;
 }

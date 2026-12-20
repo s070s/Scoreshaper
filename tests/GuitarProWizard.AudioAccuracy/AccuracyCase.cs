@@ -9,6 +9,12 @@ public sealed record AccuracyCase(string Name, string Folder, AudioKind Kind, IR
     /// <summary>The seven stage-1 cases, in the order the research lists them.</summary>
     public static readonly IReadOnlyList<string> Stage1Names = ["mono-clean", "mono-distorted", "fast-run", "bends-slides", "bass-line", "sung-lead", "drums"];
 
+    /// <summary>The four chord cases of Audio 2: two-note chords, full clean chords, distorted power chords and piano.</summary>
+    public static readonly IReadOnlyList<string> ChordNames = ["two-note", "chords-clean", "chords-distorted", "piano"];
+
+    /// <summary>Every case the gate runs.</summary>
+    public static readonly IReadOnlyList<string> Names = [.. Stage1Names, .. ChordNames];
+
     public const string AudioFileName = "mix.wav";
     public const string FlacFileName = "mix.flac";
     private const string TruthFileName = "truth.json";
@@ -28,11 +34,14 @@ public sealed record AccuracyCase(string Name, string Folder, AudioKind Kind, IR
         return new AccuracyCase(name, folder, KindOf(name), notes, truth.RootElement.GetProperty("bpm").GetDouble());
     }
 
-    private static AudioKind KindOf(string name) => name switch
+    /// <summary>What the add-on is told is played in a case: Chords for the chord cases, Piano for the piano, one instrument otherwise.</summary>
+    public static AudioKind KindOf(string name) => name switch
     {
         "drums" => AudioKind.Drums,
         "bass-line" => AudioKind.Bass,
         "sung-lead" => AudioKind.Voice,
+        "piano" => AudioKind.Piano,
+        "two-note" or "chords-clean" or "chords-distorted" => AudioKind.Chords,
         _ => AudioKind.Guitar,
     };
 }

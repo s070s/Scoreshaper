@@ -3,13 +3,24 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Audio;
 
+/// <summary>The three cards of screen 08, in the order they are shown.</summary>
+public enum AudioCard
+{
+    OneInstrument,
+    Chords,
+    Drums,
+}
+
 /// <summary>The texts and small rules of screen 08 (choose the sound file and what is in it): the file types, the length text, the instrument and the Demo line.</summary>
 public static class AudioChoice
 {
     public const string DropText = "Drop a sound file here";
     public const string NotFound = "That sound file cannot be found.";
     public const string OneInstrumentTitle = "One instrument";
-    public const string OneInstrumentText = "Guitar, bass or voice playing single notes. Chords are not found yet.";
+    public const string OneInstrumentText = "Guitar, bass or voice playing single notes only.";
+    public const string ChordsTitle = "Chords";
+    public const string ChordsText = "Guitar or piano playing chords. Notes are found together; you check them.";
+    public const string ChordsDistortionText = "Clean guitar works best; distorted chords find only about a third.";
     public const string NoSongsFolder = "Choose the folder with your songs first.";
     public const string DrumsTitle = "Drums";
     public const string DrumsText = "Kick, snare and hi-hat. Toms and cymbals are not found yet.";
@@ -20,6 +31,9 @@ public static class AudioChoice
     private static readonly string[] SoundEndings = [".wav", ".mp3", ".flac", ".m4a"];
 
     public static IReadOnlyList<string> InstrumentNames { get; } = ["Guitar", "Bass", "Voice"];
+
+    /// <summary>The Chords card's instrument box: guitar or piano.</summary>
+    public static IReadOnlyList<string> ChordInstrumentNames { get; } = ["Guitar", "Piano"];
 
     /// <summary>Where the songs are saved, as the screen says it.</summary>
     public static string SavePlace { get; } = $"Your songs \\ {EditorFiles.FromAudioFolder}";
@@ -55,14 +69,22 @@ public static class AudioChoice
             : $"{wholeSeconds.Minutes}:{wholeSeconds.Seconds:00}";
     }
 
-    /// <summary>The kind the job gets: Drums for the Drums card, else the instrument named in the box (Guitar when the name is unknown).</summary>
-    public static AudioKind KindFor(bool isDrums, string instrument)
+    /// <summary>
+    /// The kind the job gets: Drums for the Drums card; Piano or Chords (guitar) for the Chords card by the instrument in its box; else the
+    /// instrument named in the One instrument box (Guitar when the name is unknown).
+    /// </summary>
+    public static AudioKind KindFor(AudioCard card, string instrument)
     {
-        if (isDrums)
+        if (card == AudioCard.Drums)
         {
             return AudioKind.Drums;
         }
 
-        return Enum.TryParse(instrument, ignoreCase: true, out AudioKind kind) && kind != AudioKind.Drums ? kind : AudioKind.Guitar;
+        if (card == AudioCard.Chords)
+        {
+            return string.Equals(instrument, "Piano", StringComparison.OrdinalIgnoreCase) ? AudioKind.Piano : AudioKind.Chords;
+        }
+
+        return Enum.TryParse(instrument, ignoreCase: true, out AudioKind kind) && kind is AudioKind.Guitar or AudioKind.Bass or AudioKind.Voice ? kind : AudioKind.Guitar;
     }
 }

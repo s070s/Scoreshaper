@@ -1,7 +1,7 @@
 # Generated audio test set
 
-Seven stage-1 test cases for the Audio Add-on, made from generated music only (never real artists' music, never
-`input/`): `mono-clean`, `mono-distorted`, `fast-run`, `bends-slides`, `bass-line`, `sung-lead`, `drums`. Each case is
+Eleven test cases for the Audio Add-on (the seven of stage 1 and the four chord cases of Audio 2), made from generated music only (never real artists' music, never
+`input/`): `mono-clean`, `mono-distorted`, `fast-run`, `bends-slides`, `bass-line`, `sung-lead`, `drums`, and `two-note`, `chords-clean`, `chords-distorted`, `piano`. Each case is
 16 bars of A minor with known right answers (`truth.json`). The scripts are ported from
 `research/audio/` (SS-AUDIO-RESEARCH), and the cases are note for note the ones the research measured, so the
 research numbers in `tests/GuitarProWizard.AudioAccuracy/baseline.json` stay comparable.
@@ -27,7 +27,7 @@ The rendered audio is never committed: it goes to `%TEMP%\claude\ss-audio-set` (
 
 `dotnet run --project tests/GuitarProWizard.AudioAccuracy -- "%TEMP%\claude\ss-audio-set" "%TEMP%\claude\ss-audio-scores" truth`
 
-The runner scores a method on the seven cases and writes `scores-<method>.json` plus a copy of `baseline.json` (the
+The runner scores a method on the eleven cases and writes `scores-<method>.json` plus a copy of `baseline.json` (the
 research numbers, in percent) into the output folder. The `truth` method hands back the right answers, so it must
 score 100 / 100 on every case; it proves the rendered set and the scoring work. It also reads `mono-clean/mix.flac`
 through the add-on and checks that its length equals the WAV's.

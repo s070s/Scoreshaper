@@ -38,10 +38,13 @@ public sealed partial class AudioViewModel
     [ObservableProperty]
     private string selectedInstrument = AudioChoice.InstrumentNames[0];
 
+    /// <summary>The Chords card's instrument box (Guitar or Piano); a box of its own, so the One instrument box keeps its choice.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOneInstrument))]
-    [NotifyPropertyChangedFor(nameof(CheckLine))]
-    private bool isDrums;
+    private string selectedChordInstrument = AudioChoice.ChordInstrumentNames[0];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOneInstrument), nameof(IsChords), nameof(IsDrums), nameof(ShowSingleInstrumentBox), nameof(CheckLine))]
+    private AudioCard card = AudioCard.OneInstrument;
 
     [ObservableProperty]
     private IReadOnlyList<StepRow> stepRows = [];
@@ -54,6 +57,11 @@ public sealed partial class AudioViewModel
 
 
     public IReadOnlyList<string> InstrumentNames => AudioChoice.InstrumentNames;
+
+    public IReadOnlyList<string> ChordInstrumentNames => AudioChoice.ChordInstrumentNames;
+
+    /// <summary>The Guitar, Bass, Voice box shows for One instrument and Drums (where it is disabled); the Guitar, Piano box replaces it for Chords.</summary>
+    public bool ShowSingleInstrumentBox => Card != AudioCard.Chords;
 
     /// <summary>The line under the choices; for Drums it says no checking comes first.</summary>
     public string CheckLine => AudioChoice.CheckLineFor(IsDrums);
@@ -70,11 +78,31 @@ public sealed partial class AudioViewModel
 
     public string WorkingTitle => $"Finding the notes in {FileName}";
 
-    /// <summary>The One instrument card; choosing it is the same as not choosing Drums.</summary>
+    // The cards are radio buttons: a card that is unchecked writes false back, which must not choose anything.
     public bool IsOneInstrument
     {
-        get => !IsDrums;
-        set => IsDrums = !value;
+        get => Card == AudioCard.OneInstrument;
+        set => ChooseCard(AudioCard.OneInstrument, value);
+    }
+
+    public bool IsChords
+    {
+        get => Card == AudioCard.Chords;
+        set => ChooseCard(AudioCard.Chords, value);
+    }
+
+    public bool IsDrums
+    {
+        get => Card == AudioCard.Drums;
+        set => ChooseCard(AudioCard.Drums, value);
+    }
+
+    private void ChooseCard(AudioCard chosen, bool isChecked)
+    {
+        if (isChecked)
+        {
+            Card = chosen;
+        }
     }
 
     [RelayCommand]
@@ -109,7 +137,7 @@ public sealed partial class AudioViewModel
         }
 
         string path = SoundFilePath;
-        AudioKind kind = AudioChoice.KindFor(IsDrums, SelectedInstrument);
+        AudioKind kind = AudioChoice.KindFor(Card, Card == AudioCard.Chords ? SelectedChordInstrument : SelectedInstrument);
         using var jobCancellation = new CancellationTokenSource();
         cancellation = jobCancellation;
         CancellationToken stop = jobCancellation.Token;
