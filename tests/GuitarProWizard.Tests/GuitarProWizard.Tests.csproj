@@ -28,6 +28,8 @@
     <Compile Include="..\..\src\GuitarProWizard.App\Sound\AudioRender.cs" Link="Playback\AudioRender.cs" />
     <Compile Include="..\..\src\GuitarProWizard.App\Sound\WavFile.cs" Link="Playback\WavFile.cs" />
     <Compile Include="..\..\src\GuitarProWizard.App\Sound\AudioExportJob.cs" Link="Playback\AudioExportJob.cs" />
+    <!-- A backing audio file is read into memory the same way, so the tests read generated files (BackingAudioFile needs no sound device). -->
+    <Compile Include="..\..\src\GuitarProWizard.App\Sound\BackingAudioFile.cs" Link="Playback\BackingAudioFile.cs" />
   </ItemGroup>
 
   <ItemGroup>

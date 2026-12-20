@@ -1,0 +1,31 @@
+namespace GuitarProWizard.Core.Editing;
+
+/// <summary>The plain sentences about the audio file a song plays along with (Play menu, Add audio file…), for the status line, the tooltips and the windows.</summary>
+public static class BackingAudioText
+{
+    /// <summary>The tooltip of the speed list and the sentence of a key that changes the speed while an audio file is on (E4-0229).</summary>
+    public const string SpeedOff = "The speed stays at 100% while an audio file is on, so the recording keeps its pitch. Remove the audio file to change the speed.";
+
+    public const string StillReading = "The audio file is still being read, so the song plays without it this time.";
+
+    public const string Removed = "The audio file is taken away from this song. The file itself is not deleted.";
+
+    public const string RemoveQuestion = "Remove the audio file?\n\nThe song plays alone again. The audio file itself is not deleted.";
+
+    public const string TooLong = "This audio file is too long to be played along with. Use a shorter file.";
+
+    public const string NameTip = "The audio file this song plays along with. Click to change when it starts (the offset in seconds).";
+
+    public const string MuteTip = "Mute: the audio file is silent when playing (until the song is closed).";
+
+    public const string VolumeTip = "Volume of the audio file in percent (100 = as the file is). Mute keeps it.";
+
+    public const string RemoveTip = "Remove the audio file from this song. The file itself is not deleted.";
+
+    public static string NotFound(string fileName) =>
+        $"The audio file {fileName} was not found, so the song plays without it. Choose Play, {EditorMenuBar.AddAudioLine} to pick it again.";
+
+    public static string Reading(string fileName) => $"Reading {fileName}…";
+
+    public static string Added(string fileName) => $"{fileName} plays along with the song, after the count-in. The speed is 100% while it is on.";
+}

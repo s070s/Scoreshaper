@@ -75,4 +75,23 @@ public sealed class SoundLogTests : IDisposable
         Assert.Contains($"notes {plays},", lines[^1], StringComparison.Ordinal);
         Assert.Contains($"notes {plays - SoundLog.LinesToKeep + 1},", lines[0], StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AudioLineOf_SaysTheFileTheOffsetTheTwoDelaysAndWhatTheAudiosDelayCut()
+    {
+        string line = SoundLog.AudioLineOf(new DateTime(2026, 12, 20, 9, 30, 1), "band.mp3", 1.5, 40, 20, 0);
+
+        Assert.Equal("2026-12-20 09:30:01  audio band.mp3, offset 1.5 s, sound delay 40 ms, audio delay 20 ms, start cut by 0.0 ms", line);
+    }
+
+    [Fact]
+    public void WriteAudio_AddsTheNoteBesideTheLineOfThePlay()
+    {
+        SoundLog.Write(folder, new PlayReport(3, 0, 0), 0);
+        SoundLog.WriteAudio(folder, SoundLog.AudioLineOf(new DateTime(2026, 12, 20, 9, 30, 1), "band.wav", 0, 0, 30, 20));
+
+        var lines = File.ReadAllLines(Path.Combine(folder, SoundLog.FileName));
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("audio band.wav, offset 0 s, sound delay 0 ms, audio delay 30 ms, start cut by 20.0 ms", lines[1], StringComparison.Ordinal);
+    }
 }

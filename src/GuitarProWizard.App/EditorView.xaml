@@ -324,7 +324,7 @@
             </Ellipse.Style>
           </Ellipse>
           <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}Speed {0}%" DropDownClosed="OnToolbarChoiceClosed" MinWidth="110" Margin="0,0,4,0"
-                    AutomationProperties.Name="Speed" ToolTip="{x:Static vm:EditorViewModel.SpeedToolTip}" />
+                    AutomationProperties.Name="Speed" ToolTip="{Binding SpeedTip}" ToolTipService.ShowOnDisabled="True" IsEnabled="{Binding CanChangeSpeed}" />
           <TextBlock Text="{Binding CounterText}" VerticalAlignment="Center" Margin="4,0,0,0" AutomationProperties.Name="Position" ToolTip="The bar and beat of the play line, and the time at the chosen speed" />
           <TextBlock Text="{Binding ScoreTempoText}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Tempo" ToolTip="The tempo of this bar" />
         </WrapPanel>
@@ -429,10 +429,15 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <!-- Overview strip: one row per track and one cell per bar for the whole song; a click jumps there, a drag selects bars, a right-click or the menu key opens the track menu. -->
-        <local:EditorOverview x:Name="Overview" Grid.ColumnSpan="2" Margin="0,0,0,8" Focusable="True" Model="{Binding Overview}" Version="{Binding OverviewVersion}"
-                              AutomationProperties.Name="Song overview" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}"
-                              MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
-                              MouseRightButtonUp="OnOverviewRightClick" PreviewKeyDown="OnOverviewKeyDown" ToolTipService.InitialShowDelay="400" />
+        <StackPanel Grid.ColumnSpan="2">
+          <local:EditorOverview x:Name="Overview" Margin="0,0,0,8" Focusable="True" Model="{Binding Overview}" Version="{Binding OverviewVersion}"
+                                AutomationProperties.Name="Song overview" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}"
+                                MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
+                                MouseRightButtonUp="OnOverviewRightClick" PreviewKeyDown="OnOverviewKeyDown" ToolTipService.InitialShowDelay="400" />
+          <!-- Waveform strip: the audio file's waveform under the overview, with the overview's bar columns; there only while an audio file is added (Play menu, Add audio file…). -->
+          <local:EditorWaveform x:Name="Waveform" Margin="0,-4,0,8" Peaks="{Binding WaveformPeaks}" BarStarts="{Binding WaveformBars}" OffsetSeconds="{Binding WaveformOffset}"
+                                AutomationProperties.Name="Audio waveform" IsHitTestVisible="False" Visibility="{Binding HasBackingAudio, Converter={StaticResource ShowWhenTrue}}" />
+        </StackPanel>
         <!-- The music area: the score, the piano roll, or the roll under the score (Split). EditorView.ApplyMusicView sets which parts show and their heights. -->
         <Grid x:Name="MusicHost" Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2">
           <Grid.RowDefinitions>
@@ -574,6 +579,7 @@
              The mixer's two sliders are narrow, and open to full size while the mouse is over them or the keyboard is in them, so a track still fits one row at 1366 pixels.
              One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal">
           <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
                         ItemsPanel="{StaticResource HorizontalPanel}">
             <ItemsControl.ItemTemplate>
@@ -626,6 +632,27 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <!-- The Audio row: the audio file the song plays along with, its name (a click changes when it starts), Mute, its volume (View menu, Mixer) and Remove; only while an audio file is added. -->
+          <Border x:Name="AudioCard" Margin="0,0,6,6" Padding="6,4" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" VerticalAlignment="Top"
+                  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SubtleFillColorSecondaryBrush}" AutomationProperties.Name="Audio"
+                  Visibility="{Binding HasBackingAudio, Converter={StaticResource ShowWhenTrue}}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Audio" VerticalAlignment="Center" Margin="2,0,6,0" FontWeight="SemiBold" />
+              <Button MaxWidth="160" Padding="6,2" Command="{Binding ChangeBackingOffsetCommand}" AutomationProperties.Name="Audio file" ToolTip="{Binding BackingNameTip}">
+                <TextBlock Text="{Binding BackingName}" TextTrimming="CharacterEllipsis" />
+              </Button>
+              <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding BackingMuted}" AutomationProperties.Name="Mute audio"
+                            ToolTip="{x:Static vm:EditorViewModel.BackingMuteTip}" />
+              <StackPanel Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsMixerShown, Converter={StaticResource ShowWhenTrue}}">
+                <Slider Width="80" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding BackingVolume}" AutomationProperties.Name="Volume of audio"
+                        ToolTip="{x:Static vm:EditorViewModel.BackingVolumeTip}" />
+                <TextBlock Text="{Binding BackingVolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+              <Button Content="Remove" Padding="6,2" Margin="4,0,0,0" Command="{Binding RemoveBackingAudioCommand}"
+                      AutomationProperties.Name="Remove audio" ToolTip="{x:Static vm:EditorViewModel.BackingRemoveTip}" />
+            </StackPanel>
+          </Border>
+          </StackPanel>
         </ScrollViewer>
 
         <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->

@@ -1,0 +1,153 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Playback;
+using NAudio.CoreAudioApi;
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
+
+namespace GuitarProWizard.App.Sound;
+
+/// <summary>
+/// A backing audio file read into memory for playing: 16-bit stereo frames at the speakers' sample rate (a mono file is played on both sides, a file with more than two
+/// channels plays its first two), with its waveform. Memory is about 10 MB for each minute. Needs no window or sound device, so it is made on a pool thread when the file is
+/// added and the tests read generated files with it.
+/// </summary>
+public sealed class BackingAudioData
+{
+    public const int Channels = 2;
+
+    public BackingAudioData(string path, short[] samples, int sampleRate)
+    {
+        Path = path;
+        Samples = samples;
+        SampleRate = sampleRate;
+        Peaks = BackingWaveform.Peaks(samples, Channels, sampleRate);
+    }
+
+    public string Path { get; }
+
+    /// <summary>The interleaved left and right samples.</summary>
+    public short[] Samples { get; }
+
+    public int SampleRate { get; }
+
+    /// <summary>The waveform: the loudest sample of every 20 ms (<see cref="BackingWaveform.BinsPerSecond"/>), 0 to 1.</summary>
+    public IReadOnlyList<float> Peaks { get; }
+
+    public long Frames => Samples.Length / Channels;
+
+    public double Seconds => (double)Frames / SampleRate;
+}
+
+/// <summary>Reads WAV, MP3 and FLAC files through Windows Media Foundation (NAudio), as the Audio Add-on does.</summary>
+public static class BackingAudioFile
+{
+    /// <summary>The rate used when Windows cannot say what the speakers play at.</summary>
+    public const int FallbackSampleRate = 48000;
+
+    private const int FramesPerRead = 4096;
+    private const float FullScale = 32767f;
+
+    // Media Foundation's "no handler for this file" codes; anything else it reports for a file we treat as damaged.
+    private const int UnsupportedByteStream = unchecked((int)0xC00D36C4);
+    private const int UnsupportedFormat = unchecked((int)0xC00D36B4);
+
+    /// <summary>The words of the file open dialog's filter: the three kinds the Editor plays along with.</summary>
+    public static readonly string[] Endings = [".wav", ".mp3", ".flac"];
+
+    /// <summary>True for a file whose ending is one the Editor plays along with (a dropped file is looked at by this).</summary>
+    public static bool IsAudioFile(string path) => Endings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The sample rate the default speakers play at (shared mode), or <see cref="FallbackSampleRate"/> when Windows does not say.</summary>
+    public static int SpeakersSampleRate()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            using var client = device.CreateAudioClient();
+            return client.MixFormat.SampleRate;
+        }
+        catch (Exception error) when (error is COMException or InvalidOperationException or NotSupportedException or DllNotFoundException)
+        {
+            return FallbackSampleRate;
+        }
+    }
+
+    /// <summary>
+    /// Reads the whole file as stereo frames at <paramref name="sampleRate"/>.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The message is one plain sentence (see <see cref="AudioFailures"/>).</exception>
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    public static BackingAudioData Load(string path, int sampleRate, CancellationToken cancellation = default)
+    {
+        using MediaFoundationReader reader = Open(path);
+        try
+        {
+            short[] samples = Decode(reader, sampleRate, cancellation);
+            if (samples.Length == 0)
+            {
+                throw new InvalidDataException(AudioFailures.Damaged);
+            }
+
+            return new BackingAudioData(path, samples, sampleRate);
+        }
+        catch (COMException)
+        {
+            // Media Foundation can also fail halfway through a cut-off file.
+            throw new InvalidDataException(AudioFailures.Damaged);
+        }
+    }
+
+    private static MediaFoundationReader Open(string path)
+    {
+        if (!File.Exists(path) || new FileInfo(path).Length == 0)
+        {
+            throw new InvalidDataException(AudioFailures.Damaged);
+        }
+
+        try
+        {
+            return new MediaFoundationReader(path);
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+            throw new InvalidDataException(AudioFailures.NoMediaFoundation, error);
+        }
+        catch (COMException error)
+        {
+            bool unknown = error.HResult is UnsupportedByteStream or UnsupportedFormat;
+            throw new InvalidDataException(unknown ? AudioFailures.UnknownFormat : AudioFailures.Damaged, error);
+        }
+    }
+
+    private static short[] Decode(MediaFoundationReader reader, int sampleRate, CancellationToken cancellation)
+    {
+        ISampleProvider source = reader.ToSampleProvider();
+        if (source.WaveFormat.SampleRate != sampleRate)
+        {
+            source = new WdlResamplingSampleProvider(source, sampleRate);
+        }
+
+        int channels = source.WaveFormat.Channels;
+        var buffer = new float[FramesPerRead * channels];
+        var samples = new List<short>();
+        int count;
+        while ((count = source.Read(buffer)) > 0)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            for (int frame = 0; frame + channels <= count; frame += channels)
+            {
+                // A mono file sounds on both sides; more than two channels: the first two.
+                float right = channels > 1 ? buffer[frame + 1] : buffer[frame];
+                samples.Add(ToSample(buffer[frame]));
+                samples.Add(ToSample(right));
+            }
+        }
+
+        return [.. samples];
+    }
+
+    private static short ToSample(float value) => (short)Math.Clamp((int)MathF.Round(value * FullScale), -short.MaxValue, short.MaxValue);
+}

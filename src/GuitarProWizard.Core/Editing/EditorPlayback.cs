@@ -66,6 +66,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
     }
 
+    /// <summary>True when the song's sound and time map are made (the times of the bars can be asked without waiting).</summary>
+    public bool IsPrepared => clock is not null;
+
     /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
     {

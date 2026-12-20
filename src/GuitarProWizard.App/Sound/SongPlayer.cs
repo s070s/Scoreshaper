@@ -80,11 +80,12 @@ public sealed class SongPlayer : IDisposable
 
     /// <summary>
     /// Starts a sound made in memory (the Editor's song, a typed note). <paramref name="silentChunks"/> are the MIDI
-    /// tracks that stay silent; <see cref="SetSilentChunks"/> changes them while playing.
+    /// tracks that stay silent; <see cref="SetSilentChunks"/> changes them while playing. <paramref name="onStarted"/> runs on the window's thread right after the engine's clock
+    /// is set (when the sampled sound had to load first, after that): the Editor starts its backing audio there, so both begin together.
     /// </summary>
     public void Play(
         SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100,
-        TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null)
+        TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null, Action? onStarted = null)
     {
         Stop();
         hasSound = true;
@@ -92,7 +93,7 @@ public sealed class SongPlayer : IDisposable
         loopsItself = loopStart is not null && loopEnd is not null;
         int[] silent = [.. silentChunks];
         TimeSpan? end = loopEnd;
-        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer);
+        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer, onStarted);
 
         if (SoundDevice.Prepare() is { } loading)
         {
@@ -115,7 +116,7 @@ public sealed class SongPlayer : IDisposable
     }
 
     private void StartSound(
-        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer)
+        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer, Action? onStarted)
     {
         if (!SoundDevice.IsAvailable)
         {
@@ -134,6 +135,7 @@ public sealed class SongPlayer : IDisposable
         engine.SetSpeedTrainer(loopsItself ? trainer : null);
         engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn);
         SoundDevice.Started();
+        onStarted?.Invoke();
     }
 
     /// <summary>The speed the sound plays at now in percent (it changes with each pass of the speed trainer); 0 when this player does not play.</summary>

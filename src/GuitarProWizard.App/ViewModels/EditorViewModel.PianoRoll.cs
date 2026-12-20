@@ -462,6 +462,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     public void StopAllSound()
     {
         entryPlayer.Stop();
+        backingPlayer.Stop();
         if (transport?.IsPlaying == true)
         {
             EndSound(backToStart: false);

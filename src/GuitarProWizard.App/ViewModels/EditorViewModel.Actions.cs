@@ -311,6 +311,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.Record:
                 ToggleScoreRecording();
                 break;
+            case MenuSetting.BackingAudio:
+                AddBackingAudio();
+                break;
             case MenuSetting.Metronome:
                 HasMetronome = !HasMetronome;
                 break;

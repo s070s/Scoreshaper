@@ -346,6 +346,33 @@ public sealed class EditorTransport : IDisposable
     public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
 
     /// <summary>
+    /// The time in seconds at which each bar is first played, then the end of the last bar (one more number than there are bars), for the waveform strip under the overview.
+    /// Null while the song's sound is not made (it never waits for it); a bar that is never played (a jump skips it) starts where the bar before it ended.
+    /// </summary>
+    public IReadOnlyList<double>? BarStartSeconds()
+    {
+        var bars = screen.Score.MasterBars;
+        if (!playback.IsPrepared || bars.Count == 0)
+        {
+            return null;
+        }
+
+        var starts = new List<double>(bars.Count + 1);
+        double previous = 0;
+        foreach (var bar in bars)
+        {
+            double milliseconds = playback.MillisecondsAt((long)bar.Start) ?? previous * MillisecondsPerSecond;
+            previous = Math.Max(previous, milliseconds / MillisecondsPerSecond);
+            starts.Add(previous);
+        }
+
+        var last = bars[^1];
+        double end = playback.RangeOfTicks((long)last.Start, (long)(last.Start + last.CalculateDuration()))?.Until ?? previous * MillisecondsPerSecond;
+        starts.Add(Math.Max(previous, end / MillisecondsPerSecond));
+        return starts;
+    }
+
+    /// <summary>
     /// What the beat dot of the play row shows at the time heard (song milliseconds, before the start during a count-in): it follows the count-in's clicks while the
     /// count-in plays and the metronome's after that, whatever the click volume. None when the metronome is off, nothing plays, or between beats.
     /// </summary>

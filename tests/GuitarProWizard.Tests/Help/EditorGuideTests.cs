@@ -200,6 +200,19 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_BackingAudio_NamesTheMenuLine_TheFileTypes_TheStartWindow_TheStripAndTheRow_AndTheSpeedList()
+    {
+        string guide = ReadGuide();
+        string part = PartOf(guide, "### Play");
+
+        Assert.Contains("**" + EditorMenuBar.AddAudioLine + "**", part, StringComparison.Ordinal);
+        foreach (string word in new[] { "WAV, MP3 or FLAC", "**Audio start**", "waveform strip", "**Audio** card", "**Remove**", "after the count-in", "100% only", "speed list is off", "sound.log", "was not found" })
+        {
+            Assert.Contains(word, part, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void Guide_MusicXmlExport_NamesTheMenuLine_TheFileEndings_AndWhatTheFileDoesNotCarry()
     {
         string guide = ReadGuide();

@@ -1,0 +1,121 @@
+using GuitarProWizard.Core.Editing;
+
+namespace GuitarProWizard.Tests.Editing;
+
+/// <summary>The audio file a song plays along with is kept per song file in backing-audio.json (SS-ED4-AUDIO-READ), as the track colours are: no settings of a run are touched.</summary>
+public sealed class BackingAudioStoreTests : IDisposable
+{
+    private readonly string folder = Path.Combine(Path.GetTempPath(), "claude", "backing-audio-store-" + Guid.NewGuid().ToString("N"));
+
+    public BackingAudioStoreTests() => Directory.CreateDirectory(folder);
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    private string SongPath(string name) => Path.Combine(folder, name);
+
+    [Fact]
+    public void ThePathAndTheOffset_ComeBackForTheSameSong_AndNotForAnother()
+    {
+        var store = new BackingAudioStore(folder);
+        store.Save(SongPath("a.gp"), @"C:\Music\band.mp3", 1.5);
+
+        Assert.Equal(new BackingAudioEntry(@"C:\Music\band.mp3", 1.5), new BackingAudioStore(folder).Load(SongPath("a.gp")));
+        Assert.Null(store.Load(SongPath("b.gp")));
+    }
+
+    [Fact]
+    public void TheSongsPath_IsTheKey_WhateverTheLetterCase()
+    {
+        var store = new BackingAudioStore(folder);
+        store.Save(SongPath("Riff.GP"), @"C:\Music\band.wav", -2);
+
+        Assert.Equal(-2, store.Load(SongPath("riff.gp"))!.OffsetSeconds);
+    }
+
+    [Fact]
+    public void SavingAgain_ReplacesTheEntry_AndRemoveForgetsIt()
+    {
+        var store = new BackingAudioStore(folder);
+        store.Save(SongPath("a.gp"), @"C:\Music\one.mp3", 0);
+        store.Save(SongPath("a.gp"), @"C:\Music\two.flac", 3);
+        store.Save(SongPath("b.gp"), @"C:\Music\three.wav", 0);
+
+        Assert.Equal(new BackingAudioEntry(@"C:\Music\two.flac", 3), store.Load(SongPath("a.gp")));
+
+        store.Remove(SongPath("a.gp"));
+
+        Assert.Null(store.Load(SongPath("a.gp")));
+        Assert.NotNull(store.Load(SongPath("b.gp")));
+    }
+
+    [Fact]
+    public void ASongWithNoPath_RemembersNothing_AndRemovingWhatIsNotThereWritesNothing()
+    {
+        var store = new BackingAudioStore(folder);
+        store.Save("", @"C:\Music\band.mp3", 0);
+        store.Save(SongPath("a.gp"), "", 0);
+        store.Remove(SongPath("a.gp"));
+
+        Assert.Empty(Directory.GetFiles(folder));
+        Assert.Null(store.Load(""));
+    }
+
+    [Fact]
+    public void AFileThatCannotBeRead_MeansNoAudio_AndIsWrittenOverByTheNextSave()
+    {
+        File.WriteAllText(Path.Combine(folder, "backing-audio.json"), "{ not json");
+        var store = new BackingAudioStore(folder);
+
+        Assert.Null(store.Load(SongPath("a.gp")));
+
+        store.Save(SongPath("a.gp"), @"C:\Music\band.mp3", 0);
+
+        Assert.NotNull(store.Load(SongPath("a.gp")));
+    }
+
+    [Fact]
+    public void ASavedOffsetOutOfRange_IsCutToTheRange()
+    {
+        File.WriteAllText(Path.Combine(folder, "backing-audio.json"),
+            "{\"version\":1,\"songs\":{\"" + Path.GetFullPath(SongPath("a.gp")).ToUpperInvariant().Replace("\\", "\\\\") + "\":{\"path\":\"C:\\\\x.mp3\",\"offset\":99999}}}");
+
+        Assert.Equal(BackingAudioStore.MostOffsetSeconds, new BackingAudioStore(folder).Load(SongPath("a.gp"))!.OffsetSeconds);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("1.5", 1.5)]
+    [InlineData("1,5", 1.5)]
+    [InlineData(" -2 ", -2)]
+    [InlineData("600", 600)]
+    [InlineData("-600", -600)]
+    public void AnOffsetIsANumberOfSeconds_WithACommaOrAPointForTheDecimals(string text, double expected)
+    {
+        Assert.True(BackingAudioStore.TryParseOffset(text, out double seconds));
+        Assert.Equal(expected, seconds);
+        Assert.Equal("", BackingAudioStore.CheckOffset(text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("601")]
+    [InlineData("-601")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("1.2.3")]
+    public void AnythingElse_IsRefusedWithOneSentenceThatSaysWhatToType(string text)
+    {
+        Assert.False(BackingAudioStore.TryParseOffset(text, out _));
+        Assert.Equal("Type a number of seconds from -600 to 600, for example 0 or 1.5.", BackingAudioStore.CheckOffset(text));
+    }
+
+    [Fact]
+    public void TheOffsetText_IsShortAndNeverUsesAComma()
+    {
+        Assert.Equal("0", BackingAudioStore.OffsetText(0));
+        Assert.Equal("1.5", BackingAudioStore.OffsetText(1.5));
+        Assert.Equal("-2.25", BackingAudioStore.OffsetText(-2.25));
+        Assert.Equal("0.333", BackingAudioStore.OffsetText(1.0 / 3));
+    }
+}

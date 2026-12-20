@@ -101,10 +101,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolRunner.ShowScaleFinder = state => Dialogs.ShowScaleFinder(state, ShowScaleInPane);
         toolRunner.ShowChordLibrary = ShowChordLibrary;
         playTimer.Tick += (_, _) => OnPlayTick();
+        waveformTimer.Tick += (_, _) => OnWaveformTick();
         prepareTimer.Tick += (_, _) =>
         {
             prepareTimer.Stop();
             transport?.PrepareAheadInBackground();
+            RequestWaveformBars();
         };
         player.Finished += OnSoundFinished;
         entryPlayer.Finished += _ => entryPlayer.Stop();
@@ -164,6 +166,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ForgetBackups();
         playTimer.Stop();
         prepareTimer.Stop();
+        waveformTimer.Stop();
+        backingLoad?.Cancel();
+        backingPlayer.Dispose();
         player.Dispose();
         entryPlayer.Dispose();
         transport?.Dispose();
@@ -1027,6 +1032,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         ForgetBackups();
         StopSound();
+        ForgetBackingAudio();
         transport?.Dispose();
         transport = null;
         screen.Dispose();
@@ -1218,6 +1224,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (InputFileTypes.All.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) || TextTabReader.HasTextEnding(path))
         {
             OpenPath(path);
+            return;
+        }
+
+        if (BackingAudioFile.IsAudioFile(path))
+        {
+            AddBackingAudioFile(path);
             return;
         }
 
@@ -1450,6 +1462,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         RefreshSaveState();
         Redraw();
         StartBackups();
+        RestoreBackingAudio(result.Song.FilePath);
         if (result.Song.Notice.Length > 0)
         {
             ShowSaveNotice(result.Song.Notice, NoticeKind.Warning);
@@ -1752,6 +1765,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (screen is null || transport is null)
         {
+            return;
+        }
+
+        if (HasBackingAudio)
+        {
+            // Each pass is faster than the one before, and the audio plays at 100% only.
+            ShowNotice(BackingAudioText.SpeedOff);
             return;
         }
 
@@ -2062,6 +2082,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             FileLocation = PlaceName(openSong.Place);
             RefreshFileCommands();
             screen.History.MarkSaved();
+            KeepBackingAudioFor(path);
             RecentSongs.Add(editorSettings(), path);
             saveSettings();
             Files.ShowRecent();
@@ -2200,9 +2221,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The speed the Editor plays at, in percent of the song's tempo; a change while playing goes on without a jump.</summary>
     public int PlaySpeedPercent
     {
-        get => Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
+        get => HasBackingAudio ? NormalSpeedPercent : Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
         set
         {
+            if (HasBackingAudio)
+            {
+                // The audio plays at 100% only: the list is off, and the box goes back to what it shows.
+                OnPropertyChanged();
+                return;
+            }
+
             // A take is timed at one speed: a change while recording ends it, with what was played kept.
             PianoRoll.PlaybackRestarted();
             ScorePlaybackRestarted();
@@ -2307,6 +2335,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         ApplyPlaySettings();
         RebuildOverlay();
+        if (name == nameof(PlayRepeats))
+        {
+            // The times of the bars change with the repeats: the waveform strip is placed again.
+            RequestWaveformBars();
+        }
+
         if (restarts)
         {
             RestartIfPlaying();
@@ -2318,7 +2352,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Slower or faster by one choice of the speed list.</summary>
-    private void StepSpeed(int steps) => PlaySpeedPercent = PlaybackSpeeds.Step(PlaySpeedPercent, steps);
+    private void StepSpeed(int steps)
+    {
+        if (HasBackingAudio)
+        {
+            ShowNotice(BackingAudioText.SpeedOff);
+            return;
+        }
+
+        PlaySpeedPercent = PlaybackSpeeds.Step(PlaySpeedPercent, steps);
+    }
 
     private void ApplyPlaySettings()
     {
@@ -2369,6 +2412,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         player.Stop();
+        backingPlayer.Stop();
         var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor);
         Message = problem;
         if (start is null)
@@ -2380,8 +2424,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         lastPlayStart = start;
+        // The audio output is opened now and starts when the song's sound does, so both begin together (the count-in comes first).
+        var startAudio = PrepareBackingAudio(start);
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
-            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer);
+            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio);
         playTimer.Start();
         ShowPlayState();
     }
@@ -2432,6 +2478,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         playTimer.Stop();
         player.Stop();
+        backingPlayer.Stop();
         transport?.Pause();
         ShowPlayState();
     }

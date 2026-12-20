@@ -137,6 +137,34 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3 or FLAC), or null when the musician cancels.</summary>
+    public static string? PickBackingAudioFile(string currentFolder)
+    {
+        string endings = string.Join(";", BackingAudioFile.Endings.Select(ending => "*" + ending));
+        var dialog = new OpenFileDialog { Title = "Add audio file", Filter = $"Audio files ({endings})|{endings}|All files (*.*)|*.*" };
+        if (Directory.Exists(currentFolder))
+        {
+            dialog.InitialDirectory = currentFolder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    /// <summary>
+    /// The small window of the audio's offset: how many seconds after the start of bar 1 the file begins (a number, "0" at first). The window stays open, with the sentence of the check under
+    /// the field, until the text is a number it accepts. Returns the seconds, or null when the musician cancels.
+    /// </summary>
+    public static double? AskAudioOffset(string fileName, double current, string buttonText)
+    {
+        var accept = new DialogButton(buttonText, DialogButtonKind.Main);
+        string question = $"Seconds after the start of bar 1 at which {fileName} begins. Type 0 when the recording starts together with the song. " +
+            "A minus number leaves out the first seconds of the recording, for example -2 when it has two seconds of talk before the music.";
+        var input = new DialogInput(BackingAudioStore.OffsetText(current), BackingAudioStore.CheckOffset);
+        var window = new DialogWindow("Audio start", question, [accept, new DialogButton("Cancel", IsCancel: true)], input) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        return window.Clicked == accept && BackingAudioStore.TryParseOffset(window.InputText, out double seconds) ? seconds : null;
+    }
+
     /// <summary>
     /// Returns the typed preset name (trimmed), or null when the musician cancels. The window also lists the saved presets
     /// with Rename and Delete; "checkName" is run when Save is pressed and "rename" and "delete" do the change; each returns "" or the problem in plain words.
