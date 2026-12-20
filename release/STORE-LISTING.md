@@ -36,6 +36,10 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > `release/images/screenshot-12-voices-dynamics.png` (a song with two voices, dynamics and a title frame; add it after
 > `screenshot-11-fretboard.png`). The itch.io texts carry no price line.
 
+> **2.10.0 pictures (2026-12-20).** Screenshots 1 to 12 were retaken on 2.10.0 from real Metal tabs, and five new ones are added:
+> `screenshot-13-piano-roll.png`, `screenshot-14-sound.png`, `screenshot-15-export-audio.png`, `screenshot-16-tuner.png` and
+> `screenshot-17-audio-addon.png` (section 4). The covers, banner and thumbnail were made again from the new sheet picture.
+
 ## 1. Before the first sale
 
 1. **Product name (done).** The product is called **ScoreShaper** (chosen 2026-10-07; it was TabWizard
@@ -324,10 +328,11 @@ not paste log files or folder names: if I need files, I reply with how to send t
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
 | `release/images/banner-1920x1080.png` | itch.io page banner (Edit theme), social posts |
 | `release/images/avatar-512.png` | Profile picture on itch.io |
-| `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores): results, split, tracks, duplicates, pitch, library |
-| `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor (made on 2.0.2, 1920x1080, demo song "Test Track 01"): the menu bar, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
-| `release/images/screenshot-10-tools-menu.png`, `release/images/screenshot-11-fretboard.png` | The Editor on 2.1.0: the Tools menu open, and the Fretboard pane. Add them after `screenshot-9-editor-right-click.png` |
-| `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page (original riff, no artists' music): add as a store image; no free sample download (owner, 2026-11-20) |
+| `release/images/screenshot-1-results.png` … `-6-library.png` | Screenshots (all stores), made on 2.10.0 (1936x1168) from 12 Metal tabs (Dio "Holy Diver" and 11 more, names shown as they are): results, split, tracks, duplicates, pitch, library |
+| `release/images/screenshot-8-editor-menu-bar.png`, `release/images/screenshot-9-editor-right-click.png` | The Editor, made on 2.10.0 (1936x1168, the Editor menus are longer now), song Killswitch Engage "Holy Diver" from the Metal tabs: the Note menu open, and the right-click menu of a note with its Bar submenu. Add them after `screenshot-6-library.png` |
+| `release/images/screenshot-10-tools-menu.png`, `release/images/screenshot-11-fretboard.png` | The Editor, made on 2.10.0 (1920x1080), Killswitch Engage "Holy Diver": the Tools menu open, and the Fretboard pane with C minor pentatonic. Add them after `screenshot-9-editor-right-click.png`. `screenshot-12-voices-dynamics.png` (2.10.0, Savatage "Beyond The Doors Of The Dark": two voices, dynamics, title frame) follows |
+| `release/images/screenshot-13-piano-roll.png`, `release/images/screenshot-14-sound.png`, `release/images/screenshot-15-export-audio.png`, `release/images/screenshot-16-tuner.png`, `release/images/screenshot-17-audio-addon.png` | New in 2.10.0 (1920x1080): the piano roll with a real song (Killswitch Engage "Holy Diver"); the Sound page of the settings; the Export as audio dialog (Killswitch Engage "Holy Diver"); the tuner as it opens ("Play a string", no reading shown); the Audio page with the add-on's result, read from a WAV the app itself exported from Led Zeppelin "Immigrant Song" (2107 notes found). Add them after `screenshot-12-voices-dynamics.png`. The `.png` files are made by `handoffs/ScoreShaper/media-pipeline/capture-store-2100.ps1` |
+| `release/images/screenshot-7-sheet.png`, `release/images/sample-sheet.pdf` | A printed sheet page made by the app on 2.10.0 from a real tab (Killswitch Engage "Holy Diver", part 2, Guitars): add as a store image; no free sample download (owner, 2026-11-20). It shows a real band's tab (owner rule 2026-12-17: real tabs, no "Test Track" songs) |
 | `release/video/ScoreShaper-demo-16x9.mp4` | 60-second demo: YouTube, itch.io "Gameplay video or trailer" (not in Git; see section 6b) |
 | `release/video/ScoreShaper-demo-9x16.mp4` | Same demo, vertical: YouTube Shorts, TikTok, Reels |
 | `release/video/howto-*-16x9.mp4`, `howto-*-9x16.mp4` | One how-to video per task (16x9 for YouTube, 9x16 for Shorts); texts in section 9c |
@@ -535,7 +540,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 
 **Screenshots:** `screenshot-1-results.png` … `-6-library.png`, then `screenshot-8-editor-menu-bar.png` and
 `screenshot-9-editor-right-click.png` (2.6.0), then `screenshot-10-tools-menu.png` and `screenshot-11-fretboard.png`
-(2.1.0); not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24).
+(2.1.0), `screenshot-12-voices-dynamics.png`, then the 2.10.0 pictures `screenshot-13-piano-roll.png`, `-14-sound.png`, `-15-export-audio.png`, `-16-tuner.png` and `-17-audio-addon.png`; not the sheet (`screenshot-7-sheet.png`; owner, 2026-11-24). All pictures were retaken on 2.10.0 on 2026-12-20.
 **Cover:** the new `itch-cover-630x500.png`. **Video:** the new YouTube demo (9c).
 
 ### 9b. itch.io devlogs (Edit → Devlog → Create new post; type "Update" for the first, "Release" for the second)
