@@ -24,6 +24,22 @@ public sealed class SoundLogTests : IDisposable
     }
 
     [Fact]
+    public void LineOf_WithTheEnginesName_EndsWithIt()
+    {
+        string line = SoundLog.LineOf(new DateTime(2026, 12, 10, 21, 5, 9), new PlayReport(312, 2, 14.4), 50, "ScoreShaper");
+
+        Assert.Equal("2026-12-10 21:05:09  notes 312, skipped late 2, most late 14 ms, play line 50 ms later, sound ScoreShaper", line);
+    }
+
+    [Fact]
+    public void Write_PutsTheEnginesNameInTheLineOfThePlay()
+    {
+        SoundLog.Write(folder, new PlayReport(3, 0, 0), 0, "Windows");
+
+        Assert.EndsWith(", sound Windows", File.ReadAllLines(Path.Combine(folder, SoundLog.FileName))[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Write_AddsALinePerPlay_AndSkipsAPlayWithoutNotes()
     {
         SoundLog.Write(folder, new PlayReport(3, 0, 0), 0);

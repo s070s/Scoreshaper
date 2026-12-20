@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- The sampled sound: MeltySynth plays a sound bank (SF2), NAudio sends it to the speakers (WASAPI). -->
+    <PackageReference Include="MeltySynth" />
+    <PackageReference Include="NAudio.Wasapi" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,6 +38,12 @@
     <EmbeddedResource Include="..\..\release\EULA.txt" LogicalName="Help.License.txt" />
     <EmbeddedResource Include="..\..\release\THIRD-PARTY-NOTICES.txt" LogicalName="Help.Notices.txt" />
     <EmbeddedResource Include="..\..\release\ScoreShaper-Guide.html" LogicalName="Help.Guide.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The sound bank of the sampled sound stays a file beside the program (in a Sounds folder), so it takes no memory until the first Play. A build copies it
+         next to the exe, so a run from the build folder finds it too; release/make-release.ps1 puts it and its licence in the zip. -->
+    <None Include="..\..\release\Sounds\*" Link="Sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

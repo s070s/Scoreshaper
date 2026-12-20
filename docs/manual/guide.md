@@ -2226,6 +2226,8 @@ out from the speed and variety of the busiest track.
 **MIDI input** – the MIDI keyboards that are connected, each with a switch to use it in the piano roll and the score, and **Recording**
 (**Timing offset** and **Tidy takes**).
 
+**Sound** – which sound plays: **Windows (simple)**, the sound that comes with Windows, or **ScoreShaper (fuller)**, fuller instruments that ScoreShaper plays itself. ScoreShaper's sound is the one used until you choose otherwise; it loads at the first **Play** (a short note says "Loading sounds…"), so the Editor opens as fast as before. It plays through your speakers like any other program, so nothing else loses its sound. **Sound bank in use** names the instruments that are played: ScoreShaper's own bank comes with the program (the **Sounds** folder next to ScoreShaper.exe; keep it there). **Choose a sound bank…** lets you pick another bank file (a file that ends in .sf2); a file that is not a sound bank, or is damaged, is refused with a sentence and the bank in use stays. **Use the built-in bank** puts ScoreShaper's own bank back. If the bank is missing or your speakers cannot be used, Windows' sound plays instead and a sentence says so. The choice belongs to you, not to a preset, and is the same for the Editor, the piano roll, a MIDI keyboard and the other players; **Stop all sound** stops it as well. The play line follows the delay of the sound by itself, so **Play line later** keeps its meaning. Each line of sound.log ends with the sound that played (Windows or ScoreShaper).
+
 ## Presets
 
 ScoreShaper comes with 41 presets in groups: **Practice parts**, **Print sheets**, **Leave out repeated music**, **Whole songs**,
@@ -2381,7 +2383,7 @@ and what happened, and paste the support details (the **Copy support details** b
 details, nothing personal). Comments there are public, so please do not paste log files or folder names: if I need the `log.txt` and
 `report.csv` files of the run (in the newest folder inside `_reports`) or the newest file from the problem logs folder, I reply with how to send them.
 
-**Help → About** shows the version, the copyright and two links: the product page and Support. It also names the open-source parts ScoreShaper is built with (alphaTab, DryWetMIDI, SkiaSharp and the Bravura music font); **Help → Third-party notices** has their licences. In the Demo it also has one line with a link to buy the full version.
+**Help → About** shows the version, the copyright and two links: the product page and Support. It also names the open-source parts ScoreShaper is built with (alphaTab, DryWetMIDI, SkiaSharp, MeltySynth, NAudio, the GeneralUser GS sound bank and the Bravura music font); **Help → Third-party notices** has their licences. In the Demo it also has one line with a link to buy the full version.
 
 **"ScoreShaper hit a problem".** If the program meets an error it did not expect, it shows this box, saves the details in the problem logs folder and stays open; nothing in your songs is changed.
 **Copy details** copies the version, Windows and the details of the error for when I ask for them (do not paste them into a public comment), **Open problem logs** opens the problem logs folder, and **Close** closes the box. In the copied details your Windows profile folder is shown as `%UserProfile%`. If a problem in background work ever has to close the program, it cannot show this box; the next start then says "ScoreShaper closed because of a problem last time" and offers **Support** and **Open problem logs**.

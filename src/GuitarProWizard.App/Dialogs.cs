@@ -117,6 +117,13 @@ public static class Dialogs
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    /// <summary>Returns the chosen sound bank file (SF2), or null when the musician cancels.</summary>
+    public static string? PickSoundBank()
+    {
+        var dialog = new OpenFileDialog { Title = "Choose a sound bank", Filter = "Sound banks (*.sf2)|*.sf2|All files (*.*)|*.*" };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
     /// <summary>Returns the chosen sound file (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
     public static string? PickSoundFile(string currentFolder)
     {

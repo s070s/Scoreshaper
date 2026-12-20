@@ -42,6 +42,9 @@ public sealed class WizardSettings
     /// <summary>Which MIDI keyboards are used, by name. Old settings files have none and load empty lists.</summary>
     public MidiInputSettings MidiInput { get; set; } = new();
 
+    /// <summary>Which sound plays (Windows' or ScoreShaper's) and its sound bank. Old settings files have none and load the defaults.</summary>
+    public SoundSettings Sound { get; set; } = new();
+
     /// <summary>The Audio Add-on version whose files were all checked (SHA-256) and passed; "" = never. Old settings files load "".</summary>
     public string CheckedAddonVersion { get; set; } = "";
 
@@ -62,7 +65,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, CheckedAddonVersion];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, Sound, CheckedAddonVersion];
         if (sections.Any(section => section == null))
         {
             return false;
@@ -73,7 +76,7 @@ public sealed class WizardSettings
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
             Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.NewSongTemplate, Editor.RollBendLimits, Editor.KeyOverrides,
-            MidiInput.OnDevices, MidiInput.OffDevices,
+            MidiInput.OnDevices, MidiInput.OffDevices, Sound.BankPath,
         ];
         return inner.All(part => part != null)
             && Tracks.Operations.All(operation => operation != null)

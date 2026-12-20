@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MeltySynth" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -21,6 +22,8 @@
   <ItemGroup>
     <!-- The budget tests (Budgets/) measure the 1000-bar song the benchmarks use; one source file makes it, so the two cannot drift apart. -->
     <Compile Include="..\GuitarProWizard.Benchmarks\StressSongs.cs" Link="Budgets\StressSongs.cs" />
+    <!-- The sampled sound's synth needs no sound device (the speakers part, SampledOutput, stays in the app); the sound tests render a song with it. -->
+    <Compile Include="..\..\src\GuitarProWizard.App\Sound\SampledSynth.cs" Link="Playback\SampledSynth.cs" />
   </ItemGroup>
 
   <ItemGroup>

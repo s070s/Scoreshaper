@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         viewModel.PropertyChanged += OnViewModelChanged;
         viewModel.Editor.PropertyChanged += OnEditorChanged;
         viewModel.ToastRequested += ResultsToast.Show;
+        viewModel.ToastDismissRequested += ResultsToast.Dismiss;
         ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
         // The narrow page is as tall as the window needs, so the parts that size themselves (steps, notices) are measured again when they change.
         ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();

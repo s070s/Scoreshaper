@@ -16,6 +16,7 @@ public static class SettingsPages
     public const int Look = 8;
     public const int MidiInput = 9;
     public const int EditorKeys = 10;
+    public const int Sound = 11;
 }
 
 /// <summary>One track of the first song, as a tick box of the Tracks page. Ticking it changes the Keep tracks rule.</summary>

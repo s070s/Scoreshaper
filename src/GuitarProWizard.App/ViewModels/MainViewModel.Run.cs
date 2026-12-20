@@ -537,6 +537,21 @@ public sealed partial class MainViewModel
     /// <summary>Raised with the sentence of the toast and whether it has Undo; the window shows it.</summary>
     public event Action<string, bool>? ToastRequested;
 
+    /// <summary>A sentence about the sound (loading, or why Windows' sound plays instead) arrives on any thread: it is shown as a toast on the window's thread.</summary>
+    private void ShowSoundNotice(string sentence) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+    {
+        if (sentence.Length == 0)
+        {
+            ToastDismissRequested?.Invoke();
+            return;
+        }
+
+        ToastRequested?.Invoke(sentence, false);
+    });
+
+    /// <summary>The loading note of the sound is done: the window takes the toast away.</summary>
+    public event Action? ToastDismissRequested;
+
     /// <summary>The files the last Delete results put in the Recycle Bin, for Undo.</summary>
     private List<MovedFile> lastMoved = [];
 

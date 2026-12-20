@@ -83,6 +83,9 @@
         <ListBoxItem AutomationProperties.Name="Editor keys">
           <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE765;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Editor keys" /></StackPanel>
         </ListBoxItem>
+        <ListBoxItem AutomationProperties.Name="Sound">
+          <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE767;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Sound" /></StackPanel>
+        </ListBoxItem>
       </ListBox>
 
       <Grid Grid.Column="1">
@@ -1013,6 +1016,37 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+
+        <!-- ============ Sound ============ -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Sound settings"
+                      Visibility="{Binding SelectedSettingsTab, Converter={StaticResource ShowWhenPage}, ConverterParameter=11}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,16">
+              <TextBlock Text="Sound" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Sound" Description="Windows: the simple sound that comes with Windows. ScoreShaper: fuller instruments that ScoreShaper plays itself; they load at the first Play.">
+                <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding SoundPage.EngineIndex}" AutomationProperties.Name="Sound">
+                  <ListBoxItem Content="Windows (simple)" />
+                  <ListBoxItem Content="ScoreShaper (fuller)" />
+                </ListBox>
+              </app:SettingRow>
+
+              <TextBlock Text="Sound bank" Style="{StaticResource GroupTitle}" />
+              <app:SettingRow Title="Sound bank in use" Description="{Binding SoundPage.BankText}">
+                <StackPanel Orientation="Horizontal" IsEnabled="{Binding SoundPage.IsBankUsed}">
+                  <Button Content="Choose a sound bank…" Margin="0,0,6,0" Command="{Binding SoundPage.ChooseBankCommand}"
+                          ToolTip="Choose a sound bank file (SF2) to play instead of ScoreShaper's own." AutomationProperties.Name="Choose a sound bank" />
+                  <Button Content="Use the built-in bank" IsEnabled="{Binding SoundPage.CanUseBuiltIn}" Command="{Binding SoundPage.UseBuiltInBankCommand}"
+                          ToolTip="Go back to the sound bank that comes with ScoreShaper." AutomationProperties.Name="Use the built-in bank" />
+                </StackPanel>
+              </app:SettingRow>
+              <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding SoundPage.Message}"
+                         AutomationProperties.LiveSetting="Polite" />
               </StackPanel>
             </Grid>
           </ScrollViewer>

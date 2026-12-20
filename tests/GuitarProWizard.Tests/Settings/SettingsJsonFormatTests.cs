@@ -60,6 +60,8 @@ public class SettingsJsonFormatTests
         settings.MidiInput.OffDevices = ["Pad B"];
         settings.MidiInput.RecordOffsetMilliseconds = -40;
         settings.MidiInput.RecordTidying = RollTidying.Light;
+        settings.Sound.Engine = SoundEngine.Windows;
+        settings.Sound.BankPath = @"C:\Banks\My bank.sf2";
         return settings;
     }
 

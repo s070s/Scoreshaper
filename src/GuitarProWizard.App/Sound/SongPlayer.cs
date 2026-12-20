@@ -20,6 +20,8 @@ public sealed class SongPlayer : IDisposable
     private bool isLogged = true;
     private double lineDelay;
     private TimeSpan? loopStart;
+    private int playRequest;
+    private string engineName = "";
 
     public SongPlayer()
     {
@@ -42,7 +44,7 @@ public sealed class SongPlayer : IDisposable
             lineDelay = value;
             if (isOwner)
             {
-                SoundDevice.Engine.OutputDelayMilliseconds = value;
+                SoundDevice.Engine.OutputDelayMilliseconds = value + SoundDevice.EngineDelayMilliseconds;
             }
         }
     }
@@ -88,6 +90,33 @@ public sealed class SongPlayer : IDisposable
         hasSound = true;
         this.loopStart = loopStart;
         loopsItself = loopStart is not null && loopEnd is not null;
+        int[] silent = [.. silentChunks];
+        TimeSpan? end = loopEnd;
+        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer);
+
+        if (SoundDevice.Prepare() is { } loading)
+        {
+            // The sampled sound loads on a pool thread (the window never waits for it); the song starts when it is ready, unless Stop or another Play came meanwhile.
+            _ = StartWhenLoaded(loading, playRequest, Begin);
+            return;
+        }
+
+        Begin();
+    }
+
+    /// <summary>Waits for the sound to load (this continues on the window's thread), then starts the song if it is still the one wanted.</summary>
+    private async Task StartWhenLoaded(Task loading, int request, Action begin)
+    {
+        await loading;
+        if (request == playRequest && hasSound)
+        {
+            begin();
+        }
+    }
+
+    private void StartSound(
+        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer)
+    {
         if (!SoundDevice.IsAvailable)
         {
             Report(SoundDevice.NoOutputSentence);
@@ -96,8 +125,9 @@ public sealed class SongPlayer : IDisposable
 
         var engine = SoundDevice.Claim(this, OnTakenAway);
         isOwner = true;
+        engineName = SoundDevice.EngineName;
         engine.SetSpeed(speedPercent);
-        engine.OutputDelayMilliseconds = lineDelay;
+        engine.OutputDelayMilliseconds = lineDelay + SoundDevice.EngineDelayMilliseconds;
         isLogged = false;
         engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
@@ -166,6 +196,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Stops the sound, lets go of the file and deletes it when it was a temporary one.</summary>
     public void Stop()
     {
+        playRequest++;
         if (isOwner)
         {
             WriteSoundLog();
@@ -237,7 +268,8 @@ public sealed class SongPlayer : IDisposable
         // On a pool thread: the file is read, written and may be trimmed, which must not hold the window's thread.
         PlayReport report = SoundDevice.Engine.Report;
         double delay = lineDelay;
-        _ = Task.Run(() => SoundLog.Write(CrashLog.Folder, report, delay));
+        string name = engineName;
+        _ = Task.Run(() => SoundLog.Write(CrashLog.Folder, report, delay, name));
     }
 
     private void Report(string problem) => dispatcher.BeginInvoke(() => Finished?.Invoke(problem));

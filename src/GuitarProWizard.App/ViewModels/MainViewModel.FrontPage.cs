@@ -115,6 +115,9 @@ public sealed partial class MainViewModel
     /// <summary>The MIDI input page of All settings: the connected MIDI keyboards.</summary>
     public MidiInputViewModel Midi { get; }
 
+    /// <summary>The Sound page of All settings: Windows' sound or ScoreShaper's, and the sound bank.</summary>
+    public SoundViewModel SoundPage { get; }
+
     /// <summary>The Editor keys page of All settings: every score action with its key, to change or reset.</summary>
     public EditorKeysViewModel EditorKeyList { get; }
 

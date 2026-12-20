@@ -336,6 +336,55 @@ public class SettingsCompatibilityTests
     }
 
     [Fact]
+    public void SettingsSavedByVersion11_GetTheDefaultSound_ScoreShaperWithTheBuiltInBank()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), SavedByVersion11);
+
+        SoundSettings sound = new SettingsStore(temp.Path).LoadLast().Sound;
+
+        Assert.Equal(SoundEngine.ScoreShaper, sound.Engine);
+        Assert.Equal("", sound.BankPath);
+        Assert.True(sound.UsesBuiltInBank);
+        Assert.Empty(Directory.GetFiles(temp.Path, "*damaged*"));
+    }
+
+    [Fact]
+    public void Sound_SavesAndLoadsTheChoice_AndAFileWithOnlyTheEngineKeepsTheBuiltInBank()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        var settings = new WizardSettings();
+        settings.Sound.Engine = SoundEngine.Windows;
+        settings.Sound.BankPath = @"C:\Banks\Mine.sf2";
+        store.SaveLast(settings);
+
+        SoundSettings saved = store.LoadLast().Sound;
+
+        Assert.Equal(SoundEngine.Windows, saved.Engine);
+        Assert.Equal(@"C:\Banks\Mine.sf2", saved.BankPath);
+        Assert.False(saved.UsesBuiltInBank);
+
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"Sound\": { \"Engine\": \"Windows\" } }");
+        SoundSettings partial = new SettingsStore(temp.Path).LoadLast().Sound;
+        Assert.Equal(SoundEngine.Windows, partial.Engine);
+        Assert.Equal("", partial.BankPath);
+    }
+
+    [Fact]
+    public void ASettingsFileWithoutTheSoundPartsCounts_AsDamaged_ByHasAllParts()
+    {
+        var settings = new WizardSettings();
+        Assert.True(settings.HasAllParts());
+
+        settings.Sound.BankPath = null!;
+        Assert.False(settings.HasAllParts());
+
+        settings.Sound = null!;
+        Assert.False(settings.HasAllParts());
+    }
+
+    [Fact]
     public void Look_SavesAndLoadsEveryChoice_AndAFileWithOnlyOneChoiceKeepsTheOtherDefaults()
     {
         using var temp = new TempFolder("compat");

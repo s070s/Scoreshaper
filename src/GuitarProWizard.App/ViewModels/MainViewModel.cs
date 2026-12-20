@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
@@ -103,6 +104,9 @@ public sealed partial class MainViewModel : ObservableObject
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes);
         Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings);
+        SoundDevice.ChoiceOf = () => Settings.CurrentSettings.Sound;
+        SoundPage = new SoundViewModel(() => Settings.CurrentSettings.Sound, SaveLastSettings);
+        SoundDevice.Notice += ShowSoundNotice;
         // The person's own Editor keys are live from the start; the page keeps them in the settings and saves them itself.
         GuitarProWizard.Core.Editing.EditorKeys.UseOverrides(startSettings.Editor.KeyOverrides);
         EditorKeyList = new EditorKeysViewModel(() => Settings.CurrentSettings.Editor.KeyOverrides, SaveLastSettings,
@@ -229,6 +233,7 @@ public sealed partial class MainViewModel : ObservableObject
         // The look is the person's own, like the tips: a preset never changes it.
         presetSettings.Look = Settings.CurrentSettings.Look;
         presetSettings.MidiInput = Settings.CurrentSettings.MidiInput;
+        presetSettings.Sound = Settings.CurrentSettings.Sound;
         // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
         PersonalSettings.CopyInto(presetSettings, Settings.CurrentSettings);
         presetSettings.PresetName = presetName;
@@ -470,6 +475,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsSettingsOpen && value == SettingsPages.MidiInput)
         {
             Midi.LookAgain();
+        }
+
+        if (IsSettingsOpen && value == SettingsPages.Sound)
+        {
+            SoundPage.ShowChoice();
         }
 
         if (IsSettingsOpen && value == SettingsPages.EditorKeys)

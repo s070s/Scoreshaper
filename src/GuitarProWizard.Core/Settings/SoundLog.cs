@@ -18,13 +18,17 @@ public static class SoundLog
     // Plays end on the window's thread and are written on pool threads, so two writes may meet.
     private static readonly object FileLock = new();
 
-    /// <summary>The line of one play, as it is written.</summary>
-    public static string LineOf(DateTime when, PlayReport report, double lineDelayMilliseconds) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{when:yyyy-MM-dd HH:mm:ss}  notes {report.Played}, skipped late {report.SkippedLate}, most late {report.MostLateMilliseconds:0} ms, play line {lineDelayMilliseconds:0} ms later");
+    /// <summary>The line of one play, as it is written; <paramref name="engineName"/> ("Windows", "ScoreShaper") ends it, nothing is added when it is empty.</summary>
+    public static string LineOf(DateTime when, PlayReport report, double lineDelayMilliseconds, string engineName = "")
+    {
+        string engineText = engineName.Length == 0 ? "" : $", sound {engineName}";
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{when:yyyy-MM-dd HH:mm:ss}  notes {report.Played}, skipped late {report.SkippedLate}, most late {report.MostLateMilliseconds:0} ms, play line {lineDelayMilliseconds:0} ms later{engineText}");
+    }
 
     /// <summary>Adds the line of one play in the folder (nothing for a play without notes); never throws.</summary>
-    public static void Write(string folder, PlayReport report, double lineDelayMilliseconds)
+    public static void Write(string folder, PlayReport report, double lineDelayMilliseconds, string engineName = "")
     {
         if (report.IsEmpty)
         {
@@ -37,7 +41,7 @@ public static class SoundLog
             {
                 Directory.CreateDirectory(folder);
                 string path = Path.Combine(folder, FileName);
-                File.AppendAllText(path, LineOf(DateTime.Now, report, lineDelayMilliseconds) + Environment.NewLine);
+                File.AppendAllText(path, LineOf(DateTime.Now, report, lineDelayMilliseconds, engineName) + Environment.NewLine);
                 if (new FileInfo(path).Length > TrimAboveBytes)
                 {
                     string[] lines = File.ReadAllLines(path);

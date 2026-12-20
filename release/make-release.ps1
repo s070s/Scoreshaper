@@ -31,6 +31,13 @@ $missingNotices = foreach ($framework in $lock.dependencies.PSObject.Properties)
 }
 if ($missingNotices) { throw "THIRD-PARTY-NOTICES.txt does not name: $($missingNotices -join ', '); nothing was packed." }
 
+# The sound bank ships as a file (Sounds\ beside the exe) with its license, and the notices must name it and its license text.
+$soundFiles = 'GeneralUser-GS.sf2', 'GeneralUser-GS-LICENSE.txt'
+foreach ($soundFile in $soundFiles) {
+    if (-not (Test-Path (Join-Path $PSScriptRoot "Sounds\$soundFile"))) { throw "release\Sounds\$soundFile is missing; nothing was packed." }
+}
+if (-not $noticesText.Contains('GeneralUser GS', [StringComparison]::OrdinalIgnoreCase)) { throw 'THIRD-PARTY-NOTICES.txt does not name the GeneralUser GS sound bank; nothing was packed.' }
+
 if (-not $SkipTests) {
     dotnet test "$repository\tests\GuitarProWizard.Tests" -c Release
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed; nothing was packed.' }
@@ -59,6 +66,13 @@ function New-ReleaseZip([string]$edition, [string]$name, [string]$folderName) {
     foreach ($text in 'ScoreShaper-Guide.html', 'EULA.txt', 'THIRD-PARTY-NOTICES.txt', 'CHANGELOG.txt') {
         Copy-Item (Join-Path $PSScriptRoot $text) $packageFolder
     }
+    # The sampled sound: its bank and the bank's license, in a Sounds folder beside the exe (the program reads the bank at the first Play).
+    $soundsFolder = Join-Path $packageFolder 'Sounds'
+    New-Item -ItemType Directory -Force $soundsFolder | Out-Null
+    foreach ($soundFile in $soundFiles) {
+        Copy-Item (Join-Path $PSScriptRoot "Sounds\$soundFile") $soundsFolder -Force
+    }
+
     # The Demo has its own quick start (the limit and how to get the full version); both are named QUICK-START.txt in the zip.
     $quickStart = if ($edition -eq 'Demo') { 'QUICK-START-Demo.txt' } else { 'QUICK-START.txt' }
     Copy-Item (Join-Path $PSScriptRoot $quickStart) (Join-Path $packageFolder 'QUICK-START.txt')

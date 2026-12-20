@@ -41,7 +41,7 @@
     <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,10"
                Text="Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or supported by Arobas Music." />
     <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,18"
-               Text="Built with alphaTab (MPL 2.0), DryWetMIDI (MIT), SkiaSharp (MIT) and the Bravura music font (OFL); licences in Help → Third-party notices." />
+               Text="Built with alphaTab (MPL 2.0), DryWetMIDI (MIT), SkiaSharp (MIT), MeltySynth (MIT), NAudio (MIT), the GeneralUser GS sound bank and the Bravura music font (OFL); licences in Help → Third-party notices." />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
       <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
     </StackPanel>

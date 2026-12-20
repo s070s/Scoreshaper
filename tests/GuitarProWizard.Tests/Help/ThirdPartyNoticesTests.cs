@@ -1,0 +1,76 @@
+using System.Text.Json;
+using GuitarProWizard.Tests.Playback;
+
+namespace GuitarProWizard.Tests.Help;
+
+/// <summary>
+/// The third-party notices (Help, Third-party notices) must name every package the program ships, and the sound bank with its licence text; the release script
+/// ships the bank and its licence beside the program. Check the same things release/make-release.ps1 checks, so a missing line shows in the tests first.
+/// </summary>
+public class ThirdPartyNoticesTests
+{
+    private static string Notices() => File.ReadAllText(RepositoryFile.Path("release", "THIRD-PARTY-NOTICES.txt"));
+
+    /// <summary>The main name make-release.ps1 looks for: DryWetMIDI's and SkiaSharp's parts are found by the main name.</summary>
+    private static string MainNameOf(string package) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(package, "^Melanchall\\.", ""),
+            "\\.(NativeAssets\\..*|Nativeless)$", "");
+
+    [Fact]
+    public void EveryPackageOfTheAppsLockFile_IsNamedInTheNotices()
+    {
+        string notices = Notices();
+        using JsonDocument lockFile = JsonDocument.Parse(File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "packages.lock.json")));
+        var missing = new List<string>();
+        foreach (JsonProperty framework in lockFile.RootElement.GetProperty("dependencies").EnumerateObject())
+        {
+            foreach (JsonProperty package in framework.Value.EnumerateObject().Where(entry => entry.Value.GetProperty("type").GetString() != "Project"))
+            {
+                if (!notices.Contains(MainNameOf(package.Name), StringComparison.OrdinalIgnoreCase))
+                {
+                    missing.Add(package.Name);
+                }
+            }
+        }
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void TheNotices_NameMeltySynthNAudioAndGeneralUserGs_WithTheirLicenceTexts()
+    {
+        string notices = Notices();
+
+        Assert.Contains("MeltySynth 2.4.1", notices, StringComparison.Ordinal);
+        Assert.Contains("Copyright (C) 2021 Nobuaki Tanaka", notices, StringComparison.Ordinal);
+        Assert.Contains("NAudio.Wasapi and NAudio.Core 3.3.0", notices, StringComparison.Ordinal);
+        Assert.Contains("Copyright (c) Mark Heath", notices, StringComparison.Ordinal);
+        Assert.Contains("GeneralUser GS 2.0.3", notices, StringComparison.Ordinal);
+        string bankLicence = File.ReadAllText(RepositoryFile.Path("release", "Sounds", "GeneralUser-GS-LICENSE.txt")).ReplaceLineEndings("\n").Trim();
+        Assert.Contains(bankLicence, notices.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheAboutWindow_NamesTheNewParts()
+    {
+        string about = File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "AboutWindow.xaml"));
+
+        Assert.Contains("MeltySynth (MIT)", about, StringComparison.Ordinal);
+        Assert.Contains("NAudio (MIT)", about, StringComparison.Ordinal);
+        Assert.Contains("GeneralUser GS", about, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheBuiltInBank_IsInTheRepository_AndTheReleaseScriptShipsItWithItsLicence()
+    {
+        var bank = new FileInfo(RepositoryFile.Path("release", "Sounds", "GeneralUser-GS.sf2"));
+        string script = File.ReadAllText(RepositoryFile.Path("release", "make-release.ps1"));
+
+        Assert.InRange(bank.Length, 20L * 1024 * 1024, 60L * 1024 * 1024);
+        Assert.Contains("'GeneralUser-GS.sf2', 'GeneralUser-GS-LICENSE.txt'", script, StringComparison.Ordinal);
+        Assert.Contains("Join-Path $packageFolder 'Sounds'", script, StringComparison.Ordinal);
+        string project = File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "GuitarProWizard.App.csproj"));
+        Assert.Contains("release\\Sounds\\*", project, StringComparison.Ordinal);
+    }
+}

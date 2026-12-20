@@ -12,3 +12,4 @@
 *.mid binary
 *.midi binary
 *.zip binary
+*.sf2 binary

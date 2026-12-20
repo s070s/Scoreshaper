@@ -46,7 +46,7 @@
       "guitarprowizard.audioaddon": {
         "type": "Project",
         "dependencies": {
-          "GuitarProWizard.Core": "[1.2.4, )",
+          "GuitarProWizard.Core": "[2.9.0, )",
           "NAudio.Wasapi": "[3.3.0, )"
         }
       },
