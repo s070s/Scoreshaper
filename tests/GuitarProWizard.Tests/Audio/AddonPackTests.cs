@@ -1,0 +1,47 @@
+using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Tests.Playback;
+
+namespace GuitarProWizard.Tests.Audio;
+
+/// <summary>What release/make-addon.ps1 promises about the zip: the size text has one source, the size budget is 40 MB (warning) and 150 MB (failure), and the zip is deterministic.</summary>
+public sealed class AddonPackTests
+{
+    private static string Script() => File.ReadAllText(RepositoryFile.Path("release", "make-addon.ps1"));
+
+    [Fact]
+    public void TheSizeText_IsRoundedTo5MB_AndTheMissingScreenUsesIt()
+    {
+        Match size = Regex.Match(AudioAddonScreen.AddonSizeText, @"^about (\d+) MB$");
+
+        Assert.True(size.Success);
+        Assert.Equal(0, int.Parse(size.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) % 5);
+        Assert.Contains(AudioAddonScreen.AddonSizeText, AudioAddonScreen.MissingText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("release", "itch-install.txt")]
+    [InlineData("release", "itch-description.html")]
+    [InlineData("release", "STORE-LISTING.md")]
+    [InlineData("docs", "manual", "guide.md")]
+    public void TheStoreTextsAndTheGuide_NameTheSameSize(params string[] file)
+    {
+        string text = File.ReadAllText(RepositoryFile.Path(file));
+
+        Assert.Contains(AudioAddonScreen.AddonSizeText, text, StringComparison.Ordinal);
+        Assert.DoesNotContain("under 10 MB", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheScript_WarnsAt40MB_FailsAt150MB_ReadsTheSizeText_AndPacksDeterministically()
+    {
+        string script = Script();
+
+        Assert.Contains("$warnMegabytes = 40", script, StringComparison.Ordinal);
+        Assert.Contains("$failMegabytes = 150", script, StringComparison.Ordinal);
+        Assert.Contains("AddonSizeText", script, StringComparison.Ordinal);
+        Assert.Contains("LastWriteTime = $fixedTime", script, StringComparison.Ordinal);
+        Assert.Contains("[StringComparer]::Ordinal", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("Compress-Archive", script, StringComparison.Ordinal); // it stamps the files' own times into the zip
+    }
+}

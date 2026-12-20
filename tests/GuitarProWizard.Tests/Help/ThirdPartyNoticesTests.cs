@@ -64,15 +64,16 @@ public class ThirdPartyNoticesTests
     [Fact]
     public void TheAddonsNotices_NameOnnxRuntimeBasicPitchAndBeatThis_WithTheirLicenceTexts()
     {
+        string notices = File.ReadAllText(RepositoryFile.Path("release", "ADDON-NOTICES.txt")).ReplaceLineEndings("\n");
         string script = File.ReadAllText(RepositoryFile.Path("release", "make-addon.ps1")).ReplaceLineEndings("\n");
         string packages = File.ReadAllText(RepositoryFile.Path("Directory.Packages.props"));
 
-        Assert.Contains("ONNX Runtime 1.32.0", script, StringComparison.Ordinal);
+        Assert.Contains("ONNX Runtime 1.32.0", notices, StringComparison.Ordinal);
         Assert.Contains("Include=\"Microsoft.ML.OnnxRuntime\" Version=\"1.32.0\"", packages, StringComparison.Ordinal);
-        Assert.Contains("Copyright (c) Microsoft Corporation", script, StringComparison.Ordinal);
-        Assert.Contains("Beat This! \"small\" model", script, StringComparison.Ordinal);
-        Assert.Contains("Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria", script, StringComparison.Ordinal);
-        Assert.Contains("Basic Pitch (models/basic_pitch_nmp.onnx", script, StringComparison.Ordinal);
+        Assert.Contains("Copyright (c) Microsoft Corporation", notices, StringComparison.Ordinal);
+        Assert.Contains("Beat This! \"small\" model", notices, StringComparison.Ordinal);
+        Assert.Contains("Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria", notices, StringComparison.Ordinal);
+        Assert.Contains("Basic Pitch (models/basic_pitch_nmp.onnx", notices, StringComparison.Ordinal);
         Assert.Contains("basic-pitch-LICENSE.txt", script, StringComparison.Ordinal);
         Assert.Contains("basic-pitch-NOTICE.txt", script, StringComparison.Ordinal);
         Assert.Contains("Apache License", File.ReadAllText(RepositoryFile.Path("release", "basic-pitch-LICENSE.txt")), StringComparison.Ordinal);

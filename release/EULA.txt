@@ -19,7 +19,8 @@ do not agree, do not use the Software and ask the store you obtained it from for
 
 3. THIRD-PARTY COMPONENTS
    The Software contains open-source components that are licensed under their own terms (see
-   THIRD-PARTY-NOTICES.txt). Nothing in this agreement limits the rights those licenses give you.
+   THIRD-PARTY-NOTICES.txt). The optional Audio Add-on carries third-party models under their own licenses too (see
+   the THIRD-PARTY-NOTICES.txt in its folder). Nothing in this agreement limits the rights those licenses give you.
 
 4. YOUR FILES
    The Software only reads your song files and never changes them. You are responsible for having

@@ -1,5 +1,21 @@
 SCORESHAPER - VERSION HISTORY
 
+2.10.0 (unreleased)
+A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
+
+Sound
+- ScoreShaper plays songs with its own fuller instruments (a sampled sound bank comes with the program). All settings > Sound switches back to the simple Windows sound or picks another sound bank.
+- Export as audio (File menu) writes the song, a selection or every track as a WAV sound file.
+- Add audio file (Play menu) plays a recording along with the song, with a waveform strip under the overview.
+- Tuner (Tools menu) listens to the microphone and shows the note and the cents, and plays each string's note.
+
+Audio Add-on (download the new add-on, about 15 MB: it needs ScoreShaper 2.10.0 or later, and an older add-on says so)
+- Chords: a guitar or a piano playing chords becomes a song you check in the Editor, with a Chords card on the Audio page.
+- Better beat and tempo: the first beat of every bar is found, so bars start in the right place, with a short first bar when the music starts before it.
+- 3/4 and 6/8 as well as 4/4, with a Time signature list to change it before you check the notes.
+- A file longer than 10 minutes, a file too big for the PC and a file that cannot be read each get a plain sentence.
+- The add-on carries two finders made by others, Basic Pitch (Spotify) and Beat This! (JKU Linz); their licenses are in the add-on's notices file.
+
 2.9.0 (2026-12)
 Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, and more ways to write and export songs.
 

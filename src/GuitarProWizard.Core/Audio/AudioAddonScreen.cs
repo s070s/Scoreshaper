@@ -24,7 +24,9 @@ public sealed class AudioAddonScreen
 {
     public const string MissingTitle = "Audio input needs the free Audio Add-on";
     public const string ProblemTitle = "The Audio Add-on cannot be used";
-    public const string MissingText = "A separate download of under 10 MB from the ScoreShaper page on itch.io, free for the full version and the Demo. Unzip it into the ScoreShaper folder, then press Check again.";
+    /// <summary>The size of the add-on's zip, rounded to 5 MB: the one place for it. release/make-addon.ps1 reads it and stops when the real zip rounds to another size; a test checks the store texts.</summary>
+    public const string AddonSizeText = "about 15 MB";
+    public const string MissingText = "A separate download of " + AddonSizeText + " from the ScoreShaper page on itch.io, free for the full version and the Demo. Unzip it into the ScoreShaper folder, then press Check again.";
     public const string DownloadButton = "Open the download page";
     public const string CheckAgainButton = "Check again";
     public const string WindowsWarning = "Windows may say it protected your PC the first time. Click More info, then Run anyway.";

@@ -2064,8 +2064,10 @@ Audio area opens this chapter.
 
 ### Get the Audio Add-on
 
-Audio input needs the free **Audio Add-on**. It is a separate download of under 10 MB, free for the full version and for the
-Demo, and it is not part of the ScoreShaper zip.
+Audio input needs the free **Audio Add-on**. It is a separate download of about 15 MB, free for the full version and for the
+Demo, and it is not part of the ScoreShaper zip. It holds two finders made by others, Basic Pitch (Spotify) for the notes and
+Beat This! (JKU Linz) for the beat, each used under its own licence; the add-on's **THIRD-PARTY-NOTICES.txt** lists them. They
+were made from music whose licences we cannot vouch for, and ScoreShaper makes no claim about it.
 
 1. Open the **Audio** area. Without the add-on it says "Audio input needs the free Audio Add-on". Press **Open the download
    page** to reach the ScoreShaper page on itch.io, and download **ScoreShaper-Audio-Addon-(version)-win-x64.zip**.
@@ -2079,7 +2081,7 @@ a paid publisher certificate, as with ScoreShaper itself.
 
 The add-on comes with a list of its files (**files.sha256**) and ScoreShaper checks every file against it. If a file is
 damaged or missing, ScoreShaper names it and says "Download the add-on again". An add-on made for a newer or older
-ScoreShaper says so too: download the matching one.
+ScoreShaper says so too: download the matching one. The add-on of this version needs ScoreShaper 2.10.0 or later.
 
 ### The four stages
 
@@ -2103,9 +2105,13 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
    **sure** (both checks agree) and how many are **to check in the Editor**; a caution line names notes that were left out because
    the instrument cannot play them. With **Drums** it shows only the number of drum hits found, and the song can go into runs
-   straight away. It also shows the **tempo** and the **key**:
+   straight away. It also shows the **tempo**, the **time signature** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
      happens often.
+   - The time signature is found from where the strong beats fall: **4/4**, **3/4** or **6/8** (a beat is an eighth note in 6/8,
+     so the tempo counts those). The **Time signature** list marks the one found with "(found)"; pick another and the song is built
+     again with it. What comes before the first strong beat becomes a short first bar (a pickup bar). When the bars of the
+     recording are not all alike, a line says the most common one is used for the whole song.
    - The key is suggested from the notes. Change it here or later in the Editor.
 
    **Later** and **Check the notes** save the song in **Your songs \ From audio**, named after the sound file (a number is added when that name is
@@ -2154,6 +2160,10 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
   standard tuning and a lower one. The player may have played it differently.
 - **Drums** give only kick, snare and hi-hat. Toms and cymbals are missed.
 - **Tempo** can come out at half or double speed, and very fast runs can give a wrong tempo. Use **Half** or **Double**.
+- **Time signatures** other than 4/4, 3/4 and 6/8 are not found; a song that changes its time signature gets one for the whole song.
+- **Long files:** a sound file longer than 10 minutes is refused with a sentence that says to cut it into parts, and a file too big for the
+  PC's memory gets its own sentence. A file recorded at a low sample rate (under 16 kHz) is read, with a note that high notes may be missing.
+  Other files that cannot be read (damaged, empty or of a kind ScoreShaper does not know) say so in plain words and nothing is saved.
 - **Real recordings score lower** than the generated music we tested with. Expect more notes to check and more mistakes
   among the notes marked sure.
 

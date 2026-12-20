@@ -135,8 +135,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   by note against the part. A4 or Letter, normal or large notes. New in 1.2.3: one PDF per song with every part in
 >   order, each part on a new page with a bookmark.
 > - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
-> - Listen to any part inside the app: select it and press Play. It uses the simple sound built into Windows, a
->   quick preview (not Guitar Pro's sound); no extra program needed.
+> - Listen to any part inside the app: select it and press Play. It plays with ScoreShaper's own instrument
+>   sounds, a quick preview (not Guitar Pro's sound); no extra program needed.
 > - See the whole part at a glance: a small strip next to Play shows every note, each track in its own colour, with
 >   a line you can drag or click to move through the part while it plays.
 > - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
@@ -370,7 +370,7 @@ fraud); keep the AI disclosure honest; one-time test purchases with the 100 % co
    `butler push release/out/ScoreShaper-<version>-win-x64.zip s070s/scoreshaper:windows --userversion <version>`
    `butler push release/out/ScoreShaper-Demo-<version>-win-x64.zip s070s/scoreshaper:windows-demo --userversion <version>`
    Then update the SHA-256 in the "Download & install instructions" field.
-   The Audio Add-on (built by `pwsh release/make-addon.ps1`, under 10 MB) is its own upload on the same page, in the butler
+   The Audio Add-on (built by `pwsh release/make-addon.ps1`, about 15 MB) is its own upload on the same page, in the butler
    channel `windows-audio-addon`; it is free for buyers and Demo users (no extra price):
    `butler push release/out/ScoreShaper-Audio-Addon-<version>-win-x64.zip s070s/scoreshaper:windows-audio-addon --userversion <version>`
    (the push itself is part of SS-V2-REL). Its install steps are in `release/itch-install.txt`.

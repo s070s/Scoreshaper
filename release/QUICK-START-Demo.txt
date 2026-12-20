@@ -71,8 +71,8 @@ START
 5. Press "Preview" to see the plan without writing anything, then "Process".
 6. "Open folder" (above the results) opens the folder with the new files. Each run also writes a report (report.csv and
    log.txt) in a new folder inside _reports (its name is the date and time).
-7. To hear a part, press the play icon of a part in the results (or select it and press the Space key). It uses the simple sound built into
-   Windows, a quick preview that does not sound like Guitar Pro. The notes strip in the Now playing bar shows every note of the
+7. To hear a part, press the play icon of a part in the results (or select it and press the Space key). It plays with ScoreShaper's own
+   instrument sounds, a quick preview that does not sound like Guitar Pro (All settings, Sound, switches to the simple Windows sound). The notes strip in the Now playing bar shows every note of the
    part; click it to move there; drag across it to mark bars for the loop. Nothing is written to your save folder.
 8. To use parts in your music program, select one or more part rows (Ctrl or Shift for more) and drag them into a track
    or a folder. A song row gives the whole song as one MIDI file; several parts arrive as one file, one after another
@@ -93,12 +93,12 @@ EDITOR
 The user guide has the Editor and Piano roll chapters, with every key and tool; F1 in the Editor opens it at the right place, and "Keyboard shortcuts" in the View menu lists every key.
 
 AUDIO
-"Audio" on the left rail (Ctrl+3) turns a recording of one instrument into a song. It needs the free Audio Add-on (a separate download from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
+"Audio" on the left rail (Ctrl+3) turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. It needs the free Audio Add-on (a separate download of about 15 MB from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
 Choose a sound file, press "Find the notes", then "Check the notes" to open the song in the Editor. The user guide has the Audio input chapter (F1 in the Audio area).
 - Demo: up to 10 songs per run, as with files. Checking the notes and playing work in the Demo Editor, saving does not.
 - In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass
   many notes are left for you to check. Real recordings score lower.
-- It cannot do full band mixes or chords; bends and slides become extra notes; playing marks, strings, frets and tuning
+- It cannot do full band mixes; chords are found less well than single notes; it finds 4/4, 3/4 and 6/8; a file over 10 minutes is refused; bends and slides become extra notes; playing marks, strings, frets and tuning
   are ScoreShaper's choice; drums give only kick, snare and hi-hat; the tempo can come out half or double (use
   "Half" or "Double"). F1 in the Audio area opens the Audio input chapter of the user guide.
 

@@ -10,7 +10,7 @@ ScoreShaper-2.9.0-win-x64.zip: 6879199768EF5182A2047D63368579DD9B2013F0458674577
 ScoreShaper-Demo-2.9.0-win-x64.zip: 92B18501E6178B80835EB1E510A332EE3BB90DFCD4E2B4EF6082211595180615
 
 Audio Add-on (optional, free; turns a recording into a song)
-1. Download ScoreShaper-Audio-Addon-2.6.0-win-x64.zip from the same page (the add-on works with ScoreShaper 2.0.0 and later). Its SHA-256: 5B61FE29DA2F357EE4A760079C240B0D2AB40091B343196E39524DE41B8A633A It is a separate file, not part of the ScoreShaper zip.
+1. Download ScoreShaper-Audio-Addon-2.10.0-win-x64.zip from the same page (about 15 MB; it works with ScoreShaper 2.10.0 and later, and an older ScoreShaper says so). Its SHA-256: (set at release, from release/out/ScoreShaper-Audio-Addon-2.10.0-win-x64.zip.sha256.txt) It is a separate file, not part of the ScoreShaper zip. New in it: chords from guitar or piano, a better beat and tempo, and 3/4 and 6/8.
 2. Right-click the zip, Extract All, and choose the folder that holds ScoreShaper.exe. The new folder "Audio Add-on" must sit right beside ScoreShaper.exe.
 3. Start ScoreShaper again. ScoreShaper checks the add-on's files itself the first time.
 4. Windows may say it protected your PC. Click More info, then Run anyway. The add-on works offline and sends nothing anywhere.

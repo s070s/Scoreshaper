@@ -197,6 +197,29 @@ public sealed class AddonLocatorTests : IDisposable
             module => string.Equals(module.FileName, runtimeFile, StringComparison.OrdinalIgnoreCase));
     }
 
+    [ModelFact]
+    public void FileList_HasAHashLineForEveryFile_IncludingBothModels_AndTheFolderIsReady()
+    {
+        InstallAddon(withModels: true);
+
+        string[] lines = File.ReadAllLines(Path.Combine(AddonFolder, AddonLocator.FileListName)).Skip(2).ToArray();
+        string[] files = Directory.GetFiles(AddonFolder, "*", SearchOption.AllDirectories)
+            .Where(path => !path.EndsWith(AddonLocator.FileListName, StringComparison.Ordinal))
+            .Select(path => Path.GetRelativePath(AddonFolder, path).Replace('\\', '/'))
+            .ToArray();
+
+        Assert.Equal(files.Length, lines.Length);
+        foreach (string file in files)
+        {
+            string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(AddonFolder, file.Replace('/', Path.DirectorySeparatorChar)))));
+            Assert.Contains($"{hash}  {file}", lines);
+        }
+
+        Assert.Contains(lines, line => line.EndsWith($"  {ModelFiles.FolderName}/{ModelFiles.BasicPitchName}", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.EndsWith($"  {ModelFiles.FolderName}/{ModelFiles.BeatThisName}", StringComparison.Ordinal));
+        Assert.Equal(AddonState.Ready, NewLocator().Find(new WizardSettings()).State);
+    }
+
     [Fact]
     public void EqualContractVersion_IsReady()
     {
@@ -205,7 +228,7 @@ public sealed class AddonLocatorTests : IDisposable
         Assert.Equal(AddonState.Ready, NewLocator().Find(new WizardSettings()).State);
     }
 
-    private string AddonFolder =>Path.Combine(appFolder, AddonLocator.FolderName);
+    private string AddonFolder => Path.Combine(appFolder, AddonLocator.FolderName);
 
     private AddonLocator NewLocator() => new(appFolder, hashedFiles.Add);
 
@@ -230,6 +253,7 @@ public sealed class AddonLocatorTests : IDisposable
                 ("Microsoft.ML.OnnxRuntime.dll", "Microsoft.ML.OnnxRuntime.dll"),
                 (Path.Combine("runtimes", "win-x64", "native", "onnxruntime.dll"), "onnxruntime.dll"),
                 (Path.Combine(ModelFiles.FolderName, ModelFiles.BeatThisName), $"{ModelFiles.FolderName}/{ModelFiles.BeatThisName}"),
+                (Path.Combine(ModelFiles.FolderName, ModelFiles.BasicPitchName), $"{ModelFiles.FolderName}/{ModelFiles.BasicPitchName}"),
             ];
             foreach ((string from, string to) in extras)
             {

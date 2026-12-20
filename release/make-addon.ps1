@@ -59,6 +59,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Building the accuracy runner failed; nothing w
 & "$accuracyProject\bin\Release\net10.0-windows\GuitarProWizard.AudioAccuracy.exe" $casesFolder $scoresFolder gate
 if ($LASTEXITCODE -ne 0) { throw 'The accuracy gate failed; nothing was packed.' }
 
+# The size budget of the zip in MB, and the size the texts name (one constant, AudioAddonScreen.AddonSizeText, "about 15 MB").
+$warnMegabytes = 40
+$failMegabytes = 150
+$textMegabytes = [int][regex]::Match((Get-Content "$repository\src\GuitarProWizard.Core\Audio\AudioAddonScreen.cs" -Raw), 'AddonSizeText = "about (\d+) MB"').Groups[1].Value
+if (-not $textMegabytes) { throw 'AudioAddonScreen.AddonSizeText was not found; nothing was packed.' }
+
 $outFolder = Join-Path $PSScriptRoot 'out'
 $name ="ScoreShaper-Audio-Addon-$version-win-x64"
 $stagingFolder = Join-Path $outFolder $name
@@ -96,143 +102,15 @@ if (-not (Test-Path $onnxRuntimeNotices)) { throw "ONNX Runtime's ThirdPartyNoti
 Copy-Item $onnxRuntimeNotices (Join-Path $addonFolder 'ONNX-Runtime-ThirdPartyNotices.txt')
 Remove-Item $publishFolder -Recurse -Force
 
-$noticesText = @'
-ScoreShaper Audio Add-on - third-party software notices
-
-The Audio Add-on is separate from ScoreShaper.exe and is used under the ScoreShaper license agreement. It uses
-the open-source work listed below, each under its own license, reproduced here. It works offline and sends nothing
-anywhere.
-
-==============================================================================
-librosa (ported methods: pYIN pitch tracking and its YIN difference function, the constant-Q transform,
-onset strength and the beat tracker)
-Copyright (c) 2013--2023, librosa development team.
-License: ISC. Source code: https://github.com/librosa/librosa
-The add-on does not contain librosa; its code is a C# port of these methods, written from the librosa source.
-==============================================================================
-ISC License
-
-Copyright (c) 2013--2023, librosa development team.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-==============================================================================
-NAudio 3.3.0 (NAudio.Wasapi and NAudio.Core: reads audio files)
-Copyright (c) Mark Heath 2026
-License: MIT. Source code: https://github.com/naudio/NAudio and https://www.nuget.org/packages/NAudio.Wasapi/3.3.0
-The NAudio packages name their license (MIT) but contain no license file, so the standard MIT text follows.
-==============================================================================
-MIT License
-
-Copyright (c) Mark Heath 2026
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-==============================================================================
-System.Numerics.Tensors 9.0.0 (used by NAudio.Core)
-Copyright (c) .NET Foundation and Contributors
-License: MIT (the MIT text above). Source code: https://github.com/dotnet/runtime
-==============================================================================
-
-==============================================================================
-ONNX Runtime 1.32.0 (Microsoft.ML.OnnxRuntime: runs the two models below on the CPU)
-Copyright (c) Microsoft Corporation
-License: MIT. Source code: https://github.com/microsoft/onnxruntime and https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0
-The list of the open-source parts inside ONNX Runtime, with their licenses, is in ONNX-Runtime-ThirdPartyNotices.txt in this folder.
-==============================================================================
-MIT License
-
-Copyright (c) Microsoft Corporation
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-==============================================================================
-Beat This! "small" model (models/beat_this_small0.onnx: finds the beats and downbeats)
-Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
-License: MIT. Source code and weights: https://github.com/CPJKU/beat_this
-The file is the small0 model of Beat This!, converted from PyTorch to ONNX without other changes.
-==============================================================================
-MIT License
-
-Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-'@
-# Basic Pitch (models/basic_pitch_nmp.onnx, Spotify's file unchanged): its Apache-2.0 license and its NOTICE are shipped as the license asks;
-# the two files are Spotify's own texts from the v0.4.0 tag (release/model-sources.md).
-$basicPitchHeader = @'
-
-==============================================================================
-Basic Pitch (models/basic_pitch_nmp.onnx: finds the notes)
-Copyright 2022 Spotify AB
-License: Apache-2.0. Source code and model: https://github.com/spotify/basic-pitch
-The file is Spotify's model file, unchanged. Its license text and its NOTICE follow.
-==============================================================================
-'@
+# The notices file (release/ADDON-NOTICES.txt) with the Apache-2.0 license and the NOTICE of Basic Pitch added word for word as Spotify's own files
+# (release/model-sources.md); tests/GuitarProWizard.Tests/Audio/NoticesTests.cs checks that it names every part that ships.
 $basicPitchLicense = (Get-Content "$PSScriptRoot\basic-pitch-LICENSE.txt" -Raw).TrimEnd()
 $basicPitchNotice = (Get-Content "$PSScriptRoot\basic-pitch-NOTICE.txt" -Raw).TrimEnd()
-$noticesText = "$noticesText`n$basicPitchHeader`n$basicPitchLicense`n`n------------------------------------------------------------------------------`nNOTICE`n------------------------------------------------------------------------------`n$basicPitchNotice`n"
+$separator = '-' * 78
+$noticesText = (Get-Content "$PSScriptRoot\ADDON-NOTICES.txt" -Raw).TrimEnd() + "`n`n$basicPitchLicense`n`n$separator`nNOTICE`n$separator`n$basicPitchNotice`n"
 # CRLF like the other notices; the file is written without a byte order mark.
 $utf8 = [Text.UTF8Encoding]::new($false)
-[IO.File]::WriteAllText((Join-Path $addonFolder 'THIRD-PARTY-NOTICES.txt'), (($noticesText -replace "`r?`n", "`r`n") + "`r`n"), $utf8)
+[IO.File]::WriteAllText((Join-Path $addonFolder 'THIRD-PARTY-NOTICES.txt'), (($noticesText -replace "`r?`n", "`r`n")), $utf8)
 
 # The file list AddonLocator reads: two header lines, then "<sha256>  <relative path with />" for every file but the list.
 $lines = @("addon-version: $version", "contract-version: $contractVersion")
@@ -242,13 +120,35 @@ $lines += foreach ($file in Get-ChildItem $addonFolder -File -Recurse | Sort-Obj
 }
 [IO.File]::WriteAllText((Join-Path $addonFolder 'files.sha256'), (($lines -join "`r`n") + "`r`n"), $utf8)
 
+# The zip is deterministic: entries in sorted order, a fixed time stamp and the same compression, so two builds of the same files give the same bytes.
 $zip = Join-Path $outFolder "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path $addonFolder -DestinationPath $zip
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$fixedTime = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    [string[]]$entryNames = Get-ChildItem $addonFolder -File -Recurse | ForEach-Object { $_.FullName.Substring($addonFolder.Length + 1).Replace('\', '/') }
+    [Array]::Sort($entryNames, [StringComparer]::Ordinal)
+    foreach ($entryName in $entryNames) {
+        $entry = $archive.CreateEntry("Audio Add-on/$entryName", [IO.Compression.CompressionLevel]::Optimal)
+        $entry.LastWriteTime = $fixedTime
+        $entryStream = $entry.Open()
+        try {
+            $bytes = [IO.File]::ReadAllBytes((Join-Path $addonFolder $entryName))
+            $entryStream.Write($bytes, 0, $bytes.Length)
+        }
+        finally { $entryStream.Dispose() }
+    }
+}
+finally { $archive.Dispose() }
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
 "$hash  $name.zip" | Set-Content "$zip.sha256.txt"
 
+# The size budget: a warning from 40 MB, a failure from 150 MB. The size in the texts (AudioAddonScreen.AddonSizeText) is this size rounded to 5 MB.
 $sizeInMegabytes = (Get-Item $zip).Length / 1MB
-if ($sizeInMegabytes -ge 40) { throw ('The add-on zip is {0:N1} MB; the limit is 40 MB.' -f $sizeInMegabytes) }
+if ($sizeInMegabytes -ge $failMegabytes) { throw ('The add-on zip is {0:N1} MB; the limit is {1} MB.' -f $sizeInMegabytes, $failMegabytes) }
+if ($sizeInMegabytes -ge $warnMegabytes) { Write-Warning ('The add-on zip is {0:N1} MB; the usual size is under {1} MB.' -f $sizeInMegabytes, $warnMegabytes) }
+$roundedMegabytes = [int]([Math]::Round($sizeInMegabytes / 5, [MidpointRounding]::AwayFromZero) * 5)
+if ($roundedMegabytes -ne $textMegabytes) { throw "The add-on zip is {0:N1} MB, about $roundedMegabytes MB, but AudioAddonScreen.AddonSizeText says about $textMegabytes MB; change the text (and the store texts) first." -f $sizeInMegabytes }
 "Packed $zip ({0:N1} MB)" -f $sizeInMegabytes
 "SHA-256: $hash"
