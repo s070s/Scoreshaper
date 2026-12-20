@@ -84,6 +84,9 @@ public enum MenuSetting
     /// <summary>The line writes the whole song as a MusicXML file (File menu; no key). Off in the Demo.</summary>
     MusicXmlExport,
 
+    /// <summary>The line renders the song to a WAV file (File menu; no key): the whole song or the selected bars, or a file for each track. Off in the Demo.</summary>
+    AudioExport,
+
     /// <summary>The line keeps the tracks of the song (no music) as a template of New song's Start from list (File menu; no key). It works like Save: off in the Demo.</summary>
     SaveTemplate,
 
@@ -201,6 +204,7 @@ public static class EditorMenuBar
     public const string ExportTextTabLine = "Export as text tab…";
     public const string CopyTextTabLine = "Copy as text tab";
     public const string ExportMusicXmlLine = "Export as MusicXML…";
+    public const string ExportAudioLine = "Export as audio…";
     public const string SaveTemplateLine = "Save as template…";
     public const string PrintLine = "Print…";
     public const string RenameFileLine = "Rename file…";
@@ -307,6 +311,7 @@ public static class EditorMenuBar
             new(ExportTextTabLine, Setting: MenuSetting.TextTabExport),
             new(CopyTextTabLine, Setting: MenuSetting.TextTabCopy),
             new(ExportMusicXmlLine, Setting: MenuSetting.MusicXmlExport),
+            new(ExportAudioLine, Setting: MenuSetting.AudioExport),
             Line(PrintLine, EditorAction.Print),
             Separator,
             Line(SongInformationLine, EditorAction.SongInformation),
@@ -577,7 +582,7 @@ public static class EditorMenuBar
             return state.HasSong && state.IsPageLayout;
         }
 
-        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.SaveTemplate)
+        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.AudioExport or MenuSetting.SaveTemplate)
         {
             return state.HasSong && state.CanSave;
         }
@@ -671,7 +676,7 @@ public static class EditorMenuBar
             return PageLayoutOnlyReason;
         }
 
-        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.SaveTemplate)
+        if (item.Setting is MenuSetting.ExportWindow or MenuSetting.MusicXmlExport or MenuSetting.AudioExport or MenuSetting.SaveTemplate)
         {
             return DemoDoesNotSaveReason;
         }

@@ -186,6 +186,49 @@ public sealed class EditorTransport : IDisposable
         return (start, "");
     }
 
+    /// <summary>True when bars are selected, so Export as audio can offer them.</summary>
+    public bool HasBarSelection => !screen.Selection.IsEmpty;
+
+    /// <summary>
+    /// What Export as audio renders: the song as it plays now (repeats as written, the metronome's clicks when it is on, muted and unsoloed tracks silent), the whole song at
+    /// 100 percent or only the selected bars from the first to the last, with the count-in when it is on. Nothing starts and the cursor stays. Start is null, with a plain sentence, when nothing can be exported.
+    /// </summary>
+    public (PlayStart? Start, string Problem) ExportStart(bool selectedBarsOnly)
+    {
+        if (!playback.TryPrepare(out _, out string problem))
+        {
+            return (null, problem);
+        }
+
+        double from = 0;
+        double? until = null;
+        if (selectedBarsOnly)
+        {
+            if (SelectedBarsMilliseconds() is not { } span)
+            {
+                return (null, "Select the bars to export first.");
+            }
+
+            (from, until) = (span.From, span.Until);
+        }
+
+        return (new PlayStart(SoundNow(), from, SilentChunks(), until, null, HasCountIn ? CountInAt(from) : null), "");
+    }
+
+    /// <summary>The time of the selected bars (the first selected bar to the end of the last one), with the repeats inside them played as written; null when nothing is selected.</summary>
+    private (double From, double Until)? SelectedBarsMilliseconds()
+    {
+        var bars = screen.Score.MasterBars;
+        if (screen.Selection.IsEmpty || bars.Count == 0)
+        {
+            return null;
+        }
+
+        int first = Math.Clamp(screen.Selection.Items.Min(item => item.Position.Bar), 0, bars.Count - 1);
+        int last = Math.Clamp(screen.Selection.Items.Max(item => item.Position.Bar), 0, bars.Count - 1);
+        return playback.RangeOfLoopTicks((long)bars[first].Start, (long)(bars[last].Start + bars[last].CalculateDuration()));
+    }
+
     /// <summary>The end of the last bar, so the rests after the last note count; the sound alone ends at its last note.</summary>
     private double SongEndMilliseconds(SoundTimeline sound)
     {

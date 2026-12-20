@@ -211,6 +211,19 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_AudioExport_NamesTheMenuLine_TheFileType_TheChoices_AndStop()
+    {
+        string guide = ReadGuide();
+
+        Assert.Contains("**" + EditorMenuBar.ExportAudioLine + "**", guide, StringComparison.Ordinal);
+        Assert.Contains("**.wav**", guide, StringComparison.Ordinal);
+        foreach (string word in new[] { "**Whole song**", "**Selected bars**", "**Each track in its own file**", "**Replace**", "**Keep both**", "**Stop**", "**Made by ScoreShaper**" })
+        {
+            Assert.Contains(word, guide, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void Guide_VoicePart_NamesTheVoiceMenuAndEveryLineOfIt_AndTheStatusLineLists()
     {
         string guide = ReadGuide();

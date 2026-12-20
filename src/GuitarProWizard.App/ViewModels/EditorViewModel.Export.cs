@@ -1,6 +1,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -120,6 +121,92 @@ public sealed partial class EditorViewModel
         string line = EditorExport.DoneLine(result.Files);
         ShowSaveNotice(result.Warning.Length > 0 ? $"{line} {result.Warning}" : line, result.Warning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
+    }
+
+    /// <summary>
+    /// File, Export as audio…: the song (all of it or the selected bars, one file or a file for each track) as WAV files made by the app's sampled sound, whatever sound plays
+    /// in Settings. The window asks where to save, makes the sound on a pool thread with a progress line and a Stop button, and a stopped export leaves no file.
+    /// </summary>
+    private void ExportAudio()
+    {
+        if (screen is not { } current || transport is not { } player || !CanSave)
+        {
+            return;
+        }
+
+        var choice = SoundDevice.ChoiceOf();
+        string problem = EditorAudioExport.Check(ProductInfo.IsDemo);
+        if (problem.Length == 0)
+        {
+            problem = AudioExportJob.BankProblem(choice, SampledSound.BuiltInBankPath);
+        }
+
+        if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
+            return;
+        }
+
+        string songName = SongTitle;
+        var result = Dialogs.AskAudioExport(player.HasBarSelection, AudioExportJob.BankPathOf(choice, SampledSound.BuiltInBankPath),
+            choices => PrepareAudioFiles(current, player, songName, choices));
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result.WasStopped)
+        {
+            ShowSaveNotice(AudioExportJob.StoppedSentence, NoticeKind.Warning);
+            return;
+        }
+
+        ShowSaveNotice(EditorExport.DoneLine(result.Files), NoticeKind.Success);
+        SaveNoticeFolder = Path.GetDirectoryName(result.Files[0]) ?? "";
+    }
+
+    /// <summary>Asks where to save (the song's title in the Made by ScoreShaper folder to begin with) and, when files are taken, Replace or Keep both; then the files with what plays in each. Null items: stay in the window.</summary>
+    private (IReadOnlyList<AudioExportItem>? Items, string Problem) PrepareAudioFiles(EditorScreen current, EditorTransport player, string songName, AudioChoices choices)
+    {
+        var (start, problem) = player.ExportStart(choices.SelectedBarsOnly);
+        if (start is null)
+        {
+            return (null, problem);
+        }
+
+        var tracks = EditorAudioExport.AudibleTracks(current.Score, start.SilentChunks);
+        if (choices.EachTrack && tracks.Count == 0)
+        {
+            return (null, AudioExportJob.NothingToHearSentence);
+        }
+
+        string saveFolder = FolderPaths.Clean(folders().SaveFolder);
+        string? path = Dialogs.PickAudioSavePath(EditorAudioExport.SuggestedName(songName), Directory.Exists(saveFolder) ? saveFolder : ExportFolder());
+        if (path is null)
+        {
+            return (null, "");
+        }
+
+        string folder = Path.GetDirectoryName(path) ?? "";
+        string baseName = Path.GetFileNameWithoutExtension(path);
+        var plan = EditorAudioExport.Plan(folder, baseName, choices.EachTrack, tracks);
+        var taken = EditorAudioExport.Taken(plan);
+        if (taken.Count > 0)
+        {
+            var answer = Dialogs.AskThreeWay(EditorAudioExport.TakenQuestion(taken), "Replace", "Keep both");
+            if (answer == ThreeWayChoice.Cancel)
+            {
+                return (null, "");
+            }
+
+            if (answer == ThreeWayChoice.Second)
+            {
+                plan = EditorAudioExport.KeepBoth(folder, baseName, choices.EachTrack, tracks);
+            }
+        }
+
+        int trackCount = current.Score.Tracks.Count;
+        return ([.. plan.Select(file => new AudioExportItem(file.Path, file.Track is { } track ? start with { SilentChunks = EditorAudioExport.SilentExcept(trackCount, track) } : start))], "");
     }
 
     /// <summary>File, Save as template…: asks a name and keeps the tracks of the open song (no music) as a template of New song's Start from list (TemplateStore does the work).</summary>

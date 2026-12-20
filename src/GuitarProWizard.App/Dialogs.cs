@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
@@ -178,6 +179,40 @@ public static class Dialogs
     {
         var window = new ExportWindow(score, songName, folder, hasSelection, run) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
+    }
+
+    /// <summary>
+    /// The Export as audio window (File menu): <paramref name="prepare"/> asks where to save and builds the files when Export… is pressed (null items: stay in the window, with the problem
+    /// shown when it is not empty). Returns what the export did, or null after Cancel.
+    /// </summary>
+    public static AudioExportResult? AskAudioExport(bool hasSelection, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
+    {
+        var window = new AudioExportWindow(hasSelection, bankPath, prepare) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Result : null;
+    }
+
+    /// <summary>
+    /// The save window for audio: only .wav files. It does not ask before it replaces a file: Export as audio asks Replace or Keep both itself.
+    /// Returns the path, or null when the musician cancels.
+    /// </summary>
+    public static string? PickAudioSavePath(string suggestedName, string folder)
+    {
+        string ending = EditorAudioExport.Extension;
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export as audio",
+            FileName = suggestedName,
+            Filter = $"WAV audio (*{ending})|*{ending}",
+            DefaultExt = ending,
+            AddExtension = true,
+            OverwritePrompt = false,
+        };
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
     /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>

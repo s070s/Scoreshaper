@@ -293,6 +293,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.MusicXmlExport:
                 ExportMusicXml();
                 break;
+            case MenuSetting.AudioExport:
+                ExportAudio();
+                break;
             case MenuSetting.SaveTemplate:
                 SaveAsTemplate();
                 break;

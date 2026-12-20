@@ -24,6 +24,10 @@
     <Compile Include="..\GuitarProWizard.Benchmarks\StressSongs.cs" Link="Budgets\StressSongs.cs" />
     <!-- The sampled sound's synth needs no sound device (the speakers part, SampledOutput, stays in the app); the sound tests render a song with it. -->
     <Compile Include="..\..\src\GuitarProWizard.App\Sound\SampledSynth.cs" Link="Playback\SampledSynth.cs" />
+    <!-- The audio export is rendered and written without a window or a sound device too (AudioRender, WavFile, AudioExportJob); the export tests run it on a short song. -->
+    <Compile Include="..\..\src\GuitarProWizard.App\Sound\AudioRender.cs" Link="Playback\AudioRender.cs" />
+    <Compile Include="..\..\src\GuitarProWizard.App\Sound\WavFile.cs" Link="Playback\WavFile.cs" />
+    <Compile Include="..\..\src\GuitarProWizard.App\Sound\AudioExportJob.cs" Link="Playback\AudioExportJob.cs" />
   </ItemGroup>
 
   <ItemGroup>

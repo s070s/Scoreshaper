@@ -1,0 +1,39 @@
+<Window x:Class="GuitarProWizard.App.AudioExportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export as audio"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource WindowStyle}"
+        Closing="OnClosing">
+  <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Margin="24" Width="480">
+      <StackPanel x:Name="ChoicePanel">
+        <TextBlock Text="What to export" Margin="0,0,0,6" />
+        <RadioButton x:Name="WholeSongButton" GroupName="AudioRange" Content="Whole song" IsChecked="True" AutomationProperties.Name="Whole song"
+                     ToolTip="The song from the first bar to the last, with its repeats as written." />
+        <RadioButton x:Name="SelectedBarsButton" GroupName="AudioRange" Content="Selected bars" Margin="0,6,0,0" AutomationProperties.Name="Selected bars"
+                     ToolTip="The bars from the first to the last selected one." />
+        <CheckBox x:Name="EachTrackBox" Content="Each track in its own file" Margin="0,16,0,0" AutomationProperties.Name="Each track in its own file"
+                  ToolTip="One file for every track you hear, named Song - Track." />
+        <TextBlock Text="The sound is as you hear it at full speed: the mixer, mute and solo, and the metronome and the count-in when they are on." TextWrapping="Wrap" Margin="0,16,0,0"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      </StackPanel>
+      <TextBlock x:Name="ProgressText" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.Name="Progress" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="CancelButton" Content="Cancel" MinWidth="90" IsCancel="True" AutomationProperties.Name="Cancel" />
+        <Button x:Name="ExportButton" Content="Export…" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnExportClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Export" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
