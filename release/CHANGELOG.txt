@@ -1,6 +1,6 @@
 SCORESHAPER - VERSION HISTORY
 
-2.10.0 (unreleased)
+2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
 
 Sound

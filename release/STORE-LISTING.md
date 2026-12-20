@@ -527,8 +527,9 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-2.9.0-win-x64.zip: 6879199768EF5182A2047D63368579DD9B2013F0458674577D88E5A1784070A3
-> ScoreShaper-Demo-2.9.0-win-x64.zip: 92B18501E6178B80835EB1E510A332EE3BB90DFCD4E2B4EF6082211595180615
+> ScoreShaper-2.10.0-win-x64.zip: A3C79CC61A1CD2F0BD612C922CBE49C92AF6C7594E1C7439DA8A72452416D191
+> ScoreShaper-Demo-2.10.0-win-x64.zip: F5170C5665C8E73A0D7777FFE1D9B80CBE3CDE1573A26CA616C8E8F7C8AF344B
+> ScoreShaper-Audio-Addon-2.10.0-win-x64.zip: 5CDD2875FA0724676777B9591E4421621FB6EAF6FCD8A66F1A1A40CE98085C37
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
