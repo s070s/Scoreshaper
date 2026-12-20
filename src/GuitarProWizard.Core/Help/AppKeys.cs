@@ -114,7 +114,7 @@ public static class AppKeys
     public static IReadOnlyList<ShortcutRow> Rows()
     {
         var appRows = All.Select(key => new ShortcutRow(key.Group, key.Words, Caption(key))).Concat(StartTableRows);
-        var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key)));
+        var editorRows = EditorKeys.All.Where(EditorKeys.HasKey).Select(key => new ShortcutRow(key.Group, EditorKeys.LineWords(key), EditorKeys.ShortcutOf(key))).Append(new ShortcutRow(EditorKeys.NoteLetterRow.Group, EditorKeys.NoteLetterRow.Words, EditorKeys.ShortcutOf(EditorKeys.NoteLetterRow)));
         List<string> order = [.. Groups()];
         return [.. appRows.Concat(editorRows).Concat(EditorPartRows).Concat(RollHelp.CtrlKeyRows).Concat(RollHelp.MouseRows).OrderBy(row => order.IndexOf(row.Group))];
     }

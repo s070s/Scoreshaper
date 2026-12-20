@@ -328,7 +328,7 @@ public class EditorOverlayTests
         var shapes = EditorOverlay.Build(screen, pointer: (x, y - (TwoStringsInUnits * scale)));
 
         var ghost = Assert.Single(shapes, shape => shape.Kind == OverlayKind.HoverNote);
-        Assert.Equal("Click puts the cursor here, then type a fret or a letter A-G.", ghost.Tip);
+        Assert.Equal("Click puts the cursor here, then type a fret.", ghost.Tip);
         Assert.Equal(ghost.Tip, EditorOverlay.TipAt(shapes, ghost.X + (ghost.Width / 2), ghost.Y + (ghost.Height / 2)));
     }
 

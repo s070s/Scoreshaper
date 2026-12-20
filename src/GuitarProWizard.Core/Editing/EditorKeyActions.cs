@@ -21,7 +21,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>Asks which drum piece a pasted melodic rhythm becomes hits of (the window's small "Piece" dialog); null when the musician cancels. Unset, such a paste is refused.</summary>
     public Func<IReadOnlyList<DrumPiece>, DrumPiece?>? ChoosePiece { get; set; }
 
-    /// <summary>Does what the key's row says. <paramref name="keyName"/> is the pressed key (a digit row needs to know which).</summary>
+    /// <summary>Does what the key's row says. <paramref name="keyName"/> is the pressed key (a digit or letter row needs to know which).</summary>
     public EditResult Do(EditorKey key, string keyName)
     {
         var cursor = screen.Cursor;
@@ -29,6 +29,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         return key.Action switch
         {
             EditorAction.Fret => TypeFret(typed - '0'),
+            EditorAction.Letter => TypeLetter(typed),
             EditorAction.EnterNote => EnterCursorNote(),
             EditorAction.ActiveVoice => cursor.SetVoice(typed - '0'),
             EditorAction.ShorterNote => ChangeLength(shorter: true),
@@ -141,6 +142,12 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 
         screen.Selection.Clear();
         return screen.Finish(screen.Entry.EnterCursorPitch());
+    }
+
+    private EditResult TypeLetter(char letter)
+    {
+        screen.Selection.Clear();
+        return screen.Finish(screen.Entry.TypeLetter(letter));
     }
 
     /// <summary>One step shorter (a half becomes a quarter) or longer; the toolbar's length command does the change.</summary>

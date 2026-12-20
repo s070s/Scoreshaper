@@ -1257,7 +1257,7 @@ from the same table the program uses.
 **Score keys follow Guitar Pro 8.** Where ScoreShaper has the same action as Guitar Pro 8, the Editor's score uses Guitar Pro's key, so a Guitar Pro player finds the keys where they expect them. The ones you most need to know:
 
 - **+** makes the note shorter and **-** makes it longer (the other way round than before), **Ctrl+.** is a double dot, and **Ctrl+Up** and **Ctrl+Down** go to the previous and next track (the octave keys are now **Ctrl+Shift+Up** and **Ctrl+Shift+Down**).
-- The letters **A** to **G** no longer write notes. Move the cursor with **Up** and **Down**, then press **Enter**, or press a number to write that fret.
+- The letters **A** to **G** write notes only on a track without strings, such as a piano. On a guitar or bass track, move the cursor with **Up** and **Down**, then press **Enter**, or press a number to write that fret.
 - **F4** runs **Check bar lengths** and **Ctrl+F4** is **Keep note**; **F9** is **Loop**; **Ctrl+M** opens **Tempo**; **Alt+Enter** is full screen; **Ctrl+Shift+B** shows the mixer; **Shift+Up** and **Shift+Down** change the velocity; **B** opens the **Bend** window; **Delete** deletes and **Backspace** does nothing.
 - A few keys stay as they were because they would clash: the voices on **Ctrl+Alt+1** to **Ctrl+Alt+4**, **P** for palm mute, **Ctrl+P** for print, **Alt+Insert** for **Insert bars after**.
 
@@ -1319,6 +1319,7 @@ You can also choose your own key for any score action: open **All settings** (**
 | `Ctrl+7` | Write the note with a flat |
 | `Ctrl+8` | Write the note with a natural |
 | `Ctrl+Shift+A` | Write the note as the key says |
+| `A-G` | Note on the staff, on a track without strings such as piano |
 
 **Move**
 

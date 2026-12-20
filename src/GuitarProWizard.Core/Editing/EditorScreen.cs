@@ -276,6 +276,9 @@ public sealed class EditorScreen : IDisposable
         Forget();
     }
 
+    /// <summary>True when the cursor's track cannot have tab (its first staff is not stringed and not percussion, a piano): there the letters A to G write notes.</summary>
+    public bool LettersWriteNotes => score.Tracks[Cursor.Track].Staves[0] is { IsStringed: false, IsPercussion: false };
+
     /// <summary>Shows the cursor's track again when it was hidden (the cursor was sent there: the musician works in that track).</summary>
     public void ShowCursorTrack()
     {

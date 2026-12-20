@@ -10,7 +10,7 @@ Rules that win over Guitar Pro (owner decisions):
 - **P** is palm mute, **Ctrl+P** prints, and the Voice menu opens on **Alt+O**.
 - The piano roll's keys are not in this table: they stay and work only in the roll.
 
-Staff notes are no longer typed with the letters A to G (they were the `Letter` action). Type them with **Up** and **Down** and **Enter**, or with a number.
+The letters A to G (the `Letter` action) write notes only on a track without strings, such as a piano; they are not a row of the table below. On a guitar or bass track, type staff notes with **Up** and **Down** and **Enter**, or with a number.
 
 Keys that Guitar Pro writes with a symbol (`/`, `[`, `]`, `;`, `:`, `(`, `)`, `!`, `$`, `@`, `&`, `%`, `<`, `>`, `"`) are not bound: WPF reports them as another key on another keyboard layout (a `/` is Shift+7 on some layouts), so a key could mean two things. The two score actions that have such a Guitar Pro key keep their old key: Triplet (Guitar Pro `/`) stays **T**, Repeat of the bar (Guitar Pro `[` and `]`) stays **Ctrl+R**. The dot (Dotting), plus and minus are on every layout and are bound.
 

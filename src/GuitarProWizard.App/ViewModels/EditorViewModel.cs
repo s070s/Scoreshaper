@@ -801,6 +801,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         prepareTimer.Start();
     }
 
+    /// <summary>True when a letter A to G typed in the score writes a note: the cursor's track cannot have tab (a piano).</summary>
+    public bool TrackTakesLetters => screen?.LettersWriteNotes == true;
+
     /// <summary>A key pressed in the music (EditorKeys is the list): runs it and shows the result. False when the key is not one of the Editor's, so Windows handles it.</summary>
     public bool PressKey(string keyName, bool ctrl, bool shift) => PressKey(keyName, ctrl, shift, false);
 
@@ -809,7 +812,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         EditTiming.Begin($"key:{keyName}");
         RestartPrepareWait();
-        var key = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
+        var key = EditorKeys.FindInScore(keyName, ctrl, shift, alt, TrackTakesLetters);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
             return false;

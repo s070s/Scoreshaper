@@ -186,7 +186,7 @@ public class EditorKeyBindingsTests
 
         var all = bindings.Rows();
 
-        Assert.Equal(Enum.GetValues<EditorAction>().Length, all.Count);
+        Assert.Equal(Enum.GetValues<EditorAction>().Count(action => action != EditorAction.Letter), all.Count);
         Assert.Equal("Alt+X", all.Single(row => row.Action == EditorAction.Rest).Key);
         Assert.True(all.Single(row => row.Action == EditorAction.Rest).IsChanged);
         Assert.False(all.Single(row => row.Action == EditorAction.Undo).IsChanged);

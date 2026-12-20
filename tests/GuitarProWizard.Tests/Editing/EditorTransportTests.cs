@@ -382,6 +382,7 @@ public class EditorTransportTests : IDisposable
         var before = screen.Cursor.Position;
 
         Assert.NotNull(transport.EntrySound(EditorAction.Fret, before));
+        Assert.NotNull(transport.EntrySound(EditorAction.Letter, before));
         Assert.NotNull(transport.EntrySound(EditorAction.EnterNote, before));
         Assert.Null(transport.EntrySound(EditorAction.Delete, before));
 

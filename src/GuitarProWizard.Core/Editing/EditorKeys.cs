@@ -4,6 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 public enum EditorAction
 {
     Fret,
+    Letter,
     EnterNote,
     ShorterNote,
     LongerNote,
@@ -606,6 +607,23 @@ public static class EditorKeys
         }
 
         return defaultRow;
+    }
+
+    /// <summary>
+    /// The A-G row: a letter writes that note, but only on a track that cannot have tab (<see cref="EditorScreen.LettersWriteNotes"/>, a piano). It is not in <see cref="All"/>, so the person
+    /// cannot rebind it and it never clashes with a plain letter key (B is Guitar bend on a guitar); <see cref="FindInScore"/> and the shortcuts window add it.
+    /// </summary>
+    public static readonly EditorKey NoteLetterRow = new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff, on a track without strings such as piano");
+
+    /// <summary>
+    /// <see cref="Find"/> for a key pressed in the score. On a track where letters write notes (<paramref name="lettersWriteNotes"/>) A to G with no Ctrl and no Alt (Shift is free) give
+    /// <see cref="NoteLetterRow"/> before any other row; everywhere else this is Find.
+    /// </summary>
+    public static EditorKey? FindInScore(string keyName, bool ctrl, bool shift, bool alt, bool lettersWriteNotes)
+    {
+        string key = Normalize(keyName);
+        bool isNoteLetter = lettersWriteNotes && !ctrl && !alt && key.Length == 1 && key[0] is >= 'A' and <= 'G';
+        return isNoteLetter ? NoteLetterRow : Find(keyName, ctrl, shift, alt: alt);
     }
 
     /// <summary>The same lookup in the given rows (the defaults, or the defaults with the person's own keys).</summary>

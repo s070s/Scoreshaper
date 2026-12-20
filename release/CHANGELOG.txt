@@ -16,6 +16,9 @@ Audio Add-on (download the new add-on, about 15 MB: it needs ScoreShaper 2.10.0 
 - A file longer than 10 minutes, a file too big for the PC and a file that cannot be read each get a plain sentence.
 - The add-on carries two finders made by others, Basic Pitch (Spotify) and Beat This! (JKU Linz); their licenses are in the add-on's notices file.
 
+Keys
+- On a track without strings, such as piano, the letters A to G write notes again.
+
 2.9.0 (2026-12)
 Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, and more ways to write and export songs.
 

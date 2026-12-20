@@ -117,7 +117,8 @@ public class EditorKeysTests
     [Fact]
     public void KeyList_HasAKeyForEveryAction_AndFindGivesItsRowBack()
     {
-        Assert.All(Enum.GetValues<EditorAction>(), action => Assert.Contains(EditorKeys.All, row => row.Action == action));
+        // The A-G note row is kept out of the list on purpose (it works only on a track without strings): FindInScore gives it.
+        Assert.All(Enum.GetValues<EditorAction>().Where(action => action != EditorAction.Letter), action => Assert.Contains(EditorKeys.All, row => row.Action == action));
         foreach (var row in EditorKeys.All)
         {
             Assert.All(EditorKeys.KeysOf(row), key => Assert.Equal(row, EditorKeys.Find(key, row.Ctrl, row.Shift, row.Scope, row.Alt)));
@@ -601,10 +602,90 @@ public class EditorKeysTests
         Assert.Equal("Copy or cut some music first.", Press(keys, "V", ctrl: true).Message);
     }
 
-    [Fact]
-    public void LettersAToG_DoNotTypeNotes_AndTheStaffTakesUpDownAndEnter()
+    private const string OnePiano = "\\title \"Keys\" . \\track \"Piano\" \\instrument piano :4 r r r r | r r r r |";
+    private const string OneDrumKit = "\\title \"Keys\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 42 |";
+
+    private static (EditorScreen Screen, EditorKeyActions Keys) OpenSong(string alphaTex)
     {
-        // A to G type no notes; a letter may open a tool (B is Guitar Pro's Bend), never a note.
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return (screen, new EditorKeyActions(screen, new EditorToolbar(screen)));
+    }
+
+    private static EditResult PressInScore(EditorScreen screen, EditorKeyActions keys, string key, bool ctrl = false, bool shift = false)
+    {
+        var row = EditorKeys.FindInScore(key, ctrl, shift, alt: false, screen.LettersWriteNotes);
+        Assert.NotNull(row);
+        return keys.Do(row, key);
+    }
+
+    [Theory]
+    [InlineData("A", false, 57)]
+    [InlineData("B", false, 59)]
+    [InlineData("C", false, 60)]
+    [InlineData("D", false, 62)]
+    [InlineData("E", false, 64)]
+    [InlineData("F", false, 65)]
+    [InlineData("G", false, 67)]
+    [InlineData("C", true, 60)]
+    [InlineData("G", true, 67)]
+    public void PianoTrack_LettersAToG_WriteTheNote_WithOrWithoutShift_InOneUndoStepAndHeard(string letter, bool shift, int pitch)
+    {
+        var (screen, keys) = OpenSong(OnePiano);
+        Assert.True(screen.LettersWriteNotes);
+        // The first note has no note before it, so the letter lands at the cursor's pitch octave; the second is nearest the first (C = 60).
+        Assert.True(PressInScore(screen, keys, "C").Success);
+        int stepsBefore = screen.History.UndoSteps;
+
+        var result = PressInScore(screen, keys, letter, shift: shift);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(stepsBefore + 1, screen.History.UndoSteps);
+        var notes = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).ToList();
+        Assert.Equal(2, notes.Count);
+        Assert.Equal(pitch % 12, (int)notes[1].RealValue % 12);
+        Assert.Equal(EditorAction.Letter, EditorKeys.FindInScore(letter, false, shift, false, lettersWriteNotes: true)?.Action);
+    }
+
+    [Fact]
+    public void PianoTrack_B_WritesTheNoteB_NotTheBendTool_AndCtrlAIsStillSelectAll()
+    {
+        Assert.Equal(EditorAction.Letter, EditorKeys.FindInScore("B", false, false, false, lettersWriteNotes: true)?.Action);
+        Assert.Equal(EditorAction.SelectAll, EditorKeys.FindInScore("A", true, false, false, lettersWriteNotes: true)?.Action);
+        Assert.Equal(EditorKeys.Find("A", true, false)?.Action, EditorKeys.FindInScore("A", true, false, false, lettersWriteNotes: true)?.Action);
+        Assert.Equal(EditorKeys.Find("B", true, true)?.Action, EditorKeys.FindInScore("B", true, true, false, lettersWriteNotes: true)?.Action);
+        Assert.Equal(EditorKeys.Find("C", false, false, alt: true)?.Action, EditorKeys.FindInScore("C", false, false, true, lettersWriteNotes: true)?.Action);
+        Assert.Equal(EditorAction.Rest, EditorKeys.FindInScore("R", false, false, false, lettersWriteNotes: true)?.Action);
+    }
+
+    [Fact]
+    public void GuitarAndDrumTracks_LettersKeepTheirOldMeaning_BIsBendAndTheOthersDoNothing()
+    {
+        var (guitar, _) = OpenSong(OneGuitar);
+        var (drums, _) = OpenSong(OneDrumKit);
+        Assert.False(guitar.LettersWriteNotes);
+        Assert.False(drums.LettersWriteNotes);
+
+        Assert.Equal(EditorAction.GuitarBend, EditorKeys.FindInScore("B", false, false, false, guitar.LettersWriteNotes)?.Action);
+        Assert.Equal(EditorAction.GuitarBend, EditorKeys.FindInScore("B", false, false, false, drums.LettersWriteNotes)?.Action);
+        Assert.Null(EditorKeys.FindInScore("C", false, false, false, guitar.LettersWriteNotes));
+        Assert.Null(EditorKeys.FindInScore("C", false, false, false, drums.LettersWriteNotes));
+    }
+
+    [Fact]
+    public void LetterRow_IsNotInTheRebindableKeyList_ButIsInTheShortcutsWindowWithWordsForTracksWithoutStrings()
+    {
+        Assert.DoesNotContain(EditorKeys.All, row => row.Action == EditorAction.Letter);
+        var line = Assert.Single(AppKeys.Rows(), row => row.Caption == "A-G");
+        Assert.Equal("Notes", line.Group);
+        Assert.Contains("without strings", line.Words);
+    }
+
+    [Fact]
+    public void LettersAToG_DoNotTypeNotes_OnATrackWithTab_AndTheStaffTakesUpDownAndEnter()
+    {
+        // A to G are no row of the key list; a letter may open a tool (B is Guitar Pro's Bend), never a note. Only a track without strings takes letters (FindInScore).
         Assert.All("ABCDEFG", letter => Assert.True(EditorKeys.Find(letter.ToString(), false, false) is not { } row || EditorTools.Registry.ForAction(row.Action) is not null, $"{letter} types a note."));
         Assert.Equal(EditorAction.GuitarBend, EditorKeys.Find("B", false, false)?.Action);
         Assert.DoesNotContain(EditorKeys.All, row => EditorKeys.KeysOf(row).Contains("A-G"));

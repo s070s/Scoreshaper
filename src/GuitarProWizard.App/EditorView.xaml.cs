@@ -1257,7 +1257,7 @@ public partial class EditorView : UserControl
         }
 
         string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
-        var action = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), alt: modifiers.HasFlag(ModifierKeys.Alt))?.Action;
+        var action = EditorKeys.FindInScore(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt), Model.TrackTakesLetters)?.Action;
         if (action is not { } found || !EditorKeys.IsRunByWindow(found))
         {
             return false;
