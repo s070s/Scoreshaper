@@ -147,6 +147,16 @@ public sealed class AudioAddonScreenTests
         Assert.DoesNotContain('_', string.Concat(AudioAddonScreen.StageNames));
     }
 
+    [Fact]
+    public void TheAboutLine_NamesBothModels_InOneLine()
+    {
+        // AU-0083: one About line of the add-on screen names Basic Pitch and beat_this.
+        Assert.StartsWith("About: ", AudioAddonScreen.About, StringComparison.Ordinal);
+        Assert.Contains("Basic Pitch", AudioAddonScreen.About, StringComparison.Ordinal);
+        Assert.Contains("beat_this", AudioAddonScreen.About, StringComparison.Ordinal);
+        Assert.DoesNotContain('\n', AudioAddonScreen.About);
+    }
+
     // --- SS-AU2-FAILS: the sentences about the add-on itself, shown on its problem screen ---
 
     [Fact]

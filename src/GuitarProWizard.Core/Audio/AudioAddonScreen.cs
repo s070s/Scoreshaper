@@ -31,6 +31,8 @@ public sealed class AudioAddonScreen
     public const string CheckAgainButton = "Check again";
     public const string WindowsWarning = "Windows may say it protected your PC the first time. Click More info, then Run anyway.";
     public const string Privacy = "Works offline and sends nothing anywhere. Full band recordings are not supported yet.";
+    /// <summary>The one About line that names the add-on's models (AU-0083): honest credit, no window of its own. Their licences are in the add-on's THIRD-PARTY-NOTICES.txt.</summary>
+    public const string About = "About: the add-on finds notes with Basic Pitch (Spotify) and beats with beat_this (CPJKU).";
     public const string AreaTitle = "Audio";
 
     /// <summary>The four stages of bringing in a sound file, in order, each with its grey line.</summary>

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
 using GuitarProWizard.Core.Editing;
@@ -52,6 +53,8 @@ public sealed class PianoControl : FrameworkElement
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, Layout is null ? 0 : KeyboardHeight);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DrawnElementPeer(this, AutomationControlType.Custom);
 
     protected override void OnRender(DrawingContext drawingContext)
     {

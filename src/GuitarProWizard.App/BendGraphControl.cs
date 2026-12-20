@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
 using GuitarProWizard.Core.Editing;
@@ -43,6 +44,8 @@ public sealed class BendGraphControl : FrameworkElement
     private double PlotHeight => Math.Max(1, ActualHeight - TopMargin - BottomMargin);
 
     protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(availableSize.Width) ? FallbackWidth : availableSize.Width, GraphHeight);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DrawnElementPeer(this, AutomationControlType.Custom);
 
     /// <summary>The place of a point on the screen (up the grid is up the screen).</summary>
     private Point ScreenOf((int Offset, int Value) point)

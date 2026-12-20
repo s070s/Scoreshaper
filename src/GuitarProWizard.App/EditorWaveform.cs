@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using GuitarProWizard.Core.Playback;
 
@@ -48,6 +49,8 @@ public sealed class EditorWaveform : FrameworkElement
     }
 
     protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, StripHeight);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DrawnElementPeer(this, AutomationControlType.Image);
 
     protected override void OnRender(DrawingContext drawingContext)
     {

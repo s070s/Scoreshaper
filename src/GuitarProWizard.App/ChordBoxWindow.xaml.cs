@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -181,6 +182,8 @@ public sealed class ChordBoxGrid : FrameworkElement
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(LeftMargin + ((State?.StringCount ?? 0) * CellWidth), NutRowHeight + (ChordBox.ShownFrets * FretHeight));
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DrawnElementPeer(this, AutomationControlType.Custom);
 
     protected override void OnRender(DrawingContext drawingContext)
     {
