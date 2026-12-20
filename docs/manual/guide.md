@@ -292,7 +292,7 @@ Nothing changes in a song file until you save.
 
 ### The screen
 
-![The Editor with a song open: the files button, the toolbar, the overview strip, the music on its sheet, the Details panel and the track strip under the music](images/guide-2.8.0-editor.png)
+![The Editor with a song open: the files button, the toolbar, the overview strip, the music on its sheet, the Details panel and the track strip under the music](images/guide-2.9.0-editor.png)
 
 - The main window always opens maximized, on the screen it was last on. The size you had is kept for when you make it smaller.
 - The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
@@ -444,7 +444,7 @@ are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has grou
 - The marks that most players use most have keys: **P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
   **Ctrl+Shift+F1** (**Ghost note**). The other lines have no key; use the menu or **Find a tool**.
 
-![The Note menu with its Technique submenu open: the groups Pitch, Slides, Right hand, Touch, Accents, Grace notes, Fingering and Drums](images/guide-2.8.0-technique-menu.png)
+![The Note menu with its Technique submenu open: the groups Pitch, Slides, Right hand, Touch, Accents, Grace notes, Fingering and Drums](images/guide-2.9.0-technique-menu.png)
 
 The groups of the **Technique** submenu:
 
@@ -497,7 +497,7 @@ with the **Drums** instrument.
   **Load kit** puts a saved kit in the list: the hits of the song follow their drums by name, and a drum the saved kit does not have stays as it is. **Delete kit** asks first.
   **OK** is one undo step; **Cancel** leaves the song as it was, and the staff shows the change while the window is open.
 
-![The Kit map window of a drum track: a list of the drums with Name, MIDI number, Staff line, Head and Used, the Add piece, Delete piece and Standard kit buttons, the boxes to save and load a kit, and OK and Cancel](images/guide-2.8.0-kit-map.png)
+![The Kit map window of a drum track: a list of the drums with Name, MIDI number, Staff line, Head and Used, the Add piece, Delete piece and Standard kit buttons, the boxes to save and load a kit, and OK and Cancel](images/guide-2.9.0-kit-map.png)
 - **Hi-hat state** (**Technique**, **Drums**) changes the selected hi-hat hits to the next state: closed, half open, open. **Rim shot** turns the
   selected snare hits into rim shots, or back. **Flam** adds or removes a flam, **Drum roll** a roll. **Ghost note** and **Grace notes…** work on drum hits too, and so do the **Accents**.
   Each is one undo step. They are described under **Drums** in the roll chapter as well.
@@ -699,14 +699,14 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
   **From notes** fills the dots from the strings and frets of the beat's notes, **From name** fills them with a common shape of the typed name on this track's tuning, and **Hear** plays the shape.
   When the tuning changes after a box was drawn, the window says the box was drawn for other strings; it stays a drawing until you edit it. A box needs a name.
 
-![The Chord box window: the chord name Am, First fret and Barre, the grid of strings and frets with the dots of the shape, and the From notes, From name and Hear buttons](images/guide-2.8.0-chord-box.png)
+![The Chord box window: the chord name Am, First fret and Barre, the grid of strings and frets with the dots of the shape, and the From notes, From name and Hear buttons](images/guide-2.9.0-chord-box.png)
 
 - **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
   to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
   and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. The verse is
   replaced from that bar to the end of the song, an empty box clears it, and the other verses stay.
 
-![The Lyrics window: the From bar box, a Verse box with words typed, the empty boxes of the other verses and a line that says how many syllables it writes](images/guide-2.8.0-lyrics.png)
+![The Lyrics window: the From bar box, a Verse box with words typed, the empty boxes of the other verses and a line that says how many syllables it writes](images/guide-2.9.0-lyrics.png)
 - **A Guitar Pro save** keeps texts, chord names, chord boxes and lyrics on beats with notes or a written rest. A text or chord name on an empty beat, and a chord name on a box with no fret, are left out and the
   warning names the bars (see **What a Guitar Pro save keeps** under **Score tools**).
 
@@ -730,7 +730,7 @@ then names that hold them, then lines found by their group or key words; among e
 first. **Up** and **Down** choose, **Enter** or a double click does what the menu line does. A line that cannot work now is greyed, and
 the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first.").
 
-![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.8.0-tools-menu.png)
+![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.9.0-tools-menu.png)
 
 Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
 
@@ -756,7 +756,7 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   does the rest, and the message under the music names the skipped beats. A tool that cannot do its job says why, in a plain
   sentence, and changes nothing.
 
-![The Transpose dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.8.0-tool-dialog.png)
+![The Transpose dialog: a box for each setting with - and + beside the numbers, "Show the change in the music", a sentence that says what will happen, and the OK and Cancel buttons](images/guide-2.9.0-tool-dialog.png)
 
 **Select mode: New, Add or Subtract**
 
@@ -1616,7 +1616,7 @@ the other way round. Nothing changes in a song file until you save.
   and choose **Open in piano roll** to open it with the roll alone; **Open in piano roll** (**Tools**, **Piano roll view**, or the roll's
   menu) asks for a song file and does the same; it works with no song open too.
 
-![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.8.0-roll.png)
+![The piano roll with a song open: the tool bar, the ruler, the notes on their grid, the keyboard at the left, the velocity lane and the status line](images/guide-2.9.0-roll.png)
 
 - The **tool bar** above the grid has the tools (**Pencil**, **Select**, **Erase**, **Stamp**, **Point**, **Cut** and **Brush**), **Snap**, the
   **grid step**, **Scale lock**, the scale choices and **Velocity lane**. The choices of the chosen tool (**Bend up** and **down** of **Point**, the chord, inversion, voicing and bass note of the **Stamp**) are at the end of the bar, so the rest keeps its place. On a drum track **Point**, **Stamp**, **Cut** and **Brush** are off and the **Pencil** is used.
@@ -1630,7 +1630,7 @@ the other way round. Nothing changes in a song file until you save.
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
 - The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
 
-![The piano roll in the split view: the score on top and the roll under it](images/guide-2.8.0-roll-split.png)
+![The piano roll in the split view: the score on top and the roll under it](images/guide-2.9.0-roll-split.png)
 
 ### Draw, move, resize and erase notes
 
@@ -2080,7 +2080,7 @@ ScoreShaper says so too: download the matching one.
 
 The Audio area shows four stages: **Sound file**, **What is in it**, **Find the notes** and **Check the notes**.
 
-![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.8.0-audio.png)
+![The Audio area with a sound file chosen, "One instrument" selected and the Find the notes button](images/guide-2.9.0-audio.png)
 
 1. **Sound file.** Press **Choose** (**Change** once a file is chosen) or drop a file onto the page. WAV, MP3, FLAC and M4A are read. The page
    shows the name and the length of the file.
@@ -2103,7 +2103,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    **Later** and **Check the notes** save the song in **Your songs \ From audio**, named after the sound file (a number is added when that name is
    taken). Its file name carries no mark.
 
-   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.8.0-audio-result.png)
+   ![The Audio area when the notes are found: the number of notes, how many are sure and how many are to check, the tempo and the key](images/guide-2.9.0-audio-result.png)
 4. **Check the notes.** Press **Check the notes** to open the song in the Editor, or **Later** to leave it for another time.
    **Start over** goes back to the first stage and saves nothing.
 
@@ -2113,7 +2113,7 @@ A song made from audio opens in the Editor with a **check bar** at the top. It s
 example "12 notes to check", and the song shows "12 to check" in the files panel.
 Notes that are not sure are shown in a second colour with a dotted outline.
 
-![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.8.0-audio-check.png)
+![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.9.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
 - **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in

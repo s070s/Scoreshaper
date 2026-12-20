@@ -28,6 +28,9 @@ Build the files with `pwsh release/make-release.ps1` (zip) and `pwsh release/mak
 > 2.6 list is one line), the feature list and "New in 2.7.0" block below, and devlog 7 (section 9b). The itch.io texts
 > carry no price line. The checksums in sections 9a still name 2.6.0 until the 2.7.0 zips are built.
 
+> **2.9.0 texts (2026-12).** A "New in 2.9" list in `release/itch-description.html`, the feature list and the "New in 2.9.0" block below.
+> No new store picture. The itch.io texts carry no price line.
+
 > **2.8.0 texts (2026-12).** One new line for Editor stage 3 in the "New in 2.8" list of `release/itch-description.html`,
 > in the feature list and in the "New in 2.8.0" block below, and one new store picture,
 > `release/images/screenshot-12-voices-dynamics.png` (a song with two voices, dynamics and a title frame; add it after
@@ -157,6 +160,12 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
 > - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
 >
+> **New in 2.9.0: Guitar Pro keys, bend graphs, a mixer, practice tools and a song check**
+>
+> - Guitar Pro keys in the score, and your own keys for any action in All settings.
+> - Bend and whammy bar curve graphs, a mixer with volume and pan, tempo changes at any bar, a loop with a speed trainer, and a song check for bar lengths.
+> - Export a song as a text tab or MusicXML, and open a text tab.
+>
 > **New in 2.8.0: voices, marks, bars, rhythm, tracks, text, layout and printing**
 >
 > - Up to four voices, dynamics, slurs, clefs, a pickup bar, custom tuplets, parts, a title frame, and Export and Print in the File menu.
@@ -246,6 +255,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
 - An editor for guitar techniques, drums, song structure and text (new in 2.7.0)
 - Up to four voices, dynamics, clefs, parts, a title frame, Export and Print in the Editor (new in 2.8.0)
+- Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, text tab and MusicXML export (new in 2.9.0)
 - 58 score tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
   strums, pitch bends, velocity, humanize, quantize and swing, note lengths, generators and a pattern library
 - Fretboard and Percussion panes: enter notes by clicking
@@ -517,8 +527,8 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >
 > Check the file (optional): in PowerShell run `Get-FileHash <zip file> -Algorithm SHA256` and compare the result
 > with the SHA-256 of your zip:
-> ScoreShaper-2.8.0-win-x64.zip: AC1FFFBD392E531D7C9D475BB1925510DB81ACB17772B17AF8402ECDB9F171AB
-> ScoreShaper-Demo-2.8.0-win-x64.zip: E8BA9FE381F18B0764168AB6931B3A4BA7C82B36E433A19444EFFC63E27B0087
+> ScoreShaper-2.9.0-win-x64.zip: 6879199768EF5182A2047D63368579DD9B2013F0458674577D88E5A1784070A3
+> ScoreShaper-Demo-2.9.0-win-x64.zip: 92B18501E6178B80835EB1E510A332EE3BB90DFCD4E2B4EF6082211595180615
 >
 > Needs Windows 10 or 11 (64-bit). No account, no internet.
 
