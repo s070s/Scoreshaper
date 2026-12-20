@@ -18,8 +18,18 @@ public sealed record TempoScore(double Found, bool IsRight, bool IsHalfOrDouble)
 /// </summary>
 public sealed record CrossScore(int Found, int Sure, double SurePrecision, double UnsureShare, double RightCoveredBySure);
 
-/// <summary>The scores of one transcription. Each part is null when the method gave nothing for it.</summary>
-public sealed record Evaluation(NoteScore? Pitched, NoteScore? Drums, TempoScore? Tempo, CrossScore? Cross = null);
+/// <summary>
+/// The scores of one transcription. Each part is null when the method gave nothing for it. The gate adds the scores of Basic Pitch
+/// on the whole audio, with and without the overtone filter, and compares the cross-check with the stage 2 baseline too.
+/// </summary>
+public sealed record Evaluation(
+    NoteScore? Pitched,
+    NoteScore? Drums,
+    TempoScore? Tempo,
+    CrossScore? Cross = null,
+    NoteScore? BasicPitchWhole = null,
+    NoteScore? BasicPitchRaw = null,
+    CrossScore? CrossStage2 = null);
 
 /// <summary>What a method found: its notes, its tempo (0 = none), and which kinds of notes it was asked for.</summary>
 public sealed record Prediction(IReadOnlyList<ScoredNote> Notes, double Bpm, bool ExpectPitched, bool ExpectDrums, bool ExpectCrossCheck = false);

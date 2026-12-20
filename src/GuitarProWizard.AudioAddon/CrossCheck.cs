@@ -3,8 +3,14 @@ using GuitarProWizard.Core.Audio;
 namespace GuitarProWizard.AudioAddon;
 
 /// <summary>
-/// Compares the notes of pYIN with the notes of the spectrum method. A pYIN note the spectrum method also finds is sure,
-/// every other note is unsure and keeps what the spectrum method heard near it. A note after a bend or slide is always unsure.
+/// Compares the notes of the main finder (pYIN for single notes, Basic Pitch for chords) with the notes of the other ways: the
+/// spectrum method, and for single notes also Basic Pitch. A main note that every other way also finds is sure (for single notes all
+/// three ways agree); every other note is unsure and keeps what the other ways heard near it. A note after a bend or slide is always unsure.
+/// "Two of three" was measured first and was not good enough: pYIN and Basic Pitch make the same mistakes on bends and distorted
+/// notes, so a note they both found was sure but wrong (sure notes right: bends-slides 84 %, distorted 94.5 %, fast run 97 %).
+/// A single note that all three ways agree on takes the start time of Basic Pitch's note: the agreement allows a start up to 50 ms
+/// from each way, and pYIN's start can lie just outside the 50 ms the scoring allows from the real start, while Basic Pitch's start
+/// is the model's own onset (fast run: two right notes counted wrong for that, 95.6 % sure right instead of 100 %).
 /// </summary>
 public static class CrossCheck
 {
@@ -17,21 +23,29 @@ public static class CrossCheck
     /// </summary>
     public const double HeardAsWindowSeconds = 0.1;
 
-    /// <summary>The pYIN notes, each marked sure or unsure; the notes come back in the same order.</summary>
-    public static IReadOnlyList<FoundNote> Mark(IReadOnlyList<FoundNote> pyinNotes, IReadOnlyList<FoundNote> spectrumNotes)
+    /// <summary>
+    /// The main finder's notes, each marked sure or unsure; the notes come back in the same order. With one more way
+    /// (<paramref name="thirdNotes"/>) a note is sure only when it agrees with the spectrum method and with that way.
+    /// </summary>
+    public static IReadOnlyList<FoundNote> Mark(IReadOnlyList<FoundNote> mainNotes, IReadOnlyList<FoundNote> spectrumNotes, IReadOnlyList<FoundNote>? thirdNotes = null)
     {
-        HashSet<int> sureIndexes = FindAgreedNotes(pyinNotes, spectrumNotes, out HashSet<int> usedSpectrumIndexes);
+        IReadOnlyList<FoundNote>[] otherWays = thirdNotes == null ? [spectrumNotes] : [spectrumNotes, thirdNotes];
+        Dictionary<int, int>[] agreements = otherWays.Select(way => FindAgreedNotes(mainNotes, way)).ToArray();
+        HashSet<int>[] usedIndexes = agreements.Select(agreement => agreement.Values.ToHashSet()).ToArray();
+
         var marked = new List<FoundNote>();
-        for (int index = 0; index < pyinNotes.Count; index++)
+        for (int index = 0; index < mainNotes.Count; index++)
         {
-            FoundNote note = pyinNotes[index];
-            if (sureIndexes.Contains(index) && !note.AfterBend)
+            FoundNote note = mainNotes[index];
+            bool agreed = agreements.All(agreement => agreement.ContainsKey(index));
+            if (agreed && !note.AfterBend)
             {
-                marked.Add(note with { Sure = true, HeardAsPitch = note.Pitch });
+                double start = thirdNotes == null ? note.StartSeconds : thirdNotes[agreements[^1][index]].StartSeconds;
+                marked.Add(note with { Sure = true, HeardAsPitch = note.Pitch, StartSeconds = start, EndSeconds = Math.Max(note.EndSeconds, start) });
                 continue;
             }
 
-            int heardAs = HeardAs(note, spectrumNotes, usedSpectrumIndexes, sureIndexes.Contains(index));
+            int heardAs = HeardAs(note, otherWays, usedIndexes, agreed);
             marked.Add(note with { Sure = false, HeardAsPitch = heardAs });
         }
 
@@ -39,41 +53,42 @@ public static class CrossCheck
     }
 
     // One to one: the same pitch, a start within the tolerance, the closest starts first (like the scoring's matching).
-    private static HashSet<int> FindAgreedNotes(IReadOnlyList<FoundNote> pyinNotes, IReadOnlyList<FoundNote> spectrumNotes, out HashSet<int> usedSpectrumIndexes)
+    // Gives, for each main note that has one, the index of the note of the other way that agrees with it.
+    private static Dictionary<int, int> FindAgreedNotes(IReadOnlyList<FoundNote> mainNotes, IReadOnlyList<FoundNote> otherNotes)
     {
-        var candidates = new List<(int PyinIndex, int SpectrumIndex, double Distance)>();
-        for (int pyinIndex = 0; pyinIndex < pyinNotes.Count; pyinIndex++)
+        var candidates = new List<(int MainIndex, int OtherIndex, double Distance)>();
+        for (int mainIndex = 0; mainIndex < mainNotes.Count; mainIndex++)
         {
-            for (int spectrumIndex = 0; spectrumIndex < spectrumNotes.Count; spectrumIndex++)
+            for (int otherIndex = 0; otherIndex < otherNotes.Count; otherIndex++)
             {
-                double distance = Math.Abs(pyinNotes[pyinIndex].StartSeconds - spectrumNotes[spectrumIndex].StartSeconds);
-                if (distance <= StartToleranceSeconds && pyinNotes[pyinIndex].Pitch == spectrumNotes[spectrumIndex].Pitch)
+                double distance = Math.Abs(mainNotes[mainIndex].StartSeconds - otherNotes[otherIndex].StartSeconds);
+                if (distance <= StartToleranceSeconds && mainNotes[mainIndex].Pitch == otherNotes[otherIndex].Pitch)
                 {
-                    candidates.Add((pyinIndex, spectrumIndex, distance));
+                    candidates.Add((mainIndex, otherIndex, distance));
                 }
             }
         }
 
-        var agreed = new HashSet<int>();
-        usedSpectrumIndexes = [];
+        var agreed = new Dictionary<int, int>();
+        var usedOtherIndexes = new HashSet<int>();
         // OrderBy keeps the order of equal distances.
         foreach (var candidate in candidates.OrderBy(candidate => candidate.Distance))
         {
-            if (agreed.Contains(candidate.PyinIndex) || usedSpectrumIndexes.Contains(candidate.SpectrumIndex))
+            if (agreed.ContainsKey(candidate.MainIndex) || usedOtherIndexes.Contains(candidate.OtherIndex))
             {
                 continue;
             }
 
-            agreed.Add(candidate.PyinIndex);
-            usedSpectrumIndexes.Add(candidate.SpectrumIndex);
+            agreed.Add(candidate.MainIndex, candidate.OtherIndex);
+            usedOtherIndexes.Add(candidate.OtherIndex);
         }
 
         return agreed;
     }
 
-    // The pitch of the closest spectrum note in the window; a spectrum note that already confirmed another note is left out.
-    // A note both ways agree on (only unsure because it follows a bend) was heard as its own pitch.
-    private static int HeardAs(FoundNote note, IReadOnlyList<FoundNote> spectrumNotes, HashSet<int> usedSpectrumIndexes, bool agreed)
+    // The pitch of the closest note of the other ways in the window (the spectrum method wins a tie); a note that already confirmed
+    // another note is left out. A note the ways agree on (only unsure because it follows a bend) was heard as its own pitch.
+    private static int HeardAs(FoundNote note, IReadOnlyList<FoundNote>[] otherWays, HashSet<int>[] usedIndexes, bool agreed)
     {
         if (agreed)
         {
@@ -82,13 +97,16 @@ public static class CrossCheck
 
         int heardAs = note.Pitch;
         double closest = HeardAsWindowSeconds;
-        for (int index = 0; index < spectrumNotes.Count; index++)
+        for (int way = 0; way < otherWays.Length; way++)
         {
-            double distance = Math.Abs(spectrumNotes[index].StartSeconds - note.StartSeconds);
-            if (distance <= closest && !usedSpectrumIndexes.Contains(index))
+            for (int index = 0; index < otherWays[way].Count; index++)
             {
-                closest = distance;
-                heardAs = spectrumNotes[index].Pitch;
+                double distance = Math.Abs(otherWays[way][index].StartSeconds - note.StartSeconds);
+                if (distance <= closest && !usedIndexes[way].Contains(index))
+                {
+                    closest = distance;
+                    heardAs = otherWays[way][index].Pitch;
+                }
             }
         }
 

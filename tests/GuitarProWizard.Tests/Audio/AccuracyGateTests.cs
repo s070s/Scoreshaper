@@ -109,6 +109,46 @@ public sealed class AccuracyGateTests
     }
 
     [Fact]
+    public void BasicPitchNumbers_AreCheckedLikeNotes_WithAndWithoutOvertones()
+    {
+        var baseline = new Evaluation(null, null, null, BasicPitchWhole: Notes(93.4, 100), BasicPitchRaw: Notes(52.7, 100));
+
+        Assert.True(AllPassed(baseline, new Evaluation(null, null, null, BasicPitchWhole: Notes(91.4, 100), BasicPitchRaw: Notes(50.7, 98))));
+        Assert.False(AllPassed(baseline, new Evaluation(null, null, null, BasicPitchWhole: Notes(91.3, 100), BasicPitchRaw: Notes(52.7, 100))));
+        Assert.False(AllPassed(baseline, new Evaluation(null, null, null, BasicPitchWhole: Notes(93.4, 100), BasicPitchRaw: Notes(52.7, 97.9))));
+        Assert.False(AllPassed(baseline, new Evaluation(null, null, null))); // a Basic Pitch score the run did not give fails
+    }
+
+    [Fact]
+    public void ThreeWayCrossCheck_IsComparedWithTheStageTwoNumbers_AsWellAsStageOne()
+    {
+        var baseline = new Evaluation(null, null, null, Cross(100, 40, 63), CrossStage2: Cross(98, 57, 70));
+
+        Assert.True(AllPassed(baseline, new Evaluation(null, null, null, Cross(100, 40, 70))));
+        Assert.False(AllPassed(baseline, new Evaluation(null, null, null, Cross(95, 40, 70))));
+        Assert.Contains(AccuracyGate.Compare(CaseName, baseline, new Evaluation(null, null, null, Cross(95, 40, 70))),
+            row => row.Measure == "cross 3-way sure precision" && !row.Passed);
+    }
+
+    [Fact]
+    public void Baseline_HasTheNewMethodKeys_WithTheResearchNumbers()
+    {
+        IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));
+
+        Assert.Equal(93.4, baseline["mono-clean"].BasicPitchWhole!.Precision);
+        Assert.Equal(52.7, baseline["mono-clean"].BasicPitchRaw!.Precision);
+        Assert.Equal(66.4, baseline["bass-line"].BasicPitchWhole!.Recall);
+        Assert.Equal(100, baseline["mono-clean"].CrossStage2!.SurePrecision);
+        Assert.Equal(97.8, baseline["mono-distorted"].CrossStage2!.SurePrecision);
+        Assert.Null(baseline["drums"].BasicPitchWhole);
+        Assert.Null(baseline["drums"].CrossStage2);
+
+        using System.Text.Json.JsonDocument raw = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));
+        System.Text.Json.JsonElement methods = raw.RootElement.GetProperty("cases").GetProperty("mono-clean").GetProperty("methods");
+        Assert.True(methods.TryGetProperty("tempo-beatthis", out _));
+    }
+
+    [Fact]
     public void Baseline_LoadsTheShippedMethodsOfEveryCase()
     {
         IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));

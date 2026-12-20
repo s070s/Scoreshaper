@@ -90,4 +90,6 @@ public static class AudioFailures
     public const string UnknownFormat = "ScoreShaper cannot read this kind of sound file. Use a WAV, MP3, FLAC or M4A file.";
 
     public const string Unexpected = "Something went wrong while listening to this sound file. Try again, or export the file again.";
+
+    public const string NoNotes = "No notes were found in this sound file. Try another file.";
 }

@@ -1,5 +1,5 @@
 {
-  "about": "The research numbers (AUDIO-RESEARCH sections 5 and 6, research/audio/results/results.json) for the seven stage-1 cases, on generated music only. Precision and recall in percent; found notes right when the pitch is the same and the start within 50 ms (drums: same piece).",
+  "about": "The research numbers (AUDIO-RESEARCH sections 5 and 6, research/audio/results/results.json) for the seven stage-1 cases, on generated music only. Precision and recall in percent; found notes right when the pitch is the same and the start within 50 ms (drums: same piece). The gate names for Basic Pitch on the whole audio are basicpitch-whole (quiet overtones left out) and basicpitch-raw: the same numbers as whole-basicpitch and raw-whole-basicpitch.",
   "cases": {
     "mono-clean": {
       "kind": "single-note line, clean guitar",
@@ -77,6 +77,24 @@
             "found": 137,
             "matched": 128,
             "precision": 93.4,
+            "recall": 100
+          }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 128,
+            "found": 137,
+            "matched": 128,
+            "precision": 93.4,
+            "recall": 100
+          }
+        },
+        "basicpitch-raw": {
+          "pitched": {
+            "right": 128,
+            "found": 243,
+            "matched": 128,
+            "precision": 52.7,
             "recall": 100
           }
         }
@@ -207,6 +225,24 @@
             "precision": 58.2,
             "recall": 96.9
           }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 128,
+            "found": 213,
+            "matched": 124,
+            "precision": 58.2,
+            "recall": 96.9
+          }
+        },
+        "basicpitch-raw": {
+          "pitched": {
+            "right": 128,
+            "found": 289,
+            "matched": 124,
+            "precision": 42.9,
+            "recall": 96.9
+          }
         }
       },
       "crossChecks": {
@@ -333,6 +369,24 @@
             "found": 297,
             "matched": 256,
             "precision": 86.2,
+            "recall": 100
+          }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 256,
+            "found": 297,
+            "matched": 256,
+            "precision": 86.2,
+            "recall": 100
+          }
+        },
+        "basicpitch-raw": {
+          "pitched": {
+            "right": 256,
+            "found": 409,
+            "matched": 256,
+            "precision": 62.6,
             "recall": 100
           }
         }
@@ -463,6 +517,24 @@
             "precision": 45.7,
             "recall": 100
           }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 64,
+            "found": 140,
+            "matched": 64,
+            "precision": 45.7,
+            "recall": 100
+          }
+        },
+        "basicpitch-raw": {
+          "pitched": {
+            "right": 64,
+            "found": 168,
+            "matched": 64,
+            "precision": 38.1,
+            "recall": 100
+          }
         }
       },
       "crossChecks": {
@@ -591,6 +663,24 @@
             "precision": 41.5,
             "recall": 66.4
           }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 128,
+            "found": 205,
+            "matched": 85,
+            "precision": 41.5,
+            "recall": 66.4
+          }
+        },
+        "basicpitch-raw": {
+          "pitched": {
+            "right": 128,
+            "found": 299,
+            "matched": 85,
+            "precision": 28.4,
+            "recall": 66.4
+          }
         }
       },
       "crossChecks": {
@@ -712,6 +802,24 @@
           }
         },
         "whole-basicpitch": {
+          "pitched": {
+            "right": 32,
+            "found": 41,
+            "matched": 32,
+            "precision": 78,
+            "recall": 100
+          }
+        },
+        "basicpitch-whole": {
+          "pitched": {
+            "right": 32,
+            "found": 41,
+            "matched": 32,
+            "precision": 78,
+            "recall": 100
+          }
+        },
+        "basicpitch-raw": {
           "pitched": {
             "right": 32,
             "found": 41,

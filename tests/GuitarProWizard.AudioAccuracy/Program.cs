@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using GuitarProWizard.AudioAccuracy;
 using GuitarProWizard.AudioAddon;
+using GuitarProWizard.Core.Audio;
 
 // Runs a method on the rendered cases of the generated test set and writes its scores as JSON next to the research baseline.
 // Usage: GuitarProWizard.AudioAccuracy <cases folder> <output folder> [method] [case]   (default method: truth, default: all cases)
@@ -33,10 +34,10 @@ if (isGate)
     methodName = "job";
 }
 
-IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
+IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new BasicPitchMethod("basicpitch-whole", leaveOutOvertones: true), new BasicPitchMethod("basicpitch-raw", leaveOutOvertones: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
-    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend, job, song.");
+    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend, basicpitch-whole, basicpitch-raw, job, song.");
     return 1;
 }
 
@@ -57,6 +58,16 @@ var scores = new SortedDictionary<string, Evaluation>();
 foreach (AccuracyCase accuracyCase in cases)
 {
     Evaluation evaluation = Evaluator.Evaluate(accuracyCase.TruthNotes, accuracyCase.TruthBpm, method.Run(accuracyCase));
+    if (isGate && accuracyCase.Kind != AudioKind.Drums)
+    {
+        // The gate also scores Basic Pitch on the whole audio, with and without the overtone filter.
+        evaluation = evaluation with
+        {
+            BasicPitchWhole = ScorePitched(accuracyCase, new BasicPitchMethod("basicpitch-whole", leaveOutOvertones: true)),
+            BasicPitchRaw = ScorePitched(accuracyCase, new BasicPitchMethod("basicpitch-raw", leaveOutOvertones: false)),
+        };
+    }
+
     scores[accuracyCase.Name] = evaluation;
     Console.WriteLine($"{accuracyCase.Name,-16} pitched {Describe(evaluation.Pitched)}  drums {Describe(evaluation.Drums)}  tempo {(evaluation.Tempo?.IsRight == true ? "right" : "-")}{DescribeCross(evaluation.Cross)}");
 }
@@ -85,6 +96,9 @@ File.WriteAllText(Path.Combine(outputFolder, $"scores-{method.Name}.json"), Json
 string baselinePath = Path.Combine(AppContext.BaseDirectory, BaselineFileName);
 File.Copy(baselinePath, Path.Combine(outputFolder, BaselineFileName), overwrite: true);
 return isGate ? RunGate(baselinePath, scores) : 0;
+
+static NoteScore? ScorePitched(AccuracyCase accuracyCase, IAccuracyMethod method) =>
+    Evaluator.Evaluate(accuracyCase.TruthNotes, accuracyCase.TruthBpm, method.Run(accuracyCase)).Pitched;
 
 static int RunGate(string baselinePath, IReadOnlyDictionary<string, Evaluation> scores)
 {

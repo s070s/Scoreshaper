@@ -6,6 +6,9 @@ namespace GuitarProWizard.AudioAddon;
 /// <summary>
 /// The Audio Add-on's job: reads the file, finds the beats and tempo, then the notes with their cross-check (or the drum
 /// hits), reporting each step, and stops quickly when the token is cancelled. Nothing is written to disk.
+/// Single notes (Guitar, Bass, Voice): pYIN finds the notes, then the spectrum method and Basic Pitch check them (sure when two of the
+/// three agree). Chords and Piano: Basic Pitch finds the notes and the spectrum method checks them. A model that fails ends the job
+/// with the "something went wrong" sentence: the job never falls back to another way on its own.
 /// </summary>
 public sealed class AudioAddonJob : IAudioAddon
 {
@@ -20,6 +23,24 @@ public sealed class AudioAddonJob : IAudioAddon
     private const double NotesCost = 0.05;
     private const double CrossCheckCost = 0.026;
     private const double DrumHitsCost = 0.011;
+
+    // Basic Pitch's own cost per second of sound (windows and notes), measured in a Release build on the 6 pitched test-set cases
+    // (5.4 s for 235 s of sound): part of the check step for single notes, the notes step for chords.
+    private const double BasicPitchCost = 0.023;
+
+    private readonly Func<OnnxModel> _openBasicPitch;
+
+    public AudioAddonJob()
+        : this(OpenShippedBasicPitch)
+    {
+    }
+
+    /// <summary>For tests: the function that opens the Basic Pitch model (the job disposes the model after the run).</summary>
+    public AudioAddonJob(Func<OnnxModel> openBasicPitch)
+    {
+        ArgumentNullException.ThrowIfNull(openBasicPitch);
+        _openBasicPitch = openBasicPitch;
+    }
 
     public int ContractVersion => AudioContract.Version;
 
@@ -56,13 +77,16 @@ public sealed class AudioAddonJob : IAudioAddon
         }
     }
 
-    private static AudioJobResult Run(string path, AudioKind kind, IProgress<AudioStep> progress, CancellationToken cancellation)
+    private AudioJobResult Run(string path, AudioKind kind, IProgress<AudioStep> progress, CancellationToken cancellation)
     {
         double seconds = AudioFile.ReadSeconds(path);
         bool isDrums = kind == AudioKind.Drums;
+        bool basicPitchFindsNotes = kind is AudioKind.Chords or AudioKind.Piano;
         double[] expected = isDrums
             ? [ReadingCost * seconds, BeatsCost * seconds, DrumHitsCost * seconds]
-            : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, CrossCheckCost * seconds];
+            : basicPitchFindsNotes
+                ? [ReadingCost * seconds, BeatsCost * seconds, BasicPitchCost * seconds, CrossCheckCost * seconds]
+                : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds];
         var runner = new StepRunner(progress, expected, cancellation);
 
         AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), sound => $"{Math.Round(sound.Seconds)} s of sound");
@@ -76,7 +100,16 @@ public sealed class AudioAddonJob : IAudioAddon
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, beats.Half, beats.Double);
     }
 
-    private static IReadOnlyList<FoundNote> FindMarkedNotes(StepRunner runner, AudioSamples audio, AudioKind kind, CancellationToken cancellation)
+    private IReadOnlyList<FoundNote> FindMarkedNotes(StepRunner runner, AudioSamples audio, AudioKind kind, CancellationToken cancellation)
+    {
+        using OnnxModel basicPitch = _openBasicPitch();
+        return kind is AudioKind.Chords or AudioKind.Piano
+            ? FindChordNotes(runner, audio, basicPitch, kind, cancellation)
+            : FindSingleNotes(runner, audio, basicPitch, kind, cancellation);
+    }
+
+    // Single notes: pYIN is the main finder; the spectrum method and Basic Pitch (overtones left out) are the other two ways.
+    private static IReadOnlyList<FoundNote> FindSingleNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, CancellationToken cancellation)
     {
         IReadOnlyList<FoundNote> pyinNotes = runner.Run(
             AudioStepNames.Notes,
@@ -85,9 +118,43 @@ public sealed class AudioAddonJob : IAudioAddon
 
         return runner.Run(
             AudioStepNames.CrossCheck,
-            () => CrossCheck.Mark(pyinNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation)),
+            () =>
+            {
+                IReadOnlyList<FoundNote> spectrumNotes = SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation);
+                IReadOnlyList<FoundNote> basicPitchNotes = BasicPitchNotes.ToFoundNotes(FindBasicPitchNotes(runner, AudioStepNames.CrossCheck, audio, basicPitch, kind, cancellation));
+                return CrossCheck.Mark(pyinNotes, spectrumNotes, basicPitchNotes);
+            },
             marked => $"{Count(marked.Count, "note")}, {marked.Count(note => !note.Sure)} to check");
     }
+
+    // Chords and piano: Basic Pitch finds the notes (every note of its own is unsure until the spectrum method agrees).
+    private static IReadOnlyList<FoundNote> FindChordNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, CancellationToken cancellation)
+    {
+        IReadOnlyList<FoundNote> basicPitchNotes = runner.Run(
+            AudioStepNames.Notes,
+            () => BasicPitchNotes.ToFoundNotes(FindBasicPitchNotes(runner, AudioStepNames.Notes, audio, basicPitch, kind, cancellation)),
+            found => $"{Count(found.Count, "note")} so far");
+        if (basicPitchNotes.Count == 0)
+        {
+            throw new InvalidDataException(AudioFailures.NoNotes);
+        }
+
+        return runner.Run(
+            AudioStepNames.CrossCheck,
+            () => CrossCheck.Mark(basicPitchNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation)),
+            marked => $"{Count(marked.Count, "note")}, {marked.Count(note => !note.Sure)} to check");
+    }
+
+    // The model's notes for the whole sound; the step line shows the windows done. Overtones go only for single notes.
+    private static IReadOnlyList<BasicPitchNote> FindBasicPitchNotes(StepRunner runner, string stepName, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, CancellationToken cancellation)
+    {
+        BasicPitchFrames frames = BasicPitchInput.Run(basicPitch, audio, (done, all) => runner.ShowWindows(stepName, done, all), cancellation);
+        IReadOnlyList<BasicPitchNote> notes = BasicPitchNotes.Create(frames, cancellation);
+        return OvertoneFilter.IsOnFor(kind) ? OvertoneFilter.Apply(notes) : notes;
+    }
+
+    private static OnnxModel OpenShippedBasicPitch() =>
+        OnnxModel.Open(Path.Combine(OnnxModel.ModelsFolder, ModelFiles.BasicPitchName), ModelFiles.BasicPitchSha256);
 
     private static string DescribeTempo(BeatResult beats) =>
         beats.Found.BeatSeconds.Count == 0 ? "no steady beat found" : $"{Math.Round(beats.Found.BeatsPerMinute)} BPM";
@@ -119,6 +186,12 @@ public sealed class AudioAddonJob : IAudioAddon
             _nextStep++;
             progress.Report(new AudioStep(name, Done: true, stopwatch.Elapsed, describe(result), TimeLeft()));
             return result;
+        }
+
+        /// <summary>Shows how many of the model's windows are done, on the line of the step that is running.</summary>
+        public void ShowWindows(string name, int done, int all)
+        {
+            progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, $"{done} of {all} windows", TimeLeft()));
         }
 
         private TimeSpan TimeLeft()

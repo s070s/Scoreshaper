@@ -149,6 +149,119 @@ public sealed class AudioAddonTests : IDisposable
         AssertStopsQuickly(path, kind, stopAtStep, delay: TimeSpan.Zero);
     }
 
+    [ModelFact]
+    public void SingleNotes_ShowTheWindowsDoneInTheCheckStep_AndNeverTheModelName()
+    {
+        var steps = new List<AudioStep>();
+
+        new AudioAddonJob().Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None);
+
+        AudioStep[] windowLines = steps.Where(step => !step.Done && step.Result.Contains("windows")).ToArray();
+        Assert.NotEmpty(windowLines);
+        Assert.All(windowLines, line => Assert.Equal(AudioStepNames.CrossCheck, line.Name));
+        Assert.Equal("1 of 9 windows", windowLines[0].Result);
+        Assert.Equal("9 of 9 windows", windowLines[^1].Result);
+        Assert.All(windowLines, line => Assert.NotNull(line.TimeLeft));
+        Assert.DoesNotContain(steps, step => step.Name.Contains("Basic", StringComparison.OrdinalIgnoreCase) || step.Name.Contains("model", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [ModelFact]
+    public void Chords_BasicPitchFindsTheNotes_AndTheSpectrumMethodChecksThem()
+    {
+        var steps = new List<AudioStep>();
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(MakeChord(ShortSeconds), AudioKind.Chords, new RecordingProgress(steps), CancellationToken.None);
+
+        AssertStepsInOrder(steps, [AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.Notes, AudioStepNames.CrossCheck]);
+        Assert.All(steps.Where(step => !step.Done && step.Result.Contains("windows")), line => Assert.Equal(AudioStepNames.Notes, line.Name));
+        Assert.Contains(steps, step => step.Done && step.Name == AudioStepNames.Notes && step.Result.EndsWith(" so far", StringComparison.Ordinal));
+        Assert.Subset(result.Notes.Select(note => note.Pitch).ToHashSet(), new HashSet<int> { 60, 64, 67 }); // the three notes are all there
+        Assert.All(result.Notes, note => Assert.True(note.EndSeconds > note.StartSeconds));
+    }
+
+    [ModelFact]
+    public void Piano_RunsLikeChords()
+    {
+        var steps = new List<AudioStep>();
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(MakeChord(ShortSeconds), AudioKind.Piano, new RecordingProgress(steps), CancellationToken.None);
+
+        AssertStepsInOrder(steps, [AudioStepNames.Reading, AudioStepNames.Beats, AudioStepNames.Notes, AudioStepNames.CrossCheck]);
+        Assert.NotEmpty(result.Notes);
+    }
+
+    [ModelFact]
+    public void SilentChordFile_SaysNoNotesWereFound()
+    {
+        string path = WriteWav(new float[(int)(ShortSeconds * FileRate)], FileRate);
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new AudioAddonJob().Transcribe(path, AudioKind.Chords, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Equal(AudioFailures.NoNotes, error.Message);
+    }
+
+    [ModelFact]
+    public void Stop_BetweenWindows_EndsWithinTwoSeconds_AndLeavesNothing()
+    {
+        string path = MakeChord(MidSeconds);
+        string[] filesBefore = Directory.GetFileSystemEntries(folder);
+        using var cancellation = new CancellationTokenSource();
+        long cancelledAt = 0;
+        int windowLines = 0;
+        var progress = new RecordingProgress([], step =>
+        {
+            if (!step.Done && step.Result.Contains("windows") && Interlocked.Increment(ref windowLines) == 1)
+            {
+                Interlocked.Exchange(ref cancelledAt, Stopwatch.GetTimestamp());
+                cancellation.Cancel();
+            }
+        });
+
+        Assert.Throws<OperationCanceledException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Chords, progress, cancellation.Token));
+        TimeSpan latency = Stopwatch.GetElapsedTime(Interlocked.Read(ref cancelledAt));
+
+        output.WriteLine($"Stop between windows: ended {latency.TotalMilliseconds:F0} ms after the cancel.");
+        Assert.Equal(1, windowLines); // no second window was started
+        Assert.True(latency < TimeSpan.FromSeconds(2), $"Stop took {latency.TotalSeconds:F2} s.");
+        Assert.Equal(filesBefore.Order(), Directory.GetFileSystemEntries(folder).Order());
+    }
+
+    [ModelFact]
+    public void ModelThatFailsWhileRunning_GivesTheUnexpectedSentence_AndTheStageOneMethodsAreNotRunInItsPlace()
+    {
+        // The beat model under Basic Pitch's seat starts fine and then refuses Basic Pitch's input: an error halfway through the run.
+        static OnnxModel WrongModel() => OnnxModel.Open(Path.Combine(OnnxModel.ModelsFolder, ModelFiles.BeatThisName), ModelFiles.BeatThisSha256);
+        var steps = new List<AudioStep>();
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new AudioAddonJob(WrongModel).Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None));
+
+        Assert.Equal(AudioFailures.Unexpected, error.Message);
+        Assert.DoesNotContain(steps, step => step.Done && step.Name == AudioStepNames.CrossCheck); // no result came out of the failed step
+    }
+
+    [Fact]
+    public void MissingModelFile_SaysDownloadTheAddOnAgain_NotTheUnexpectedSentence()
+    {
+        static OnnxModel Missing() => OnnxModel.Open(Path.Combine(Path.GetTempPath(), "claude", "no-such-model", ModelFiles.BasicPitchName), ModelFiles.BasicPitchSha256);
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new AudioAddonJob(Missing).Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Equal("Download the add-on again: models/basic_pitch_nmp.onnx is missing.", error.Message);
+    }
+
+    [Fact]
+    public void Drums_NeverOpenTheNoteModel()
+    {
+        static OnnxModel MustNotOpen() => throw new InvalidOperationException("The drum job must not open Basic Pitch.");
+
+        AudioJobResult result = new AudioAddonJob(MustNotOpen).Transcribe(MakeClicks(ShortSeconds), AudioKind.Drums, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.NotEmpty(result.Notes);
+    }
+
     [Fact]
     public void OddSampleRate_ResamplesCorrectlyWithABoundedTable()
     {
@@ -209,8 +322,10 @@ public sealed class AudioAddonTests : IDisposable
         Assert.Equal(filesBefore.Order(), Directory.GetFileSystemEntries(folder).Order());
     }
 
-    private static void AssertStepsInOrder(List<AudioStep> steps, string[] expectedNames)
+    private static void AssertStepsInOrder(List<AudioStep> allSteps, string[] expectedNames)
     {
+        // Basic Pitch's "windows done" lines come while a step runs; the start and the end of each step are what is checked here.
+        List<AudioStep> steps = allSteps.Where(step => step.Done || step.Result == string.Empty).ToList();
         Assert.Equal(expectedNames, steps.Where(step => step.Done).Select(step => step.Name));
         Assert.Equal(expectedNames.Length * 2, steps.Count);
         for (int index = 0; index < steps.Count; index += 2)
@@ -238,6 +353,21 @@ public sealed class AudioAddonTests : IDisposable
         }
 
         return WriteWav(samples, rate);
+    }
+
+    // A C major triad (C4, E4, G4) from half a second in, as a mono WAV file.
+    private string MakeChord(double seconds)
+    {
+        const double leadSeconds = 0.5;
+        int[] pitches = [60, 64, 67];
+        float[] samples = new float[(int)(seconds * FileRate)];
+        for (int index = (int)(leadSeconds * FileRate); index < samples.Length; index++)
+        {
+            double sum = pitches.Sum(pitch => Math.Sin(2 * Math.PI * 440 * Math.Pow(2, (pitch - 69) / 12.0) * index / FileRate));
+            samples[index] = (float)(Amplitude * sum / pitches.Length);
+        }
+
+        return WriteWav(samples, FileRate);
     }
 
     // Short bursts of noise at a steady beat, as stand-in drum hits.
