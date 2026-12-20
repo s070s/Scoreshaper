@@ -34,10 +34,10 @@ if (isGate)
     methodName = "job";
 }
 
-IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new BasicPitchMethod("basicpitch-whole", leaveOutOvertones: true), new BasicPitchMethod("basicpitch-raw", leaveOutOvertones: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
+IAccuracyMethod? method = new IAccuracyMethod[] { new TruthMethod(), new PyinMethod(), new SpectrumMethod(), new DrumsMethod(), new BeatsMethod(), new BeatThisMethod(), new CrossMethod("cross", applyAfterBendRule: true), new CrossMethod("cross-nobend", applyAfterBendRule: false), new BasicPitchMethod("basicpitch-whole", leaveOutOvertones: true), new BasicPitchMethod("basicpitch-raw", leaveOutOvertones: false), new JobMethod(), new SongMethod() }.FirstOrDefault(known => known.Name == methodName);
 if (method == null)
 {
-    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, cross, cross-nobend, basicpitch-whole, basicpitch-raw, job, song.");
+    Console.Error.WriteLine($"Unknown method '{methodName}'. Known methods: truth, pyin, spectrum, drums, beats, tempo-beatthis, cross, cross-nobend, basicpitch-whole, basicpitch-raw, job, song.");
     return 1;
 }
 

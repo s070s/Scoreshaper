@@ -51,7 +51,7 @@ public sealed class AudioAddonTests : IDisposable
         Assert.NotEmpty(result.BeatSeconds);
         Assert.Equal(result.TempoBeatsPerMinute / 2, result.HalfTempo.BeatsPerMinute, precision: 6);
         Assert.Equal(result.TempoBeatsPerMinute * 2, result.DoubleTempo.BeatsPerMinute, precision: 6);
-        Assert.EndsWith(" BPM", steps.First(step => step.Done && step.Name == AudioStepNames.Beats).Result);
+        Assert.Matches(@"^\d+ BPM, \d/\d$", steps.First(step => step.Done && step.Name == AudioStepNames.Beats).Result);
         Assert.EndsWith(" so far", steps.First(step => step.Done && step.Name == AudioStepNames.Notes).Result);
     }
 

@@ -295,6 +295,21 @@
               <StackPanel>
                 <TextBlock Text="{Binding Audio.TempoLine}" />
                 <TextBlock Style="{StaticResource Caption}" Text="Sounds twice as fast or slow? Change it before you check the notes." />
+                <TextBlock Text="{Binding Audio.TempoNote}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding Audio.HasTempoNote, Converter={StaticResource ShowWhenTrue}}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+            <DockPanel>
+              <ListBox DockPanel.Dock="Right" Style="{StaticResource SegmentedControl}" ItemsSource="{Binding Audio.TimeSignatureNames}" SelectedIndex="{Binding Audio.TimeSignatureIndex, Mode=TwoWay}"
+                       IsEnabled="{Binding Audio.TempoIdle}" VerticalAlignment="Center" AutomationProperties.Name="Time signature" />
+              <StackPanel>
+                <TextBlock Text="{Binding Audio.TimeSignatureLine}" />
+                <TextBlock Style="{StaticResource Caption}" Text="The bars follow it. Change it before you check the notes if the song is in another one." TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Audio.TimeSignatureNote}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding Audio.HasTimeSignatureNote, Converter={StaticResource ShowWhenTrue}}" />
               </StackPanel>
             </DockPanel>
           </Border>

@@ -177,7 +177,16 @@ public sealed partial class AudioViewModel
         }
         catch (InvalidDataException error)
         {
-            ChoiceProblem = error.Message;
+            // A sentence about the add-on itself goes to its problem screen (with Check again); the others stay on screen 08.
+            if (screen.ShowJobProblem(error.Message))
+            {
+                ShowScreen();
+            }
+            else
+            {
+                ChoiceProblem = error.Message;
+            }
+
             Page = AudioPage.Choose;
         }
         catch (Exception error)

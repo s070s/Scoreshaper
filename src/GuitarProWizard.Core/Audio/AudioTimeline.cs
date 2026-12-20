@@ -2,14 +2,16 @@ using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.Core.Audio;
 
-/// <summary>A tempo that starts on a beat (0 = the first beat of the song).</summary>
+/// <summary>A tempo in beats a minute that starts on a beat (0 = the first beat of the song).</summary>
 public sealed record BeatTempo(int Beat, double BeatsPerMinute);
 
 /// <summary>
 /// Turns seconds of the sound file into MIDI ticks by way of the beats: beat number n sits at tick n * TicksPerQuarter, a time
 /// between two beats is placed in proportion, so the notes keep their place against the beats even when the playing speeds up
 /// or slows down. The beats are extended back to the start of the file and forward past the last note, at the speed of the
-/// first and the last beat.
+/// first and the last beat. A beat is a quarter note, or an eighth note in 6/8 (the unit of the job's time signature). When the job
+/// names where its first bar starts (the first downbeat), a shorter first bar (the pickup) holds what comes before, so the first
+/// downbeat starts a bar.
 /// </summary>
 public sealed class AudioTimeline
 {
@@ -22,9 +24,22 @@ public sealed class AudioTimeline
     // change a listener hears (4 bpm at 100 bpm), and above the jitter that a 4-beat average leaves.
     public const double DriftShare = 0.04;
 
+    private const int UnitOfQuarterNote = 4;
+
     private readonly List<double> beatSeconds;
 
-    private AudioTimeline(List<double> beatSeconds) => this.beatSeconds = beatSeconds;
+    private AudioTimeline(List<double> beatSeconds, int ticksPerBeat, int pickupBeats)
+    {
+        this.beatSeconds = beatSeconds;
+        TicksPerBeat = ticksPerBeat;
+        PickupBeats = pickupBeats;
+    }
+
+    /// <summary>The MIDI ticks of one beat: <see cref="TicksPerQuarter"/> for a quarter-note beat, half of it for an eighth-note beat (6/8).</summary>
+    public int TicksPerBeat { get; }
+
+    /// <summary>The beats of the short first bar before the first downbeat; 0 when the first bar is a whole bar or no downbeat is known.</summary>
+    public int PickupBeats { get; }
 
     /// <summary>The beats of the job (or a steady grid from its tempo when it has under two beats), covering 0 to lastSeconds.</summary>
     public static AudioTimeline Build(AudioJobResult result, double lastSeconds)
@@ -54,7 +69,20 @@ public sealed class AudioTimeline
             CheckBeatCount(beats);
         }
 
-        return new AudioTimeline(beats);
+        int unit = result.TimeSignatureUnit > 0 ? result.TimeSignatureUnit : UnitOfQuarterNote;
+        return new AudioTimeline(beats, TicksPerQuarter * UnitOfQuarterNote / unit, PickupBeatsOf(beats, result));
+    }
+
+    // The beats from the start to the first downbeat that do not fill a bar: they make a short first bar, so the downbeat starts the next one.
+    private static int PickupBeatsOf(List<double> beats, AudioJobResult result)
+    {
+        if (result.FirstBarStartSeconds is not double firstBar || result.TimeSignatureBeats < 2)
+        {
+            return 0;
+        }
+
+        int firstDownbeatBeat = beats.IndexOf(beats.MinBy(beat => Math.Abs(beat - firstBar)));
+        return firstDownbeatBeat % result.TimeSignatureBeats;
     }
 
     private static void CheckBeatCount(List<double> beats)
@@ -71,7 +99,7 @@ public sealed class AudioTimeline
         int index = beatSeconds.BinarySearch(Math.Max(0, seconds));
         int beat = Math.Clamp(index >= 0 ? index : ~index - 1, 0, beatSeconds.Count - 2);
         double inBeat = (Math.Max(0, seconds) - beatSeconds[beat]) / (beatSeconds[beat + 1] - beatSeconds[beat]);
-        return (long)Math.Round((beat + inBeat) * TicksPerQuarter);
+        return (long)Math.Round((beat + inBeat) * TicksPerBeat);
     }
 
     /// <summary>

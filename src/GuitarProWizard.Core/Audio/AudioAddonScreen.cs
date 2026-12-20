@@ -85,6 +85,22 @@ public sealed class AudioAddonScreen
         }
     }
 
+    /// <summary>
+    /// A job found the add-on unusable (a file blocked by Windows, a missing runtime): the screen is the problem screen with the job's sentence,
+    /// until Check again looks at the add-on once more. Any other sentence is not an add-on problem and changes nothing; returns whether it was one.
+    /// </summary>
+    public bool ShowJobProblem(string sentence)
+    {
+        if (!AudioFailures.IsAddonProblem(sentence))
+        {
+            return false;
+        }
+
+        Screen = AudioScreen.AddonProblem;
+        ProblemText = sentence;
+        return true;
+    }
+
     /// <summary>Looks for the add-on again and sets the screen. Settings are saved when the check stored a new version.</summary>
     public void Check()
     {

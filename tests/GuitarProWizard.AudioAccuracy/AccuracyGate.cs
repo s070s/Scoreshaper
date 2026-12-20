@@ -12,8 +12,8 @@ public sealed record GateRow(string CaseName, string Measure, string Baseline, s
 /// Only what the add-on ships is compared: pYIN notes (research "mono-pyin"), the cross-check of stage 1 ("crossCheckStage1": pYIN
 /// against the spectrum method) and of stage 2 ("crossCheckStage2": with Basic Pitch as a third way), Basic Pitch on the whole audio with and
 /// without the overtone filter ("basicpitch-whole", "basicpitch-raw"), the drum hits found in the whole mix ("drums-bands-whole") and the
-/// tempo ("tempo-librosa"). For the chord cases (Chords and Piano jobs) the notes of the job are compared with "basicpitch-chords": Basic Pitch
-/// without the overtone filter, the research's raw numbers, because that is how the chord job finds its notes. PESTO, stem separation and the Beat This tempo are research methods the add-on does not run, so they are not compared.
+/// tempo ("tempo-beatthis": beat_this is the add-on's main tempo finder, so the gate expects the verdicts the research found for it, the wrong ones too). For the chord cases (Chords and Piano jobs) the notes of the job are compared with "basicpitch-chords": Basic Pitch
+/// without the overtone filter, the research's raw numbers, because that is how the chord job finds its notes. PESTO and stem separation are research methods the add-on does not run, so they are not compared.
 /// </summary>
 public static class AccuracyGate
 {
@@ -23,7 +23,7 @@ public static class AccuracyGate
     private const string PitchedMethod = "mono-pyin";
     private const string ChordsMethod = "basicpitch-chords";
     private const string DrumsMethod = "drums-bands-whole";
-    private const string TempoMethod = "tempo-librosa";
+    private const string TempoMethod = "tempo-beatthis";
     private const string BasicPitchWholeMethod = "basicpitch-whole";
     private const string BasicPitchRawMethod = "basicpitch-raw";
     private const string CrossCheck = "crossCheckStage1";

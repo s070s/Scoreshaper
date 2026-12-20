@@ -49,6 +49,20 @@ public sealed partial class AudioViewModel
 
     public string FoundTempoNumber => Result?.FoundTempoNumber ?? "";
 
+    /// <summary>The line next to the tempo when the add-on is not sure of it; "" when it is sure.</summary>
+    public string TempoNote => Result?.TempoNote ?? "";
+
+    public bool HasTempoNote => TempoNote.Length > 0;
+
+    public string TimeSignatureLine => Result is null ? "" : $"Time signature: {Result.TimeSignatureNames[Result.TimeSignatureIndex].Replace(" (found)", "", StringComparison.Ordinal)}";
+
+    /// <summary>The names the time signature list shows, the one found marked.</summary>
+    public IReadOnlyList<string> TimeSignatureNames => Result?.TimeSignatureNames ?? [];
+
+    public string TimeSignatureNote => Result?.TimeSignatureNote ?? "";
+
+    public bool HasTimeSignatureNote => TimeSignatureNote.Length > 0;
+
     public string KeyLine => Result?.KeyText ?? "";
 
     public string KeyHint => Result?.KeyHint ?? "";
@@ -68,6 +82,44 @@ public sealed partial class AudioViewModel
             }
 
             _ = ChooseTempoAsync(Result, (AudioTempo)value);
+        }
+    }
+
+    /// <summary>The place of the chosen time signature in <see cref="TimeSignatureNames"/>.</summary>
+    public int TimeSignatureIndex
+    {
+        get => Result?.TimeSignatureIndex ?? 0;
+        set
+        {
+            if (Result is null || TempoBusy || value < 0 || value >= TimeSignatureNames.Count)
+            {
+                return;
+            }
+
+            _ = ChooseTimeSignatureAsync(Result, value);
+        }
+    }
+
+    private async Task ChooseTimeSignatureAsync(AudioResultScreen screenResult, int index)
+    {
+        TempoBusy = true;
+        try
+        {
+            string problem = await screenResult.ChooseTimeSignatureAsync(index);
+            if (screenResult == Result)
+            {
+                SaveProblem = problem;
+            }
+        }
+        catch (Exception error)
+        {
+            CrashLog.Write(error, "Audio time signature");
+            SaveProblem = AudioFailures.Unexpected;
+        }
+        finally
+        {
+            TempoBusy = false;
+            ShowChoices();
         }
     }
 
@@ -116,6 +168,8 @@ public sealed partial class AudioViewModel
         ResultTitle = $"{Path.GetFileNameWithoutExtension(SoundFilePath)} is ready to check";
         TookText = $"Took {Math.Round(took.TotalSeconds)} s";
         SaveProblem = "";
+        // The list itself is announced once per result: replacing it while a choice is being made would break the choice.
+        OnPropertyChanged(nameof(TimeSignatureNames));
         ShowChoices();
     }
 
@@ -123,7 +177,13 @@ public sealed partial class AudioViewModel
     {
         OnPropertyChanged(nameof(TempoLine));
         OnPropertyChanged(nameof(FoundTempoNumber));
+        OnPropertyChanged(nameof(TempoNote));
+        OnPropertyChanged(nameof(HasTempoNote));
         OnPropertyChanged(nameof(TempoIndex));
+        OnPropertyChanged(nameof(TimeSignatureLine));
+        OnPropertyChanged(nameof(TimeSignatureIndex));
+        OnPropertyChanged(nameof(TimeSignatureNote));
+        OnPropertyChanged(nameof(HasTimeSignatureNote));
         OnPropertyChanged(nameof(KeyLine));
         OnPropertyChanged(nameof(KeyHint));
         OnPropertyChanged(nameof(SelectedKey));

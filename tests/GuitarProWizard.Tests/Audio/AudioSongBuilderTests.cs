@@ -274,4 +274,94 @@ public sealed class AudioSongBuilderTests
         Assert.EndsWith("so no song was made.", error.Message);
         Assert.DoesNotContain("MIDI", error.Message);
     }
+
+    // --- SS-AU2-TIMESIG: the time signature, the 6/8 beat and the pickup bar in the song ---
+
+    private static AudioJobResult ResultIn(int beatsInBar, int unit, double? firstBarStart = null)
+    {
+        var tempo = new TempoChoice(120, Beats(4));
+        IReadOnlyList<FoundNote> notes = [.. Enumerable.Range(0, 12).Select(index => Note(52 + (index % 5), index * SteadyBeat))];
+        return new AudioJobResult(notes, Beats(16), 120, tempo, tempo, beatsInBar, unit, TempoUnsure: false, FirstBarStartSeconds: firstBarStart);
+    }
+
+    private static List<(int Numerator, int Denominator)> BarSignatures(AudioSong song) =>
+        [.. song.Score.MasterBars.Select(bar => ((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator))];
+
+    [Theory]
+    [InlineData(3, 4)]
+    [InlineData(6, 8)]
+    [InlineData(4, 4)]
+    public void Build_WritesTheJobsTimeSignatureInEveryBar(int beatsInBar, int unit)
+    {
+        var song = AudioSongBuilder.Build(ResultIn(beatsInBar, unit), AudioKind.Guitar);
+
+        Assert.All(BarSignatures(song), bar => Assert.Equal((beatsInBar, unit), bar));
+        Assert.Equal(12, song.Marks.Count);
+    }
+
+    [Fact]
+    public void Build_ThreeFour_PutsFourBeatsIntoTheNextBar_NotTheSameBar()
+    {
+        var song = AudioSongBuilder.Build(ResultIn(3, 4), AudioKind.Guitar);
+
+        // The notes are a beat apart: the first bar holds three, the second the next three.
+        Assert.Equal([0, 0, 0, 1, 1, 1], song.Marks.Take(6).Select(mark => mark.Bar));
+    }
+
+    [Fact]
+    public void Build_SixEight_AbeatIsAnEighthNote_SoABarHoldsSixBeats()
+    {
+        var song = AudioSongBuilder.Build(ResultIn(6, 8), AudioKind.Guitar);
+
+        Assert.Equal([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], song.Marks.Select(mark => mark.Bar));
+        // 120 beats a minute of eighth notes is 60 quarter notes a minute.
+        Assert.Equal(60, ReadMidi(ResultIn(6, 8), AudioKind.Guitar).Tempos.Single().BeatsPerMinute, 3);
+    }
+
+    [Fact]
+    public void Midi_SixEight_HasTheTimeSignatureAndEighthNoteTicks()
+    {
+        MidiSong midi = ReadMidi(ResultIn(6, 8), AudioKind.Guitar);
+
+        Assert.Equal((0L, 6, 8), (midi.TimeSignatures[0].Tick, midi.TimeSignatures[0].Numerator, midi.TimeSignatures[0].Denominator));
+        Assert.Single(midi.TimeSignatures);
+    }
+
+    [Fact]
+    public void Pickup_TheFirstDownbeatOnTheThirdBeat_MakesATwoBeatFirstBarAndThenWholeBars()
+    {
+        var song = AudioSongBuilder.Build(ResultIn(4, 4, firstBarStart: 2 * SteadyBeat), AudioKind.Guitar);
+
+        Assert.Equal((2, 4), BarSignatures(song)[0]);
+        Assert.All(BarSignatures(song).Skip(1), bar => Assert.Equal((4, 4), bar));
+        Assert.Equal([0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3], song.Marks.Select(mark => mark.Bar)); // the downbeat note starts bar 2
+    }
+
+    [Fact]
+    public void Pickup_ThreeFour_FirstDownbeatOnTheFourthBeat_NeedsNoPickup_AndOnTheFifthMakesOneBeat()
+    {
+        var whole = AudioSongBuilder.Build(ResultIn(3, 4, firstBarStart: 3 * SteadyBeat), AudioKind.Guitar);
+        var oneBeat = AudioSongBuilder.Build(ResultIn(3, 4, firstBarStart: 4 * SteadyBeat), AudioKind.Guitar);
+
+        Assert.Equal((3, 4), BarSignatures(whole)[0]);
+        Assert.Equal([(1, 4), (3, 4)], BarSignatures(oneBeat).Take(2));
+    }
+
+    [Fact]
+    public void Midi_Pickup_WritesTheShortBarThenTheWholeBarSignature()
+    {
+        MidiSong midi = ReadMidi(ResultIn(4, 4, firstBarStart: 2 * SteadyBeat), AudioKind.Guitar);
+
+        Assert.Equal([(0L, 2, 4), (2L * 480, 4, 4)], midi.TimeSignatures.Select(signature => (signature.Tick, signature.Numerator, signature.Denominator)));
+    }
+
+    [Fact]
+    public void Timeline_NoBarStartGiven_HasNoPickup_AndTicksPerBeatFollowTheUnit()
+    {
+        AudioJobResult quarters = ResultIn(4, 4);
+        AudioJobResult eighths = ResultIn(6, 8);
+
+        Assert.Equal((0, 480), (AudioTimeline.Build(quarters, 6).PickupBeats, AudioTimeline.Build(quarters, 6).TicksPerBeat));
+        Assert.Equal(240, AudioTimeline.Build(eighths, 6).TicksPerBeat);
+    }
 }

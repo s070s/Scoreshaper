@@ -146,4 +146,60 @@ public sealed class AudioAddonScreenTests
         Assert.Equal("Audio", AudioAddonScreen.AreaTitle);
         Assert.DoesNotContain('_', string.Concat(AudioAddonScreen.StageNames));
     }
+
+    // --- SS-AU2-FAILS: the sentences about the add-on itself, shown on its problem screen ---
+
+    [Fact]
+    public void TheFailureSentences_ArePlain_AndNameWhatToDo()
+    {
+        Assert.Equal("Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.", AudioFailures.NativeBlocked);
+        Assert.Equal("The Audio Add-on needs the Microsoft Visual C++ 2015-2022 Redistributable (x64), which does not come with it. Install it from Microsoft, then press Check again.", AudioFailures.RuntimeMissing);
+        Assert.Equal("This sound file is too big for this PC. Try a shorter part of it.", AudioFailures.OutOfMemory);
+        Assert.Equal("recorded at 8 kHz, so high notes may be missing", AudioFailures.LowSampleRate(8000));
+        Assert.All(new[] { AudioFailures.NativeBlocked, AudioFailures.RuntimeMissing, AudioFailures.OutOfMemory, AudioFailures.TooLong },
+            sentence => Assert.DoesNotContain("Exception", sentence, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.", true)]
+    [InlineData("The Audio Add-on needs the Microsoft Visual C++ 2015-2022 Redistributable (x64), which does not come with it. Install it from Microsoft, then press Check again.", true)]
+    [InlineData("Download the add-on again: models/beat_this_small0.onnx is damaged.", true)]
+    [InlineData("This sound file is too big for this PC. Try a shorter part of it.", false)]
+    [InlineData("This sound file is longer than 10 minutes. Cut it into parts and run each.", false)]
+    [InlineData("Something went wrong while listening to this sound file. Try again, or export the file again.", false)]
+    public void IsAddonProblem_IsTrueOnlyForTheSentencesAboutTheAddonItself(string sentence, bool expected) =>
+        Assert.Equal(expected, AudioFailures.IsAddonProblem(sentence));
+
+    [Fact]
+    public void ABlockedFileFoundByAJob_ShowsTheProblemScreenWithItsSentence_AndCheckAgainLooksAgain()
+    {
+        AudioAddonScreen screen = ScreenFor(_ => NotInstalled());
+        screen.Check();
+
+        bool shown = screen.ShowJobProblem(AudioFailures.NativeBlocked);
+
+        Assert.True(shown);
+        Assert.Equal(AudioScreen.AddonProblem, screen.Screen);
+        Assert.Equal(AudioFailures.NativeBlocked, screen.ProblemText);
+        Assert.Equal(AudioAddonScreen.ProblemTitle, screen.Title);
+        Assert.False(screen.ShowMissingText);
+
+        screen.Check();
+
+        Assert.Equal(AudioScreen.AddonMissing, screen.Screen);
+        Assert.Equal("", screen.ProblemText);
+    }
+
+    [Fact]
+    public void AnotherSentenceFromAJob_IsNotAnAddonProblem_AndChangesNothing()
+    {
+        AudioAddonScreen screen = ScreenFor(_ => NotInstalled());
+        screen.Check();
+
+        bool shown = screen.ShowJobProblem(AudioFailures.OutOfMemory);
+
+        Assert.False(shown);
+        Assert.Equal(AudioScreen.AddonMissing, screen.Screen);
+        Assert.Equal("", screen.ProblemText);
+    }
 }

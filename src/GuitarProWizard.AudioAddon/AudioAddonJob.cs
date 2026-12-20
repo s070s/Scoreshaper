@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Audio;
 namespace GuitarProWizard.AudioAddon;
 
 /// <summary>
-/// The Audio Add-on's job: reads the file, finds the beats and tempo, then the notes with their cross-check (or the drum
+/// The Audio Add-on's job: reads the file (at most 10 minutes), finds the beats, tempo and bar length (beat_this, with the stage 1 tracker as fallback and second opinion), then the notes with their cross-check (or the drum
 /// hits), reporting each step, and stops quickly when the token is cancelled. Nothing is written to disk.
 /// Single notes (Guitar, Bass, Voice): pYIN finds the notes, then the spectrum method and Basic Pitch check them (sure when two of the
 /// three agree). Chords and Piano: Basic Pitch finds the notes, the spectrum method checks them, and <see cref="ChordGrouper"/> makes chords of them. A model that fails ends the job
@@ -19,7 +19,7 @@ public sealed class AudioAddonJob : IAudioAddon
     // Seconds of work per second of sound, for each step, measured in a Release build on the 7 test-set cases (41 s and 70 s
     // of sound; whole job about 4 s). The time-left estimate scales them by how fast the finished steps really ran (see StepRunner).
     private const double ReadingCost = 0.014;
-    private const double BeatsCost = 0.014;
+    private const double BeatsCost = 0.1; // beat_this and the stage 1 tracker: 17 to 23 s for 200 s of sound, 53 s for 600 s
     private const double NotesCost = 0.05;
     private const double CrossCheckCost = 0.026;
     private const double DrumHitsCost = 0.011;
@@ -29,17 +29,26 @@ public sealed class AudioAddonJob : IAudioAddon
     private const double BasicPitchCost = 0.023;
 
     private readonly Func<OnnxModel> _openBasicPitch;
+    private readonly Func<OnnxModel> _openBeatThis;
 
     public AudioAddonJob()
-        : this(OpenShippedBasicPitch)
+        : this(OpenShippedBasicPitch, OpenShippedBeatThis)
     {
     }
 
-    /// <summary>For tests: the function that opens the Basic Pitch model (the job disposes the model after the run).</summary>
+    /// <summary>For tests: the function that opens the Basic Pitch model (the job disposes the model after the run); beat_this is the shipped one.</summary>
     public AudioAddonJob(Func<OnnxModel> openBasicPitch)
+        : this(openBasicPitch, OpenShippedBeatThis)
+    {
+    }
+
+    /// <summary>For tests: the functions that open the Basic Pitch and the beat_this models (the job disposes each model after use).</summary>
+    public AudioAddonJob(Func<OnnxModel> openBasicPitch, Func<OnnxModel> openBeatThis)
     {
         ArgumentNullException.ThrowIfNull(openBasicPitch);
+        ArgumentNullException.ThrowIfNull(openBeatThis);
         _openBasicPitch = openBasicPitch;
+        _openBeatThis = openBeatThis;
     }
 
     public int ContractVersion => AudioContract.Version;
@@ -66,6 +75,10 @@ public sealed class AudioAddonJob : IAudioAddon
             // A step that was stopped half-way can surface as another exception type; the user asked to stop.
             throw new OperationCanceledException(cancellation);
         }
+        catch (OutOfMemoryException)
+        {
+            throw new InvalidDataException(AudioFailures.OutOfMemory);
+        }
         catch (Exception)
         {
             // Never an exception text: the musician reads one plain sentence.
@@ -80,6 +93,11 @@ public sealed class AudioAddonJob : IAudioAddon
     private AudioJobResult Run(string path, AudioKind kind, IProgress<AudioStep> progress, CancellationToken cancellation)
     {
         double seconds = AudioFile.ReadSeconds(path);
+        if (seconds > AudioFile.MostSeconds)
+        {
+            throw new InvalidDataException(AudioFailures.TooLong);
+        }
+
         bool isDrums = kind == AudioKind.Drums;
         bool basicPitchFindsNotes = kind is AudioKind.Chords or AudioKind.Piano;
         double[] expected = isDrums
@@ -89,15 +107,26 @@ public sealed class AudioAddonJob : IAudioAddon
                 : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds];
         var runner = new StepRunner(progress, expected, cancellation);
 
-        AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), sound => $"{Math.Round(sound.Seconds)} s of sound");
-        BeatResult beats = runner.Run(AudioStepNames.Beats, () => BeatTracker.Track(audio.Samples, audio.SampleRate, cancellation), DescribeTempo);
+        AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), DescribeReading);
+        TempoFinding tempo = runner.Run(AudioStepNames.Beats, () => FindTempo(audio, cancellation), DescribeTempo);
 
         IReadOnlyList<FoundNote> notes = isDrums
             ? runner.Run(AudioStepNames.DrumHits, () => DrumOnsets.Transcribe(audio.Samples, audio.SampleRate, cancellation), found => Count(found.Count, "drum hit"))
-            : FindMarkedNotes(runner, audio, kind, beats.Found.BeatsPerMinute, cancellation);
+            : FindMarkedNotes(runner, audio, kind, tempo.Tempos.Found.BeatsPerMinute, cancellation);
 
-        TempoChoice found = beats.Found;
-        return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, beats.Half, beats.Double);
+        TempoChoice found = tempo.Tempos.Found;
+        return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed);
+    }
+
+    // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.
+    private TempoFinding FindTempo(AudioSamples audio, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        using OnnxModel beatThis = _openBeatThis();
+        BeatThisFrames frames = BeatThisInput.Run(beatThis, audio, cancellation: cancellation);
+        BeatResult stageOne = BeatTracker.Track(audio.Samples, audio.SampleRate, cancellation);
+        return BeatThisTempo.Find(frames, stageOne);
     }
 
     private IReadOnlyList<FoundNote> FindMarkedNotes(StepRunner runner, AudioSamples audio, AudioKind kind, double beatsPerMinute, CancellationToken cancellation)
@@ -162,8 +191,21 @@ public sealed class AudioAddonJob : IAudioAddon
     private static OnnxModel OpenShippedBasicPitch() =>
         OnnxModel.Open(Path.Combine(OnnxModel.ModelsFolder, ModelFiles.BasicPitchName), ModelFiles.BasicPitchSha256);
 
-    private static string DescribeTempo(BeatResult beats) =>
-        beats.Found.BeatSeconds.Count == 0 ? "no steady beat found" : $"{Math.Round(beats.Found.BeatsPerMinute)} BPM";
+    private static OnnxModel OpenShippedBeatThis() =>
+        OnnxModel.Open(Path.Combine(OnnxModel.ModelsFolder, ModelFiles.BeatThisName), ModelFiles.BeatThisSha256);
+
+    private static string DescribeReading(AudioSamples sound)
+    {
+        string length = $"{Math.Round(sound.Seconds)} s of sound";
+        bool isLowRate = sound.SourceSampleRate > 0 && sound.SourceSampleRate < AudioFailures.LowSampleRateHertz;
+        return isLowRate ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate)}" : length;
+    }
+
+    // "96 BPM, 4/4": the tempo and the time signature, as the progress list shows them.
+    private static string DescribeTempo(TempoFinding tempo) =>
+        tempo.Tempos.Found.BeatSeconds.Count == 0
+            ? $"no steady beat found, {Math.Round(tempo.Tempos.Found.BeatsPerMinute)} BPM used"
+            : $"{Math.Round(tempo.Tempos.Found.BeatsPerMinute)} BPM, {tempo.TimeSignatureBeats}/{tempo.TimeSignatureUnit}";
 
     private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 

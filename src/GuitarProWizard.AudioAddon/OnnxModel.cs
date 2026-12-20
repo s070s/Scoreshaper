@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using GuitarProWizard.Core.Audio;
 using Microsoft.ML.OnnxRuntime;
@@ -79,7 +80,14 @@ public sealed class OnnxModel : IDisposable
         ArgumentNullException.ThrowIfNull(values);
 
         session ??= StartSession();
-        return session.Run(inputName, values, shape);
+        try
+        {
+            return session.Run(inputName, values, shape);
+        }
+        catch (Exception error) when (RanOutOfMemory(error))
+        {
+            throw new InvalidDataException(AudioFailures.OutOfMemory, error);
+        }
     }
 
     /// <summary>The names of the model's inputs (starts the session if it is not started yet).</summary>
@@ -106,11 +114,55 @@ public sealed class OnnxModel : IDisposable
         {
             return new Session(path);
         }
-        catch (Exception error) when (error is OnnxRuntimeException or DllNotFoundException or BadImageFormatException or TypeInitializationException or EntryPointNotFoundException)
+        catch (Exception error) when (error is OnnxRuntimeException or DllNotFoundException or FileLoadException or UnauthorizedAccessException
+            or BadImageFormatException or TypeInitializationException or EntryPointNotFoundException)
         {
-            throw new InvalidDataException($"Download the add-on again: {ModelFiles.FolderName}/{Path.GetFileName(path)} could not be started.");
+            string shownName = $"{ModelFiles.FolderName}/{Path.GetFileName(path)}";
+            throw new InvalidDataException(StartFailureSentence(error, HasVisualCppRuntime(), shownName), error);
         }
     }
+
+    /// <summary>
+    /// The one plain sentence for a session that could not start. The runtime's file is there but cannot be loaded: a missing Visual C++ runtime is
+    /// the first thing to rule out, else Windows or a security program blocked the file. Any other start failure is a damaged add-on.
+    /// </summary>
+    public static string StartFailureSentence(Exception error, bool hasVisualCppRuntime, string shownModelName)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+
+        // A failed native load inside a static constructor comes wrapped.
+        Exception cause = error is TypeInitializationException { InnerException: Exception inner } ? inner : error;
+        if (cause is DllNotFoundException or FileLoadException or UnauthorizedAccessException)
+        {
+            return hasVisualCppRuntime ? AudioFailures.NativeBlocked : AudioFailures.RuntimeMissing;
+        }
+
+        return $"Download the add-on again: {shownModelName} could not be started.";
+    }
+
+    /// <summary>True when the failure is the machine running out of memory (the runtime says so in its message).</summary>
+    public static bool RanOutOfMemory(Exception error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return error is OutOfMemoryException || (error is OnnxRuntimeException && IsAboutMemory(error.Message));
+    }
+
+    // ONNX Runtime needs the Visual C++ 2015-2022 runtime (x64) of the machine; it is not shipped with the add-on.
+    private static bool HasVisualCppRuntime() => CanLoad("vcruntime140.dll") && CanLoad("msvcp140.dll");
+
+    private static bool CanLoad(string libraryName)
+    {
+        if (!NativeLibrary.TryLoad(libraryName, out IntPtr handle))
+        {
+            return false;
+        }
+
+        NativeLibrary.Free(handle);
+        return true;
+    }
+
+    private static bool IsAboutMemory(string message) =>
+        message.Contains("memory", StringComparison.OrdinalIgnoreCase) || message.Contains("alloc", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasSum(string path, string expectedSha256)
     {
@@ -141,6 +193,8 @@ public sealed class OnnxModel : IDisposable
             options.IntraOpNumThreads = MaxThreads;
             options.InterOpNumThreads = 1;
             options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
+            options.EnableCpuMemArena = false;
+            options.EnableMemoryPattern = false;
             inference = new InferenceSession(path, options);
         }
 

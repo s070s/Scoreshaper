@@ -4,8 +4,8 @@ using NAudio.Wave;
 
 namespace GuitarProWizard.AudioAddon;
 
-/// <summary>A sound file as one channel of float samples at <see cref="AudioFile.SampleRate"/>.</summary>
-public sealed record AudioSamples(float[] Samples, int SampleRate)
+/// <summary>A sound file as one channel of float samples at <see cref="AudioFile.SampleRate"/>; SourceSampleRate is the rate the file had (0 when not known).</summary>
+public sealed record AudioSamples(float[] Samples, int SampleRate, int SourceSampleRate = 0)
 {
     public double Seconds => (double)Samples.Length / SampleRate;
 }
@@ -15,6 +15,9 @@ public static class AudioFile
 {
     /// <summary>The rate every later step works at (librosa's default).</summary>
     public const int SampleRate = 22050;
+
+    /// <summary>The longest file the add-on reads, in seconds (10 minutes); the job checks it with <see cref="ReadSeconds"/> before reading.</summary>
+    public const double MostSeconds = AudioFailures.MostMinutes * 60;
 
     private const int SamplesPerReadPerChannel = 4096;
 
@@ -38,12 +41,13 @@ public static class AudioFile
         try
         {
             float[] samples = DecodeToMono(reader, cancellation);
+            int sourceSampleRate = reader.WaveFormat.SampleRate;
             if (samples.Length == 0)
             {
                 throw new InvalidDataException(AudioFailures.Damaged);
             }
 
-            return new AudioSamples(samples, SampleRate);
+            return new AudioSamples(samples, SampleRate, sourceSampleRate);
         }
         catch (COMException)
         {

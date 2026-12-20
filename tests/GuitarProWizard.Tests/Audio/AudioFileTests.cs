@@ -100,6 +100,106 @@ public sealed class AudioFileTests : IDisposable
         Assert.Equal(AudioFailures.Damaged, error.Message);
     }
 
+    // --- SS-AU2-LIMITS and SS-AU2-FAILS: the 10-minute limit, the one-sided stereo mix and the low sample rate ---
+
+    private const int LowRate = 8000;
+    private const double LongFileSeconds = 601; // one second over the limit
+    private const double MixedLevelTolerance = 0.03;
+
+    private sealed class RecordingProgress(List<AudioStep> steps) : IProgress<AudioStep>
+    {
+        public void Report(AudioStep value) => steps.Add(value);
+    }
+
+    private string WriteMonoWav(string name, int rate, double seconds, Func<double, float> sampleAt)
+    {
+        string path = Path.Combine(folder, name);
+        using var writer = new WaveFileWriter(path, new WaveFormat(rate, 16, 1));
+        float[] samples = new float[(int)(seconds * rate)];
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] = sampleAt((double)index / rate);
+        }
+
+        writer.WriteSamples(samples, 0, samples.Length);
+        return path;
+    }
+
+    [Fact]
+    public void TheLengthLimit_IsTenMinutes_AndAFileOverItIsRefusedBeforeReading()
+    {
+        Assert.Equal(600, AudioFile.MostSeconds);
+        Assert.Equal("This sound file is longer than 10 minutes. Cut it into parts and run each.", AudioFailures.TooLong);
+        string path = WriteMonoWav("long.wav", LowRate, LongFileSeconds, _ => 0);
+        Assert.InRange(AudioFile.ReadSeconds(path), LongFileSeconds - LengthToleranceSeconds, LongFileSeconds + LengthToleranceSeconds);
+        var steps = new List<AudioStep>();
+
+        var error = Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None));
+
+        Assert.Equal(AudioFailures.TooLong, error.Message);
+        Assert.Empty(steps); // nothing was read: not even the first step started
+    }
+
+    [Fact]
+    public void ATenMinuteFile_IsWithinTheLimit()
+    {
+        string path = WriteMonoWav("ten.wav", LowRate, AudioFile.MostSeconds, _ => 0);
+
+        Assert.True(AudioFile.ReadSeconds(path) <= AudioFile.MostSeconds);
+    }
+
+    [Fact]
+    public void Stereo_WithTheToneOnOneSideOnly_IsMixedToMono_AtHalfTheLevel()
+    {
+        string path = Path.Combine(folder, "one-side.wav");
+        using (var writer = new WaveFileWriter(path, new WaveFormat(SourceRate, 16, SourceChannels)))
+        {
+            float[] samples = new float[SourceRate * (int)ToneSeconds * SourceChannels];
+            for (int frame = 0; frame < samples.Length / SourceChannels; frame++)
+            {
+                samples[frame * SourceChannels] = (float)(0.5 * Math.Sin(2 * Math.PI * ToneHertz * frame / SourceRate)); // left only
+            }
+
+            writer.WriteSamples(samples, 0, samples.Length);
+        }
+
+        AudioSamples mixed = AudioFile.Read(path);
+
+        AssertToneLengthAndPitch(mixed);
+        Assert.Equal(0.25, mixed.Samples.Max(), MixedLevelTolerance);
+    }
+
+    [Fact]
+    public void LowSampleRate_IsKnownFromTheFile_AndNamesItsNote()
+    {
+        string low = WriteMonoWav("low.wav", LowRate, ToneSeconds, seconds => (float)(0.5 * Math.Sin(2 * Math.PI * ToneHertz * seconds)));
+
+        AudioSamples samples = AudioFile.Read(low);
+
+        Assert.Equal((AudioFile.SampleRate, LowRate), (samples.SampleRate, samples.SourceSampleRate));
+        AssertToneLengthAndPitch(samples); // resampled as before
+        Assert.Equal("recorded at 8 kHz, so high notes may be missing", AudioFailures.LowSampleRate(LowRate));
+        Assert.Equal("recorded at 11 kHz, so high notes may be missing", AudioFailures.LowSampleRate(11025));
+        Assert.Equal(SourceRate, AudioFile.Read(MakeWav()).SourceSampleRate);
+    }
+
+    [Fact]
+    public void LowSampleRateFile_TheReadingStepLineHasTheNote_AHigherOneHasNone()
+    {
+        const double clickSeconds = 4;
+        var random = new Random(1);
+        string low = WriteMonoWav("clicks8k.wav", LowRate, clickSeconds, seconds => (float)(0.5 * Math.Exp(-(seconds % 0.25) / 0.01) * ((random.NextDouble() * 2) - 1)));
+        string normal = WriteMonoWav("clicks22k.wav", AudioFile.SampleRate, clickSeconds, seconds => (float)(0.5 * Math.Exp(-(seconds % 0.25) / 0.01) * ((random.NextDouble() * 2) - 1)));
+        var lowSteps = new List<AudioStep>();
+        var normalSteps = new List<AudioStep>();
+
+        new AudioAddonJob().Transcribe(low, AudioKind.Drums, new RecordingProgress(lowSteps), CancellationToken.None);
+        new AudioAddonJob().Transcribe(normal, AudioKind.Drums, new RecordingProgress(normalSteps), CancellationToken.None);
+
+        Assert.Equal("4 s of sound, recorded at 8 kHz, so high notes may be missing", lowSteps.First(step => step.Done && step.Name == AudioStepNames.Reading).Result);
+        Assert.Equal("4 s of sound", normalSteps.First(step => step.Done && step.Name == AudioStepNames.Reading).Result);
+    }
+
     private static ISampleProvider Tone() =>
         new SignalGenerator(SourceRate, SourceChannels) { Frequency = ToneHertz, Gain = 0.5, Type = SignalGeneratorType.Sin }
             .Take(TimeSpan.FromSeconds(ToneSeconds));

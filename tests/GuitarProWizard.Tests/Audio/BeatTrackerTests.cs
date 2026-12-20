@@ -92,4 +92,197 @@ public sealed class BeatTrackerTests
         Assert.Empty(result.Half.BeatSeconds);
         Assert.Empty(result.Double.BeatSeconds);
     }
+
+    // --- SS-AU2-BT-TEMPO: beat_this is the main finder, the stage 1 tracker the second opinion and the fallback ---
+
+    private static double[] EvenBeats(int count, double gap, double first = 0.5) =>
+        [.. Enumerable.Range(0, count).Select(index => first + (index * gap))];
+
+    // The downbeats are the beats at these places.
+    private static double[] DownbeatsAt(double[] beats, params int[] places) => [.. places.Select(place => beats[place])];
+
+    private static int[] EveryNth(int count, int step, int first = 0) => [.. Enumerable.Range(0, count).Select(index => first + (index * step))];
+
+    private static BeatResult StageOne(double bpm) => BeatTracker.Describe(EvenBeats(40, 60 / bpm), bpm);
+
+    [Fact]
+    public void PickPeaks_TakesTheLargestAbovezeroWithinThreeFrames_AveragesNeighboursAndMovesDownbeatsToBeats()
+    {
+        float[] beat = new float[200];
+        float[] downbeat = new float[200];
+        Array.Fill(beat, -5f);
+        Array.Fill(downbeat, -5f);
+        beat[10] = 2; // a peak
+        beat[11] = 1; // not the largest within 3 frames
+        beat[60] = 3; // two equal neighbours: both are peaks and become one at the mean
+        beat[61] = 3;
+        beat[100] = 0; // not above zero
+        beat[150] = 0.5f;
+        beat[154] = 0.7f; // four frames from 150: both are peaks
+        downbeat[62] = 1; // moved to the nearest beat, 60.5
+        downbeat[190] = 4; // 190 is far from every beat: moves to the nearest, the last (154)
+
+        (double[] beats, double[] downbeats) = BeatThisTempo.PickPeaks(new BeatThisFrames(beat, downbeat));
+
+        Assert.Equal([0.2, 1.21, 3.0, 3.08], beats.Select(seconds => Math.Round(seconds, 3)));
+        Assert.Equal([1.21, 3.08], downbeats.Select(seconds => Math.Round(seconds, 3)));
+    }
+
+    [Fact]
+    public void PickPeaks_WithNoPeaks_GivesNothing()
+    {
+        (double[] beats, double[] downbeats) = BeatThisTempo.PickPeaks(new BeatThisFrames(new float[100], new float[100]));
+
+        Assert.Empty(beats);
+        Assert.Empty(downbeats);
+    }
+
+    [Fact]
+    public void Find_UsesBeatThisTempoAndBars_WhenTheTrackerAgrees()
+    {
+        double[] beats = EvenBeats(32, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, EveryNth(8, 4)), StageOne(119));
+
+        Assert.Equal(120, found.Tempos.Found.BeatsPerMinute, precision: 6);
+        Assert.Equal(60, found.Tempos.Half.BeatsPerMinute, precision: 6);
+        Assert.Equal(240, found.Tempos.Double.BeatsPerMinute, precision: 6);
+        Assert.Equal((4, 4, false, false), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.Unsure, found.TimeSignatureMixed));
+        Assert.Equal(0.5, found.FirstBarStartSeconds);
+    }
+
+    [Theory]
+    [InlineData(100, true)] // 17 % apart
+    [InlineData(60, true)] // half: still a disagreement, the Half choice is the way out
+    [InlineData(126, true)] // 5 % apart
+    [InlineData(124, false)] // 3.3 % apart
+    [InlineData(118, false)]
+    public void Find_FlagsUnsure_WhenTheTwoFindersDifferByMoreThanFourPercent(double stageOneBpm, bool expectedUnsure)
+    {
+        double[] beats = EvenBeats(32, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, [], StageOne(stageOneBpm));
+
+        Assert.Equal(expectedUnsure, found.Unsure);
+        Assert.Equal(120, found.Tempos.Found.BeatsPerMinute, precision: 6); // beat_this's tempo is used either way
+    }
+
+    [Fact]
+    public void Find_WithoutStageOneBeats_IsNotUnsure()
+    {
+        double[] beats = EvenBeats(32, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, [], BeatResult.None);
+
+        Assert.False(found.Unsure);
+    }
+
+    [Fact]
+    public void Find_BeatThisFindsNoBeat_UsesTheStageOneTracker()
+    {
+        TempoFinding found = BeatThisTempo.Find([], [], StageOne(90));
+
+        Assert.Equal(90, found.Tempos.Found.BeatsPerMinute, precision: 6);
+        Assert.Equal(40, found.Tempos.Found.BeatSeconds.Count);
+        Assert.False(found.Unsure);
+        Assert.Equal((4, 4, null), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.FirstBarStartSeconds));
+    }
+
+    [Fact]
+    public void Find_NoBeatAtAll_Is120AndUnknown()
+    {
+        TempoFinding found = BeatThisTempo.Find([0.5], [], BeatResult.None);
+
+        Assert.Equal(120, found.Tempos.Found.BeatsPerMinute);
+        Assert.Empty(found.Tempos.Found.BeatSeconds);
+        Assert.Equal(60, found.Tempos.Half.BeatsPerMinute);
+        Assert.Equal(240, found.Tempos.Double.BeatsPerMinute);
+        Assert.True(found.Unsure);
+    }
+
+    [Fact]
+    public void Find_TooFast_IsWrittenAsItsHalf_AndStillOffersHalfAndDouble()
+    {
+        double[] beats = EvenBeats(60, 0.16); // 375 bpm
+
+        TempoFinding found = BeatThisTempo.Find(beats, [], BeatResult.None);
+
+        Assert.Equal(187.5, found.Tempos.Found.BeatsPerMinute, precision: 6);
+        Assert.Equal(30, found.Tempos.Found.BeatSeconds.Count);
+        Assert.Equal(93.75, found.Tempos.Half.BeatsPerMinute, precision: 6);
+        Assert.Equal(375, found.Tempos.Double.BeatsPerMinute, precision: 6);
+        Assert.True(found.Unsure);
+    }
+
+    [Fact]
+    public void Find_TooSlow_IsWrittenAsItsDouble()
+    {
+        double[] beats = EvenBeats(20, 2.0); // 30 bpm
+
+        TempoFinding found = BeatThisTempo.Find(beats, [], BeatResult.None);
+
+        Assert.Equal(60, found.Tempos.Found.BeatsPerMinute, precision: 6);
+        Assert.Equal(39, found.Tempos.Found.BeatSeconds.Count);
+        Assert.True(found.Unsure);
+    }
+
+    [Theory]
+    [InlineData(3, 3, 4)]
+    [InlineData(6, 6, 8)]
+    [InlineData(4, 4, 4)]
+    public void Find_SteadyBarsOfThreeOrSixBeats_GiveThreeFourOrSixEight(int beatsInBar, int expectedBeats, int expectedUnit)
+    {
+        double[] beats = EvenBeats(60, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, EveryNth(60 / beatsInBar, beatsInBar)), StageOne(120));
+
+        Assert.Equal((expectedBeats, expectedUnit, false), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.TimeSignatureMixed));
+    }
+
+    [Fact]
+    public void Find_LeavesFourFourOnlyWhenThreeQuartersOfTheBarsAgree()
+    {
+        double[] beats = EvenBeats(120, 0.5);
+        // 12 bars of 3 beats then 4 bars of 4 beats: 12 of 16 = exactly 75 %.
+        int[] places = [.. EveryNth(12, 3), .. new[] { 36, 40, 44, 48, 52 }];
+        TempoFinding atLimit = BeatThisTempo.Find(beats, DownbeatsAt(beats, places), StageOne(120));
+
+        // 11 bars of 3 beats then 5 of 4: 11 of 16 = 69 %.
+        int[] fewer = [.. EveryNth(11, 3), .. new[] { 33, 37, 41, 45, 49, 53 }];
+        TempoFinding below = BeatThisTempo.Find(beats, DownbeatsAt(beats, fewer), StageOne(120));
+
+        Assert.Equal((3, 4, true), (atLimit.TimeSignatureBeats, atLimit.TimeSignatureUnit, atLimit.TimeSignatureMixed));
+        Assert.Equal((4, 4, true), (below.TimeSignatureBeats, below.TimeSignatureUnit, below.TimeSignatureMixed));
+    }
+
+    [Fact]
+    public void Find_BarLengthsOutsideTheThreeAreNoSignature_AndNotMixed()
+    {
+        double[] beats = EvenBeats(60, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, EveryNth(12, 5)), StageOne(120));
+
+        Assert.Equal((4, 4, false), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.TimeSignatureMixed));
+    }
+
+    [Fact]
+    public void Find_TheFirstBarStartsAtTheFirstDownbeat()
+    {
+        double[] beats = EvenBeats(40, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, EveryNth(9, 4, first: 2)), StageOne(120));
+
+        Assert.Equal(beats[2], found.FirstBarStartSeconds);
+    }
+
+    [Fact]
+    public void Find_OneDownbeatOrNone_IsFourFour()
+    {
+        double[] beats = EvenBeats(40, 0.5);
+
+        Assert.Equal((4, 4, null), Pick(BeatThisTempo.Find(beats, [], StageOne(120))));
+        Assert.Equal((4, 4, beats[3]), Pick(BeatThisTempo.Find(beats, [beats[3]], StageOne(120))));
+
+        static (int, int, double?) Pick(TempoFinding found) => (found.TimeSignatureBeats, found.TimeSignatureUnit, found.FirstBarStartSeconds);
+    }
 }

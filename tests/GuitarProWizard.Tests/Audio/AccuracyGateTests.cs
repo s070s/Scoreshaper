@@ -150,6 +150,23 @@ public sealed class AccuracyGateTests
     }
 
     [Fact]
+    public void Baseline_TempoVerdicts_AreTheResearchOnesForBeatThis_TheWrongOnesToo()
+    {
+        IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));
+
+        string Verdict(string name) => baseline[name].Tempo!.IsRight ? "right" : baseline[name].Tempo!.IsHalfOrDouble ? "half or double" : "wrong";
+        string[] right = ["bass-line", "bends-slides", "two-note", "drums"];
+        string[] halfOrDouble = ["chords-clean", "chords-distorted", "sung-lead", "piano", "mono-distorted"]; // 50 and 200 for 100
+        string[] wrong = ["mono-clean", "fast-run"]; // 65 for 100, 375 for 140
+
+        Assert.All(right, name => Assert.Equal("right", Verdict(name)));
+        Assert.All(halfOrDouble, name => Assert.Equal("half or double", Verdict(name)));
+        Assert.All(wrong, name => Assert.Equal("wrong", Verdict(name)));
+        Assert.Equal(AccuracyCase.Names.Count, right.Length + halfOrDouble.Length + wrong.Length);
+        Assert.Equal(375, baseline["fast-run"].Tempo!.Found); // the case the gate expects wrong, so a change is noticed
+    }
+
+    [Fact]
     public void Baseline_LoadsTheShippedMethodsOfEveryCase()
     {
         IReadOnlyDictionary<string, Evaluation> baseline = AccuracyGate.LoadBaseline(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "baseline.json")));

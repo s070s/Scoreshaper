@@ -271,4 +271,138 @@ public sealed class AudioResultScreenTests : IDisposable
             "Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked.",
             Screen().SaveLine);
     }
+
+    // --- SS-AU2-TIMESIG: the time signature list ---
+
+    private const double BeatSeconds = 0.5;
+
+    /// <summary>The G major scale of <see cref="Job"/>, with a time signature and the bar start the add-on found.</summary>
+    private AudioResultScreen ScreenIn(int beatsInBar, int unit, double? firstBarStart = null, bool mixed = false, bool tempoUnsure = false, bool tempoUnknown = false)
+    {
+        var notes = GMajorScale.Select((pitch, index) =>
+            new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
+        List<double> beats = tempoUnknown ? [] : Beats(16, BeatSeconds);
+        var job = new AudioJobResult(notes, beats, 120, new TempoChoice(60, tempoUnknown ? [] : Beats(16, BeatSeconds * 2)), new TempoChoice(240, tempoUnknown ? [] : Beats(32, BeatSeconds / 2)),
+            beatsInBar, unit, tempoUnsure || tempoUnknown, firstBarStart, mixed);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    private static List<(int Beats, int Unit)> WrittenBars(string path) =>
+        [.. ScoreReader.LoadFile(path).MasterBars.Select(bar => ((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator))];
+
+    [Fact]
+    public void TimeSignature_TheFoundOneIsMarkedAndChosen_AndWritten()
+    {
+        var screen = ScreenIn(3, 4);
+
+        Assert.Equal(["4/4", "3/4 (found)", "6/8"], screen.TimeSignatureNames);
+        Assert.Equal((1, 1), (screen.TimeSignatureIndex, screen.FoundTimeSignatureIndex));
+        Assert.All(WrittenBars(screen.Leave().Path), bar => Assert.Equal((3, 4), bar));
+    }
+
+    [Fact]
+    public void TimeSignature_ChoosingAnotherBuildsTheSongAgainAndWritesIt()
+    {
+        var screen = ScreenIn(4, 4);
+
+        Assert.Equal("", screen.ChooseTimeSignature(2));
+        string path = screen.Leave().Path;
+
+        Assert.Equal(2, screen.TimeSignatureIndex);
+        Assert.Equal(0, screen.FoundTimeSignatureIndex);
+        Assert.All(WrittenBars(path), bar => Assert.Equal((6, 8), bar));
+        Assert.Equal(60, WrittenTempo(path), 0); // 120 beats a minute are eighth notes: 60 quarter notes
+    }
+
+    [Fact]
+    public async Task TimeSignature_ChoosingAsync_AndAfterATempoChoice_KeepsBothChoices()
+    {
+        var screen = ScreenIn(4, 4);
+
+        Assert.Equal("", await screen.ChooseTimeSignatureAsync(1));
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Double));
+        string path = screen.Leave().Path;
+
+        Assert.Equal((1, AudioTempo.Double), (screen.TimeSignatureIndex, screen.Tempo));
+        Assert.All(WrittenBars(path), bar => Assert.Equal((3, 4), bar));
+        Assert.Equal(240, WrittenTempo(path), 0);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    [InlineData(0)]
+    public void TimeSignature_AnOutOfRangeOrTheSameChoice_ChangesNothing(int index)
+    {
+        var screen = ScreenIn(4, 4);
+
+        Assert.Equal("", screen.ChooseTimeSignature(index));
+
+        Assert.Equal(0, screen.TimeSignatureIndex);
+    }
+
+    [Fact]
+    public void TimeSignature_AfterTheLeave_CannotBeChanged()
+    {
+        var screen = ScreenIn(4, 4);
+        screen.Leave();
+
+        screen.ChooseTimeSignature(1);
+
+        Assert.Equal(0, screen.TimeSignatureIndex);
+    }
+
+    [Fact]
+    public void TimeSignature_AnUnknownOneIsShownAsFourFour()
+    {
+        var screen = ScreenIn(5, 4);
+
+        Assert.Equal(0, screen.TimeSignatureIndex);
+    }
+
+    [Fact]
+    public void TimeSignatureNote_SaysTheMostCommonOneIsUsed_OnlyWhenTheBarsWereMixed()
+    {
+        Assert.Equal("", ScreenIn(3, 4).TimeSignatureNote);
+        var mixed = ScreenIn(3, 4, mixed: true);
+
+        Assert.Equal("The bars are not all alike, so 3/4, the most common, is used for the whole song.", mixed.TimeSignatureNote);
+        Assert.True(mixed.HasTimeSignatureNote);
+    }
+
+    [Fact]
+    public void ThePickup_FirstDownbeatOnTheThirdBeat_MakesAShortFirstBar()
+    {
+        var screen = ScreenIn(4, 4, firstBarStart: 2 * BeatSeconds);
+
+        var bars = WrittenBars(screen.Leave().Path);
+
+        Assert.Equal((2, 4), bars[0]);
+        Assert.All(bars.Skip(1), bar => Assert.Equal((4, 4), bar));
+    }
+
+    // --- SS-AU2-BT-TEMPO: the unsure and unknown lines ---
+
+    [Fact]
+    public void TempoNote_IsEmptyWhenSure_AndSaysTheFindersDisagreeWhenUnsure()
+    {
+        Assert.Equal("", ScreenIn(4, 4).TempoNote);
+        var unsure = ScreenIn(4, 4, tempoUnsure: true);
+
+        Assert.Equal("The two ways of finding the tempo disagree, so check it. Half or Double may be the right one.", unsure.TempoNote);
+        Assert.True(unsure.HasTempoNote);
+        Assert.False(unsure.TempoIsUnknown);
+        Assert.Equal("120 BPM", unsure.TempoText);
+    }
+
+    [Fact]
+    public void TempoUnknown_ShowsTheTempoAsUnknownWith120Used_AndStillBuildsTheSong()
+    {
+        var screen = ScreenIn(4, 4, tempoUnknown: true);
+
+        Assert.True(screen.TempoIsUnknown);
+        Assert.Equal("unknown (120 BPM used)", screen.TempoText);
+        Assert.Equal("No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong.", screen.TempoNote);
+        Assert.Equal(120, WrittenTempo(screen.Leave().Path), 0);
+    }
 }

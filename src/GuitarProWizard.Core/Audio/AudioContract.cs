@@ -27,7 +27,9 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// </summary>
 /// <param name="TimeSignatureBeats">The beats in a bar (the 3 of 3/4); 4 when the add-on did not look for the bar length.</param>
 /// <param name="TimeSignatureUnit">The note value of one beat (the 4 of 3/4).</param>
-/// <param name="TempoUnsure">True when the add-on is not sure of the tempo, so the app can ask the user to check it.</param>
+/// <param name="TempoUnsure">True when the add-on is not sure of the tempo, so the app can ask the user to check it. With no beat found at all (BeatSeconds empty) the tempo is unknown and 120 is used.</param>
+/// <param name="FirstBarStartSeconds">Where the first bar starts (the first downbeat); null when no downbeat was found, so the first beat starts the first bar.</param>
+/// <param name="TimeSignatureMixed">True when the bars were not all alike (another of 4/4, 3/4 and 6/8 also showed up), so the signature is only the most common one.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -36,7 +38,9 @@ public sealed record AudioJobResult(
     TempoChoice DoubleTempo,
     int TimeSignatureBeats = 4,
     int TimeSignatureUnit = 4,
-    bool TempoUnsure = false);
+    bool TempoUnsure = false,
+    double? FirstBarStartSeconds = null,
+    bool TimeSignatureMixed = false);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames
@@ -92,4 +96,30 @@ public static class AudioFailures
     public const string Unexpected = "Something went wrong while listening to this sound file. Try again, or export the file again.";
 
     public const string NoNotes = "No notes were found in this sound file. Try another file.";
+
+    /// <summary>The longest sound file the add-on reads, in minutes (a 10-minute mono file is about 53 MB of samples); <see cref="TooLong"/> names it.</summary>
+    public const int MostMinutes = 10;
+
+    public const string TooLong = "This sound file is longer than 10 minutes. Cut it into parts and run each.";
+
+    public const string OutOfMemory = "This sound file is too big for this PC. Try a shorter part of it.";
+
+    public const string NativeBlocked =
+        "Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.";
+
+    public const string RuntimeMissing =
+        "The Audio Add-on needs the Microsoft Visual C++ 2015-2022 Redistributable (x64), which does not come with it. Install it from Microsoft, then press Check again.";
+
+    /// <summary>A sound recorded below this rate has no sound above half of it, so high notes can be missing.</summary>
+    public const int LowSampleRateHertz = 16000;
+
+    private const string DownloadAgainStart = "Download the add-on again";
+
+    /// <summary>The note for a file recorded at a low sample rate, such as "recorded at 8 kHz, so high notes may be missing".</summary>
+    public static string LowSampleRate(int sampleRate) =>
+        $"recorded at {(sampleRate / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} kHz, so high notes may be missing";
+
+    /// <summary>True for a sentence about the add-on itself (a blocked or missing file, a missing runtime): the app shows it on the add-on's problem screen, with Check again.</summary>
+    public static bool IsAddonProblem(string message) =>
+        message is NativeBlocked or RuntimeMissing || message.StartsWith(DownloadAgainStart, StringComparison.Ordinal);
 }

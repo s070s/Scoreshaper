@@ -8,10 +8,24 @@ namespace GuitarProWizard.Core.Audio;
 /// <summary>The tempo the song gets: the half or the double of the one found, or the one found.</summary>
 public enum AudioTempo { Half, Found, Double }
 
+/// <summary>One of the time signatures the add-on writes: 4/4, 3/4 or 6/8 (a beat is an eighth note in 6/8).</summary>
+public sealed record AudioTimeSignature(int Beats, int Unit)
+{
+    public static readonly AudioTimeSignature FourFour = new(4, 4);
+    public static readonly AudioTimeSignature ThreeFour = new(3, 4);
+    public static readonly AudioTimeSignature SixEight = new(6, 8);
+
+    /// <summary>The choices, in the order the list shows them.</summary>
+    public static IReadOnlyList<AudioTimeSignature> All { get; } = [FourFour, ThreeFour, SixEight];
+
+    public string Text => $"{Beats}/{Unit}";
+}
+
 /// <summary>
-/// The logic of screen 10 (the result of a job): the three numbers, the Half / Double tempo fix, the key to confirm and the one write
-/// of the song when the screen is left. The song is built again for each tempo, so nothing is changed over a song that was built; it is
-/// written once, with the tempo and key chosen then, and a second leave returns the first result without writing again.
+/// The logic of screen 10 (the result of a job): the three numbers, the Half / Double tempo fix, the time signature to confirm, the key to
+/// confirm and the one write of the song when the screen is left. The song is built again for each tempo or time signature, so nothing is
+/// changed over a song that was built; it is written once, with the tempo, time signature and key chosen then, and a second leave returns the
+/// first result without writing again.
 /// </summary>
 public sealed class AudioResultScreen
 {
@@ -25,6 +39,8 @@ public sealed class AudioResultScreen
     private readonly AudioSongSaver saver;
 
     private readonly int foundStartTempo;
+    private readonly AudioTimeSignature foundSignature;
+    private AudioTimeSignature signature;
     private AudioSong song;
     private KeyPick? chosenKey;
     private AudioSaveResult? written;
@@ -37,6 +53,9 @@ public sealed class AudioResultScreen
         this.kind = kind;
         this.soundFilePath = soundFilePath;
         saver = new AudioSongSaver(songsFolder, songLimit);
+        foundSignature = AudioTimeSignature.All.FirstOrDefault(known => known.Beats == job.TimeSignatureBeats && known.Unit == job.TimeSignatureUnit)
+            ?? AudioTimeSignature.FourFour;
+        signature = foundSignature;
         song = AudioSongBuilder.Build(job, kind);
         foundStartTempo = StartTempoOf(song);
     }
@@ -64,7 +83,17 @@ public sealed class AudioResultScreen
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 
     /// <summary>The tempo the song starts with as it is now chosen, such as "96 bpm": the number the Editor shows for bar 1 (the song's tempos follow the beats, so it can differ from the tempo found).</summary>
-    public string TempoText => $"{StartTempoOf(song)} BPM";
+    public string TempoText => TempoIsUnknown ? $"unknown ({StartTempoOf(song)} BPM used)" : $"{StartTempoOf(song)} BPM";
+
+    /// <summary>True when no beat was found at all: the tempo is a guess of 120.</summary>
+    public bool TempoIsUnknown => job.TempoUnsure && job.BeatSeconds.Count == 0;
+
+    /// <summary>The one plain line next to the tempo when the add-on is not sure of it ("" when it is sure).</summary>
+    public string TempoNote => TempoIsUnknown
+        ? "No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong."
+        : job.TempoUnsure ? "The two ways of finding the tempo disagree, so check it. Half or Double may be the right one." : "";
+
+    public bool HasTempoNote => TempoNote.Length > 0;
 
     /// <summary>The starting tempo of the song built for the tempo found, as the middle of the Half / Double choice shows it.</summary>
     public string FoundTempoNumber => foundStartTempo.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -79,7 +108,7 @@ public sealed class AudioResultScreen
 
         try
         {
-            song = AudioSongBuilder.Build(WithTempo(tempo), kind);
+            song = AudioSongBuilder.Build(JobFor(tempo, signature), kind);
         }
         catch (InvalidDataException error)
         {
@@ -92,6 +121,49 @@ public sealed class AudioResultScreen
 
     /// <summary>The same as <see cref="ChooseTempo"/>, built on another thread so the window stays free; the caller keeps the tempo buttons disabled until it returns.</summary>
     public Task<string> ChooseTempoAsync(AudioTempo tempo) => Task.Run(() => ChooseTempo(tempo));
+
+    /// <summary>The names of the time signatures the list offers, the one found marked: "4/4", "3/4 (found)", "6/8".</summary>
+    public IReadOnlyList<string> TimeSignatureNames =>
+        [.. AudioTimeSignature.All.Select(option => option == foundSignature ? $"{option.Text} (found)" : option.Text)];
+
+    /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature now chosen.</summary>
+    public int TimeSignatureIndex => IndexOf(signature);
+
+    /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature the add-on found.</summary>
+    public int FoundTimeSignatureIndex => IndexOf(foundSignature);
+
+    /// <summary>The sentence that says the song has bars of different lengths and the most common one is used throughout ("" when they are alike).</summary>
+    public string TimeSignatureNote => job.TimeSignatureMixed
+        ? $"The bars are not all alike, so {foundSignature.Text}, the most common, is used for the whole song."
+        : "";
+
+    public bool HasTimeSignatureNote => TimeSignatureNote.Length > 0;
+
+    /// <summary>Builds the song again in another time signature (the place in the list); returns "" or the sentence that says why not (it then stays as it was).</summary>
+    public string ChooseTimeSignature(int index)
+    {
+        if (written is not null || index < 0 || index >= AudioTimeSignature.All.Count || index == IndexOf(signature))
+        {
+            return "";
+        }
+
+        try
+        {
+            song = AudioSongBuilder.Build(JobFor(Tempo, AudioTimeSignature.All[index]), kind);
+        }
+        catch (InvalidDataException error)
+        {
+            return error.Message;
+        }
+
+        signature = AudioTimeSignature.All[index];
+        return "";
+    }
+
+    /// <summary>The same as <see cref="ChooseTimeSignature"/>, built on another thread so the window stays free.</summary>
+    public Task<string> ChooseTimeSignatureAsync(int index) => Task.Run(() => ChooseTimeSignature(index));
+
+    private static int IndexOf(AudioTimeSignature value) => AudioTimeSignature.All.ToList().IndexOf(value);
 
     private static int StartTempoOf(AudioSong built) => (int)Math.Round(RollPlayLine.TempoAt(built.Score, 0));
 
@@ -194,9 +266,15 @@ public sealed class AudioResultScreen
         _ => new TempoChoice(job.TempoBeatsPerMinute, job.BeatSeconds),
     };
 
-    private AudioJobResult WithTempo(AudioTempo tempo)
+    private AudioJobResult JobFor(AudioTempo tempo, AudioTimeSignature chosenSignature)
     {
         var choice = TempoChoiceFor(tempo);
-        return job with { BeatSeconds = choice.BeatSeconds, TempoBeatsPerMinute = choice.BeatsPerMinute };
+        return job with
+        {
+            BeatSeconds = choice.BeatSeconds,
+            TempoBeatsPerMinute = choice.BeatsPerMinute,
+            TimeSignatureBeats = chosenSignature.Beats,
+            TimeSignatureUnit = chosenSignature.Unit,
+        };
     }
 }

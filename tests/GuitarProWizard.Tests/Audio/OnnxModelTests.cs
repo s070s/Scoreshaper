@@ -148,4 +148,46 @@ public sealed class OnnxModelTests : IDisposable
         Assert.Throws<ObjectDisposedException>(() => model.Run("spectrogram", new float[BeatThisFrames * BeatThisBins], [1, BeatThisFrames, BeatThisBins]));
         model.Dispose(); // a second Dispose is harmless
     }
+
+    // --- SS-AU2-FAILS: what a session that cannot start, or runs out of memory, says ---
+
+    private const string ShownName = "models/beat_this_small0.onnx";
+
+    [Theory]
+    [InlineData(typeof(DllNotFoundException), true)]
+    [InlineData(typeof(FileLoadException), true)]
+    [InlineData(typeof(UnauthorizedAccessException), true)]
+    public void StartFailure_NativeFileThatCannotBeLoaded_IsBlockedWhenTheVisualCppRuntimeIsThere_ElseTheRuntimeIsMissing(Type failure, bool hasRuntime)
+    {
+        var error = (Exception)Activator.CreateInstance(failure, "onnxruntime.dll")!;
+
+        Assert.Equal(AudioFailures.NativeBlocked, OnnxModel.StartFailureSentence(error, hasVisualCppRuntime: hasRuntime, ShownName));
+        Assert.Equal(AudioFailures.RuntimeMissing, OnnxModel.StartFailureSentence(error, hasVisualCppRuntime: !hasRuntime, ShownName));
+    }
+
+    [Fact]
+    public void StartFailure_ALoadFailureInsideAStaticConstructor_IsReadLikeItsCause()
+    {
+        var wrapped = new TypeInitializationException("Microsoft.ML.OnnxRuntime.NativeMethods", new DllNotFoundException("onnxruntime.dll"));
+
+        Assert.Equal(AudioFailures.RuntimeMissing, OnnxModel.StartFailureSentence(wrapped, hasVisualCppRuntime: false, ShownName));
+        Assert.Equal(AudioFailures.NativeBlocked, OnnxModel.StartFailureSentence(wrapped, hasVisualCppRuntime: true, ShownName));
+    }
+
+    [Fact]
+    public void StartFailure_AnythingElse_SaysDownloadTheAddOnAgain_WithTheFileAndNoExceptionText()
+    {
+        string sentence = OnnxModel.StartFailureSentence(new BadImageFormatException("secret details"), hasVisualCppRuntime: true, ShownName);
+
+        Assert.Equal("Download the add-on again: models/beat_this_small0.onnx could not be started.", sentence);
+        Assert.DoesNotContain("secret", sentence);
+    }
+
+    [Fact]
+    public void RanOutOfMemory_IsTrueForOutOfMemory_AndFalseForOtherFailures()
+    {
+        Assert.True(OnnxModel.RanOutOfMemory(Activator.CreateInstance<OutOfMemoryException>())); // made by type: the analyzer reserves "new" for the runtime
+        Assert.False(OnnxModel.RanOutOfMemory(new InvalidOperationException("out of memory")));
+        Assert.False(OnnxModel.RanOutOfMemory(new BadImageFormatException()));
+    }
 }
