@@ -145,21 +145,21 @@ public static class MidiWriter
 
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
-        // SMF1 mode: MIDI 2.0 note-bend events cannot be stored in a standard MIDI file.
-        var handler = new AlphaSynthMidiFileHandler(midiFile, true);
+        var handler = new PairedNotesHandler(midiFile);
         var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
         generator.Generate();
-        NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, handler.TickShift);
-        NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
-        FermataHold.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
-        HairpinSwell.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
-        FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
-        PickupSignature.Apply(score, midiFile, generator.TickLookup, handler);
+        double tickShift = handler.Inner.TickShift;
+        NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
+        HairpinSwell.Apply(score, midiFile, generator.TickLookup, tickShift);
+        FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, tickShift);
+        PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
         IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
         if (!playsRepeats)
         {
-            playedBars = StraightThrough.Apply(midiFile, playedBars, handler.TickShift);
+            playedBars = StraightThrough.Apply(midiFile, playedBars, tickShift);
         }
 
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());

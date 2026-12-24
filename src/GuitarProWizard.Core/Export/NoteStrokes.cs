@@ -61,7 +61,7 @@ internal static class NoteStrokes
     /// alphaTab runs the strokes of a note to the end of its whole tie and writes them again for each tied note that has the sign itself. Here each part with the sign
     /// gets the strokes of its own beat only; a part without it lets the note before ring on, or is one plain note up to where the strokes begin.
     /// </summary>
-    public static void StopAtTies(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
+    public static void StopAtTies(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         foreach (var track in score.Tracks.Where(track => track.Index < midiFile.Tracks.Count))
         {
@@ -80,7 +80,7 @@ internal static class NoteStrokes
             {
                 foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == tie[0].Beat.Voice.Bar.MasterBar))
                 {
-                    RewriteTie(tie, pass.Start + tie[0].Beat.PlaybackStart + tickShift, index, removed, added);
+                    RewriteTie(tie, pass.Start + tie[0].Beat.PlaybackStart + tickShift, index, removed, added, pairs);
                 }
             }
 
@@ -106,7 +106,8 @@ internal static class NoteStrokes
         tie.Exists(IsPlayedInStrokes) && !tie.Exists(part => part.IsDead || part.IsPalmMute || part.IsStaccato);
 
     /// <summary>Takes out every note event of the tie in one pass and writes the sounds of its parts instead.</summary>
-    private static void RewriteTie(List<Note> tie, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> removed, List<MidiEvent> added)
+    private static void RewriteTie(List<Note> tie, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> removed, List<MidiEvent> added,
+        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var head = tie[0];
         double key = head.IsPercussion ? MusicReader.SoundingPitch(head) : head.CalculateRealValue(true, true);
@@ -137,8 +138,11 @@ internal static class NoteStrokes
 
         foreach (var sound in SoundsOf(tie, start, key, first, old))
         {
-            added.Add(new NoteOnEvent(first.Track, sound.Start, first.Channel, sound.Key, sound.Velocity));
-            added.Add(new NoteOffEvent(first.Track, sound.End, first.Channel, sound.Key, sound.Velocity));
+            var soundOn = new NoteOnEvent(first.Track, sound.Start, first.Channel, sound.Key, sound.Velocity);
+            var soundOff = new NoteOffEvent(first.Track, sound.End, first.Channel, sound.Key, sound.Velocity);
+            added.Add(soundOn);
+            added.Add(soundOff);
+            pairs[soundOn] = soundOff;
         }
     }
 

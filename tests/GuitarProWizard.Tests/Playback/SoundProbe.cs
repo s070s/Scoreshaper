@@ -111,6 +111,30 @@ internal sealed class SoundProbe : ISoundOutput, IPlaybackClock
         return notes;
     }
 
+    /// <summary>The notes as the synth ends them: a note-off ends every note that sounds on its channel and key, not only the oldest.</summary>
+    public IReadOnlyList<ProbeNote> NotesAsTheSynthHearsThem()
+    {
+        var notes = new List<ProbeNote>();
+        foreach (var message in messages)
+        {
+            if (message.IsNoteOn)
+            {
+                notes.Add(new ProbeNote(message.Channel, message.Data1, message.Data2, message.Milliseconds, null));
+                continue;
+            }
+
+            for (int index = 0; message.IsNoteOff && index < notes.Count; index++)
+            {
+                if (notes[index].LengthMilliseconds is null && notes[index].Channel == message.Channel && notes[index].Key == message.Data1)
+                {
+                    notes[index] = notes[index] with { LengthMilliseconds = message.Milliseconds - notes[index].StartMilliseconds };
+                }
+            }
+        }
+
+        return notes;
+    }
+
     /// <summary>The most notes that sounded together at any moment (a note-on counts from its message, a note-off ends it).</summary>
     public int MostNotesAtOnce(Func<ProbeMessage, bool>? isCounted = null)
     {

@@ -15,7 +15,8 @@ namespace GuitarProWizard.Core.Export;
 /// velocity = the note-on and note-off velocity; offset = the whole note moves by it; length = the note-off comes this long
 /// after the note-on; wheel = pitch-bend events over the note, along the straight line between its points (centre again just before its end); keyswitch = a short
 /// note-on/off of that key just before the note, on the note's channel. A note played in strokes (tremolo picking, trill, <see cref="NoteStrokes"/>) is one note here: all
-/// its strokes get the velocity and move by the offset, and the length cuts or ends the last one. All notes of a track share one channel and so one wheel: when a newer bent note
+/// its strokes get the velocity and move by the offset, and the length cuts or ends the last one. A note-off ends every sounding note of its key, so a note
+/// that the values moved over a later note of the same key ends where that one starts, unless the two sounded together before (<see cref="EndBeforeRepeats"/>). All notes of a track share one channel and so one wheel: when a newer bent note
 /// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13).
 /// A song without values is not touched at all (same bytes as before).
 /// </summary>
@@ -42,9 +43,26 @@ internal static class NotePerformanceMidi
     /// <summary>The wheel events of one bent note: the channel they are on, where the note starts, and the events in time order.</summary>
     private sealed record WheelRun(double Channel, double Start, List<PitchBendEvent> Events);
 
-    public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
+    /// <summary>A note of the track with where it sounded before the values moved it, and whether it is one of the valued ones.</summary>
+    private sealed class Sounding(Pair pair, NoteOffEvent off, bool isValued)
     {
-        var valued = ScoreFacts.AllNotes(score).Where(NotePerformances.Has).ToList();
+        public NoteOnEvent On { get; } = pair.On;
+
+        public NoteOffEvent Off { get; } = off;
+
+        public double OldStart { get; } = pair.On.Tick;
+
+        private double OldEnd { get; } = off.Tick;
+
+        public bool IsValued { get; } = isValued;
+
+        public bool SoundedWith(Sounding other) => OldStart < other.OldEnd && other.OldStart < OldEnd;
+    }
+
+    public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        // A tied note makes no sound of its own, and must not take the note-on of a neighbour (a tied tremolo note has strokes of its own).
+        var valued = ScoreFacts.AllNotes(score).Where(note => NotePerformances.Has(note) && (!note.IsTieDestination || NoteStrokes.IsPlayedInStrokes(note))).ToList();
         if (valued.Count == 0)
         {
             return;
@@ -55,17 +73,18 @@ internal static class NotePerformanceMidi
         var matches = new List<Match>();
         foreach (var note in valued)
         {
-            matches.AddRange(FindEvents(note, midiFile, lookup, tickShift, indexes, claimed));
+            matches.AddRange(FindEvents(note, midiFile, lookup, tickShift, indexes, claimed, pairs));
         }
 
         foreach (var track in matches.GroupBy(match => (int)match.Strokes[0].On.Track))
         {
-            ChangeTrack(midiFile.Tracks[track.Key], track.ToList());
+            ChangeTrack(midiFile.Tracks[track.Key], track.ToList(), indexes[track.Key], pairs);
         }
     }
 
     /// <summary>The note-ons (and their note-offs) of the note in each bar pass; none for a note that makes no sound (a tied note).</summary>
-    private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed)
+    private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed,
+        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var found = new List<Match>();
         int trackIndex = (int)note.Beat.Voice.Bar.Staff.Track.Index;
@@ -86,16 +105,17 @@ internal static class NotePerformanceMidi
         foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
         {
             double expected = pass.Start + note.Beat.PlaybackStart + tickShift;
-            var on = Nearest(candidates, expected, window, claimed);
+            // Of two note-ons at the same place, the one as long as the note's beat is its own.
+            var on = Nearest(candidates, expected, window, claimed, candidate => pairs.TryGetValue(candidate, out var off) && off.Tick - candidate.Tick == note.Beat.PlaybackDuration);
             if (on is null)
             {
                 continue;
             }
 
-            var strokes = new List<Pair> { Claim(on, index, claimed) };
+            var strokes = new List<Pair> { Claim(on, index, claimed, pairs) };
             double end = expected + note.Beat.PlaybackDuration + PlainHeldPartSlack(note);
             var later = NoteStrokes.After(note, on, index.AllOn, end, claimed);
-            strokes.AddRange(later.Select(stroke => Claim(stroke, index, claimed)));
+            strokes.AddRange(later.Select(stroke => Claim(stroke, index, claimed, pairs)));
             found.Add(new Match(strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
         }
 
@@ -112,12 +132,11 @@ internal static class NotePerformanceMidi
     private static double PlainHeldPartSlack(Note note) =>
         note.TieDestination is { } held && !NoteStrokes.IsPlayedInStrokes(held) ? 1 : 0;
 
-    /// <summary>The note-on with its note-off (the first free one after it), both taken for this note.</summary>
-    private static Pair Claim(NoteOnEvent on, TrackIndex index, HashSet<MidiEvent> claimed)
+    /// <summary>The note-on with its own note-off, both taken for this note.</summary>
+    private static Pair Claim(NoteOnEvent on, TrackIndex index, HashSet<MidiEvent> claimed, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
-        var offs = index.OffByChannelKey.GetValueOrDefault((on.Channel, on.NoteKey)) ?? [];
-        // Strictly after: a note-off at the same tick ends the note before.
-        var off = offs.Skip(FirstAtOrAfter(offs, on.Tick + 1)).FirstOrDefault(candidate => !claimed.Contains(candidate));
+        bool hasOwn = pairs.TryGetValue(on, out var own) && index.AllOff.Contains(own) && !claimed.Contains(own);
+        var off = hasOwn ? own : FirstFreeOff(on, index, claimed);
         claimed.Add(on);
         if (off is not null)
         {
@@ -127,14 +146,22 @@ internal static class NotePerformanceMidi
         return new Pair(on, off);
     }
 
+    // For a note-on whose note-off a later step took away: the first free one after it (strictly after: one at the same tick ends the note before).
+    private static NoteOffEvent? FirstFreeOff(NoteOnEvent on, TrackIndex index, HashSet<MidiEvent> claimed)
+    {
+        var offs = index.OffByChannelKey.GetValueOrDefault((on.Channel, on.NoteKey)) ?? [];
+        return offs.Skip(FirstAtOrAfter(offs, on.Tick + 1)).FirstOrDefault(candidate => !claimed.Contains(candidate));
+    }
+
     /// <summary>The unclaimed note-on closest to the expected tick, within the window; the list is in time order.</summary>
-    internal static NoteOnEvent? Nearest(List<NoteOnEvent> candidates, double expected, double window, HashSet<MidiEvent> claimed)
+    internal static NoteOnEvent? Nearest(List<NoteOnEvent> candidates, double expected, double window, HashSet<MidiEvent> claimed, Func<NoteOnEvent, bool>? isPreferred = null)
     {
         NoteOnEvent? nearest = null;
         for (int position = FirstAtOrAfter(candidates, expected - window); position < candidates.Count && candidates[position].Tick <= expected + window; position++)
         {
             var candidate = candidates[position];
-            bool isCloser = nearest is null || Math.Abs(candidate.Tick - expected) < Math.Abs(nearest.Tick - expected);
+            bool isCloser = nearest is null || Math.Abs(candidate.Tick - expected) < Math.Abs(nearest.Tick - expected)
+                || (candidate.Tick == nearest.Tick && isPreferred is not null && isPreferred(candidate) && !isPreferred(nearest));
             if (!claimed.Contains(candidate) && isCloser)
             {
                 nearest = candidate;
@@ -173,10 +200,13 @@ internal static class NotePerformanceMidi
         {
             AllOn = [.. track.Events.OfType<NoteOnEvent>()];
             OnByKey = AllOn.GroupBy(midiEvent => midiEvent.NoteKey).ToDictionary(group => group.Key, group => group.ToList());
-            OffByChannelKey = track.Events.OfType<NoteOffEvent>().GroupBy(midiEvent => (midiEvent.Channel, midiEvent.NoteKey)).ToDictionary(group => group.Key, group => group.ToList());
+            AllOff = [.. track.Events.OfType<NoteOffEvent>()];
+            OffByChannelKey = AllOff.GroupBy(midiEvent => (midiEvent.Channel, midiEvent.NoteKey)).ToDictionary(group => group.Key, group => group.ToList());
         }
 
         public List<NoteOnEvent> AllOn { get; }
+
+        public HashSet<NoteOffEvent> AllOff { get; }
 
         public Dictionary<double, List<NoteOnEvent>> OnByKey { get; }
 
@@ -184,14 +214,22 @@ internal static class NotePerformanceMidi
     }
 
     /// <summary>Changes the matched notes and puts every event of the track back in time order (one pass, so a whole song stays fast).</summary>
-    private static void ChangeTrack(MidiTrack track, List<Match> matches)
+    private static void ChangeTrack(MidiTrack track, List<Match> matches, TrackIndex index, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var added = new List<MidiEvent>();
         var removed = new HashSet<MidiEvent>();
         var wheelRuns = new List<WheelRun>();
+        var sounding = SoundingNotes(matches, index, pairs);
         foreach (var match in matches)
         {
-            Change(match, added, removed, wheelRuns);
+            Change(match, removed);
+        }
+
+        EndBeforeRepeats(sounding.Where(note => !removed.Contains(note.On)));
+        // After the ends are final: the wheel goes back to the centre just before the end.
+        foreach (var match in matches)
+        {
+            AddEvents(match, removed, added, wheelRuns);
         }
 
         added.AddRange(NewestWheelOnly(wheelRuns));
@@ -234,9 +272,59 @@ internal static class NotePerformanceMidi
         }
     }
 
-    private static void Change(Match match, List<MidiEvent> added, HashSet<MidiEvent> removed, List<WheelRun> wheelRuns)
+    /// <summary>Every note of the track that has both its events, as it sounds before the values are applied.</summary>
+    private static List<Sounding> SoundingNotes(List<Match> matches, TrackIndex index, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
-        var (strokes, values, leadTicks) = match;
+        var valued = matches.SelectMany(match => match.Strokes).ToList();
+        var notes = valued.Where(pair => pair.Off is not null).Select(pair => new Sounding(pair, pair.Off!, true)).ToList();
+        var taken = valued.SelectMany(pair => new MidiEvent?[] { pair.On, pair.Off }).OfType<MidiEvent>().ToHashSet();
+        foreach (var on in index.AllOn.Where(on => !taken.Contains(on)))
+        {
+            if (pairs.TryGetValue(on, out var off) && index.AllOff.Contains(off) && !taken.Contains(off))
+            {
+                notes.Add(new Sounding(new Pair(on, off), off, false));
+            }
+        }
+
+        return notes;
+    }
+
+    /// <summary>
+    /// Ends a note where a later note of its channel and key starts, when one of the two has values and they did not sound together before: its
+    /// note-off would end the later note too. Two that start on one tick now end together.
+    /// </summary>
+    private static void EndBeforeRepeats(IEnumerable<Sounding> notes)
+    {
+        foreach (var sameKey in notes.GroupBy(note => (note.On.Channel, note.On.NoteKey)))
+        {
+            var inOrder = sameKey.OrderBy(note => note.On.Tick).ThenBy(note => note.OldStart).ToList();
+            // Last first, so a note that ends together with a later one takes that one's final end.
+            for (int position = inOrder.Count - 2; position >= 0; position--)
+            {
+                EndBeforeNext(inOrder, position);
+            }
+        }
+    }
+
+    private static void EndBeforeNext(List<Sounding> inOrder, int position)
+    {
+        var note = inOrder[position];
+        for (int later = position + 1; later < inOrder.Count && inOrder[later].On.Tick < note.Off.Tick; later++)
+        {
+            var next = inOrder[later];
+            if ((note.IsValued || next.IsValued) && !note.SoundedWith(next))
+            {
+                // Never at its own start: its note-off would come first and it would stay on for ever.
+                note.Off.Tick = next.On.Tick > note.On.Tick ? next.On.Tick : next.Off.Tick;
+                return;
+            }
+        }
+    }
+
+    /// <summary>Gives the note's events the velocity and moves them; the length sets where the last stroke ends.</summary>
+    private static void Change(Match match, HashSet<MidiEvent> removed)
+    {
+        var (strokes, values, _) = match;
         var on = strokes[0].On;
         double oldStart = on.Tick;
         double start = Math.Max(0, oldStart + values.OffsetTicks);
@@ -270,8 +358,16 @@ internal static class NotePerformanceMidi
                 last.Off.Tick = start + length;
             }
         }
+    }
 
-        double end = values.LengthTicks is { } sound ? start + sound : last.Off?.Tick ?? start;
+    /// <summary>The wheel and keyswitch events of the changed note.</summary>
+    private static void AddEvents(Match match, HashSet<MidiEvent> removed, List<MidiEvent> added, List<WheelRun> wheelRuns)
+    {
+        var (strokes, values, leadTicks) = match;
+        var on = strokes[0].On;
+        double start = on.Tick;
+        var last = strokes.LastOrDefault(stroke => !removed.Contains(stroke.On)) ?? strokes[0];
+        double end = last.Off?.Tick ?? start + (values.LengthTicks ?? 0);
         AddWheel(match, start, end, wheelRuns);
         if (values.Keyswitch is { } keyswitch)
         {
