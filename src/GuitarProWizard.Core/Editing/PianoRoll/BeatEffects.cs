@@ -14,7 +14,7 @@ internal sealed class BeatEffects
     private WhammyType whammyType;
     private BendStyle whammyStyle;
     private List<BendPoint>? whammyPoints;
-    private Duration? tremoloSpeed;
+    private (double Marks, TremoloPickingStyle Style)? tremolo;
     private VibratoType vibrato;
     private BrushType brushType;
     private double brushDuration;
@@ -39,7 +39,8 @@ internal sealed class BeatEffects
         whammyType = beat.WhammyBarType,
         whammyStyle = beat.WhammyStyle,
         whammyPoints = beat.WhammyBarPoints?.Select(point => new BendPoint(point.Offset, point.Value)).ToList(),
-        tremoloSpeed = beat.TremoloSpeed,
+        // The marks and the style as they are: a mark is a fixed speed, whatever the length of the piece.
+        tremolo = beat.TremoloPicking is { } picking ? (picking.Marks, picking.Style) : null,
         vibrato = beat.Vibrato,
         brushType = beat.BrushType,
         brushDuration = beat.BrushDuration,
@@ -87,7 +88,7 @@ internal sealed class BeatEffects
     /// <summary>The effects that go on through a tied piece (tremolo picking, vibrato); the ones that start with a stroke (brush, pick stroke, slap, pop, tap, whammy, fade) are left out.</summary>
     public BeatEffects WithoutAttack() => new()
     {
-        tremoloSpeed = tremoloSpeed,
+        tremolo = tremolo,
         vibrato = vibrato,
         wahPedal = wahPedal,
         barreShape = barreShape,
@@ -102,7 +103,7 @@ internal sealed class BeatEffects
         beat.WhammyBarType = source.whammyType;
         beat.WhammyStyle = source.whammyStyle;
         beat.WhammyBarPoints = source.whammyPoints?.Select(point => new BendPoint(point.Offset, point.Value)).ToList();
-        beat.TremoloSpeed = source.tremoloSpeed;
+        beat.TremoloPicking = source.tremolo is { } picking ? new TremoloPickingEffect { Marks = picking.Marks, Style = picking.Style } : null;
         beat.Vibrato = source.vibrato;
         beat.BrushType = source.brushType;
         beat.BrushDuration = source.brushDuration;

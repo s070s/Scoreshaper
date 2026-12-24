@@ -5,8 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Drum roll (FR-R11): the selected hits of a drum track get Guitar Pro's tremolo mark (a roll: the drum is struck again and again at the chosen speed for
 /// the whole length of the hit), or lose it. The mark belongs to the beat, so a selected hit sets it for the whole beat, as <see cref="TremoloCommand"/> does
-/// for pitched tracks, whose stroke count it shares; a hit as short as the speed or longer than three strokes can fill is skipped and named. A beat that
-/// is not on a drum staff is skipped too. Undo puts the beats back as they were.
+/// for pitched tracks, whose speeds it shares; a hit no longer than one stroke is skipped and named, and grace hits (the small hit of a flam) get no roll.
+/// A beat that is not on a drum staff is skipped too. Undo puts the beats back as they were.
 /// </summary>
 public sealed class DrumRollCommand(IReadOnlyList<SelectedItem> items, Duration speed, bool isOn) : NoteEffectCommand(items)
 {
@@ -26,18 +26,30 @@ public sealed class DrumRollCommand(IReadOnlyList<SelectedItem> items, Duration 
             return beat.TremoloPicking is null ? EffectPlan.Already : EffectPlan.Write;
         }
 
-        int? strokes = TremoloCommand.StrokesFor(beat, speed);
-        if (strokes is null)
+        if (beat.GraceType != GraceType.None)
+        {
+            return TremoloCommand.PlanForGrace(beat, SelectedBeats);
+        }
+
+        int? marks = TremoloCommand.MarksFor(beat, speed);
+        if (marks is null)
         {
             return EffectPlan.Skip;
         }
 
-        return beat.TremoloPicking?.Marks == strokes ? EffectPlan.Already : EffectPlan.Write;
+        return beat.TremoloPicking?.Marks == marks ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.Voice.Bar.Staff.IsPercussion ? SkipReason.LengthDoesNotFit : SkipReason.NotDrum;
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return SkipReason.NotDrum;
+        }
+
+        return beat.GraceType != GraceType.None ? SkipReason.Grace : SkipReason.LengthDoesNotFit;
+    }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.TremoloPicking = isOn ? new TremoloPickingEffect { Marks = TremoloCommand.StrokesFor(beat, speed)!.Value } : null;
+        beat.TremoloPicking = isOn ? new TremoloPickingEffect { Marks = TremoloCommand.MarksFor(beat, speed)!.Value } : null;
 }

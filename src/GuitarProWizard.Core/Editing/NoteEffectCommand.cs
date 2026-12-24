@@ -25,6 +25,9 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The selected items the command works on, for a command that looks at them before the write.</summary>
     protected IReadOnlyList<SelectedItem> SelectedItems => items;
 
+    /// <summary>Every beat of the selection, known once <see cref="Apply"/> has found them.</summary>
+    protected IReadOnlyCollection<Beat> SelectedBeats { get; private set; } = [];
+
     /// <summary>The sentence for a run where every selected beat has the technique already.</summary>
     protected abstract string NothingChangesSentence { get; }
 
@@ -60,7 +63,8 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(problem);
         }
 
-        string refusal = RefusalFor(notesByBeat.Keys);
+        SelectedBeats = notesByBeat.Keys;
+        string refusal = RefusalFor(SelectedBeats);
         if (refusal.Length > 0)
         {
             return EditResult.Refused(refusal);

@@ -913,8 +913,8 @@ public class PianoRollReviewFixTests
         Assert.True(tied.Notes[0].IsTieDestination);
         Assert.Equal((Duration.Eighth, VibratoType.Slight, true), (first.TremoloSpeed, first.Vibrato, first.Slap));
         Assert.Equal(Quarter, (int)tied.DisplayStart);
-        // alphaTab may shorten the speed to fit the shorter piece; what matters is that the tied piece still has tremolo picking.
-        Assert.NotNull(tied.TremoloSpeed);
+        // The mark is a fixed speed, so the shorter piece has the same one.
+        Assert.Equal(1, tied.TremoloPicking?.Marks);
         Assert.Equal((VibratoType.Slight, false), (tied.Vibrato, tied.Slap));
     }
 

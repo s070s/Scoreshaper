@@ -150,6 +150,7 @@ public static class MidiWriter
         generator.Generate();
         double tickShift = handler.Inner.TickShift;
         NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        NoteStrokes.AtPickingSpeed(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, tickShift);

@@ -105,6 +105,98 @@ internal static class NoteStrokes
     private static bool NeedsOwnStrokes(List<Note> tie) =>
         tie.Exists(IsPlayedInStrokes) && !tie.Exists(part => part.IsDead || part.IsPalmMute || part.IsStaccato);
 
+    /// <summary>
+    /// alphaTab spaces the strokes of a tremolo note by its length (two marks on a half note are eighths). Guitar Pro's marks are fixed speeds (1, 2, 3 =
+    /// eighth, sixteenth, thirty-second notes), so the strokes of each note that is not tied are written again at that speed, in the time alphaTab gave them
+    /// (which holds the swing of the bar and a palm mute's or staccato's early end). The song itself is not changed. Tied notes are done by <see cref="StopAtTies"/>.
+    /// </summary>
+    public static void AtPickingSpeed(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        foreach (var track in score.Tracks.Where(track => track.Index < midiFile.Tracks.Count))
+        {
+            var picked = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(IsPickedAlone).ToList();
+            if (picked.Count == 0)
+            {
+                continue;
+            }
+
+            var midiTrack = midiFile.Tracks[(int)track.Index];
+            var index = new NotePerformanceMidi.TrackIndex(midiTrack);
+            var taken = new HashSet<MidiEvent>();
+            var added = new List<MidiEvent>();
+            foreach (var note in picked)
+            {
+                foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
+                {
+                    RewritePicked(note, pass.Start + note.Beat.PlaybackStart + tickShift, index, taken, added, pairs);
+                }
+            }
+
+            NotePerformanceMidi.Rewrite(midiTrack, midiTrack.Events.Where(midiEvent => !taken.Contains(midiEvent)).Concat(added));
+        }
+    }
+
+    private static bool IsPickedAlone(Note note) =>
+        IsPlayedInStrokes(note) && !HasTrill(note) && !note.IsTieDestination && note.TieDestination is null && note.Beat.TremoloPicking!.Marks >= 1;
+
+    private static void RewritePicked(Note note, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> taken, List<MidiEvent> added,
+        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        var candidates = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
+        // The window reaches over the delay a swung bar gives the note.
+        var first = NotePerformanceMidi.Nearest(candidates, start, Math.Max(note.Beat.PlaybackDuration, 1), taken);
+        if (first is null || !pairs.ContainsKey(first))
+        {
+            return;
+        }
+
+        var old = StrokeChain(note, first, candidates, taken, pairs);
+        double end = pairs[old[^1]].Tick;
+        foreach (var stroke in old)
+        {
+            taken.Add(stroke);
+            taken.Add(pairs[stroke]);
+        }
+
+        var sounds = new List<Sound>();
+        AddStrokes(sounds, note, first.Tick, end, first.NoteKey, first.NoteVelocity);
+        Add(sounds, first, added, pairs);
+    }
+
+    /// <summary>The strokes alphaTab wrote for the note: at most two to the power of its marks, each starting where the one before ends.</summary>
+    private static List<NoteOnEvent> StrokeChain(Note note, NoteOnEvent first, List<NoteOnEvent> candidates, HashSet<MidiEvent> taken,
+        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        var chain = new List<NoteOnEvent> { first };
+        int most = 1 << (int)note.Beat.TremoloPicking!.Marks;
+        while (chain.Count < most)
+        {
+            double end = pairs[chain[^1]].Tick;
+            var next = candidates.Skip(NotePerformanceMidi.FirstAtOrAfter(candidates, end - 1)).TakeWhile(on => on.Tick <= end + 1)
+                .FirstOrDefault(on => on.Channel == first.Channel && !taken.Contains(on) && !chain.Contains(on) && pairs.ContainsKey(on));
+            if (next is null)
+            {
+                break;
+            }
+
+            chain.Add(next);
+        }
+
+        return chain;
+    }
+
+    private static void Add(List<Sound> sounds, NoteOnEvent like, List<MidiEvent> added, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        foreach (var sound in sounds)
+        {
+            var soundOn = new NoteOnEvent(like.Track, sound.Start, like.Channel, sound.Key, sound.Velocity);
+            var soundOff = new NoteOffEvent(like.Track, sound.End, like.Channel, sound.Key, sound.Velocity);
+            added.Add(soundOn);
+            added.Add(soundOff);
+            pairs[soundOn] = soundOff;
+        }
+    }
+
     /// <summary>Takes out every note event of the tie in one pass and writes the sounds of its parts instead.</summary>
     private static void RewriteTie(List<Note> tie, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> removed, List<MidiEvent> added,
         Dictionary<NoteOnEvent, NoteOffEvent> pairs)
@@ -136,14 +228,7 @@ internal static class NoteStrokes
             }
         }
 
-        foreach (var sound in SoundsOf(tie, start, key, first, old))
-        {
-            var soundOn = new NoteOnEvent(first.Track, sound.Start, first.Channel, sound.Key, sound.Velocity);
-            var soundOff = new NoteOffEvent(first.Track, sound.End, first.Channel, sound.Key, sound.Velocity);
-            added.Add(soundOn);
-            added.Add(soundOff);
-            pairs[soundOn] = soundOff;
-        }
+        Add(SoundsOf(tie, start, key, first, old), first, added, pairs);
     }
 
     private static double StartOfPart(Note part, Note head, double headStart) =>
@@ -179,7 +264,7 @@ internal static class NoteStrokes
     /// <summary>The strokes of one beat, as alphaTab spaces them.</summary>
     private static void AddStrokes(List<Sound> sounds, Note note, double start, double end, double key, double velocity)
     {
-        double step = StepTicks(note);
+        double step = StepTicks(note, end - start);
         if (step <= 0)
         {
             return;
@@ -194,7 +279,8 @@ internal static class NoteStrokes
         }
     }
 
-    private static double StepTicks(Note note)
+    /// <summary>The time from one stroke to the next, for a sound of <paramref name="length"/> ticks.</summary>
+    private static double StepTicks(Note note, double length)
     {
         var beat = note.Beat;
         if (HasTrill(note))
@@ -202,13 +288,14 @@ internal static class NoteStrokes
             return TicksPerWholeNote / (int)note.TrillSpeed;
         }
 
-        if (beat.TremoloPicking!.Marks == 0)
+        int marks = (int)beat.TremoloPicking!.Marks;
+        if (marks == 0)
         {
             return 0;
         }
 
-        // A tuplet or a dot makes the strokes shorter or longer, as the beat itself.
-        double plainBeatTicks = beat.Duration > 0 ? TicksPerWholeNote / (int)beat.Duration : TicksPerWholeNote * -(int)beat.Duration;
-        return beat.TremoloPicking.GetDurationAsTicks(beat.Duration) * beat.PlaybackDuration / plainBeatTicks;
+        // 1 mark is eighth notes. A note longer than one stroke but shorter than two is struck twice; one no longer than a stroke is one plain stroke.
+        double speed = TicksPerWholeNote / (4 << marks);
+        return length > speed ? Math.Min(speed, length / 2) : length;
     }
 }

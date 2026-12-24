@@ -216,7 +216,7 @@ public static class SkipRules
         SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
         SkipReason.Harmonic => "Take the harmonic off the note first, then use the tool again.",
         SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",
-        SkipReason.LengthDoesNotFit => "Choose a faster or slower speed: a note must last 2, 4 or 8 strokes (a 1/1 note takes 1/8 notes at most; split it first).",
+        SkipReason.LengthDoesNotFit => "Choose a faster speed: the note must last longer than one stroke.",
         SkipReason.NoNoteAfter => "Write the note to slide to after it, or choose a slide in or out.",
         SkipReason.NoNoteToHammerTo => "Write the note it goes to after it on the same string.",
         SkipReason.NoWrittenLength => "Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.",

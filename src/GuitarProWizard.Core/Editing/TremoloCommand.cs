@@ -1,51 +1,53 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Turns the selected beats into tremolo picking: Guitar Pro's tremolo mark with a speed of eighth, sixteenth or thirty-second notes, saved with the song;
-/// the MIDI file plays the beat's notes again and again at that speed for the whole length of the beat. The mark belongs to the beat, so a selected
-/// note sets it for the whole chord. alphaTab counts the mark's strokes on top of the beat's own length (a quarter note with 2 strokes repeats sixteenths, a
-/// half note with 2 strokes repeats eighths), so the strokes are worked out from the beat; a beat that needs none (it is as short as the speed) or more
-/// than the 3 a Guitar Pro file keeps is skipped and named.
+/// Turns the selected beats into tremolo picking: Guitar Pro's tremolo mark with a speed of eighth, sixteenth or thirty-second notes (1, 2 or 3 marks), saved
+/// with the song; the MIDI file plays the beat's notes again and again at that speed for the whole length of the beat. The speed is the same for every note
+/// length. The mark belongs to the beat, so a selected note sets it for the whole chord. A beat no longer than one stroke is skipped and named, and so is a
+/// grace note (it takes no time of its own), unless its main note is selected too.
 /// </summary>
 public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration speed) : NoteEffectCommand(items)
 {
-    private const int FewestStrokes = 1;
-    private const int MostStrokes = 3;
-
     public override string Description => "Convert to tremolo";
 
     protected override string NothingChangesSentence => "The selected beats have this tremolo picking already.";
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        int? strokes = StrokesFor(beat);
-        if (strokes is null)
+        if (beat.GraceType != GraceType.None)
+        {
+            return PlanForGrace(beat, SelectedBeats);
+        }
+
+        int? marks = MarksFor(beat, speed);
+        if (marks is null)
         {
             return EffectPlan.Skip;
         }
 
-        return beat.TremoloPicking?.Marks == strokes ? EffectPlan.Already : EffectPlan.Write;
+        return beat.TremoloPicking?.Marks == marks ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipReason.LengthDoesNotFit;
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
+        beat.GraceType != GraceType.None ? SkipReason.Grace : SkipReason.LengthDoesNotFit;
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.TremoloPicking = new TremoloPickingEffect { Marks = StrokesFor(beat)!.Value };
+        beat.TremoloPicking = new TremoloPickingEffect { Marks = MarksFor(beat, speed)!.Value };
 
-    private int? StrokesFor(Beat beat) => StrokesFor(beat, speed);
-
-    /// <summary>How many strokes make the beat repeat at the speed (the drum roll uses the same count); null when that is not 1 to 3.</summary>
-    internal static int? StrokesFor(Beat beat, Duration speed)
+    /// <summary>A grace note is left without a word when its main note is selected too (a selected bar holds both), else it is named.</summary>
+    internal static EffectPlan PlanForGrace(Beat grace, IReadOnlyCollection<Beat> selected)
     {
-        if (beat.Duration <= 0)
-        {
-            return null;
-        }
+        var main = grace.Voice.Beats.Skip((int)grace.Index + 1).FirstOrDefault(beat => beat.GraceType == GraceType.None);
+        return main is not null && selected.Contains(main) ? EffectPlan.Already : EffectPlan.Skip;
+    }
 
-        double strokes = Math.Log2((double)speed / (double)beat.Duration);
-        bool isWhole = strokes == Math.Floor(strokes);
-        return isWhole && strokes >= FewestStrokes && strokes <= MostStrokes ? (int)strokes : null;
+    /// <summary>The marks of the speed (the drum roll uses the same); null when the beat is no longer than one stroke, so nothing would repeat.</summary>
+    internal static int? MarksFor(Beat beat, Duration speed)
+    {
+        int strokeTicks = BeatChunker.TicksPerWhole / (int)speed;
+        return BarRules.WrittenLength(beat) > strokeTicks ? (int)Math.Log2((double)speed) - 2 : null;
     }
 }
