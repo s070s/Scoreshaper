@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Export;
 /// Makes playing follow a hairpin. alphaTab draws a crescendo or diminuendo but plays every note at its own velocity, so the note-on velocities in the MIDI that alphaTab
 /// generated are raised (or lowered) in a straight line over the hairpin by <see cref="HairpinCommand.LoudnessChange"/>, from the first sounding note to the last. The
 /// velocities stored in the song are never touched (a Guitar Pro save would round them and the reader would turn them into dynamics). A repeat swells each time its bar is
-/// played. A song without hairpins is not touched.
+/// played. A note played in strokes gets the change on all of them. A song without hairpins is not touched.
 /// </summary>
 internal static class HairpinSwell
 {
@@ -89,8 +89,12 @@ internal static class HairpinSwell
                         continue;
                     }
 
-                    claimed.Add(on);
-                    on.NoteVelocity = Math.Clamp(on.NoteVelocity + Math.Round(change * share), LowestVelocity, HighestVelocity);
+                    double end = pass.Start + beat.PlaybackStart + tickShift + beat.PlaybackDuration + (NotePerformances.Get(note)?.OffsetTicks ?? 0);
+                    foreach (var stroke in NoteStrokes.After(note, on, noteOns, end, claimed).Prepend(on))
+                    {
+                        claimed.Add(stroke);
+                        stroke.NoteVelocity = Math.Clamp(stroke.NoteVelocity + Math.Round(change * share), LowestVelocity, HighestVelocity);
+                    }
                 }
             }
         }

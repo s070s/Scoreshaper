@@ -149,9 +149,11 @@ public static class MidiWriter
         var handler = new AlphaSynthMidiFileHandler(midiFile, true);
         var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
         generator.Generate();
+        NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, handler.TickShift);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
+        FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         AddConductorTrack(midiFile);
         IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
         if (!playsRepeats)
