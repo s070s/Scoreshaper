@@ -46,6 +46,8 @@ Editing
 - Section, Jump, Barline, Change clef and Sound change work when the cursor is at the end of the song.
 - In the Line view the music now follows the cursor and the play line, and Undo, Redo and a change of voice no longer make the page jump.
 - Retrograde and Retrograde inversion no longer freeze the Editor on bars with groups of seven notes; they say that nothing was changed.
+- A new time signature takes a second voice along where it is silent in some bars, lays triplets and grace notes out as one piece, and refuses with the bar named when a new bar line would cut one.
+- Typing, rests, Insert mode, paste and Chord builder fill the whole of a bar a track did not play, so the next note no longer lands in the next bar.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -53,6 +55,10 @@ Piano roll
 - Editing a note in a bar with empty space no longer moves the other notes.
 - An edit in a bar with more music than its time signature is refused instead of deleting the extra notes.
 - After a pickup bar, the piano roll, the play line and loops show bar 2 and later at their real place.
+- A long held note keeps its length when you change its pitch or string, or move, paste or record it together with the notes above it.
+- A grace note or an unfinished tuplet now only blocks changes that have to write its own bar again; pitch, string and fret can still change there.
+- A whole triplet stays a triplet when you move or copy it by whole beats.
+- A take with fast repeated hits of one key is kept, with those hits written down to 1/64, instead of being refused.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -70,6 +76,7 @@ Files
 - Old Guitar Pro 3 and 4 songs no longer get a heavy accent on dotted notes.
 - Renaming a song in ScoreShaper keeps its parts, track colours, pitch ranges and added audio, and deleting it forgets them.
 - Older Guitar Pro songs show their tunings above the music again, and Show and Hide in Track names work for them.
+- Lyrics of old Guitar Pro songs (.gp3, .gp4, .gp5) stand under the right notes: held and grace notes take no syllable.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
