@@ -32,6 +32,9 @@ Editing
 - A pattern of several bars can be saved to the Pattern library, and a pattern that cannot be saved says why.
 - The Jump window offers To Coda, To Double Coda and the D.S.S. forms, and says when an al Coda jump has no To Coda.
 - Changing From bar in the Lyrics window shows the words from that bar and no longer writes the old words over later bars.
+- Move to voice now moves only the selected notes of a chord; the others stay, with their text, chord name and lyrics.
+- Undo brings back hammer-ons, slides and ties that an edit took off a neighbouring note.
+- Pickup bar keeps every note that fits when the first bar has a grace note.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -51,6 +54,7 @@ Files
 - A MusicXML part with two instruments, such as flute and piccolo, keeps its pitches.
 - Songs from MusicXML keep their ties and hammer-ons, a typed fret replaces the note on its string, and a circled string number no longer breaks a part without tab.
 - Parts of a song with a pickup bar that are dragged together keep their last beat and stay on the grid.
+- Bend and vibrato and drawn curves no longer stop a Guitar Pro save; each becomes a simpler bend and the warning says so, also on tied notes.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -61,6 +65,10 @@ Sound
 - Loudness, timing and hairpins of one drum no longer go to another drum hit at the same moment.
 - A part that starts with a very short bar is counted in with a full bar.
 - A sound bank with a broken loop is refused, and a fault in your chosen bank is no longer blamed on the speakers.
+- Bends from Bend and vibrato, Pitch bend ramp and the piano roll now glide between their points, when playing and in MIDI and audio files.
+- A bend that goes up quickly and is held, or a held pre-bend, keeps that shape when playing and saving, also in opened .gp songs.
+- Changing volume or pan while the song plays keeps the play line and a running recording, and an edit during a take no longer loses the notes.
+- Play starts at and follows the cursor's voice, the other voices light up too, and Play from the first note finds it in any voice or staff.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
