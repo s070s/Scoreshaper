@@ -112,6 +112,8 @@ public static class ScoreReader
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 
+            // First: it matches the notes to the file while they are still the ones alphaTab read.
+            MusicXmlNoteFixer.Fix(score, bytes);
             MusicXmlVoiceFixer.Fix(score, bytes);
             BeatLengthFixer.Fix(score);
             MusicXmlInstrumentFixer.Fix(score, bytes);
