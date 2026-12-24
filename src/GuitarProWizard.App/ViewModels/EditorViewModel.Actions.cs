@@ -338,7 +338,7 @@ public sealed partial class EditorViewModel
         }
     }
 
-    /// <summary>The window's own actions run as their buttons do; every other action is its first key pressed, so a menu line and its key cannot differ.</summary>
+    /// <summary>The window's own actions run as their buttons do; every other action runs the row of its key, so a menu line and its key cannot differ.</summary>
     private void RunAction(EditorAction action)
     {
         switch (action)
@@ -365,7 +365,7 @@ public sealed partial class EditorViewModel
         }
 
         var row = EditorKeys.All.First(candidate => candidate.Action == action);
-        PressKey(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift);
+        RunKeyRow(row, EditorKeys.KeysOf(row).First());
     }
 
     /// <summary>The lines of the list a status line item opens (StatusPicks); none with no song.</summary>

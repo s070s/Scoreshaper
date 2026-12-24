@@ -808,11 +808,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public bool PressKey(string keyName, bool ctrl, bool shift) => PressKey(keyName, ctrl, shift, false);
 
     /// <summary>As the other PressKey, with Alt held (Ctrl+Alt+Left and Ctrl+Alt+Right go to the previous and next section).</summary>
-    public bool PressKey(string keyName, bool ctrl, bool shift, bool alt)
+    public bool PressKey(string keyName, bool ctrl, bool shift, bool alt) =>
+        RunKeyRow(EditorKeys.FindInScore(keyName, ctrl, shift, alt, TrackTakesLetters), keyName);
+
+    /// <summary>Runs a row of the key list (null: the key is not one of the Editor's). A menu line comes here with its own row, so no key is looked up.</summary>
+    private bool RunKeyRow(EditorKey? key, string keyName)
     {
         EditTiming.Begin($"key:{keyName}");
         RestartPrepareWait();
-        var key = EditorKeys.FindInScore(keyName, ctrl, shift, alt, TrackTakesLetters);
         if (key is null || key.Action is EditorAction.OpenSong or EditorAction.Save || screen is null || keys is null)
         {
             return false;

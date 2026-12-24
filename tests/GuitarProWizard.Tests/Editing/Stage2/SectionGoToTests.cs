@@ -103,6 +103,21 @@ public class SectionGoToTests
     }
 
     [Fact]
+    public void EveryMenuLineTheWindowDoesNotRun_HasAKeyRowTheLookupFindsAgainWithItsModifiers()
+    {
+        var actions = EditorMenuBar.Menus.SelectMany(menu => menu.Lines)
+            .Select(line => line.Action)
+            .OfType<EditorAction>()
+            .Where(action => !EditorKeys.IsRunAsMenuLine(action));
+
+        Assert.All(actions, action =>
+        {
+            var row = EditorKeys.All.First(candidate => candidate.Action == action);
+            Assert.Equal(row, EditorKeys.Find(EditorKeys.KeysOf(row).First(), row.Ctrl, row.Shift, row.Scope, row.Alt));
+        });
+    }
+
+    [Fact]
     public void TheViewMenu_HasTheTwoLines_WithTheirKeys()
     {
         var view = EditorMenuBar.Menus.First(menu => menu.Title == "View");
