@@ -156,8 +156,9 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         }
     }
 
-    // A slide the bend replaces links to its target note, so that note goes back with it on an undo.
-    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => note.SlideTarget).OfType<Note>().Select(target => target.Beat);
+    // A slide the bend replaces links to its target note, and the exact curve of a tie is on its first note, so both go back on an undo.
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(note => note.SlideTarget).OfType<Note>().Concat(notes.Select(SkipRules.FirstOfTie)).Select(touched => touched.Beat);
 
     /// <summary>A bend and a slide cannot be on the same note: the bend replaces the slide, and the message says on how many notes.</summary>
     public override EditResult Apply(Score score)
@@ -223,5 +224,5 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
     // Both sides are compared as the window draws them, so a bend that only stands on the note with other points (a file's, or a plain two-point one) is not written again.
     private bool IsAsAsked(Note note, int height) =>
-        BendGraph.ReadPoints(note).SequenceEqual(BendGraph.AsDrawn(BendGraph.ForFile(settings.Kind!.Points(height))));
+        !BendSlideExclusion.HasExactCurve(SkipRules.FirstOfTie(note)) && BendGraph.ReadPoints(note).SequenceEqual(BendGraph.AsDrawn(BendGraph.ForFile(settings.Kind!.Points(height))));
 }

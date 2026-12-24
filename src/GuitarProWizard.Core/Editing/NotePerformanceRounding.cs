@@ -236,7 +236,7 @@ internal sealed class NotePerformanceRounding
     }
 
     /// <summary>The wheel curve as bend points: position 0-60 along the note, value in half semitones from 0 up (a bend cannot go below the note); empty when nothing is above 0.</summary>
-    private static List<BendPoint> BendPointsOf(IReadOnlyList<PitchWheelPoint> points, double noteTicks)
+    internal static List<BendPoint> BendPointsOf(IReadOnlyList<PitchWheelPoint> points, double noteTicks)
     {
         var bend = new List<BendPoint>();
         foreach (var point in points)

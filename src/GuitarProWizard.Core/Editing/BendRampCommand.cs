@@ -16,7 +16,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
     public const int LargestCents = BendSettings.HighestRange * BendSettings.CentsPerSemitone;
     private const int PercentBase = 100;
 
-    private readonly PerformanceChanges changes = new();
+    private readonly CurveChanges changes = new();
 
     public string Description => "Pitch bend ramp";
 
@@ -48,7 +48,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
             WriteNote(note, ramp, NotePerformances.Get(note) ?? new NotePerformance());
         }
 
-        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused("No selected note changes with this ramp.");
+        return changes.Any ? changes.Done() : EditResult.Refused("No selected note changes with this ramp.");
     }
 
     public void Undo(Score score) => changes.Undo();

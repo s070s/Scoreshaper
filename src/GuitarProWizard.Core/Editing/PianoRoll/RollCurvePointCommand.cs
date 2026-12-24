@@ -105,7 +105,7 @@ public static class RollCurveEdits
 /// </summary>
 public sealed class RollCurvePointCommand(SelectedItem item, CurveEdit edit, int index, int tick, int value, RollCurveLimit limit) : IEditCommand
 {
-    private readonly PerformanceChanges changes = new();
+    private readonly CurveChanges changes = new();
 
     /// <summary>The note whose curve point is edited, so the Editor can play it with the new curve.</summary>
     public SelectedItem Item => item;
@@ -156,7 +156,7 @@ public sealed class RollCurvePointCommand(SelectedItem item, CurveEdit edit, int
             return EditResult.Refused("The curve is as it was.");
         }
 
-        return EditResult.Done(changes.Bars);
+        return changes.Done();
     }
 
     public void Undo(Score score) => changes.Undo();

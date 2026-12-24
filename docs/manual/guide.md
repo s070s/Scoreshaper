@@ -394,7 +394,10 @@ Nothing changes in a song file until you save.
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
   A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"; empty space is read as
-  "quarter of empty space", not as a rest.
+  "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. When
+  only the string, pitch or drum changes, it is said first. Notes that share a beat are counted ("beat 1, 2 of 4"), the voice is named when it is not voice 1 or
+  the bar holds more voices, a tied note is "held", a dead note is called so, and a chord gives its size, for example "Bar 1, beat 2, string 6, fret 3, held half
+  note, G, chord of 3". While the song plays nothing is said; the place comes at pause or stop.
 
 ### Enter notes
 
@@ -664,7 +667,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Add voice** (**Voice** menu) puts a new voice of whole-bar rests into the selected bars of the track; **Remove voice…** asks which voice (2, 3 or 4) and takes it out of the selected bars (one undo brings it back; voice 1 stays). A fifth voice is refused with a sentence. **Delete empty rests** (**Voice** menu) takes the whole-bar rests of voices 2 to 4 out of the selected bars.
 - In **Tools** these voice tools (**Add voice**, **Remove voice**, **Move to voice**, **Delete empty rests** and **Copy voice to**) are in their own **Voices** group, so **Bars and repeats** stays short.
-- **Voice 1** to **Voice 4** at the top of the **Voice** menu choose the voice you type in (the one that is on has a tick), with the keys **Ctrl+Alt+1** to **Ctrl+Alt+4**. The toolbar's voice buttons **1** to **4** show the voice and set it, and so does a click on the voice in the status line under the music; the cursor takes the voice's colour. A voice the bar does not have yet is made with rests, then the note goes in.
+- **Voice 1** to **Voice 4** at the top of the **Voice** menu choose the voice you type in (the one that is on has a tick), with the keys **Ctrl+Alt+1** to **Ctrl+Alt+4**. The toolbar's voice buttons **1** to **4** show the voice and set it, and so does a click on the voice in the status line under the music; the cursor takes the voice's colour. A voice the bar does not have yet is made with rests, then the note goes in. The piano roll follows the choice.
 - **Move to voice** (**Voice** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; of a chord only the selected notes move, and the others stay; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
 - **Copy voice to…** (**Voice** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
 - **Split into voices** (**Voice** menu) puts the notes of the selection that overlap but do not start together into a new voice; a MIDI or MusicXML file is never split by itself. **Merge voices into chords** (**Voice** menu) does the opposite: notes at the same time become chords, and a note that cannot be joined is named in a warning.
@@ -1124,7 +1127,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 - **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
   sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
   voice and a second staff are refused.
-- **Move to track…** (also in the **Edit** menu and the right-click menu on notes; no key) takes the selected notes to the track you pick, at the same time and pitch: every note keeps its sounding pitch and goes
+- **Move to track…** (also in the **Edit** menu and the right-click menu on notes; no key) takes the selected notes to the track you pick, at the same time and pitch: the notes keep their voice, every note keeps its sounding pitch and goes
   to a string and fret that play it in the other track's tuning. Tick **Copy instead of move** to leave the notes where they are; the **Copy to tracks** list then has a tick box for each other track, so one run can copy to several tracks. A note
   that no string of a target track can play refuses the whole copy (the sentence names the track and the note) and nothing is written; a drum track (to or from a pitched track) and the track the notes are already in are refused. The move and the copy are one undo step.
 - **Sound change…** puts a change of sound at the start of the cursor's bar in the cursor's track: choose one of the 128 sounds and the track plays it from that bar until
@@ -1964,7 +1967,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   active track.
 - **Move to track** (**Tools**, **Drums and tracks**, the **Edit** menu, or the right-click menu) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
-  step, and it is not for drum tracks. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.
+  step, and it is not for drum tracks. The notes keep their voice. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.
 - **New track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
@@ -2024,6 +2027,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
   the roll has the keyboard, **R** and **L** are these tools, not **Rest** and **Tie**.
 - A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
+- A note keeps one pitch shape: a curve that bends (not a vibrato) takes the place of a slide on the note, and the status line says so; a new slide or **Bend**
+  takes a drawn curve off, a vibrato too.
 
 ### The note tools
 
@@ -2108,7 +2113,7 @@ holds the exact values, so you can save a **.mid** afterwards.
 
 What the roll cannot do:
 
-- It edits one voice of a track: voice 1. Notes of other voices are drawn faintly and are not edited.
+- It edits one voice at a time: the active voice of the **Voice** menu. Notes of the other voices are drawn faintly and are not edited.
 - A change in a bar that holds a grace note, or a tuplet that is not whole groups of its ratio, is refused for time edits (pitch and loudness can still change).
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.

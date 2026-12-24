@@ -14,7 +14,7 @@ public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEdi
     /// <summary>The sentence for a drum hit: the roll's curve commands are greyed out on a drum staff.</summary>
     public const string DrumRefusal = "A drum hit has no pitch curve.";
 
-    private readonly PerformanceChanges changes = new();
+    private readonly CurveChanges changes = new();
 
     public abstract string Description { get; }
 
@@ -26,6 +26,9 @@ public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEdi
 
     /// <summary>The new curve of a note <paramref name="curveTicks"/> long, or null to leave the note as it is. <paramref name="current"/> is the curve it has now (empty when none).</summary>
     protected abstract IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current);
+
+    /// <summary>The bend under the swing of the curve <see cref="CurveFor"/> makes, when the command knows it; null to work it out from the swing.</summary>
+    protected virtual IReadOnlyList<PitchWheelPoint>? BendUnder(IReadOnlyList<PitchWheelPoint> current) => null;
 
     public EditResult Apply(Score score)
     {
@@ -51,7 +54,7 @@ public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEdi
             WriteCurve(note);
         }
 
-        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused(NothingChangesSentence);
+        return changes.Any ? changes.Done() : EditResult.Refused(NothingChangesSentence);
     }
 
     public void Undo(Score score) => changes.Undo();
@@ -59,13 +62,14 @@ public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEdi
     private void WriteCurve(Note note)
     {
         var now = NotePerformances.Get(note) ?? new NotePerformance();
-        var curve = CurveFor(note, RollCurves.CurveTicks(note, now), RollCurves.PointsOf(note));
+        var current = RollCurves.PointsOf(note);
+        var curve = CurveFor(note, RollCurves.CurveTicks(note, now), current);
         if (curve is null || now.Wheel.SequenceEqual(curve))
         {
             return;
         }
 
-        changes.Write(note, now with { PitchWheel = curve });
+        changes.Write(note, now with { PitchWheel = curve }, BendUnder(current));
     }
 }
 

@@ -3,6 +3,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
@@ -17,7 +18,8 @@ namespace GuitarProWizard.Core.Export;
 /// note-on/off of that key just before the note, on the note's channel. A note played in strokes (tremolo picking, trill, <see cref="NoteStrokes"/>) is one note here: all
 /// its strokes get the velocity and move by the offset, and the length cuts or ends the last one. A note-off ends every sounding note of its key, so a note
 /// that the values moved over a later note of the same key ends where that one starts, unless the two sounded together before (<see cref="EndBeforeRepeats"/>). All notes of a track share one channel and so one wheel: when a newer bent note
-/// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13).
+/// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13). The exact curve also wins over the
+/// wheel events alphaTab made for the same note (a Guitar Pro bend, a whammy bar, a vibrato mark, a slide): those are taken out; only a slide under a vibrato curve stays.
 /// A song without values is not touched at all (same bytes as before).
 /// </summary>
 internal static class NotePerformanceMidi
@@ -38,7 +40,7 @@ internal static class NotePerformanceMidi
     private sealed record Pair(NoteOnEvent On, NoteOffEvent? Off);
 
     /// <summary>One valued note as it is played once: its note events (more than one when it is played in strokes), the first one first.</summary>
-    private sealed record Match(List<Pair> Strokes, NotePerformance Values, int LeadTicks);
+    private sealed record Match(Note Note, List<Pair> Strokes, NotePerformance Values, int LeadTicks);
 
     /// <summary>The wheel events of one bent note: the channel they are on, where the note starts, and the events in time order.</summary>
     private sealed record WheelRun(double Channel, double Start, List<PitchBendEvent> Events);
@@ -116,7 +118,7 @@ internal static class NotePerformanceMidi
             double end = expected + note.Beat.PlaybackDuration + PlainHeldPartSlack(note);
             var later = NoteStrokes.After(note, on, index.AllOn, end, claimed);
             strokes.AddRange(later.Select(stroke => Claim(stroke, index, claimed, pairs)));
-            found.Add(new Match(strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
+            found.Add(new Match(note, strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
         }
 
         return found;
@@ -202,6 +204,7 @@ internal static class NotePerformanceMidi
             OnByKey = AllOn.GroupBy(midiEvent => midiEvent.NoteKey).ToDictionary(group => group.Key, group => group.ToList());
             AllOff = [.. track.Events.OfType<NoteOffEvent>()];
             OffByChannelKey = AllOff.GroupBy(midiEvent => (midiEvent.Channel, midiEvent.NoteKey)).ToDictionary(group => group.Key, group => group.ToList());
+            WheelByChannel = track.Events.OfType<PitchBendEvent>().GroupBy(midiEvent => midiEvent.Channel).ToDictionary(group => group.Key, group => group.ToList());
         }
 
         public List<NoteOnEvent> AllOn { get; }
@@ -211,6 +214,8 @@ internal static class NotePerformanceMidi
         public Dictionary<double, List<NoteOnEvent>> OnByKey { get; }
 
         public Dictionary<(double Channel, double Key), List<NoteOffEvent>> OffByChannelKey { get; }
+
+        public Dictionary<double, List<PitchBendEvent>> WheelByChannel { get; }
     }
 
     /// <summary>Changes the matched notes and puts every event of the track back in time order (one pass, so a whole song stays fast).</summary>
@@ -220,6 +225,8 @@ internal static class NotePerformanceMidi
         var removed = new HashSet<MidiEvent>();
         var wheelRuns = new List<WheelRun>();
         var sounding = SoundingNotes(matches, index, pairs);
+        // Before the notes move: alphaTab made its wheel events where the notes are now.
+        removed.UnionWith(matches.Where(match => match.Values.Wheel.Count > 0).SelectMany(match => ReplacedWheel(match, index)));
         foreach (var match in matches)
         {
             Change(match, removed);
@@ -324,7 +331,7 @@ internal static class NotePerformanceMidi
     /// <summary>Gives the note's events the velocity and moves them; the length sets where the last stroke ends.</summary>
     private static void Change(Match match, HashSet<MidiEvent> removed)
     {
-        var (strokes, values, _) = match;
+        var (_, strokes, values, _) = match;
         var on = strokes[0].On;
         double oldStart = on.Tick;
         double start = Math.Max(0, oldStart + values.OffsetTicks);
@@ -363,7 +370,7 @@ internal static class NotePerformanceMidi
     /// <summary>The wheel and keyswitch events of the changed note.</summary>
     private static void AddEvents(Match match, HashSet<MidiEvent> removed, List<MidiEvent> added, List<WheelRun> wheelRuns)
     {
-        var (strokes, values, leadTicks) = match;
+        var (_, strokes, values, leadTicks) = match;
         var on = strokes[0].On;
         double start = on.Tick;
         var last = strokes.LastOrDefault(stroke => !removed.Contains(stroke.On)) ?? strokes[0];
@@ -386,12 +393,79 @@ internal static class NotePerformanceMidi
             return;
         }
 
-        var events = AlongTheLine(points).Select(point => new PitchBendEvent(match.Strokes[0].On.Track, start + point.Tick, match.Strokes[0].On.Channel, point.Value + WheelCentre)).ToList();
+        double slideOutStart = SlideOutStartUnderVibrato(match, start);
+        double slideInEnd = SlideInEndUnderVibrato(match, start);
+        var events = AlongTheLine(points)
+            .Where(point => start + point.Tick < slideOutStart && start + point.Tick >= slideInEnd)
+            .Select(point => new PitchBendEvent(match.Strokes[0].On.Track, start + point.Tick, match.Strokes[0].On.Channel, point.Value + WheelCentre)).ToList();
 
-        // The wheel belongs to the channel, so it goes back to the centre before the next note on that channel.
+        // The wheel belongs to the channel, so it goes back to the centre before the next note on that channel; never inside a legato slide, whose
+        // target is not struck again.
         double reset = Math.Max(end - 1, start + points[^1].Tick);
-        events.Add(new PitchBendEvent(match.Strokes[0].On.Track, reset, match.Strokes[0].On.Channel, WheelCentre));
+        bool isInLegatoSlide = match.Note.SlideOutType == SlideOutType.Legato && slideOutStart < double.MaxValue && end <= start + match.Note.Beat.PlaybackDuration;
+        if (!isInLegatoSlide)
+        {
+            events.Add(new PitchBendEvent(match.Strokes[0].On.Track, reset, match.Strokes[0].On.Channel, WheelCentre));
+        }
+
         wheelRuns.Add(new WheelRun(match.Strokes[0].On.Channel, start, events));
+    }
+
+    /// <summary>The wheel events alphaTab made on the note's channel while it sounds, which its exact curve replaces.</summary>
+    private static List<PitchBendEvent> ReplacedWheel(Match match, TrackIndex index)
+    {
+        var on = match.Strokes[0].On;
+        double start = on.Tick;
+        double end = match.Strokes.Max(stroke => stroke.Off?.Tick ?? start);
+        var wheel = index.WheelByChannel.GetValueOrDefault(on.Channel) ?? [];
+        // A note of the channel that starts after this note's own beat (a tie or let ring still sounding) has wheel events of its own.
+        double beatEnd = start + match.Note.Beat.PlaybackDuration;
+        var newer = index.AllOn.Skip(FirstAtOrAfter(index.AllOn, beatEnd)).FirstOrDefault(other => other.Channel == on.Channel && other.Tick <= end);
+        double last = newer?.Tick ?? end;
+        var replaced = wheel.Skip(FirstAtOrAfter(wheel, start)).TakeWhile(midiEvent => midiEvent.Tick <= last).ToList();
+        if (newer is not null && replaced.Any(midiEvent => midiEvent.Tick == newer.Tick))
+        {
+            // Where the two meet, the last event is the newer note's.
+            replaced.RemoveAt(replaced.Count - 1);
+        }
+
+        // The centre that every note starts from stays.
+        int startsAtCentre = replaced.FindIndex(midiEvent => midiEvent.Tick == start && midiEvent.Value == WheelCentre);
+        if (startsAtCentre >= 0)
+        {
+            replaced.RemoveAt(startsAtCentre);
+        }
+
+        double slideOutStart = SlideOutStartUnderVibrato(match, start);
+        double slideInEnd = SlideInEndUnderVibrato(match, start);
+        return [.. replaced.Where(midiEvent => midiEvent.Tick < slideOutStart && midiEvent.Tick >= slideInEnd)];
+    }
+
+    /// <summary>Where the slide out of a note with a vibrato curve takes the wheel over; never for a note without both.</summary>
+    private static double SlideOutStartUnderVibrato(Match match, double start)
+    {
+        var slide = match.Note.SlideOutType;
+        if (slide == SlideOutType.None || RollCurves.KindOf(match.Values.Wheel) != RollCurveKind.Vibrato)
+        {
+            return double.MaxValue;
+        }
+
+        var settings = ScoreReader.CreateAlphaTabSettings().Player.Slide;
+        bool isToNextNote = slide is SlideOutType.Shift or SlideOutType.Legato;
+        double share = isToNextNote ? settings.ShiftSlideDurationRatio : settings.SimpleSlideDurationRatio;
+        return start + (match.Note.Beat.PlaybackDuration * (1 - share));
+    }
+
+    /// <summary>Until where the slide into a note with a vibrato curve has the wheel; 0 when it has none.</summary>
+    private static double SlideInEndUnderVibrato(Match match, double start)
+    {
+        if (match.Note.SlideInType == SlideInType.None || RollCurves.KindOf(match.Values.Wheel) != RollCurveKind.Vibrato)
+        {
+            return 0;
+        }
+
+        var settings = ScoreReader.CreateAlphaTabSettings().Player.Slide;
+        return start + (match.Note.Beat.PlaybackDuration * settings.SimpleSlideDurationRatio);
     }
 
     /// <summary>The curve's points with the steps between them. A MIDI wheel holds its position until the next event, so points without steps are jumps.</summary>

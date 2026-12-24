@@ -80,6 +80,8 @@ public static class RollTension
 /// </summary>
 public sealed class RollTensionCommand(RollChangeCommand join, IReadOnlyList<PitchWheelPoint> curve, int length) : IEditCommand
 {
+    private readonly CurveChanges changes = new();
+
     public string Description => join.Description;
 
     /// <summary>Valid after Apply: the selection items of the sliding note.</summary>
@@ -109,11 +111,17 @@ public sealed class RollTensionCommand(RollChangeCommand join, IReadOnlyList<Pit
             now = now with { LengthTicks = length };
         }
 
-        NotePerformances.Set(note, now with { PitchWheel = RollCurves.Stretch(curve, length, RollCurves.CurveTicks(note, now)) });
-        return joined;
+        changes.Clear();
+        changes.Write(note, now with { PitchWheel = RollCurves.Stretch(curve, length, RollCurves.CurveTicks(note, now)) });
+        string message = string.Join(" ", new[] { joined.Message, changes.Done().Message }.Where(sentence => sentence.Length > 0));
+        return joined with { Message = message };
     }
 
-    public void Undo(Score score) => join.Undo(score);
+    public void Undo(Score score)
+    {
+        changes.Undo();
+        join.Undo(score);
+    }
 
     private static Note? NoteOf(Score score, SelectedItem item) =>
         Selection.Find(score, item.Position) is { } beat && item.NoteKey is { } key ? Selection.NoteByKey(beat, key) : null;

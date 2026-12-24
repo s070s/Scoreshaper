@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class BendCommand(IReadOnlyList<SelectedItem> items, BendSettings settings) : IEditCommand
 {
-    private readonly PerformanceChanges changes = new();
+    private readonly CurveChanges changes = new();
 
     public string Description => "Bend and vibrato";
 
@@ -40,7 +40,7 @@ public sealed class BendCommand(IReadOnlyList<SelectedItem> items, BendSettings 
             }
         }
 
-        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused("The selected notes have this bend already.");
+        return changes.Any ? changes.Done() : EditResult.Refused("The selected notes have this bend already.");
     }
 
     public void Undo(Score score) => changes.Undo();

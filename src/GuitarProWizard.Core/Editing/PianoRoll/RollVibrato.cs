@@ -78,6 +78,10 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
 
     protected override string SettingsProblem => settings.Problem();
 
+    // A curve that already swings has an earlier vibrato on top of its bend.
+    protected override IReadOnlyList<PitchWheelPoint>? BendUnder(IReadOnlyList<PitchWheelPoint> current) =>
+        RollCurves.KindOf(current) == RollCurveKind.Vibrato ? BendUnderSwing(current) : current;
+
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current)
     {
         var wave = settings.Wave(curveTicks);
@@ -86,8 +90,8 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
             return null;
         }
 
-        // A curve that already swings has an earlier vibrato on top of its bend: the bend under the swing stays, the new swing replaces the old one.
-        var bend = RollCurves.KindOf(current) == RollCurveKind.Vibrato ? BendUnderSwing(current) : current;
+        // The bend under an earlier swing stays, the new swing replaces the old one.
+        var bend = BendUnder(current)!;
         var ticks = bend.Select(point => point.Tick).Concat(wave.Select(point => point.Tick)).Distinct().Order();
         return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(bend, tick) + RollCurves.ValueAt(wave, tick))))];
     }
@@ -96,7 +100,7 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
     /// The bend under a swing: a swing goes as far above the bend as below it, so the bend is the middle of each neighbouring peak and trough. It starts
     /// where the curve starts (a swing starts on the bend) and ends at the middle of the last pair. Empty when the curve has fewer than two turning points.
     /// </summary>
-    private static List<PitchWheelPoint> BendUnderSwing(IReadOnlyList<PitchWheelPoint> swing)
+    internal static List<PitchWheelPoint> BendUnderSwing(IReadOnlyList<PitchWheelPoint> swing)
     {
         var turns = new List<PitchWheelPoint>();
         for (int index = 1; index < swing.Count - 1; index++)

@@ -91,7 +91,8 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes)
     {
         // The notes a slide links to hold the way back (SlideOrigin), so they go back with the note on an undo.
-        var linked = notes.SelectMany(note => new[] { note.SlideTarget, NeedsTarget ? Note.NextNoteOnSameLine(note) : null });
+        // The exact curve a slide takes off is on the first note of a tie.
+        var linked = notes.SelectMany(note => new[] { note.SlideTarget, NeedsTarget ? Note.NextNoteOnSameLine(note) : null, SkipRules.FirstOfTie(note) });
         return linked.OfType<Note>().Select(target => target.Beat);
     }
 
