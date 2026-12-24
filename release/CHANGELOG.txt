@@ -40,6 +40,10 @@ Editing
 - A held note stays held when you copy and paste or cut both of its parts.
 - Dragging, Shift and click and Invert selection no longer select hidden tracks.
 - Previous section and Next section work from the View menu and from Find a tool.
+- Changing a note's written length now also changes how long it sounds, when it had an exact length from MIDI, a recording or Humanize.
+- Deleting the first note of a hammer-on, pull-off or slide no longer empties the sheet, and removed marks take their arcs with them.
+- Scrolling to a bar that begins with the end of a hammer-on, slide or slur now draws the sheet.
+- Section, Jump, Barline, Change clef and Sound change work when the cursor is at the end of the song.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -76,6 +80,9 @@ Sound
 - A bend that goes up quickly and is held, or a held pre-bend, keeps that shape when playing and saving, also in opened .gp songs.
 - Changing volume or pan while the song plays keeps the play line and a running recording, and an edit during a take no longer loses the notes.
 - Play starts at and follows the cursor's voice, the other voices light up too, and Play from the first note finds it in any voice or staff.
+- Humanize and Apply swing no longer cut repeated notes of the same pitch short.
+- Humanize, Randomize, Quantize and Change durations by percent keep palm-muted, dead, staccato, let-ring and legato-slid notes sounding as marked.
+- Deleting or moving a note of a slide no longer leaves the other note silent or sliding to a pitch that is gone.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
