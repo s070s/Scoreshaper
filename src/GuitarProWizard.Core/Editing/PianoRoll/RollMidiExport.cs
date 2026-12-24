@@ -42,8 +42,6 @@ public sealed record RollMidiExportOptions(
 /// </summary>
 public static class RollMidiExport
 {
-    private const int RollStaff = 0;
-    private const int RollVoice = 0;
     private const string NoSelection = RollOperationSupport.NoneSelected;
     private const string UnnamedSong = "Untitled";
     private const string NoNotesInTime = "There are no notes in the time selection.";
@@ -61,7 +59,7 @@ public static class RollMidiExport
             return null;
         }
 
-        var part = NewPart.Build(source, items, out problem);
+        var part = NewPart.Build(source, WithTiedPieces(source, items), out problem);
         if (part is not null && options.NotesOnly)
         {
             TakeOutBends(part);
@@ -88,7 +86,7 @@ public static class RollMidiExport
         }
 
         var trackNumbers = tracks == RollMidiExportTracks.ActiveTrack ? [activeTrack] : Enumerable.Range(0, source.Tracks.Count).ToList();
-        var items = trackNumbers.SelectMany(track => RollLoopRules.NotesIn(RollModel.Build(source, track, RollStaff, RollVoice), time)).ToList();
+        var items = ItemsStartingIn(source, trackNumbers, time);
         problem = items.Count == 0 ? NoNotesInTime : "";
         return items;
     }
@@ -119,19 +117,52 @@ public static class RollMidiExport
         var chosenNotes = new List<RollNote>();
         foreach (int track in selection.Select(item => item.Position.Track).Distinct())
         {
-            var model = RollModel.Build(source, track, RollStaff, RollVoice);
-            chosenNotes.AddRange(RollOperationSupport.EditedNotes(model)
-                .Where(note => chosen.Contains(note.Item) || wholeBeats.Contains(note.Position)));
+            chosenNotes.AddRange(AllNotes(source, track).Where(note => chosen.Contains(note.Item) || wholeBeats.Contains(note.Position)));
         }
 
         if (chosenNotes.Count == 0)
         {
-            // Only notes of other voices are selected: the roll cannot say when they start, so the selection itself is written.
+            // Only rests are selected: there is no note to take a time from, so the selection itself is written.
             return [.. selection];
         }
 
         var span = new RollTimeRange(chosenNotes.Min(note => note.Start), chosenNotes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks)));
-        return [.. Enumerable.Range(0, source.Tracks.Count).SelectMany(track => RollLoopRules.NotesIn(RollModel.Build(source, track, RollStaff, RollVoice), span))];
+        return ItemsStartingIn(source, Enumerable.Range(0, source.Tracks.Count), span);
+    }
+
+    /// <summary>Every note of the track: all its staves and voices, not only those the roll is editing.</summary>
+    private static IEnumerable<RollNote> AllNotes(Score source, int track)
+    {
+        for (int staff = 0; staff < source.Tracks[track].Staves.Count; staff++)
+        {
+            var model = RollModel.Build(source, track, staff);
+            foreach (var note in Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar))
+            {
+                yield return note;
+            }
+        }
+    }
+
+    private static List<SelectedItem> ItemsStartingIn(Score source, IEnumerable<int> tracks, RollTimeRange time)
+    {
+        var range = time.Normalized();
+        return [.. tracks.SelectMany(track => AllNotes(source, track)).Where(note => range.Contains(note.Start)).Select(note => note.Item)];
+    }
+
+    /// <summary>The items with every tied piece of their notes, also past the chosen time: the roll names a held note by its first piece only.</summary>
+    private static List<SelectedItem> WithTiedPieces(Score source, IReadOnlyList<SelectedItem> items) =>
+        [.. items.SelectMany(item => TiedPiecesOf(source, item).Prepend(item)).Distinct()];
+
+    private static IEnumerable<SelectedItem> TiedPiecesOf(Score source, SelectedItem item)
+    {
+        var beat = item.NoteKey is null ? null : Selection.Find(source, item.Position);
+        var note = beat is null ? null : Selection.NoteByKey(beat, item.NoteKey!.Value);
+        if (note is null || note.IsTieDestination)
+        {
+            return [];
+        }
+
+        return SkipRules.TieOf(note).Skip(1).Select(piece => new SelectedItem(BeatPosition.Of(piece.Beat), Selection.NoteKey(piece)));
     }
 
     /// <summary>Takes every bend out of the song: the bends, whammy bars and vibrato that alphaTab turns into pitch-wheel events, and the exact pitch-wheel points of the notes.</summary>

@@ -87,4 +87,24 @@ public class NewPartTests
         Assert.Equal("", NewPart.Write(score, Beats(0, 0, 0), folder.Path, new SongSaver(isDemo: false), out _, out string warning));
         Assert.NotEqual("", warning);
     }
+
+    private const string HeldSong = "\\title \"Tune\" . :4 r r r 0.6 | -.6 r r r |";
+
+    [Theory]
+    [InlineData(true, true, 2, new[] { false, true })]
+    [InlineData(false, true, 1, new[] { false })]
+    [InlineData(true, false, 1, new[] { false })]
+    public void ATiedNoteStaysOneSound_AndOnlyACutTieIsTakenOff(bool hasFirstPiece, bool hasSecondPiece, int bars, bool[] tied)
+    {
+        var score = TestSongs.FromAlphaTex(HeldSong);
+        var items = (hasFirstPiece ? Beats(0, 0, 3) : []).Concat(hasSecondPiece ? Beats(0, 1, 0) : []).ToList();
+
+        var part = NewPart.Build(score, items, out string problem);
+
+        Assert.True(part is not null, problem);
+        Assert.Equal(bars, part!.MasterBars.Count);
+        var notes = ScoreFacts.AllNotes(part).ToList();
+        Assert.Equal(tied, notes.Select(note => note.IsTieDestination));
+        Assert.Equal(tied.Length == 2, notes[0].TieDestination is not null);
+    }
 }

@@ -378,6 +378,57 @@ public class PianoRollMidiExportTests
         Assert.False(File.Exists(path));
     }
 
+    // ----- Every staff and voice (R1-C10-009) -----
+
+    private const string TwoStaves = "\\track \"P\" \\instrument piano \\staff {score} \\tuning piano :4 c4 d4 r r | \\staff {score} \\tuning piano :4 c2 d2 r r |";
+    private const string TwoVoices = "\\voice :4 5.2 r r r | \\voice :4 0.6 r r r |";
+
+    [Theory]
+    [InlineData(TwoStaves, RollMidiExportRange.TimeSelection, RollMidiExportTracks.ActiveTrack)]
+    [InlineData(TwoStaves, RollMidiExportRange.TimeSelection, RollMidiExportTracks.AllTracks)]
+    [InlineData(TwoStaves, RollMidiExportRange.SelectedNotes, RollMidiExportTracks.AllTracks)]
+    [InlineData(TwoVoices, RollMidiExportRange.TimeSelection, RollMidiExportTracks.ActiveTrack)]
+    [InlineData(TwoVoices, RollMidiExportRange.TimeSelection, RollMidiExportTracks.AllTracks)]
+    [InlineData(TwoVoices, RollMidiExportRange.SelectedNotes, RollMidiExportTracks.AllTracks)]
+    public void ATimeOfTheSong_HoldsTheNotesOfEveryStaffAndVoice(string song, RollMidiExportRange range, RollMidiExportTracks tracks)
+    {
+        using var rig = new RollSaveRig(song);
+        var written = Core.Building.ScoreFacts.AllNotes(rig.Score).Select(note => (int)note.RealValue).Order().ToList();
+
+        var upperNotes = RollKeyEdits.EditedNotes(rig.Model()).Select(note => note.Item).ToList();
+
+        byte[] midi = Export(rig, upperNotes, Options(range, tracks), new RollTimeRange(0, BarTicks));
+
+        Assert.Equal(written, RollSaveRig.MidiNotes(midi).Select(note => note.Pitch).Order());
+    }
+
+    // ----- A held note is one sound (R4-E17-001) -----
+
+    [Theory]
+    [InlineData(RollMidiExportRange.SelectedNotes, RollMidiExportTracks.ActiveTrack)]
+    [InlineData(RollMidiExportRange.TimeSelection, RollMidiExportTracks.ActiveTrack)]
+    [InlineData(RollMidiExportRange.SelectedNotes, RollMidiExportTracks.AllTracks)]
+    public void ANoteHeldOverABarLine_IsOneNoteOfItsFullLength(RollMidiExportRange range, RollMidiExportTracks tracks)
+    {
+        using var rig = new RollSaveRig(":4 r r r 0.6 | -.6 r r r |");
+
+        byte[] midi = Export(rig, Items(rig, 0, 0), Options(range, tracks), new RollTimeRange(0, BarTicks));
+
+        var note = Assert.Single(RollSaveRig.MidiNotes(midi));
+        Assert.Equal((3L * Quarter, LeadStringSixOpen, 2L * Quarter), (note.Time, note.Pitch, note.Length));
+    }
+
+    [Fact]
+    public void ATieInsideTheFirstKeptBar_IsNotRefused()
+    {
+        using var rig = new RollSaveRig(":4 r r r r | 0.6 -.6 r r |");
+
+        byte[] midi = Export(rig, Items(rig, 0, 0), Options());
+
+        var note = Assert.Single(RollSaveRig.MidiNotes(midi));
+        Assert.Equal((LeadStringSixOpen, 2L * Quarter), (note.Pitch, note.Length));
+    }
+
     private static AlphaTab.Model.Note NoteOf(RollSaveRig rig, RollNote note)
     {
         var position = note.Position;

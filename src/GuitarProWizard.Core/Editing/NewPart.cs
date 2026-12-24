@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// New part from the selection: the selected music becomes a new song file in the songs folder. The new song is a copy of the open song (written and read back,
 /// so the open song never changes) with only the selected tracks, only the bars from the first to the last selected one, and in those bars only the selected
-/// notes (every other beat is a rest of the same length, so the music stays in time). Ties are not copied: a copied note starts a new sound. Repeat signs
+/// notes (every other beat is a rest of the same length, so the music stays in time). A tie between two copied notes is kept; a note whose piece before it
+/// is not copied starts a new sound. Repeat signs
 /// that the cut leaves without their partner are taken off. The file is named after the song ("Title part.gp", "Title part 2.gp" when that exists), so an
 /// existing song is never replaced. The save is a Guitar Pro save (<see cref="SongSaver"/>): it rounds MIDI-only values and says so, and the Demo refuses.
 /// </summary>
@@ -116,10 +117,11 @@ public static class NewPart
         return "";
     }
 
-    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and no note is tied; a beat that is not selected keeps no text, chord name, chord box or lyrics.</summary>
+    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and the ties to such notes go; a beat that is not selected keeps no text, chord name, chord box or lyrics.</summary>
     private static void ClearUnselected(Track track, Dictionary<BeatPosition, List<SelectedItem>> places)
     {
-        foreach (var beat in track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        var beats = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
+        foreach (var beat in beats)
         {
             places.TryGetValue(BeatPosition.Of(beat), out var place);
             if (place is null)
@@ -138,15 +140,31 @@ public static class NewPart
                     beat.RemoveNote(note);
                 }
             }
+        }
 
-            foreach (var note in beat.Notes)
+        // Only now are all the pieces that go gone, also those in later beats.
+        TakeOffCutTies(beats.SelectMany(beat => beat.Notes));
+    }
+
+    /// <summary>A note whose piece before it is gone starts a new sound; a note whose next piece is gone holds on to nothing.</summary>
+    private static void TakeOffCutTies(IEnumerable<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            if (note.IsTieDestination && !IsStillThere(note.TieOrigin))
             {
                 note.IsTieDestination = false;
                 note.TieOrigin = null;
+            }
+
+            if (!IsStillThere(note.TieDestination))
+            {
                 note.TieDestination = null;
             }
         }
     }
+
+    private static bool IsStillThere(Note? note) => note?.Beat.Notes.Contains(note) == true;
 
     /// <summary>A grace note whose main note alone was selected has no note left. Done after all beats are cleared, so the places name the right beats.</summary>
     private static void DropGraceBeatsLeftEmpty(Track track)
