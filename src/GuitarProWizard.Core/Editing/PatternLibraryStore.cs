@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -10,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// The Pattern library: the patterns the person saved (<see cref="LibraryPattern"/>), kept as pattern-library.json next to settings.json:
 /// <c>{"version":1,"patterns":[{"name":"Rock beat","folder":"Drums","kind":"notes","settings":{},"notes":{...}}]}</c>. It is a file of its own so
 /// that settings.json and every older version reading it stay as they are. A file that cannot be read means no patterns (a pattern that is not
-/// good is left out); one that cannot be written keeps the patterns for this run only. A pattern is found by its kind and name (any letter case);
+/// good is left out); every change follows <see cref="KeptFile{TList}"/>. A pattern is found by its kind and name (any letter case);
 /// the folder only files it. Any tool saves and loads through <see cref="Save"/> and <see cref="Find"/> with its own kind. The patterns that come with
 /// ScoreShaper (<see cref="BuiltInPatterns"/>) are listed and found with the saved ones, but never saved, renamed, moved or deleted.
 /// </summary>
@@ -22,16 +20,16 @@ public sealed class PatternLibraryStore
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    private readonly string folder;
-    private readonly List<LibraryPattern> patterns;
+    private readonly KeptFile<List<LibraryPattern>> file;
+    private List<LibraryPattern> patterns;
     private readonly IReadOnlyList<LibraryPattern> builtIn;
 
     /// <param name="folder">The folder of the file (null = next to settings.json).</param>
     /// <param name="withBuiltIn">False leaves out the built-in patterns (for a test of the saved ones alone).</param>
     public PatternLibraryStore(string? folder = null, bool withBuiltIn = true)
     {
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
-        patterns = Read(this.folder);
+        file = new(folder, FileName, Parse, Format, () => []);
+        patterns = file.Read();
         builtIn = withBuiltIn ? BuiltInPatterns.All : [];
     }
 
@@ -47,7 +45,10 @@ public sealed class PatternLibraryStore
     public IReadOnlyList<string> Names(string kind) => [.. Everything.Where(pattern => IsKind(pattern, kind)).Select(pattern => pattern.Name).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The pattern of this kind and name (any letter case), or null.</summary>
-    public LibraryPattern? Find(string kind, string name) => Everything.FirstOrDefault(pattern => IsKind(pattern, kind) && IsName(pattern, name));
+    public LibraryPattern? Find(string kind, string name) => FindIn(patterns, kind, name);
+
+    private LibraryPattern? FindIn(List<LibraryPattern> saved, string kind, string name) =>
+        builtIn.Concat(saved).FirstOrDefault(pattern => IsKind(pattern, kind) && IsName(pattern, name));
 
     /// <summary>Saves the pattern (its name and folder are trimmed), replacing a pattern of that kind and name. "" or the sentence that says why not.</summary>
     public string Save(LibraryPattern pattern)
@@ -64,10 +65,12 @@ public sealed class PatternLibraryStore
             return problem;
         }
 
-        patterns.RemoveAll(old => IsKind(old, trimmed.Kind) && IsName(old, trimmed.Name));
-        patterns.Add(trimmed);
-        Write();
-        return "";
+        return Change(saved =>
+        {
+            saved.RemoveAll(old => IsKind(old, trimmed.Kind) && IsName(old, trimmed.Name));
+            saved.Add(trimmed);
+            return "";
+        });
     }
 
     /// <summary>The patterns whose name or folder holds the text (any letter case), by folder and then name; an empty text finds all. A kind of null looks in every kind.</summary>
@@ -81,16 +84,18 @@ public sealed class PatternLibraryStore
     }
 
     /// <summary>Gives a pattern another name; the new name must not belong to another pattern of the kind. "" or the sentence that says why not.</summary>
-    public string Rename(string kind, string name, string newName)
+    public string Rename(string kind, string name, string newName) => Change(saved => RenameIn(saved, kind, name, newName));
+
+    private string RenameIn(List<LibraryPattern> saved, string kind, string name, string newName)
     {
-        if (Find(kind, name) is not { } pattern)
+        if (FindIn(saved, kind, name) is not { } pattern)
         {
             return $"There is no saved pattern called {name.Trim()}.";
         }
 
         var renamed = pattern with { Name = newName.Trim() };
         string problem = pattern.IsBuiltIn ? BuiltInProblem : renamed.Problem();
-        if (problem.Length == 0 && Find(kind, newName) is { } other && other != pattern)
+        if (problem.Length == 0 && FindIn(saved, kind, newName) is { } other && other != pattern)
         {
             problem = $"A pattern called {newName.Trim()} is already saved.";
         }
@@ -100,15 +105,16 @@ public sealed class PatternLibraryStore
             return problem;
         }
 
-        patterns[patterns.IndexOf(pattern)] = renamed;
-        Write();
+        saved[saved.IndexOf(pattern)] = renamed;
         return "";
     }
 
     /// <summary>Files a pattern in another folder ("" = no folder). "" or the sentence that says why not.</summary>
-    public string Move(string kind, string name, string newFolder)
+    public string Move(string kind, string name, string newFolder) => Change(saved => MoveIn(saved, kind, name, newFolder));
+
+    private string MoveIn(List<LibraryPattern> saved, string kind, string name, string newFolder)
     {
-        if (Find(kind, name) is not { } pattern)
+        if (FindIn(saved, kind, name) is not { } pattern)
         {
             return $"There is no saved pattern called {name.Trim()}.";
         }
@@ -120,15 +126,16 @@ public sealed class PatternLibraryStore
             return problem;
         }
 
-        patterns[patterns.IndexOf(pattern)] = moved;
-        Write();
+        saved[saved.IndexOf(pattern)] = moved;
         return "";
     }
 
     /// <summary>Takes a pattern out of the library; the others stay. "" or the sentence that says why not.</summary>
-    public string Delete(string kind, string name)
+    public string Delete(string kind, string name) => Change(saved => DeleteIn(saved, kind, name));
+
+    private string DeleteIn(List<LibraryPattern> saved, string kind, string name)
     {
-        if (Find(kind, name) is not { } pattern)
+        if (FindIn(saved, kind, name) is not { } pattern)
         {
             return $"There is no saved pattern called {name.Trim()}.";
         }
@@ -138,58 +145,38 @@ public sealed class PatternLibraryStore
             return BuiltInProblem;
         }
 
-        patterns.Remove(pattern);
-        Write();
+        saved.Remove(pattern);
         return "";
     }
+
+    private string Change(Func<List<LibraryPattern>, string> change) => file.Change(change, saved => patterns = saved);
 
     private static bool IsKind(LibraryPattern pattern, string kind) => string.Equals(pattern.Kind, kind.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static bool IsName(LibraryPattern pattern, string name) => string.Equals(pattern.Name, name.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    private static List<LibraryPattern> Read(string folder)
+    private static List<LibraryPattern>? Parse(string json)
     {
-        try
+        if (JsonSerializer.Deserialize<StoreFile>(json, JsonOptions) is not { Version: FileVersion, Patterns: not null } file)
         {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path), JsonOptions) : null;
-            if (file is not { Version: FileVersion, Patterns: not null })
-            {
-                return [];
-            }
-
-            var good = new List<LibraryPattern>();
-            foreach (var pattern in file.Patterns.Where(pattern => pattern?.Name is not null && pattern.Folder is not null && pattern.Kind is not null && pattern.Settings is not null))
-            {
-                bool isTaken = good.Exists(known => IsKind(known, pattern.Kind) && IsName(known, pattern.Name));
-                if (!isTaken && !pattern.IsBuiltIn && pattern.Problem().Length == 0)
-                {
-                    good.Add(pattern);
-                }
-            }
-
-            return good;
+            return null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+
+        var good = new List<LibraryPattern>();
+        foreach (var pattern in file.Patterns.Where(pattern => pattern?.Name is not null && pattern.Folder is not null && pattern.Kind is not null && pattern.Settings is not null))
         {
-            return [];
+            bool isTaken = good.Exists(known => IsKind(known, pattern.Kind) && IsName(known, pattern.Name));
+            if (!isTaken && !pattern.IsBuiltIn && pattern.Problem().Length == 0)
+            {
+                good.Add(pattern);
+            }
         }
+
+        return good;
     }
 
-    private void Write()
-    {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Patterns = [.. patterns] }, JsonOptions);
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The patterns are still kept for this run; the next start finds the file as it was.
-            return;
-        }
-    }
+    private static string Format(List<LibraryPattern> saved) =>
+        JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Patterns = [.. saved] }, JsonOptions);
 
     private sealed class StoreFile
     {

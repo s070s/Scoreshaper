@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -11,7 +9,7 @@ namespace GuitarProWizard.Core.Pitch;
 /// The scales the person made and saved under a name ("My scales"), kept as custom-scales.json next to settings.json:
 /// <c>{"version":1,"scales":{"My minor":"0 2 3 5 7 9 10"}}</c> (semitones above the root). Every scale list offers them after
 /// the built-in scales (<see cref="ScaleCatalog"/>). A name of a built-in scale, or a word a list already uses, cannot be
-/// taken. A file that cannot be read means no saved scales; one that cannot be written keeps them for this run only.
+/// taken. A file that cannot be read means no saved scales; every change follows <see cref="KeptFile{TList}"/>.
 /// </summary>
 public sealed class CustomScaleStore
 {
@@ -25,13 +23,13 @@ public sealed class CustomScaleStore
     /// <summary>Words the scale lists use for choices of their own ("Custom", "Song key", "Off").</summary>
     private static readonly string[] ListWords = [ScaleTable.CustomName, "Song key", "Off"];
 
-    private readonly string folder;
-    private readonly SortedDictionary<string, int> scales;
+    private readonly KeptFile<SortedDictionary<string, int>> file;
+    private SortedDictionary<string, int> scales;
 
     public CustomScaleStore(string? folder = null)
     {
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
-        scales = new SortedDictionary<string, int>(Read(this.folder), StringComparer.OrdinalIgnoreCase);
+        file = new(folder, FileName, Parse, Format, NoScales);
+        scales = file.Read();
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
@@ -59,22 +57,26 @@ public sealed class CustomScaleStore
             return problem;
         }
 
-        scales[name.Trim()] = mask;
-        Write();
-        return "";
+        return Change(saved =>
+        {
+            saved[name.Trim()] = mask;
+            return "";
+        });
     }
 
     /// <summary>Gives a saved scale another name; the new name must be free. "" or the sentence that says why not.</summary>
-    public string Rename(string name, string newName)
+    public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
+
+    private static string RenameIn(SortedDictionary<string, int> saved, string name, string newName)
     {
-        if (Find(name) is not { } scale)
+        if (!saved.TryGetValue(name.Trim(), out int mask))
         {
             return $"There is no saved scale called {name.Trim()}.";
         }
 
         string problem = CheckName(newName);
         bool isOtherName = !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase);
-        if (problem.Length == 0 && isOtherName && Find(newName) is not null)
+        if (problem.Length == 0 && isOtherName && saved.ContainsKey(newName.Trim()))
         {
             problem = $"A scale called {newName.Trim()} is already saved.";
         }
@@ -84,23 +86,15 @@ public sealed class CustomScaleStore
             return problem;
         }
 
-        scales.Remove(name.Trim());
-        scales[newName.Trim()] = scale.Mask;
-        Write();
+        saved.Remove(name.Trim());
+        saved[newName.Trim()] = mask;
         return "";
     }
 
     /// <summary>Deletes a saved scale. "" or the sentence that says why not.</summary>
-    public string Delete(string name)
-    {
-        if (!scales.Remove(name.Trim()))
-        {
-            return $"There is no saved scale called {name.Trim()}.";
-        }
+    public string Delete(string name) => Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved scale called {name.Trim()}.");
 
-        Write();
-        return "";
-    }
+    private string Change(Func<SortedDictionary<string, int>, string> change) => file.Change(change, saved => scales = saved);
 
     private static string CheckName(string name)
     {
@@ -120,27 +114,31 @@ public sealed class CustomScaleStore
         return isValid ? "" : "A scale needs its root and at least one other note.";
     }
 
-    private static Dictionary<string, int> Read(string folder)
-    {
-        try
-        {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path)) : null;
-            var read = new Dictionary<string, int>();
-            foreach (var (name, text) in file is { Version: FileVersion, Scales: not null } ? file.Scales : [])
-            {
-                if (TryParseNotes(text, out int mask) && CheckName(name).Length == 0 && CheckNotes(mask).Length == 0)
-                {
-                    read[name.Trim()] = mask;
-                }
-            }
+    private static SortedDictionary<string, int> NoScales() => new(StringComparer.OrdinalIgnoreCase);
 
-            return read;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+    private static SortedDictionary<string, int>? Parse(string json)
+    {
+        if (JsonSerializer.Deserialize<StoreFile>(json) is not { Version: FileVersion, Scales: not null } file)
         {
-            return [];
+            return null;
         }
+
+        var read = NoScales();
+        foreach (var (name, text) in file.Scales)
+        {
+            if (TryParseNotes(text, out int mask) && CheckName(name).Length == 0 && CheckNotes(mask).Length == 0)
+            {
+                read[name.Trim()] = mask;
+            }
+        }
+
+        return read;
+    }
+
+    private static string Format(SortedDictionary<string, int> saved)
+    {
+        var texts = saved.ToDictionary(entry => entry.Key, entry => string.Join(" ", new Scale(entry.Key, entry.Value).Intervals));
+        return JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Scales = texts });
     }
 
     private static bool TryParseNotes(string? text, out int mask)
@@ -157,22 +155,6 @@ public sealed class CustomScaleStore
         }
 
         return mask > 0;
-    }
-
-    private void Write()
-    {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            var texts = scales.ToDictionary(entry => entry.Key, entry => string.Join(" ", new Scale(entry.Key, entry.Value).Intervals));
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Scales = texts });
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The scales are still kept for this run; the next start finds the file as it was.
-            return;
-        }
     }
 
     private sealed class StoreFile

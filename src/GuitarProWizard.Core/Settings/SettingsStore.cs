@@ -13,8 +13,8 @@ public sealed class SettingsStore
 {
     private const string LastSettingsFileName = "settings.json";
     private const string PresetsFileName = "presets.json";
-    private const string DamagedCopyLabel = "damaged";
-    private const string NewerVersionCopyLabel = "from-newer-version";
+    internal const string DamagedCopyLabel = "damaged";
+    internal const string NewerVersionCopyLabel = "from-newer-version";
     private const string SavedCopyLabel = "saved";
 
     // Settings sections hold single values and lists, so two levels (file, section) reach every setting.
@@ -322,18 +322,20 @@ public sealed class SettingsStore
         }
     }
 
-    /// <summary>The next save replaces the file, so a dated copy keeps its content for recovery.</summary>
-    private static void KeepCopy(string path, string label)
+    /// <summary>The next save replaces the file, so a dated copy keeps its content for recovery. False when there is no copy.</summary>
+    internal static bool KeepCopy(string path, string label)
     {
         string copyName = $"{Path.GetFileNameWithoutExtension(path)}.{label}-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         string copyPath = Path.Combine(Path.GetDirectoryName(path)!, copyName);
         try
         {
             File.Copy(path, copyPath, overwrite: false);
+            return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // Loading must still work; a copy from the same second may already exist.
+            return File.Exists(copyPath);
         }
     }
 

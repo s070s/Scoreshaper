@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests;
@@ -369,6 +371,45 @@ public class SettingsCompatibilityTests
         SoundSettings partial = new SettingsStore(temp.Path).LoadLast().Sound;
         Assert.Equal(SoundEngine.Windows, partial.Engine);
         Assert.Equal("", partial.BankPath);
+    }
+
+    [Fact]
+    public void ToolSettingsAsVersion210WroteThem_KeepEveryValue_AndAreNoDamagedFile()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "tool-settings.json");
+        File.WriteAllText(path, """{"quantize":{"grid":"eighth"},"print":{"pages":"all"},"arpeggio":{"swing":"66"}}""");
+        var store = new ToolSettingsStore(temp.Path);
+
+        store.Save("other", new ToolValues().With("a", "b"));
+
+        var reopened = new ToolSettingsStore(temp.Path);
+        Assert.Equal("eighth", reopened.Load("quantize")!.Text("grid"));
+        Assert.Equal("all", reopened.Load("print")!.Text("pages"));
+        Assert.Equal(SwingMarks.AmountOfRollPercent(66).ToString(System.Globalization.CultureInfo.InvariantCulture), reopened.Load("arpeggio")!.Text("swingAmount"));
+        Assert.Single(Directory.GetFiles(temp.Path));
+    }
+
+    [Fact]
+    public void TheNamedListsOfVersion1_AreReadWithoutALoss()
+    {
+        using var temp = new TempFolder("compat");
+        void Write(string fileName, string json) => File.WriteAllText(Path.Combine(temp.Path, fileName), json);
+        Write("tunings.json", """{"version":1,"tunings":{"My drop":"C2 G2 C3 F3 A3 D4"}}""");
+        Write("pattern-library.json", """{"version":1,"patterns":[{"name":"Rock","folder":"","kind":"strum","settings":{"a":"b"}}]}""");
+        Write("bend-presets.json", """{"version":1,"presets":{"Slow":{"Direction":"Both","DepthCents":50}}}""");
+        Write("keyswitch-maps.json", """{"version":1,"maps":{"Library":{"map":"Palm mute=C1","lead":11}}}""");
+        Write("kits.json", """{"version":1,"kits":{"My kit":[{"name":"Kick","sound":36,"line":9,"head":"Normal"}]}}""");
+        Write("remap-tables.json", """{"version":1,"tables":{"Drop D":"E>D"}}""");
+        Write("custom-scales.json", """{"version":1,"scales":{"My minor":"0 2 3 5 7 9 10"}}""");
+
+        Assert.Equal(["My drop"], new TuningStore(temp.Path).Names);
+        Assert.Equal(["Rock"], new PatternLibraryStore(temp.Path, false).Names(PatternKinds.Strum));
+        Assert.Equal(["Slow"], new BendPresetStore(temp.Path).Names);
+        Assert.Equal(["Library"], new KeyswitchMapStore(temp.Path).Names);
+        Assert.Equal(["My kit"], new KitStore(temp.Path).Names);
+        Assert.Equal(["Drop D"], new RemapTableStore(temp.Path).Names);
+        Assert.Equal(["My minor"], new CustomScaleStore(temp.Path).Names);
     }
 
     [Fact]

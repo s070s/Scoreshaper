@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -9,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The remap tables the person saved under a name (<see cref="Pitch.PitchRemap"/> text), kept as remap-tables.json next to settings.json:
 /// <c>{"version":1,"tables":{"Drop D":"E>D, E2>D2"}}</c>. It is a file of its own so that settings.json and every older version reading
-/// it stay as they are. A file that cannot be read means no saved tables; one that cannot be written keeps the tables for this run only.
+/// it stay as they are. A file that cannot be read means no saved tables; every change follows <see cref="KeptFile{TList}"/>.
 /// </summary>
 public sealed class RemapTableStore
 {
@@ -17,13 +15,13 @@ public sealed class RemapTableStore
     private const int FileVersion = 1;
     private const int LongestName = 40;
 
-    private readonly string folder;
-    private readonly SortedDictionary<string, string> tables;
+    private readonly KeptFile<SortedDictionary<string, string>> file;
+    private SortedDictionary<string, string> tables;
 
     public RemapTableStore(string? folder = null)
     {
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
-        tables = new SortedDictionary<string, string>(Read(this.folder), StringComparer.OrdinalIgnoreCase);
+        file = new(folder, FileName, Parse, Format, NoTables);
+        tables = file.Read();
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
@@ -41,21 +39,25 @@ public sealed class RemapTableStore
             return problem;
         }
 
-        tables[name.Trim()] = rules;
-        Write();
-        return "";
+        return Change(saved =>
+        {
+            saved[name.Trim()] = rules;
+            return "";
+        });
     }
 
     /// <summary>Gives a table another name; the new name must not belong to another table. "" or the sentence that says why not.</summary>
-    public string Rename(string name, string newName)
+    public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
+
+    private static string RenameIn(SortedDictionary<string, string> saved, string name, string newName)
     {
-        if (Find(name) is not { } rules)
+        if (saved.GetValueOrDefault(name.Trim()) is not { } rules)
         {
             return $"There is no saved table called {name.Trim()}.";
         }
 
         string problem = CheckName(newName);
-        if (problem.Length == 0 && Find(newName) is not null && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (problem.Length == 0 && saved.ContainsKey(newName.Trim()) && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             problem = $"A table called {newName.Trim()} is already saved.";
         }
@@ -65,56 +67,39 @@ public sealed class RemapTableStore
             return problem;
         }
 
-        tables.Remove(name.Trim());
-        tables[newName.Trim()] = rules;
-        Write();
+        saved.Remove(name.Trim());
+        saved[newName.Trim()] = rules;
         return "";
     }
 
     private static string CheckName(string name) =>
         name.Trim().Length is > 0 and <= LongestName ? "" : $"Give the table a name of 1 to {LongestName} letters.";
 
-    private static Dictionary<string, string> Read(string folder)
+    private static SortedDictionary<string, string> NoTables() => new(StringComparer.OrdinalIgnoreCase);
+
+    private static SortedDictionary<string, string>? Parse(string json)
     {
-        try
+        if (JsonSerializer.Deserialize<StoreFile>(json) is not { Version: FileVersion, Tables: not null } file)
         {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path)) : null;
-            return file is { Version: FileVersion, Tables: not null } ? file.Tables : [];
+            return null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+
+        var read = NoTables();
+        foreach (var (name, rules) in file.Tables)
         {
-            return [];
+            read[name] = rules;
         }
+
+        return read;
     }
 
     /// <summary>Removes the saved table. "" or the sentence that says why not.</summary>
-    public string Delete(string name)
-    {
-        if (Find(name) is null)
-        {
-            return $"There is no saved table called {name.Trim()}.";
-        }
+    public string Delete(string name) => Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved table called {name.Trim()}.");
 
-        tables.Remove(name.Trim());
-        Write();
-        return "";
-    }
+    private string Change(Func<SortedDictionary<string, string>, string> change) => file.Change(change, saved => tables = saved);
 
-    private void Write()
-    {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Tables = new Dictionary<string, string>(tables) });
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The tables are still kept for this run; the next start finds the file as it was.
-            return;
-        }
-    }
+    private static string Format(SortedDictionary<string, string> saved) =>
+        JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Tables = new Dictionary<string, string>(saved) });
 
     private sealed class StoreFile
     {

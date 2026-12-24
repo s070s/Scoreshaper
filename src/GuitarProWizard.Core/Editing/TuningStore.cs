@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
@@ -12,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 /// The tunings the person saved under a name (3 to 10 notes, lowest string first), kept as tunings.json next to settings.json:
 /// <c>{"version":1,"tunings":{"My drop":"C2 G2 C3 F3 A3 D4"}}</c>. It is a file of its own so that settings.json and every older version reading it
 /// stay as they are. The built-in tunings of <see cref="Tunings"/> ("Drop D", "DADGAD") are always there and cannot be saved over, renamed or deleted.
-/// A file that cannot be read means no saved tunings (a tuning that does not parse is left out); one that cannot be written keeps them for this run only.
+/// A file that cannot be read means no saved tunings (a tuning that does not parse is left out). Every change follows <see cref="KeptFile{TList}"/>.
 /// </summary>
 public sealed class TuningStore
 {
@@ -20,13 +18,13 @@ public sealed class TuningStore
     private const int FileVersion = 1;
     private const int LongestName = 40;
 
-    private readonly string folder;
-    private readonly SortedDictionary<string, int[]> tunings;
+    private readonly KeptFile<SortedDictionary<string, int[]>> file;
+    private SortedDictionary<string, int[]> tunings;
 
     public TuningStore(string? folder = null)
     {
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
-        tunings = new SortedDictionary<string, int[]>(Read(this.folder), StringComparer.OrdinalIgnoreCase);
+        file = new(folder, FileName, Parse, Format, NoTunings);
+        tunings = file.Read();
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
@@ -55,21 +53,25 @@ public sealed class TuningStore
             return problem;
         }
 
-        tunings[name.Trim()] = [.. lowToHigh];
-        Write();
-        return "";
+        return Change(saved =>
+        {
+            saved[name.Trim()] = [.. lowToHigh];
+            return "";
+        });
     }
 
     /// <summary>Gives a saved tuning another name; the new name must be free. "" or the sentence that says why not.</summary>
-    public string Rename(string name, string newName)
+    public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
+
+    private static string RenameIn(SortedDictionary<string, int[]> saved, string name, string newName)
     {
-        if (Find(name) is not { } pitches)
+        if (saved.GetValueOrDefault(name.Trim()) is not { } pitches)
         {
             return IsBuiltIn(name) ? BuiltInSentence(name) : $"There is no saved tuning called {name.Trim()}.";
         }
 
         string problem = CheckName(newName);
-        if (problem.Length == 0 && Find(newName) is not null && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (problem.Length == 0 && saved.ContainsKey(newName.Trim()) && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             problem = $"A tuning called {newName.Trim()} is already saved.";
         }
@@ -79,9 +81,8 @@ public sealed class TuningStore
             return problem;
         }
 
-        tunings.Remove(name.Trim());
-        tunings[newName.Trim()] = pitches;
-        Write();
+        saved.Remove(name.Trim());
+        saved[newName.Trim()] = pitches;
         return "";
     }
 
@@ -93,14 +94,10 @@ public sealed class TuningStore
             return BuiltInSentence(name);
         }
 
-        if (!tunings.Remove(name.Trim()))
-        {
-            return $"There is no saved tuning called {name.Trim()}.";
-        }
-
-        Write();
-        return "";
+        return Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved tuning called {name.Trim()}.");
     }
+
+    private string Change(Func<SortedDictionary<string, int[]>, string> change) => file.Change(change, saved => tunings = saved);
 
     private static string BuiltInSentence(string name) => $"{name.Trim()} is a built-in tuning: it cannot be changed or deleted.";
 
@@ -120,43 +117,31 @@ public sealed class TuningStore
             .Select(tuning => tuning.Name)
             .Append("Standard");
 
-    private static Dictionary<string, int[]> Read(string folder)
-    {
-        try
-        {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path)) : null;
-            var read = new Dictionary<string, int[]>();
-            foreach (var (name, text) in file is { Version: FileVersion, Tunings: not null } ? file.Tunings : [])
-            {
-                if (CheckName(name).Length == 0 && Tunings.TryParseCustom(text, out int[] pitches, out _))
-                {
-                    read[name] = pitches;
-                }
-            }
+    private static SortedDictionary<string, int[]> NoTunings() => new(StringComparer.OrdinalIgnoreCase);
 
-            return read;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+    private static SortedDictionary<string, int[]>? Parse(string json)
+    {
+        if (JsonSerializer.Deserialize<StoreFile>(json) is not { Version: FileVersion, Tunings: not null } file)
         {
-            return [];
+            return null;
         }
+
+        var read = NoTunings();
+        foreach (var (name, text) in file.Tunings)
+        {
+            if (CheckName(name).Length == 0 && Tunings.TryParseCustom(text, out int[] pitches, out _))
+            {
+                read[name] = pitches;
+            }
+        }
+
+        return read;
     }
 
-    private void Write()
+    private static string Format(SortedDictionary<string, int[]> saved)
     {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            var texts = tunings.ToDictionary(entry => entry.Key, entry => TextOf(entry.Value));
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Tunings = texts });
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The tunings are still kept for this run; the next start finds the file as it was.
-            return;
-        }
+        var texts = saved.ToDictionary(entry => entry.Key, entry => TextOf(entry.Value));
+        return JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Tunings = texts });
     }
 
     private sealed class StoreFile

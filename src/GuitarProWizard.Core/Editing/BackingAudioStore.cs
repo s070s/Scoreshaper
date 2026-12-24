@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -23,10 +21,9 @@ public sealed class BackingAudioStore
     private const string FileName = "backing-audio.json";
     private const int FileVersion = 1;
 
-    private readonly string folder;
+    private readonly KeptFile<Dictionary<string, Entry>> file;
 
-    public BackingAudioStore(string? folder = null) =>
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
+    public BackingAudioStore(string? folder = null) => file = new(folder, FileName, Parse, Format, () => []);
 
     /// <summary>"" when the text is an offset in seconds (a number from -600 to 600, a comma or a point for the decimals), else the sentence that says what to type.</summary>
     public static string CheckOffset(string text) =>
@@ -51,9 +48,12 @@ public sealed class BackingAudioStore
             return;
         }
 
-        var songs = Read();
-        songs[KeyOf(songPath)] = new Entry { Path = audioPath, Offset = offsetSeconds };
-        Write(songs);
+        // A file that cannot be read or written is left as it is; the song itself is not affected.
+        file.Change(songs =>
+        {
+            songs[KeyOf(songPath)] = new Entry { Path = audioPath, Offset = offsetSeconds };
+            return "";
+        });
     }
 
     /// <summary>Forgets the song's audio file; nothing is written when it had none.</summary>
@@ -64,17 +64,13 @@ public sealed class BackingAudioStore
             return;
         }
 
-        var songs = Read();
-        if (songs.Remove(KeyOf(songPath)))
-        {
-            Write(songs);
-        }
+        file.Change(songs => songs.Remove(KeyOf(songPath)) ? "" : null);
     }
 
     /// <summary>The audio file saved for the song's path, or null when it has none.</summary>
     public BackingAudioEntry? Load(string songPath)
     {
-        if (string.IsNullOrEmpty(songPath) || !Read().TryGetValue(KeyOf(songPath), out var entry) || string.IsNullOrEmpty(entry.Path))
+        if (string.IsNullOrEmpty(songPath) || !file.Read().TryGetValue(KeyOf(songPath), out var entry) || string.IsNullOrEmpty(entry.Path))
         {
             return null;
         }
@@ -84,34 +80,10 @@ public sealed class BackingAudioStore
 
     private static string KeyOf(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
-    private Dictionary<string, Entry> Read()
-    {
-        try
-        {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path)) : null;
-            return file is { Version: FileVersion, Songs: not null } ? file.Songs : [];
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return [];
-        }
-    }
+    private static Dictionary<string, Entry>? Parse(string json) =>
+        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;
 
-    private void Write(Dictionary<string, Entry> songs)
-    {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Songs = songs });
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The audio of this change is forgotten at the next start; the song itself is not affected.
-            return;
-        }
-    }
+    private static string Format(Dictionary<string, Entry> songs) => JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Songs = songs });
 
     private sealed class Entry
     {

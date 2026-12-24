@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -10,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// The bend and vibrato presets the person saved under a name (<see cref="BendSettings"/>), kept as bend-presets.json next to settings.json:
 /// <c>{"version":1,"presets":{"Slow vibrato":{"Direction":"Both","DepthCents":50,...}}}</c>. It is a file of its own so that settings.json and every
 /// older version reading it stay as they are. A file that cannot be read means no presets (a preset with a value out of range is left out);
-/// one that cannot be written keeps the presets for this run only. A preset is applied again with other settings by changing the settings that
+/// every change follows <see cref="KeptFile{TList}"/>. A preset is applied again with other settings by changing the settings that
 /// <see cref="Find"/> gives (<c>preset with { DepthCents = 200 }</c>).
 /// </summary>
 public sealed class BendPresetStore
@@ -21,13 +19,13 @@ public sealed class BendPresetStore
 
     private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new JsonStringEnumConverter() } };
 
-    private readonly string folder;
-    private readonly SortedDictionary<string, BendSettings> presets;
+    private readonly KeptFile<SortedDictionary<string, BendSettings>> file;
+    private SortedDictionary<string, BendSettings> presets;
 
     public BendPresetStore(string? folder = null)
     {
-        this.folder = folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ProductInfo.Name);
-        presets = new SortedDictionary<string, BendSettings>(Read(this.folder), StringComparer.OrdinalIgnoreCase);
+        file = new(folder, FileName, Parse, Format, NoPresets);
+        presets = file.Read();
     }
 
     /// <summary>The saved names, in alphabetical order.</summary>
@@ -46,21 +44,25 @@ public sealed class BendPresetStore
             return problem;
         }
 
-        presets[name.Trim()] = settings;
-        Write();
-        return "";
+        return Change(saved =>
+        {
+            saved[name.Trim()] = settings;
+            return "";
+        });
     }
 
     /// <summary>Gives a preset another name; the new name must not belong to another preset. "" or the sentence that says why not.</summary>
-    public string Rename(string name, string newName)
+    public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
+
+    private static string RenameIn(SortedDictionary<string, BendSettings> saved, string name, string newName)
     {
-        if (Find(name) is not { } settings)
+        if (saved.GetValueOrDefault(name.Trim()) is not { } settings)
         {
             return $"There is no saved preset called {name.Trim()}.";
         }
 
         string problem = CheckName(newName);
-        if (problem.Length == 0 && Find(newName) is not null && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (problem.Length == 0 && saved.ContainsKey(newName.Trim()) && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             problem = $"A preset called {newName.Trim()} is already saved.";
         }
@@ -70,58 +72,39 @@ public sealed class BendPresetStore
             return problem;
         }
 
-        presets.Remove(name.Trim());
-        presets[newName.Trim()] = settings;
-        Write();
+        saved.Remove(name.Trim());
+        saved[newName.Trim()] = settings;
         return "";
     }
 
     private static string CheckName(string name) =>
         name.Trim().Length is > 0 and <= LongestName ? "" : $"Give the preset a name of 1 to {LongestName} letters.";
 
-    private static Dictionary<string, BendSettings> Read(string folder)
+    private static SortedDictionary<string, BendSettings> NoPresets() => new(StringComparer.OrdinalIgnoreCase);
+
+    private static SortedDictionary<string, BendSettings>? Parse(string json)
     {
-        try
+        if (JsonSerializer.Deserialize<StoreFile>(json, JsonOptions) is not { Version: FileVersion, Presets: not null } file)
         {
-            string path = Path.Combine(folder, FileName);
-            var file = File.Exists(path) ? JsonSerializer.Deserialize<StoreFile>(File.ReadAllText(path), JsonOptions) : null;
-            return file is { Version: FileVersion, Presets: not null }
-                ? file.Presets.Where(entry => entry.Value is not null && entry.Value.Problem().Length == 0).ToDictionary(entry => entry.Key, entry => entry.Value)
-                : [];
+            return null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+
+        var read = NoPresets();
+        foreach (var (name, settings) in file.Presets.Where(entry => entry.Value is not null && entry.Value.Problem().Length == 0))
         {
-            return [];
+            read[name] = settings;
         }
+
+        return read;
     }
 
     /// <summary>Removes the saved preset. "" or the sentence that says why not.</summary>
-    public string Delete(string name)
-    {
-        if (Find(name) is null)
-        {
-            return $"There is no saved preset called {name.Trim()}.";
-        }
+    public string Delete(string name) => Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved preset called {name.Trim()}.");
 
-        presets.Remove(name.Trim());
-        Write();
-        return "";
-    }
+    private string Change(Func<SortedDictionary<string, BendSettings>, string> change) => file.Change(change, saved => presets = saved);
 
-    private void Write()
-    {
-        try
-        {
-            Directory.CreateDirectory(folder);
-            string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Presets = new Dictionary<string, BendSettings>(presets) }, JsonOptions);
-            SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The presets are still kept for this run; the next start finds the file as it was.
-            return;
-        }
-    }
+    private static string Format(SortedDictionary<string, BendSettings> saved) =>
+        JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Presets = new Dictionary<string, BendSettings>(saved) }, JsonOptions);
 
     private sealed class StoreFile
     {
