@@ -28,7 +28,7 @@ public sealed class TrackColourStore
             return;
         }
 
-        string key = KeyOf(path);
+        string key = SongEntries.KeyOf(path);
         var entries = TrackColours.WithColour(score).Select(track => new Entry { Track = (int)track.Index, Colour = TrackColours.Of(track)!.Value }).ToList();
         // A file that cannot be read or written is left as it is; the song itself was saved.
         file.Change(songs =>
@@ -43,10 +43,16 @@ public sealed class TrackColourStore
         });
     }
 
+    /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
+    public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
+
+    /// <summary>The song file was deleted: what is kept for it goes too.</summary>
+    public void Remove(string path) => SongEntries.Remove(file, path);
+
     /// <summary>Gives the score's tracks the colours saved under the file's path (a colour that no longer fits is left out).</summary>
     public void Load(string path, Score score)
     {
-        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(KeyOf(path), out var entries))
+        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(SongEntries.KeyOf(path), out var entries))
         {
             return;
         }
@@ -56,8 +62,6 @@ public sealed class TrackColourStore
             TrackColours.Set(score.Tracks[entry.Track], entry.Colour);
         }
     }
-
-    private static string KeyOf(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
     private static Dictionary<string, List<Entry>>? Parse(string json) =>
         JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;

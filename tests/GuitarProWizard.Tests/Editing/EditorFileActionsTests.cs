@@ -73,7 +73,7 @@ public class EditorFileActionsTests
         var editor = new EditorSettings();
         RecentSongs.Add(editor, path);
         RecentSongs.SetPinned(editor, path, true);
-        EditorFileActions.UpdateLists(editor, path, outcome);
+        EditorFileActions.UpdateLists(editor, path, outcome, folder.Path);
         Assert.Equal([expected], editor.RecentSongs);
         Assert.Equal([expected], editor.PinnedSongs);
     }
@@ -187,11 +187,31 @@ public class EditorFileActionsTests
         var editor = new EditorSettings();
         RollSongViews.Remember(editor, path, MusicViewKind.Split);
 
-        EditorFileActions.UpdateLists(editor, path, outcome);
+        EditorFileActions.UpdateLists(editor, path, outcome, folder.Path);
 
         Assert.Equal(MusicViewKind.Split, RollSongViews.ViewOf(editor, outcome.NewPath));
         Assert.Null(RollSongViews.ViewOf(editor, path));
         Assert.Single(editor.SongViews);
+    }
+
+    [Fact]
+    public void RenameAndDelete_TakeTheSongsKeptEntriesWithIt()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        var audio = new BackingAudioStore(folder.Path);
+        audio.Save(path, @"C:\Music\band.mp3", 1);
+        var renamed = Actions(new FakeQuestions(name: "b"), []).Rename(path, "");
+
+        EditorFileActions.UpdateLists(new EditorSettings(), path, renamed, folder.Path);
+
+        Assert.Null(audio.Load(path));
+        Assert.NotNull(audio.Load(renamed.NewPath));
+
+        var deleted = Actions(new FakeQuestions(), []).Delete(renamed.NewPath, "");
+        EditorFileActions.UpdateLists(new EditorSettings(), renamed.NewPath, deleted, folder.Path);
+
+        Assert.Null(audio.Load(renamed.NewPath));
     }
 
     [Fact]
@@ -238,7 +258,7 @@ public class EditorFileActionsTests
         var editor = new EditorSettings();
         RecentSongs.Add(editor, path);
         RecentSongs.SetPinned(editor, path, true);
-        EditorFileActions.UpdateLists(editor, path, outcome);
+        EditorFileActions.UpdateLists(editor, path, outcome, folder.Path);
         Assert.Empty(editor.RecentSongs);
         Assert.Empty(editor.PinnedSongs);
     }

@@ -23,7 +23,7 @@ public sealed class TrackRangeStore
     /// <summary>Remembers the score's custom ranges under the file's path (replacing what was there); nothing is written for a song that has none and had none.</summary>
     public void Save(string path, Score score)
     {
-        string key = KeyOf(path);
+        string key = SongEntries.KeyOf(path);
         var entries = TrackRanges.WithCustomRange(score)
             .Select(track => new Entry { Track = (int)track.Index, Low = TrackRanges.Custom(track)!.Low, High = TrackRanges.Custom(track)!.High })
             .ToList();
@@ -40,10 +40,16 @@ public sealed class TrackRangeStore
         });
     }
 
+    /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
+    public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
+
+    /// <summary>The song file was deleted: what is kept for it goes too.</summary>
+    public void Remove(string path) => SongEntries.Remove(file, path);
+
     /// <summary>Gives the score's tracks the ranges saved under the file's path (a range that no longer fits is left out).</summary>
     public void Load(string path, Score score)
     {
-        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(KeyOf(path), out var entries))
+        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(SongEntries.KeyOf(path), out var entries))
         {
             return;
         }
@@ -57,8 +63,6 @@ public sealed class TrackRangeStore
             }
         }
     }
-
-    private static string KeyOf(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
     private static Dictionary<string, List<Entry>>? Parse(string json) =>
         JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;

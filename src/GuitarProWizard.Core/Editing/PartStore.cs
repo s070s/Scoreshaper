@@ -23,7 +23,7 @@ public sealed class PartStore
     /// <summary>Remembers the score's parts under the file's path (replacing what was there).</summary>
     public void Save(string path, Score score)
     {
-        string key = KeyOf(path);
+        string key = SongEntries.KeyOf(path);
         var entries = SongParts.Of(score)
             .Select(part => new Entry { Name = part.Name, Tracks = [.. SongParts.IndexesOf(score, part)] })
             .ToList();
@@ -40,10 +40,16 @@ public sealed class PartStore
         });
     }
 
+    /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
+    public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
+
+    /// <summary>The song file was deleted: what is kept for it goes too.</summary>
+    public void Remove(string path) => SongEntries.Remove(file, path);
+
     /// <summary>Gives the score the parts saved under the file's path (a part whose tracks are all gone is left out).</summary>
     public void Load(string path, Score score)
     {
-        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(KeyOf(path), out var entries))
+        if (string.IsNullOrEmpty(path) || !file.Read().TryGetValue(SongEntries.KeyOf(path), out var entries))
         {
             return;
         }
@@ -58,8 +64,6 @@ public sealed class PartStore
             }
         }
     }
-
-    private static string KeyOf(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
     private static Dictionary<string, List<Entry>>? Parse(string json) =>
         JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;

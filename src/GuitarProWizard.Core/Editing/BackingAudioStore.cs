@@ -51,7 +51,7 @@ public sealed class BackingAudioStore
         // A file that cannot be read or written is left as it is; the song itself is not affected.
         file.Change(songs =>
         {
-            songs[KeyOf(songPath)] = new Entry { Path = audioPath, Offset = offsetSeconds };
+            songs[SongEntries.KeyOf(songPath)] = new Entry { Path = audioPath, Offset = offsetSeconds };
             return "";
         });
     }
@@ -64,21 +64,22 @@ public sealed class BackingAudioStore
             return;
         }
 
-        file.Change(songs => songs.Remove(KeyOf(songPath)) ? "" : null);
+        SongEntries.Remove(file, songPath);
     }
+
+    /// <summary>The song file was renamed: its audio goes with it.</summary>
+    public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 
     /// <summary>The audio file saved for the song's path, or null when it has none.</summary>
     public BackingAudioEntry? Load(string songPath)
     {
-        if (string.IsNullOrEmpty(songPath) || !file.Read().TryGetValue(KeyOf(songPath), out var entry) || string.IsNullOrEmpty(entry.Path))
+        if (string.IsNullOrEmpty(songPath) || !file.Read().TryGetValue(SongEntries.KeyOf(songPath), out var entry) || string.IsNullOrEmpty(entry.Path))
         {
             return null;
         }
 
         return new BackingAudioEntry(entry.Path, Math.Clamp(entry.Offset, -MostOffsetSeconds, MostOffsetSeconds));
     }
-
-    private static string KeyOf(string path) => Path.GetFullPath(path).ToUpperInvariant();
 
     private static Dictionary<string, Entry>? Parse(string json) =>
         JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;

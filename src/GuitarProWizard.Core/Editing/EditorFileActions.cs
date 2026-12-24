@@ -145,18 +145,39 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         return new FileOutcome(FileOutcomeKind.Deleted, DeletedLine(path, hasBin), OpenSongAffected: affectsOpenSong);
     }
 
-    /// <summary>The Recent and Pinned lists and the remembered views after the outcome: a renamed song under its new name, a deleted one gone.</summary>
-    public static void UpdateLists(EditorSettings editor, string path, FileOutcome outcome)
+    /// <summary>
+    /// The Recent and Pinned lists, the remembered views and what is kept beside the song file (parts, pitch ranges, track colours, backing audio) after
+    /// the outcome: a renamed song under its new name, a deleted one gone. <paramref name="storeFolder"/> is where those four files are (null = next to settings.json).
+    /// </summary>
+    public static void UpdateLists(EditorSettings editor, string path, FileOutcome outcome, string? storeFolder = null)
     {
         if (outcome.Kind == FileOutcomeKind.Renamed)
         {
             RecentSongs.Rename(editor, path, outcome.NewPath);
             RollSongViews.Rename(editor, path, outcome.NewPath);
+            RenameKeptEntries(path, outcome.NewPath, storeFolder);
         }
         else if (outcome.Kind == FileOutcomeKind.Deleted)
         {
             RecentSongs.Remove(editor, path);
+            RemoveKeptEntries(path, storeFolder);
         }
+    }
+
+    private static void RenameKeptEntries(string oldPath, string newPath, string? storeFolder)
+    {
+        new PartStore(storeFolder).Rename(oldPath, newPath);
+        new TrackRangeStore(storeFolder).Rename(oldPath, newPath);
+        new TrackColourStore(storeFolder).Rename(oldPath, newPath);
+        new BackingAudioStore(storeFolder).Rename(oldPath, newPath);
+    }
+
+    private static void RemoveKeptEntries(string path, string? storeFolder)
+    {
+        new PartStore(storeFolder).Remove(path);
+        new TrackRangeStore(storeFolder).Remove(path);
+        new TrackColourStore(storeFolder).Remove(path);
+        new BackingAudioStore(storeFolder).Remove(path);
     }
 
     private static bool IsOpenSong(string openSongPath, string path) => openSongPath.Length > 0 && SongFiles.SamePath(openSongPath, path);
