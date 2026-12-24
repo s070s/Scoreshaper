@@ -1,0 +1,214 @@
+using System.Text;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Tests.Tracks;
+
+namespace GuitarProWizard.Tests.Loading;
+
+/// <summary>Old Guitar Pro files store their texts in a Windows alphabet. The code page of the PC is passed in, so no test depends on the PC.</summary>
+[Collection(AlphaTabCollection.Name)]
+public sealed class OldTextTests
+{
+    private const int Western = 1252;
+    private const int Cyrillic = 1251;
+    private const int Greek = 1253;
+    private const int Utf8 = 65001;
+
+    private static Encoding CodePage(int number) => CodePagesEncodingProvider.Instance.GetEncoding(number)!;
+
+    private static Score Read(Encoding fileEncoding, int pcCodePage, string title, params string[] trackNames) =>
+        ScoreReader.Load(OldGuitarPro5File.Make(fileEncoding, title, trackNames), pcCodePage);
+
+    private static List<string> Texts(Score score) => [score.Title, .. score.Tracks.Select(track => track.Name)];
+
+    [Fact]
+    public void AnAccentedLetter_IsReadWithTheWesternCodePage()
+    {
+        var score = Read(CodePage(Western), Western, "Été", "Percusión");
+
+        Assert.Equal(["Été", "Percusión"], Texts(score));
+    }
+
+    [Fact]
+    public void GreekLetters_AreReadWithTheGreekCodePage_AlsoBesideAnEnglishName()
+    {
+        var score = Read(CodePage(Greek), Greek, "Ελληνικά", "Κιθάρα", "Μπάσο", "Bass");
+
+        Assert.Equal(["Ελληνικά", "Κιθάρα", "Μπάσο", "Bass"], Texts(score));
+    }
+
+    [Theory]
+    [InlineData(Greek)]
+    [InlineData(Cyrillic)]
+    public void WesternTexts_OnAPcWithAnotherAlphabet_AreReadAsWestern(int pcCodePage)
+    {
+        var score = Read(CodePage(Western), pcCodePage, "Rítmica", "Percusión");
+
+        Assert.Equal(["Rítmica", "Percusión"], Texts(score));
+    }
+
+    [Fact]
+    public void OneGreekTitle_BesideThreeSpanishNames_FollowsTheLargerNumber()
+    {
+        // The title's bytes are those of a Greek word; the three track names are Spanish.
+        string greekBytesAsWestern = CodePage(Western).GetString(CodePage(Greek).GetBytes("Κιθάρα"));
+
+        var score = Read(CodePage(Western), Greek, greekBytesAsWestern, "Rítmica", "Percusión", "Acústica");
+
+        Assert.Equal([greekBytesAsWestern, "Rítmica", "Percusión", "Acústica"], Texts(score));
+    }
+
+    [Fact]
+    public void OnAPcThatUsesUtf8_AnAccentedName_IsReadAsWestern()
+    {
+        var score = Read(CodePage(Western), Utf8, "Café", "Guitar");
+
+        Assert.Equal(["Café", "Guitar"], Texts(score));
+    }
+
+    [Fact]
+    public void ModernText_InAnOldFile_StaysAsItIs()
+    {
+        var score = Read(Encoding.UTF8, Greek, "Café", "Guitar");
+
+        Assert.Equal(["Café", "Guitar"], Texts(score));
+    }
+}
+
+/// <summary>A small Guitar Pro 5.00 file written by the test: its title, and one bar with a rest for each named track.</summary>
+internal static class OldGuitarPro5File
+{
+    private const int VersionBytes = 30;
+    private const int NameBytes = 40;
+    private const int PageSetupBytes = 28;
+    private const int PageTextCount = 10;
+    private const int ChannelCount = 64;
+    private const int DirectionCount = 19;
+    private const int TrackSoundBytes = 16;
+    private static readonly int[] Tuning = [64, 59, 55, 50, 45, 40, 0];
+
+    public static byte[] Make(Encoding encoding, string title, params string[] trackNames)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        WriteName(writer, Encoding.ASCII, "FICHIER GUITAR PRO v5.00", VersionBytes);
+        WriteText(writer, encoding, title);
+        for (int text = 0; text < 8; text++)
+        {
+            WriteText(writer, encoding, "");
+        }
+
+        writer.Write(0); // no notice lines
+        WriteLyrics(writer);
+        WritePageSetup(writer, encoding);
+        WriteText(writer, encoding, ""); // tempo words
+        writer.Write(120); // tempo
+        writer.Write(0); // key signature
+        writer.Write((byte)0); // octave
+        WriteChannels(writer);
+        for (int direction = 0; direction < DirectionCount; direction++)
+        {
+            writer.Write((short)-1);
+        }
+
+        writer.Write(0); // unused
+        writer.Write(1); // bars
+        writer.Write(trackNames.Length);
+        writer.Write(new byte[] { 0x03, 4, 4, 0, 0, 0, 0, 0, 0, 0 }); // 4/4, no endings, no triplet feel
+        for (int track = 0; track < trackNames.Length; track++)
+        {
+            WriteTrack(writer, encoding, trackNames[track], channel: track + 1);
+        }
+
+        for (int track = 0; track < trackNames.Length; track++)
+        {
+            WriteRestBar(writer);
+        }
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    private static void WriteLyrics(BinaryWriter writer)
+    {
+        writer.Write(1); // the track with lyrics
+        for (int line = 0; line < 5; line++)
+        {
+            writer.Write(1); // first bar
+            writer.Write(0); // no words
+        }
+    }
+
+    private static void WritePageSetup(BinaryWriter writer, Encoding encoding)
+    {
+        writer.Write(new byte[PageSetupBytes]);
+        writer.Write((short)0);
+        for (int text = 0; text < PageTextCount; text++)
+        {
+            WriteText(writer, encoding, "");
+        }
+    }
+
+    private static void WriteChannels(BinaryWriter writer)
+    {
+        for (int channel = 0; channel < ChannelCount; channel++)
+        {
+            writer.Write(25); // instrument
+            writer.Write(new byte[] { 104, 64, 0, 0, 0, 0, 0, 0 });
+        }
+    }
+
+    private static void WriteTrack(BinaryWriter writer, Encoding encoding, string name, int channel)
+    {
+        writer.Write((byte)0); // flags
+        WriteName(writer, encoding, name, NameBytes);
+        writer.Write(6); // strings
+        foreach (int pitch in Tuning)
+        {
+            writer.Write(pitch);
+        }
+
+        writer.Write(1); // port
+        writer.Write(channel);
+        writer.Write(channel);
+        writer.Write(24); // frets
+        writer.Write(0); // capo
+        writer.Write(0); // colour
+        writer.Write((byte)0x03); // tab and notes
+        writer.Write(new byte[4]);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(new byte[12]);
+        writer.Write(new byte[TrackSoundBytes]);
+    }
+
+    private static void WriteRestBar(BinaryWriter writer)
+    {
+        writer.Write((byte)0);
+        writer.Write(1); // one beat in the first voice
+        writer.Write((byte)0x40); // it has a status
+        writer.Write((byte)0x02); // a rest
+        writer.Write((sbyte)-2); // a whole
+        writer.Write((byte)0); // no strings
+        writer.Write((short)0);
+        writer.Write(0); // the second voice is empty
+    }
+
+    /// <summary>A length byte, then the letters filled up to a fixed number of bytes.</summary>
+    private static void WriteName(BinaryWriter writer, Encoding encoding, string text, int space)
+    {
+        byte[] letters = encoding.GetBytes(text);
+        writer.Write((byte)letters.Length);
+        writer.Write(letters);
+        writer.Write(new byte[space - letters.Length]);
+    }
+
+    private static void WriteText(BinaryWriter writer, Encoding encoding, string text)
+    {
+        byte[] letters = encoding.GetBytes(text);
+        writer.Write(letters.Length + 1);
+        writer.Write((byte)letters.Length);
+        writer.Write(letters);
+    }
+}

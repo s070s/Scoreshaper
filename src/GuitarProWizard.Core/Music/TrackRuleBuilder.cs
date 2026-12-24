@@ -59,7 +59,7 @@ public static class TrackRuleBuilder
         // A quoted name matches every track whose name contains it, so the names must pick exactly the ticked tracks.
         for (int index = 0; index < ticked.Count; index++)
         {
-            bool picked = names.Any(name => trackNames[index].Contains(name, StringComparison.OrdinalIgnoreCase));
+            bool picked = names.Any(name => TrackNameText.IsIn(name, trackNames[index]));
             if (picked != ticked[index])
             {
                 return null;

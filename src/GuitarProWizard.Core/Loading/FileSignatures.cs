@@ -10,6 +10,9 @@ public static class FileSignatures
     /// <summary>Guitar Pro 7/8 files are zip archives.</summary>
     public static bool IsZip(byte[] bytes) => StartsWith(bytes, "PK");
 
+    /// <summary>Guitar Pro 3 to 5 (.gp3, .gp4, .gp5): a length byte, then the name and version.</summary>
+    public static bool IsOldGuitarPro(byte[] bytes) => bytes.Length > 1 && bytes.AsSpan(1).StartsWith("FICHIER GUITAR PRO "u8);
+
     /// <summary>Guitar Pro 6 (.gpx) packed container.</summary>
     public static bool IsPackedGpx(byte[] bytes) => StartsWith(bytes, "BCFZ");
 

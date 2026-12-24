@@ -1,4 +1,8 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.Tracks;
 
@@ -106,5 +110,48 @@ public class TrackRuleTests
         var score = TrackSongs.GuitarBassDrums();
 
         Assert.Equal(expected, TrackRule.Parse(text).Select(score));
+    }
+
+    private static Score TwoTracks(string first, string second) =>
+        TrackSongs.Build($"\\track \"{first}\" :4 0.6 r r r |", $"\\track \"{second}\" :4 0.6 r r r |");
+
+    [Theory]
+    // Names as 2.10.0 read them: from old Guitar Pro files, from MIDI files in a Windows alphabet and in UTF-8.
+    [InlineData("\"Caf\uFFFD\"", "Cafe", "Café")]
+    [InlineData("\"Caf?\"", "Cafe", "Café")]
+    [InlineData("\"Caf??\"", "Cafe", "Café")]
+    [InlineData("\"\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\"", "Μπάσο", "Κιθάρα")]
+    [InlineData("\"????????????\"", "Μπάσο", "Κιθάρα")]
+    // A no-break space is a space.
+    [InlineData("\"Lead Gtr\"", "LeadGtr", "Lead\u00A0Gtr")]
+    public void AQuotedNameSavedByAnOlderVersion_StillPicksItsTrack(string rule, string other, string picked)
+    {
+        var score = TwoTracks(other, picked);
+
+        Assert.Equal([1], TrackRule.Parse(rule).Select(score));
+    }
+
+    [Fact]
+    public void AQuotedBrokenSign_StillPicksATrackSavedWithIt()
+    {
+        var score = TestSongs.RoundTrip(TwoTracks("Guitar", "Caf\uFFFD"));
+
+        Assert.Equal([1], TrackRule.Parse("\"Caf\uFFFD\"").Select(score));
+    }
+
+    [Fact]
+    public void NamesThatDifferOnlyInTheirSpaces_AreTickedByNumber()
+    {
+        Assert.Equal("#1", TrackRuleBuilder.FromTicked([true, false], ["Lead\u00A0Gtr", "Lead Gtr"]));
+    }
+
+    [Fact]
+    public void ABendLimitSavedForABrokenName_IsStillTheTracksLimit()
+    {
+        var editor = new EditorSettings();
+        editor.RollBendLimits.Add(new TrackBendLimitEntry { TrackName = "Caf\uFFFD", UpSemitones = 4, DownSemitones = 3 });
+
+        Assert.Equal(new RollCurveLimit(4, 3), RollBendLimits.For(editor, "Café"));
+        Assert.Equal(RollCurveLimit.Guitar, RollBendLimits.For(editor, "Cafés"));
     }
 }

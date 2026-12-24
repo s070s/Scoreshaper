@@ -75,7 +75,7 @@ public sealed class TrackRule
         }
 
         string name = track.Name ?? "";
-        if (nameTexts.Any(nameText => name.Contains(nameText, StringComparison.OrdinalIgnoreCase)))
+        if (nameTexts.Any(nameText => TrackNameText.IsIn(nameText, name)))
         {
             return true;
         }

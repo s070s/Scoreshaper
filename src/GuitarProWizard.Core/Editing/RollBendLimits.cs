@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -55,5 +56,5 @@ public static class RollBendLimits
     private static int Bounded(int semitones) => Math.Clamp(semitones, 0, MostSemitones);
 
     // "Guitar" and "guitar " are the same track name.
-    private static bool IsSame(string first, string second) => string.Equals(first.Trim(), second.Trim(), StringComparison.OrdinalIgnoreCase);
+    private static bool IsSame(string written, string trackName) => TrackNameText.IsSame(written.Trim(), trackName.Trim());
 }

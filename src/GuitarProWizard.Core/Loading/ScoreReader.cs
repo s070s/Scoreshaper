@@ -24,7 +24,7 @@ public static class ScoreReader
     {
         // The same code the writers run, on this thread: a writer's time-limit thread would wait for this warm-up.
         var score = ImportAlphaTex(WarmUpSong);
-        Import(AlphaTabBytes.ExportGuitarPro(score));
+        Import(AlphaTabBytes.ExportGuitarPro(score), OldTextCodePage.Western);
         Export.MidiWriter.Generate(score);
     }
 
@@ -53,11 +53,14 @@ public static class ScoreReader
         }
     }
 
-    public static Score Load(byte[] bytes)
+    public static Score Load(byte[] bytes) => Load(bytes, OldTextCodePage.OfThisPc);
+
+    /// <summary><paramref name="pcCodePage"/> is the Windows code page for the texts of old Guitar Pro files.</summary>
+    public static Score Load(byte[] bytes, int pcCodePage)
     {
         try
         {
-            return Import(bytes);
+            return Import(bytes, pcCodePage);
         }
         catch (Exception firstError) when (FileSignatures.IsZip(bytes))
         {
@@ -74,7 +77,7 @@ public static class ScoreReader
                 throw; // Never reached; the compiler does not know that the line above always throws.
             }
 
-            return Import(repacked);
+            return Import(repacked, pcCodePage);
         }
     }
 
@@ -98,7 +101,7 @@ public static class ScoreReader
         return File.ReadAllBytes(path);
     }
 
-    private static Score Import(byte[] bytes)
+    private static Score Import(byte[] bytes, int pcCodePage)
     {
         lock (ImportLock)
         {
@@ -106,6 +109,7 @@ public static class ScoreReader
             using (BigLoadMemory.StartFor(bytes))
             {
                 score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+                score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 
             MusicXmlVoiceFixer.Fix(score, bytes);

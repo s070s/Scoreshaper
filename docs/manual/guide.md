@@ -67,6 +67,9 @@ page on the first run), **Show the Get started list** (brings back the checklist
 | Capella | `.capx` | Yes |
 | alphaTex | `.atex`, `.alphatex` | Yes |
 
+Guitar Pro 3 to 5 files do not say which alphabet their texts use. Accented, Greek and other such letters are read in the
+alphabet of this Windows PC, as Guitar Pro 5 did (Western when that would mix two alphabets inside words).
+
 Other files (documents, pictures, hidden files, Office temporary files starting with `~$`) are not songs and are
 ignored.
 
@@ -489,7 +492,8 @@ check that refuses a save which would lose a mark. The piano roll's menu and the
 A drum track draws its hits on a drum staff, one line or space for each drum of the kit. The standard kit has **18 pieces** (Kick, Snare, Closed hi-hat,
 Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song**
 with the **Drums** instrument. A track of a song file that lies on MIDI channel 10 without being marked as drums (some
-old Guitar Pro songs) is opened as a drum track.
+old Guitar Pro songs) is opened as a drum track. A drum that a file gives no note head (as MusicXML files often do) gets the
+usual head of that drum.
 
 - **Enter hits**: with the cursor on a drum track, a click on a drum button of the **Percussion** pane (**Ctrl+0**) puts that hit at the cursor, and
   a second click takes it away (each button shows, small beside its name, the General MIDI key that plays the drum, for example **Kick 36 C2**); you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
@@ -2207,7 +2211,7 @@ A setting that does not apply is greyed, with the reason under it.
 **Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
 By sections (markers in the file or found from the music), By repeats, Into [N] equal parts, At [N] empty bars in a row.
 Also on this page: trim empty bars at the start and end, leave out silent parts (parts in which the saved tracks play
-nothing), and write out repeats as plain bars. The closed group **Fine tuning** holds the rules for the length of parts:
+nothing), and write out repeats as plain bars, in the order in which the song plays them. The closed group **Fine tuning** holds the rules for the length of parts:
 shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars the
 shortest part is never more than Bars per part. A part longer than the longest part is cut at the best place inside it.
@@ -2231,7 +2235,8 @@ the same save folder, uses Match by, Match transposed and Match octaves, and doe
 **Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,
 Drums, Keys, Vocals, track numbers like `#1, #2-4`, or names in quotes); the boxes and the typed rule always match. Ticking
 writes the rule with the track names in quotes, so it applies by name to every song (with track numbers when the names cannot say exactly the ticked tracks). Without a songs folder the page says
-"Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. Also: which tracks decide
+"Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. A name in quotes that version 2.10.0 or older saved with broken
+letters still picks its track. Also: which tracks decide
 the cuts, one file for all tracks or per track or family, and track changes (remove, keep only, copy track, rename, reorder,
 merge, split by pitch). The drop-down names are Remove, Keep only, Copy, Rename, Reorder, Merge and Split by pitch. Each track change reads as a numbered sentence ("1. Remove tracks Drums"); **When** (before or after
 splitting) shows only when songs are cut.
