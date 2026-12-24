@@ -186,4 +186,38 @@ public sealed class OneBendPerNoteTests
         Assert.Equal(inTheTarget, WheelAt(score, InTheTarget));
         Assert.Equal(struck, StruckNotes(score));
     }
+
+    [Theory]
+    [InlineData("bend")]
+    [InlineData("slide")]
+    [InlineData("bend on the second note")]
+    public void ATensionCurveOnABentOrSlidingNote_OneUndoGivesTheOldSong_AndRedoRepeatsIt(string shape)
+    {
+        var score = Song(TwoNotes);
+        Do(score, shape switch
+        {
+            "bend" => BendWindow(score),
+            "slide" => new SlideCommand(ItemsOf(score), SlideKind.Shift),
+            _ => new GuitarBendCommand([SecondItem(score)], new GuitarBendSettings(GuitarBendKind.Bend, 4)),
+        });
+        var model = RollModel.Build(score, 0, 0);
+        var command = RollTension.Make(score, model, model.NotesInBar(0).Take(2).Select(note => note.Item).ToList(), RollCurveLimit.Guitar).Command!;
+        var before = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        var result = history.Do(command);
+        Assert.True(result.Success, result.Message);
+        var after = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(score));
+    }
+
+    private static SelectedItem SecondItem(Score score)
+    {
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+        return new SelectedItem(BeatPosition.Of(note.Beat), (int)note.String);
+    }
 }
