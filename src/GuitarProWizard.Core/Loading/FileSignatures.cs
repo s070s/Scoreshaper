@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Text;
+using System.Xml;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -20,6 +22,37 @@ public static class FileSignatures
     /// <summary>A Standard MIDI File inside a RIFF wrapper (.rmi).</summary>
     public static bool IsRiffMidi(byte[] bytes) =>
         bytes.Length >= RiffMidiHeaderLength && StartsWith(bytes, "RIFF") && bytes.AsSpan(8, 8).SequenceEqual("RMIDdata"u8);
+
+    /// <summary>A MusicXML song: compressed (.mxl, a zip with its list of contents) or a text whose first element is a score.</summary>
+    public static bool IsMusicXml(byte[] bytes) => IsZip(bytes) ? HasMusicXmlContainer(bytes) : StartsWithScoreElement(bytes);
+
+    private static bool HasMusicXmlContainer(byte[] bytes)
+    {
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            return zip.GetEntry("META-INF/container.xml") is not null;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    private static bool StartsWithScoreElement(byte[] bytes)
+    {
+        // A MusicXML file names a DTD on the web; it is passed over, so nothing outside the file is read.
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
+        try
+        {
+            using var reader = XmlReader.Create(new MemoryStream(bytes), settings);
+            return reader.MoveToContent() == XmlNodeType.Element && reader.LocalName is "score-partwise" or "score-timewise";
+        }
+        catch (XmlException)
+        {
+            return false;
+        }
+    }
 
     public static bool StartsWith(byte[] bytes, string start)
     {

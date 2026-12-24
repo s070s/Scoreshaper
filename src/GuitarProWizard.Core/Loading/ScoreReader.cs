@@ -107,6 +107,7 @@ public static class ScoreReader
                 score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
             }
 
+            MusicXmlVoiceFixer.Fix(score, bytes);
             DrumKitFixer.Fix(score);
             BendSimplifier.Fix(score);
             ConcertKeyFixer.Fix(score, bytes);

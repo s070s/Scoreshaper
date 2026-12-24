@@ -10,6 +10,60 @@ namespace GuitarProWizard.Tests.Loading;
 /// <summary>Fixes made while loading, so saved .gp files keep drum sounds and bends.</summary>
 public sealed class LoadFixTests
 {
+    [Theory]
+    [InlineData("<?xml version=\"1.0\"?><!DOCTYPE score-partwise SYSTEM \"missing.dtd\"><score-partwise />", true)]
+    [InlineData("<!-- a comment --><score-timewise />", true)]
+    [InlineData("<GPIF />", false)]
+    [InlineData("\\title \"T\" . :4 0.6 |", false)]
+    public void IsMusicXml_LooksAtTheFirstElement(string text, bool expected)
+    {
+        Assert.Equal(expected, FileSignatures.IsMusicXml(System.Text.Encoding.UTF8.GetBytes(text)));
+    }
+
+    [Theory]
+    [InlineData("META-INF/container.xml", true)]
+    [InlineData("Content/score.gpif", false)]
+    public void IsMusicXml_KnowsACompressedFileByItsContainer(string entry, bool expected)
+    {
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            zip.CreateEntry(entry);
+        }
+
+        Assert.Equal(expected, FileSignatures.IsMusicXml(output.ToArray()));
+    }
+
+    [Fact]
+    public void MusicXml_VoiceFiveOnTheSecondStaff_OpensAsVoiceOne()
+    {
+        var score = ScoreReader.Load(MusicXmlSongs.Piano());
+
+        var lower = score.Tracks[0].Staves[1];
+        Assert.All(lower.Bars, bar => Assert.Single(bar.Voices));
+        Assert.Equal([48, 50, 52, 53, 55, 57, 59, 60], lower.Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue));
+        Assert.All(lower.Bars, bar => Assert.False(bar.IsMultiVoice));
+    }
+
+    [Fact]
+    public void AGuitarProFile_KeepsItsEmptyFirstVoice()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 |");
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        var empty = new AlphaTab.Model.Voice();
+        bar.AddVoice(empty);
+        (bar.Voices[0], bar.Voices[1]) = (empty, bar.Voices[0]);
+        (bar.Voices[0].Index, bar.Voices[1].Index) = (0, 1);
+        var placeholder = new AlphaTab.Model.Beat { IsEmpty = true };
+        empty.AddBeat(placeholder);
+        score.Finish(ScoreReader.CreateAlphaTabSettings());
+
+        var reopened = TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0];
+
+        Assert.True(reopened.Voices[0].IsEmpty);
+        Assert.False(reopened.Voices[1].IsEmpty);
+    }
+
     [Fact]
     public void StandardKit_IsFoundInAlphaTab() => Assert.True(DrumKitFixer.StandardKitSize > 0);
 

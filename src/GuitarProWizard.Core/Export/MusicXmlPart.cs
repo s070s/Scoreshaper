@@ -12,6 +12,7 @@ internal sealed class MusicXmlPart
     private const int TabClefLine = 5;
     private const int HighestEndingBit = 8;
     private const string GraceNoteName = "grace note";
+    private const string HighVoiceNoteName = "note in voice 5 or higher";
 
     private readonly XmlWriter writer;
     private readonly Score score;
@@ -367,11 +368,22 @@ internal sealed class MusicXmlPart
 
                 previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, tempos);
             }
+
+            CountNotesOfHighVoices(bar);
         }
 
         while (tempos.Count > 0)
         {
             WriteTempo(tempos.Dequeue().Bpm);
+        }
+    }
+
+    /// <summary>MusicXML keeps four voices for a staff here; the notes of any further one are named in the notice.</summary>
+    private void CountNotesOfHighVoices(Bar bar)
+    {
+        foreach (var note in bar.Voices.Skip(VoicesPerStaff).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes))
+        {
+            dropped.Add(HighVoiceNoteName);
         }
     }
 

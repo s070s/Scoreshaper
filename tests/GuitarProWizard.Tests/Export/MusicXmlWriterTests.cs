@@ -85,6 +85,30 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Equal(score.Tracks.Count, read.Tracks.Count);
     }
 
+    // ----- Staves and voices -----
+
+    [Fact]
+    public void APianoWithTwoStaves_WrittenReadAndWrittenAgain_HasTheSameNotesOnBothStaves()
+    {
+        var score = ScoreReader.Load(MusicXmlSongs.Piano());
+
+        var read = ThroughMusicXml(score);
+
+        Assert.Equal(8, read.Tracks[0].Staves[1].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Sum(beat => beat.Notes.Count));
+        AssertSameNotes(score);
+        AssertSameNotes(read);
+    }
+
+    [Fact]
+    public void NotesInAFifthVoice_AreCountedInTheNotice()
+    {
+        var score = ScoreReader.Load(MusicXmlSongs.FiveVoices());
+
+        var notices = Written(score).Notices;
+
+        Assert.Contains("note in voice 5 or higher (2)", Assert.Single(notices));
+    }
+
     // ----- The file -----
 
     [Fact]
