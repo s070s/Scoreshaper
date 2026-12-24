@@ -162,5 +162,8 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             NoteCommand.NumberNotes(copy);
             copies.Add(copy);
         }
+
+        // A grace note whose main note alone was selected has no note left.
+        EmptyGraceBeats.Drop(voice.Beats);
     }
 }

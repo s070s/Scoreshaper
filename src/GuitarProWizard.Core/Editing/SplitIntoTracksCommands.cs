@@ -24,19 +24,6 @@ internal static class TrackSplitting
         return duplicate;
     }
 
-    /// <summary>A grace note that lost all its notes has nothing left to show: its beat goes (a rest is only a place in time, a grace note has none).</summary>
-    public static void DropEmptyGraceBeats(Staff staff)
-    {
-        foreach (var voice in staff.Bars.SelectMany(bar => bar.Voices))
-        {
-            var kept = voice.Beats.Where(beat => beat.GraceType == GraceType.None || beat.Notes.Count > 0).ToList();
-            if (kept.Count < voice.Beats.Count)
-            {
-                VoiceSlots.Place(voice, kept);
-            }
-        }
-    }
-
     /// <summary>The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest.</summary>
     public static void KeepNotes(Staff staff, Func<int, bool> keeps)
     {
@@ -50,7 +37,7 @@ internal static class TrackSplitting
             }
         }
 
-        DropEmptyGraceBeats(staff);
+        EmptyGraceBeats.Drop(staff);
         AddVoiceCommand.Finish([.. staff.Bars]);
     }
 

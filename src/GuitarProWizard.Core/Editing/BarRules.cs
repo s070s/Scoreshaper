@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 
@@ -147,7 +148,7 @@ public static class BarRules
     {
         var bars = snapshot.Bars;
         Finish(bars);
-        string problem = Check(bars);
+        string problem = Check(bars, snapshot.PickupTicks);
         if (problem.Length == 0)
         {
             return EditResult.Done(snapshot.BarIndexes);
@@ -158,12 +159,15 @@ public static class BarRules
         return EditResult.Refused(problem);
     }
 
-    /// <summary>"" when every bar is fine, else one plain sentence about the first problem.</summary>
-    public static string Check(IEnumerable<Bar> bars)
+    /// <summary>
+    /// "" when every bar is fine, else one plain sentence about the first problem. <paramref name="pickupTicks"/> is the length the pickup bar had before the change:
+    /// a pickup is as long as its notes, so without it a longer note would make the bar longer instead of being too much for it.
+    /// </summary>
+    public static string Check(IEnumerable<Bar> bars, double? pickupTicks = null)
     {
         foreach (var bar in bars)
         {
-            string problem = CheckLength(bar);
+            string problem = CheckLength(bar, pickupTicks);
             if (problem.Length == 0)
             {
                 problem = CheckNotes(bar);
@@ -203,12 +207,43 @@ public static class BarRules
         return problems;
     }
 
-    private static IEnumerable<BarLengthProblem> LengthProblems(Bar bar)
+    /// <summary>
+    /// The written length of a beat. A grace note has none: alphaTab plays it in the time of the beats around it, so their played lengths do not tell how full
+    /// a bar is. A tuplet beat counts exactly (alphaTab cuts it to whole ticks).
+    /// </summary>
+    internal static double WrittenLength(Beat beat) => beat.GraceType == GraceType.None ? TupletTime.ExactDuration(beat) : 0;
+
+    /// <summary>The written length of a voice; 0 for an unused voice.</summary>
+    internal static double WrittenLength(Voice voice) => voice.IsEmpty ? 0 : voice.Beats.Sum(WrittenLength);
+
+    /// <summary>The length the voices of the bar must have: the time signature's, or for a pickup bar that of the longest voice of any track.</summary>
+    internal static double LengthOf(MasterBar masterBar)
     {
-        double expected = bar.MasterBar.CalculateDuration();
+        if (!masterBar.IsAnacrusis)
+        {
+            return masterBar.CalculateDuration();
+        }
+
+        int index = (int)masterBar.Index;
+        var staves = masterBar.Score.Tracks.SelectMany(track => track.Staves).Where(staff => index < staff.Bars.Count);
+        return staves.SelectMany(staff => staff.Bars[index].Voices).Select(voice => WrittenLength(voice)).DefaultIfEmpty(0).Max();
+    }
+
+    /// <summary>The length of the pickup bar as it is now; null when the song has none.</summary>
+    internal static double? PickupLength(Score score) =>
+        score.MasterBars.Count > 0 && score.MasterBars[0].IsAnacrusis ? LengthOf(score.MasterBars[0]) : null;
+
+    /// <summary>The length of bar <paramref name="index"/> in ticks; a bar still to be added after the last one gets the last one's time signature, also after a pickup.</summary>
+    internal static int LengthOfBarAt(Score score, int index) => index < score.MasterBars.Count
+        ? (int)LengthOf(score.MasterBars[index])
+        : (int)score.MasterBars[^1].CalculateDuration(respectAnacrusis: false);
+
+    private static IEnumerable<BarLengthProblem> LengthProblems(Bar bar, double? pickupTicks = null)
+    {
+        double expected = bar.Index == 0 && pickupTicks > 0 ? pickupTicks.Value : LengthOf(bar.MasterBar);
         foreach (var voice in bar.Voices.Where(voice => !voice.IsEmpty))
         {
-            double actual = voice.CalculateDuration();
+            double actual = WrittenLength(voice);
             if (Math.Abs(actual - expected) > TickTolerance)
             {
                 yield return new BarLengthProblem(
@@ -217,9 +252,9 @@ public static class BarRules
         }
     }
 
-    private static string CheckLength(Bar bar)
+    private static string CheckLength(Bar bar, double? pickupTicks)
     {
-        bool tooLong = LengthProblems(bar).Any(problem => problem.IsTooLong);
+        bool tooLong = LengthProblems(bar, pickupTicks).Any(problem => problem.IsTooLong);
         return tooLong ? $"Bar {bar.Index + 1} is full: shorten a note first." : "";
     }
 

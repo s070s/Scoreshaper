@@ -38,12 +38,16 @@ public sealed class BeatSnapshot
     /// <summary>The 0-based indexes of <see cref="Bars"/>.</summary>
     public IReadOnlyList<int> BarIndexes => Bars.Select(bar => (int)bar.Index).ToList();
 
+    /// <summary>The length of the song's pickup bar when the beats were saved, before the change; null when there is none.</summary>
+    public double? PickupTicks { get; private set; }
+
     /// <summary>Saves the beats; each must be in a voice of the song.</summary>
     public static BeatSnapshot Take(IEnumerable<Beat> beats)
     {
         var snapshot = new BeatSnapshot();
         foreach (var beat in beats)
         {
+            snapshot.PickupTicks ??= BarRules.PickupLength(beat.Voice.Bar.Staff.Track.Score);
             var notes = beat.Notes.ToArray();
             var noteIds = notes.Select(note => note.Id).ToArray();
             snapshot.saved.Add(new SavedBeat(beat.Voice, (int)beat.Index, beat.Id, beat, notes, noteIds, beat.Automations.ToArray(), Copy(beat)));

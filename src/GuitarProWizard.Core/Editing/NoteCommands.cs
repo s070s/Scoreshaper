@@ -18,7 +18,10 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
-    public EditResult Apply(Score score)
+    /// <summary>The place of the beat the command works on.</summary>
+    protected BeatPosition Position => position;
+
+    public virtual EditResult Apply(Score score)
     {
         var beat = Selection.Find(score, position);
         if (beat is null)
@@ -55,7 +58,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         return result;
     }
 
-    public void Undo(Score score)
+    public virtual void Undo(Score score)
     {
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
@@ -337,6 +340,28 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
     private bool isStringed = true;
 
     public override string Description => isStringed ? $"Remove note on string {StringLabel(noteKey)}" : "Remove note";
+
+    /// <summary>Set by a command that takes the emptied grace beats out itself, after its last step.</summary>
+    internal bool KeepsEmptyGraceBeats { get; init; }
+
+    private readonly EmptyGraceBeats graces = new();
+
+    public override EditResult Apply(Score score)
+    {
+        var result = base.Apply(score);
+        if (result.Success && !KeepsEmptyGraceBeats)
+        {
+            graces.TakeOut([Selection.Find(score, Position)!]);
+        }
+
+        return result;
+    }
+
+    public override void Undo(Score score)
+    {
+        graces.PutBack();
+        base.Undo(score);
+    }
 
     protected override bool NeedsStrings => false;
 

@@ -104,12 +104,13 @@ public static class SongCheck
         }
 
         var bar = voice.Bar;
-        double expected = bar.MasterBar.CalculateDuration();
-        double actual = voice.CalculateDuration();
+        double expected = BarRules.LengthOf(bar.MasterBar);
+        double actual = BarRules.WrittenLength(voice);
         double difference = actual - expected;
         bool isTooLong = difference > TickTolerance;
         bool isTooShort = difference < -TickTolerance;
-        bool isAllowedShort = bar.Index == 0 || bar.MasterBar.IsRepeatEnd;
+        // A short first bar is a pickup of its own length; a bar marked as pickup has that length for every track.
+        bool isAllowedShort = (bar.Index == 0 && !bar.MasterBar.IsAnacrusis) || bar.MasterBar.IsRepeatEnd;
         if (!isTooLong && (!isTooShort || isAllowedShort))
         {
             return null;

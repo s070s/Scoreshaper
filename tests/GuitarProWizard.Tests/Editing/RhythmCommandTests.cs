@@ -277,4 +277,73 @@ public class RhythmCommandTests
             new SetLengthCommand([Beat(0, 0), new BeatPosition(1, 0, 0, 0, 0)], Duration.Half),
             "Bar 1 of Bass does not fill its bar exactly: use Fill with rests or fix that bar first.");
     }
+
+    [Fact]
+    public void RemoveTuplet_OfAShuffleTriplet_TakesOnlyAnEighthFromTheRest()
+    {
+        const string eighthFirst = "0.6.8{tu 3} 2.6.4{tu 3} r.2 3.6.4 |";
+        const string quarterFirst = "0.6.4{tu 3} 2.6.8{tu 3} r.2 3.6.4 |";
+        foreach (int cursor in new[] { 0, 1 })
+        {
+            AssertProven(Song(eighthFirst), () => new RemoveTupletCommand(At(cursor)), "0.6.8 2.6.4 r.4{d} 3.6.4 |");
+            AssertProven(Song(quarterFirst), () => new RemoveTupletCommand(At(cursor)), "0.6.4 2.6.8 r.4{d} 3.6.4 |");
+        }
+    }
+
+    [Fact]
+    public void RemoveTuplet_OfTheSecondOfTwoShuffleTriplets_LeavesTheFirst()
+    {
+        const string song = "0.6.4{tu 3} 2.6.8{tu 3} 3.6.4{tu 3} 5.6.8{tu 3} r.4 r.4 |";
+        AssertProven(Song(song), () => new RemoveTupletCommand(At(2)), "0.6.4{tu 3} 2.6.8{tu 3} 3.6.4 5.6.8 r.8 r.4 |");
+    }
+
+    [Theory]
+    [InlineData(6, "r.4 r.2", "r.8 r.2")]
+    [InlineData(10, "r.2", "r.4{d}")]
+    [InlineData(12, "r.2", "r.4")]
+    public void RemoveTuplet_OfALongGroupOfSixteenths_TakesTheWholeGroup(int notes, string restsBefore, string restsAfter)
+    {
+        string song = string.Join(" ", Enumerable.Repeat($"1.6.16{{tu {notes}}}", notes)) + $" {restsBefore} |";
+        string expected = string.Join(" ", Enumerable.Repeat("1.6.16", notes)) + $" {restsAfter} |";
+        int[] all = Enumerable.Range(0, notes).ToArray();
+
+        foreach (var chosen in new[] { all, [0], [notes - 1] })
+        {
+            AssertProven(Song(song), () => new RemoveTupletCommand(At(chosen)), expected);
+        }
+    }
+
+    [Fact]
+    public void RemoveTuplet_OfDottedEighthSixteenthEighth_IsOneGroupFromEveryNote_AlsoTwiceInARow()
+    {
+        const string group = "0.6.8{d tu 3} 2.6.16{tu 3} 3.6.8{tu 3}";
+        foreach (int cursor in new[] { 0, 1, 2 })
+        {
+            AssertProven(Song(group + " r.4 r.2 |"), () => new RemoveTupletCommand(At(cursor)), "0.6.8{d} 2.6.16 3.6.8 r.8 r.2 |");
+        }
+
+        AssertProven(Song($"{group} {group} r.2 |"), () => new RemoveTupletCommand(At(4)), group + " 0.6.8{d} 2.6.16 3.6.8 r.4{d} |");
+    }
+
+    [Theory]
+    [InlineData("7.6.8{gr}")]
+    [InlineData("7.6.8{gr tu 3}")]
+    public void RemoveTuplet_PassesOverAGraceNoteInTheGroup(string grace)
+    {
+        string song = $"0.6.8{{tu 3}} {grace} 2.6.8{{tu 3}} 3.6.8{{tu 3}} r.4 r.2 |";
+        foreach (int cursor in new[] { 0, 2, 3 })
+        {
+            AssertProven(Song(song), () => new RemoveTupletCommand(At(cursor)), "0.6.8 7.6.8{gr} 2.6.8 3.6.8 r.8 r.2 |");
+        }
+    }
+
+    [Fact]
+    public void Push_MovesAShuffleTripletOrASextupletOverTheBarLineWhole()
+    {
+        const string shuffles = "0.6 2.6 1.6.4{tu 3} 2.6.8{tu 3} 3.6.4{tu 3} 5.6.8{tu 3} |";
+        AssertProven(Song(shuffles), () => new InsertBeatCommand(Beat(0, 0), Duration.Quarter), "r 0.6 2.6 1.6.4{tu 3} 2.6.8{tu 3} | 3.6.4{tu 3} 5.6.8{tu 3} r.2{d} |");
+
+        string sextuplet = string.Join(" ", Enumerable.Repeat("1.6.16{tu 6}", 6));
+        AssertProven(Song($"0.6 2.6 3.6 {sextuplet} |"), () => new InsertBeatCommand(Beat(0, 0), Duration.Eighth), $"r.8 0.6.4 2.6 3.6 r.8 | {sextuplet} r.2{{d}} |");
+    }
 }

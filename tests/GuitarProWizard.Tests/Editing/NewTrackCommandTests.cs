@@ -85,4 +85,16 @@ public class NewTrackCommandTests
         Assert.Single(score.Tracks);
         Assert.False(new NewTrackCommand([]).Apply(score).Success);
     }
+
+    [Fact]
+    public void AMainNoteSelectedWithoutItsGraceNote_GetsNoGraceBeatInTheNewTrack()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6 2.6 1.6.8{gr} 3.6.4 0.6 |");
+
+        Assert.True(new NewTrackCommand(Beats(0, 3)).Apply(score).Success);
+
+        var beats = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.DoesNotContain(beats, beat => beat.GraceType != GraceType.None);
+        Assert.Equal(4, beats.Count);
+    }
 }

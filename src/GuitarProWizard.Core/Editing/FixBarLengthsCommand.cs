@@ -56,7 +56,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
         // The first beat stays, so a voice is never emptied.
         for (int index = voice.Beats.Count - 1; index > 0 && IsRest(voice.Beats[index]); index--)
         {
-            left -= voice.Beats[index].PlaybackDuration;
+            left -= BarRules.WrittenLength(voice.Beats[index]);
             count++;
             if (Math.Abs(left) <= BarRules.TickTolerance)
             {
@@ -85,7 +85,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
 
     private EditResult? FixOne(Score score, Voice voice)
     {
-        double difference = voice.CalculateDuration() - voice.Bar.MasterBar.CalculateDuration();
+        double difference = BarRules.WrittenLength(voice) - BarRules.LengthOf(voice.Bar.MasterBar);
         if (difference < -BarRules.TickTolerance)
         {
             return AddRests(score, voice);

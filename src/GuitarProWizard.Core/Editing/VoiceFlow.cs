@@ -89,7 +89,7 @@ internal sealed class VoiceFlow
         int lastBarWithNewLength = from.FindLastIndex(HasNewLength);
         for (int number = 0; queue.Count > 0; number++)
         {
-            int capacity = (int)from[Math.Min(number, from.Count - 1)].MasterBar.CalculateDuration();
+            int capacity = BarRules.LengthOfBarAt(from[0].MasterBar.Score, (int)from[0].Index + number);
             var placed = new List<Slot>();
             int used = Place(queue, placed, capacity, cutsNotes);
             if (used < 0)
@@ -269,33 +269,20 @@ internal sealed class VoiceFlow
         var beats = bar.Voices[voiceIndex].Beats;
         if (beats.Count > 0 && beats.All(beat => beat.IsEmpty))
         {
-            queue.AddRange(RestSlots((int)bar.MasterBar.CalculateDuration()));
+            queue.AddRange(RestSlots((int)BarRules.LengthOf(bar.MasterBar)));
             return isFirst ? NotPushable : "";
         }
 
-        if (cutsNotes && beats.Sum(beat => (int)beat.DisplayDuration) != (int)bar.MasterBar.CalculateDuration())
+        if (cutsNotes && beats.Sum(beat => (int)beat.DisplayDuration) != (int)BarRules.LengthOf(bar.MasterBar))
         {
             return $"{BarName(bar)} does not fill its bar exactly: use Fill with rests or fix that bar first.";
         }
 
         int firstOfBar = queue.Count;
-        object? group = null;
-        int groupSize = 0;
-        Beat? before = null;
+        var groups = TupletGroups.Of(beats);
         foreach (var beat in beats)
         {
-            if (!IsTuplet(beat))
-            {
-                group = null;
-            }
-            else if (group is null || groupSize >= beat.TupletNumerator || !IsSameTuplet(before!, beat))
-            {
-                group = new object();
-                groupSize = 0;
-            }
-
-            groupSize++;
-            before = beat;
+            var group = groups.FirstOrDefault(members => members.Contains(beat));
             queue.Add(new Slot(beat, beat.Duration, (int)beat.Dots, (int)beat.DisplayDuration, group));
         }
 

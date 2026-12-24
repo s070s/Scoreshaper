@@ -94,8 +94,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             Change(beat);
         }
 
+        DropEmptiedGraceBeats(beats.OfType<Beat>().ToList());
         BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars);
+        string barProblem = BarRules.Check(bars, snapshot.PickupTicks);
         if (barProblem.Length > 0)
         {
             Undo(score);
@@ -107,6 +108,11 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         NoteCommand.RefreshBars(bars);
         RememberChanged(beats.OfType<Beat>().ToList());
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    /// <summary>Takes out the grace beats the change left without a note; only the delete does that. The undo record holds them.</summary>
+    protected virtual void DropEmptiedGraceBeats(List<Beat> beats)
+    {
     }
 
     /// <summary>The beats that stand for the changed ones afterwards; by default the changed beats themselves.</summary>
@@ -688,6 +694,8 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
             return; // an earlier change of this voice has cleared the whole bar already
         }
 
+        // A pickup is as long as its notes, so its length is read before they go.
+        int barTicks = (int)BarRules.LengthOf(voice.Bar.MasterBar);
         voice.Beats.Clear();
         if (voice.Index > 0)
         {
@@ -695,7 +703,7 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
             return;
         }
 
-        foreach (var piece in BeatChunker.RestPieces((int)voice.Bar.MasterBar.CalculateDuration()))
+        foreach (var piece in BeatChunker.RestPieces(barTicks))
         {
             InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
         }
@@ -843,10 +851,14 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool leavesSpace = false) : base(positions) => this.leavesSpace = leavesSpace;
 
+    /// <summary>Set by a command that takes the emptied grace beats out itself, after its last step, so the places of its other beats stay right.</summary>
+    internal bool KeepsEmptyGraceBeats { get; init; }
+
     public override string Description => leavesSpace ? "Delete rest" : "Delete notes";
 
     /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
-    public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions) => new(positions);
+    public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions, bool keepsEmptyGraceBeats = false) =>
+        new(positions) { KeepsEmptyGraceBeats = keepsEmptyGraceBeats };
 
     /// <summary>
     /// Each rest becomes empty space. alphaTab times a beat from the beats before it, so taking a beat out would pull the later notes earlier; the beat
@@ -862,10 +874,19 @@ public sealed class DeleteBeatsCommand : RhythmCommand
             return base.Check(beat);
         }
 
-        return beat.IsEmpty ? EmptyBarProblem : "";
+        // An empty grace beat (a saved song can hold one, also as empty space) is still there to delete.
+        return beat.IsEmpty && !EmptyGraceBeats.IsOne(beat) ? EmptyBarProblem : "";
     }
 
     protected override NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, true);
+
+    protected override void DropEmptiedGraceBeats(List<Beat> beats)
+    {
+        if (!KeepsEmptyGraceBeats)
+        {
+            EmptyGraceBeats.Drop(beats);
+        }
+    }
 
     protected override void Change(Beat beat)
     {
@@ -1110,13 +1131,14 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
 {
     private const int NoTuplet = -1; // alphaTab's value for a beat that is not in a tuplet
 
-    private readonly HashSet<Beat> groupEnds = [];
+    /// <summary>The time each group grows by, under its last beat.</summary>
+    private readonly Dictionary<Beat, int> growthAfter = [];
 
     public override string Description => "Remove tuplet";
 
     protected override List<Beat?> TargetBeats(Score score)
     {
-        groupEnds.Clear();
+        growthAfter.Clear();
         var named = base.TargetBeats(score);
         if (named.Contains(null))
         {
@@ -1124,7 +1146,7 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
         }
 
         var groups = named.OfType<Beat>().Select(Group).DistinctBy(group => group[0]).ToList();
-        groups.ForEach(group => groupEnds.Add(group[^1]));
+        groups.ForEach(RememberGrowth);
         return groups.SelectMany(group => group).Distinct().Cast<Beat?>().ToList();
     }
 
@@ -1132,7 +1154,7 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
 
     protected override void Change(Beat beat)
     {
-        int growth = groupEnds.Contains(beat) ? Ticks(beat.Duration, (int)beat.Dots) * ((int)beat.TupletNumerator - (int)beat.TupletDenominator) : 0;
+        int growth = growthAfter.GetValueOrDefault(beat);
         beat.TupletNumerator = NoTuplet;
         beat.TupletDenominator = NoTuplet;
         var voice = beat.Voice;
@@ -1155,25 +1177,24 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
 
     private static bool IsTuplet(Beat beat) => beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
 
-    /// <summary>The beats of the group the beat is in: the run of beats with the same tuplet around it, cut into groups of the tuplet's size.</summary>
+    /// <summary>The tuplet beats of the group the beat is in (<see cref="TupletGroups"/>); a beat without a tuplet stands alone, so the check names it.</summary>
     private static List<Beat> Group(Beat beat)
     {
-        var beats = beat.Voice.Beats;
-        bool SameTuplet(Beat other) => IsTuplet(other) && other.TupletNumerator == beat.TupletNumerator && other.TupletDenominator == beat.TupletDenominator;
-        int first = beats.IndexOf(beat);
-        int last = first;
-        while (IsTuplet(beat) && first > 0 && SameTuplet(beats[first - 1]))
+        var group = IsTuplet(beat) ? TupletGroups.Of(beat.Voice.Beats).FirstOrDefault(members => members.Contains(beat)) : null;
+        return group?.Where(IsTuplet).ToList() ?? [beat];
+    }
+
+    /// <summary>A group takes its written time again: what its notes add up to, less what they sounded in. A grace note counts nothing.</summary>
+    private void RememberGrowth(List<Beat> group)
+    {
+        var counted = group.Where(beat => beat.GraceType == GraceType.None && IsTuplet(beat)).ToList();
+        if (counted.Count == 0)
         {
-            first--;
+            return;
         }
 
-        while (IsTuplet(beat) && last + 1 < beats.Count && SameTuplet(beats[last + 1]))
-        {
-            last++;
-        }
-
-        int size = Math.Max((int)beat.TupletNumerator, 1);
-        int start = first + ((beats.IndexOf(beat) - first) / size * size);
-        return beats.Skip(start).Take(Math.Min(size, last - start + 1)).ToList();
+        int written = counted.Sum(beat => Ticks(beat.Duration, (int)beat.Dots));
+        int notes = (int)counted[0].TupletNumerator;
+        growthAfter[counted[^1]] = written * (notes - (int)counted[0].TupletDenominator) / notes;
     }
 }

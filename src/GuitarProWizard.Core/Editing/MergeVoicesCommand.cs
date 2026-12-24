@@ -84,6 +84,8 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         var first = bar.Voices[0];
         foreach (var voice in bar.Voices.Skip(1))
         {
+            // Read before the loop: a rest put into the voice has no length until the bar is finished, so the beats behind it would seem to move.
+            var spans = voice.Beats.Select(VoiceSlots.Span).ToList();
             for (int index = 0; index < voice.Beats.Count; index++)
             {
                 var beat = voice.Beats[index];
@@ -92,7 +94,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
                     continue;
                 }
 
-                var partner = first.Beats.FirstOrDefault(candidate => CanJoin(beat, candidate));
+                var partner = first.Beats.FirstOrDefault(candidate => CanJoin(beat, spans[index], candidate));
                 if (partner is null)
                 {
                     notJoined.Add((int)bar.Index + 1);
@@ -114,14 +116,14 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     }
 
     /// <summary>The beat joins the partner when they start and end together, no grace note is in it, no note of it is tied, slurred or slid into another note, and no string is used twice.</summary>
-    private static bool CanJoin(Beat beat, Beat partner)
+    private static bool CanJoin(Beat beat, (int Start, int End) span, Beat partner)
     {
         if (beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked))
         {
             return false;
         }
 
-        var (start, end) = VoiceSlots.Span(beat);
+        var (start, end) = span;
         var (partnerStart, partnerEnd) = VoiceSlots.Span(partner);
         bool sameTime = Math.Abs(start - partnerStart) <= 1 && Math.Abs(end - partnerEnd) <= 1;
         return sameTime && !beat.Notes.Any(note => partner.Notes.Any(other => SameSpot(note, other)));

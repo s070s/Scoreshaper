@@ -82,4 +82,87 @@ public class BarRulesTests
     {
         Assert.Empty(BarRules.FindLengthProblems(TestSongs.FromAlphaTex(TwoBars)));
     }
+
+    // alphaTab plays a grace note before the beat in the bar before, so it counts such a bar as 3960 ticks long.
+    private const string GraceBars = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 1.6.8{gr} 3.6.4 5.6 5.6 5.6 |";
+    private const string GracePickup = "\\title \"T\" . \\ac :4 1.6.8{gr} 3.6.4 | 5.6 5.6 5.6 5.6 |";
+
+    private static SelectedItem Item(int bar, int beat) => new(new BeatPosition(0, 0, bar, 0, beat), null);
+
+    [Fact]
+    public void ABarThatOpensWithAGraceNoteBeforeTheBeat_CanBeChanged_AndSoCanTheBarBeforeIt()
+    {
+        Assert.Equal(3960, TestSongs.FromAlphaTex(GraceBars).Tracks[0].Staves[0].Bars[1].Voices[0].CalculateDuration());
+        Assert.Empty(BarRules.FindLengthProblems(TestSongs.FromAlphaTex(GraceBars)));
+        Assert.Empty(SongCheck.BarLengths(TestSongs.FromAlphaTex(GraceBars)));
+        IEditCommand[] commands =
+        [
+            new SetFretCommand(new BeatPosition(0, 0, 1, 0, 2), 1, 7),
+            new SetFretCommand(new BeatPosition(0, 0, 0, 0, 1), 1, 7),
+            DeleteBeatsCommand.LeaveRests([new BeatPosition(0, 0, 1, 0, 2)]),
+            DeleteBeatsCommand.LeaveRests([new BeatPosition(0, 0, 0, 0, 1)]),
+            new MoveToVoiceCommand([Item(1, 3)], 2),
+            new MoveToVoiceCommand([Item(0, 3)], 2),
+            new SplitBarCommand(new BeatPosition(0, 0, 1, 0, 3)),
+            new SplitBarCommand(new BeatPosition(0, 0, 0, 0, 2)),
+        ];
+
+        foreach (var command in commands)
+        {
+            EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(GraceBars), command);
+        }
+    }
+
+    [Fact]
+    public void APickupBarThatOpensWithAGraceNote_IsAsLongAsItsWrittenNotes()
+    {
+        var pickup = TestSongs.FromAlphaTex(GracePickup);
+        Assert.True(pickup.MasterBars[0].IsAnacrusis);
+        Assert.Equal(1080, pickup.MasterBars[0].CalculateDuration());
+        Assert.Empty(BarRules.FindLengthProblems(pickup));
+        Assert.Empty(SongCheck.BarLengths(pickup));
+
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(GracePickup), new SetFretCommand(new BeatPosition(0, 0, 0, 0, 1), 1, 7));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(GracePickup), DeleteBeatsCommand.LeaveRests([new BeatPosition(0, 0, 0, 0, 1)]));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(GracePickup), new MoveToVoiceCommand([Item(0, 1)], 2));
+    }
+
+    [Fact]
+    public void ATooLongAndATooShortBarThatOpenWithAGraceNote_AreStillFound_AndFixedByTheirWrittenLength()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 1.6.8{gr} 3.6.4 5.6 5.6 5.6 r | 1.6.8{gr} 3.6.4 5.6 5.6 |");
+
+        var problems = BarRules.FindLengthProblems(score);
+
+        Assert.Equal([(1, 4800.0, 3840.0), (2, 2880.0, 3840.0)], problems.Select(problem => (problem.BarIndex, problem.ActualTicks, problem.ExpectedTicks)));
+        var fix = new FixBarLengthsCommand(SongCheck.BarLengths(score));
+        var before = EditTestHelper.SavedContent(score);
+        var result = fix.Apply(score);
+        Assert.True(result.Success, result.Message);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        fix.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    // A 7:4 group of sixteenths or a 9:8 group of 32nds on beat 1, a quarter on beat 2; voice 2 has its own quarter.
+    private static string TupletVoices(int notes, int length, string second) =>
+        $"\\title \"T\" . \\voice :{length} " + string.Join(" ", Enumerable.Repeat($"1.6{{tu {notes}}}", notes)) + $" :4 5.6 r r \\voice :4 {second}";
+
+    [Theory]
+    [InlineData(7, 16)]
+    [InlineData(9, 32)]
+    public void AQuarterAfterATuplet_StandsOnBeatTwo_ForMoveToVoiceAndMergeVoices(int notes, int length)
+    {
+        string onBeatOne = TupletVoices(notes, length, "7.5 r r r");
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(onBeatOne), new MoveToVoiceCommand([Item(0, notes)], 2));
+
+        var score = TestSongs.FromAlphaTex(TupletVoices(notes, length, "r 7.5 r r"));
+        var before = EditTestHelper.SavedContent(score);
+        var merge = new MergeVoicesCommand([Item(0, 0)]);
+        var result = merge.Apply(score);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[notes].Notes.Count);
+        merge.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

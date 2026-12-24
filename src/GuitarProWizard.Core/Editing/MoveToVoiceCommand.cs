@@ -61,11 +61,11 @@ internal static class VoiceSlots
         }
     }
 
-    /// <summary>The start and end of the beat in ticks from the bar start.</summary>
+    /// <summary>The written start and end of the beat in ticks from the bar start: what the beats before it in its voice take (a grace note takes nothing).</summary>
     public static (int Start, int End) Span(Beat beat)
     {
-        int start = (int)Math.Round(beat.DisplayStart);
-        return (start, start + (int)Math.Round(beat.DisplayDuration));
+        double start = beat.Voice.Beats.TakeWhile(earlier => earlier != beat).Sum(earlier => BarRules.WrittenLength(earlier));
+        return ((int)Math.Round(start), (int)Math.Round(start + BarRules.WrittenLength(beat)));
     }
 
     /// <summary>The automations of every beat in the bars, as they are now (Undo puts them back).</summary>
@@ -100,7 +100,7 @@ internal static class VoiceSlots
     /// <summary>"" when every voice fills its bar to within a tick, else the sentence for the first that does not (a rest around a tuplet that no written rest can fill).</summary>
     public static string CheckLengths(IEnumerable<Voice> voices)
     {
-        var unfilled = voices.FirstOrDefault(voice => Math.Abs(voice.CalculateDuration() - voice.Bar.MasterBar.CalculateDuration()) > 1);
+        var unfilled = voices.FirstOrDefault(voice => Math.Abs(BarRules.WrittenLength(voice) - BarRules.LengthOf(voice.Bar.MasterBar)) > 1);
         return unfilled is null ? "" : $"Bar {unfilled.Bar.Index + 1}: the rests around the notes cannot be written in voice {unfilled.Index + 1}, so nothing was changed.";
     }
 
@@ -265,7 +265,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         var movedSpans = moved.Select(VoiceSlots.Span).ToList();
         var parts = target.Beats.Where(beat => !movedSpans.Any(span => VoiceSlots.Overlap(span, VoiceSlots.Span(beat)))).Concat(moved)
             .Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat)).OrderBy(part => part.Span.Start).ToList();
-        int barTicks = (int)target.Bar.MasterBar.CalculateDuration();
+        int barTicks = (int)BarRules.LengthOf(target.Bar.MasterBar);
         var result = new List<Beat>();
         int position = 0;
         foreach (var part in parts)
@@ -306,7 +306,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         var rests = new List<Beat>();
         int position = start;
-        while (position < end && stays.FirstOrDefault(beat => Math.Abs(VoiceSlots.Span(beat).Start - position) <= 1 && VoiceSlots.Span(beat).End <= end + 1) is { } same)
+        while (position < end && stays.FirstOrDefault(beat => beat.GraceType == GraceType.None && Math.Abs(VoiceSlots.Span(beat).Start - position) <= 1 && VoiceSlots.Span(beat).End <= end + 1) is { } same)
         {
             var rest = VoiceSlots.NewRest(ids, voice, same.Duration, (int)same.Dots, DynamicValue.F);
             rest.TupletNumerator = same.TupletNumerator;

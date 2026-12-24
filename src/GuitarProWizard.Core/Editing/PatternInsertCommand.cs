@@ -111,11 +111,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             return string.Join(" ", sentences);
         }
 
-        private int BarTicks(int offset)
-        {
-            int index = Math.Min((int)cursor.Voice.Bar.Index + offset, score.MasterBars.Count - 1);
-            return (int)score.MasterBars[index].CalculateDuration();
-        }
+        private int BarTicks(int offset) => BarRules.LengthOfBarAt(score, (int)cursor.Voice.Bar.Index + offset);
 
         /// <summary>The steps with the pitches written for this track (null pitches = cannot be played) and a length that stops where the next step starts.</summary>
         private List<(PatternStep Step, int Length, IReadOnlyList<int>? Pitches)> EffectiveSteps(Staff staff)

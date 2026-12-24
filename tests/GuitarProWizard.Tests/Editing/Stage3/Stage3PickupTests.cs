@@ -274,4 +274,145 @@ public class Stage3PickupTests
         var bars = score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue - pitch).ToList()).ToList();
         Assert.Equal([[-4], [-3, -2, -1, 2]], bars);
     }
+
+    private const string OneTrack = "\\title \"T\" . \\track \"G\" :4 r r r r | r r r r |";
+    private const string TwoTracks = OneTrack + " \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 r r r r | 0.4 0.4 0.4 0.4 |";
+
+    private static EditorScreen PickupScreen(string song, int sixteenths)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        Assert.True(screen.Apply(new PickupBarCommand(sixteenths)).Success);
+        return screen;
+    }
+
+    private static int Ticks(Score score, int track, int bar) =>
+        (int)score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Sum(beat => beat.DisplayDuration);
+
+    /// <summary>The pickup kept its length in every track, no bar is wrong, and undo gives the song of before the edit.</summary>
+    private static void AssertPickupKept(EditorScreen screen, int sixteenths, Func<EditResult> edit)
+    {
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = edit();
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(screen.Score.Tracks, track => Assert.Equal(sixteenths * 240, Ticks(screen.Score, (int)track.Index, 0)));
+        Assert.Equal(sixteenths * 240, screen.Score.MasterBars[0].CalculateDuration());
+        Assert.Empty(SongCheck.BarLengths(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(OneTrack, 2)]
+    [InlineData(TwoTracks, 2)]
+    [InlineData(OneTrack, 4)]
+    [InlineData(TwoTracks, 4)]
+    public void ALongerNoteTypedInAPickup_GoesOnIntoBarTwo(string song, int sixteenths)
+    {
+        // A quarter note (the length the Editor starts with) on an eighth pickup, a half note on a quarter pickup.
+        using var screen = PickupScreen(song, sixteenths);
+        if (sixteenths == 4)
+        {
+            // The rest under the cursor takes the length too when it has room; only the typed note is looked at.
+            if (screen.Entry.SetLength(Duration.Half).Success)
+            {
+                Assert.True(screen.Undo().Success);
+            }
+        }
+
+        AssertPickupKept(screen, sixteenths, () => screen.Entry.TypeFret(5));
+    }
+
+    [Theory]
+    [InlineData(OneTrack)]
+    [InlineData(TwoTracks)]
+    public void ALongerLengthOrADotInAPickup_GoesOnIntoBarTwo(string song)
+    {
+        using var screen = PickupScreen(song, 4);
+        Assert.True(screen.Entry.TypeFret(5).Success);
+        var first = new BeatPosition(0, 0, 0, 0, 0);
+
+        AssertPickupKept(screen, 4, () => screen.Apply(new SetLengthCommand([first], Duration.Half)));
+        AssertPickupKept(screen, 4, () => screen.Apply(new DotCommand([first], 1)));
+    }
+
+    [Theory]
+    [InlineData(OneTrack)]
+    [InlineData(TwoTracks)]
+    public void AFullBarPastedIntoAPickup_IsRefused(string song)
+    {
+        using var screen = PickupScreen(song, 4);
+        var items = Enumerable.Range(0, 4).Select(beat => new SelectedItem(new BeatPosition(0, 0, 1, 0, beat), null)).ToList();
+        var copied = ClipboardContent.Copy(screen.Score, items, out string problem);
+        Assert.Equal("", problem);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)));
+
+        Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ClearBars_KeepsThePickupsLength()
+    {
+        using var screen = PickupScreen(OneTrack, 4);
+        Assert.True(screen.Entry.TypeFret(5).Success);
+
+        AssertPickupKept(screen, 4, () => screen.Apply(new ClearBarsCommand([new BeatPosition(0, 0, 0, 0, 0)])));
+    }
+
+    [Fact]
+    public void SongCheck_ListsATrackThatIsShorterThanThePickup()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" \\ac :4 1.6 | 5.6 5.6 5.6 5.6 | \\track \"B\" \\ac :8 1.6 | :4 5.6 5.6 5.6 5.6 |");
+
+        var problem = Assert.Single(SongCheck.BarLengths(score));
+
+        Assert.Equal((1, 0, false), (problem.TrackIndex, problem.BarIndex, problem.IsTooLong));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void NotesPushedOutOfAOneBarPickupSong_GoIntoFullBars(int inserts)
+    {
+        using var screen = PickupScreen("\\title \"T\" . :4 r r r r |", 4);
+        Assert.True(screen.Entry.TypeFret(5).Success);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        for (int insert = 0; insert < inserts; insert++)
+        {
+            var result = screen.Apply(new InsertBeatCommand(new BeatPosition(0, 0, 0, 0, 0), Duration.Quarter));
+            Assert.True(result.Success, result.Message);
+        }
+
+        Assert.All(screen.Score.MasterBars.Skip(1), masterBar => Assert.Equal(FullBar, Ticks(screen.Score, 0, (int)masterBar.Index)));
+        for (int insert = 0; insert < inserts; insert++)
+        {
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 3)]
+    public void APatternPutIntoAOneBarPickupSong_GoesOnInFullBars(int patternBars, int songBars)
+    {
+        using var screen = PickupScreen("\\title \"T\" . :4 r r r r |", 4);
+        var steps = Enumerable.Range(0, patternBars * 4).Select(step => new PatternStep(step * Beat, Beat, [64])).ToList();
+        var pattern = new LibraryPattern("P", "", PatternKinds.Notes, new Dictionary<string, string>(), new PatternNotes(patternBars * FullBar, false, 0, "Major", steps));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new InsertPatternCommand(pattern, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], null));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(songBars, screen.Score.MasterBars.Count);
+        Assert.All(screen.Score.MasterBars.Skip(1), masterBar => Assert.Equal(FullBar, Ticks(screen.Score, 0, (int)masterBar.Index)));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

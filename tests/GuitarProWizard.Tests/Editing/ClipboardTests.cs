@@ -210,4 +210,103 @@ public class ClipboardTests
         var after = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
         Assert.Equal([(int)kept.RealValue], after.Notes.Select(note => (int)note.RealValue));
     }
+
+    private const string Plain = "0.6 2.6 3.6 0.6 |";
+
+    private static SelectedItem OnString(int beat) => new(new BeatPosition(0, 0, 0, 0, beat), 1);
+
+    [Theory]
+    [InlineData("{gr}")]
+    [InlineData("{gr ob}")]
+    public void Delete_AGraceNote_TakesItsBeatOut_ByBeatByNoteAndByEveryDelete(string grace)
+    {
+        string song = Song($"0.6 2.6 1.6.8{grace} 3.6.4 0.6 |");
+        Func<IEditCommand>[] deletes =
+        [
+            () => new DeleteSelectionCommand([Whole(0, 0, 2)]),
+            () => new DeleteSelectionCommand([OnString(2)]),
+            () => new CutCommand([Whole(0, 0, 2)]),
+            () => new RemoveNoteCommand(new BeatPosition(0, 0, 0, 0, 2), 1),
+            () => DeleteBeatsCommand.LeaveRests([new BeatPosition(0, 0, 0, 0, 2)]),
+        ];
+
+        foreach (var delete in deletes)
+        {
+            AssertProven(song, delete, Plain);
+        }
+    }
+
+    [Fact]
+    public void Delete_OneOrBothOfTwoGraceNotes_AndTheBeatsBehindKeepTheirPlaces()
+    {
+        string song = Song("0.6 2.6 1.6.8{gr} 4.6.8{gr} 3.6.4 0.6 |");
+
+        AssertProven(song, () => new DeleteSelectionCommand([Whole(0, 0, 2), Whole(0, 0, 3)]), Plain);
+        AssertProven(song, () => new DeleteSelectionCommand([OnString(2), OnString(3)]), Plain);
+        AssertProven(song, () => new DeleteSelectionCommand([Whole(0, 0, 2)]), "0.6 2.6 4.6.8{gr} 3.6.4 0.6 |");
+        AssertProven(song, () => new DeleteSelectionCommand([OnString(2), OnString(5)]), "0.6 2.6 4.6.8{gr} 3.6.4 r |");
+    }
+
+    [Fact]
+    public void Delete_AGraceNoteThenCloseGapsWorks()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 r 1.6.8{gr} 3.6.4 0.6 |"));
+        Assert.True(new DeleteSelectionCommand([Whole(0, 0, 2)]).Apply(score).Success);
+
+        var result = new CloseGapsCommand([Whole(0, 0, 0), Whole(0, 0, 1), Whole(0, 0, 2)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Delete_AnEmptyGraceBeatOfAnOpenedSong_TakesItOut(bool isEmpty)
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 1.6.8{gr} 3.6.4 0.6 |"));
+        var grace = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
+        grace.RemoveNote(grace.Notes[0]);
+        grace.IsEmpty = isEmpty;
+        var before = EditTestHelper.SavedContent(score);
+        var delete = new DeleteSelectionCommand([Whole(0, 0, 2)]);
+
+        var result = delete.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(4, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        delete.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Delete_AGraceNoteWithATextAndASoundChange_HandsThemToTheNoteBehind()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 1.6.8{gr} 3.6.4 0.6 |"));
+        var grace = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
+        grace.Text = "soft";
+        grace.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 27, IsVisible = true, RatioPosition = 0.5 });
+        var before = EditTestHelper.SavedContent(score);
+        var delete = new DeleteSelectionCommand([OnString(2)]);
+
+        var result = delete.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var main = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
+        Assert.Equal("soft", main.Text);
+        Assert.Equal(27, main.Automations.Single(automation => automation.Type == AutomationType.Instrument).Value);
+        delete.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void NewPartOfAMainNoteWithoutItsGraceNote_HasNoEmptyGraceBeat()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 1.6.8{gr} 3.6.4 0.6 |"));
+
+        var part = NewPart.Build(score, [Whole(0, 0, 3)], out string problem);
+
+        Assert.Equal("", problem);
+        Assert.DoesNotContain(part!.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => beat.GraceType != GraceType.None);
+        Assert.Contains(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => beat.GraceType != GraceType.None);
+    }
 }

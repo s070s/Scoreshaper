@@ -719,7 +719,7 @@ public sealed class TimeSignatureCommand : IEditCommand
             voice.Beats.Clear();
         }
 
-        double length = voice.Beats.Count == 0 ? 0 : voice.CalculateDuration();
+        double length = BarRules.WrittenLength(voice);
         length = TrimRestsPastEnd(voice, newTicks, length);
         int gap = newTicks - (int)Math.Round(length);
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
@@ -740,7 +740,7 @@ public sealed class TimeSignatureCommand : IEditCommand
                 break;
             }
 
-            double start = length - last.PlaybackDuration;
+            double start = length - BarRules.WrittenLength(last);
             voice.Beats.RemoveAt(voice.Beats.Count - 1);
             length = start;
             if (start < newTicks)

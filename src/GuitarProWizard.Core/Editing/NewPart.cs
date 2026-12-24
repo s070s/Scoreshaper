@@ -75,6 +75,7 @@ public static class NewPart
         foreach (int trackIndex in selectedTracks)
         {
             ClearUnselected(part.Tracks[trackIndex], places);
+            DropGraceBeatsLeftEmpty(part.Tracks[trackIndex]);
         }
 
         int firstBar = items.Min(item => item.Position.Bar);
@@ -144,6 +145,16 @@ public static class NewPart
                 note.TieOrigin = null;
                 note.TieDestination = null;
             }
+        }
+    }
+
+    /// <summary>A grace note whose main note alone was selected has no note left. Done after all beats are cleared, so the places name the right beats.</summary>
+    private static void DropGraceBeatsLeftEmpty(Track track)
+    {
+        foreach (var staff in track.Staves)
+        {
+            EmptyGraceBeats.Drop(staff);
+            AddVoiceCommand.Finish([.. staff.Bars]);
         }
     }
 

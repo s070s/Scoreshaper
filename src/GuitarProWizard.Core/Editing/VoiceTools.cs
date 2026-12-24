@@ -119,7 +119,7 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
     internal static void FillWithRests(Voice voice)
     {
         voice.Beats.Clear();
-        foreach (var piece in BeatChunker.RestPieces((int)voice.Bar.MasterBar.CalculateDuration()))
+        foreach (var piece in BeatChunker.RestPieces((int)BarRules.LengthOf(voice.Bar.MasterBar)))
         {
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
         }
