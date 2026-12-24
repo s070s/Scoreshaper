@@ -65,18 +65,21 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
         var overflow = new SecondVoiceWrite();
+        var secondNotes = new Dictionary<Note, int>();
         foreach (var (beat, notes) in notesByBeat)
         {
             var pitches = pitchesByBeat[beat];
             var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
             var moves = new List<NoteMove>();
-            if (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches))
+            var trills = NewSecondNotes(beat, notes, pitches);
+            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches)) || !SecondNotesFit(beat, trills, newPitches, moves))
             {
                 skipped.Add(beat);
             }
-            else if (moves.Count > 0 || overflow.Has(beat))
+            else if (moves.Count > 0 || overflow.Has(beat) || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
             {
                 plan.Add((beat, moves));
+                trills.ToList().ForEach(trill => secondNotes[trill.Key] = trill.Value);
             }
         }
 
@@ -92,6 +95,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         {
             overflow.Write();
             WriteResized();
+            WriteSecondNotes(plan, secondNotes);
         });
         snapshot = before;
         secondVoice = overflow;
@@ -113,6 +117,53 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
+    }
+
+    /// <summary>
+    /// The new pitch of the second note of a trilled note: a tool that moves by a scale or a table gives it by its own rule, the
+    /// others move it as far as the note.
+    /// </summary>
+    private protected virtual int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => second + newPitch - (int)note.RealValue;
+
+    /// <summary>The sounding pitch of the second note of a trill.</summary>
+    private static int SecondPitch(Note note) => (int)note.TrillValue - (int)note.Beat.Voice.Bar.Staff.TranspositionPitch;
+
+    /// <summary>The second notes the tool gives by its rule. Where it would give the note's own new pitch, the note is left out: the old distance stays.</summary>
+    private Dictionary<Note, int> NewSecondNotes(Beat beat, List<Note> notes, IReadOnlyList<int> pitches)
+    {
+        var secondNotes = new Dictionary<Note, int>();
+        for (int index = 0; index < notes.Count; index++)
+        {
+            var note = notes[index];
+            int second = note.IsTrill ? NewSecondPitch(beat, note, SecondPitch(note), pitches[index]) : pitches[index];
+            if (second != pitches[index])
+            {
+                secondNotes[note] = second;
+            }
+        }
+
+        return secondNotes;
+    }
+
+    private static bool SecondNotesFit(Beat beat, Dictionary<Note, int> secondNotes, Dictionary<Note, int> newPitches, List<NoteMove> moves)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        return !staff.IsStringed || secondNotes.All(trill =>
+        {
+            var move = moves.FirstOrDefault(candidate => candidate.Note == trill.Key);
+            int fret = move?.Fret ?? (int)trill.Key.Fret;
+            return StaffPitch.FretFits(staff, fret + trill.Value - newPitches[trill.Key]);
+        });
+    }
+
+    /// <summary>Runs after the notes moved, so it replaces the plain shift the move gave the second note.</summary>
+    private static void WriteSecondNotes(List<(Beat Beat, List<NoteMove> Moves)> plan, Dictionary<Note, int> secondNotes)
+    {
+        var planned = plan.Select(entry => entry.Beat).ToHashSet();
+        foreach (var (note, second) in secondNotes.Where(trill => planned.Contains(trill.Key.Beat)))
+        {
+            note.TrillValue = second + note.Beat.Voice.Bar.Staff.TranspositionPitch;
+        }
     }
 
     /// <summary>Called after the notes were written, with the beats whose notes were all selected and moved, for a command that moves more with them (the chord names).</summary>
@@ -235,6 +286,8 @@ public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleCh
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
         notes.Select(note => ScaleRemap.Map((int)note.RealValue, source, target, rule, match)).ToList();
+
+    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => ScaleRemap.Map(second, source, target, rule, match);
 }
 
 /// <summary>
@@ -249,6 +302,8 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
         notes.Select(note => DiatonicStep.Step((int)note.RealValue, scale, steps, outside)).ToList();
+
+    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch) => DiatonicStep.Step(second, scale, steps, outside);
 }
 
 /// <summary>
@@ -320,6 +375,15 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
     protected override string NothingChangesSentence => "No selected note changes with this table.";
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) => PitchesOf(table, beat, notes);
+
+    private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch)
+    {
+        // The table reads a whole beat (its interval rules), so the second note is read in the note's place.
+        var original = beat.Notes.Select(other => other == note ? second : (int)other.RealValue).ToList();
+        var before = BarRules.BeatBefore(beat);
+        int? lowestBefore = before is { Notes.Count: > 0 } ? before.Notes.Min(other => (int)other.RealValue) : null;
+        return table.MapBeat(original, lowestBefore)[beat.Notes.IndexOf(note)];
+    }
 
     /// <summary>The new pitch of each of these notes of the beat (same order), from the original pitches. The interval is measured on the whole beat, so a chord moves as one.</summary>
     internal static IReadOnlyList<int> PitchesOf(PitchRemap table, Beat beat, IReadOnlyList<Note> notes)

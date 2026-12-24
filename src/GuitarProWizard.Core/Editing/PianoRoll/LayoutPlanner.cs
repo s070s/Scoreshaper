@@ -780,6 +780,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return $"The note {Describe(note)} cannot be played on string {StaffPitch.Label(staff, stringNumber)}.";
         }
 
+        if (!staysPut && !SecondNoteFits(note, stringNumber))
+        {
+            return $"The note {Describe(note)} cannot be played on string {StaffPitch.Label(staff, stringNumber)}: the second note of its trill would have no fret there.";
+        }
+
         strings[index] = stringNumber;
         frets[index] = fret;
         return "";
@@ -811,7 +816,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         var taken = strings.OfType<int>().Concat(HeldStrings(beat)).ToHashSet();
         var pitches = freeIndexes.Select(index => beat.Placed[index].Pitch).ToList();
-        var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand);
+        var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand, (position, number) => SecondNoteFits(beat.Placed[freeIndexes[position]], number));
         for (int position = 0; position < freeIndexes.Count; position++)
         {
             if (chosen[position] is not { } stringNumber)
@@ -825,6 +830,18 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return "";
+    }
+
+    /// <summary>The second note of a trill is a pitch of its own that moves with the note: it needs a fret on the note's string too.</summary>
+    private bool SecondNoteFits(PlacedNote note, int stringNumber)
+    {
+        if (!note.Template.IsTrill)
+        {
+            return true;
+        }
+
+        int second = (int)note.Template.TrillValue + note.Pitch - (note.TemplatePitch ?? note.Pitch);
+        return StaffPitch.FretFits(staff, second - StaffPitch.OpenPitch(staff, stringNumber));
     }
 
     /// <summary>The strings of the notes held on into the beat (they sound there, so no other note of the beat may take their strings).</summary>

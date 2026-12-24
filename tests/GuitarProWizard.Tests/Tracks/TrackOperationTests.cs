@@ -23,6 +23,24 @@ public class TrackOperationTests
     }
 
     [Fact]
+    public void MergeIntoAPiano_KeepsTheSoundingHeights_AndNamesWhatWasTakenOff()
+    {
+        var score = TrackSongs.Build(
+            "\\track \"P\" \\instrument piano \\tuning piano :1 r | r |",
+            "\\track \"G\" :8 5.6{sl} 7.6 5.5{ss} 7.5 5.4{h} 7.4 r 5.3{ah 12} | -.3 r r r r r r r |");
+        var heights = TrackSongs.Notes(score.Tracks[1]).Select(note => (int)Core.Music.MusicReader.TieStart(note).RealValue).ToList();
+
+        var warnings = Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        var notes = TrackSongs.Notes(Assert.Single(score.Tracks)).ToList();
+        Assert.Equal(heights, notes.Select(note => (int)Core.Music.MusicReader.TieStart(note).RealValue));
+        Assert.Contains(warnings, warning => warning.EndsWith("1 harmonic became a plain note at the height it sounded.", StringComparison.Ordinal));
+        Assert.Contains(warnings, warning => warning.EndsWith("2 slides and 1 hammer-on were taken off, because a track without strings has none.", StringComparison.Ordinal));
+        Assert.All(notes, note => Assert.False(note.IsHammerPullOrigin || note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato));
+        Assert.Equal(notes.Count, TrackSongs.RoundTrip(score).Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Sum(beat => beat.Notes.Count));
+    }
+
+    [Fact]
     public void RemoveWithNoMatchWarns()
     {
         var score = TrackSongs.GuitarBassDrums();

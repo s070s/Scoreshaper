@@ -37,7 +37,9 @@ internal sealed class MergeOperation : ITrackOperation
         // Work on a copy so a failure part-way never leaves the song half merged.
         var copiedScore = ScoreCopier.DeepCopy(score);
         var sourceTracks = selectedInOrder.Select(index => copiedScore.Tracks[index]).ToList();
-        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count);
+        var removal = new StringRemoval(sourceTracks.SelectMany(track => track.Staves));
+        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, removal);
+        warnings.AddRange(removal.Sentences().Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
             KeptTracks.MarkTrack(mergedTrack);
@@ -75,7 +77,7 @@ internal sealed class MergeOperation : ITrackOperation
         }
     }
 
-    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount)
+    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount, StringRemoval removal)
     {
         var mergedTrack = sourceTracks[0];
         var targetStaff = mergedTrack.Staves[0];
@@ -83,7 +85,7 @@ internal sealed class MergeOperation : ITrackOperation
         var previousSlots = new Dictionary<VoiceSource, int>();
         for (int barIndex = 0; barIndex < barCount; barIndex++)
         {
-            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots);
+            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots, removal);
         }
 
         PadVoices(targetStaff);
@@ -99,7 +101,7 @@ internal sealed class MergeOperation : ITrackOperation
 
     /// <summary>Merges one bar and returns the slot each source voice got, so the next bar can keep it.</summary>
     private static Dictionary<VoiceSource, int> MergeBar(
-        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots)
+        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots, StringRemoval removal)
     {
         var targetBar = targetStaff.Bars[barIndex];
         var noteVoices = CollectNoteVoices(sourceStaves, barIndex);
@@ -117,7 +119,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         foreach (var noteVoice in noteVoices)
         {
-            NoteRefretter.FitVoice(noteVoice.Voice, noteVoice.Staff, targetStaff, barIndex + 1);
+            NoteRefretter.FitVoice(noteVoice.Voice, noteVoice.Staff, targetStaff, barIndex + 1, removal);
         }
 
         var slots = ChooseSlots(noteVoices, previousSlots);

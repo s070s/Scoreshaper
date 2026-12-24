@@ -1,5 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -71,6 +73,99 @@ public class Stage3VoiceTrackTests
         Assert.True(merged.Success, merged.Message);
         Assert.Equal(sounding, Sounding(score));
         Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
+
+    private const string Piano = "\\track \"P\" \\instrument piano \\tuning piano :1 r | r | ";
+
+    private static List<Note> NotesOf(Track track) =>
+        [.. track.Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
+
+    private static List<int> Heights(Track track) => [.. NotesOf(track).Select(note => (int)MusicReader.TieStart(note).RealValue)];
+
+    private static Score PianoAndGuitar(string guitarBars)
+    {
+        var score = Song(Header + Piano + "\\track \"G\" " + guitarBars);
+        Assert.False(score.Tracks[0].Staves[0].IsStringed);
+        return score;
+    }
+
+    /// <summary>Merges the guitar into the empty piano track: same heights before, after and after a save; returns the message.</summary>
+    private static string AssertStruckAtTheSameHeight(string guitarBars)
+    {
+        var score = PianoAndGuitar(guitarBars);
+        var heights = Heights(score.Tracks[1]);
+
+        var result = new MergeTracksAsVoicesCommand([0, 1]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var piano = Assert.Single(score.Tracks);
+        Assert.Equal(heights, Heights(piano));
+        Assert.Equal(heights, Heights(TestSongs.RoundTrip(score).Tracks[0]));
+        Assert.All(NotesOf(piano), note => Assert.Equal(HarmonicType.None, note.HarmonicType));
+        EditTestHelper.AssertUndoRestoresBytes(PianoAndGuitar(guitarBars), new MergeTracksAsVoicesCommand([0, 1]));
+        return result.Message;
+    }
+
+    [Fact]
+    public void MergeTracks_IntoAPiano_HarmonicsBecomePlainNotesAtTheHeightTheySounded()
+    {
+        string message = AssertStruckAtTheSameHeight(":4 3.5{ah 12} 5.6{nh} 12.6{nh} r | r r r r |");
+
+        Assert.Equal("3 harmonics became plain notes at the height they sounded.", message);
+    }
+
+    [Fact]
+    public void MergeTracks_IntoAPiano_ATiedHarmonicStaysTiedAndIsStruckOnce_AndABendStays()
+    {
+        const string guitar = ":4 r r 7.4{ah 12 b (0 4)} 5.3{ah 12} | -.3 r r r |";
+
+        string message = AssertStruckAtTheSameHeight(guitar);
+
+        Assert.Equal("2 harmonics became plain notes at the height they sounded.", message);
+        var score = PianoAndGuitar(guitar);
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+        var notes = NotesOf(TestSongs.RoundTrip(score).Tracks[0]);
+        Assert.True(notes[0].HasBend);
+        Assert.True(notes[2].IsTieDestination);
+    }
+
+    private const string MarkedGuitar = ":8 5.6{sl} 7.6 5.5{ss} 7.5 5.4{h} 7.4 5.3{b (0 4)} 7.3{sod} | r |";
+
+    private static Score MarkedSong()
+    {
+        var score = PianoAndGuitar(MarkedGuitar);
+        NotesOf(score.Tracks[1])[6].ShowStringNumber = true;
+        return score;
+    }
+
+    private static List<string> Marks(Score score) =>
+        [.. score.Tracks.SelectMany(NotesOf).Select(note =>
+            $"{note.SlideOutType} {note.SlideTarget is not null} {note.IsHammerPullOrigin} {note.HammerPullDestination is not null} {note.ShowStringNumber} {note.HasEffectSlur} {note.EffectSlurDestination is not null} {note.EffectSlurOrigin is not null} {note.Beat.EffectSlurDestination is not null}")];
+
+    [Fact]
+    public void MergeTracks_IntoAPiano_TakesOffTheMarksThatNeedAString_AndUndoBringsThemBack()
+    {
+        var score = MarkedSong();
+        var marks = Marks(score);
+        var content = EditTestHelper.SavedContent(score);
+        var command = new MergeTracksAsVoicesCommand([0, 1]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("2 slides, 1 hammer-on and 1 circled string number were taken off, because a track without strings has none.", result.Message);
+        var notes = NotesOf(score.Tracks[0]);
+        Assert.All(notes, note => Assert.False(note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato));
+        Assert.All(notes, note => Assert.False(note.IsHammerPullOrigin || note.ShowStringNumber || note.HasEffectSlur || note.IsEffectSlurOrigin || note.Beat.IsEffectSlurOrigin));
+        Assert.All(notes, note => Assert.True(note.EffectSlurDestination is null && note.EffectSlurOrigin is null && note.Beat.EffectSlurDestination is null && note.Beat.EffectSlurOrigin is null));
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.True(NotesOf(reopened.Tracks[0])[6].HasBend);
+        Assert.Equal(SlideOutType.OutDown, NotesOf(reopened.Tracks[0])[7].SlideOutType);
+        Assert.Equal(MidiWriter.ToBytes(score), MidiWriter.ToBytes(reopened));
+
+        command.Undo(score);
+        Assert.Equal(marks, Marks(score));
+        Assert.Equal(content, EditTestHelper.SavedContent(score));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Pitch;
@@ -129,7 +130,7 @@ public static class Repitcher
             {
                 if (placements.TryGetValue(note, out Placement? placement))
                 {
-                    MoveTrill(note, semitones);
+                    StaffPitch.ShiftTrill(note, semitones);
                     note.String = placement.String;
                     note.Fret = placement.Fret;
                     note.HarmonicType = placement.HarmonicType;
@@ -138,15 +139,6 @@ public static class Repitcher
 
                 beat.AddNote(note);
             }
-        }
-    }
-
-    /// <summary>The trill's second note is stored as a pitch, so it moves by the same semitones.</summary>
-    private static void MoveTrill(Note note, int semitones)
-    {
-        if (note.IsTrill)
-        {
-            note.TrillValue += semitones;
         }
     }
 
@@ -177,7 +169,7 @@ public static class Repitcher
             {
                 note.Octave = written / MusicLimits.SemitonesPerOctave;
                 note.Tone = written % MusicLimits.SemitonesPerOctave;
-                MoveTrill(note, semitones);
+                StaffPitch.ShiftTrill(note, semitones);
             }
         };
     }

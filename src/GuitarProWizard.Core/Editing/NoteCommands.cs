@@ -236,12 +236,12 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
     protected override string Check(Beat beat)
     {
         string problem = CheckStringExists(stringNumber);
-        if (problem.Length > 0 || beat.GetNoteOnString(stringNumber) is null)
+        if (problem.Length > 0 || beat.GetNoteOnString(stringNumber) is not { } note)
         {
             return problem;
         }
 
-        return CheckChangeable(beat, stringNumber);
+        return StaffPitch.TrillFits(note, beat.Voice.Bar.Staff, fret) ? CheckChangeable(beat, stringNumber) : StaffPitch.TrillRefusal(beat);
     }
 
     protected override void Change(Beat beat)
@@ -253,6 +253,7 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
             return;
         }
 
+        StaffPitch.ShiftTrill(note, fret - (int)note.Fret);
         note.Fret = fret;
     }
 }
@@ -301,6 +302,12 @@ public sealed class MoveNoteCommand : NoteCommand
             problem = CheckStringFree(beat, toString);
         }
 
+        var staff = beat.Voice.Bar.Staff;
+        if (problem.Length == 0 && beat.GetNoteOnString(fromString) is { } note && !StaffPitch.TrillFits(note, staff, newFret((int)note.Fret)))
+        {
+            return StaffPitch.TrillRefusal(beat);
+        }
+
         return problem;
     }
 
@@ -308,6 +315,8 @@ public sealed class MoveNoteCommand : NoteCommand
     {
         var note = beat.GetNoteOnString(fromString)!;
         int fret = newFret((int)note.Fret);
+        var staff = beat.Voice.Bar.Staff;
+        StaffPitch.ShiftTrill(note, StaffPitch.OpenPitch(staff, toString) + fret - StaffPitch.OpenPitch(staff, fromString) - (int)note.Fret);
         if (toString == fromString)
         {
             note.Fret = fret;

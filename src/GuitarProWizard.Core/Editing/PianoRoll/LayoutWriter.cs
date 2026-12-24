@@ -490,6 +490,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             return;
         }
 
+        StaffPitch.ShiftTrill(note, placed.Pitch - (placed.TemplatePitch ?? placed.Pitch));
         if (staff.IsStringed)
         {
             note.String = planned.StringNumber;

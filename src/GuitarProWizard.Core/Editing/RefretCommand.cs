@@ -111,7 +111,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
             }
 
             var moves = movable.Select((note, index) => new NoteMove(note, pitches[index], strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList();
-            var outside = moves.Where(move => move.Fret < lowestFret || move.Fret > highestFret).ToList();
+            var outside = moves.Where(move => move.Fret < lowestFret || move.Fret > highestFret || !StaffPitch.TrillFits(move.Note, staff, move.Fret)).ToList();
             if (outside.Count == 0)
             {
                 return moves;

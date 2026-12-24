@@ -33,6 +33,61 @@ internal static class StaffPitch
         note.Tone = written % MusicLimits.SemitonesPerOctave;
     }
 
+    /// <summary>A trill's second note is stored as a pitch of its own, so every change of the note's pitch (without its harmonic) moves it too.</summary>
+    public static void ShiftTrill(Note note, int semitones)
+    {
+        if (note.IsTrill)
+        {
+            note.TrillValue += semitones;
+        }
+    }
+
+    /// <summary>
+    /// Whether the second note of a trill still has a fret when the note goes to <paramref name="fret"/>, on its own or another string:
+    /// it stays as many frets from the note as it is now.
+    /// </summary>
+    public static bool TrillFits(Note note, Staff staff, int fret) =>
+        !note.IsTrill || FretFits(staff, fret + (int)(note.TrillValue - note.StringTuning) - (int)note.Fret);
+
+    public static string TrillRefusal(Beat beat) =>
+        $"The second note of the trill in bar {beat.Voice.Bar.Index + 1} would be below fret 0 or above fret {BarRules.HighestFret(beat.Voice.Bar.Staff)}.";
+
+    /// <summary>
+    /// Takes the note off its strings and writes the sounding pitch on a staff without strings. Harmonics, circled string numbers,
+    /// hammer-ons, pull-offs and slides to a next note only work along a string, so they come off with their links and arcs.
+    /// </summary>
+    public static void TakeOffStrings(Note note, Staff staff, int pitch)
+    {
+        note.String = -1;
+        note.Fret = -1;
+        SetWrittenPitch(note, staff, pitch);
+        note.HarmonicType = HarmonicType.None;
+        note.HarmonicValue = 0;
+        note.ShowStringNumber = false;
+        note.IsHammerPullOrigin = false;
+        note.HammerPullOrigin = null;
+        note.HammerPullDestination = null;
+        if (note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato)
+        {
+            note.SlideOutType = SlideOutType.None;
+        }
+
+        note.SlideTarget = null;
+        note.SlideOrigin = null;
+        ClearArcs(note);
+    }
+
+    private static void ClearArcs(Note note)
+    {
+        note.HasEffectSlur = false;
+        note.IsEffectSlurOrigin = false;
+        note.EffectSlurOrigin = null;
+        note.EffectSlurDestination = null;
+        note.Beat.IsEffectSlurOrigin = false;
+        note.Beat.EffectSlurOrigin = null;
+        note.Beat.EffectSlurDestination = null;
+    }
+
     /// <summary>A harmonic sounds from its string and harmonic, not from the fret, so a fret change would not give the pitch asked for.</summary>
     public static bool IsPlain(Note note) => note.HarmonicType == HarmonicType.None;
 
@@ -41,9 +96,26 @@ internal static class StaffPitch
 
     /// <summary>
     /// A free string for each pitch (same order, null where none fits), chosen by TabPlanner.PlaceChord so the hand stays
-    /// near its place. Strings in <paramref name="takenStrings"/> are not used.
+    /// near its place. Strings in <paramref name="takenStrings"/> are not used. <paramref name="canTake"/> (index of the pitch, string)
+    /// turns down a chosen string; the strings are then chosen again without it.
     /// </summary>
-    public static int?[] ChooseStrings(Staff staff, IReadOnlyList<int> pitches, ISet<int> takenStrings, int handPosition)
+    public static int?[] ChooseStrings(Staff staff, IReadOnlyList<int> pitches, ISet<int> takenStrings, int handPosition, Func<int, int, bool>? canTake = null)
+    {
+        var blocked = new HashSet<int>(takenStrings);
+        while (true)
+        {
+            var strings = ChooseAmongFree(staff, pitches, blocked, handPosition);
+            var turnedDown = strings.Select((chosen, index) => chosen is { } number && canTake?.Invoke(index, number) == false ? number : 0).Where(number => number > 0).ToList();
+            if (turnedDown.Count == 0)
+            {
+                return strings;
+            }
+
+            blocked.UnionWith(turnedDown);
+        }
+    }
+
+    private static int?[] ChooseAmongFree(Staff staff, IReadOnlyList<int> pitches, HashSet<int> takenStrings, int handPosition)
     {
         var freeStrings = Enumerable.Range(1, staff.Tuning.Count).Where(number => !takenStrings.Contains(number)).OrderDescending().ToList();
         var tuning = new MidiTuning(freeStrings.Select(number => OpenPitch(staff, number)).ToArray());
@@ -127,6 +199,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         }
         else
         {
+            StaffPitch.ShiftTrill(note, placedFret - (int)note.Fret);
             note.Fret = placedFret;
         }
 
@@ -158,7 +231,13 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         var staff = beat.Voice.Bar.Staff;
         placedString = stringNumber;
         placedFret = StaffPitch.FretFor(staff, stringNumber, pitch);
-        return StaffPitch.FretFits(staff, placedFret) ? "" : $"The note {NoteNames.ToName(pitch)} cannot be played on string {StringLabel(stringNumber)}.";
+        if (!StaffPitch.FretFits(staff, placedFret))
+        {
+            return $"The note {NoteNames.ToName(pitch)} cannot be played on string {StringLabel(stringNumber)}.";
+        }
+
+        bool trillFits = beat.GetNoteOnString(stringNumber) is not { } old || StaffPitch.TrillFits(old, staff, placedFret);
+        return trillFits ? "" : StaffPitch.TrillRefusal(beat);
     }
 
     private string CheckChosenString(Beat beat)
@@ -245,7 +324,12 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
 
         var staff = beat.Voice.Bar.Staff;
         newFret = StaffPitch.FretFor(staff, newString, (int)note!.RealValue);
-        return StaffPitch.FretFits(staff, newFret) ? "" : $"String {StringLabel(newString)} cannot play this note.";
+        if (!StaffPitch.FretFits(staff, newFret))
+        {
+            return $"String {StringLabel(newString)} cannot play this note.";
+        }
+
+        return StaffPitch.TrillFits(note, staff, newFret) ? "" : StaffPitch.TrillRefusal(beat);
     }
 
     protected override void Change(Beat beat) => PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)]);
@@ -403,6 +487,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
     {
         foreach (var (note, pitch) in pitchedNotes)
         {
+            StaffPitch.ShiftTrill(note, pitch - (int)note.RealValueWithoutHarmonic);
             StaffPitch.SetWrittenPitch(note, note.Beat.Voice.Bar.Staff, pitch);
         }
     }
@@ -538,7 +623,7 @@ internal static class MovePlanner
         foreach (var (note, pitch) in targets)
         {
             int fret = StaffPitch.FretFor(staff, (int)note.String, pitch);
-            if (StaffPitch.FretFits(staff, fret))
+            if (StaffPitch.FretFits(staff, fret) && StaffPitch.TrillFits(note, staff, fret))
             {
                 moves.Add(new NoteMove(note, pitch, (int)note.String, fret));
             }
@@ -556,12 +641,20 @@ internal static class MovePlanner
         // Strings of the notes that stay, and of those that keep their string, are not free; the waiting notes' old strings are.
         var taken = beat.Notes.Except(waiting.Select(entry => entry.Note)).Except(leaving ?? []).Select(note => (int)note.String).ToHashSet();
         var pitches = waiting.Select(entry => entry.Pitch).ToList();
-        var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat));
+        bool trillTurnedDown = false;
+        bool CanTake(int index, int number)
+        {
+            bool fits = StaffPitch.TrillFits(waiting[index].Note, staff, StaffPitch.FretFor(staff, number, pitches[index]));
+            trillTurnedDown |= !fits;
+            return fits;
+        }
+
+        var strings = StaffPitch.ChooseStrings(staff, pitches, taken, StaffPitch.HandPositionBefore(beat), CanTake);
         for (int index = 0; index < waiting.Count; index++)
         {
             if (strings[index] is not { } stringNumber)
             {
-                return RefusalFor(beat, pitches[index]);
+                return trillTurnedDown ? StaffPitch.TrillRefusal(beat) : RefusalFor(beat, pitches[index]);
             }
 
             moves.Add(new NoteMove(waiting[index].Note, pitches[index], stringNumber, StaffPitch.FretFor(staff, stringNumber, pitches[index])));
@@ -579,6 +672,7 @@ internal static class MovePlanner
         snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat));
         foreach (var (beat, moves) in plan)
         {
+            moves.ForEach(move => StaffPitch.ShiftTrill(move.Note, move.Pitch - (int)move.Note.RealValueWithoutHarmonic));
             NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList());
         }
 
