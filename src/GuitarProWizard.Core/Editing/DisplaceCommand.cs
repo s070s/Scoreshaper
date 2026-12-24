@@ -402,9 +402,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         var used = new HashSet<Beat>();
         var placed = new List<(Piece Piece, Beat Beat)>();
+        var loudness = RestLoudness.At(firstVoice, (int)range.Beats[0].Index);
         foreach (var piece in pieces)
         {
-            placed.Add((piece, MakeBeat(piece, used, copies)));
+            var beat = MakeBeat(piece, used, copies, loudness);
+            loudness = beat.Notes.Count > 0 ? beat.Dynamics : loudness;
+            placed.Add((piece, beat));
         }
 
         copiedFrom.AddRange(placed.Where(entry => entry.Piece.Source is not null && entry.Beat != entry.Piece.Source).Select(entry => (entry.Beat, entry.Piece.Source!)));
@@ -441,11 +444,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     }
 
     /// <summary>The beat of a piece: the original for the first piece of a beat, a copy for every other, a new rest for a gap.</summary>
-    private static Beat MakeBeat(Piece piece, HashSet<Beat> used, List<Beat> copies)
+    private static Beat MakeBeat(Piece piece, HashSet<Beat> used, List<Beat> copies, DynamicValue restLoudness)
     {
         if (piece.Source is null)
         {
-            return new Beat { Duration = piece.Duration, Dots = piece.Dots };
+            return new Beat { Duration = piece.Duration, Dots = piece.Dots, Dynamics = restLoudness };
         }
 
         bool isCopy = !used.Add(piece.Source);

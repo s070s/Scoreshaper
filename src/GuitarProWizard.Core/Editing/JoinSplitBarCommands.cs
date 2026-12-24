@@ -39,7 +39,7 @@ internal sealed class BarRebuild
     /// </summary>
     public static List<Beat> SpaceForUnused(Voice voice, IdSource ids)
     {
-        var space = EmptySpace(UnusedTicks(voice), ids);
+        var space = EmptySpace(UnusedTicks(voice), ids, RestLoudness.At(voice, 0));
         CarrySounds(voice.Beats[0], space[0]);
         space[0].Text = voice.Beats[0].Text;
         return space;
@@ -141,8 +141,8 @@ internal sealed class BarRebuild
     }
 
     /// <summary>The rests of empty space (beats that are not played or drawn) that fill <paramref name="ticks"/> in the voice.</summary>
-    public static List<Beat> EmptySpace(int ticks, IdSource ids) =>
-        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = true, Id = ids.TakeBeatId(), Dynamics = DynamicValue.F })];
+    public static List<Beat> EmptySpace(int ticks, IdSource ids, DynamicValue loudness) =>
+        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = true, Id = ids.TakeBeatId(), Dynamics = loudness })];
 }
 
 /// <summary>
@@ -297,7 +297,9 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand
             var beats = new List<Beat>();
             for (int part = 0; part < parts.Count; part++)
             {
-                beats.AddRange(BarRebuild.IsUnused(parts[part]) ? BarRebuild.EmptySpace((int)lengths[part], ids) : parts[part].Beats);
+                beats.AddRange(BarRebuild.IsUnused(parts[part])
+                    ? BarRebuild.EmptySpace((int)lengths[part], ids, RestLoudness.Between(parts[0], beats, parts.Skip(part + 1).SelectMany(later => later.Beats)))
+                    : parts[part].Beats);
                 if (part > 0)
                 {
                     rebuild.KeepForUndo(parts[part]);
@@ -648,7 +650,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand
             // Voice 1 is never unused in a song of this editor; if it is, the second bar still needs its rests.
             if (first.Index == 0)
             {
-                rebuild.SetBeats(second, BarChunkRests(barTicks - cut, ids));
+                rebuild.SetBeats(second, BarChunkRests(barTicks - cut, ids, RestLoudness.At(first, 0)));
             }
 
             return;
@@ -657,7 +659,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand
         rebuild.SetBeats(first, stays);
         if (goes.Count == 0 && first.Index == 0)
         {
-            goes = BarChunkRests(barTicks - cut, ids);
+            goes = BarChunkRests(barTicks - cut, ids, RestLoudness.At(first, first.Beats.Count));
         }
 
         if (goes.Count > 0)
@@ -666,9 +668,9 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand
         }
     }
 
-    private static List<Beat> Pieces(Beat model, int ticks, IdSource ids) =>
+    internal static List<Beat> Pieces(Beat model, int ticks, IdSource ids) =>
         [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = model.IsEmpty, Id = ids.TakeBeatId(), Dynamics = model.Dynamics })];
 
-    private static List<Beat> BarChunkRests(int ticks, IdSource ids) =>
-        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, Id = ids.TakeBeatId(), Dynamics = DynamicValue.F })];
+    private static List<Beat> BarChunkRests(int ticks, IdSource ids, DynamicValue loudness) =>
+        [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, Id = ids.TakeBeatId(), Dynamics = loudness })];
 }

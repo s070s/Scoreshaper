@@ -253,6 +253,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     protected static void Resize(Beat beat, NewLength length, bool keepsNoteMarks = false)
     {
         int oldTicks = Ticks(beat.Duration, (int)beat.Dots);
+        DynamicValue? loudness = beat.Notes.Count > 0 ? beat.Dynamics : null; // read before the notes may go
         beat.Duration = length.Duration;
         beat.Dots = length.Dots;
         if (length.BecomesRest && beat.Notes.Count > 0)
@@ -277,7 +278,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
-            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots);
+            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, loudness: loudness);
         }
     }
 
@@ -347,17 +348,17 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
     /// <param name="ids">A command that adds many rests hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once.</param>
-    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots, IdSource? ids = null)
+    /// <param name="loudness">Only where the caller knows better than <see cref="RestLoudness"/>.</param>
+    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots, IdSource? ids = null, DynamicValue? loudness = null)
     {
-        // A new beat starts with alphaTab's default dynamic (forte), which would draw a stray "f"; it takes its neighbour's.
-        var neighbour = index > 0 ? voice.Beats[index - 1] : voice.Beats.ElementAtOrDefault(index);
+        var dynamics = loudness ?? RestLoudness.At(voice, index);
         voice.Beats.Insert(index, new Beat
         {
             Voice = voice,
             Duration = duration,
             Dots = dots,
             Id = ids?.TakeBeatId() ?? NextBeatId(voice),
-            Dynamics = neighbour?.Dynamics ?? DynamicValue.F,
+            Dynamics = dynamics,
         });
         Renumber(voice, index);
     }
@@ -732,6 +733,7 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
 
         // A pickup is as long as its notes, so its length is read before they go.
         int barTicks = (int)BarRules.LengthOf(voice.Bar.MasterBar);
+        var loudness = voice.Beats[0].Dynamics;
         voice.Beats.Clear();
         if (voice.Index > 0)
         {
@@ -741,7 +743,7 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
 
         foreach (var piece in BeatChunker.RestPieces(barTicks))
         {
-            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, loudness: loudness);
         }
     }
 
@@ -1246,4 +1248,56 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
         int notes = (int)counted[0].TupletNumerator;
         growthAfter[counted[^1]] = written * (notes - (int)counted[0].TupletDenominator) / notes;
     }
+}
+
+/// <summary>
+/// The loudness of a new rest, so a note typed on it sounds like the music around it (a new beat starts forte and would draw a stray "f"): that of the
+/// last beat with notes before it in its voice, else of the first one after it, else of voice 1 at that time, else forte. Rests are never looked at:
+/// theirs can differ from the notes around them.
+/// </summary>
+internal static class RestLoudness
+{
+    /// <summary>For a rest that goes into the voice at this place.</summary>
+    public static DynamicValue At(Voice voice, int index) => Between(voice, voice.Beats.Take(index), voice.Beats.Skip(index));
+
+    /// <summary>For a rest of the voice's bar with these beats in front of it and behind it (a bar that is being laid out again).</summary>
+    public static DynamicValue Between(Voice voice, IEnumerable<Beat> before, IEnumerable<Beat> after)
+    {
+        var found = Nearest(voice.Bar, (int)voice.Index, before, after);
+        if (found is null && voice.Index > 0)
+        {
+            found = NearestInVoiceOne(voice.Bar, before.Sum(BarRules.WrittenLength));
+        }
+
+        return found?.Dynamics ?? DynamicValue.F;
+    }
+
+    private static Beat? NearestInVoiceOne(Bar bar, double time)
+    {
+        var before = new List<Beat>();
+        double start = 0;
+        foreach (var beat in bar.Voices[0].Beats.TakeWhile(_ => start <= time))
+        {
+            before.Add(beat);
+            start += BarRules.WrittenLength(beat);
+        }
+
+        return Nearest(bar, 0, before, bar.Voices[0].Beats.Skip(before.Count));
+    }
+
+    private static Beat? Nearest(Bar bar, int voiceIndex, IEnumerable<Beat> before, IEnumerable<Beat> after)
+    {
+        var bars = bar.Staff.Bars;
+        int index = (int)bar.Index;
+        var earlier = Enumerable.Range(0, index).Reverse().SelectMany(number => BeatsOf(bars[number], voiceIndex).Reverse());
+        var later = bars.Skip(index + 1).SelectMany(other => BeatsOf(other, voiceIndex));
+        return before.LastOrDefault(HasNotes)
+            ?? earlier.FirstOrDefault(HasNotes)
+            ?? after.FirstOrDefault(HasNotes)
+            ?? later.FirstOrDefault(HasNotes);
+    }
+
+    private static IEnumerable<Beat> BeatsOf(Bar bar, int voiceIndex) => bar.Voices.ElementAtOrDefault(voiceIndex)?.Beats ?? Enumerable.Empty<Beat>();
+
+    private static bool HasNotes(Beat beat) => beat.Notes.Count > 0;
 }

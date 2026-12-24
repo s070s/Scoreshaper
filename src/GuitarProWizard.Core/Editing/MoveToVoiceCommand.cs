@@ -251,7 +251,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             var arriving = sources.Select(source => (Span: VoiceSlots.Span(source), Beat: divided.GetValueOrDefault(source, source))).ToList();
             var whole = sources.Where(source => !divided.ContainsKey(source)).ToList();
             var stays = sources.Select(beat => beat.Voice).Distinct().SelectMany(voice => voice.Beats).Where(beat => !whole.Contains(beat)).ToList();
-            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, stays, ids)));
+            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, sources, stays, ids)));
             foreach (var voice in sources.Select(source => source.Voice).Distinct())
             {
                 plan.Add((voice, SourceBeats(voice, whole, ids)));
@@ -316,22 +316,27 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     }
 
     /// <summary>The target voice with the arriving beats in their places; the rests they cover give way, the rest of those rests is made again.</summary>
-    private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> stays, IdSource ids)
+    private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> sources, List<Beat> stays, IdSource ids)
     {
         var kept = target.Beats.Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat))
             .Where(part => !arriving.Any(other => VoiceSlots.Overlap(other.Span, part.Span)));
         var parts = kept.Concat(arriving).OrderBy(part => part.Span.Start).ToList();
+        // The beats that hold notes after the move (a chord that is divided has its notes on the source beat until then).
+        var sounding = kept.Concat(sources.Select(source => (Span: VoiceSlots.Span(source), Beat: source))).OrderBy(part => part.Span.Start).ToList();
+        DynamicValue LoudnessAt(int place) => RestLoudness.Between(target,
+            sounding.Where(part => part.Span.Start < place).Select(part => part.Beat),
+            sounding.Where(part => part.Span.Start >= place).Select(part => part.Beat));
         int barTicks = (int)BarRules.LengthOf(target.Bar.MasterBar);
         var result = new List<Beat>();
         int position = 0;
         foreach (var part in parts)
         {
-            result.AddRange(Rests(target, position, part.Span.Start, stays, ids));
+            result.AddRange(Rests(target, position, part.Span.Start, stays, ids, LoudnessAt(position)));
             result.Add(part.Beat);
             position = part.Span.End;
         }
 
-        result.AddRange(Rests(target, position, barTicks, stays, ids));
+        result.AddRange(Rests(target, position, barTicks, stays, ids, LoudnessAt(position)));
         return result;
     }
 
@@ -351,20 +356,20 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     /// The rests that fill the time from <paramref name="start"/> to <paramref name="end"/>: written rests when they fit exactly, else (a gap beside a tuplet) rests
     /// that copy the lengths of the beats that stay in the source voice, so a triplet leaves a triplet rest.
     /// </summary>
-    private static List<Beat> Rests(Voice voice, int start, int end, List<Beat> stays, IdSource ids)
+    private static List<Beat> Rests(Voice voice, int start, int end, List<Beat> stays, IdSource ids, DynamicValue loudness)
     {
         int ticks = end - start;
         var pieces = ticks <= 0 ? [] : BeatChunker.RestPieces(ticks);
         if (pieces.Sum(piece => piece.Ticks) == Math.Max(ticks, 0))
         {
-            return [.. pieces.Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, DynamicValue.F))];
+            return [.. pieces.Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, loudness))];
         }
 
         var rests = new List<Beat>();
         int position = start;
         while (position < end && stays.FirstOrDefault(beat => beat.GraceType == GraceType.None && Math.Abs(VoiceSlots.Span(beat).Start - position) <= 1 && VoiceSlots.Span(beat).End <= end + 1) is { } same)
         {
-            var rest = VoiceSlots.NewRest(ids, voice, same.Duration, (int)same.Dots, DynamicValue.F);
+            var rest = VoiceSlots.NewRest(ids, voice, same.Duration, (int)same.Dots, loudness);
             rest.TupletNumerator = same.TupletNumerator;
             rest.TupletDenominator = same.TupletDenominator;
             rests.Add(rest);
@@ -372,7 +377,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         }
 
         // What is left cannot be written exactly: the length check after the move refuses it.
-        rests.AddRange(BeatChunker.RestPieces(Math.Max(end - position, 0)).Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, DynamicValue.F)));
+        rests.AddRange(BeatChunker.RestPieces(Math.Max(end - position, 0)).Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, loudness)));
         return rests;
     }
 }

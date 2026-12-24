@@ -136,7 +136,7 @@ internal sealed class SilentVoiceBars
             return;
         }
 
-        var rests = BarRebuild.EmptySpace(ticks, ids);
+        var rests = BarRebuild.EmptySpace(ticks, ids, RestLoudness.At(voice, 0));
         rests.ForEach(rest => rest.IsEmpty = false);
         if (voice.Beats.Count > 0)
         {

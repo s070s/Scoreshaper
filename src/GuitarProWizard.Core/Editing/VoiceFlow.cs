@@ -380,9 +380,12 @@ internal sealed class VoiceFlow
         var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
         var copies = new List<Beat>();
         var made = new List<Beat>();
+        // A new rest is as loud as the last note before it (the note typed on it in insert mode, too).
+        var loudness = RestLoudness.At(bars[0].Voices[voiceIndex], 0);
         foreach (var slot in slots)
         {
-            var beat = slot.Old ?? (slot.CopyOf is null ? new Beat() : TiedCopy(slot.CopyOf, copies));
+            var beat = slot.Old ?? (slot.CopyOf is null ? new Beat { Dynamics = loudness } : TiedCopy(slot.CopyOf, copies));
+            loudness = beat.Notes.Count > 0 ? beat.Dynamics : loudness;
             beat.Duration = slot.Duration;
             beat.Dots = slot.Dots;
             if (slot.Old is null)
