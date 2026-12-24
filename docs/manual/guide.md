@@ -427,7 +427,10 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
   to the next empty bar, and a note that no longer fits its bar is tied over the bar line. Several selected rests in a row
   are divided again: four 1/4 rests made **1/8** are eight 1/8 rests. A tied note is untied first, in the same undo
-  step. **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
+  step. A grace note takes no time in the bar, so no change of length (these buttons, the dots, halving and doubling,
+  **Shorten by**, **Lengthen by** and **Split**) touches it: with other notes selected it stays as it is, and with only
+  grace notes selected the status line says so.
+  **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
   takes that note's string and fret; on a chord, only the note on the cursor's string is tied) and **Rest** puts a rest
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)

@@ -12,6 +12,64 @@ public class RhythmCommandTests
 
     private static List<BeatPosition> At(params int[] beats) => beats.Select(beat => Beat(0, beat)).ToList();
 
+    private const string GraceBar = "0.6 3.6.8{gr} 2.6.4 4.6 5.6 |";
+    private const string GraceHasNoLength = "A grace note takes no time in the bar, so its length cannot be changed here.";
+
+    private static IEditCommand LengthCommand(string name, List<BeatPosition> positions) => name switch
+    {
+        "set" => new SetLengthCommand(positions, Duration.Eighth),
+        "shorter" => new ScaleLengthsCommand(positions, false),
+        "by" => new LengthByCommand(positions, false, LengthByUnit.Percent, 50),
+        "split" => new SplitCommand(positions),
+        _ => new DotCommand(positions, 1),
+    };
+
+    /// <summary>Each beat of the first voice as "fret or r @ start + length"; a grace note has no time of its own and reads "g" and its fret.</summary>
+    private static string Times(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat =>
+    {
+        string frets = beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => note.Fret));
+        return beat.GraceType == GraceType.None ? $"{frets}@{beat.DisplayStart}+{beat.DisplayDuration}" : $"g{frets}";
+    }));
+
+    [Theory]
+    [InlineData("set", "0@0+480 r@480+480 g3 2@960+480 r@1440+480 4@1920+480 r@2400+480 5@2880+480 r@3360+480")]
+    [InlineData("shorter", "0@0+480 r@480+480 g3 2@960+480 r@1440+480 4@1920+480 r@2400+480 5@2880+480 r@3360+480")]
+    [InlineData("by", "0@0+480 r@480+480 g3 2@960+480 r@1440+480 4@1920+480 r@2400+480 5@2880+480 r@3360+480")]
+    [InlineData("split", "0@0+480 0@480+480 g3 2@960+480 2@1440+480 4@1920+480 4@2400+480 5@2880+480 5@3360+480")]
+    public void LengthCommands_LeaveAGraceNoteOfTheSelectionOut(string name, string expected)
+    {
+        var score = TestSongs.FromAlphaTex(Song(GraceBar));
+        var command = LengthCommand(name, At(0, 1, 2, 3, 4));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(expected, Times(score));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Song(GraceBar)), LengthCommand(name, At(0, 1, 2, 3, 4)));
+    }
+
+    [Fact]
+    public void Dot_LeavesAGraceNoteOfTheSelectionOut()
+    {
+        const string song = "0.6 3.6.8{gr} 2.6.4 r.2 |";
+        var score = TestSongs.FromAlphaTex(Song(song));
+
+        Assert.True(new DotCommand(At(0, 1, 2), 1).Apply(score).Success);
+
+        Assert.Equal("0@0+1440 g3 2@1440+1440 r@2880+960", Times(score));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Song(song)), new DotCommand(At(0, 1, 2), 1));
+    }
+
+    [Theory]
+    [InlineData("set")]
+    [InlineData("shorter")]
+    [InlineData("by")]
+    [InlineData("split")]
+    [InlineData("dot")]
+    public void LengthCommands_OnGraceNotesAlone_AreRefusedWithASentence(string name)
+    {
+        AssertRefused(Song(GraceBar), LengthCommand(name, At(1)), GraceHasNoLength);
+    }
+
     [Fact]
     public void SetLength_ShorterFillsTheBarWithRests()
     {

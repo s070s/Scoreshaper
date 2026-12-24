@@ -67,6 +67,16 @@ public class NoteEntryTests
     }
 
     [Fact]
+    public void TypeFret_OnAGraceNote_ChangesOnlyItsPitch()
+    {
+        var start = Start(Song("0.6 3.6.8{gr} 2.6.4 3.6 5.6 |"), beat: 1);
+
+        Assert.True(start.Entry.TypeFret(7).Success);
+
+        AssertSaved(start.Score, Song("0.6 7.6.8{gr} 2.6.4 3.6 5.6 |"));
+    }
+
+    [Fact]
     public void TypeFret_ADigitOnAnotherStringAddsToTheChordAndKeepsTheLength()
     {
         var start = Start(Song("0.6.2 2.6.4 3.6.4 |"));
