@@ -12,29 +12,64 @@ internal static class VoiceSlots
     /// <summary>
     /// Makes voice slot <paramref name="index"/> exist (with whole-bar rests) in each of the bars, the way Add voice does, and returns the Add voice steps
     /// it ran, so a command can undo them. Null with the sentence in <paramref name="problem"/> when a bar cannot take the voice; it has undone its own steps then.
+    /// All steps number their new beats and voices from <paramref name="ids"/>: a scan of the song for each bar took minutes on a long song.
     /// </summary>
-    public static List<AddVoiceCommand>? Ensure(Score score, IEnumerable<Bar> bars, int index, out string problem)
+    public static List<AddVoiceCommand>? Ensure(Score score, IEnumerable<Bar> bars, int index, IdSource ids, out string problem)
     {
         var added = new List<AddVoiceCommand>();
         problem = "";
-        foreach (var bar in bars)
+        var missing = bars.Where(bar => !Exists(bar, index)).ToList();
+        while (missing.Count > 0 && problem.Length == 0)
         {
-            while (!Exists(bar, index))
-            {
-                var step = new AddVoiceCommand(new BeatPosition((int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, 0, 0), 1);
-                var result = step.Apply(score);
-                if (!result.Success)
-                {
-                    problem = result.Message;
-                    UndoAll(score, added);
-                    return null;
-                }
+            problem = AddOneVoice(score, RunsInARow(missing), ids, added);
+            missing = missing.Where(bar => !Exists(bar, index)).ToList();
+        }
 
-                added.Add(step);
-            }
+        if (problem.Length > 0)
+        {
+            UndoAll(score, added);
+            return null;
         }
 
         return added;
+    }
+
+    /// <summary>One Add voice step for each run of bars, added to <paramref name="added"/>; "" or the sentence of the first refusal.</summary>
+    private static string AddOneVoice(Score score, List<List<Bar>> runs, IdSource ids, List<AddVoiceCommand> added)
+    {
+        foreach (var run in runs)
+        {
+            var first = run[0];
+            var start = new BeatPosition((int)first.Staff.Track.Index, (int)first.Staff.Index, (int)first.Index, 0, 0);
+            var step = new AddVoiceCommand(start, run.Count, ids);
+            var result = step.Apply(score);
+            if (!result.Success)
+            {
+                return result.Message;
+            }
+
+            added.Add(step);
+        }
+
+        return "";
+    }
+
+    /// <summary>The bars as runs of neighbours in one staff: a step for each run finishes the bars once, a step for each bar took many seconds on a long song.</summary>
+    private static List<List<Bar>> RunsInARow(List<Bar> bars)
+    {
+        var runs = new List<List<Bar>>();
+        foreach (var bar in bars.OrderBy(bar => bar.Staff.Track.Index).ThenBy(bar => bar.Staff.Index).ThenBy(bar => bar.Index))
+        {
+            var before = runs.Count > 0 ? runs[^1][^1] : null;
+            if (before is null || before.Staff != bar.Staff || before.Index + 1 != bar.Index)
+            {
+                runs.Add([]);
+            }
+
+            runs[^1].Add(bar);
+        }
+
+        return runs;
     }
 
     /// <summary>Takes the added voices out again, last step first.</summary>
@@ -229,10 +264,13 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
     private EditResult Move(Score score, List<Beat> moving, HashSet<Note> leaving)
     {
-        var bars = moving.Select(beat => beat.Voice.Bar).Distinct().ToList();
+        // Grouped once: looking through all moving beats for each bar is slow when the whole song is selected.
+        var movingByBar = moving.ToLookup(beat => beat.Voice.Bar);
+        var bars = movingByBar.Select(group => group.Key).ToList();
         int index = voiceNumber - 1;
         marks = NoteMarks.Take(bars);
-        var ensured = VoiceSlots.Ensure(score, bars, index, out string problem);
+        var ids = new IdSource(score);
+        var ensured = VoiceSlots.Ensure(score, bars, index, ids, out string problem);
         if (ensured is null)
         {
             return EditResult.Refused(problem);
@@ -240,14 +278,13 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         addedVoices = ensured;
         changedBars = bars;
-        var ids = new IdSource(score);
         var plan = new List<(Voice Voice, List<Beat> Beats)>();
         // A chord of which only some notes leave stays in its voice; a new beat takes those notes to the target voice.
         var divided = moving.Where(beat => beat.Notes.Any(note => !leaving.Contains(note)))
             .ToDictionary(beat => beat, beat => BeatWithoutNotes(beat, ids));
         foreach (var bar in bars)
         {
-            var sources = moving.Where(beat => beat.Voice.Bar == bar).ToList();
+            var sources = movingByBar[bar].ToList();
             var arriving = sources.Select(source => (Span: VoiceSlots.Span(source), Beat: divided.GetValueOrDefault(source, source))).ToList();
             var whole = sources.Where(source => !divided.ContainsKey(source)).ToList();
             var stays = sources.Select(beat => beat.Voice).Distinct().SelectMany(voice => voice.Beats).Where(beat => !whole.Contains(beat)).ToList();
@@ -329,14 +366,23 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         int barTicks = (int)BarRules.LengthOf(target.Bar.MasterBar);
         var result = new List<Beat>();
         int position = 0;
+        // The loudness is looked up only where a rest is made: at a bar start it reads the bars before.
+        void FillUpTo(int end)
+        {
+            if (end > position)
+            {
+                result.AddRange(Rests(target, position, end, stays, ids, LoudnessAt(position)));
+            }
+        }
+
         foreach (var part in parts)
         {
-            result.AddRange(Rests(target, position, part.Span.Start, stays, ids, LoudnessAt(position)));
+            FillUpTo(part.Span.Start);
             result.Add(part.Beat);
             position = part.Span.End;
         }
 
-        result.AddRange(Rests(target, position, barTicks, stays, ids, LoudnessAt(position)));
+        FillUpTo(barTicks);
         return result;
     }
 
@@ -367,7 +413,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         var rests = new List<Beat>();
         int position = start;
-        while (position < end && stays.FirstOrDefault(beat => beat.GraceType == GraceType.None && Math.Abs(VoiceSlots.Span(beat).Start - position) <= 1 && VoiceSlots.Span(beat).End <= end + 1) is { } same)
+        while (position < end && stays.FirstOrDefault(beat => beat.GraceType == GraceType.None && Math.Abs(VoiceSlots.Span(beat).Start - position) <= 1 && VoiceSlots.Span(beat).End > position && VoiceSlots.Span(beat).End <= end + 1) is { } same)
         {
             var rest = VoiceSlots.NewRest(ids, voice, same.Duration, (int)same.Dots, loudness);
             rest.TupletNumerator = same.TupletNumerator;

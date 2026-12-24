@@ -261,6 +261,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     /// <summary>The added bars get rests in the voices that are arranged, so those voices have bars to lay music into (the other voices stay empty there).</summary>
     internal static void FillSelectedVoices(Score score, IReadOnlyList<SelectedItem> items, int firstAddedBar, int addedBars)
     {
+        var ids = new IdSource(score);
         foreach (var voiceItems in items.GroupBy(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Where(group => group.Key.Voice > 0))
         {
             var staff = score.Tracks[voiceItems.Key.Track].Staves[voiceItems.Key.Staff];
@@ -275,7 +276,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
                 voice.Beats.Clear();
                 foreach (var piece in BeatChunker.RestPieces((int)bar.MasterBar.CalculateDuration()))
                 {
-                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
                 }
 
                 // Finishing tells the voice that it is used now.

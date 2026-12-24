@@ -29,17 +29,17 @@ public sealed class AddSecondVoiceCommand(BeatPosition start, int barCount) : IE
         }
 
         var bars = source.Voice.Bar.Staff.Bars;
-        double nextVoiceId = ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
+        var ids = new IdSource(score);
         foreach (var bar in bars.Where(bar => bar.Voices.Count <= SecondVoice))
         {
-            var voice = new Voice { Id = nextVoiceId++ };
+            var voice = new Voice { Id = ids.TakeVoiceId() };
             bar.AddVoice(voice);
             addedVoices.Add((bar, voice));
             if (bar.Index < start.Bar || bar.Index >= start.Bar + barCount)
             {
                 ScoreFacts.AddEmptyBeat(voice);
                 voice.Beats[0].Id = -1; // alphaTab numbers a new beat from a shared counter: take the next free id instead
-                voice.Beats[0].Id = RhythmCommand.NextBeatId(voice);
+                voice.Beats[0].Id = ids.TakeBeatId();
             }
         }
 
@@ -51,7 +51,7 @@ public sealed class AddSecondVoiceCommand(BeatPosition start, int barCount) : IE
 
         foreach (var voice in changedBars.Select(bar => bar.Voices[SecondVoice]).Where(voice => voice.IsEmpty))
         {
-            FillWithRests(voice);
+            FillWithRests(voice, ids);
         }
 
         BarRules.Finish(bars);
@@ -77,12 +77,12 @@ public sealed class AddSecondVoiceCommand(BeatPosition start, int barCount) : IE
         NoteCommand.RefreshBars(bars);
     }
 
-    private static void FillWithRests(Voice voice)
+    private static void FillWithRests(Voice voice, IdSource ids)
     {
         voice.Beats.Clear();
         foreach (var piece in BeatChunker.RestPieces((int)BarRules.LengthOf(voice.Bar.MasterBar)))
         {
-            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
     }
 }

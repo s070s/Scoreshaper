@@ -55,7 +55,7 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
             return EditResult.Refused("The selected bars have no voice 2, 3 or 4 that holds only rests.");
         }
 
-        paddedVoices = AddVoiceCommand.PadToSameCount(staff, AddVoiceCommand.NextVoiceId(score));
+        paddedVoices = AddVoiceCommand.PadToSameCount(staff, new IdSource(score));
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
         return EditResult.Done([.. removedVoices.Select(removed => (int)removed.Bar.Index).Distinct()]);
     }

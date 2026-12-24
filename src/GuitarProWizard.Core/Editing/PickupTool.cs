@@ -82,10 +82,11 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand
         // A later command may change these beats and its undo may swap them for copies, so undo puts back copies of what they held now, not the beats themselves.
         beatsBefore = BeatSnapshot.Take(oldVoices.SelectMany(entry => entry.Beats));
         first.IsAnacrusis = sixteenths > 0;
+        var ids = new IdSource(score);
         foreach (var voice in voices)
         {
             CutAfter(voice, newTicks);
-            TimeSignatureCommand.FitVoice(voice, newTicks);
+            TimeSignatureCommand.FitVoice(voice, newTicks, ids);
         }
 
         BarLayout.Settle(score, 0, 1);

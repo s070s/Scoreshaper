@@ -638,9 +638,10 @@ public sealed class TimeSignatureCommand : IEditCommand
         // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
         // too long stays as it is: the red over-full mark shows it, as for an opened song.
         oldVoices = VoicesOf(run).Where(voice => !arranged.Contains(voice)).Select(voice => (voice, voice.Beats.ToList())).ToList();
+        var ids = new IdSource(score);
         foreach (var (voice, _) in oldVoices)
         {
-            FitVoice(voice, newTicks);
+            FitVoice(voice, newTicks, ids);
         }
 
         BarLayout.Settle(score, barIndex, run.Count);
@@ -757,7 +758,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     /// A voice of rests is made again for the new length; a voice with notes loses the rests at its end that no longer fit
     /// (a rest that reaches over the end is cut short) and gets rests at its end when the bar is longer now.
     /// </summary>
-    internal static void FitVoice(Voice voice, int newTicks)
+    internal static void FitVoice(Voice voice, int newTicks, IdSource ids)
     {
         if (IsRestsOnly(voice))
         {
@@ -765,16 +766,16 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         double length = BarRules.WrittenLength(voice);
-        length = TrimRestsPastEnd(voice, newTicks, length);
+        length = TrimRestsPastEnd(voice, newTicks, length, ids);
         int gap = newTicks - (int)Math.Round(length);
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
-            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
     }
 
     /// <summary>Takes plain rests off the end of a voice while it is longer than the bar; returns the voice's length now. Notes are never touched.</summary>
-    private static double TrimRestsPastEnd(Voice voice, int newTicks, double length)
+    private static double TrimRestsPastEnd(Voice voice, int newTicks, double length, IdSource ids)
     {
         while (voice.Beats.Count > 0 && length > newTicks)
         {
@@ -793,7 +794,7 @@ public sealed class TimeSignatureCommand : IEditCommand
                 // The rest reached over the bar's end: the part inside the bar stays as shorter rests.
                 foreach (var piece in BeatChunker.RestPieces((int)Math.Round(newTicks - start)))
                 {
-                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+                    RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
                 }
 
                 length = newTicks;

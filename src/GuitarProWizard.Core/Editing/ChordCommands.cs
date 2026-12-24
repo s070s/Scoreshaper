@@ -76,7 +76,7 @@ internal static class ChordWriting
             var dynamicsWithoutSource = NoteCommand.DynamicsAt(beat);
             foreach (var place in add)
             {
-                var added = NoteCommand.AddNote(beat, place.String, place.Fret, ids);
+                var added = NoteCommand.AddNote(beat, place.String, place.Fret, ids!);
                 added.IsTieDestination = place.IsTied;
                 if (soundFrom is null)
                 {
@@ -188,8 +188,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 
         addedChords.Clear();
         standIns = new BarRebuild();
-        plan = [.. plan.Select(OnEmptySpace)];
-        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, sharedIds);
+        var ids = sharedIds ?? new IdSource(score);
+        plan = [.. plan.Select(change => OnEmptySpace(change, ids))];
+        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, ids);
         snapshot = before;
         if (!result.Success)
         {
@@ -216,7 +217,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     /// In a bar the track does not play (voice 1), the stand-in becomes a rest of its length with empty space after it, and the chord goes on that rest,
     /// so the bar keeps its length.
     /// </summary>
-    private BeatChange OnEmptySpace(BeatChange change)
+    private BeatChange OnEmptySpace(BeatChange change, IdSource ids)
     {
         var standIn = change.Beat;
         var voice = standIn.Voice;
@@ -227,7 +228,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 
         standIns.KeepForUndo(voice);
         var length = standIn.Duration;
-        UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(standIn), length);
+        UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(standIn, ids), length, ids);
         return change with { Beat = voice.Beats[0] };
     }
 

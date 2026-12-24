@@ -301,14 +301,14 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             addedBars = inserted;
         }
 
-        problem = MakeVoices(score);
+        var ids = new IdSource(score);
+        problem = MakeVoices(score, ids);
         if (problem.Length > 0)
         {
             return Fail(score, problem);
         }
 
         var targets = new List<Target>();
-        var ids = new IdSource(score); // after the voices: their rests have ids of their own
         problem = FindTargets(score, cursorBeat, ids, targets);
         if (problem.Length > 0)
         {
@@ -480,7 +480,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 
     /// <summary>Gives every target bar the voices the copy needs, as typing into a missing voice does; "" or the refusal sentence.</summary>
-    private string MakeVoices(Score score)
+    private string MakeVoices(Score score, IdSource ids)
     {
         foreach (var group in content.Groups)
         {
@@ -491,7 +491,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 continue;
             }
 
-            var added = VoiceSlots.Ensure(score, [bar], group.Voice, out string problem);
+            var added = VoiceSlots.Ensure(score, [bar], group.Voice, ids, out string problem);
             if (added is null)
             {
                 return problem;

@@ -69,7 +69,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
         }
 
-        NoteCommand.RenumberCopiedNotes(continuations);
+        NoteCommand.RenumberCopiedNotes(continuations, new IdSource(score));
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);

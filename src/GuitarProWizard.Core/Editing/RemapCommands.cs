@@ -94,10 +94,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : NothingChangesSentence);
         }
 
+        var ids = new IdSource(score);
         var result = MovePlanner.Write(plan, out var before, () =>
         {
-            overflow.Write(secondNotes);
-            WriteResized();
+            overflow.Write(secondNotes, ids);
+            WriteResized(ids);
             WriteSecondNotes(plan, secondNotes);
         });
         snapshot = before;
@@ -192,13 +193,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The new pitch of each of these selected notes of the beat (same order), from the original pitches.</summary>
     protected abstract IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes);
 
-    private void WriteResized()
+    private void WriteResized(IdSource ids)
     {
         foreach (var (beat, remove, add, _) in resized)
         {
             remove.ToList().ForEach(beat.RemoveNote);
             var dynamics = NoteCommand.DynamicsAt(beat);
-            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret).Dynamics = dynamics);
+            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret, ids).Dynamics = dynamics);
             NoteCommand.NumberNotes(beat);
         }
     }
@@ -447,11 +448,11 @@ internal sealed class SecondVoiceWrite
     }
 
     /// <summary>Takes the notes out of their beats and puts them into voice 2 (run inside the write, after the other notes were placed).</summary>
-    public void Write(IReadOnlyDictionary<Note, int> secondNotes)
+    public void Write(IReadOnlyDictionary<Note, int> secondNotes, IdSource ids)
     {
         foreach (var bar in placements.Select(placement => placement.Beat.Voice.Bar).Distinct())
         {
-            var voice = PrepareVoice(bar);
+            var voice = PrepareVoice(bar, ids);
             foreach (var placement in placements.Where(placement => placement.Beat.Voice.Bar == bar))
             {
                 var host = voice.Beats[(int)placement.Beat.Index];
@@ -464,7 +465,7 @@ internal sealed class SecondVoiceWrite
 
                 host.IsEmpty = false;
                 host.Dynamics = placement.Note.Dynamics;
-                var added = new Note { String = placement.String, Fret = placement.Fret, Id = NoteCommand.NextNoteId(host), AccidentalMode = placement.Note.AccidentalMode };
+                var added = new Note { String = placement.String, Fret = placement.Fret, Id = ids.TakeNoteId(), AccidentalMode = placement.Note.AccidentalMode };
                 NoteCommand.CopySound(placement.Note, added);
                 CopyTrill(placement, added, secondNotes);
                 host.AddNote(added);
@@ -518,14 +519,13 @@ internal sealed class SecondVoiceWrite
         saved.Clear();
     }
 
-    private Voice PrepareVoice(Bar bar)
+    private Voice PrepareVoice(Bar bar, IdSource ids)
     {
         var voice = bar.Voices.ElementAtOrDefault(1);
         bool isNew = voice is null;
         if (voice is null)
         {
-            double nextVoiceId = ScoreFacts.AllBars(bar.Staff.Track.Score).SelectMany(other => other.Voices).Select(other => other.Id).DefaultIfEmpty(-1).Max() + 1;
-            voice = new Voice { Id = nextVoiceId };
+            voice = new Voice { Id = ids.TakeVoiceId() };
             bar.AddVoice(voice);
         }
 
@@ -533,7 +533,7 @@ internal sealed class SecondVoiceWrite
         voice.Beats.Clear();
         foreach (var source in bar.Voices[0].Beats)
         {
-            RhythmCommand.InsertRest(voice, voice.Beats.Count, source.Duration, (int)source.Dots);
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, source.Duration, (int)source.Dots, ids);
         }
 
         return voice;

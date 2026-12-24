@@ -129,6 +129,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
     private static void KeepOnlyVoice(Staff staff, int voiceNumber)
     {
         var oldStart = VoiceSlots.StartBeat(staff.Bars);
+        var ids = new IdSource(staff.Track.Score);
         foreach (var bar in staff.Bars)
         {
             var chosen = bar.Voices.ElementAtOrDefault(voiceNumber - 1);
@@ -138,7 +139,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
             bar.AddVoice(keep);
             if (!hasMusic)
             {
-                AddVoiceCommand.FillWithRests(keep);
+                AddVoiceCommand.FillWithRests(keep, ids);
             }
         }
 

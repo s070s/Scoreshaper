@@ -145,9 +145,10 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
             ? RestGrouping.Pieces(voice.Bar.MasterBar, (int)Math.Round(shortBar.ActualTicks), gap)
             : Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
                 .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
+        var ids = new IdSource(score);
         foreach (var piece in pieces)
         {
-            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
 
         added = pieces.Count;

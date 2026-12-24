@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// played), because alphaTab needs every bar of a staff to hold the same number of voice slots. A fifth voice is refused. Undo takes the added voices out and
 /// gives the bars their empty voice back.
 /// </summary>
-public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCommand
+public sealed class AddVoiceCommand(BeatPosition start, int barCount, IdSource? sharedIds = null) : IEditCommand
 {
     public const int MostVoices = 4;
 
@@ -38,7 +38,8 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
             return EditResult.Refused($"A staff has at most four voices: bar {full.Index + 1} has four already.");
         }
 
-        double nextVoiceId = NextVoiceId(score);
+        // A command that adds a voice bar by bar hands its source down, so the song is not scanned for each bar.
+        var ids = sharedIds ?? new IdSource(score);
         foreach (var bar in changedBars)
         {
             int number = VoiceCount(bar);
@@ -46,17 +47,17 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
             {
                 var emptyVoice = bar.Voices[number];
                 restFilled.Add((emptyVoice, [.. emptyVoice.Beats]));
-                FillWithRests(emptyVoice);
+                FillWithRests(emptyVoice, ids);
                 continue;
             }
 
-            var voice = new Voice { Id = nextVoiceId++ };
+            var voice = new Voice { Id = ids.TakeVoiceId() };
             bar.AddVoice(voice);
             addedVoices.Add((bar, voice));
-            FillWithRests(voice);
+            FillWithRests(voice, ids);
         }
 
-        paddedVoices = PadToSameCount(staff, nextVoiceId);
+        paddedVoices = PadToSameCount(staff, ids);
         Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
         return EditResult.Done([.. changedBars.Select(bar => (int)bar.Index)]);
     }
@@ -88,7 +89,7 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
     internal static double NextVoiceId(Score score) => ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
 
     /// <summary>Gives every bar of the staff empty voices up to the most voices any bar has (an opened song has them too); returns the voices it added.</summary>
-    internal static List<(Bar Bar, Voice Voice)> PadToSameCount(Staff staff, double nextVoiceId)
+    internal static List<(Bar Bar, Voice Voice)> PadToSameCount(Staff staff, IdSource ids)
     {
         var padded = new List<(Bar, Voice)>();
         int most = staff.Bars.Max(bar => bar.Voices.Count);
@@ -96,11 +97,11 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
         {
             while (bar.Voices.Count < most)
             {
-                var voice = new Voice { Id = nextVoiceId++ };
+                var voice = new Voice { Id = ids.TakeVoiceId() };
                 bar.AddVoice(voice);
                 ScoreFacts.AddEmptyBeat(voice);
                 voice.Beats[0].Id = -1; // alphaTab numbers a new beat from a shared counter: take the next free id instead
-                voice.Beats[0].Id = RhythmCommand.NextBeatId(voice);
+                voice.Beats[0].Id = ids.TakeBeatId();
                 padded.Add((bar, voice));
             }
         }
@@ -116,12 +117,12 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount) : IEditCom
         NoteCommand.RefreshBars(around);
     }
 
-    internal static void FillWithRests(Voice voice)
+    internal static void FillWithRests(Voice voice, IdSource ids)
     {
         voice.Beats.Clear();
         foreach (var piece in BeatChunker.RestPieces((int)BarRules.LengthOf(voice.Bar.MasterBar)))
         {
-            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
     }
 }
@@ -170,7 +171,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
             Renumber(bar);
         }
 
-        paddedVoices = AddVoiceCommand.PadToSameCount(staff, AddVoiceCommand.NextVoiceId(score));
+        paddedVoices = AddVoiceCommand.PadToSameCount(staff, new IdSource(score));
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
         return EditResult.Done([.. removedVoices.Select(removed => (int)removed.Bar.Index)]);
     }

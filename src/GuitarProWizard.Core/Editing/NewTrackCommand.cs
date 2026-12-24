@@ -91,13 +91,16 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         var copies = new List<Beat>();
         var bars = new List<Bar>();
         var ids = new IdSource(score).ScanNow(); // CopyBar clears the new track's rests, which the highest id may belong to
-        for (int barIndex = trackItems.Min(item => item.Position.Bar); barIndex <= trackItems.Max(item => item.Position.Bar); barIndex++)
+        // Grouped once: looking through all selected beats for each bar is slow when the whole song is selected.
+        var itemsByBar = trackItems.ToLookup(item => item.Position.Bar);
+        int lastBar = trackItems.Max(item => item.Position.Bar);
+        for (int barIndex = trackItems.Min(item => item.Position.Bar); barIndex <= lastBar; barIndex++)
         {
             bars.Add(target.Bars[barIndex]);
-            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], trackItems.Where(item => item.Position.Bar == barIndex).ToList(), copies, ids);
+            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], itemsByBar[barIndex].ToList(), copies, ids);
         }
 
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, ids);
         BarRules.Finish(bars);
         string problem = BarRules.Check(bars);
         if (problem.Length > 0)

@@ -139,6 +139,65 @@ public class Stage3VoiceMoveTests
         Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
     }
 
+    /// <summary>A move that writes rests without end fails the test instead of holding up the run.</summary>
+    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(5));
+
+    /// <summary>Every beat of the first bar by voice: "g" for a grace note, the frets or "r", "t" for a tuplet beat.</summary>
+    private static string ReadBeats(Score score) => string.Join(" ; ", score.Tracks[0].Staves[0].Bars[0].Voices.Where(voice => !voice.IsEmpty).Select(voice =>
+        string.Join(",", voice.Beats.Select(beat =>
+            (beat.GraceType == GraceType.None ? "" : "g")
+            + (beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => note.IsPercussion ? "x" : note.Fret.ToString(CultureInfo.InvariantCulture))))
+            + (beat.TupletNumerator > 1 ? "t" : "")))));
+
+    private const string TripletThenGrace = "\\title \"T\" . \\track \"G\" :4 5.6{tu 3} 6.6{tu 3} 7.6{tu 3} ";
+
+    [Theory]
+    [InlineData(":8 8.6{gr} :4 9.6 10.6 |", "rt,6t,7t,g8,9,10 ; 5t,rt,rt,r,r")]
+    [InlineData(":8 8.6{gr ob} :4 9.6 10.6 |", "rt,6t,7t,g8,9,10 ; 5t,rt,rt,r,r")]
+    [InlineData(":16 8.6{gr} 11.6{gr} :4 9.6 10.6 |", "rt,6t,7t,g8,g11,9,10 ; 5t,rt,rt,r,r")]
+    public Task Move_OfATripletNoteBesideAGraceNoteThatStays_Ends_AndTheGraceNoteStaysWithItsNote(string rest, string expected) => WithinTimeLimit(() =>
+    {
+        var score = Song(TripletThenGrace + rest);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, 0)], 2), ReadBeats);
+
+        Assert.Equal(expected, applied);
+    });
+
+    [Fact]
+    public Task Move_OfATripletHitBesideAFlam_Ends_AndTheFlamStaysWithItsHit() => WithinTimeLimit(() =>
+    {
+        var score = Song("\\title \"T\" . \\track \"D\" \\instrument percussion :4 42{tu 3} 42{tu 3} 42{tu 3} 38 42 |");
+        Assert.True(new FlamCommand([Item(0, 0, 3)], isOn: true).Apply(score).Success);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, 0)], 2), ReadBeats);
+
+        Assert.Equal("rt,xt,xt,gx,x,x ; xt,rt,rt,r,r", applied);
+    });
+
+    [Fact]
+    public Task SplitIntoVoices_OfATripletBesideAGraceNote_Ends_AndUndoGivesTheSongBack() => WithinTimeLimit(() =>
+    {
+        var score = Song(TripletThenGrace + ":8 8.6{gr} :4 9.6 10.6 |");
+        NotePerformances.Set(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0], new NotePerformance(LengthTicks: 1280));
+        var command = new SplitIntoVoicesCommand([Item(0, 0, 0), Item(0, 0, 1), Item(0, 0, 2)]);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, command, ReadBeats);
+
+        Assert.Equal("5t,rt,7t,g8,9,10 ; rt,6t,rt,r,r", applied);
+    });
+
+    [Fact]
+    public void Move_IntoAVoiceThatOnlyAMiddleBarHas_MakesItInTheOtherBars_AndUndoGivesTheSongBack()
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |");
+        Assert.True(new AddVoiceCommand(new BeatPosition(0, 0, 1, 0, 0), 1).Apply(score).Success);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, 0), Item(1, 0, 1), Item(2, 0, 2)], 3), Read);
+
+        Assert.Equal("1: v1 r,6,7,8 ; v2 r ; v3 5,r / 2: v1 5,r,7,8 ; v2 r ; v3 r,6,r / 3: v1 5,6,r,8 ; v2 r ; v3 r,7,r", applied);
+    }
+
     [Fact]
     public void Move_AndMoveBack_LeavesRestsInTheOtherVoice()
     {

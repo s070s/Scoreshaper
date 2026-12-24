@@ -131,6 +131,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         firstBars = [.. first.Bars];
         var withNotes = pairs.Where(pair => pair.Source.Notes.Count > 0).ToList();
         mergedInto = BeatSnapshot.Take(withNotes.Select(pair => pair.Target));
+        var ids = new IdSource(track.Score);
         foreach (var (target, source) in withNotes)
         {
             // The copy's notes move over; the second staff itself is never changed, so undo can put it back as it was.
@@ -142,7 +143,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             }
 
             NoteCommand.NumberNotes(target);
-            NoteCommand.RenumberCopiedNotes([target]);
+            NoteCommand.RenumberCopiedNotes([target], ids);
         }
 
         takenOut = second;
@@ -199,7 +200,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         TrackLayout.AddBars(score, second, InstrumentFamily.Bass);
         var copies = DuplicateTrackCommand.CopyMusic(score, first, second);
         copies.ForEach(DuplicateTrackCommand.RemoveBeatWords);
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
         foreach (var bar in second.Bars)
         {
             bar.Clef = Clef.F4;

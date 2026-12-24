@@ -45,7 +45,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         }
 
         marks = NoteMarks.Take(worked);
-        var ensured = VoiceSlots.Ensure(score, worked, Math.Max(from, to), out problem);
+        var ensured = VoiceSlots.Ensure(score, worked, Math.Max(from, to), new IdSource(score), out problem);
         if (ensured is null)
         {
             return EditResult.Refused(problem);

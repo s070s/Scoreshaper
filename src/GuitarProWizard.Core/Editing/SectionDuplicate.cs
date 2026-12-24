@@ -140,7 +140,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand
             }
         }
 
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, ids);
     }
 
     private static void CopyVoice(Voice from, Voice to, IdSource ids, List<Beat> copies)

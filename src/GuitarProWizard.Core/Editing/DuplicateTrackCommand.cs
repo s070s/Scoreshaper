@@ -48,7 +48,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
             }
         }
 
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
         var bars = copy.Staves.SelectMany(staff => staff.Bars).ToList();
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);

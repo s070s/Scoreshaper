@@ -223,7 +223,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         var note = beat.GetNoteOnString(placedString);
         if (note is null)
         {
-            AddNote(beat, placedString, placedFret);
+            AddNote(beat, placedString, placedFret, IdSource.For(beat));
         }
         else
         {

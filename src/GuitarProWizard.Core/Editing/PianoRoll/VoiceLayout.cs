@@ -417,7 +417,7 @@ public sealed class VoiceLayout
         var writer = new LayoutWriter(staff, planner.Beats, RhythmCommand.NextBeatId(voices[0]));
         var newBeats = changed.Select((bar, index) => writer.BuildBar(bar, voices[index], BeatsByStart(voices[index], bar.Start))).ToList();
         PutBeats(voices, newBeats);
-        NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats));
+        NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats), new IdSource(staff.Track.Score));
 
         var barsToFinish = voices.Select(voice => voice.Bar).ToList();
         var linked = RollTechniqueKeeper.Linked(voices);

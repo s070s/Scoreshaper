@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
@@ -38,6 +39,53 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
     /// <summary>With the piano roll's keeper set, as in the window once the roll showed: every change also runs through it.</summary>
     [BudgetFact]
     public void EveryScoreTool_WithThePianoRollInStep_TakesUnderOneSecondOnTheThousandBarSong() => Measure(withRoll: true);
+
+    /// <summary>The length keys and Tie are no registered tools, and a new time signature lays the whole song out again.</summary>
+    [BudgetFact]
+    public void TheLengthKeys_TheTie_AndANewTimeSignature_TakeUnderOneSecondOnTheThousandBarSong()
+    {
+        BudgetSupport.UseNormalPriority();
+        using var screen = new EditorScreen(new EditorSong(BudgetSupport.ThousandBarScore(), "", SongPlace.New, [], []));
+        screen.Selection.SelectSong(screen.Score);
+        var positions = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
+        var misses = new List<string>();
+
+        TimeCommand(screen, new DotCommand(positions, 1), misses);
+        TimeCommand(screen, new ScaleLengthsCommand(positions, false), misses);
+        TimeCommand(screen, new TimeSignatureCommand(0, 3, 4), misses);
+        var split = new SplitCommand(positions);
+        TimeCommand(screen, split, misses);
+        // Each second half can be tied to its first half: the drums do not tie, and a rest has nothing to hold.
+        Assert.True(screen.Apply(split).Success);
+        var secondHalves = split.ChangedPositions.Where(position => position.Beat % 2 == 1 && IsTieable(screen.Score, position)).ToList();
+        TimeCommand(screen, new TieCommand(secondHalves), misses);
+
+        Assert.True(misses.Count == 0, "Over the budget: " + string.Join("; ", misses));
+    }
+
+    private static bool IsTieable(Score score, BeatPosition position)
+    {
+        var staff = score.Tracks[position.Track].Staves[position.Staff];
+        var beat = staff.Bars[position.Bar].Voices[position.Voice].Beats[position.Beat];
+        return beat.Notes.Count > 0 && staff.IsStringed && !staff.IsPercussion;
+    }
+
+    /// <summary>Runs, undoes and redoes the command, then undoes it again so the next one finds the song as it was.</summary>
+    private void TimeCommand(EditorScreen screen, IEditCommand command, List<string> misses)
+    {
+        EditResult result = EditResult.Refused("not run");
+        double run = BudgetSupport.Milliseconds(() => result = screen.Apply(command));
+        Assert.True(result.Success, $"{command.Description}: {result.Message}");
+        double undo = BudgetSupport.Milliseconds(() => Assert.True(screen.Undo().Success));
+        double redo = BudgetSupport.Milliseconds(() => Assert.True(screen.Redo().Success));
+        Assert.True(screen.Undo().Success);
+        string line = $"{command.Description}: run {run:0} ms, undo {undo:0} ms, redo {redo:0} ms";
+        output.WriteLine(line);
+        if (Math.Max(run, Math.Max(undo, redo)) >= BudgetMilliseconds)
+        {
+            misses.Add(line);
+        }
+    }
 
     private void Measure(bool withRoll)
     {

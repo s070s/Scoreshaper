@@ -15,6 +15,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 {
     private const int MostDots = 2;
     protected const string EmptyBarProblem = "This bar is empty: place a note first.";
+    private const string GraceHasNoLength = "A grace note takes no time in the bar, so its length cannot be changed here.";
 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
@@ -24,6 +25,15 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
+
+    /// <summary>The new beat and note numbers of one Apply: a scan of the song for each new rest froze the window on a long song.</summary>
+    protected IdSource Ids { get; private set; } = null!;
+
+    /// <summary>
+    /// True for a command that changes written lengths: a grace note has none (alphaTab sets it), so the command leaves the grace beats of the
+    /// selection out, and refuses when only grace beats are selected.
+    /// </summary>
+    protected virtual bool LeavesOutGraceBeats => false;
 
     /// <summary>The beats the command works on, as the caller gave them.</summary>
     protected IReadOnlyList<BeatPosition> Positions { get; } = positions;
@@ -62,11 +72,17 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         flows.Clear();
         tiesBefore = null;
+        Ids = new IdSource(score);
         ChangedPositions = [];
         var beats = TargetBeats(score);
         if (beats.Count == 0 || beats.Contains(null))
         {
             return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
+        }
+
+        if (LeavesOutGraceBeats && beats.All(IsGraceBeat))
+        {
+            return EditResult.Refused(GraceHasNoLength);
         }
 
         foreach (var beat in beats.OfType<Beat>())
@@ -206,7 +222,18 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     }
 
     /// <summary>The beats to change (null for a place with no beat): the ones named; a command may widen it.</summary>
-    protected virtual List<Beat?> TargetBeats(Score score) => Positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
+    protected virtual List<Beat?> TargetBeats(Score score)
+    {
+        var named = Positions.Distinct().Select(position => Selection.Find(score, position)).ToList();
+        if (!LeavesOutGraceBeats || named.All(IsGraceBeat))
+        {
+            return named;
+        }
+
+        return named.Where(beat => !IsGraceBeat(beat)).ToList();
+    }
+
+    protected static bool IsGraceBeat(Beat? beat) => beat is not null && beat.GraceType != GraceType.None;
 
     /// <summary>The length a beat gets; the default keeps it (commands that change beats their own way do not need it).</summary>
     protected virtual NewLength LengthFor(Beat beat) => new(beat.Duration, (int)beat.Dots, false);
@@ -250,7 +277,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static string Name(Duration duration) => $"1/{(int)duration}";
 
-    protected static void Resize(Beat beat, NewLength length, bool keepsNoteMarks = false)
+    protected void Resize(Beat beat, NewLength length, bool keepsNoteMarks = false)
     {
         int oldTicks = Ticks(beat.Duration, (int)beat.Dots);
         DynamicValue? loudness = beat.Notes.Count > 0 ? beat.Dynamics : null; // read before the notes may go
@@ -278,7 +305,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
-            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, loudness: loudness);
+            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, Ids, loudness);
         }
     }
 
@@ -286,7 +313,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// A longer beat takes its extra time from the rests right after it (a rest used only in part is cut short). It stops
     /// at the first note or tuplet beat; when the rests are not enough the bar check refuses the change.
     /// </summary>
-    protected static void UseRestsAfter(Voice voice, int index, int neededTicks)
+    protected void UseRestsAfter(Voice voice, int index, int neededTicks)
     {
         while (neededTicks > 0 && index < voice.Beats.Count && IsPlainRest(voice.Beats[index]))
         {
@@ -299,7 +326,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             int keepAt = index;
             foreach (var piece in BeatChunker.RestPieces(restTicks - taken))
             {
-                InsertRest(voice, keepAt++, piece.Duration, piece.Dots);
+                InsertRest(voice, keepAt++, piece.Duration, piece.Dots, Ids);
             }
         }
     }
@@ -308,7 +335,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// Puts a copy of the beat (same notes, no text, chord name or lyrics) with this length into the voice. Its notes are tie ends
     /// when <paramref name="tied"/> (finishing links them to the beat before), else plain notes of the same pitches.
     /// </summary>
-    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource? ids = null)
+    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource ids)
     {
         var copy = BeatSnapshot.Copy(source);
         copy.Automations.Clear();
@@ -319,7 +346,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         copy.Voice = voice;
         copy.Duration = duration;
         copy.Dots = dots;
-        copy.Id = ids?.TakeBeatId() ?? NextBeatId(voice);
+        copy.Id = ids.TakeBeatId();
         foreach (var note in copy.Notes)
         {
             note.IsTieDestination = tied;
@@ -347,9 +374,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
-    /// <param name="ids">A command that adds many rests hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once.</param>
+    /// <param name="ids">The command's <see cref="IdSource"/>: the song is scanned for the next free id once and not for each rest.</param>
     /// <param name="loudness">Only where the caller knows better than <see cref="RestLoudness"/>.</param>
-    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots, IdSource? ids = null, DynamicValue? loudness = null)
+    protected internal static void InsertRest(Voice voice, int index, Duration duration, int dots, IdSource ids, DynamicValue? loudness = null)
     {
         var dynamics = loudness ?? RestLoudness.At(voice, index);
         voice.Beats.Insert(index, new Beat
@@ -357,7 +384,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             Voice = voice,
             Duration = duration,
             Dots = dots,
-            Id = ids?.TakeBeatId() ?? NextBeatId(voice),
+            Id = ids.TakeBeatId(),
             Dynamics = dynamics,
         });
         Renumber(voice, index);
@@ -423,6 +450,8 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
 
     protected override bool PushesMusic => true;
 
+    protected override bool LeavesOutGraceBeats => true;
+
     protected override void Prepare(List<Beat> beats)
     {
         restRuns.Clear();
@@ -483,7 +512,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         int length = Ticks(duration, 0);
         if (total < length)
         {
-            InsertRest(voice, first, duration, 0);
+            InsertRest(voice, first, duration, 0, Ids);
             divided.Add(voice.Beats[first]);
             UseRestsAfter(voice, first + 1, length - total);
             return;
@@ -492,12 +521,12 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         int at = first;
         for (int count = 0; count < total / length; count++)
         {
-            InsertRest(voice, at++, duration, 0);
+            InsertRest(voice, at++, duration, 0, Ids);
         }
 
         foreach (var piece in BeatChunker.RestPieces(total % length))
         {
-            InsertRest(voice, at++, piece.Duration, piece.Dots);
+            InsertRest(voice, at++, piece.Duration, piece.Dots, Ids);
         }
 
         divided.AddRange(voice.Beats.Skip(first).Take(at - first));
@@ -526,6 +555,8 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
 
     protected override bool PushesMusic => true;
 
+    protected override bool LeavesOutGraceBeats => true;
+
     protected override string Check(Beat beat)
     {
         string problem = CheckLength(beat.Duration, dots);
@@ -543,6 +574,8 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
     public override string Description => longer ? "Lengthen notes" : "Shorten notes";
 
     protected override bool PushesMusic => true;
+
+    protected override bool LeavesOutGraceBeats => true;
 
     protected override string Check(Beat beat)
     {
@@ -607,13 +640,13 @@ public sealed class RestCommand : RhythmCommand
     {
         if (BarRebuild.IsUnused(beat.Voice))
         {
-            UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(beat), duration);
+            UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(beat, Ids), duration, Ids);
             return;
         }
 
         if (insert)
         {
-            InsertRest(beat.Voice, beat.Voice.Beats.IndexOf(beat), duration, 0);
+            InsertRest(beat.Voice, beat.Voice.Beats.IndexOf(beat), duration, 0, Ids);
             return;
         }
 
@@ -645,13 +678,13 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
         return beat.IsEmpty ? "" : "This beat is not empty space.";
     }
 
-    protected override void Change(Beat beat) => WriteInto(FillUnused(beat), length);
+    protected override void Change(Beat beat) => WriteInto(FillUnused(beat, Ids), length, Ids);
 
     /// <summary>
     /// In an unused voice the stand-in becomes empty space of the bar's length, and the first beat of that space is returned; any other beat is returned
     /// as it is. The caller's undo record holds the stand-in.
     /// </summary>
-    internal static Beat FillUnused(Beat beat)
+    internal static Beat FillUnused(Beat beat, IdSource ids)
     {
         var voice = beat.Voice;
         if (!BarRebuild.IsUnused(voice))
@@ -659,14 +692,14 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
             return beat;
         }
 
-        var space = BarRebuild.SpaceForUnused(voice, IdSource.For(beat));
+        var space = BarRebuild.SpaceForUnused(voice, ids);
         voice.Beats.Clear();
         space.ForEach(voice.AddBeat);
         return space[0];
     }
 
     /// <summary>Writes a rest of the length into the empty space that starts at the beat.</summary>
-    internal static void WriteInto(Beat beat, Duration length)
+    internal static void WriteInto(Beat beat, Duration length, IdSource ids)
     {
         var run = EmptyRun(beat);
         int lengthTicks = Ticks(length, 0);
@@ -685,12 +718,12 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
         }
 
         Renumber(voice, at);
-        InsertRest(voice, at, length, 0);
+        InsertRest(voice, at, length, 0, ids);
         BarRebuild.CarrySounds(run[0], voice.Beats[at]);
         voice.Beats[at++].Text = run[0].Text;
         foreach (var piece in BeatChunker.RestPieces(spaceTicks - lengthTicks))
         {
-            InsertRest(voice, at, piece.Duration, piece.Dots);
+            InsertRest(voice, at, piece.Duration, piece.Dots, ids);
             voice.Beats[at++].IsEmpty = true;
         }
     }
@@ -737,13 +770,13 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
         voice.Beats.Clear();
         if (voice.Index > 0)
         {
-            voice.Beats.Add(new Beat { Voice = voice, IsEmpty = true, Duration = Duration.Quarter, Id = NextBeatId(voice) });
+            voice.Beats.Add(new Beat { Voice = voice, IsEmpty = true, Duration = Duration.Quarter, Id = Ids.TakeBeatId() });
             return;
         }
 
         foreach (var piece in BeatChunker.RestPieces(barTicks))
         {
-            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, loudness: loudness);
+            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, Ids, loudness);
         }
     }
 
@@ -755,6 +788,8 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
     private readonly List<Beat> secondHalves = [];
 
     public override string Description => "Split notes";
+
+    protected override bool LeavesOutGraceBeats => true;
 
     protected override string Check(Beat beat)
     {
@@ -776,7 +811,7 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
         var half = (Duration)((int)beat.Duration * 2);
         beat.Duration = half;
         var voice = beat.Voice;
-        secondHalves.Add(InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false));
+        secondHalves.Add(InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false, Ids));
         StopLeading(beat);
     }
 }
@@ -851,7 +886,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         }
     }
 
-    private static void Join(List<Beat> run)
+    private void Join(List<Beat> run)
     {
         var first = run[0];
         var voice = first.Voice;
@@ -869,7 +904,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         bool tied = first.Notes.Count > 0;
         for (int index = 1; index < pieces.Count; index++)
         {
-            InsertCopy(voice, at + index, first, pieces[index].Duration, pieces[index].Dots, tied);
+            InsertCopy(voice, at + index, first, pieces[index].Duration, pieces[index].Dots, tied, Ids);
         }
 
         if (pieces.Count > 1)
@@ -948,6 +983,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 {
     private BeatSnapshot? snapshot;
     private readonly List<Note> made = [];
+    private IdSource ids = null!;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Tie notes";
@@ -966,6 +1002,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         var touched = tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct().ToList();
         snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
         made.Clear();
+        ids = new IdSource(score);
         foreach (var beat in tied)
         {
             string problem = Tie(beat);
@@ -1048,7 +1085,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         beat.IsEmpty = false;
         foreach (var origin in before.Notes)
         {
-            beat.AddNote(new Note { String = origin.String, Fret = origin.Fret, Id = NoteCommand.NextNoteId(beat), IsTieDestination = true });
+            beat.AddNote(new Note { String = origin.String, Fret = origin.Fret, Id = ids.TakeNoteId(), IsTieDestination = true });
         }
 
         NoteCommand.NumberNotes(beat);
@@ -1098,7 +1135,7 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
         int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
-            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots);
+            InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, Ids);
         }
     }
 
@@ -1221,7 +1258,7 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
             growth -= taken;
             foreach (var piece in BeatChunker.RestPieces(ticks - taken))
             {
-                InsertRest(voice, next++, piece.Duration, piece.Dots);
+                InsertRest(voice, next++, piece.Duration, piece.Dots, Ids);
             }
         }
     }

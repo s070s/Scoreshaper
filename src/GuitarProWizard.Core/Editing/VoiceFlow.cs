@@ -376,7 +376,7 @@ internal sealed class VoiceFlow
 
     private void Write()
     {
-        double nextId = RhythmCommand.NextBeatId(bars[0].Voices[voiceIndex]);
+        var ids = new IdSource(bars[0].Staff.Track.Score);
         var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
         var copies = new List<Beat>();
         var made = new List<Beat>();
@@ -390,7 +390,7 @@ internal sealed class VoiceFlow
             beat.Dots = slot.Dots;
             if (slot.Old is null)
             {
-                beat.Id = nextId++;
+                beat.Id = ids.TakeBeatId();
             }
 
             made.Add(beat);
@@ -411,7 +411,7 @@ internal sealed class VoiceFlow
             at += layout[number].Count;
         }
 
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, ids);
     }
 
     /// <summary>A copy of the beat whose notes are tied from the piece before; marks of the beat (text, chord name, tempo) stay on the first piece only.</summary>

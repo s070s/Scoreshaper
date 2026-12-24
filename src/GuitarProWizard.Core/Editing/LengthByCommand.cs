@@ -38,9 +38,13 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
         .. ShortestToLongestDivisors.SelectMany(divisor => DotCounts, (divisor, dots) => ((Duration)divisor, dots, Ticks((Duration)divisor, dots))),
     ];
 
+    private readonly Dictionary<int, double> tempoOfBar = [];
+
     public override string Description => longer ? "Lengthen by" : "Shorten by";
 
     protected override bool PushesMusic => true;
+
+    protected override bool LeavesOutGraceBeats => true;
 
     /// <summary>
     /// The length in ticks after the change: the old length less or more the amount, never below a 1/64 note. <paramref name="tempo"/> (beats per
@@ -60,8 +64,9 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
 
     public override EditResult Apply(Score score)
     {
+        tempoOfBar.Clear();
         var found = TargetBeats(score);
-        if (found.Count > 0 && !found.Contains(null) && found.OfType<Beat>().All(beat => !IsChanged(beat)))
+        if (found.Count > 0 && !found.Contains(null) && found.OfType<Beat>().All(beat => !IsChanged(beat)) && !found.All(IsGraceBeat))
         {
             return EditResult.Refused(NothingChanges);
         }
@@ -71,14 +76,30 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
 
     protected override NewLength LengthFor(Beat beat)
     {
-        var score = beat.Voice.Bar.Staff.Track.Score;
-        double tempo = RollPlayLine.TempoAt(score, (int)beat.Voice.Bar.Index);
-        int target = TicksAfter(Ticks(beat.Duration, (int)beat.Dots), longer, unit, amount, tempo);
+        int target = TicksAfter(Ticks(beat.Duration, (int)beat.Dots), longer, unit, amount, TempoFor(beat));
         var closest = ValidLengths.MinBy(candidate => (Math.Abs(candidate.Ticks - target), candidate.Dots));
         return new NewLength(closest.Duration, closest.Dots, false);
     }
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
+
+    /// <summary>The tempo at the beat's bar, read once per bar (it is found by reading the bars before); only milliseconds need it.</summary>
+    private double TempoFor(Beat beat)
+    {
+        if (unit != LengthByUnit.Milliseconds)
+        {
+            return 0;
+        }
+
+        int bar = (int)beat.Voice.Bar.Index;
+        if (!tempoOfBar.TryGetValue(bar, out double tempo))
+        {
+            tempo = RollPlayLine.TempoAt(beat.Voice.Bar.Staff.Track.Score, bar);
+            tempoOfBar[bar] = tempo;
+        }
+
+        return tempo;
+    }
 
     private bool IsChanged(Beat beat)
     {

@@ -109,7 +109,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             Commit(ranges[index], plans[index], copies, copiedFrom, ref nextBeatId);
         }
 
-        NoteCommand.RenumberCopiedNotes(copies);
+        NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);

@@ -103,10 +103,10 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     }
 
     /// <summary>Puts a new note on the beat; a rest or empty beat becomes a note beat of the same length.</summary>
-    /// <param name="ids">A command that adds many notes hands its <see cref="IdSource"/> down, so the song is scanned for the next free id once and not for each note.</param>
-    internal static Note AddNote(Beat beat, int stringNumber, int fret, IdSource? ids = null)
+    /// <param name="ids">The command's <see cref="IdSource"/>: the song is scanned for the next free id once and not for each note.</param>
+    internal static Note AddNote(Beat beat, int stringNumber, int fret, IdSource ids)
     {
-        var note = new Note { String = stringNumber, Fret = fret, Id = ids?.TakeNoteId() ?? NextNoteId(beat) };
+        var note = new Note { String = stringNumber, Fret = fret, Id = ids.TakeNoteId() };
         beat.IsEmpty = false;
         beat.AddNote(note);
         return note;
@@ -165,7 +165,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// A copy of a beat starts with note numbers from alphaTab's own counter, which would make the next free number depend on how often the song was edited;
     /// take those numbers out, then give the copied notes the next free ones.
     /// </summary>
-    internal static void RenumberCopiedNotes(IEnumerable<Beat> copies, IdSource? ids = null)
+    internal static void RenumberCopiedNotes(IEnumerable<Beat> copies, IdSource ids)
     {
         var copiedNotes = copies.SelectMany(beat => beat.Notes).ToList();
         foreach (var note in copiedNotes)
@@ -173,23 +173,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             note.Id = -1;
         }
 
-        if (copiedNotes.Count == 0)
-        {
-            return;
-        }
-
-        if (ids is not null)
-        {
-            copiedNotes.ForEach(note => note.Id = ids.TakeNoteId());
-            return;
-        }
-
-        // One scan for the highest number, then the next free ones in order (a scan for each note would make a long song slow).
-        double next = NextNoteId(copiedNotes[0].Beat);
-        foreach (var note in copiedNotes)
-        {
-            note.Id = next++;
-        }
+        copiedNotes.ForEach(note => note.Id = ids.TakeNoteId());
     }
 
     internal static void NumberNotes(Beat beat)
@@ -257,7 +241,7 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
         var note = beat.GetNoteOnString(stringNumber);
         if (note is null)
         {
-            AddNote(beat, stringNumber, fret);
+            AddNote(beat, stringNumber, fret, IdSource.For(beat));
             return;
         }
 
@@ -397,11 +381,11 @@ public sealed class AddChordNoteCommand(BeatPosition position, int stringNumber,
         return problem.Length > 0 ? problem : CheckStringFree(beat, stringNumber);
     }
 
-    protected override void Change(Beat beat) => AddNote(beat, stringNumber, fret);
+    protected override void Change(Beat beat) => AddNote(beat, stringNumber, fret, IdSource.For(beat));
 }
 
 /// <summary>
-/// The next free beat and note ids of one command. The song is scanned for the highest id once, at the first id asked for, then the ids count up
+/// The next free beat, note and voice ids of one command. The song is scanned for the highest id once, at the first id asked for, then the ids count up
 /// (the same numbers one scan for each new beat or note gives, as long as the command removes no beat or note that holds the highest id).
 /// A command makes its own source in Apply, so Redo scans the song as it was and gets the same ids as the first run.
 /// </summary>
@@ -409,6 +393,7 @@ public sealed class IdSource(Score score)
 {
     private double? nextBeatId;
     private double? nextNoteId;
+    private double? nextVoiceId;
 
     public static IdSource For(Beat beat) => new(beat.Voice.Bar.Staff.Track.Score);
 
@@ -431,6 +416,13 @@ public sealed class IdSource(Score score)
     {
         double id = nextNoteId ?? NoteCommand.NextNoteId(score);
         nextNoteId = id + 1;
+        return id;
+    }
+
+    public double TakeVoiceId()
+    {
+        double id = nextVoiceId ?? AddVoiceCommand.NextVoiceId(score);
+        nextVoiceId = id + 1;
         return id;
     }
 }

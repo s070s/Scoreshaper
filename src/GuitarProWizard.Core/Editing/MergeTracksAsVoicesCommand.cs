@@ -170,6 +170,8 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private void MoveVoices(Score score, Staff targetStaff, List<Lane> lanes, int keptVoices)
     {
         double nextVoiceId = AddVoiceCommand.NextVoiceId(score);
+        // Scanned before the bars are emptied: a voice that is moved later is out of the song for a moment.
+        var ids = new IdSource(score).ScanNow();
         foreach (var targetBar in targetStaff.Bars)
         {
             var own = targetBar.Voices.Take(keptVoices).ToList();
@@ -182,7 +184,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
                 var joined = lane.Staff.Bars[(int)targetBar.Index].Voices.ElementAtOrDefault(lane.VoiceIndex);
                 if (joined is null || joined.Beats.All(beat => beat.Notes.Count == 0))
                 {
-                    AddEmptyVoice(targetBar, nextVoiceId++);
+                    AddEmptyVoice(targetBar, nextVoiceId++, ids);
                     continue;
                 }
 
@@ -195,12 +197,12 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     }
 
     /// <summary>An empty voice (never drawn or played) keeps every bar of the staff at the same number of voice slots.</summary>
-    private static void AddEmptyVoice(Bar bar, double voiceId)
+    private static void AddEmptyVoice(Bar bar, double voiceId, IdSource ids)
     {
         var voice = new Voice { Id = voiceId };
         bar.AddVoice(voice);
         ScoreFacts.AddEmptyBeat(voice);
         voice.Beats[0].Id = -1; // alphaTab numbers a new beat from a shared counter: take the next free id instead
-        voice.Beats[0].Id = RhythmCommand.NextBeatId(voice);
+        voice.Beats[0].Id = ids.TakeBeatId();
     }
 }

@@ -39,7 +39,10 @@ internal static class RollOperationSupport
         model.NotesIn(-MostTicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, AnyPitch).Where(note => !note.IsFaint));
 
     /// <summary>The first note of the list (sorted by start) that starts after the tick, or null; a binary search, not a scan of every note.</summary>
-    public static RollNote? FirstStartingAfter(List<RollNote> sortedNotes, long tick)
+    public static RollNote? FirstStartingAfter(List<RollNote> sortedNotes, long tick) => sortedNotes.ElementAtOrDefault(CountStartingBy(sortedNotes, tick));
+
+    /// <summary>How many notes of the sorted list start at or before the tick: the place of the first later one.</summary>
+    private static int CountStartingBy(List<RollNote> sortedNotes, long tick)
     {
         int low = 0;
         int high = sortedNotes.Count;
@@ -56,14 +59,13 @@ internal static class RollOperationSupport
             }
         }
 
-        return low < sortedNotes.Count ? sortedNotes[low] : null;
+        return low;
     }
 
     /// <summary>The first note after the given note that is written in a later beat: a note of the same strummed chord (the same written start) is not the next note.</summary>
     public static RollNote? FirstInLaterBeat(List<RollNote> sortedNotes, RollNote note)
     {
-        var next = FirstStartingAfter(sortedNotes, note.Start);
-        int position = next is null ? sortedNotes.Count : sortedNotes.IndexOf(next);
+        int position = CountStartingBy(sortedNotes, note.Start);
         while (position < sortedNotes.Count && sortedNotes[position].WrittenStart == note.WrittenStart)
         {
             position++;
