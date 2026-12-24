@@ -321,4 +321,127 @@ public class SelectionTests
         Assert.Contains("unchanged", message);
         Assert.Equal(before, selection.Items);
     }
+
+    // ----- Voices with nothing in them (Guitar Pro keeps places for four in every bar) -----
+
+    private const string NotesThenARest = "\\title \"T\" . :4 5.6 5.6 5.6 5.6 | 5.6 r 5.6 5.6 |";
+    private const string NotesTwice = "\\title \"T\" . :4 5.6 5.6 5.6 5.6 | 5.6 5.6 5.6 5.6 |";
+
+    /// <summary>Voices 2 to 4 in every bar, each with the one stand-in beat a Guitar Pro file has for a voice that is not used.</summary>
+    internal static void AddUnusedVoices(Score score)
+    {
+        var ids = new IdSource(score);
+        var bars = score.Tracks[0].Staves[0].Bars.ToList();
+        foreach (var bar in bars)
+        {
+            for (int voiceNumber = bar.Voices.Count; voiceNumber < 4; voiceNumber++)
+            {
+                var voice = new Voice();
+                bar.AddVoice(voice);
+                voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter, Id = ids.TakeBeatId() });
+            }
+        }
+
+        BarRules.Finish(bars);
+    }
+
+    private static EditorScreen OpenWithFourVoices(string song)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        AddUnusedVoices(score);
+        return new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    private static List<(int Bar, int Voice, int Beat)> Places(Selection selection) =>
+        [.. selection.Items.Select(item => (item.Position.Bar, item.Position.Voice, item.Position.Beat))];
+
+    [Theory]
+    [InlineData("bar", 4)]
+    [InlineData("all", 8)]
+    [InlineData("shift", 4)]
+    public void SelectingAWholeBar_LeavesTheUnusedVoicesOut(string way, int beats)
+    {
+        using var screen = OpenWithFourVoices(NotesTwice);
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        if (way == "bar")
+        {
+            screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        }
+        else if (way == "all")
+        {
+            screen.Selection.SelectSong(screen.Score);
+        }
+        else
+        {
+            screen.Cursor.GoToBar(0);
+            for (int step = 1; step < 4; step++)
+            {
+                Assert.True(keys.Do(EditorKeys.Find("Right", false, true)!, "Right").Success);
+            }
+        }
+
+        Assert.Equal(beats, screen.Selection.Items.Count);
+        Assert.All(screen.Selection.Items, item => Assert.Equal(0, item.Position.Voice));
+    }
+
+    [Fact]
+    public void ABarWithNothingInAnyVoice_KeepsOnlyTheBeatOfVoiceOne()
+    {
+        var score = Song();
+        AddUnusedVoices(score);
+        NoteEntryTests.MakeUnused(score, 0, Duration.Quarter);
+        var selection = new Selection();
+
+        selection.SelectBars(score, 0, 0, 0, 0);
+
+        Assert.Equal([(0, 0, 0)], Places(selection));
+    }
+
+    [Fact]
+    public void AnUnusedVoiceOneBesideAVoiceWithMusic_IsLeftOut_AndTheAnchorIsInTheSelection()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\voice :4 r r r r | \\voice :2 0.5 0.5 |");
+        NoteEntryTests.MakeUnused(score, 0, Duration.Quarter);
+        var selection = new Selection();
+
+        selection.SelectBars(score, 0, 0, 0, 0);
+
+        Assert.Equal([(0, 1, 0), (0, 1, 1)], Places(selection));
+        Assert.Equal(selection.Items[0].Position, selection.Anchor);
+    }
+
+    [Theory]
+    [InlineData("length", NotesThenARest)]
+    [InlineData("dot", NotesThenARest)]
+    [InlineData("tie", NotesTwice)]
+    [InlineData("rest", NotesThenARest)]
+    [InlineData("clear bar", NotesThenARest)]
+    [InlineData("new track", NotesThenARest)]
+    [InlineData("arrange", NotesThenARest)]
+    [InlineData("close gaps", NotesThenARest)]
+    public void ASelectedBarWithUnusedVoices_TakesTheTools_AndTheUnusedVoicesStayEmpty(string tool, string song)
+    {
+        using var screen = OpenWithFourVoices(song);
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = tool switch
+        {
+            "length" => toolbar.SetLength(Duration.Eighth),
+            "dot" => toolbar.ToggleDot(),
+            "tie" => toolbar.Tie(),
+            "rest" => toolbar.Rest(),
+            "clear bar" => toolbar.ClearBar(),
+            "new track" => screen.Apply(new NewTrackCommand(screen.Selection.Items)),
+            "arrange" => screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items)),
+            _ => screen.Apply(new CloseGapsCommand(screen.Selection.Items)),
+        };
+
+        Assert.True(result.Success, result.Message);
+        var laterVoices = screen.Score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices.Skip(1));
+        Assert.All(laterVoices.SelectMany(voice => voice.Beats), beat => Assert.True(beat.IsEmpty));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

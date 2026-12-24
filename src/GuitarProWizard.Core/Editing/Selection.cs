@@ -270,7 +270,7 @@ public sealed class Selection
         var beats = AllBeats(score).Where(beat =>
             IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween((int)beat.Voice.Bar.Index, firstBar, lastBar));
         SelectWholeBeats(beats);
-        Anchor = beats.Select(BeatPosition.Of).FirstOrDefault();
+        Anchor = items.Count == 0 ? null : items[0].Position;
     }
 
     /// <summary>A range of beats from one beat to another (either order), across the tracks between them that are shown (null: all).</summary>
@@ -350,12 +350,29 @@ public sealed class Selection
     private void SelectWholeBeats(IEnumerable<Beat> beats)
     {
         Clear();
-        foreach (var beat in beats)
+        foreach (var beat in beats.Where(IsSelectable))
         {
             handedOut = null;
             items.Add(new SelectedItem(BeatPosition.Of(beat), null));
         }
     }
+
+    /// <summary>
+    /// A Guitar Pro song keeps places for up to four voices in every bar, and a voice with nothing in it is not drawn: its beats are left out of a
+    /// selection of whole beats. A bar with nothing in any voice keeps the beat of voice 1, so it can still be selected.
+    /// </summary>
+    private static bool IsSelectable(Beat beat)
+    {
+        var voice = beat.Voice;
+        if (HasContent(voice))
+        {
+            return true;
+        }
+
+        return voice.Index == 0 && !voice.Bar.Voices.Any(HasContent);
+    }
+
+    private static bool HasContent(Voice voice) => voice.Beats.Any(beat => !beat.IsEmpty);
 
     /// <summary>Which note of a chord: the string number on a stringed staff, else the pitch (a chord has each only once).</summary>
     internal static int NoteKey(Note note) =>

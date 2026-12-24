@@ -167,4 +167,24 @@ public class ChordBuilderToolTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void Run_OnASelectedUnusedBarWithFourVoices_WritesTheChordInVoiceOneOnly()
+    {
+        var screen = Open(InC);
+        SelectionTests.AddUnusedVoices(screen.Score);
+        NoteEntryTests.MakeUnused(screen.Score, 0, Duration.Quarter);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectBar(screen, 0);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+
+        Assert.True(result.Success, result.Message);
+        var voices = screen.Score.Tracks[0].Staves[0].Bars[0].Voices;
+        Assert.Equal(3840, voices[0].Beats.Sum(beat => beat.DisplayDuration));
+        Assert.Equal(5, voices[0].Beats[0].Notes.Count);
+        Assert.All(voices.Skip(1).SelectMany(voice => voice.Beats), beat => Assert.True(beat.IsEmpty && beat.Notes.Count == 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }
