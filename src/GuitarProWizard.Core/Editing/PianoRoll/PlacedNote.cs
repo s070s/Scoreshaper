@@ -23,7 +23,7 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     /// <summary>Where the note is written (<see cref="Start"/> without its own offset): notes with the same written start are one beat.</summary>
     public long WrittenStart => Start - OffsetTicks;
 
-    /// <summary>The pieces of the tie chain the note was read from (null when it was one note): each tied piece keeps its own bend, accent and release.</summary>
+    /// <summary>The written parts of the note it was read from, one for a note without ties (null for a new or cut note): each tied piece keeps its own bend, accent, release and tuplet group.</summary>
     internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
 
     /// <summary>The effects of the beat the note was read from; they travel with the note when it moves. Null for a new note.</summary>
@@ -37,8 +37,22 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
         new(start, ticks, ticks, pitch, stringNumber, new Note());
 }
 
-/// <summary>One written piece of a tie chain: where it starts (ticks after the chain's first piece), a detached copy of its note and the effects of its beat.</summary>
-internal sealed record ChainPiece(int RelativeStart, Note Template, BeatEffects Effects);
+/// <summary>
+/// One written piece of a note: where it starts (ticks after the note's first piece), a detached copy of its note, the effects of its beat,
+/// and how its beat is written: note value, dots and tuplet group (null = a plain beat).
+/// </summary>
+internal sealed record ChainPiece(int RelativeStart, Note Template, BeatEffects Effects, Duration Duration, int Dots, TupletCell? Cell)
+{
+    /// <summary>How long the piece sounds: its written value, or in a tuplet group that value's share of the group's time.</summary>
+    public long SoundingTicks
+    {
+        get
+        {
+            long written = RhythmCommand.Ticks(Duration, Dots);
+            return Cell is null ? written : (long)Math.Round((double)written * Cell.InTimeOf / Cell.Notes);
+        }
+    }
+}
 
 /// <summary>Where the first written note of a placed note is: its beat, and its <see cref="Selection.NoteKey"/> in that beat.</summary>
 public sealed record PlacedResult(PlacedNote Note, BeatPosition Position, int NoteKey);

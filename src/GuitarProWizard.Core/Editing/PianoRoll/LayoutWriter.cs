@@ -296,7 +296,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     private static ChainPiece? PieceOf(BeatNote planned, Piece piece, bool closesChain)
     {
         var originals = planned.Note.Pieces;
-        if (originals is null)
+        // A note of one part has no tied piece to stand for: the pieces it is now cut into are made from its first note.
+        if (originals is null || originals.Count < 2)
         {
             return null;
         }

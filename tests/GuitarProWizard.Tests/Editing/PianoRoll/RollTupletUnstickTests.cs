@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using static GuitarProWizard.Tests.Editing.PianoRoll.RollTupletSupport;
@@ -143,4 +144,43 @@ public class RollTupletUnstickTests
         Assert.Equal(Describe(rig.Screen.Score), Describe(reopened));
         Assert.Equal(["0+320", "640+320", "960+480"], NotesRead(reopened));
     }
+
+    // A quarter tied into a triplet, a triplet tied out into a quarter, and a quarter held under a triplet; the last quarter of bar 1 and the first of bar 2 are free to edit.
+    private const string TieInto = ":4 0.5 :8 -.5 {tu 3} 3.5 {tu 3} 5.5 {tu 3} :4 7.5 8.5 | 3.5 5.5 7.5 8.5";
+    private const string TieOut = ":4 0.5 :8 3.5 {tu 3} 5.5 {tu 3} 7.5 {tu 3} :4 -.5 8.5 | 3.5 5.5 7.5 8.5";
+    private const string HeldUnder = ":4 0.5 :8 (2.4 3.5) {tu 3} (-.4 5.5) {tu 3} (-.4 7.5) {tu 3} :4 0.5 8.5 | 3.5 5.5 7.5 8.5";
+
+    [Theory]
+    [InlineData(TieInto, 2880, 53)]
+    [InlineData(TieInto, 3840, 48)]
+    [InlineData(TieOut, 2880, 53)]
+    [InlineData(TieOut, 3840, 48)]
+    [InlineData(HeldUnder, 2880, 53)]
+    [InlineData(HeldUnder, 3840, 48)]
+    public void APitchEditElsewhere_LeavesATripletWithATieOrAHeldNote_AsItWas(string bars, long editedStart, int pitch)
+    {
+        var screen = Screen(bars);
+        var rig = new Rig(screen, StraightEighth, default);
+        var before = WrittenBeats(screen.Score);
+
+        rig.Apply(rig.Drag(rig.X(editedStart) + 8, rig.Y(pitch), rig.X(editedStart) + 8, rig.Y(pitch + 1)));
+
+        var after = WrittenBeats(screen.Score);
+        Assert.Equal(before.Count, after.Count);
+        var changed = Assert.Single(Enumerable.Range(0, before.Count), index => before[index] != after[index]);
+        // Only the fret of the edited note differs: one semitone up on the same string.
+        Assert.Equal(RaisedByOneFret(before[changed]), after[changed]);
+
+        screen.Undo();
+        Assert.Equal(before, WrittenBeats(screen.Score));
+    }
+
+    /// <summary>One text per beat of the song: bar, start, length, value, dots, tuplet, and each note's string, fret and ties.</summary>
+    private static List<string> WrittenBeats(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat =>
+            $"{beat.Voice.Bar.Index}:{beat.DisplayStart}+{beat.DisplayDuration} {beat.Duration} {beat.Dots} {beat.TupletNumerator}:{beat.TupletDenominator} "
+            + string.Join(",", beat.Notes.OrderBy(note => note.String).Select(note => $"s{note.String} f{note.Fret} {(note.IsTieDestination ? "tiedIn" : "-")} {(note.TieDestination is null ? "-" : "tiedOut")}")))];
+
+    private static string RaisedByOneFret(string beat) =>
+        System.Text.RegularExpressions.Regex.Replace(beat, @" f(\d+) ", match => $" f{int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) + 1} ");
 }

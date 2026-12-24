@@ -72,11 +72,12 @@ internal static class NoteCopies
         }
     }
 
-    /// <summary>The piece of a tie chain, as a detached copy (no tie links).</summary>
-    internal static ChainPiece Piece(Note piece, long chainStart)
+    /// <summary>The written piece of a note, as a detached copy (no tie links); <paramref name="cell"/> is the tuplet group of its beat.</summary>
+    internal static ChainPiece Piece(Note piece, long chainStart, TupletCell? cell)
     {
-        long start = (long)Math.Round(piece.Beat.Voice.Bar.MasterBar.Start + piece.Beat.DisplayStart);
-        return new ChainPiece((int)(start - chainStart), Clone(piece), BeatEffects.Of(piece.Beat));
+        var beat = piece.Beat;
+        long start = (long)Math.Round(beat.Voice.Bar.MasterBar.Start + TupletTime.StartInBar(beat));
+        return new ChainPiece((int)(start - chainStart), Clone(piece), BeatEffects.Of(beat), beat.Duration, (int)beat.Dots, cell);
     }
 
     private static MethodInfo FindCloneMethod()

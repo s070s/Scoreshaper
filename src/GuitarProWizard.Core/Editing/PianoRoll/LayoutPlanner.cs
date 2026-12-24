@@ -220,8 +220,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>
     /// One voice never holds two overlapping notes, but only a new, moved or resized note cuts others (D-overlap): a changed note ends where the next beat
     /// starts. A note that did not change is cut only by a later beat that holds a changed note it clashes with: one of its pitch or string, one that
-    /// starts where none of the note's own written pieces start (the note would sound under it) unless it goes on a chord mate, or a tuplet. Otherwise it is never cut: it is written
-    /// on as tied pieces in each later beat it spans.
+    /// starts where none of the note's own written pieces start (the note would sound under it) unless it goes on a chord mate. A tuplet group whose places the note
+    /// does not end on cuts it too. Otherwise it is never cut: it is written on as tied pieces in each later beat it spans.
     /// </summary>
     private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
     {
@@ -257,21 +257,21 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// A group cuts an unchanged note when it is a tuplet, or holds a changed note of the same pitch (or the same string), or a changed note that starts in the
+    /// A group cuts an unchanged note when it is in a tuplet the note does not fit, or holds a changed note of the same pitch (or the same string), or a changed note that starts in the
     /// middle of the note and is not the next piece of a chord mate. A changed note on another pitch and string that starts at one of the note's pieces lets it go on.
     /// A group that holds the next piece of a changed note that began with this note (the cut of one note of a chord) lets it go on too, as tied pieces
     /// across the new beat, so cutting one note of a chord keeps the others held.
     /// </summary>
     private bool CutsHeldNote(PlacedNote note, StartGroup noteGroup, StartGroup group)
     {
-        if (TupletCellAt(group.Slot) is not null)
+        if (TupletCellAt(group.Slot) is { } cell && !SitsOnPlaces(note, cell))
         {
             return true;
         }
 
         bool clashes = group.Notes.Any(other => !unchangedNotes.Contains(other)
             && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
-        bool startsAtOwnPiece = note.Pieces?.Any(piece => OnGrid(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
+        bool startsAtOwnPiece = note.Pieces?.Any(piece => SlotOf(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
         return clashes || (HasChangedNote(group) && !startsAtOwnPiece && !ContinuesChordMate(note, noteGroup, group));
     }
 
@@ -283,7 +283,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         heldGroup.Slot < group.Slot
         && group.Notes.Where(next => !unchangedNotes.Contains(next)).Any(next => heldGroup.Notes
             .Any(mate => !unchangedNotes.Contains(mate) && mate.Pitch == next.Pitch && StartKeyOf(mate) == StartKeyOf(held)
-                && OnGrid(StartKeyOf(mate) + mate.WrittenTicks) == group.Slot));
+                && EndSlotOf(mate) == group.Slot));
 
     /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
     private static PlacedNote CutAt(PlacedNote note, long writtenStart, long nextStart)
@@ -334,6 +334,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     private TupletCell? TupletCellAt(long tick) => tupletCells.FirstOrDefault(cell => tick >= cell.Start && tick < cell.End);
 
+    /// <summary>Where the written note ends: on a place when it ends inside a tuplet group, else on the nearest 64th.</summary>
+    private long EndSlotOf(PlacedNote note) => SlotOf(StartKeyOf(note) + note.WrittenTicks);
+
+    /// <summary>The start of the first tuplet group after the tick (the longest tick when there is none): a plain beat ends there at the latest.</summary>
+    private long NextCellStart(long tick) => tupletCells.Where(cell => cell.Start > tick).Select(cell => cell.Start).DefaultIfEmpty(long.MaxValue).Min();
+
     private string BuildBeats()
     {
         Beats = [];
@@ -366,7 +372,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
                 continue;
             }
 
-            long beatEnd = BeatEndOf(beat);
+            long beatEnd = Math.Min(BeatEndOf(beat), NextCellStart(beat.Start));
             beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, beatEnd) - beat.Start);
             if (beat.End > RangeEnd)
             {
@@ -383,11 +389,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// </summary>
     private long BeatEndOf(LayoutBeat beat)
     {
-        long EndOf(PlacedNote note) => OnGrid(StartKeyOf(note) + note.WrittenTicks);
         var unchanged = beat.Placed.Where(unchangedNotes.Contains).ToList();
         var changed = beat.Placed.Where(note => !unchangedNotes.Contains(note)).ToList();
-        long shortestUnchanged = unchanged.Count > 0 ? unchanged.Min(EndOf) : long.MinValue;
-        long longestChanged = changed.Count > 0 ? changed.Max(EndOf) : long.MinValue;
+        long shortestUnchanged = unchanged.Count > 0 ? unchanged.Min(EndSlotOf) : long.MinValue;
+        long longestChanged = changed.Count > 0 ? changed.Max(EndSlotOf) : long.MinValue;
         return Math.Max(shortestUnchanged, longestChanged);
     }
 
@@ -401,9 +406,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     {
         heldEnds.Clear();
         var held = new List<(LayoutBeat Origin, PlacedNote Note, long End)>();
-        foreach (var beat in Beats.Where(beat => beat.Cell is null))
+        foreach (var beat in Beats)
         {
-            held.AddRange(beat.Placed.Select(note => (beat, note, OnGrid(StartKeyOf(note) + note.WrittenTicks))).Where(entry => entry.Item3 > beat.End));
+            held.AddRange(beat.Placed.Select(note => (beat, note, EndSlotOf(note))).Where(entry => entry.Item3 > beat.End));
         }
 
         foreach (var (origin, note, end) in held.OrderBy(entry => entry.End))
@@ -427,15 +432,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         {
             int index = Beats.FindIndex(beat => beat.Start >= cursor);
             var next = index < 0 ? null : Beats[index];
-            if (next is not null && next.Start == cursor && next.Cell is not null)
-            {
-                break;
-            }
-
             if (next is null || next.Start != cursor)
             {
                 long gapEnd = Math.Min(end, next?.Start ?? end);
-                next = new LayoutBeat(cursor) { Span = (int)(gapEnd - cursor) };
+                next = HoldingBeat(cursor, gapEnd);
                 Beats.Insert(index < 0 ? Beats.Count : index, next);
             }
 
@@ -444,6 +444,22 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return cursor;
+    }
+
+    /// <summary>A beat without notes of its own that only holds earlier ones: whole places inside a tuplet group, else plain up to the next group.</summary>
+    private LayoutBeat HoldingBeat(long start, long wantedEnd)
+    {
+        var beat = new LayoutBeat(start);
+        if (TupletCellAt(start) is { } cell)
+        {
+            SetPlaces(beat, cell, wantedEnd);
+        }
+        else
+        {
+            beat.Span = (int)(Math.Min(wantedEnd, NextCellStart(start)) - start);
+        }
+
+        return beat;
     }
 
     /// <summary>Gives each beat a tied piece of every note it holds, after the places of the notes are chosen.</summary>
@@ -467,7 +483,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     // ----- Tuplets (BR-GB5) -----
 
     /// <summary>
-    /// The tuplet groups the notes are written in: the groups of notes that still sit in the group they were read from, and the groups of the grid's tuplet that
+    /// The tuplet groups the notes are written in: the groups of notes that still sit in a group they were read from, and the groups of the grid's tuplet that
     /// the notes fill. Groups never overlap: a note that is not in a group and touches it (a note moved or resized to another grid) takes the group's notes
     /// out of their group, so the notes follow the grid they were last placed on.
     /// </summary>
@@ -478,19 +494,55 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return [.. cells.OrderBy(cell => cell.Start)];
     }
 
-    /// <summary>True when the note sits on whole places of the group it was read from (a note that only changed pitch, or moved to another place of its group, does).</summary>
-    private static bool StaysInCell(PlacedNote note) => note.Cell is { } cell && cell.Holds(StartKeyOf(note), note.WrittenTicks);
+    /// <summary>The tuplet groups the note was read from: that of its first beat and those of its tied pieces.</summary>
+    private static IEnumerable<TupletCell> CellsReadFor(PlacedNote note) =>
+        (note.Pieces ?? []).Select(piece => piece.Cell).Append(note.Cell).OfType<TupletCell>().Distinct();
+
+    /// <summary>
+    /// True when the note still sits in a group it was read from: it lies on whole places inside it (a note that only changed pitch, or moved to another
+    /// place of its group, does), or it enters or leaves the group by a tie and every piece it had in the group is still on its places.
+    /// </summary>
+    private static bool StaysInCell(PlacedNote note, TupletCell cell)
+    {
+        if (note.Cell == cell && cell.Holds(StartKeyOf(note), note.WrittenTicks))
+        {
+            return true;
+        }
+
+        var inCell = (note.Pieces ?? []).Where(piece => piece.Cell == cell).ToList();
+        bool piecesOnPlaces = inCell.Count > 0 && inCell.All(piece => cell.Holds(StartKeyOf(note) + piece.RelativeStart, piece.SoundingTicks));
+        // The note covers no more of the group than those pieces: it was not moved or lengthened over other places.
+        return piecesOnPlaces && Math.Abs(TicksInside(note, cell) - inCell.Sum(piece => piece.SoundingTicks)) <= OnPlaceTolerance;
+    }
+
+    private static long TicksInside(PlacedNote note, TupletCell cell) =>
+        Math.Min(StartKeyOf(note) + note.WrittenTicks, cell.End) - Math.Max(StartKeyOf(note), cell.Start);
+
+    /// <summary>True when the part of the note inside the group starts on a place and lasts whole places, so it can be written there.</summary>
+    private static bool SitsOnPlaces(PlacedNote note, TupletCell cell)
+    {
+        long from = Math.Max(StartKeyOf(note), cell.Start);
+        long ticks = TicksInside(note, cell);
+        return ticks <= 0 || cell.Holds(from, ticks);
+    }
+
+    /// <summary>True when a note starts or ends inside the group. A note that only passes through needs no tuplet (and one value alone could not show it).</summary>
+    private static bool IsDivided(TupletCell cell, List<PlacedNote> notes)
+    {
+        bool IsInside(long tick) => tick > cell.Start + OnPlaceTolerance && tick < cell.End - OnPlaceTolerance;
+        return notes.Any(note => IsInside(StartKeyOf(note)) || IsInside(StartKeyOf(note) + note.WrittenTicks));
+    }
 
     /// <summary>The groups the notes were read from that they still sit in, without the groups another note touches or that overlap an earlier group.</summary>
     private static List<TupletCell> KeptCells(List<PlacedNote> notes)
     {
         var kept = new List<TupletCell>();
-        var candidates = notes.Where(StaysInCell).Select(note => note.Cell!).Distinct().OrderBy(cell => cell.Start);
+        var candidates = notes.SelectMany(note => CellsReadFor(note).Where(cell => StaysInCell(note, cell))).Distinct().OrderBy(cell => cell.Start);
         foreach (var cell in candidates)
         {
-            bool isTouched = notes.Any(note => !(StaysInCell(note) && note.Cell == cell) && StartKeyOf(note) < cell.End && StartKeyOf(note) + note.WrittenTicks > cell.Start);
+            bool isTouched = notes.Any(note => !StaysInCell(note, cell) && StartKeyOf(note) < cell.End && StartKeyOf(note) + note.WrittenTicks > cell.Start);
             bool overlaps = kept.Count > 0 && kept[^1].End > cell.Start;
-            if (!isTouched && !overlaps)
+            if (!isTouched && !overlaps && IsDivided(cell, notes))
             {
                 kept.Add(cell);
             }
@@ -607,11 +659,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return Math.Min(lastEnd, nextKey) <= cell.End + OnPlaceTolerance;
     }
 
-    /// <summary>A beat in a tuplet lasts whole places, to the next beat or the end of its longest note (to a place), and never past the group.</summary>
-    private static void SetTupletSpan(LayoutBeat beat, long nextStart, TupletCell cell)
+    /// <summary>A beat in a tuplet lasts whole places, to the next beat or to where its notes end it (to a place), and never past the group.</summary>
+    private void SetTupletSpan(LayoutBeat beat, long nextStart, TupletCell cell) =>
+        SetPlaces(beat, cell, Math.Min(Math.Min(nextStart, cell.End), BeatEndOf(beat)));
+
+    private static void SetPlaces(LayoutBeat beat, TupletCell cell, long wantedEnd)
     {
-        long longestEnd = beat.Placed.Max(note => StartKeyOf(note) + note.WrittenTicks);
-        long wantedEnd = Math.Min(Math.Min(nextStart, cell.End), longestEnd);
         int first = cell.PlaceAt(beat.Start);
         int end = Math.Clamp(cell.PlaceAt(wantedEnd), first + 1, cell.Notes);
         beat.Cell = cell;

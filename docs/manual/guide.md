@@ -1706,6 +1706,7 @@ More ways to work:
   inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
 - A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
   The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
+- Editing another note leaves a tuplet as it is, also when a note is tied into it or out of it, or is held under its notes.
 - A note that does not start on a written position keeps a small timing shift; see **What a Guitar Pro save keeps** under
   **The roll and your Guitar Pro file**.
 

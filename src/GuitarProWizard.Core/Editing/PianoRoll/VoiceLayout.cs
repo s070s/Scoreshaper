@@ -195,14 +195,14 @@ public sealed class VoiceLayout
 
     private static bool StartsChain(Note note) => !note.IsTieDestination || note.TieOrigin is null;
 
-    private static PlacedNote ReadNote(Note first, long beatStart, BeatEffects effects)
+    private PlacedNote ReadNote(Note first, long beatStart, BeatEffects effects)
     {
         var chain = SkipRules.TieOf(first);
         int pitch = MusicReader.SoundingPitch(first);
         int? stringNumber = first.Beat.Voice.Bar.Staff.IsStringed ? (int)first.String : null;
         int offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
         var template = NoteCopies.Detach(first, chain[^1]);
-        var pieces = chain.Count > 1 ? chain.Select(piece => NoteCopies.Piece(piece, beatStart)).ToList() : null;
+        var pieces = chain.Select(piece => NoteCopies.Piece(piece, beatStart, cellOf.GetValueOrDefault(piece.Beat))).ToList();
         return new PlacedNote(beatStart + offset, NoteLength.WrittenTicks(first), NoteLength.SoundTicks(first), pitch, stringNumber, template)
         {
             TemplatePitch = pitch,
