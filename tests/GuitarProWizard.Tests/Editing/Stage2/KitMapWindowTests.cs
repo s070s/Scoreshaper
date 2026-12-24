@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Tests.Tracks;
@@ -155,5 +156,148 @@ public class KitMapWindowTests
         Assert.Contains(new DrumPiece("Rim", Snare), pieces);
         Assert.Equal("Rim", DrumKit.NameOf(staff, Snare));
         Assert.Equal(MuteTriangle, pieces[^1].Sound);
+    }
+
+    private const int Kick = 36;
+    private const int OpenHiHat = 46;
+    private const int HalfOpenHiHat = 92;
+    private static readonly int[] KickHatSnareHat = [Kick, ClosedHiHat, Snare, ClosedHiHat];
+
+    /// <summary>A song with a drum track as Add track makes it (the whole standard drum list), one hit in each of its first bars.</summary>
+    internal static EditorScreen OpenNewDrums(params int[] sounds)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 0.6 r r r | r r r r | r r r r | r r r r |");
+        Assert.True(new AddTrackCommand(InstrumentFamily.Drums, 0, "Drums").Apply(score).Success);
+        for (int bar = 0; bar < sounds.Length; bar++)
+        {
+            Assert.True(new AddDrumHitCommand(new BeatPosition(DrumTrack, 0, bar, 0, 0), sounds[bar]).Apply(score).Success);
+        }
+
+        return new(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    /// <summary>Every hit of the drum track, in bar order, as the id and the number of the drum it plays.</summary>
+    internal static List<(int Id, int Sound)> Hits(Score score) =>
+        [.. score.Tracks[DrumTrack].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note =>
+        {
+            var drum = score.Tracks[DrumTrack].PercussionArticulations[(int)note.PercussionArticulation];
+            return ((int)drum.Id, (int)drum.OutputMidiNumber);
+        })];
+
+    internal static int PlaceOfDrum(EditorScreen screen, int id) =>
+        screen.Score.Tracks[DrumTrack].PercussionArticulations.ToList().FindIndex(drum => (int)drum.Id == id);
+
+    internal static void PointHitAt(EditorScreen screen, int bar, int id) =>
+        screen.Score.Tracks[DrumTrack].Staves[0].Bars[bar].Voices[0].Beats[0].Notes[0].PercussionArticulation = PlaceOfDrum(screen, id);
+
+    [Fact]
+    public void ANewDrumTrack_OkWithoutAChange_IsNotRefused_AndMakesNoUndoStep()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        int stepsBefore = screen.History.UndoSteps;
+        var state = new KitMapWindowState(screen, DrumTrack);
+
+        Assert.Equal("", state.Problem);
+        Assert.Equal("", state.Show());
+        var committed = state.Commit();
+
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal(stepsBefore, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ANewDrumTrack_OneDrumRenamed_IsKept_AndUndoGivesTheOldSong()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.Rows.First(row => row.Sound == Snare).Name = "Rim";
+
+        Assert.Equal("", state.Show());
+        var committed = state.Commit();
+
+        Assert.True(committed.Success, committed.Message);
+        Assert.Contains(KitMap.Read(screen.Score.Tracks[DrumTrack]), piece => piece.Name == "Rim");
+        screen.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void StandardKit_WithAHalfOpenHit_IsAccepted_AndTheHitStaysHalfOpen()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        PointHitAt(screen, 1, HalfOpenHiHat);
+        var state = new KitMapWindowState(screen, DrumTrack);
+
+        state.UseStandardKit();
+        Assert.Equal("", state.Show());
+        var committed = state.Commit();
+
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal([(Kick, Kick), (HalfOpenHiHat, OpenHiHat), (Snare, Snare), (ClosedHiHat, ClosedHiHat)], Hits(screen.Score));
+    }
+
+    [Fact]
+    public void ANewDrumTrack_ADrumMovedToTheNumberOfAnother_IsStillRefused()
+    {
+        var state = new KitMapWindowState(OpenNewDrums(KickHatSnareHat), DrumTrack);
+        state.Rows.First(row => row.Sound == Cowbell).Sound = Kick;
+
+        var committed = state.Commit();
+
+        Assert.False(committed.Success);
+        Assert.Contains($"MIDI number {Kick}", committed.Message);
+    }
+
+    [Fact]
+    public void OpenAndHalfOpenHiHat_MayShareAChangedNumber_AndTheirIdsStayAfterASave()
+    {
+        var screen = OpenNewDrums(ClosedHiHat, OpenHiHat, OpenHiHat);
+        PointHitAt(screen, 2, HalfOpenHiHat);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.Rows.Single(row => row.Source == PlaceOfDrum(screen, ClosedHiHat)).Sound = 22;
+        state.Rows.Single(row => row.Source == PlaceOfDrum(screen, OpenHiHat)).Sound = 26;
+        state.Rows.Single(row => row.Source == PlaceOfDrum(screen, HalfOpenHiHat)).Sound = 26;
+
+        var committed = state.Commit();
+
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal([(ClosedHiHat, 22), (OpenHiHat, 26), (HalfOpenHiHat, 26)], Hits(TestSongs.RoundTrip(screen.Score)));
+    }
+
+    [Fact]
+    public void StandardKit_PressedASecondTime_KeepsEveryHit()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var hits = Hits(screen.Score);
+        var state = new KitMapWindowState(screen, DrumTrack);
+
+        state.UseStandardKit();
+        Assert.Equal("", state.Show());
+        state.UseStandardKit();
+        var committed = state.Commit();
+
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal(hits, Hits(screen.Score));
+    }
+
+    [Fact]
+    public void StandardKit_AgainAfterADeletedDrum_KeepsEveryHit_AndCancelGivesTheOldSongBack()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var hits = Hits(screen.Score);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new KitMapWindowState(screen, DrumTrack);
+
+        state.UseStandardKit();
+        Assert.Equal("", state.Show());
+        Assert.True(state.Delete(state.Rows.First(row => row.Used == 0)).Success);
+        Assert.Equal("", state.Show());
+        state.UseStandardKit();
+        Assert.Equal("", state.Show());
+        Assert.Equal(hits, Hits(screen.Score));
+        state.Cancel();
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 }

@@ -104,4 +104,39 @@ public sealed class KitSaveTests : IDisposable
         Assert.False(result.Success);
         Assert.Contains("Nope", result.Message);
     }
+
+    [Fact]
+    public void AKitOfANewDrumTrack_IsSavedWhole_AndLoadsIntoAnotherSong_HalfOpenHitsStayingHalfOpen()
+    {
+        const int HalfOpenHiHat = 92;
+        const int OpenHiHat = 46;
+        var source = new KitMapWindowState(KitMapWindowTests.OpenNewDrums(), 1);
+        source.Rows.First(row => row.Sound == Snare).Head = KitHead.Diamond;
+
+        var saved = source.SaveAs("Full");
+
+        Assert.True(saved.Success, saved.Message);
+        Assert.Equal(source.Rows.Count, new KitStore(folder.Path).Find("Full")!.Count);
+
+        KitStore.Default = new KitStore(folder.Path);
+        var screen = KitMapWindowTests.OpenNewDrums(OpenHiHat);
+        KitMapWindowTests.PointHitAt(screen, 0, HalfOpenHiHat);
+        var state = new KitMapWindowState(screen, 1);
+        var loaded = state.Load("Full");
+        var committed = state.Commit();
+
+        Assert.True(loaded.Success, loaded.Message);
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal([(HalfOpenHiHat, OpenHiHat)], KitMapWindowTests.Hits(screen.Score));
+    }
+
+    [Fact]
+    public void AKitsFileWithoutDrumIds_IsStillRead()
+    {
+        File.WriteAllText(Path.Combine(folder.Path, "kits.json"), "{\"version\":1,\"kits\":{\"Old\":[{\"name\":\"Kick\",\"sound\":36,\"line\":9,\"head\":\"Normal\"}]}}");
+
+        var pieces = new KitStore(folder.Path).Find("Old")!;
+
+        Assert.Equal(36, Assert.Single(pieces).Sound);
+    }
 }

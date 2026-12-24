@@ -8,8 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The kits the person saved under a name ("Save as my kit" in the Kit map window), kept in one file, kits.json, next to settings.json and tunings.json:
-/// <c>{"version":1,"kits":{"My kit":[{"name":"Kick","sound":36,"line":9,"head":"Normal"}]}}</c>. A file that cannot be read means no saved kits (a kit that does
-/// not hold up is left out); one that cannot be written keeps the kits for this run only.
+/// <c>{"version":1,"kits":{"My kit":[{"name":"Kick","sound":36,"line":9,"head":"Normal","id":36}]}}</c>; a piece without an id (an older file) has its number as id.
+/// A file that cannot be read means no saved kits (a kit with a bad name, number or staff line is left out); one that cannot be written keeps the kits for this run only.
 /// </summary>
 public sealed class KitStore
 {
@@ -41,16 +41,19 @@ public sealed class KitStore
     /// <summary>The pieces saved under the name (any letter case), or null.</summary>
     public IReadOnlyList<KitPiece>? Find(string name) => kits.GetValueOrDefault(name.Trim());
 
-    /// <summary>Saves the pieces under the name, replacing a saved kit of that name. "" or the sentence that says why not.</summary>
-    public string Save(string name, IReadOnlyList<KitPiece> pieces)
+    /// <summary>
+    /// Saves the pieces under the name, replacing a saved kit of that name. <paramref name="listBefore"/> is the drum list they come from (see
+    /// <see cref="KitMap.Check"/>). "" or the sentence that says why not.
+    /// </summary>
+    public string Save(string name, IReadOnlyList<KitPiece> pieces, IReadOnlyList<KitPiece>? listBefore = null)
     {
-        string problem = name.Trim().Length is 0 or > LongestName ? $"Give the kit a name of 1 to {LongestName} letters." : KitMap.Check(pieces);
+        string problem = name.Trim().Length is 0 or > LongestName ? $"Give the kit a name of 1 to {LongestName} letters." : KitMap.Check(pieces, listBefore);
         if (problem.Length > 0)
         {
             return problem;
         }
 
-        kits[name.Trim()] = [.. pieces.Select(piece => piece with { Source = KitMap.NewPiece })];
+        kits[name.Trim()] = [.. pieces.Select(piece => piece with { Source = KitMap.NewPiece, Id = piece.DrumId })];
         Write();
         return "";
     }
@@ -76,8 +79,9 @@ public sealed class KitStore
             var read = new Dictionary<string, List<KitPiece>>();
             foreach (var (name, entries) in file is { Version: FileVersion, Kits: not null } ? file.Kits : [])
             {
-                var pieces = entries.Select(entry => new KitPiece(entry.Name, entry.Sound, entry.Line, KitMap.HeadFrom(entry.Head))).ToList();
-                if (name.Trim().Length is > 0 and <= LongestName && KitMap.Check(pieces).Length == 0)
+                var pieces = entries.Select(entry => new KitPiece(entry.Name, entry.Sound, entry.Line, KitMap.HeadFrom(entry.Head), Id: entry.Id ?? entry.Sound)).ToList();
+                // Two pieces on one number do not leave a kit out, so a saved kit cannot get lost; the Kit map refuses it on OK.
+                if (name.Trim().Length is > 0 and <= LongestName && KitMap.CheckPieces(pieces).Length == 0)
                 {
                     read[name] = pieces;
                 }
@@ -96,7 +100,7 @@ public sealed class KitStore
         try
         {
             Directory.CreateDirectory(folder);
-            var texts = kits.ToDictionary(entry => entry.Key, entry => entry.Value.Select(piece => new PieceEntry(piece.Name, piece.Sound, piece.StaffLine, KitMap.HeadWords[(int)piece.Head])).ToList());
+            var texts = kits.ToDictionary(entry => entry.Key, entry => entry.Value.Select(piece => new PieceEntry(piece.Name, piece.Sound, piece.StaffLine, KitMap.HeadWords[(int)piece.Head], piece.DrumId)).ToList());
             string json = JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Kits = texts });
             SafeFile.WriteAllText(Path.Combine(folder, FileName), json, new UTF8Encoding(false));
         }
@@ -111,7 +115,8 @@ public sealed class KitStore
         [property: JsonPropertyName("name")] string Name,
         [property: JsonPropertyName("sound")] int Sound,
         [property: JsonPropertyName("line")] int Line,
-        [property: JsonPropertyName("head")] string Head);
+        [property: JsonPropertyName("head")] string Head,
+        [property: JsonPropertyName("id")] int? Id);
 
     private sealed class StoreFile
     {

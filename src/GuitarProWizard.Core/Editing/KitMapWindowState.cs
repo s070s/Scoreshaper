@@ -26,10 +26,15 @@ public sealed class KitRow(KitPiece piece, int used)
     /// <summary>The place of the piece in the track's drum list before the window opened, or <see cref="KitMap.NewPiece"/>.</summary>
     public int Source { get; } = piece.Source;
 
+    /// <summary>The drum's own id (see <see cref="KitPiece.Id"/>).</summary>
+    public int? Id { get; } = piece.Id;
+
+    public int DrumId => Id ?? Sound;
+
     /// <summary>The hits of the song that play this piece (0 for a piece that is new).</summary>
     public int Used { get; } = used;
 
-    public KitPiece ToPiece() => new(Name, Sound, StaffLine, Head, Source);
+    public KitPiece ToPiece() => new(Name, Sound, StaffLine, Head, Source, Id);
 }
 
 /// <summary>
@@ -41,6 +46,7 @@ public sealed class KitMapWindowState
 {
     private readonly EditorScreen screen;
     private readonly int trackIndex;
+    private readonly IReadOnlyList<KitPiece> openedWith;
     private IReadOnlyList<IEditCommand>? heldRedo;
     private int shownSteps;
 
@@ -48,7 +54,8 @@ public sealed class KitMapWindowState
     {
         this.screen = screen;
         this.trackIndex = trackIndex;
-        Rows = [.. KitMap.Read(Track).Select(piece => new KitRow(piece, KitMap.UsedCount(Track, piece.Source)))];
+        openedWith = KitMap.Read(Track);
+        Rows = [.. openedWith.Select(piece => new KitRow(piece, KitMap.UsedCount(Track, piece.Source)))];
     }
 
     public ObservableCollection<KitRow> Rows { get; }
@@ -61,7 +68,7 @@ public sealed class KitMapWindowState
     public IReadOnlyList<KitPiece> Pieces => [.. Rows.Select(row => row.ToPiece())];
 
     /// <summary>"" when the rows can be a kit, else the sentence that says why not (two pieces on one number name both).</summary>
-    public string Problem => KitMap.Check(Pieces);
+    public string Problem => IsUnchanged ? "" : KitMap.Check(Pieces, openedWith);
 
     /// <summary>Adds a piece for a General MIDI number (or any number 0 to 127) at the end; refused naming the piece that has the number.</summary>
     public EditResult Add(int sound)
@@ -92,6 +99,8 @@ public sealed class KitMapWindowState
     /// <summary>Puts the standard kit of 18 in the rows (a piece with hits that is not in it stays).</summary>
     public void UseStandardKit()
     {
+        // The rows number the drums of the list from before the window opened, so the standard kit is worked out from that list, not from a shown change.
+        TakeBack();
         Rows.Clear();
         foreach (var piece in KitMap.Standard(Track))
         {
@@ -108,7 +117,7 @@ public sealed class KitMapWindowState
     /// <summary>Keeps the rows as they are under the name ("Save as my kit"); refused with a sentence when the name or the rows are not usable.</summary>
     public EditResult SaveAs(string name)
     {
-        string problem = KitStore.Default.Save(name, Pieces);
+        string problem = KitStore.Default.Save(name, Pieces, openedWith);
         return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
     }
 
@@ -132,17 +141,15 @@ public sealed class KitMapWindowState
         }
 
         var oldRows = Rows.ToList();
-        var loaded = new List<KitRow>();
-        foreach (var piece in saved)
+        var taken = new KitRow?[saved.Count];
+        // The same drum (id and name) first: the open and the half-open hi-hat have one name.
+        TakeRows(saved, oldRows, taken, (row, piece) => row.DrumId == piece.DrumId && HasName(row, piece));
+        TakeRows(saved, oldRows, taken, HasName);
+        var loaded = saved.Select((piece, index) =>
         {
-            var same = oldRows.Find(row => string.Equals(row.Name, piece.Name, StringComparison.OrdinalIgnoreCase));
-            if (same is not null)
-            {
-                oldRows.Remove(same);
-            }
-
-            loaded.Add(new KitRow(piece with { Source = same?.Source ?? KitMap.NewPiece }, same?.Used ?? 0));
-        }
+            var same = taken[index];
+            return new KitRow(piece with { Source = same?.Source ?? KitMap.NewPiece, Id = same?.Id ?? piece.Id }, same?.Used ?? 0);
+        }).ToList();
 
         var kept = oldRows.Where(row => row.Used > 0).ToList();
         Rows.Clear();
@@ -150,6 +157,21 @@ public sealed class KitMapWindowState
         return kept.Count == 0
             ? EditResult.Done([])
             : EditResult.Done([]) with { Message = $"Not in the saved kit, so they stay as they are: {string.Join(", ", kept.Select(row => $"{row.Name} ({row.Used} {(row.Used == 1 ? "hit" : "hits")})"))}." };
+    }
+
+    private static bool HasName(KitRow row, KitPiece piece) => string.Equals(row.Name, piece.Name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Gives every saved piece without a row the first free row that fits it, and takes that row out of the free ones.</summary>
+    private static void TakeRows(IReadOnlyList<KitPiece> saved, List<KitRow> free, KitRow?[] taken, Func<KitRow, KitPiece, bool> fits)
+    {
+        for (int index = 0; index < saved.Count; index++)
+        {
+            if (taken[index] is null && free.Find(row => fits(row, saved[index])) is { } row)
+            {
+                free.Remove(row);
+                taken[index] = row;
+            }
+        }
     }
 
     /// <summary>Shows the rows on the staff instead of what was shown before (nothing is shown while they clash). The sentence to tell the person, or "".</summary>
@@ -173,17 +195,17 @@ public sealed class KitMapWindowState
     public EditResult Commit()
     {
         TakeBack();
+        if (IsUnchanged)
+        {
+            Restore();
+            return EditResult.Done([]);
+        }
+
         string problem = Problem;
         if (problem.Length > 0)
         {
             Restore();
             return EditResult.Refused(problem);
-        }
-
-        if (IsUnchanged)
-        {
-            Restore();
-            return EditResult.Done([]);
         }
 
         heldRedo = null;
@@ -197,7 +219,7 @@ public sealed class KitMapWindowState
         Restore();
     }
 
-    private bool IsUnchanged => Pieces.SequenceEqual(KitMap.Read(Track));
+    private bool IsUnchanged => Pieces.SequenceEqual(openedWith);
 
     private void TakeBack()
     {

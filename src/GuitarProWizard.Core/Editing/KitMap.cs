@@ -18,12 +18,19 @@ public enum KitHead
 /// <summary>
 /// One piece of a drum track's kit map: its words, its MIDI number (channel 10), its place on the staff (half spaces, 0 above the top line to 12) and its note head.
 /// <paramref name="Source"/> is the place of the piece in the track's drum list before the change, or <see cref="KitMap.NewPiece"/> for a piece that is added.
+/// <paramref name="Id"/> is the drum's own id, which Hi-hat state and Rim shot know it by (the half-open hi-hat is 92 with the number 46); null for a piece the person
+/// adds, whose id is its number.
 /// </summary>
-public sealed record KitPiece(string Name, int Sound, int StaffLine, KitHead Head, int Source = KitMap.NewPiece);
+public sealed record KitPiece(string Name, int Sound, int StaffLine, KitHead Head, int Source = KitMap.NewPiece, int? Id = null)
+{
+    /// <summary>The id the drum of this piece has or gets.</summary>
+    public int DrumId => Id ?? Sound;
+}
 
 /// <summary>
 /// The kit map of a drum track: its drum list (alphaTab's InstrumentArticulation list, which Guitar Pro stores with each drum's name, number, staff line and head)
-/// seen as pieces. The rules for a changed kit live here: a number belongs to one piece, a staff line is 0 to 12, and the standard kit of 18 is one call.
+/// seen as pieces. The rules for a changed kit live here: a number belongs to one plain drum (a playing style such as the half-open hi-hat may share it), a staff line
+/// is 0 to 12, and the standard kit of 18 is one call.
 /// </summary>
 public static class KitMap
 {
@@ -38,13 +45,16 @@ public static class KitMap
     private const int UnknownStaffLine = 5;
     internal const string NoDrumList = "This track has no drum list to change.";
 
+    /// <summary>Open and half-open hi-hat, snare and rim shot: two ways to play one drum, so they may always have one number.</summary>
+    private static readonly (int Plain, int Style)[] SharedNumbers = [(46, 92), (38, 91)];
+
     /// <summary>The General MIDI percussion map, notes 35 to 81, in note order: the base of the kit map's number choice.</summary>
     public static IReadOnlyList<DrumPiece> GeneralMidi { get; } =
         [.. Enumerable.Range(FirstGeneralMidi, LastGeneralMidi - FirstGeneralMidi + 1).Select(sound => new DrumPiece(RollDrumRows.GeneralMidiNames[sound], sound))];
 
     /// <summary>The pieces of the track's drum list, in list order. Empty for a track without a drum list.</summary>
     public static IReadOnlyList<KitPiece> Read(Track track) =>
-        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, LineOf(drum), HeadOf(drum), index))];
+        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, LineOf(drum), HeadOf(drum), index, (int)drum.Id))];
 
     /// <summary>
     /// The standard kit of 18 with each piece's standard number, staff line and head. A piece the track has keeps its place in the list (so its hits stay);
@@ -58,7 +68,8 @@ public static class KitMap
         {
             var standard = DrumKitFixer.StandardDrumPlaying(sound);
             int source = PlainDrumPlace(track, sound);
-            pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : LineOf(standard), standard is null ? KitHead.Normal : HeadOf(standard), source));
+            int? id = source < 0 ? null : current[source].Id;
+            pieces.Add(new KitPiece(words, sound, standard is null ? UnknownStaffLine : LineOf(standard), standard is null ? KitHead.Normal : HeadOf(standard), source, id));
         }
 
         var kept = current.Where(piece => pieces.TrueForAll(standard => standard.Source != piece.Source) && UsedCount(track, piece.Source) > 0);
@@ -100,8 +111,18 @@ public static class KitMap
     /// <summary>True when the drum has a name somebody gave it (the Kit map, or a Guitar Pro file) and not one of alphaTab's standard names.</summary>
     public static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardElementType(drum.ElementType);
 
-    /// <summary>"" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both).</summary>
-    public static string Check(IReadOnlyList<KitPiece> pieces)
+    /// <summary>
+    /// "" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both). <paramref name="listBefore"/> is the drum
+    /// list the pieces come from: drums that stand there with their number already never clash with each other.
+    /// </summary>
+    public static string Check(IReadOnlyList<KitPiece> pieces, IReadOnlyList<KitPiece>? listBefore = null)
+    {
+        string problem = CheckPieces(pieces);
+        return problem.Length > 0 ? problem : CheckNumbers(pieces, listBefore ?? []);
+    }
+
+    /// <summary>"" when every piece by itself has a name, a number and a staff line that can be kept.</summary>
+    internal static string CheckPieces(IReadOnlyList<KitPiece> pieces)
     {
         foreach (var piece in pieces)
         {
@@ -121,9 +142,14 @@ public static class KitMap
             }
         }
 
+        return "";
+    }
+
+    private static string CheckNumbers(IReadOnlyList<KitPiece> pieces, IReadOnlyList<KitPiece> listBefore)
+    {
         for (int index = 1; index < pieces.Count; index++)
         {
-            var other = pieces.Take(index).FirstOrDefault(earlier => earlier.Sound == pieces[index].Sound);
+            var other = pieces.Take(index).FirstOrDefault(earlier => Clash(earlier, pieces[index], listBefore));
             if (other is not null)
             {
                 return $"{other.Name} and {pieces[index].Name} both use MIDI number {other.Sound}. Give one of them another number.";
@@ -132,6 +158,29 @@ public static class KitMap
 
         return "";
     }
+
+    private static bool Clash(KitPiece first, KitPiece second, IReadOnlyList<KitPiece> listBefore)
+    {
+        bool stoodSoBefore = StandsAsBefore(first, listBefore) && StandsAsBefore(second, listBefore);
+        if (first.Sound != second.Sound || stoodSoBefore || MayShare(first.DrumId, second.DrumId))
+        {
+            return false;
+        }
+
+        return CountsAsPlain(first, listBefore) && CountsAsPlain(second, listBefore);
+    }
+
+    private static bool StandsAsBefore(KitPiece piece, IReadOnlyList<KitPiece> listBefore) =>
+        piece.Source >= 0 && piece.Source < listBefore.Count && listBefore[piece.Source].Sound == piece.Sound;
+
+    /// <summary>The plain drum of a number has it as its id; a drum of the list that got another number counts as the plain drum of the new one.</summary>
+    private static bool CountsAsPlain(KitPiece piece, IReadOnlyList<KitPiece> listBefore)
+    {
+        bool hasNewNumber = piece.Source >= 0 && piece.Source < listBefore.Count && listBefore[piece.Source].Sound != piece.Sound;
+        return piece.DrumId == piece.Sound || hasNewNumber;
+    }
+
+    private static bool MayShare(int firstId, int secondId) => SharedNumbers.Contains((firstId, secondId)) || SharedNumbers.Contains((secondId, firstId));
 
     /// <summary>The drum's staff line on the kit map's scale; a line of alphaTab's list that is farther out than the scale goes (a ledger line far above the staff) shows at the end of it.</summary>
     private static int LineOf(InstrumentArticulation drum) => Math.Clamp((int)drum.StaffLine + StaffLineOffset, 0, HighestStaffLine);
@@ -151,7 +200,7 @@ public static class KitMap
     {
         var drum = new InstrumentArticulation
         {
-            Id = from?.Id ?? piece.Sound,
+            Id = from?.Id ?? piece.DrumId,
             ElementType = from is not null && piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from) ? from.ElementType : piece.Name,
             StaffLine = from is not null && piece.StaffLine == LineOf(from) ? from.StaffLine : piece.StaffLine - StaffLineOffset,
             OutputMidiNumber = piece.Sound,
@@ -258,6 +307,6 @@ public sealed class SetKitMapCommand(int trackIndex, IReadOnlyList<KitPiece> pie
             }
         }
 
-        return KitMap.Check(pieces);
+        return KitMap.Check(pieces, oldPieces);
     }
 }
