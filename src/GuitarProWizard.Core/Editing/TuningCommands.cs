@@ -144,7 +144,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     /// new ones where their pitches differ least. The same number of strings gives 0, and so does another instrument's tuning,
     /// where no place brings the strings close (then the strings count as added or taken off at the high end).
     /// </summary>
-    private static int MatchedShift(int[] oldPitches, IReadOnlyList<int> newPitches)
+    internal static int MatchedShift(int[] oldPitches, IReadOnlyList<int> newPitches)
     {
         int difference = newPitches.Count - oldPitches.Length;
         IEnumerable<int> Differences(int shift) => oldPitches

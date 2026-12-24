@@ -26,6 +26,7 @@ internal sealed class StringPlacer
     private readonly int[] newOpenPitches;
     private readonly int fretLimit;
     private readonly int stringShift;
+    private readonly int transposition;
     private readonly List<Chain> chains = [];
     private readonly List<Beat> beatsInOrder = [];
     /// <summary>The chain of every note and the note's place in it.</summary>
@@ -61,7 +62,8 @@ internal sealed class StringPlacer
 
     /// <param name="newOpenPitches">Open string pitches with the capo, lowest string first (index 0 = string 1).</param>
     /// <param name="stringShift">Strings added at the low end (minus = taken off): a note's own string now has that many more in its number.</param>
-    public StringPlacer(Staff staff, string trackName, int semitones, int[] newOpenPitches, int fretLimit, int stringShift = 0)
+    /// <param name="newTransposition">The transposition of the staff the notes go to, when that is not the staff they are read from.</param>
+    public StringPlacer(Staff staff, string trackName, int semitones, int[] newOpenPitches, int fretLimit, int stringShift = 0, int? newTransposition = null)
     {
         this.staff = staff;
         this.trackName = trackName;
@@ -69,6 +71,7 @@ internal sealed class StringPlacer
         this.newOpenPitches = newOpenPitches;
         this.fretLimit = fretLimit;
         this.stringShift = stringShift;
+        transposition = newTransposition ?? (int)staff.TranspositionPitch;
     }
 
     /// <summary>The new place of every note of the staff.</summary>
@@ -234,7 +237,8 @@ internal sealed class StringPlacer
             return;
         }
 
-        throw new PitchException(Problem(chain, fittingStrings.Count > 0));
+        var stuck = FirstStuckSpot(chain);
+        throw new PitchException(Problem(chain, stuck, fittingStrings.Count > 0), stuck.BarNumber, stuck.Target);
     }
 
     /// <summary>Strings where every note of the chain fits, the lowest highest-fret first, then the nearest to the old string.</summary>
@@ -515,7 +519,7 @@ internal sealed class StringPlacer
         // A tied note holds the note it is tied from (for example a harmonic), so that note decides its fret.
         var heldNote = MusicReader.TieStart(note);
         int open = newOpenPitches[stringNumber - 1];
-        int written = spot.Target + (int)staff.TranspositionPitch;
+        int written = spot.Target + transposition;
         int harmonicAbove = HarmonicPitches.Above(heldNote.HarmonicValue);
         Placement placement;
         if (heldNote.HarmonicType == HarmonicType.None)
@@ -574,15 +578,17 @@ internal sealed class StringPlacer
         }
 
         // The trill's second note is stored as a pitch (fret + open string), so it moves with the note.
-        int trillFret = (int)note.TrillValue + semitones - open;
+        int trillFret = (int)note.TrillValue + semitones + transposition - (int)staff.TranspositionPitch - open;
         return trillFret >= 0 && trillFret <= fretLimit;
     }
 
     // ----- Messages -----
 
-    private string Problem(Chain chain, bool hasFittingString)
+    /// <summary>The note a message names: the first one of the chain that fits no string at all, else the chain's first.</summary>
+    private NoteSpot FirstStuckSpot(Chain chain) => chain.Spots.FirstOrDefault(candidate => FirstFittingString(candidate) == NoString) ?? chain.Spots[0];
+
+    private string Problem(Chain chain, NoteSpot spot, bool hasFittingString)
     {
-        var spot = chain.Spots.FirstOrDefault(candidate => FirstFittingString(candidate) == NoString) ?? chain.Spots[0];
         string where = $"Bar {spot.BarNumber}, track \"{trackName}\"";
         string noteName = NoteNames.ToName(spot.Target);
         if (hasFittingString)
@@ -590,13 +596,13 @@ internal sealed class StringPlacer
             return $"{where}: the note {noteName} has no free string (other notes at the same time use the strings where it fits).";
         }
 
-        int lowestOpen = newOpenPitches.Min() - (int)staff.TranspositionPitch;
+        int lowestOpen = newOpenPitches.Min() - transposition;
         if (spot.Target < lowestOpen)
         {
             return $"{where}: the note {noteName} cannot be played after this change (it is lower than the lowest string).";
         }
 
-        int highestPlayable = newOpenPitches.Max() - (int)staff.TranspositionPitch + fretLimit;
+        int highestPlayable = newOpenPitches.Max() - transposition + fretLimit;
         if (spot.Target > highestPlayable)
         {
             return $"{where}: the note {noteName} would be higher than fret {fretLimit}, the highest this track can play.";

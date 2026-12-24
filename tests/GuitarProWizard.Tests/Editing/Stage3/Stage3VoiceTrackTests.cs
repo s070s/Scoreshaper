@@ -388,4 +388,27 @@ public class Stage3VoiceTrackTests
         Assert.NotNull(EditorTools.Registry.ForId("merge-tracks-as-voices"));
         Assert.NotNull(EditorTools.Registry.ForId("split-into-tracks"));
     }
+
+    [Theory]
+    [InlineData("tuning")]
+    [InlineData("capo")]
+    [InlineData("source transposes")]
+    [InlineData("target transposes")]
+    public void MergeTracks_KeepsHarmonicsTiesSlidesAndHammerOns_AndUndoPutsTheFileBack(string difference)
+    {
+        var score = TrackOperationTests.LinkedNotesSong(difference);
+        var expected = TrackOperationTests.Links(score.Tracks[1]);
+
+        var result = new MergeTracksAsVoicesCommand([0, 1]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, TrackOperationTests.Links(Assert.Single(score.Tracks)));
+        // A Guitar Pro file does not store the transposition set by hand on the target, so that song is not compared after saving.
+        if (difference != "target transposes")
+        {
+            Assert.Equal(expected, TrackOperationTests.Links(TestSongs.RoundTrip(score).Tracks[0]));
+        }
+
+        EditTestHelper.AssertUndoRestoresBytes(TrackOperationTests.LinkedNotesSong(difference), new MergeTracksAsVoicesCommand([0, 1]));
+    }
 }

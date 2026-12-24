@@ -23,7 +23,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private List<Bar> touchedBars = [];
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private BeatSnapshot? snapshot;
-    private StringRemoval? removal;
+    private NoteRefretter? refretter;
 
     public string Description => "Merge tracks as voices";
 
@@ -65,7 +65,17 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         MoveVoices(score, targetStaff, lanes, keptVoices);
         TrackLayout.SetOrder(score, score.Tracks.Where(track => !sources.Contains(track)));
         AddVoiceCommand.Finish(touchedBars);
-        return EditResult.Done([.. targetStaff.Bars.Select(bar => (int)bar.Index)]) with { Message = string.Join(" ", removal!.Sentences()) };
+        try
+        {
+            refretter!.CheckSound(targetStaff);
+        }
+        catch (TrackOperationException wrongSound)
+        {
+            Undo(score);
+            return EditResult.Refused(wrongSound.Message);
+        }
+
+        return EditResult.Done([.. targetStaff.Bars.Select(bar => (int)bar.Index)]) with { Message = string.Join(" ", refretter.Sentences()) };
     }
 
     public void Undo(Score score)
@@ -127,11 +137,10 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         snapshot = BeatSnapshot.Take(voices.SelectMany(entry => entry.Voice.Beats).Where(beat => beat.Notes.Count > 0));
         var sourceBars = lanes.SelectMany(lane => lane.Staff.Bars).Distinct().ToList();
         automations = VoiceSlots.CaptureAutomations(sourceBars);
-        var heights = new StringRemoval(lanes.Select(lane => lane.Staff).Distinct());
-        removal = heights;
         try
         {
-            voices.ForEach(entry => NoteRefretter.FitVoice(entry.Voice, entry.Lane.Staff, targetStaff, (int)entry.Voice.Bar.Index + 1, heights));
+            refretter = new NoteRefretter(lanes.Select(lane => lane.Staff).Distinct().ToList(), targetStaff);
+            voices.ForEach(entry => refretter.FitVoice(entry.Voice, entry.Lane.Staff, (int)entry.Voice.Bar.Index + 1));
         }
         catch (TrackOperationException problem)
         {

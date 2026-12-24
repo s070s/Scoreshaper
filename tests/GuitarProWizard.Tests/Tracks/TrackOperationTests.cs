@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Tracks;
 
@@ -459,5 +460,116 @@ public class TrackOperationTests
     public void ValidateAcceptsDefaults(TrackOperationKind kind)
     {
         Assert.Equal("", TrackOperationRunner.Validate(new TrackOperationSettings { Kind = kind }));
+    }
+
+    private const string EmptyGuitar = "\\track \"A\" :1 r | r | r | r |";
+
+    // Natural and artificial harmonic, a tie into a chord, a slide, a hammer-on and a tie over a bar line.
+    private const string LinkedNotes =
+        "\\track \"B\" :4 7.6{nh} 5.5{ah 12} 3.2 (5.3 -.2) | 7.4{sl} 9.4 5.3{h} 7.3 | r r r 3.2 | (5.3 -.2) r r r |";
+
+    internal static Score LinkedNotesSong(string difference)
+    {
+        var score = TrackSongs.Build(EmptyGuitar, LinkedNotes);
+        if (difference == "tuning")
+        {
+            Assert.True(new SetTuningCommand(1, [38, 45, 50, 55, 59, 64], 0, TuningKeep.Frets).Apply(score).Success);
+        }
+        else if (difference == "capo")
+        {
+            Assert.True(new SetCapoCommand(1, 2, TuningKeep.Frets).Apply(score).Success);
+        }
+        else
+        {
+            score.Tracks[difference == "source transposes" ? 1 : 0].Staves[0].TranspositionPitch = difference == "source transposes" ? -2 : 2;
+        }
+
+        return score;
+    }
+
+    /// <summary>Every note in time order: its place, sounding pitch and which links lead into it.</summary>
+    internal static List<string> Links(Track track) =>
+        [.. TrackSongs.Notes(track)
+            .OrderBy(note => note.Beat.Voice.Bar.Index).ThenBy(note => note.Beat.Index).ThenBy(note => Core.Music.MusicReader.TieStart(note).RealValue)
+            .Select(note => $"{note.Beat.Voice.Bar.Index}.{note.Beat.Index}:{(int)Core.Music.MusicReader.TieStart(note).RealValue}" +
+                $"{(note.IsTieDestination ? " tied" : "")}{(note.HammerPullOrigin is null ? "" : " hammered")}{(note.SlideOrigin is null ? "" : " slid")}")];
+
+    [Theory]
+    [InlineData("tuning")]
+    [InlineData("capo")]
+    public void Merge_KeepsHarmonicsTiesSlidesAndHammerOns(string difference)
+    {
+        var score = LinkedNotesSong(difference);
+        var expected = Links(score.Tracks[1]);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        Assert.Equal(expected, Links(Assert.Single(score.Tracks)));
+        Assert.Equal(expected, Links(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void Merge_MovesTheSecondNoteOfATrillWithItsNote()
+    {
+        var score = TrackSongs.Build("\\track \"A\" :1 r |", "\\track \"B\" :4 5.3{tr 7 16} r r r |");
+        score.Tracks[0].Staves[0].TranspositionPitch = 2;
+        static (int, int) Heard(Note note) => ((int)note.RealValue, (int)(note.TrillValue - note.Beat.Voice.Bar.Staff.TranspositionPitch));
+        var expected = Heard(TrackSongs.Notes(score.Tracks[1]).Single());
+
+        // A transposition set by hand is not in a Guitar Pro file, so the merge that works on the song itself is used.
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+
+        Assert.Equal(expected, Heard(TrackSongs.Notes(Assert.Single(score.Tracks)).Single()));
+    }
+
+    [Fact]
+    public void Merge_RefusesAHarmonicTheFirstTrackCannotPlay_NamingBarAndNote()
+    {
+        var score = TrackSongs.Build("\\track \"A\" :1 r |", "\\track \"B\" \\tuning e4 b3 g3 d3 a2 d2 :4 12.6{nh} r r r |");
+
+        var error = Assert.Throws<TrackOperationException>(() => Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" }));
+
+        Assert.Contains("note D3 in bar 1", error.Message);
+        Assert.Equal(2, score.Tracks.Count);
+    }
+
+    [Theory]
+    [InlineData("\\tuning e4 b3 g3 d3 a2 d2")]
+    [InlineData("\\instrument piano \\tuning piano")]
+    public void Merge_AHarmonicTiedOverABarLine_StaysTiedAndSoundsTheSame(string firstTrack)
+    {
+        var score = TrackSongs.Build($"\\track \"A\" {firstTrack} :1 r | r |", "\\track \"B\" :4 r r r 5.6{nh} | -.6 r r r |");
+        var expected = Links(score.Tracks[1]);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        Assert.Equal(expected, Links(Assert.Single(score.Tracks)));
+        Assert.Equal(expected, Links(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void Merge_AMutedNoteOnTheLowString_StaysOnItAtFretZero()
+    {
+        var score = TrackSongs.Build("\\track \"A\" :1 r |", "\\track \"B\" \\tuning e4 b3 g3 d3 a2 d2 :4 x.6 r r r |");
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        var note = TrackSongs.Notes(Assert.Single(score.Tracks)).Single();
+        Assert.Equal((true, 1, 0), (note.IsDead, (int)note.String, (int)note.Fret));
+    }
+
+    [Theory]
+    [InlineData("\\tuning G2 D2 A1 E1", "\\tuning G2 D2 A1 E1 B0")]
+    [InlineData("\\tuning G2 D2 A1 E1", "\\tuning C3 G2 D2 A1 E1 B0")]
+    [InlineData("\\tuning G2 D2 A1 E1 B0", "\\tuning G2 D2 A1 E1")]
+    public void Merge_ABassWithAnotherNumberOfStrings_KeepsStringsAndFrets(string moving, string first)
+    {
+        var score = TrackSongs.Build($"\\track \"A\" \\instrument 33 {first} :1 r |", $"\\track \"B\" \\instrument 33 {moving} :4 5.4 3.3 7.2 2.1 |");
+        static List<(int, int)> Places(Track track) => [.. TrackSongs.Notes(track).Select(note => ((int)note.StringTuning, (int)note.Fret))];
+        var expected = Places(score.Tracks[1]);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+        Assert.Equal(expected, Places(Assert.Single(score.Tracks)));
     }
 }

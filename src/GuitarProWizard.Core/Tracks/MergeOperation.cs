@@ -37,9 +37,11 @@ internal sealed class MergeOperation : ITrackOperation
         // Work on a copy so a failure part-way never leaves the song half merged.
         var copiedScore = ScoreCopier.DeepCopy(score);
         var sourceTracks = selectedInOrder.Select(index => copiedScore.Tracks[index]).ToList();
-        var removal = new StringRemoval(sourceTracks.SelectMany(track => track.Staves));
-        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, removal);
-        warnings.AddRange(removal.Sentences().Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
+        var sourceStaves = sourceTracks.SelectMany(track => track.Staves).ToList();
+        var refretter = new NoteRefretter(sourceStaves, sourceTracks[0].Staves[0]);
+        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, refretter);
+        CheckSound(copiedScore, mergedTrack, sourceTracks, refretter, settings.Kind);
+        warnings.AddRange(refretter.Sentences().Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
             KeptTracks.MarkTrack(mergedTrack);
@@ -68,6 +70,14 @@ internal sealed class MergeOperation : ITrackOperation
         TrackListEditor.SetTracks(score, tracks, settings.Kind);
     }
 
+    /// <summary>Ties are found only when a song is finished, so the copy is finished with the merged track and compared before the song changes.</summary>
+    private static void CheckSound(Score copiedScore, Track mergedTrack, List<Track> sourceTracks, NoteRefretter refretter, TrackOperationKind kind)
+    {
+        var merged = sourceTracks.Skip(1).ToHashSet();
+        TrackListEditor.SetTracks(copiedScore, copiedScore.Tracks.Where(track => !merged.Contains(track)).ToList(), kind);
+        refretter.CheckSound(mergedTrack.Staves[0]);
+    }
+
     private static void CheckDrumsNotMixed(Score score, List<int> selectedInOrder)
     {
         int drumTrackCount = selectedInOrder.Count(index => score.Tracks[index].IsPercussion);
@@ -77,7 +87,7 @@ internal sealed class MergeOperation : ITrackOperation
         }
     }
 
-    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount, StringRemoval removal)
+    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount, NoteRefretter refretter)
     {
         var mergedTrack = sourceTracks[0];
         var targetStaff = mergedTrack.Staves[0];
@@ -85,7 +95,7 @@ internal sealed class MergeOperation : ITrackOperation
         var previousSlots = new Dictionary<VoiceSource, int>();
         for (int barIndex = 0; barIndex < barCount; barIndex++)
         {
-            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots, removal);
+            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots, refretter);
         }
 
         PadVoices(targetStaff);
@@ -101,7 +111,7 @@ internal sealed class MergeOperation : ITrackOperation
 
     /// <summary>Merges one bar and returns the slot each source voice got, so the next bar can keep it.</summary>
     private static Dictionary<VoiceSource, int> MergeBar(
-        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots, StringRemoval removal)
+        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots, NoteRefretter refretter)
     {
         var targetBar = targetStaff.Bars[barIndex];
         var noteVoices = CollectNoteVoices(sourceStaves, barIndex);
@@ -119,7 +129,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         foreach (var noteVoice in noteVoices)
         {
-            NoteRefretter.FitVoice(noteVoice.Voice, noteVoice.Staff, targetStaff, barIndex + 1, removal);
+            refretter.FitVoice(noteVoice.Voice, noteVoice.Staff, barIndex + 1);
         }
 
         var slots = ChooseSlots(noteVoices, previousSlots);

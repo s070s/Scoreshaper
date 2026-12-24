@@ -1,7 +1,13 @@
 namespace GuitarProWizard.Core.Pitch;
 
 /// <summary>A note that cannot be placed after transposing or retuning; the song fails with this reason.</summary>
-public sealed class PitchException(string message) : Exception(message);
+public sealed class PitchException(string message, int barNumber = 0, int pitch = 0) : Exception(message)
+{
+    /// <summary>The bar and sounding pitch of the note that cannot be placed; 0 when the message is about something else.</summary>
+    public int BarNumber { get; } = barNumber;
+
+    public int Pitch { get; } = pitch;
+}
 
 /// <summary>A new tuning for one track (lowest string first, without capo) and its plain name.</summary>
 public sealed record NewTuning(int[] LowToHigh, string Name);

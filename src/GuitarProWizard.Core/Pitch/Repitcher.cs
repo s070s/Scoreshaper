@@ -115,9 +115,13 @@ public static class Repitcher
     }
 
     /// <summary>Notes are taken out and put back per beat, because a beat looks its notes up by string.</summary>
-    internal static void ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones)
+    internal static void ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones) =>
+        ApplyPlacements(staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats), placements, semitones);
+
+    /// <param name="trillShift">How far the stored second note of a trill moves.</param>
+    internal static void ApplyPlacements(IEnumerable<Beat> beats, Dictionary<Note, Placement> placements, int trillShift)
     {
-        foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        foreach (var beat in beats)
         {
             var notes = beat.Notes.ToList();
             if (!notes.Any(placements.ContainsKey))
@@ -130,7 +134,7 @@ public static class Repitcher
             {
                 if (placements.TryGetValue(note, out Placement? placement))
                 {
-                    StaffPitch.ShiftTrill(note, semitones);
+                    StaffPitch.ShiftTrill(note, trillShift);
                     note.String = placement.String;
                     note.Fret = placement.Fret;
                     note.HarmonicType = placement.HarmonicType;
