@@ -306,4 +306,38 @@ public sealed class WatchBatchTests : IDisposable
         Assert.Equal(2, log.Split("Replaced the files of Scale.gp").Length - 1);
         Assert.Equal(1, third.Successful);
     }
+
+    [Fact]
+    public async Task Preview_ThenWatchFolder_DoesNotSkipANewSongAsSameMusic()
+    {
+        WriteSong("Riff.gp", OtherTab);
+        var settings = WatchSettings();
+        settings.Library.SkipSameMusic = true;
+        var preview = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        var session = new WatchSession();
+        session.Seed(preview.Files);
+        WriteSong("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
+
+        var result = await Run(settings, ["Riff again.gp"], session);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+    }
+
+    [Fact]
+    public async Task WatchSession_AfterTheOriginalWasRenamed_TheNextTwinIsStillSkipped()
+    {
+        var settings = WatchSettings();
+        settings.Library.SkipSameMusic = true;
+        var session = new WatchSession();
+        WriteSong("Fade.gp", OtherTab);
+        await Run(settings, ["Fade.gp"], session);
+        File.Move(Path.Combine(input, "Fade.gp"), Path.Combine(input, "Metallica - Fade.gp"));
+        await Run(settings, ["Metallica - Fade.gp"], session);
+        WriteSong("Zeta.gp", OtherTab.Replace("Riff", "Zeta", StringComparison.Ordinal));
+
+        var result = await Run(settings, ["Zeta.gp"], session);
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single().Status);
+        Assert.Equal("Metallica - Fade.gp", result.Files.Single().SameMusicAs);
+    }
 }

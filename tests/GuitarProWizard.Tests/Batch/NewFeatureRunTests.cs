@@ -550,4 +550,194 @@ public sealed class NewFeatureRunTests : IDisposable
           </part>
         </score-partwise>
         """;
+
+    private const string DropD = "\\title \"Scale\" \\tuning E4 B3 G3 D3 A2 D2 . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |";
+
+    /// <summary>Calls back at once (Progress would post later), so a test can stop the run at a known song.</summary>
+    private sealed class CancelAfter(string song, CancellationTokenSource source) : IProgress<BatchProgress>
+    {
+        public void Report(BatchProgress value)
+        {
+            if (value.FinishedFile?.RelativePath == song)
+            {
+                source.Cancel();
+            }
+        }
+    }
+
+    /// <summary>Two songs with the same music; a.gp cannot be saved because a folder has the name of its file.</summary>
+    private WizardSettings TwinsWhereTheFirstFails()
+    {
+        AddSong("a.gp", CMajorRiff);
+        AddSong("b.gp", CMajorRiff.Replace("Scale", "Scalf"));
+        Directory.CreateDirectory(Path.Combine(output, "a", "a - 01.gp"));
+        var settings = WholeSongSettings();
+        settings.Run.ParallelFiles = false;
+        settings.Library.SkipSameMusic = true;
+        return settings;
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_TheFirstTwinIsRefusedByTheTuningFilter_TheSecondIsWritten()
+    {
+        AddSong("a.gp", DropD);
+        AddSong("b.gp", CMajorRiff);
+        var settings = WholeSongSettings();
+        settings.Library.SkipSameMusic = true;
+        settings.Library.Tunings = "Standard";
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Skipped, files[0].Status);
+        Assert.Equal(FileStatus.Success, files[1].Status);
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_TheFirstTwinFails_TheSecondIsWritten()
+    {
+        var settings = TwinsWhereTheFirstFails();
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Failed, files[0].Status);
+        Assert.Equal(FileStatus.Success, files[1].Status);
+        Assert.Equal("", files[1].SameMusicAs);
+        Assert.True(File.Exists(files[1].Parts.Single().Outputs.Single()));
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_AmongSeveralTwinsOfAFailedSong_OnlyTheNextIsWritten()
+    {
+        var settings = TwinsWhereTheFirstFails();
+        AddSong("c.gp", CMajorRiff.Replace("Scale", "Scalg"));
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal([FileStatus.Failed, FileStatus.Success, FileStatus.Skipped], files.Select(file => file.Status));
+        Assert.Equal("b.gp", files[2].SameMusicAs);
+        Assert.StartsWith("Same music as b.gp, saved as ", files[2].Reason);
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_ACancelledRun_WritesNothingMoreAndDoesNotCallTheTwinSaved()
+    {
+        var settings = TwinsWhereTheFirstFails();
+        using var source = new CancellationTokenSource();
+
+        var result = await new BatchProcessor().RunAsync(settings, false, new CancelAfter("b.gp", source), source.Token);
+
+        Assert.Equal(FileStatus.Cancelled, result.Files[1].Status);
+        Assert.Equal("", result.Files[1].SameMusicAs);
+        Assert.Empty(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_InTheDemo_TheTwinWrittenLaterCountsAsOneOfTheSongs()
+    {
+        var settings = TwinsWhereTheFirstFails();
+
+        var files = (await new BatchProcessor(songLimit: 1).RunAsync(settings, false, null, CancellationToken.None)).Files;
+
+        Assert.Equal(FileStatus.Success, files[1].Status);
+    }
+
+    /// <summary>Two bars that do not repeat each other, also not transposed.</summary>
+    private const string TwoRiffs = "\\title \"Two\" . :4 3.5 0.4 2.4 3.4 | :4 0.5 2.5 3.5 2.5 |";
+
+    private WizardSettings RiffSettings(bool parallel)
+    {
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Library.SkipSameMusic = true;
+        settings.Run.ParallelFiles = parallel;
+        return settings;
+    }
+
+    private static void AssertEveryPartWritten(FileReport file)
+    {
+        Assert.Equal([FileStatus.Success, FileStatus.Success], file.Parts.Select(part => part.Status));
+        Assert.All(file.Parts, part => Assert.True(File.Exists(part.Outputs.Single()), part.Outputs.Single()));
+    }
+
+    [Theory]
+    [InlineData(false, "Alpha - Copy.gp", null)]
+    [InlineData(true, "Alpha - Copy.gp", null)]
+    [InlineData(false, "Alpha - Copy.gp", "Alpha (1).gp")]
+    public async Task SkipSameMusicAcrossSongs_ExactCopiesThatSortFirst_TheOriginalKeepsEveryRiff(bool parallel, string copy, string? secondCopy)
+    {
+        AddSong("Alpha.gp", TwoRiffs);
+        string[] copies = secondCopy == null ? [copy] : [copy, secondCopy];
+        foreach (string name in copies)
+        {
+            File.Copy(Path.Combine(input, "Alpha.gp"), Path.Combine(input, name));
+        }
+
+        var files = (await Run(RiffSettings(parallel))).Files;
+
+        AssertEveryPartWritten(files.Single(file => file.RelativePath == "Alpha.gp"));
+        Assert.All(files.Where(file => file.RelativePath != "Alpha.gp"), file => Assert.Equal(FileStatus.Skipped, file.Status));
+        Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public async Task SkipSameMusicAcrossSongs_WithAThirdSongThatSharesARiff_TheOriginalKeepsEveryRiff()
+    {
+        AddSong("Alpha.gp", TwoRiffs);
+        File.Copy(Path.Combine(input, "Alpha.gp"), Path.Combine(input, "Alpha - Copy.gp"));
+        AddSong("Gamma.gp", "\\title \"Gamma\" . :4 3.5 0.4 2.4 3.4 | :2 5.4 9.4 |");
+
+        var files = (await Run(RiffSettings(false))).Files;
+
+        AssertEveryPartWritten(files.Single(file => file.RelativePath == "Alpha.gp"));
+        Assert.Equal(FileStatus.Skipped, files.Single(file => file.RelativePath == "Alpha - Copy.gp").Status);
+        var gamma = files.Single(file => file.RelativePath == "Gamma.gp");
+        Assert.Equal([FileStatus.Skipped, FileStatus.Success], gamma.Parts.Select(part => part.Status));
+        Assert.Equal(3, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public async Task SkipSameMusicAcrossSongs_TheOlderFileInTheLaterFolderIsTheOriginal()
+    {
+        Directory.CreateDirectory(Path.Combine(input, "one"));
+        Directory.CreateDirectory(Path.Combine(input, "two"));
+        AddSong(Path.Combine("two", "Alpha.gp"), TwoRiffs);
+        File.Copy(Path.Combine(input, "two", "Alpha.gp"), Path.Combine(input, "one", "Alpha.gp"));
+        File.SetCreationTimeUtc(Path.Combine(input, "two", "Alpha.gp"), DateTime.UtcNow.AddDays(-10));
+
+        var files = (await Run(RiffSettings(false))).Files;
+
+        AssertEveryPartWritten(files.Single(file => file.RelativePath == Path.Combine("two", "Alpha.gp")));
+        Assert.Equal(FileStatus.Skipped, files.Single(file => file.RelativePath == Path.Combine("one", "Alpha.gp")).Status);
+        Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SkipSameMusic_ANameLikeACopyGivesWayToTheOtherSong(bool parallel)
+    {
+        AddSong("Song.gp", CMajorRiff);
+        AddSong("Song (1).gp", CMajorRiff.Replace("Scale", "Scalf"));
+        var settings = WholeSongSettings();
+        settings.Run.ParallelFiles = parallel;
+        settings.Library.SkipSameMusic = true;
+
+        var files = (await Run(settings)).Files;
+
+        Assert.Equal(FileStatus.Success, files.Single(file => file.RelativePath == "Song.gp").Status);
+        Assert.Equal("Song.gp", files.Single(file => file.RelativePath == "Song (1).gp").SameMusicAs);
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void PartRegister_AnOriginalThatClaimsAfterItsCopy_StillGetsThePart()
+    {
+        var register = PartRegister.Load(output);
+
+        Assert.Null(register.Claim("Guitars", "riff", new PartOrder(1, 0), "Alpha - Copy.gp"));
+        Assert.Null(register.Claim("Guitars", "riff", new PartOrder(0, 0), "Alpha.gp"));
+    }
 }

@@ -8,7 +8,8 @@ namespace GuitarProWizard.Core.Batch;
 /// <summary>
 /// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs (or, with
 /// "Also across songs", parts) with the same music after. Of exact copies the file with the shortest name is kept (see
-/// <see cref="ExactCopies"/>); of songs with the same music the first file in path order.
+/// <see cref="ExactCopies"/>); of songs with the same music the first one in the song order (see <see cref="SongOrder"/>)
+/// whose files are saved.
 /// </summary>
 public static class LibraryChecks
 {
@@ -98,49 +99,91 @@ public static class LibraryChecks
     }
 
     /// <summary>
-    /// Finds songs whose music equals an earlier song's. Equal fingerprints are confirmed by reading both files again
-    /// and comparing their full music text, so only songs that truly sound the same are marked. With skipSameMusic,
-    /// such a song counts as skipped and, in Process, the files it wrote in this run are deleted. Preview never deletes:
-    /// its file list only names the files Process would write, which may be older files already on disk.
-    /// A watch batch also gives <paramref name="earlierSongs"/> (the songs the watch session already processed): they can be the
-    /// original of a song of the batch, and they are never changed.
+    /// Finds songs whose music equals an earlier song's. Only a song whose files are saved can be the original; fingerprints
+    /// that are equal are confirmed by reading both files again and comparing their full music text, so only songs that
+    /// truly sound the same are marked. With skipSameMusic, such a song counts as skipped and, in Process, the files it
+    /// wrote in this run are deleted. Preview never deletes: its file list only names the files Process would write, which
+    /// may be older files already on disk. A watch batch also gives <paramref name="earlierSongs"/> (the songs the watch
+    /// session already processed): they can be the original of a song of the batch, and they are never changed.
+    /// Returns the songs that were left out before writing for a song that has not saved their music.
     /// </summary>
-    public static void MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, RunLog log, bool acrossSongsFollows = false, IReadOnlyList<FileReport>? earlierSongs = null)
+    public static List<FileReport> MarkSameMusic(FileReport[] reports, bool skipSameMusic, bool previewOnly, IReadOnlyList<FileReport>? earlierSongs = null)
     {
         var batch = reports.ToHashSet();
-        var batchNames = reports.Select(report => report.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var earlier = (earlierSongs ?? []).Where(song => song.Status == FileStatus.Success && !batchNames.Contains(song.RelativePath));
-        var groups = reports.Concat(earlier)
+        var songs = reports.Concat(SavedEarlierSongs(reports, earlierSongs)).ToList();
+        var groups = songs
             .Where(report => report.Facts != null && report.Facts.MusicFingerprint.Length > 0)
             .GroupBy(report => report.Facts!.MusicFingerprint)
             .Where(group => group.Count() > 1);
         foreach (var group in groups)
         {
-            // An exact copy comes after its original, whatever the names are ("Alpha copy.gp" sorts before "Alpha.gp").
-            var ordered = group.OrderBy(batch.Contains).ThenBy(report => report.ExactCopyOf.Length > 0)
-                .ThenBy(report => report.RelativePath, StringComparer.OrdinalIgnoreCase).ToList();
-            string? originalText = MusicTextOrNull(ordered[0].SourcePath);
-            foreach (var report in ordered.Skip(1).Where(batch.Contains))
+            var ordered = group.OrderBy(batch.Contains).ThenBy(report => report, SongOrder.Instance).ToList();
+            var (original, originalText) = FirstReadableSavedSong(ordered);
+            if (original == null)
             {
-                // A song skipped before it was written was already confirmed against its earlier twin.
-                bool decidedBeforeWriting = report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0;
-                if (!decidedBeforeWriting && (originalText == null || MusicTextOrNull(report.SourcePath) != originalText))
+                continue;
+            }
+
+            var others = ordered.Where(report => report != original && batch.Contains(report))
+                .Where(report => IsLeftOutBeforeWriting(report) || HasSavedFiles(report));
+            foreach (var report in others)
+            {
+                // A song left out before it was written was already confirmed against the song it names.
+                bool isConfirmed = IsLeftOutBeforeWriting(report) && report.SameMusicAs == original.RelativePath;
+                if (!isConfirmed && MusicTextOrNull(report.SourcePath) != originalText)
                 {
                     continue;
                 }
 
-                report.SameMusicAs = ordered[0].RelativePath;
+                report.SameMusicAs = original.RelativePath;
                 if (skipSameMusic)
                 {
-                    SkipAsSameMusic(report, ordered[0], previewOnly);
-                    // "Also across songs" may still delete the original's files, so it writes this line when it is done.
-                    if (!acrossSongsFollows)
-                    {
-                        log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
-                    }
+                    SkipAsSameMusic(report, original, previewOnly);
                 }
             }
         }
+
+        var savedNames = songs.Where(HasSavedFiles).Select(song => song.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return reports.Where(report => IsLeftOutBeforeWriting(report) && !savedNames.Contains(report.SameMusicAs)).ToList();
+    }
+
+    private static bool IsLeftOutBeforeWriting(FileReport report) => report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0;
+
+    /// <summary>The song's files are saved (Preview: would be): it is done, or it was left alone because they exist.</summary>
+    internal static bool HasSavedFiles(FileReport report) =>
+        report.Status == FileStatus.Success
+        || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+
+    /// <summary>The earlier songs of a watch session that are not in the batch and whose files are still on disk.</summary>
+    private static IEnumerable<FileReport> SavedEarlierSongs(FileReport[] reports, IReadOnlyList<FileReport>? earlierSongs)
+    {
+        var batchNames = reports.Select(report => report.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return (earlierSongs ?? []).Where(song => !batchNames.Contains(song.RelativePath) && HasSavedFiles(song) && AreFilesOnDisk(song));
+    }
+
+    private static bool AreFilesOnDisk(FileReport song)
+    {
+        var files = song.Parts
+            .SelectMany(part => part.Outputs.Concat(part.ExistingFiles))
+            .Append(song.SongSheet)
+            .Where(Path.IsPathRooted)
+            .ToList();
+        return files.Count > 0 && files.All(File.Exists);
+    }
+
+    /// <summary>The first song of the group whose files are saved and whose own file can still be read, with its music.</summary>
+    private static (FileReport? Song, string? MusicText) FirstReadableSavedSong(List<FileReport> ordered)
+    {
+        foreach (var song in ordered.Where(HasSavedFiles))
+        {
+            string? musicText = MusicTextOrNull(song.SourcePath);
+            if (musicText != null)
+            {
+                return (song, musicText);
+            }
+        }
+
+        return (null, null);
     }
 
     private static void SkipAsSameMusic(FileReport report, FileReport original, bool previewOnly)
@@ -206,14 +249,15 @@ public static class LibraryChecks
 
     /// <summary>
     /// "Also across songs": of all parts with exactly the same music for the same instrument families, only the first
-    /// written one stays (songs in run order, then parts in order; "Keep" = Last and "Copies to keep" choose otherwise),
+    /// written one stays (songs in the song order, then parts in order; "Keep" = Last and "Copies to keep" choose otherwise),
     /// unless an earlier run into this save folder already kept that music. The other written parts are skipped and
     /// their files deleted; parts skipped while the run went on get the final part as "Same as".
     /// </summary>
-    public static void MarkSamePartsAcrossSongs(FileReport[] reports, DuplicateSettings duplicates, PartRegister register, bool previewOnly, RunLog log)
+    public static void MarkSamePartsAcrossSongs(
+        FileReport[] reports, DuplicateSettings duplicates, PartRegister register, bool previewOnly, RunLog log, IReadOnlyList<FileReport>? earlierSongs = null)
     {
-        // Reports are in run order and parts in the order they were added, the same order the register used.
-        var parts = reports.SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
+        // Songs in the song order and parts in the order they were added, the same order the register used.
+        var parts = reports.Order(SongOrder.Instance).SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
             .Where(entry => entry.Part.MusicKey.Length > 0 && (IsWritten(entry.Part) || entry.Part.SkippedAcrossSongs));
         foreach (var group in parts.GroupBy(entry => (entry.Part.InstrumentKey, entry.Part.MusicKey)))
         {
@@ -246,7 +290,7 @@ public static class LibraryChecks
             NameKeptParts(report);
         }
 
-        NameKeptSongs(reports, log);
+        NameKeptSongs(reports, log, earlierSongs);
 
         foreach (var report in reports.Where(HasNoWrittenPartLeft))
         {
@@ -268,11 +312,12 @@ public static class LibraryChecks
     /// Songs skipped as the same music as another song say where that music is saved. This is settled only now, because the
     /// check above may have removed files of the original; the songs' log lines are written here.
     /// </summary>
-    private static void NameKeptSongs(FileReport[] reports, RunLog log)
+    public static void NameKeptSongs(FileReport[] reports, RunLog log, IReadOnlyList<FileReport>? earlierSongs = null)
     {
-        foreach (var report in reports.Where(report => report.Status == FileStatus.Skipped && report.SameMusicAs.Length > 0))
+        var songs = reports.Concat(SavedEarlierSongs(reports, earlierSongs)).ToList();
+        foreach (var report in reports.Where(IsLeftOutBeforeWriting))
         {
-            var original = reports.FirstOrDefault(other => other.RelativePath == report.SameMusicAs);
+            var original = songs.FirstOrDefault(other => other.RelativePath == report.SameMusicAs);
             report.Reason = SameMusicReason(report.SameMusicAs, original == null ? "" : SavedAsText(original));
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
         }
@@ -282,7 +327,7 @@ public static class LibraryChecks
         report.Status == FileStatus.Success && report.Parts.Count > 0 && !report.Parts.Any(IsWritten);
 
     /// <summary>A part this run wrote (or, in Preview, would write).</summary>
-    private static bool IsWritten(PartReport part) => part.Status is FileStatus.Success or FileStatus.Pending;
+    internal static bool IsWritten(PartReport part) => part.Status is FileStatus.Success or FileStatus.Pending;
 
     private static string Describe((FileReport Report, PartReport Part) entry) =>
         PartRegister.Describe(entry.Report.RelativePath, entry.Part.Group, entry.Part.PartNumber);
@@ -305,11 +350,10 @@ public static class LibraryChecks
     }
 
     /// <summary>The name of the part's first file that was really written (not a "exists, skipped" entry), or "".</summary>
-    private static string FirstSavedFileName(PartReport part)
-    {
-        string? file = part.Outputs.FirstOrDefault(output => !PartWriter.IsSkippedOutputText(output));
-        return file == null ? "" : Path.GetFileName(file);
-    }
+    private static string FirstSavedFileName(PartReport part) => Path.GetFileName(FirstSavedFile(part)) ?? "";
+
+    /// <summary>The path of the part's first file that was really written, or null.</summary>
+    internal static string? FirstSavedFile(PartReport part) => part.Outputs.FirstOrDefault(output => !PartWriter.IsSkippedOutputText(output));
 
     /// <summary>True when both files can be read and their music (every note, tempo and time signature) is the same.</summary>
     public static bool IsSameMusic(string firstPath, string secondPath)

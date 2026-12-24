@@ -35,7 +35,8 @@ public sealed partial class SongProcessor
     private readonly SameMusicClaims? sameMusic;
     private readonly IReadOnlySet<string>? ownedPaths;
 
-    /// <param name="register">With "Also across songs": the run's part register; songOrder is the song's place in the run.</param>
+    /// <param name="register">With "Also across songs": the run's part register.</param>
+    /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
     /// <param name="sameMusic">With "Skip same music": the run's claims, so a song whose music is taken is skipped before it is written.</param>
     /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
     public SongProcessor(
@@ -313,7 +314,7 @@ public sealed partial class SongProcessor
             return null;
         }
 
-        string? sameMusicAs = sameMusic?.Claim(report.Facts.MusicFingerprint, report.RelativePath, report.SourcePath);
+        string? sameMusicAs = sameMusic?.Claim(report.Facts.MusicFingerprint, songOrder, report.RelativePath, report.SourcePath);
         if (sameMusicAs != null)
         {
             report.SameMusicAs = sameMusicAs;
@@ -554,6 +555,7 @@ public sealed partial class SongProcessor
             bool namedGroups = settings.Tracks.OutputFiles != OutputFilesMode.AllTogether && job.Group.Name.Length > 0;
             string groupPrefix = namedGroups ? $"{job.Group.Name}: " : "";
             report.Warnings.AddRange(job.Warnings.Select(warning => groupPrefix + warning));
+            ForgetOverwrittenRiffs(report, song, job);
             foreach (var part in job.Parts)
             {
                 var partReport = token.IsCancellationRequested
@@ -675,6 +677,30 @@ public sealed partial class SongProcessor
         return register.Claim(partReport.InstrumentKey, partReport.MusicKey, order, description);
     }
 
+    /// <summary>
+    /// "Also across songs": a file of an earlier run that this song writes over with other music no longer counts as that
+    /// riff. This is looked at before the parts are decided, so a riff that moved to another file is written again.
+    /// </summary>
+    private void ForgetOverwrittenRiffs(FileReport report, LoadedSong song, SongJob job)
+    {
+        if (register == null)
+        {
+            return;
+        }
+
+        foreach (var part in job.Parts.Where(part => !part.IsDropped))
+        {
+            var variants = PlanOutputs(report, song, job, part, DescribePart(song, job, part));
+            foreach (string path in variants.SelectMany(variant => variant.Paths).Where(IsWrittenOver))
+            {
+                register.MarkOverwritten(path, part.InstrumentKey, part.MusicKey);
+            }
+        }
+    }
+
+    private bool IsWrittenOver(string path) =>
+        File.Exists(path) && (settings.Output.IfFileExists == ExistingFileMode.Overwrite || ownedPaths?.Contains(path) == true);
+
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
     private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport)
     {
@@ -685,6 +711,11 @@ public sealed partial class SongProcessor
             for (int index = 0; index < paths.Count; index++)
             {
                 partReport.Outputs.Add(finalPaths[index] ?? PartWriter.SkippedOutputText(paths[index]));
+                if (finalPaths[index] == null)
+                {
+                    partReport.ExistingFiles.Add(paths[index]);
+                }
+
                 anyToWrite |= finalPaths[index] != null;
             }
         }

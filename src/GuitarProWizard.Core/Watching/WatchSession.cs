@@ -83,6 +83,6 @@ public sealed class WatchSession
     }
 
     /// <summary>The song's real files: entries like "a.gp (exists, skipped)" are only names of files that were not written.</summary>
-    private static IEnumerable<string> RealOutputs(FileReport file) =>
+    internal static IEnumerable<string> RealOutputs(FileReport file) =>
         file.Parts.SelectMany(part => part.Outputs).Append(file.SongSheet).Where(path => Path.IsPathRooted(path) && File.Exists(path));
 }

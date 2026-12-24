@@ -77,6 +77,7 @@ public sealed class BatchProcessor
         private readonly HashSet<string>? onlyFiles;
         private HashSet<int> notProcessed = [];
         private PartRegister? register;
+        private int[] songRanks = [];
         private readonly SameMusicClaims? sameMusicClaims;
         private readonly int? songLimit;
         private int leftOutByLimit;
@@ -128,7 +129,6 @@ public sealed class BatchProcessor
             {
                 Send("Looking for exact copies…", null);
                 notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder);
-                sameMusicClaims?.SetExactCopies(reports.Where(report => report.ExactCopyOf.Length > 0).Select(report => report.RelativePath));
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
                 {
@@ -136,6 +136,12 @@ public sealed class BatchProcessor
                 }
             }
 
+            foreach (var report in reports)
+            {
+                report.IsNamedCopy = SongOrder.IsNamedLikeCopy(report.SourcePath, settings.Input.FileTypes);
+            }
+
+            songRanks = SongOrder.RanksOf(reports);
             SendSongsSkippedBeforeTheRun();
             register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
@@ -144,21 +150,176 @@ public sealed class BatchProcessor
             }
 
             var statusesBefore = reports.Select(report => report.Status).ToArray();
-            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, log, register != null, watchSession?.SongsForComparison);
+            var earlierSongs = watchSession?.SongsForComparison;
+            SettleSameMusic(earlierSongs);
             if (register != null)
             {
-                LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, register, previewOnly, log);
-                if (!previewOnly)
-                {
-                    register.Save(settings.Output.OutputFolder, reports);
-                }
+                LibraryChecks.MarkSamePartsAcrossSongs(reports, settings.Duplicates, register, previewOnly, log, earlierSongs);
             }
+            else if (settings.Library.SkipSameMusic)
+            {
+                LibraryChecks.NameKeptSongs(reports, log, earlierSongs);
+            }
+
+            SavePartIndex();
 
             SendSongsSkippedAfterTheRun(statusesBefore);
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
             var result = Summarize(startedAt);
             Send(null, null);
             return result;
+        }
+
+        /// <summary>
+        /// Marks the songs with the same music. A song or part that was left out before writing for one that then saved
+        /// nothing is processed again, unless the run was stopped.
+        /// </summary>
+        private void SettleSameMusic(IReadOnlyList<FileReport>? earlierSongs)
+        {
+            var withoutOriginal = LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, earlierSongs);
+            register?.MarkWrittenFiles(reports);
+            var indexes = Enumerable.Range(0, reports.Length)
+                .Where(index => withoutOriginal.Contains(reports[index]) || HasPartsWithoutAFile(reports[index]))
+                .OrderBy(index => songRanks[index])
+                .ToList();
+            if (indexes.Count == 0)
+            {
+                return;
+            }
+
+            // Only what is processed now claims music, so of several twins the first that saves something keeps it.
+            sameMusicClaims?.Clear();
+            foreach (int index in indexes)
+            {
+                if (token.IsCancellationRequested)
+                {
+                    MarkAsStopped(index);
+                }
+                else if (IsPastTheLimit(reports[index]))
+                {
+                    LeaveOutPastTheLimit(index);
+                }
+                else
+                {
+                    ProcessAgain(index);
+                }
+            }
+
+            // Names the song each twin of this second pass was left out for.
+            LibraryChecks.MarkSameMusic(reports, settings.Library.SkipSameMusic, previewOnly, earlierSongs);
+        }
+
+        /// <summary>A part left out for another part that no file holds: not one of this run, and not one of an earlier run.</summary>
+        private bool HasPartsWithoutAFile(FileReport report) => report.Parts.Any(part => IsWithoutAFile(report, part));
+
+        private bool IsWithoutAFile(FileReport report, PartReport part)
+        {
+            if (register == null || !part.SkippedAcrossSongs)
+            {
+                return false;
+            }
+
+            string description = PartRegister.Describe(report.RelativePath, part.Group, part.PartNumber);
+            if (register.EarlierRunOwner(part.InstrumentKey, part.MusicKey, description) != null)
+            {
+                return false;
+            }
+
+            return !reports.SelectMany(other => other.Parts).Any(other =>
+                LibraryChecks.IsWritten(other) && other.InstrumentKey == part.InstrumentKey && other.MusicKey == part.MusicKey);
+        }
+
+        /// <summary>A song that does not count towards the Demo's limit yet cannot start to when the limit is used up.</summary>
+        private bool IsPastTheLimit(FileReport report) =>
+            songLimit is int limit && !UsesUpTheLimit(report) && reports.Count(UsesUpTheLimit) >= limit;
+
+        private void LeaveOutPastTheLimit(int index)
+        {
+            var report = reports[index];
+            report.Status = FileStatus.Skipped;
+            report.Reason = OverTheLimitReason(songLimit!.Value);
+            report.SameMusicAs = "";
+            report.Parts = [];
+            leftOutByLimit++;
+        }
+
+        private void MarkAsStopped(int index)
+        {
+            var report = reports[index];
+            var parts = report.Parts.Where(part => IsWithoutAFile(report, part)).ToList();
+            if (parts.Count == 0 && report.SameMusicAs.Length == 0)
+            {
+                // A part processed again before the stop has written this music in the meantime.
+                return;
+            }
+
+            foreach (var part in parts)
+            {
+                part.Status = FileStatus.Cancelled;
+                part.Reason = "Stopped before this part was written.";
+                part.SkippedAcrossSongs = false;
+                part.SameAs = "";
+            }
+
+            report.Status = FileStatus.Cancelled;
+            report.Reason = "Stopped before all of this song was saved.";
+            report.SameMusicAs = "";
+        }
+
+        /// <summary>
+        /// Processes a song a second time. The files it saved the first time count as its own and are written again with the
+        /// same music. A started song is finished even when the run is stopped now, so none of those rows is lost.
+        /// </summary>
+        private void ProcessAgain(int index)
+        {
+            var first = reports[index];
+            var ownFiles = WatchSession.RealOutputs(first).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            usedPaths.ExceptWith(ownFiles);
+            ownFiles.UnionWith(watchSession?.OwnedBy(first.RelativePath) ?? Enumerable.Empty<string>());
+            register?.ResetClaims(reports, songRanks);
+
+            var second = CreateProcessor(index, ownFiles).Process(first.SourcePath, first.RelativePath, _ => { }, CancellationToken.None);
+            CarryOver(first, second);
+            second.TimeTaken += first.TimeTaken;
+            KeepReplacedMarks(first, second);
+            reports[index] = second;
+            if (second.Facts != null && !LibraryChecks.HasSavedFiles(second))
+            {
+                sameMusicClaims?.Release(second.Facts.MusicFingerprint, second.RelativePath);
+            }
+
+            LogFinishedSong(second, sendRows: false);
+        }
+
+        /// <summary>Writing a file of the first pass a second time does not replace anything the user had before the run.</summary>
+        private static void KeepReplacedMarks(FileReport first, FileReport second)
+        {
+            foreach (var part in second.Parts)
+            {
+                var before = first.Parts.FirstOrDefault(other => other.Group == part.Group && other.PartNumber == part.PartNumber);
+                if (before != null && LibraryChecks.IsWritten(before))
+                {
+                    part.ReplacedFiles = before.ReplacedFiles;
+                }
+            }
+        }
+
+        /// <summary>Writes the list of saved riffs. With "Also across songs" off an existing list only loses the lines that are out of date.</summary>
+        private void SavePartIndex()
+        {
+            if (previewOnly)
+            {
+                return;
+            }
+
+            if (register != null)
+            {
+                register.Save(settings.Output.OutputFolder, reports);
+            }
+            else if (File.Exists(PartRegister.IndexPath(settings.Output.OutputFolder)))
+            {
+                PartRegister.Load(settings.Output.OutputFolder).Save(settings.Output.OutputFolder, reports);
+            }
         }
 
         /// <summary>
@@ -208,9 +369,7 @@ public sealed class BatchProcessor
         /// Only a song that was saved, or whose files were there already, uses up the limit. A damaged or stopped song, or one
         /// that a filter or "nothing to save" left out, does not.
         /// </summary>
-        private static bool UsesUpTheLimit(FileReport report) =>
-            report.Status == FileStatus.Success
-            || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+        private static bool UsesUpTheLimit(FileReport report) => LibraryChecks.HasSavedFiles(report);
 
         private void LeaveOutSongs(List<int> leftOut, int limit)
         {
@@ -324,20 +483,34 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var processor = new SongProcessor(
-                settings, previewOnly, usedPaths, register, index, ownedPaths: watchSession?.OwnedBy(report.RelativePath), sameMusic: sameMusicClaims);
-            var finished = processor.Process(
+            var finished = CreateProcessor(index, watchSession?.OwnedBy(report.RelativePath)).Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
-            // With "Keep" a processed song can still be a copy; the catalog names its original.
-            finished.ExactCopyOf = report.ExactCopyOf;
+            CarryOver(report, finished);
             reports[index] = finished;
             estimator.FinishFile(index, size);
-            string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
             lock (gate)
             {
                 filesDone++;
             }
 
+            RecordEstimateCheckpoint();
+            LogFinishedSong(finished, sendRows: true);
+        }
+
+        private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
+            new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims);
+
+        /// <summary>What was known of the song before it was processed. With "Keep" a processed song can still be a copy.</summary>
+        private static void CarryOver(FileReport before, FileReport after)
+        {
+            after.ExactCopyOf = before.ExactCopyOf;
+            after.IsNamedCopy = before.IsNamedCopy;
+        }
+
+        /// <param name="sendRows">False in the second pass: the window already has rows of this song until the run ends.</param>
+        private void LogFinishedSong(FileReport finished, bool sendRows)
+        {
+            string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
             // The raw error text is in the "Details" column of report.csv, not in the log.
             // A song skipped as the same music is logged after the run, when the file that holds that music is known.
             bool isLoggedLater = finished.Status == FileStatus.Skipped && finished.SameMusicAs.Length > 0;
@@ -346,8 +519,7 @@ public sealed class BatchProcessor
                 log.Write(line);
             }
 
-            RecordEstimateCheckpoint();
-            Send(null, line, finished.Status, finished);
+            Send(null, line, finished.Status, sendRows ? finished : null);
         }
 
         private void RecordEstimateCheckpoint()

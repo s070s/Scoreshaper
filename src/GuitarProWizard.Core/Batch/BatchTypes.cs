@@ -27,6 +27,8 @@ public sealed class PartReport
     public string Group { get; set; } = "";
     public FileStatus Status { get; set; } = FileStatus.Pending;
     public List<string> Outputs { get; set; } = [];
+    /// <summary>Full paths of the files that were there already, so this part left them alone.</summary>
+    public List<string> ExistingFiles { get; } = [];
     /// <summary>Original 1-based bar numbers, e.g. "1-16" or "1-8, 13-16".</summary>
     public string OriginalBars { get; set; } = "";
     public string Section { get; set; } = "";
@@ -143,6 +145,9 @@ public sealed class FileReport
 
     /// <summary>The file this one is an exact copy of, or "".</summary>
     public string ExactCopyOf { get; set; } = "";
+
+    /// <summary>True when the file is named like a copy of another song in its folder (see <see cref="SongOrder"/>).</summary>
+    public bool IsNamedCopy { get; set; }
 
     /// <summary>The key the move started from when it is known (the picked key of a tied song), else "".</summary>
     public string KeyBefore { get; set; } = "";

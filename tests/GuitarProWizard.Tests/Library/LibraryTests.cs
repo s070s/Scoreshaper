@@ -336,15 +336,17 @@ public sealed class LibraryTests
             SourcePath = Path.Combine(temp.Path, name),
             RelativePath = name,
             Facts = SongFacts.Read(score),
+            // Both songs were processed: only a song that saved its files can be the original.
+            Status = FileStatus.Success,
         }).ToArray();
         reports.ToList().ForEach(report => File.WriteAllBytes(report.SourcePath, GuitarProWizard.Core.Export.GuitarProWriter.ToBytes(score)));
         reports[0].ExactCopyOf = "Alpha.gp";
 
-        LibraryChecks.MarkSameMusic(reports, skipSameMusic: true, previewOnly: true, new RunLog());
+        LibraryChecks.MarkSameMusic(reports, skipSameMusic: true, previewOnly: true);
 
         Assert.Equal(FileStatus.Skipped, reports[0].Status);
         Assert.Equal("Alpha.gp", reports[0].SameMusicAs);
-        Assert.Equal(FileStatus.Pending, reports[1].Status);
+        Assert.Equal(FileStatus.Success, reports[1].Status);
     }
 
     [Fact]

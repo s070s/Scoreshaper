@@ -141,6 +141,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             if (finalPath == null)
             {
                 report.Outputs.Add(SkippedOutputText(plannedPath));
+                report.ExistingFiles.Add(plannedPath);
                 bool bookWantsIt = songBook?.Wants(speed) == true && (speed == PracticeSpeeds.FullSpeed || !fullSpeedSheetComes);
                 if (isSheet && bookWantsIt)
                 {

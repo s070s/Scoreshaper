@@ -3,40 +3,36 @@ using System.Collections.Concurrent;
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
-/// "Skip same music", decided before a song is written: the songs of a run claim their music one after another (songs
-/// work at the same time, so the order is only roughly the path order). A song whose music an earlier song (by path)
-/// already holds is skipped without writing a file. The check after the run settles the rare song that started
-/// before its earlier twin.
+/// "Skip same music", decided before a song is written: the songs of a run claim their music one after another. Songs
+/// work at the same time and start by size, the biggest first, so a twin that comes later in the song order (see
+/// <see cref="SongOrder"/>) is often written first. A song whose music an earlier song already holds is skipped without
+/// writing a file. The check after the run settles the rest: a later twin that started first, and an earlier song that
+/// then saved nothing.
 /// </summary>
 public sealed class SameMusicClaims
 {
-    private readonly ConcurrentDictionary<string, (string RelativePath, string SourcePath)> owners = new();
-    private HashSet<string> exactCopies = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>The songs that are exact copies of another: they never come before their original.</summary>
-    public void SetExactCopies(IEnumerable<string> relativePaths) =>
-        exactCopies = new HashSet<string>(relativePaths, StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, (int Rank, string RelativePath, string SourcePath)> owners = new();
 
     /// <summary>
     /// Claims the music (its fingerprint) for this song. Returns the earlier song's path in the songs folder when that
     /// song has exactly the same music (confirmed by reading both files again), or null when this song is to be written.
     /// </summary>
-    public string? Claim(string fingerprint, string relativePath, string sourcePath)
+    public string? Claim(string fingerprint, int rank, string relativePath, string sourcePath)
     {
-        var mine = (relativePath, sourcePath);
-        var owner = owners.AddOrUpdate(fingerprint, mine, (_, earlier) => IsBefore(relativePath, earlier.RelativePath) ? mine : earlier);
-        bool ownerIsEarlier = IsBefore(owner.RelativePath, relativePath);
-        return ownerIsEarlier && LibraryChecks.IsSameMusic(owner.SourcePath, sourcePath) ? owner.RelativePath : null;
+        var mine = (rank, relativePath, sourcePath);
+        var owner = owners.AddOrUpdate(fingerprint, mine, (_, earlier) => rank < earlier.Rank ? mine : earlier);
+        return owner.Rank < rank && LibraryChecks.IsSameMusic(owner.SourcePath, sourcePath) ? owner.RelativePath : null;
     }
 
-    private bool IsBefore(string first, string second)
-    {
-        bool firstIsCopy = exactCopies.Contains(first);
-        if (firstIsCopy != exactCopies.Contains(second))
-        {
-            return !firstIsCopy;
-        }
+    /// <summary>Forgets every claim, before songs are processed again.</summary>
+    public void Clear() => owners.Clear();
 
-        return string.Compare(first, second, StringComparison.OrdinalIgnoreCase) < 0;
+    /// <summary>Gives the music up again when the song that claimed it saved nothing.</summary>
+    public void Release(string fingerprint, string relativePath)
+    {
+        if (owners.TryGetValue(fingerprint, out var owner) && owner.RelativePath == relativePath)
+        {
+            owners.TryRemove(fingerprint, out _);
+        }
     }
 }

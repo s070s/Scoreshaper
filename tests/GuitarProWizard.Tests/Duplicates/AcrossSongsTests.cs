@@ -1,7 +1,9 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Duplicates;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Duplicates;
 
@@ -168,6 +170,153 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(["a - Guitar - bar 001.gp", "a - Guitar - bar 002.gp"], files.Select(Path.GetFileName).Order());
     }
 
+
+    private const string NewBar = ":2 5.4 9.4";
+
+    /// <summary>Bars no other bar repeats, to make a song bigger so it starts first.</summary>
+    private static string ManyBars => string.Join(" | ", Enumerable.Range(1, 12).Select(fret => $":4 0.6 {fret}.6 r r"));
+
+    private static Task<BatchResult> RunAgain(string input, string output, Action<WizardSettings>? change = null, CancellationToken token = default)
+    {
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        change?.Invoke(settings);
+        return new BatchProcessor().RunAsync(settings, false, null, token);
+    }
+
+    private (string Input, string Output) Folders()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        return (input, Path.Combine(temp.Path, "out"));
+    }
+
+    private static List<int> Frets(string path) =>
+        TrackSongs.Notes(ScoreReader.LoadFile(path).Tracks[0]).Select(note => (int)note.Fret).ToList();
+
+    [Fact]
+    public async Task ChangedSong_WhoseRiffsAllMovedByOneBar_HasEveryRiffAfterOneRun()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} | {OtherRiff} |");
+        await RunAgain(input, output);
+        WriteSong(input, "a.gp", $"{NewBar} | {Riff} | {OtherRiff} |");
+
+        var song = (await RunAgain(input, output)).Files.Single();
+
+        Assert.Equal([FileStatus.Success, FileStatus.Success, FileStatus.Success], song.Parts.Select(part => part.Status));
+        Assert.Equal([0, 0, 3, 0, 5, 0, 3, 0], Frets(song.Parts[1].Outputs.Single()));
+        string[] index = File.ReadAllLines(PartRegister.IndexPath(output));
+        Assert.Equal(3, index.Length);
+        Assert.Contains(index, line => line.Contains("Part 2", StringComparison.Ordinal) && line.EndsWith("bar 002.gp", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChangedSong_ARiffItNoLongerHas_IsSavedByABiggerSongThatHasIt(bool parallel)
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        WriteSong(input, "a.gp", $"{NewBar} |");
+        WriteSong(input, "b.gp", $"{Riff} | {ManyBars} |");
+
+        var result = await RunAgain(input, output, settings => settings.Run.ParallelFiles = parallel);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal(FileStatus.Success, songB.Parts[0].Status);
+        Assert.Equal([0, 0, 3, 0, 5, 0, 3, 0], Frets(songB.Parts[0].Outputs.Single()));
+    }
+
+    [Fact]
+    public async Task LaterRun_ThatLeavesExistingFilesAlone_KeepsEveryLineOfTheList()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} | {OtherRiff} |");
+        await RunAgain(input, output);
+        string[] before = File.ReadAllLines(PartRegister.IndexPath(output));
+        WriteSong(input, "a.gp", $"{NewBar} | {Riff} | {OtherRiff} |");
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output, settings => settings.Output.IfFileExists = ExistingFileMode.Skip);
+
+        Assert.All(before, line => Assert.Contains(line, File.ReadAllLines(PartRegister.IndexPath(output))));
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "b.gp").Status);
+    }
+
+    [Fact]
+    public async Task LaterRun_ASongThatCannotWriteItsFile_KeepsTheLineOfThatFile()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        string[] before = File.ReadAllLines(PartRegister.IndexPath(output));
+        string saved = Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Single();
+        WriteSong(input, "a.gp", $"{NewBar} |");
+        File.SetAttributes(saved, FileAttributes.ReadOnly);
+
+        try
+        {
+            await RunAgain(input, output);
+
+            Assert.Equal(before, File.ReadAllLines(PartRegister.IndexPath(output)));
+        }
+        finally
+        {
+            File.SetAttributes(saved, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public async Task FilesWrittenOverWithAlsoAcrossSongsOff_NoLongerCountAsSavedRiffs()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        WriteSong(input, "a.gp", $"{NewBar} | {Riff} |");
+        await RunAgain(input, output, settings => settings.Duplicates.AcrossSongs = false);
+        File.Delete(Path.Combine(input, "a.gp"));
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Parts.Single().Status);
+    }
+
+    [Fact]
+    public async Task SongRenamedInCapitalsOnly_StillOwnsItsRiffs()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "riff.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        File.Move(Path.Combine(input, "riff.gp"), Path.Combine(input, "Riff.gp"));
+
+        var song = (await RunAgain(input, output)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.True(File.Exists(song.Parts.Single().Outputs.Single()));
+    }
+
+    [Fact]
+    public async Task SharedRiff_WhenThePartOfTheFirstSongFails_IsWrittenByTheSecond()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} | {ManyBars} |");
+        WriteSong(input, "b.gp", $"{Riff} | {OtherRiff} |");
+        Directory.CreateDirectory(Path.Combine(output, "Guitars", "a - Guitar - bar 001.gp"));
+
+        var result = await RunAgain(input, output, settings => settings.Run.ParallelFiles = false);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.Equal([FileStatus.Success, FileStatus.Success], songB.Parts.Select(part => part.Status));
+        Assert.False(songB.ReplacedFiles);
+        Assert.Equal(
+            ["b - Guitar - bar 001.gp", "b - Guitar - bar 002.gp"],
+            Directory.GetFiles(Path.Combine(output, "Guitars"), "b *.gp").Select(Path.GetFileName).Order());
+    }
     private static async Task<BatchResult> Run(string input, string output, OutputFormat format = OutputFormat.GuitarPro)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);

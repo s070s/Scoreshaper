@@ -442,6 +442,7 @@ public sealed partial class MainViewModel
     {
         Results = [];
         lastFiles = [];
+        savedFiles = [];
         waitingRows.Clear();
         ResetCounts();
         SkippedChips = [];
@@ -713,6 +714,11 @@ public sealed partial class MainViewModel
             }
 
             lastFiles = result.Files;
+            if (!previewOnly)
+            {
+                RememberSavedFiles(result.Files, isWholeFolder: onlyFiles == null);
+            }
+
             ShowResult(result, isCatalogRun);
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
             RememberSpeed(result, previewOnly);
@@ -853,6 +859,16 @@ public sealed partial class MainViewModel
 
     /// <summary>The songs of the last run, so "Move chosen songs" can update their rows instead of replacing the table.</summary>
     private List<FileReport> lastFiles = [];
+
+    /// <summary>The songs as Process saved them (never from a Preview, which saves nothing): watching starts from these.</summary>
+    private List<FileReport> savedFiles = [];
+
+    private void RememberSavedFiles(List<FileReport> runFiles, bool isWholeFolder)
+    {
+        var rerun = runFiles.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var kept = isWholeFolder ? [] : savedFiles.Where(file => !rerun.Contains(file.RelativePath));
+        savedFiles = [.. kept, .. runFiles];
+    }
 
     /// <summary>A run of only some songs (the second pass of "Move to key") replaces just those songs' rows.</summary>
     private void MergeWithLastRun(BatchResult result)

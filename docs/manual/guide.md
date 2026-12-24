@@ -147,7 +147,8 @@ ignored.
    earlier run).
 6. Later runs into the same save folder remember the riffs already saved (the list is kept in
    `_reports/part-index.tsv`), so adding new songs later only adds their new riffs. This also works with the watch
-   folder. **Delete results…** (under **More**) clears the list too.
+   folder. A riff whose file was written over with other music no longer counts as saved, so it is written again.
+   **Delete results…** (under **More**) clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
 it is played in another key or octave. Riffs are compared within one kind of instrument (guitar riffs with guitar
@@ -235,7 +236,9 @@ Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 **All settings** → **Library**: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
 Process asks before it moves anything. **Skip same music** leaves out songs whose music equals an earlier song, even in another
-file type. **Write catalogue** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
+file type. A song is only left out for a song whose files are saved: when that one fails, is filtered out or saves nothing,
+the next one is written. Songs come in the order of their names, with exact copies and files named like a copy (`Song (1)`,
+`Song - Copy`, `Song copy` next to `Song`) after the others; **Also across songs** uses the same order. **Write catalogue** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
 difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
 **Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key is
 written like C/Am (a major key and its relative minor share the notes, so both match the same songs); C major, A minor and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
