@@ -172,17 +172,18 @@ public static class TextTabWriter
 
     private sealed record Placed(int Column, int Width, List<(int Line, string Token)> Tokens);
 
-    /// <summary>The notes that start in the bar, grouped by the column they want (the beats of all voices; a note tied from the one before has no text).</summary>
-    private static SortedDictionary<int, List<(int Line, string Token)>> NoteGroups(List<Beat> beats, int stringCount)
+    /// <summary>The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text).</summary>
+    private static SortedDictionary<long, List<(int Line, string Token)>> NoteGroups(List<Beat> beats, int stringCount)
     {
-        var groups = new SortedDictionary<int, List<(int Line, string Token)>>();
+        var groups = new SortedDictionary<long, List<(int Line, string Token)>>();
         foreach (var beat in beats.Where(beat => !beat.IsEmpty))
         {
-            int column = ColumnOf(beat.PlaybackStart);
+            // By time, not by column: in a fast run two beats can fall on the same column and would pass for a chord.
+            long start = (long)Math.Round(beat.PlaybackStart);
             foreach (var note in beat.Notes.Where(note => !note.IsTieDestination))
             {
                 int line = stringCount - (int)note.String;
-                var group = groups.TryGetValue(column, out var found) ? found : groups[column] = [];
+                var group = groups.TryGetValue(start, out var found) ? found : groups[start] = [];
                 if (line >= 0 && line < stringCount && group.All(item => item.Line != line))
                 {
                     group.Add((line, TokenOf(note)));
@@ -194,13 +195,13 @@ public static class TextTabWriter
     }
 
     /// <summary>Gives each group its column: where its beat falls, or further right when the notes before it need the room (a dash always stays between two notes).</summary>
-    private static List<Placed> Place(SortedDictionary<int, List<(int Line, string Token)>> groups)
+    private static List<Placed> Place(SortedDictionary<long, List<(int Line, string Token)>> groups)
     {
         var placed = new List<Placed>();
         int free = 0;
-        foreach (var (wanted, tokens) in groups.Where(pair => pair.Value.Count > 0))
+        foreach (var (start, tokens) in groups.Where(pair => pair.Value.Count > 0))
         {
-            int column = Math.Max(wanted, free);
+            int column = Math.Max(ColumnOf(start), free);
             int width = tokens.Max(item => item.Token.Length);
             placed.Add(new Placed(column, width, tokens));
             free = column + width + NoteGap;

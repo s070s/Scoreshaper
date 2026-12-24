@@ -122,4 +122,30 @@ public sealed class TextTabRoundTripTests
         var frets = read.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => !beat.IsRest).Select(beat => (int)beat.Notes[0].Fret);
         Assert.Equal([10, 12, 13, 15, 10, 12, 13, 15, 0, 0], frets);
     }
+
+    /// <summary>The notes of every beat with notes, in order, without their times (the text holds the rhythm only roughly).</summary>
+    private static List<string> NotesInOrder(Score score) =>
+    [
+        .. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats.Where(beat => !beat.IsRest)
+            .Select(beat => string.Join(" ", beat.Notes.OrderBy(note => note.String).Select(Describe)))),
+    ];
+
+    [Theory]
+    [InlineData(32, "", 32, "5.6 6.6 7.6 8.6")]
+    [InlineData(32, "", 32, "5.6 6.5 7.6 8.5")]
+    [InlineData(32, "{tu 3}", 48, "5.6 6.6 7.6 8.6")]
+    [InlineData(32, "{tu 3}", 48, "5.6 6.5 7.6 8.5")]
+    [InlineData(16, "{tu 7}", 28, "5.6 6.6 7.6 8.6")]
+    [InlineData(16, "{tu 7}", 28, "5.6 6.5 7.6 8.5")]
+    public void RoundTrip_ABarOfAFastRun_KeepsEveryFretInOrder(int value, string tuplet, int count, string pattern)
+    {
+        string[] notes = pattern.Split(' ');
+        string run = string.Join(" ", Enumerable.Range(0, count).Select(index => notes[index % notes.Length] + tuplet));
+        var score = TestSongs.FromAlphaTex($"{Header}:{value} {run} |");
+
+        var read = ThroughText(score);
+
+        Assert.Equal(count, NotesInOrder(score).Count);
+        Assert.Equal(NotesInOrder(score), NotesInOrder(read));
+    }
 }
