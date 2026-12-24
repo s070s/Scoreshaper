@@ -7,6 +7,11 @@ Editing
 - Before it saves over a Guitar Pro file, the Editor names what in it cannot be kept (Guitar Pro's own sounds, effects, volume changes, page settings and more) and suggests saving as a new song.
 - Redo of a tool changes the same notes again, also after you selected something else.
 - Keep note and Delete note act on the unsure note under the cursor, and F8 goes on from there.
+- Adding or removing a low string now leaves every note on its own string, with Keep the frets and Keep the sound.
+- A trill's second note now moves with its note when you change the pitch, fret or tuning.
+- Merge tracks into a piano keeps harmonics at the height they sounded and takes off slides and hammer-ons it could not save, and says how many.
+- Retune, Transpose and capo changes keep chords within reach of the hand.
+- Apply swing now works on another track or the rest of a bar that is already swung, and after Clear exact playback.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -23,11 +28,18 @@ Files
 - Notes after a pause in a MusicXML song keep their place in the saved Guitar Pro file, and lengthening, shortening or splitting notes works right after opening it.
 - Tempo changes of old Guitar Pro songs are saved as jumps, not as gradual changes; convert songs that ScoreShaper made from them again.
 - A MusicXML part with two instruments, such as flute and piccolo, keeps its pitches.
+- Songs from MusicXML keep their ties and hammer-ons, a typed fret replaces the note on its string, and a circled string number no longer breaks a part without tab.
+- Parts of a song with a pickup bar that are dragged together keep their last beat and stay on the grid.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
 - A drum track that is only marked by MIDI channel 10 (some old Guitar Pro songs) now plays and prints as drums, not as a piano.
 - A song whose Coda stands before its D.S. al Coda is refused at once with the bar, instead of playback and MIDI hanging for a minute.
+- After a fade out or volume swell, the rest of the track is heard again.
+- Every stroke of a tremolo-picked or trilled note gets its loudness, start, length and hairpin, and the strokes no longer run on through a tied note.
+- Loudness, timing and hairpins of one drum no longer go to another drum hit at the same moment.
+- A part that starts with a very short bar is counted in with a full bar.
+- A sound bank with a broken loop is refused, and a fault in your chosen bank is no longer blamed on the speakers.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
