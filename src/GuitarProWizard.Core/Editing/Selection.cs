@@ -62,12 +62,17 @@ public sealed class Selection
     /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
     public BeatPosition? Anchor { get; private set; }
 
-    public IReadOnlyList<SelectedItem> Items => items;
+    // The copy of the items that was handed out last; null after a change of the selection, so the next reader gets a new one.
+    private IReadOnlyList<SelectedItem>? handedOut;
+
+    /// <summary>The selected items as they are now. The list never changes afterwards, so a command can keep it for a redo.</summary>
+    public IReadOnlyList<SelectedItem> Items => handedOut ??= [.. items];
 
     public bool IsEmpty => items.Count == 0;
 
     public void Clear()
     {
+        handedOut = null;
         items.Clear();
         Anchor = null;
         lastInversion = null;
@@ -113,6 +118,7 @@ public sealed class Selection
     {
         var item = new SelectedItem(BeatPosition.Of(beat), note is null ? null : NoteKey(note));
         var wholeBeat = item with { NoteKey = null };
+        handedOut = null;
         if (note is not null && items.Remove(wholeBeat))
         {
             items.AddRange(beat.Notes.Where(other => other != note).Select(other => new SelectedItem(item.Position, NoteKey(other))));
@@ -180,6 +186,7 @@ public sealed class Selection
         };
 
         var anchor = Anchor;
+        handedOut = null;
         items.Clear();
         items.AddRange(combined);
         bool anchorKept = anchor is not null && items.Any(item => item.Position == anchor);
@@ -249,6 +256,7 @@ public sealed class Selection
     /// <summary>Puts a selection saved earlier (<see cref="Items"/> and <see cref="Anchor"/>) back, so a drag can join its growing result to what was selected before it began.</summary>
     public void Restore(IEnumerable<SelectedItem> saved, BeatPosition? anchor)
     {
+        handedOut = null;
         items.Clear();
         items.AddRange(saved);
         Anchor = anchor;
@@ -303,6 +311,7 @@ public sealed class Selection
     public void Refresh(Score score)
     {
         lastInversion = null;
+        handedOut = null;
         items.RemoveAll(item => !Exists(score, item));
         if (Anchor is not null && Find(score, Anchor) is null)
         {
@@ -331,6 +340,7 @@ public sealed class Selection
     {
         if (!items.Contains(item))
         {
+            handedOut = null;
             items.Add(item);
         }
     }
@@ -340,6 +350,7 @@ public sealed class Selection
         Clear();
         foreach (var beat in beats)
         {
+            handedOut = null;
             items.Add(new SelectedItem(BeatPosition.Of(beat), null));
         }
     }

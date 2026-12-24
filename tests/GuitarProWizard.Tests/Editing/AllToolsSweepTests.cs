@@ -115,6 +115,69 @@ public sealed class AllToolsSweepTests : IDisposable
         });
     }
 
+    public static TheoryData<string, string> SelectionPairs()
+    {
+        var pairs = new TheoryData<string, string>();
+        var tools = EditorTools.Registry.All.Where(tool => tool.Needs == ToolNeeds.Selection && tool.Id != RepeatLastTool.Id);
+        foreach (var tool in tools)
+        {
+            foreach (string fixture in Fixtures.Keys)
+            {
+                pairs.Add(tool.Id, fixture);
+            }
+        }
+
+        return pairs;
+    }
+
+    /// <summary>Redo makes the same change again, whatever is selected by then; a tool that did nothing here has nothing to redo.</summary>
+    [Theory]
+    [MemberData(nameof(SelectionPairs))]
+    public void Redo_AfterTheSelectionChanged_GivesTheSameSongAsTheFirstRun(string toolId, string fixtureName)
+    {
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        var fixture = Fixtures[fixtureName];
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Title + fixture.AlphaTex), "", SongPlace.New, [], []));
+        SelectFor(screen, fixture.Selection);
+        if (!tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success || screen.History.UndoSteps != 1)
+        {
+            return;
+        }
+
+        var after = EditTestHelper.SavedContent(screen.Score);
+        // A second step behind the tool's: a redo that is refused would throw it away too.
+        Assert.True(screen.Apply(new InsertBarsCommand(screen.Score.MasterBars.Count, 1)).Success);
+        screen.Undo();
+        screen.Undo();
+
+        SelectLastNote(screen);
+        AssertRedoRepeats(screen, after, "with another note selected");
+
+        screen.Undo();
+        screen.Selection.Clear();
+        AssertRedoRepeats(screen, after, "with nothing selected");
+    }
+
+    private static void SelectLastNote(EditorScreen screen)
+    {
+        screen.Selection.Clear();
+        var notes = screen.Score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+        if (notes.Count > 0)
+        {
+            screen.Selection.SelectNote(notes[^1]);
+        }
+    }
+
+    private static void AssertRedoRepeats(EditorScreen screen, Dictionary<string, string> after, string when)
+    {
+        var redo = screen.Redo();
+
+        Assert.True(redo.Success, $"redo {when}: {redo.Message}");
+        Assert.True(SameContent(after, EditTestHelper.SavedContent(screen.Score)), $"redo {when} changed other notes than the first run");
+        Assert.Equal(1, screen.History.RedoSteps);
+    }
+
     private static string Problem(EditorTool tool, Fixture fixture)
     {
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Title + fixture.AlphaTex), "", SongPlace.New, [], []));

@@ -537,6 +537,26 @@ public class UndoTests(ITestOutputHelper output)
         return Everything(score) == start ? "" : "undo and withdraw";
     }
 
+    /// <summary>The first note has to leave its string to go down, so the selection loses it after the first run.</summary>
+    [Fact]
+    public void Redo_ATransposeThatMovedANoteToAnotherString_MovesTheSameNotesAgain()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("0.5 2.5 r r |"));
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        screen.Selection.SelectNotes([beats[0].Notes[0], beats[1].Notes[0]]);
+        Assert.True(screen.Apply(new TransposeNotesCommand(screen.Selection.Items, -2)).Success);
+        var after = EditTestHelper.SavedContent(score);
+        screen.Undo();
+
+        var redo = screen.Redo();
+
+        Assert.True(redo.Success, redo.Message);
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes);
+        Assert.Equal([(43, 1), (45, 2)], notes.Select(note => ((int)note.RealValue, (int)note.String)));
+        Assert.True(after.SequenceEqual(EditTestHelper.SavedContent(score)));
+    }
+
     /// <summary>Runs one order over one case and one beat; an exception other than a failed check counts as a failure.</summary>
     private static string? Attempt(Pair pair, Func<Pair, string?> run)
     {

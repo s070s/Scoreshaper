@@ -30,6 +30,20 @@ public class SelectionTests
     }
 
     [Fact]
+    public void Items_TakenBeforeAClick_StillHoldTheOldItems()
+    {
+        var score = Song();
+        var selection = new Selection();
+        selection.SelectNote(BeatAt(score, 0, 0, 1).Notes[0]);
+        var taken = selection.Items;
+
+        selection.SelectNote(BeatAt(score, 0, 0, 3).Notes[0]);
+
+        Assert.Equal(1, Assert.Single(taken).Position.Beat);
+        Assert.Equal([3], Beats(selection));
+    }
+
+    [Fact]
     public void ClickNote_SelectsThatNoteThenTheWholeChordThenTheNoteAgain()
     {
         var chord = BeatAt(Song(), 0, 0, 0);

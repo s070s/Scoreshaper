@@ -13,8 +13,6 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int highestString, int lowestString, int lowestFret, int highestFret) : IEditCommand
 {
-    // The selection follows the notes to their new strings, so the command keeps the notes as they were chosen for a redo.
-    private readonly List<SelectedItem> items = [.. selected];
     private BeatSnapshot? snapshot;
 
     public string Description => "Refret notes";
@@ -32,7 +30,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         }
 
         var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        string problem = MovePlanner.CollectNotes(score, selected, notesByBeat);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
