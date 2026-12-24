@@ -68,15 +68,18 @@ public static class LyricsText
         return syllables;
     }
 
-    /// <summary>The beats of the staff's first voice that take a syllable, from the bar on: a beat with notes that is not only the end of a tie (rests and tied notes get none).</summary>
-    public static List<Beat> Targets(Staff staff, int fromBar)
+    /// <summary>
+    /// The beats of the staff's first voice that the verse's text is read from and written to, from the bar on: a beat with notes that is not only the
+    /// end of a tie, and any beat that has words of the verse already (an opened song can have them under a held note or a rest).
+    /// </summary>
+    public static List<Beat> Targets(Staff staff, int fromBar, int verse)
     {
         var beats = new List<Beat>();
         foreach (var bar in staff.Bars.Skip(fromBar))
         {
             if (bar.Voices.Count > 0)
             {
-                beats.AddRange(bar.Voices[0].Beats.Where(TakesASyllable));
+                beats.AddRange(bar.Voices[0].Beats.Where(beat => TakesASyllable(beat) || LineOf(beat, verse).Length > 0));
             }
         }
 
@@ -89,7 +92,7 @@ public static class LyricsText
         var lines = new List<string>();
         var tokens = new List<(string Text, bool IsSkip)>();
         int currentBar = -1;
-        foreach (var beat in Targets(staff, fromBar))
+        foreach (var beat in Targets(staff, fromBar, verse))
         {
             if ((int)beat.Voice.Bar.Index != currentBar)
             {
@@ -181,9 +184,9 @@ public static class LyricsText
 /// <summary>Where the syllables of a text go: each takes the next beat from the bar on; the syllables that find no beat are left over.</summary>
 internal sealed record LyricsPlan(IReadOnlyList<(Beat Beat, string? Syllable)> Placed, IReadOnlyList<string> LeftOver)
 {
-    public static LyricsPlan Make(Staff staff, int fromBar, IReadOnlyList<string?> syllables)
+    public static LyricsPlan Make(Staff staff, int fromBar, int verse, IReadOnlyList<string?> syllables)
     {
-        var beats = LyricsText.Targets(staff, fromBar);
+        var beats = LyricsText.Targets(staff, fromBar, verse);
         var placed = syllables.Take(beats.Count).Select((syllable, index) => (beats[index], syllable)).ToList();
         var leftOver = syllables.Skip(beats.Count).Select(syllable => syllable ?? "-").ToList();
         return new LyricsPlan(placed, leftOver);
@@ -193,7 +196,7 @@ internal sealed record LyricsPlan(IReadOnlyList<(Beat Beat, string? Syllable)> P
 /// <summary>
 /// Puts the lyrics of one verse (0 to 4) of a track on its beats from a bar on, as one undo step named "Add lyrics", "Change lyrics" or "Clear lyrics". The verse is
 /// replaced from that bar to the end of the song (the other verses and the bars before stay); an empty text clears it. The syllables go on the beats with notes in the first
-/// voice of the track (rests and tied notes are skipped); syllables with no beat left are left out and the result says which.
+/// voice of the track (rests and tied notes are skipped unless they have words of the verse already); syllables with no beat left are left out and the result says which.
 /// </summary>
 public sealed class SetLyricsCommand(int track, int verse, int fromBar, string text) : IEditCommand
 {
@@ -227,18 +230,18 @@ public sealed class SetLyricsCommand(int track, int verse, int fromBar, string t
         }
 
         var syllables = LyricsText.Split(text);
-        var voiceBeats = staff.Bars.Skip(fromBar).Where(bar => bar.Voices.Count > 0).SelectMany(bar => bar.Voices[0].Beats).ToList();
-        bool hadLyrics = voiceBeats.Any(beat => LyricsText.LineOf(beat, verse).Length > 0);
+        var targets = LyricsText.Targets(staff, fromBar, verse);
+        bool hadLyrics = targets.Any(beat => LyricsText.LineOf(beat, verse).Length > 0);
         if (syllables.Count == 0 && !hadLyrics)
         {
             return EditResult.Refused($"Verse {verse + 1} has no lyrics from bar {fromBar + 1} to clear.");
         }
 
-        var plan = LyricsPlan.Make(staff, fromBar, syllables);
+        var plan = LyricsPlan.Make(staff, fromBar, verse, syllables);
         name = syllables.Count == 0 ? "Clear lyrics" : hadLyrics ? "Change lyrics" : "Add lyrics";
         before.Clear();
-        before.AddRange(voiceBeats.Select(beat => (beat, beat.Lyrics?.ToArray())));
-        foreach (var beat in voiceBeats)
+        before.AddRange(targets.Select(beat => (beat, beat.Lyrics?.ToArray())));
+        foreach (var beat in targets)
         {
             LyricsText.SetLine(beat, verse, null);
         }

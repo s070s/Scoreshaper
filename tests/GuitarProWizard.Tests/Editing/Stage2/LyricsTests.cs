@@ -1,5 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -173,5 +175,49 @@ public class LyricsTests
 
         Assert.False(new SetLyricsCommand(0, 0, 0, "la\u0001").Apply(score).Success);
         Assert.Equal("", Lyrics(score));
+    }
+
+    // Words under a held note (bar 1, beat 2) and on a rest (bar 2, beat 2), as an opened Guitar Pro file has them.
+    private static Score SongWithWordsOnATieAndARest()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 1.6 -.6 3.6 4.6 | 5.6 r 6.6 r | 7.6 8.6 |");
+        var beats = AllBeats(score).ToList();
+        LyricsText.SetLine(beats[0], 0, "a");
+        LyricsText.SetLine(beats[1], 0, "b");
+        LyricsText.SetLine(beats[2], 0, "c");
+        LyricsText.SetLine(beats[3], 0, "d");
+        LyricsText.SetLine(beats[5], 0, "x");
+        return ScoreReader.Load(GuitarProWriter.ToBytes(score));
+    }
+
+    private const string WordsOfThatSong = "1.1=a;1.2=b;1.3=c;1.4=d;2.2=x";
+
+    [Fact]
+    public void WordsOnHeldNotesAndRests_AreInTheText_AndStayWhenAnotherWordChanges()
+    {
+        var score = SongWithWordsOnATieAndARest();
+        Assert.Equal(WordsOfThatSong, Lyrics(score));
+
+        string text = LyricsText.Read(score.Tracks[0].Staves[0], 0, 0);
+        Assert.Equal("a b c d\r\n- x", text);
+        var command = new SetLyricsCommand(0, 0, 0, text.Replace("d", "e"));
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal("1.1=a;1.2=b;1.3=c;1.4=e;2.2=x", Lyrics(score));
+        command.Undo(score);
+        Assert.Equal(WordsOfThatSong, Lyrics(score));
+    }
+
+    [Fact]
+    public void AnEmptyBox_TakesTheWordsOnHeldNotesAndRestsOffToo_AndUndoBringsThemBack()
+    {
+        var score = SongWithWordsOnATieAndARest();
+        var command = new SetLyricsCommand(0, 0, 0, "");
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal("", Lyrics(score));
+        command.Undo(score);
+        Assert.Equal(WordsOfThatSong, Lyrics(score));
     }
 }
