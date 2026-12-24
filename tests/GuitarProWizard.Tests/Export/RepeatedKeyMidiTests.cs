@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Playback;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -131,5 +132,26 @@ public class RepeatedKeyMidiTests
         // The file cannot say which of the two note-offs is whose, so the ticks they stand on are what counts.
         using var stream = new MemoryStream(MidiWriter.ToBytes(score));
         Assert.Equal([2880L, 3840L], MidiFile.Read(stream).GetTimedEvents().Where(timed => timed.Event is NoteOffEvent).Select(timed => timed.Time).Order());
+    }
+
+    /// <summary>The bytes of alphaTab's MIDI file of the song, written through the given handler.</summary>
+    private static byte[] MidiThrough(Score score, Func<AlphaTab.Midi.MidiFile, AlphaTab.Midi.IMidiFileHandler> handlerFor)
+    {
+        var file = new AlphaTab.Midi.MidiFile { Format = AlphaTab.Midi.MidiFileFormat.MultiTrack };
+        new AlphaTab.Midi.MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handlerFor(file)).Generate();
+        return AlphaTabBytes.ToArray(file.ToBinary());
+    }
+
+    [Fact]
+    public void WithoutExactValues_OurHandlerWritesTheSameBytesAsAlphaTabs()
+    {
+        var score = Tex("\\track \"A\" :4 (0.6 2.5) 3.6{b (0 4)} 5.6{tp 8} -.6 | 3.6{gr} 5.6 5.6 r r | \\track \"B\" :8 5.6 5.6 7.6 7.6 r r r r | :1 (0.6 2.5) |");
+        // The handler is internal, so it is made by its name.
+        var ours = typeof(MidiWriter).Assembly.GetType("GuitarProWizard.Core.Export.PairedNotesHandler", throwOnError: true)!;
+
+        byte[] throughOurs = MidiThrough(score, file => (AlphaTab.Midi.IMidiFileHandler)Activator.CreateInstance(ours, file)!);
+        byte[] throughAlphaTab = MidiThrough(score, file => new AlphaTab.Midi.AlphaSynthMidiFileHandler(file, true));
+
+        Assert.Equal(throughAlphaTab, throughOurs);
     }
 }
