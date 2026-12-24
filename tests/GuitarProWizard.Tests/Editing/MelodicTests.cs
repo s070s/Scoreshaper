@@ -265,6 +265,25 @@ public class MelodicTests
             "A tuplet would land across a bar line, so nothing was changed.");
     }
 
+    // A quarter, two bars of quarters and a bar with a 7:4 group on beat 1 and on beat 4. alphaTab cuts such a sixteenth to 137 ticks, so the
+    // bar lines lose ticks and the last note of the reversed music finds no room.
+    private const string SevenTupletSong = "\\title \"R\" . :4 1.6 2.6 3.6 5.6 | 7.6 8.6 10.6 12.6 | 1.5 2.5 3.5 5.5 | " +
+        ":16 0.6 {tu 7} 1.6 {tu 7} 2.6 {tu 7} 3.6 {tu 7} 4.6 {tu 7} 5.6 {tu 7} 6.6 {tu 7} :4 2.6 3.6 " +
+        ":16 6.6 {tu 7} 5.6 {tu 7} 4.6 {tu 7} 3.6 {tu 7} 2.6 {tu 7} 1.6 {tu 7} 0.6 {tu 7} |";
+
+    private const string NoRoomSentence = "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
+
+    // A loop that does not end must fail the test, not block the run.
+    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(5));
+
+    [Fact]
+    public Task Retrograde_WithNoRoomLeftInTheLastBar_IsRefused_AndEnds() => WithinTimeLimit(() =>
+        NoteCommandTests.AssertRefused(SevenTupletSong, new RetrogradeCommand([Item(0, 3), Item(3, 15)]), NoRoomSentence));
+
+    [Fact]
+    public Task RetrogradeInversion_WithNoRoomLeftInTheLastBar_IsRefused_AndKeepsThePitches() => WithinTimeLimit(() =>
+        NoteCommandTests.AssertRefused(SevenTupletSong, new RetrogradeInversionCommand([Item(0, 3), Item(3, 15)], 52, null, OutsideDirection.Up), NoRoomSentence));
+
     [Fact]
     public void Retrograde_MovesEachNotesMidiValuesWithTheNote()
     {

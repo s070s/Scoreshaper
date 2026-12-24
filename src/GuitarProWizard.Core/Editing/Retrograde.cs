@@ -16,6 +16,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private const double TickTolerance = 1;
+    private const string UnwritableCut = "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
 
     /// <summary>The mirrored music of one voice: its bars, and its beats in their original order.</summary>
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
@@ -194,6 +195,12 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
                 }
 
                 double take = Math.Min(ticks, left);
+                if (take <= 0)
+                {
+                    // The last bar is full (bar lines dropped ticks of notes in groups), so the rest of this note fits nowhere.
+                    return UnwritableCut;
+                }
+
                 segments.Add((barIndex, take));
                 ticks -= take;
                 left -= take;
@@ -229,7 +236,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             var lengths = BeatChunker.RestPieces(wanted);
             if (lengths.Sum(length => length.Ticks) != wanted)
             {
-                return "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
+                return UnwritableCut;
             }
 
             foreach (var length in lengths)
