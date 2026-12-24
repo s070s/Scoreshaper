@@ -217,11 +217,12 @@ public sealed class VoiceLayout
     private static BarSpan SpanOf(Bar bar) =>
         new((int)bar.Index, (long)Math.Round(bar.MasterBar.Start), (int)bar.MasterBar.CalculateDuration(), bar.MasterBar);
 
-    /// <summary>The beats of the bar's voice by the tick they start at (rests included, an empty voice's placeholder not).</summary>
+    /// <summary>The beats of the bar's voice by the tick they start at (rests and empty space included; an unused voice's placeholder only when it holds marks, so writing the bar keeps them).</summary>
     internal static Dictionary<long, Beat> BeatsByStart(Voice voice, long barStart)
     {
         var starts = new Dictionary<long, Beat>();
-        foreach (var (beat, start) in BeatStarts(voice, barStart))
+        bool holdsSomething = voice.Beats.Any(beat => !beat.IsEmpty || LayoutWriter.HasTickMarks(beat));
+        foreach (var (beat, start) in holdsSomething ? AllBeatStarts(voice, barStart) : [])
         {
             starts.TryAdd(start, beat);
         }
@@ -229,12 +230,19 @@ public sealed class VoiceLayout
         return starts;
     }
 
-    /// <summary>The beats of the voice (an empty voice's placeholder not) with the tick each starts at; the lengths are added up exactly before they are rounded (<see cref="TupletTime"/>), so a tuplet's places do not drift.</summary>
-    private static List<(Beat Beat, long Start)> BeatStarts(Voice voice, long barStart)
+    /// <summary>The beats of the voice with the tick each starts at; none for an unused voice (only empty beats, its placeholder).</summary>
+    private static List<(Beat Beat, long Start)> BeatStarts(Voice voice, long barStart) =>
+        voice.Beats.All(beat => beat.IsEmpty) ? [] : AllBeatStarts(voice, barStart);
+
+    /// <summary>
+    /// Every beat with the tick it starts at. Empty space has its time like a rest, so it counts too. The lengths are added up exactly before they are
+    /// rounded (<see cref="TupletTime"/>), so a tuplet's places do not drift.
+    /// </summary>
+    private static List<(Beat Beat, long Start)> AllBeatStarts(Voice voice, long barStart)
     {
         var starts = new List<(Beat, long)>();
         double offset = 0;
-        foreach (var beat in voice.Beats.Where(beat => !beat.IsEmpty))
+        foreach (var beat in voice.Beats)
         {
             starts.Add((beat, barStart + (long)Math.Round(offset)));
             offset += TupletTime.ExactDuration(beat);

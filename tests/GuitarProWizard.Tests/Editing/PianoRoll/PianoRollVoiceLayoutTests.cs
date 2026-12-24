@@ -413,6 +413,103 @@ public class PianoRollVoiceLayoutTests
         Assert.Contains("bar 1", result.Problem);
     }
 
+    /// <summary>A one-bar song whose rest at <paramref name="start"/> is empty space, as Delete on a rest leaves it.</summary>
+    private static Score SongWithEmptySpace(string bars, int start)
+    {
+        var score = Song(bars);
+        var rest = BeatPosition.Of(BeatStartingAt(score, 0, start));
+        var deleted = DeleteBeatsCommand.LeaveSpace([rest]).Apply(score);
+        Assert.True(deleted.Success, deleted.Message);
+        return score;
+    }
+
+    private static RollChangeCommand RollCommand(IReadOnlyList<SelectedItem> removals, params RollNoteChange[] additions) =>
+        new(0, 0, 0, removals, additions, "Test change");
+
+    private static void AddSoundAndText(Beat beat)
+    {
+        beat.Text = "soft";
+        beat.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 30 });
+    }
+
+    private static void AssertSoundAndTextOnlyOnTheFirstBeat(Score score)
+    {
+        var beats = VoiceOf(score, 0).Beats;
+        Assert.Equal("soft", beats[0].Text);
+        Assert.Single(beats[0].Automations, automation => automation.Type == AutomationType.Instrument && automation.Value == 30);
+        Assert.All(beats.Skip(1), beat => Assert.True(string.IsNullOrEmpty(beat.Text)));
+        Assert.DoesNotContain(beats.Skip(1).SelectMany(beat => beat.Automations), automation => automation.Type == AutomationType.Instrument);
+    }
+
+    [Theory]
+    // Empty space at the start of the bar; the first note (at 960) is raised, moved and resized.
+    [InlineData(":4 r 2.6 3.6 5.6 |", 0, 960, 960, 43, "0+960:r 960+960:43 1920+960:43 2880+960:45")]
+    [InlineData(":4 r 2.6 3.6 5.6 |", 0, 1440, 960, 42, "0+960:r 960+480:r 1440+480:42 1920+960:43 2880+960:45")]
+    [InlineData(":4 r 2.6 3.6 5.6 |", 0, 960, 480, 42, "0+960:r 960+480:42 1440+480:r 1920+960:43 2880+960:45")]
+    // Empty space in the middle of the bar; the first note (at 0) is raised, moved and resized.
+    [InlineData(":4 2.6 3.6 r 5.6 |", 1920, 0, 960, 43, "0+960:43 960+960:43 1920+960:r 2880+960:45")]
+    [InlineData(":4 2.6 3.6 r 5.6 |", 1920, 480, 960, 42, "0+480:r 480+480:42 960+960:43 1920+960:r 2880+960:45")]
+    [InlineData(":4 2.6 3.6 r 5.6 |", 1920, 0, 480, 42, "0+480:42 480+480:r 960+960:43 1920+960:r 2880+960:45")]
+    public void Edit_OfOneNoteInABarWithEmptySpace_LeavesTheOtherNotesWhereTheyAre(string bars, int emptyStart, int newStart, int ticks, int pitch, string expected)
+    {
+        var score = SongWithEmptySpace(bars, emptyStart);
+        int firstNoteBeat = emptyStart == 0 ? 1 : 0;
+        var item = new SelectedItem(new BeatPosition(0, 0, 0, 0, firstNoteBeat), LowestString);
+        RollChangeCommand Change() => RollCommand([item], new RollNoteChange(newStart, ticks, ticks, pitch, item));
+        EditTestHelper.AssertUndoRestoresBytes(score, Change());
+
+        var result = Change().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Describe(score, 0));
+    }
+
+    [Fact]
+    public void Edit_InABarWithEmptySpace_KeepsTheSoundChangeAndTextOfTheEmptyBeat()
+    {
+        var score = SongWithEmptySpace(":4 r 2.6 3.6 5.6 |", 0);
+        AddSoundAndText(BeatStartingAt(score, 0, 0));
+        var item = new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), LowestString);
+        RollChangeCommand Change() => RollCommand([item], new RollNoteChange(Quarter, Quarter, Quarter, OpenLowE + 3, item));
+        EditTestHelper.AssertUndoRestoresBytes(score, Change());
+
+        var result = Change().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0+960:r 960+960:43 1920+960:43 2880+960:45", Describe(score, 0));
+        AssertSoundAndTextOnlyOnTheFirstBeat(score);
+    }
+
+    [Fact]
+    public void Draw_InAVoiceOfOnlyEmptySpaceWithMarks_KeepsTheMarksAtTheStartOfTheBar()
+    {
+        var score = SongWithEmptySpace(":4 r |", 0);
+        AddSoundAndText(BeatStartingAt(score, 0, 0));
+        RollChangeCommand Change() =>
+            RollCommand([], new RollNoteChange(0, Quarter, Quarter, OpenLowA), new RollNoteChange(2 * Quarter, Quarter, Quarter, OpenLowA));
+        EditTestHelper.AssertUndoRestoresBytes(score, Change());
+
+        var result = Change().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0+960:45 960+960:r 1920+960:45 2880+960:r", Describe(score, 0));
+        AssertSoundAndTextOnlyOnTheFirstBeat(score);
+    }
+
+    [Fact]
+    public void Write_AnUnusedVoice_StaysUnused()
+    {
+        var score = Song("0.6 2.6 3.6 0.6 | 5.6.1 | \\voice 7.5.1 |");
+        var layout = VoiceLayout.Read(score, 0, 0, 1, 0, 1);
+        layout.RewriteEveryBar = true;
+
+        var result = layout.Write(score);
+
+        Assert.True(result.Success, result.Problem);
+        var unused = score.Tracks[0].Staves[0].Bars[1].Voices[1];
+        Assert.True(Assert.Single(unused.Beats).IsEmpty);
+    }
+
     [Fact]
     public void Write_ANewNoteGetsTheNextFreeNoteId()
     {

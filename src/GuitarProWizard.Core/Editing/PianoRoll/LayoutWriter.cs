@@ -236,7 +236,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         return offsets;
     }
 
-    private static bool HasTickMarks(Beat old) =>
+    /// <summary>True when the beat carries something that belongs to its tick (text, chord name, lyrics or an automation).</summary>
+    internal static bool HasTickMarks(Beat old) =>
         !string.IsNullOrEmpty(old.Text) || !string.IsNullOrEmpty(old.ChordId) || old.Lyrics is { Count: > 0 } || old.Automations.Count > 0;
 
     /// <summary>
