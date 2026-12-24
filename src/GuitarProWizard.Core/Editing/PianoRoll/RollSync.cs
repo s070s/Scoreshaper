@@ -298,6 +298,8 @@ public sealed class RollSync : IDisposable
             return false;
         }
 
+        // The cursor finds the beat in its active voice, so that voice has to be the note's.
+        screen.Cursor.SetVoice((int)note.Beat.Voice.Index + 1);
         screen.Cursor.MoveTo(note.Beat, screen.Cursor.Kind, note.IsStringed ? (int)note.String : null, EditorCursor.SoundOf(note));
         return true;
     }

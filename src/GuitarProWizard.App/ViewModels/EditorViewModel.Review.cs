@@ -24,6 +24,8 @@ public sealed partial class EditorViewModel
 
     private void RefreshReview()
     {
+        // Every cursor move ends here, so Keep, Delete and the "Unsure" part always mean the note under the cursor.
+        screen?.Review?.FollowCursor(screen.Cursor);
         OnPropertyChanged(nameof(HasReview));
         OnPropertyChanged(nameof(ReviewLine));
         OnPropertyChanged(nameof(HasCurrentUnsure));
@@ -33,18 +35,27 @@ public sealed partial class EditorViewModel
     /// <summary>When a song with notes to check opens, the cursor is on the first of them and the side panel says what was heard.</summary>
     private void ShowFirstUnsureNote()
     {
-        if (screen?.Review is null)
+        if (screen?.Review is not { Left: > 0 } review)
         {
             return;
         }
 
-        MoveToCurrentUnsure();
+        // The first of the list, not the current one: the cursor of a song just opened may be on no unsure note yet.
+        MoveToUnsure(review.UnsureNotes[0]);
         screen.ShowCursor();
     }
 
     private void MoveToCurrentUnsure()
     {
-        if (screen?.Review?.Current is not { } mark)
+        if (screen?.Review?.Current is { } mark)
+        {
+            MoveToUnsure(mark);
+        }
+    }
+
+    private void MoveToUnsure(NoteMark mark)
+    {
+        if (screen is null)
         {
             return;
         }
@@ -85,11 +96,14 @@ public sealed partial class EditorViewModel
 
     /// <summary>The unsure note in the side panel is right: it is sure now and the next one is shown.</summary>
     [RelayCommand]
-    private void KeepUnsure() => RunReview(review => review.Current is { } mark ? review.Keep(mark) : EditResult.Refused("No notes are left to check."));
+    private void KeepUnsure() => RunReview(review => review.Current is { } mark ? review.Keep(mark) : NoCurrentUnsure(review));
 
     /// <summary>The unsure note in the side panel is wrong: it is taken out of the song and the next one is shown.</summary>
     [RelayCommand]
-    private void DeleteUnsure() => RunReview(review => review.Current is { } mark ? review.Delete(mark) : EditResult.Refused("No notes are left to check."));
+    private void DeleteUnsure() => RunReview(review => review.Current is { } mark ? review.Delete(mark) : NoCurrentUnsure(review));
+
+    private static EditResult NoCurrentUnsure(AudioReview review) =>
+        EditResult.Refused(review.Left == 0 ? "No notes are left to check." : EditorMenuBar.NoUnsureNoteReason);
 
     /// <summary>Accept all unsure notes: the user's own choice; always there.</summary>
     [RelayCommand]

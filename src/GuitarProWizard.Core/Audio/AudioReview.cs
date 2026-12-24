@@ -20,18 +20,36 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
     private IReadOnlyList<NoteMark> unsure = unsureNotes.ToList();
     private int currentIndex;
 
+    // Where the cursor is while it is on no unsure note; null while the note at currentIndex is the current one.
+    private (int Bar, int TickInBar)? cursorPlace;
+
     /// <summary>The counter: how many notes are still unchecked.</summary>
     public int Left => unsure.Count;
 
     public IReadOnlyList<NoteMark> UnsureNotes => unsure;
 
-    /// <summary>The note being checked, or null when none is left.</summary>
-    public NoteMark? Current => unsure.Count == 0 ? null : unsure[currentIndex];
+    /// <summary>The note being checked, or null when none is left or the cursor is not on an unsure note.</summary>
+    public NoteMark? Current => unsure.Count == 0 || cursorPlace is not null ? null : unsure[currentIndex];
 
     /// <summary>What a save writes: the notes left, and checked once none is left.</summary>
     public AudioCheck Check => new(unsure.Count == 0, unsure);
 
-    /// <summary>Goes to the next unsure note (the first after the last); null when none is left.</summary>
+    /// <summary>Makes the unsure note under the cursor the current one, or none when the cursor is not on an unsure note. Call it on every cursor move.</summary>
+    public void FollowCursor(EditorCursor cursor)
+    {
+        var note = cursor.MatchingNote;
+        int found = note is null ? -1 : IndexOfMarkOn(note);
+        if (found >= 0)
+        {
+            currentIndex = found;
+            cursorPlace = null;
+            return;
+        }
+
+        cursorPlace = (cursor.Bar, (int)(cursor.CurrentBeat?.PlaybackStart ?? 0));
+    }
+
+    /// <summary>Goes to the next unsure note from the current one or from the cursor's place (the first after the last); null when none is left.</summary>
     public NoteMark? Next() => MoveBy(1);
 
     /// <summary>Goes to the previous unsure note (the last before the first); null when none is left.</summary>
@@ -62,6 +80,7 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
     {
         unsure = state.UnsureNotes;
         currentIndex = state.CurrentIndex;
+        cursorPlace = null;
     }
 
     internal bool IsUnsure(NoteMark mark) => unsure.Contains(mark);
@@ -71,6 +90,7 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
     {
         unsure = unsure.Where(mark => !marks.Contains(mark)).ToList();
         currentIndex = unsure.Count == 0 ? 0 : Math.Min(currentIndex, unsure.Count - 1);
+        cursorPlace = null;
     }
 
     /// <summary>
@@ -81,11 +101,13 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
 
     // The beat that starts at the mark's place and holds the marked note, in any voice (piano notes of different lengths are in different voices);
     // when no beat holds it, the first beat at that place (its note was changed or removed).
-    internal static Beat? FindBeat(Score score, NoteMark mark)
+    internal static Beat? FindBeat(Score score, NoteMark mark) => FindNote(score, mark)?.Beat ?? BeatsAt(score, mark).FirstOrDefault();
+
+    private static IEnumerable<Beat> BeatsAt(Score score, NoteMark mark)
     {
         var bar = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0)?.Bars.ElementAtOrDefault(mark.Bar);
-        var beatsHere = bar?.Voices.SelectMany(voice => voice.Beats).Where(beat => (int)beat.PlaybackStart == mark.TickInBar).ToList();
-        return beatsHere?.FirstOrDefault(beat => beat.Notes.Any(note => IsMarkedNote(note, mark))) ?? beatsHere?.FirstOrDefault();
+        var beats = bar?.Voices.SelectMany(voice => voice.Beats) ?? [];
+        return beats.Where(beat => (int)beat.PlaybackStart == mark.TickInBar);
     }
 
     /// <summary>True for a note without a string on a track that is not a drum kit: a piano note, which the words name like any other note.</summary>
@@ -93,8 +115,12 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
         mark.String == 0 && score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0) is { IsPercussion: false };
 
     /// <summary>The note of the mark in the song, or null when it is not there any more.</summary>
-    public static Note? FindNote(Score score, NoteMark mark) =>
-        FindBeat(score, mark)?.Notes.FirstOrDefault(candidate => IsMarkedNote(candidate, mark));
+    public static Note? FindNote(Score score, NoteMark mark)
+    {
+        var marked = BeatsAt(score, mark).SelectMany(beat => beat.Notes).Where(note => IsMarkedNote(note, mark)).ToList();
+        // Two voices can hold a note on one string at one place, so the one of the mark's pitch comes first.
+        return marked.FirstOrDefault(note => EditorCursor.SoundOf(note) == mark.Pitch) ?? marked.FirstOrDefault();
+    }
 
     // A stringed note is found by its string. A note without a string is a drum hit (the beat has one note of the mark's drum sound) or a piano
     // note, and a piano chord has many of them in one beat, so it is found by its pitch too.
@@ -115,8 +141,38 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
             return null;
         }
 
-        currentIndex = (currentIndex + step + unsure.Count) % unsure.Count;
+        int start = cursorPlace is { } place ? IndexFrom(place, step) : currentIndex + step;
+        // A mark whose note was taken out or moved has nothing the cursor can stand on, so it is stepped over.
+        var inStepOrder = Enumerable.Range(0, unsure.Count).Select(steps => Wrapped(start + (steps * step)));
+        int found = inStepOrder.FirstOrDefault(index => FindNote(score, unsure[index]) is not null, -1);
+        if (found < 0)
+        {
+            return null;
+        }
+
+        currentIndex = found;
+        cursorPlace = null;
         return unsure[currentIndex];
+    }
+
+    private int Wrapped(int index) => ((index % unsure.Count) + unsure.Count) % unsure.Count;
+
+    /// <summary>
+    /// The mark a step from the cursor's place starts at: forwards the first at or after it, backwards the last before it. The marks are in
+    /// the order of the song. Past either end it is -1 or the count, which <see cref="Wrapped"/> takes round.
+    /// </summary>
+    private int IndexFrom((int Bar, int TickInBar) place, int step)
+    {
+        int marksBefore = unsure.Count(mark => Comparer<(int, int)>.Default.Compare((mark.Bar, mark.TickInBar), place) < 0);
+        return step > 0 ? marksBefore : marksBefore - 1;
+    }
+
+    private int IndexOfMarkOn(Note note)
+    {
+        var bar = note.Beat.Voice.Bar;
+        return Enumerable.Range(0, unsure.Count).FirstOrDefault(
+            index => unsure[index].Track == bar.Staff.Track.Index && unsure[index].Bar == bar.Index && FindNote(score, unsure[index]) == note,
+            -1);
     }
 }
 
@@ -208,12 +264,13 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
             return check;
         }
 
-        var beat = AudioReview.FindBeat(score, mark);
-        var note = beat?.Notes.FirstOrDefault(candidate => AudioReview.IsMarkedNote(candidate, mark));
-        if (beat is null || note is null)
+        var note = AudioReview.FindNote(score, mark);
+        if (note is null)
         {
             return EditResult.Refused("This note is not in the song any more.");
         }
+
+        var beat = note.Beat;
 
         if (note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null)
         {
