@@ -520,6 +520,7 @@ public sealed partial class SongProcessor
             changedOnLoad = true;
             var converted = MidiImporter.ToScore(bytes, warnings);
             warnings.AddRange(OutputValidator.NoteRangeWarnings(converted));
+            WarnAboutSharedSounds(converted, warnings);
             return converted;
         }
 
@@ -528,8 +529,17 @@ public sealed partial class SongProcessor
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
+        WarnAboutSharedSounds(score, warnings);
         changedOnLoad = tempoWarnings.Count > 0;
         return score;
+    }
+
+    private static void WarnAboutSharedSounds(Score score, List<string> warnings)
+    {
+        if (ChannelFixer.SharesSound(score))
+        {
+            warnings.Add("This song has more tracks than MIDI has sound channels, so some tracks share the sound of another one in Play, WAV and MIDI files.");
+        }
     }
 
     private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();

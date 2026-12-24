@@ -55,7 +55,9 @@ public static class EditorSongs
         score.Stylesheet.BarNumberDisplay = BarNumberDisplay.FirstOfSystem; // the New song default: a small number on the first bar of each line
         score.Tab = Shortened(transcriber);
         score.Copyright = Shortened(copyright);
-        var steps = new List<IEditCommand>([.. tracks.Select(track => new AddTrackCommand(track.Family, track.Program, track.Name, track.Tuning)), new DeleteTrackCommand(0)]);
+        // The start track goes right after the first track came, so it takes no channel away from the others.
+        var steps = new List<IEditCommand>([.. tracks.Select(track => new AddTrackCommand(track.Family, track.Program, track.Name, track.Tuning))]);
+        steps.Insert(1, new DeleteTrackCommand(0));
         if (beats != DefaultBeats || unit != DefaultUnit)
         {
             steps.Add(new TimeSignatureCommand(0, beats, unit));
@@ -79,22 +81,12 @@ public static class EditorSongs
             {
                 return new EditorSongResult(null, result.Message);
             }
+
+            // Numbered again after every step, so the next track always finds a free channel.
+            ChannelFixer.Number(score);
         }
 
-        GiveFirstChannels(score);
         return new EditorSongResult(new EditorSong(score, "", SongPlace.New, [], []), "");
-    }
-
-    /// <summary>Guitar Pro's first track plays on the first two channels, the next on the two after them, and so on (a drum track stays on the drum channel, which no other track uses).</summary>
-    private static void GiveFirstChannels(Score score)
-    {
-        var channels = Enumerable.Range(0, TrackLayout.LastChannel + 1).Where(channel => channel != TrackLayout.PercussionChannel).ToList();
-        int next = 0;
-        foreach (var track in score.Tracks.Where(track => !track.IsPercussion))
-        {
-            track.PlaybackInfo.PrimaryChannel = channels[next++];
-            track.PlaybackInfo.SecondaryChannel = channels[next++];
-        }
     }
 
     /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>

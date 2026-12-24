@@ -37,6 +37,21 @@ public class EditorSongsTests
     }
 
     [Fact]
+    public void CreateEmpty_ATemplateWithEightPitchedTracksAndDrums_GivesEveryTrackItsOwnChannel()
+    {
+        var tracks = Enumerable.Range(1, 8).Select(number => new TemplateTrack($"Piano {number}", InstrumentFamily.Keys, 0))
+            .Append(new TemplateTrack("Drums", InstrumentFamily.Drums, 0)).ToList();
+
+        var reopened = Reopened(Created(EditorSongs.CreateEmpty("Big", template: new SongTemplate("Big", tracks))).Score);
+
+        Assert.Equal(9, reopened.Tracks.Count);
+        var used = reopened.Tracks.SelectMany(track => new[] { (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel }.Distinct()).ToList();
+        Assert.All(used, channel => Assert.InRange(channel, 0, 15));
+        Assert.Equal(used.Distinct(), used);
+        Assert.Equal(9, (int)reopened.Tracks[8].PlaybackInfo.PrimaryChannel);
+    }
+
+    [Fact]
     public void CreateEmpty_DefaultsAreAGuitarInCAmFourFourAt120WithOneBar()
     {
         var song = Created(EditorSongs.CreateEmpty("Idea"));

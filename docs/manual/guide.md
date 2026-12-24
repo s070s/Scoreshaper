@@ -485,7 +485,8 @@ check that refuses a save which would lose a mark. The piano roll's menu and the
 
 A drum track draws its hits on a drum staff, one line or space for each drum of the kit. The standard kit has **18 pieces** (Kick, Snare, Closed hi-hat,
 Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song**
-with the **Drums** instrument.
+with the **Drums** instrument. A track of a song file that lies on MIDI channel 10 without being marked as drums (some
+old Guitar Pro songs) is opened as a drum track.
 
 - **Enter hits**: with the cursor on a drum track, a click on a drum button of the **Percussion** pane (**Ctrl+0**) puts that hit at the cursor, and
   a second click takes it away (each button shows, small beside its name, the General MIDI key that plays the drum, for example **Kick 36 C2**); you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
@@ -2346,6 +2347,10 @@ as **Custom**, because its values differ from the new preset.
   wrongly fails instead.
 - Every printed sheet is compared note by note with its part.
 - A report lists every part, its original bars and anything unusual.
+- MIDI has 16 sound channels, one of them for the drums. When a song's tracks have channel numbers that do not fit, so that
+  one track would take over the sound of another in Play, WAV and MIDI files, ScoreShaper numbers them again as it opens
+  the song. Only a song with more tracks than channels has tracks that share one; when different instruments must share,
+  a warning says so.
 
 ## Demo and Full
 

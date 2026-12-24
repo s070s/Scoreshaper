@@ -21,9 +21,9 @@ public class MidiTrackNamerTests
             .ToList();
 
     [Fact]
-    public void Name_GivesEachTrackTheNameOfItsChannel_AndKeepsTheNotes()
+    public void Name_GivesEachTrackTheNameOfItsPlace_AndKeepsTheNotes()
     {
-        byte[] named = MidiTrackNamer.Name(TwoTrackFile(), new Dictionary<int, string> { [2] = " Lead Guitar " });
+        byte[] named = MidiTrackNamer.Name(TwoTrackFile(), [" Lead Guitar "]);
 
         Assert.Equal([null, "Lead Guitar"], NamesOf(named));
         var note = Assert.Single(MidiFile.Read(new MemoryStream(named)).GetNotes());
@@ -32,20 +32,20 @@ public class MidiTrackNamerTests
     }
 
     [Fact]
-    public void Name_LeavesAFileWithoutAKnownChannelOrNameAsItIs()
+    public void Name_LeavesAFileWithoutAName_AsItIs()
     {
         byte[] file = TwoTrackFile();
 
-        Assert.Equal(file, MidiTrackNamer.Name(file, new Dictionary<int, string> { [5] = "Bass" }));
-        Assert.Equal(file, MidiTrackNamer.Name(file, new Dictionary<int, string> { [2] = "  " }));
+        Assert.Equal(file, MidiTrackNamer.Name(file, []));
+        Assert.Equal(file, MidiTrackNamer.Name(file, ["  "]));
     }
 
     [Fact]
     public void Name_KeepsANameTheTrackAlreadyHas()
     {
-        byte[] once = MidiTrackNamer.Name(TwoTrackFile(), new Dictionary<int, string> { [2] = "Lead Guitar" });
+        byte[] once = MidiTrackNamer.Name(TwoTrackFile(), ["Lead Guitar"]);
 
-        Assert.Equal(once, MidiTrackNamer.Name(once, new Dictionary<int, string> { [2] = "Other" }));
+        Assert.Equal(once, MidiTrackNamer.Name(once, ["Other"]));
     }
 
     [Fact]

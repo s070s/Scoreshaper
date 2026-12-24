@@ -88,18 +88,18 @@ internal static class TrackLayout
     public static double DisplayShift(int program) =>
         InstrumentFamilies.OfProgram(program) is InstrumentFamily.Guitars or InstrumentFamily.Bass ? -OctaveSemitones : 0;
 
-    /// <summary>The first two MIDI channels no track uses (never the drum channel), or null when fewer are free.</summary>
+    /// <summary>The first two MIDI channels no track uses (never the drum channel), the one channel twice when only one is left, or null when none is.</summary>
     public static (int Primary, int Secondary)? FreeChannels(Score score)
     {
         var used = score.Tracks.SelectMany(track => new[] { (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel }).ToHashSet();
         var free = Enumerable.Range(0, LastChannel + 1).Where(channel => channel != PercussionChannel && !used.Contains(channel)).Take(2).ToList();
-        return free.Count == 2 ? (free[0], free[1]) : null;
+        return free.Count == 0 ? null : (free[0], free[^1]);
     }
 
     /// <summary>Six guitar strings in standard tuning, or four bass strings.</summary>
     public static Tuning UsualTuning(InstrumentFamily family) => Tuning.GetDefaultTuningFor(family == InstrumentFamily.Bass ? BassStrings : GuitarStrings)!;
 
-    /// <summary>The MIDI channels of a new track: a drum track plays on the drum channel, any other on two free channels (null when fewer are free).</summary>
+    /// <summary>The MIDI channels of a new track: a drum track plays on the drum channel, any other on free channels (see <see cref="FreeChannels"/>).</summary>
     public static (int Primary, int Secondary)? ChannelsFor(Score score, InstrumentFamily family) =>
         family == InstrumentFamily.Drums ? (PercussionChannel, PercussionChannel) : FreeChannels(score);
 

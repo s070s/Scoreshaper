@@ -120,7 +120,19 @@ public sealed class OtherFormatsReadLossTests : IDisposable
     }
 }
 
-/// <summary>A small Guitar Pro 3 or 4 file written by the test (nothing in the app writes these): one guitar track, two bars of four quarter notes with a text, a hammer-on, let ring and a palm mute or slide.</summary>
+/// <summary>
+/// One track of a small old song: its MIDI channel and effect channel as the file counts them (1 to 16; 10 is the drum channel), the sound of that channel and
+/// the frets on the lowest string, one quarter note each. A drum channel track has no tuning, so a fret is its drum number.
+/// </summary>
+internal sealed record OldTrack(string Name, int Channel, int EffectChannel, int Program, params int[] Frets)
+{
+    /// <summary>The track's drum mark.</summary>
+    public bool IsMarked { get; init; }
+
+    public bool IsOnDrumChannel => Channel == 10 || EffectChannel == 10;
+}
+
+/// <summary>A small Guitar Pro 3 or 4 file written by the test (nothing in the app writes these): one guitar track, two bars of four quarter notes with a text, a hammer-on, let ring and a palm mute or slide. With <see cref="OldTrack"/>s it has those tracks instead, without marks.</summary>
 internal static class OldGuitarProFile
 {
     private const int BarCount = 2;
@@ -132,7 +144,7 @@ internal static class OldGuitarProFile
     private const byte NormalNote = 1;
     private static readonly int[] Tuning = [64, 59, 55, 50, 45, 40, 0];
 
-    public static byte[] Make(bool isVersion4)
+    public static byte[] Make(bool isVersion4, params OldTrack[] tracks)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream, Encoding.Latin1);
@@ -163,12 +175,12 @@ internal static class OldGuitarProFile
 
         for (int channel = 0; channel < ChannelCount; channel++)
         {
-            writer.Write(25); // instrument
+            writer.Write(tracks.FirstOrDefault(track => track.Channel == channel + 1)?.Program ?? 25); // instrument
             writer.Write(new byte[] { 104, 64, 0, 0, 0, 0, 0, 0 }); // volume, balance, chorus, reverb, phaser, tremolo and two unused
         }
 
         writer.Write(BarCount);
-        writer.Write(1);
+        writer.Write(Math.Max(1, tracks.Length));
         for (int bar = 0; bar < BarCount; bar++)
         {
             if (bar == 0)
@@ -183,13 +195,26 @@ internal static class OldGuitarProFile
             }
         }
 
-        WriteTrack(writer);
+        if (tracks.Length == 0)
+        {
+            WriteTrack(writer, new OldTrack("Guitar", 1, 2, 25));
+        }
+
+        foreach (var track in tracks)
+        {
+            WriteTrack(writer, track);
+        }
+
         for (int bar = 0; bar < BarCount; bar++)
         {
-            writer.Write(NotesInBar);
-            for (int beat = 0; beat < NotesInBar; beat++)
+            if (tracks.Length == 0)
             {
-                WriteBeat(writer, isVersion4, bar, beat);
+                WriteMarkedBar(writer, isVersion4, bar);
+            }
+
+            foreach (var track in tracks)
+            {
+                WritePlainBar(writer, track, bar);
             }
         }
 
@@ -197,19 +222,43 @@ internal static class OldGuitarProFile
         return stream.ToArray();
     }
 
-    private static void WriteTrack(BinaryWriter writer)
+    private static void WriteMarkedBar(BinaryWriter writer, bool isVersion4, int bar)
     {
-        writer.Write((byte)0);
-        WriteByteSized(writer, "Guitar", StringNameBytes);
+        writer.Write(NotesInBar);
+        for (int beat = 0; beat < NotesInBar; beat++)
+        {
+            WriteBeat(writer, isVersion4, bar, beat);
+        }
+    }
+
+    private static void WritePlainBar(BinaryWriter writer, OldTrack track, int bar)
+    {
+        writer.Write(NotesInBar);
+        for (int beat = 0; beat < NotesInBar; beat++)
+        {
+            int index = (bar * NotesInBar) + beat;
+            writer.Write((byte)0); // no beat extras
+            writer.Write((sbyte)0); // a quarter
+            writer.Write((byte)0x02); // the bit of string 6
+            writer.Write((byte)0x20); // the note has a type and a fret
+            writer.Write(NormalNote);
+            writer.Write((byte)(index < track.Frets.Length ? track.Frets[index] : 5));
+        }
+    }
+
+    private static void WriteTrack(BinaryWriter writer, OldTrack track)
+    {
+        writer.Write((byte)(track.IsMarked ? 0x01 : 0)); // the drum mark
+        WriteByteSized(writer, track.Name, StringNameBytes);
         writer.Write(GuitarStrings);
         foreach (int pitch in Tuning)
         {
-            writer.Write(pitch);
+            writer.Write(track.IsOnDrumChannel ? 0 : pitch);
         }
 
         writer.Write(1); // port
-        writer.Write(1); // channel
-        writer.Write(2); // effects channel
+        writer.Write(track.Channel);
+        writer.Write(track.EffectChannel);
         writer.Write(24); // frets
         writer.Write(0); // capo
         writer.Write(0); // colour

@@ -4,7 +4,8 @@ namespace GuitarProWizard.Core.Export;
 
 /// <summary>
 /// alphaTab writes no track names, so a music program shows "Track 1", "Track 2" after a part is dragged or imported.
-/// Each MIDI track gets the name of its score track (as Guitar Pro shows it), found by the MIDI channel its events use.
+/// Each MIDI track gets the name of its score track (as Guitar Pro shows it), found by its place: the writer makes one MIDI
+/// track per score track, in song order (tracks may share a channel, so the channel does not tell them apart).
 /// </summary>
 public static class MidiTrackNamer
 {
@@ -18,9 +19,10 @@ public static class MidiTrackNamer
     /// <summary>Long names are cut: a music program shows only their start anyway.</summary>
     private const int LongestName = 100;
 
-    /// <param name="namesByChannel">The track name for each MIDI channel (0-15); a track on a channel without a name stays as it is.</param>
-    public static byte[] Name(byte[] bytes, IReadOnlyDictionary<int, string> namesByChannel)
+    /// <param name="trackNames">The score tracks' names in song order, for the MIDI tracks that have channel events (a tempo track has none).</param>
+    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames)
     {
+        int place = 0;
         using var output = new MemoryStream();
         int position = 0;
         while (position + ChunkHeaderLength <= bytes.Length)
@@ -29,7 +31,14 @@ public static class MidiTrackNamer
             int contentEnd = (int)Math.Min(bytes.Length, contentStart + (long)MidiTrackEndFixer.ReadBigEndian(bytes, position + 4));
             byte[] content = bytes[contentStart..contentEnd];
             bool isTrack = bytes[position] == 'M' && bytes[position + 1] == 'T' && bytes[position + 2] == 'r' && bytes[position + 3] == 'k';
-            byte[] namedContent = isTrack ? WithName(content, namesByChannel) : content;
+            byte[] namedContent = content;
+            var (channel, hasName) = isTrack ? ReadStart(content) : (NoChannel, false);
+            if (channel != NoChannel)
+            {
+                namedContent = hasName || place >= trackNames.Count ? content : WithName(content, trackNames[place]);
+                place++;
+            }
+
             output.Write(bytes, position, 4);
             MidiTrackEndFixer.WriteBigEndian(output, namedContent.Length);
             output.Write(namedContent);
@@ -39,14 +48,8 @@ public static class MidiTrackNamer
         return output.ToArray();
     }
 
-    private static byte[] WithName(byte[] content, IReadOnlyDictionary<int, string> namesByChannel)
+    private static byte[] WithName(byte[] content, string name)
     {
-        (int channel, bool hasName) = ReadStart(content);
-        if (hasName || channel == NoChannel || !namesByChannel.TryGetValue(channel, out string? name))
-        {
-            return content;
-        }
-
         string shortName = name.Trim();
         if (shortName.Length == 0)
         {

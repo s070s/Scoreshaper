@@ -7,10 +7,20 @@ namespace GuitarProWizard.Core.Loading;
 /// standard drum sound. alphaTab's Guitar Pro 7 writer saves that id as a position in its standard drum list, so the
 /// saved file plays other drums (a kick, id 36, came back as a bongo). Every loaded song is therefore given the standard
 /// drum list, and each drum note points at its own sound's position in it, which every writer handles correctly.
+/// A track that only lies on the drum channel (MIDI channel 10), without the drum mark, is made a drum track first.
 /// </summary>
 public static class DrumKitFixer
 {
     private static readonly Lazy<List<InstrumentArticulation>> StandardKit = new(ReadStandardKit);
+
+    private const int DrumChannel = 9;
+
+    // alphaTab gives entry k of an old file's (.gp3, .gp4, .gp5) channel table the first channel 2 x k, so the file's channel 10
+    // arrives as first channel 18 and second channel 9. A lower first channel with a second of 9 is a normal fifth track.
+    private const int FirstChannelOfOldChannelTen = 18;
+
+    // Old files write these drum numbers for other sounds; alphaTab changes them for marked drum tracks only.
+    private static readonly Dictionary<int, int> OldDrumNumbers = new() { [27] = 42, [28] = 60, [29] = 29, [30] = 30, [32] = 31 };
 
     /// <summary>
     /// alphaTab keeps its standard drum list (PercussionMapper.InstrumentArticulations, in the order its writer uses)
@@ -44,6 +54,11 @@ public static class DrumKitFixer
 
     public static void Fix(Score score)
     {
+        foreach (var track in score.Tracks.Where(IsUnmarkedDrumTrack))
+        {
+            MakeDrumTrack(track);
+        }
+
         foreach (var track in score.Tracks.Where(track => track.IsPercussion))
         {
             if (track.PercussionArticulations.Count == 0)
@@ -55,6 +70,36 @@ public static class DrumKitFixer
                 PointSoundlessNotesAtFirstDrum(track);
             }
         }
+    }
+
+    private static bool IsUnmarkedDrumTrack(Track track)
+    {
+        var info = track.PlaybackInfo;
+        bool isOldChannelTen = (int)info.SecondaryChannel == DrumChannel && info.PrimaryChannel >= FirstChannelOfOldChannelTen;
+        return !track.IsPercussion && ((int)info.PrimaryChannel == DrumChannel || isOldChannelTen);
+    }
+
+    /// <summary>Turns the track into what alphaTab makes of a marked drum track.</summary>
+    private static void MakeDrumTrack(Track track)
+    {
+        // First, because the sounding number of a string note needs the tuning.
+        GiveStandardKit(track);
+        foreach (var staff in track.Staves)
+        {
+            staff.IsPercussion = true;
+            staff.StringTuning = new Tuning("", new List<double>(), false);
+            staff.ShowTablature = false;
+            staff.ShowStandardNotation = true;
+            staff.DisplayTranspositionPitch = 0;
+            foreach (var bar in staff.Bars)
+            {
+                bar.Clef = Clef.Neutral;
+            }
+        }
+
+        track.PlaybackInfo.Program = 0;
+        track.PlaybackInfo.PrimaryChannel = DrumChannel;
+        track.PlaybackInfo.SecondaryChannel = DrumChannel;
     }
 
     /// <summary>
@@ -109,8 +154,16 @@ public static class DrumKitFixer
     /// files) the fret, which holds the sound number there. A drum note with neither (some Guitar Pro 3 files) has no
     /// sound (0); it keeps that, instead of the snare the Guitar Pro 7 writer would give it.
     /// </summary>
-    private static int SoundId(Note note) =>
-        note.IsPercussion ? (int)note.PercussionArticulation : (int)note.RealValue;
+    private static int SoundId(Note note)
+    {
+        if (note.IsPercussion)
+        {
+            return (int)note.PercussionArticulation;
+        }
+
+        int number = (int)note.RealValue;
+        return note.IsStringed ? OldDrumNumbers.GetValueOrDefault(number, number) : number;
+    }
 
     private static void MakeDrumNote(Beat beat, Note note, int position)
     {

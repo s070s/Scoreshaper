@@ -283,4 +283,15 @@ public sealed class ScoreWritersTests : IDisposable
         Assert.Contains(wheel, point => Math.Sign(point.Value - WheelCentre) == direction);
         Assert.DoesNotContain(wheel, point => Math.Sign(point.Value - WheelCentre) == -direction);
     }
+
+    [Fact]
+    public void TracksThatShareAChannel_KeepTheirOwnNamesInTheMidiFile()
+    {
+        var score = Tracks.TrackSongs.ManyGuitars(17);
+
+        var names = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks()
+            .SelectMany(chunk => chunk.Events.OfType<SequenceTrackNameEvent>().Take(1)).Select(name => name.Text);
+
+        Assert.Equal(score.Tracks.Select(track => track.Name), names);
+    }
 }

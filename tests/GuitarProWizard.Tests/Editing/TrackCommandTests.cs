@@ -732,4 +732,32 @@ public class TrackCommandTests
         Assert.False(result.Success);
         Assert.Equal("This track has no strings, so it has no tab.", result.Message);
     }
+
+    [Fact]
+    public void AddTrack_TheEighthPitchedTrack_TakesTheOneFreeChannel_AndTheNextIsRefused()
+    {
+        var score = Tracks.TrackSongs.ManyGuitars(7);
+
+        Assert.True(new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Eighth").Apply(score).Success);
+
+        var added = score.Tracks[7].PlaybackInfo;
+        Assert.Equal(added.PrimaryChannel, added.SecondaryChannel);
+        Assert.NotEqual(9, (int)added.PrimaryChannel);
+        Assert.DoesNotContain((int)added.PrimaryChannel, score.Tracks.Take(7).Select((_, index) => TrackChannel(score, index)));
+        var refused = new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Ninth").Apply(score);
+        Assert.False(refused.Success);
+        Assert.Contains("16 at most", refused.Message);
+    }
+
+    [Fact]
+    public void AddTrack_AfterOpeningNineTracksSixWithBends_ATenthStillFits()
+    {
+        var parts = Enumerable.Range(1, 9).Select(number => $"\\track \"G{number}\" :4 {(number <= 6 ? "7.3{b (0 4)}" : "0.6")} r r r |");
+        var score = Tracks.TrackSongs.Build([.. parts]);
+
+        Assert.True(new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Tenth").Apply(score).Success);
+
+        int tenth = TrackChannel(score, 9);
+        Assert.DoesNotContain(score.Tracks.Take(9), track => (int)track.PlaybackInfo.PrimaryChannel == tenth || (int)track.PlaybackInfo.SecondaryChannel == tenth);
+    }
 }

@@ -116,7 +116,7 @@ public static class MidiWriter
     /// bars as played, and the track names. <see cref="Finish"/> needs nothing of the score, so it may run on another thread while the score is edited.
     /// Runs on this thread, without the time limit (<see cref="ToBytesInTwoSteps"/> adds it).
     /// </summary>
-    public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyDictionary<int, string> TrackNames);
+    public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyList<string> TrackNames);
 
     /// <summary>
     /// Takes out of the song what the writer would take out of it (instrument changes with no instrument), so a later <see cref="ToBytesInTwoSteps"/> on
@@ -131,7 +131,7 @@ public static class MidiWriter
     public static MidiDraft ToBytesInTwoSteps(Score score, bool playsRepeats = true) => TimeLimit.Run(() => Draft(score, playsRepeats), WriterStuck);
 
     /// <summary>The second step: the end markers and the track names, on the bytes only.</summary>
-    public static byte[] Finish(byte[] draftBytes, IReadOnlyDictionary<int, string> trackNames) =>
+    public static byte[] Finish(byte[] draftBytes, IReadOnlyList<string> trackNames) =>
         MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames);
 
     private static MidiDraft Draft(Score score, bool playsRepeats = true)
@@ -153,7 +153,7 @@ public static class MidiWriter
         }
 
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
-        return new MidiDraft(bytes, playedBars, TrackNamesByChannel(score));
+        return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)]);
     }
 
     /// <summary>
@@ -182,19 +182,6 @@ public static class MidiWriter
         }
 
         midiFile.Tracks.Insert(0, conductor);
-    }
-
-    /// <summary>Each score track's name under both MIDI channels it plays on (the second one carries its bends).</summary>
-    private static Dictionary<int, string> TrackNamesByChannel(Score score)
-    {
-        var names = new Dictionary<int, string>();
-        foreach (var track in score.Tracks)
-        {
-            names.TryAdd((int)track.PlaybackInfo.PrimaryChannel, track.Name);
-            names.TryAdd((int)track.PlaybackInfo.SecondaryChannel, track.Name);
-        }
-
-        return names;
     }
 
     /// <summary>

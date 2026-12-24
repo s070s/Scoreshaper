@@ -1,3 +1,13 @@
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Melanchall.DryWetMidi.Interaction;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Common;
+using GuitarProWizard.Tests.Editing.Stage2;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using System.IO.Compression;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
@@ -157,6 +167,235 @@ public sealed class LoadFixTests
         Assert.Contains("fret 99", fretWarning, StringComparison.Ordinal);
         Assert.Single(impossibleWarnings, text => text.Contains("pitch range 0-127", StringComparison.Ordinal));
         Assert.Empty(normalWarnings);
+    }
+
+    // Guitar and a drum track that only the channel marks; 27, 28 and 32 are the old numbers that alphaTab changes for marked drum tracks.
+    private static readonly OldTrack OldGuitar = new("Guitar", 1, 2, 25, 5, 7, 8, 10, 5, 7, 8, 10);
+    private static readonly OldTrack UnmarkedDrums = new("Drums", 10, 10, 0, 36, 38, 42, 27, 28, 29, 30, 32);
+    // 29, 30 and 31 are drums of the standard kit that play keys 59, 49 and 40.
+    private static readonly int[] UnmarkedDrumSounds = [36, 38, 42, 42, 60, 59, 49, 40];
+
+    private static List<int> SoundsInOrder(AlphaTab.Model.Track track) => TrackSongs.Notes(track).Select(Core.Tracks.DrumSounds.SoundingPitch).ToList();
+
+    private static List<int> MidiKeysOnDrumChannel(AlphaTab.Model.Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Where(note => (int)note.Channel == 9).Select(note => (int)note.NoteNumber)];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOldSong_TrackMarkedOnlyByChannelTen_IsADrumTrack(bool isVersion4)
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(isVersion4, OldGuitar, UnmarkedDrums));
+        var drums = score.Tracks[1];
+        var staff = drums.Staves[0];
+
+        Assert.Equal(InstrumentFamily.Drums, InstrumentFamilies.Of(drums));
+        Assert.True(staff.IsPercussion);
+        Assert.False(staff.ShowTablature);
+        Assert.True(staff.ShowStandardNotation);
+        Assert.Empty(staff.Tuning);
+        Assert.Equal(0, staff.DisplayTranspositionPitch);
+        Assert.All(staff.Bars, bar => Assert.Equal(AlphaTab.Model.Clef.Neutral, bar.Clef));
+        Assert.Equal((0, 9, 9), ((int)drums.PlaybackInfo.Program, (int)drums.PlaybackInfo.PrimaryChannel, (int)drums.PlaybackInfo.SecondaryChannel));
+        Assert.True(RollDrumRows.IsDrumView(staff));
+        Assert.Equal(UnmarkedDrumSounds, SoundsInOrder(drums));
+        Assert.Equal(UnmarkedDrumSounds, MidiKeysOnDrumChannel(score));
+        Assert.Equal(UnmarkedDrumSounds, SoundsInOrder(TestSongs.RoundTrip(score).Tracks[1]));
+    }
+
+    [Fact]
+    public void AnOldSong_MarkedDrumTrack_HasTheSameDrumsAsAnUnmarkedOne()
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(true, OldGuitar, UnmarkedDrums with { IsMarked = true }));
+
+        Assert.Equal(UnmarkedDrumSounds, SoundsInOrder(score.Tracks[1]));
+    }
+
+    [Fact]
+    public void AnOldSong_WithDrumsMarkedOnlyByChannelTen_HasTheKeyOfItsOtherTracks_AndKeepsTheDrumsWhenTransposed()
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(true, OldGuitar, UnmarkedDrums));
+        var withoutDrums = ScoreReader.Load(OldGuitarProFile.Make(true, OldGuitar));
+        var guitar = SoundsInOrder(score.Tracks[0]);
+
+        Assert.Equivalent(KeyFinder.Find(withoutDrums), KeyFinder.Find(score));
+        Repitcher.Apply(score, new PitchPlan { Semitones = 2 });
+        Assert.Equal(UnmarkedDrumSounds, SoundsInOrder(score.Tracks[1]));
+        Assert.Equal(guitar.Select(pitch => pitch + 2), SoundsInOrder(score.Tracks[0]));
+        Repitcher.Apply(score, new PitchPlan { Semitones = -2 });
+        Assert.Equal(UnmarkedDrumSounds, SoundsInOrder(score.Tracks[1]));
+        Assert.Equal(guitar, SoundsInOrder(score.Tracks[0]));
+    }
+
+    [Fact]
+    public void AMidiSong_FifthTrackWithASecondChannelOfNine_StaysAPitchedTrack()
+    {
+        var score = PitchedTracks(5);
+
+        var fifth = score.Tracks[4];
+        Assert.False(fifth.IsPercussion);
+        Assert.Equal(5, (int)fifth.PlaybackInfo.Program);
+        Assert.NotEqual(InstrumentFamily.Drums, InstrumentFamilies.Of(fifth));
+    }
+
+    /// <summary>A song of guitar-string tracks, each with a sound of its own (program 1, 2, 3 ...).</summary>
+    private static AlphaTab.Model.Score PitchedTracks(int count) =>
+        TrackSongs.Build([.. Enumerable.Range(1, count).Select(number => $"\\track \"P{number}\" \\instrument {number} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |")]);
+
+    private static List<(int Primary, int Secondary)> ChannelsOf(AlphaTab.Model.Score score) =>
+        [.. score.Tracks.Select(track => ((int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel))];
+
+    /// <summary>Drums on channel 9; every other track on channels of its own from 0 to 15 without 9; each MIDI track starts with its own sound, also after saving.</summary>
+    private static void AssertEveryTrackHasItsOwnSound(AlphaTab.Model.Score score)
+    {
+        Assert.All(score.Tracks.Where(track => track.IsPercussion), track =>
+            Assert.Equal((9, 9), ((int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel)));
+        var used = score.Tracks.Where(track => !track.IsPercussion)
+            .SelectMany(track => new[] { (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel }.Distinct()).ToList();
+        Assert.All(used, channel => Assert.True(channel is >= 0 and <= 15 and not 9, $"channel {channel}"));
+        Assert.Equal(used.Distinct(), used);
+        AssertMidiTracksStartWithTheirSounds(score, MidiWriter.ToBytes(score));
+        Assert.Equal(ChannelsOf(score), ChannelsOf(TestSongs.RoundTrip(score)));
+    }
+
+    private static void AssertMidiTracksStartWithTheirSounds(AlphaTab.Model.Score score, byte[] midi)
+    {
+        var chunks = MidiFile.Read(new MemoryStream(midi)).GetTrackChunks().Where(chunk => chunk.Events.OfType<ChannelEvent>().Any()).ToList();
+        var expected = score.Tracks.Select(track => (track.Name, (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.Program));
+        var written = chunks.Select(chunk =>
+        {
+            var sound = chunk.Events.OfType<ProgramChangeEvent>().First();
+            return (chunk.Events.OfType<SequenceTrackNameEvent>().First().Text, (int)sound.Channel, (int)sound.ProgramNumber);
+        });
+        Assert.Equal(expected, written);
+    }
+
+    [Fact]
+    public void AnOldSong_WithFiveTracksOnTheUsualChannelsAndUnmarkedDrums_GivesEveryTrackItsOwnSound()
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(true,
+            new OldTrack("One", 1, 2, 25, 5), new OldTrack("Two", 3, 4, 29, 5), new OldTrack("Three", 5, 6, 33, 5),
+            new OldTrack("Four", 7, 8, 48, 5), new OldTrack("Five", 9, 11, 81, 5), UnmarkedDrums));
+
+        Assert.True(score.Tracks[5].IsPercussion);
+        AssertEveryTrackHasItsOwnSound(score);
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(13)]
+    public void AGuitarProSong_WithEmptyChannelEntries_GivesEveryTrackItsOwnSound(int tracks)
+    {
+        var made = PitchedTracks(tracks);
+        foreach (var track in made.Tracks)
+        {
+            (track.PlaybackInfo.PrimaryChannel, track.PlaybackInfo.SecondaryChannel) = (0, 1);
+        }
+
+        AssertEveryTrackHasItsOwnSound(ScoreReader.Load(TestSongs.ToGuitarProBytes(made)));
+    }
+
+    /// <summary>A MIDI file as music programs write it: each track on its own channel with its own sound, and a drum track on channel 9.</summary>
+    private static byte[] MidiSongBytes(int pitchedTracks)
+    {
+        var channels = Enumerable.Range(0, 16).Where(channel => channel != 9).Take(pitchedTracks).Append(9).ToList();
+        var chunks = channels.Select((channel, index) =>
+        {
+            var on = (FourBitNumber)channel;
+            byte key = channel == 9 ? (byte)36 : (byte)60;
+            return new TrackChunk(
+                new ProgramChangeEvent((SevenBitNumber)(channel == 9 ? 0 : index + 1)) { Channel = on },
+                new NoteOnEvent((SevenBitNumber)key, (SevenBitNumber)100) { Channel = on },
+                new NoteOffEvent((SevenBitNumber)key, (SevenBitNumber)0) { Channel = on, DeltaTime = 480 });
+        });
+        using var stream = new MemoryStream();
+        new MidiFile(chunks) { TimeDivision = new TicksPerQuarterNoteTimeDivision(480) }.Write(stream);
+        return stream.ToArray();
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(9)]
+    [InlineData(15)]
+    public void AMidiSong_GivesEveryTrackItsOwnSound(int pitchedTracks)
+    {
+        var score = MidiImporter.ToScore(MidiSongBytes(pitchedTracks), []);
+
+        Assert.Equal(pitchedTracks + 1, score.Tracks.Count);
+        AssertEveryTrackHasItsOwnSound(score);
+    }
+
+    [Fact]
+    public void AMidiSong_ABendOnTheFifthTrack_IsNotPlayedOnTheDrumChannel()
+    {
+        var score = TrackSongs.Build([.. Enumerable.Range(1, 4).Select(number => $"\\track \"P{number}\" :4 r r r r |"), "\\track \"Five\" :4 7.3{b (0 4)} r r r |"]);
+
+        var notes = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes();
+
+        Assert.NotEmpty(notes);
+        Assert.All(notes, note => Assert.Equal((int)score.Tracks[4].PlaybackInfo.SecondaryChannel, (int)note.Channel));
+        Assert.DoesNotContain(notes, note => (int)note.Channel == 9);
+    }
+
+    [Fact]
+    public async Task ARun_OfAMidiSongWithNineTracks_WritesMidiTracksWithTheirOwnSounds()
+    {
+        using var folder = new TempFolder("channels");
+        var settings = BuiltInPresets.Create(BuiltInPresets.ConvertOnlyPresetName);
+        settings.Input.InputFolder = Path.Combine(folder.Path, "in");
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        settings.Output.Format = OutputFormat.GuitarProAndMidi;
+        Directory.CreateDirectory(settings.Input.InputFolder);
+        File.WriteAllBytes(Path.Combine(settings.Input.InputFolder, "nine.mid"), MidiSongBytes(9));
+
+        await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        byte[] written = File.ReadAllBytes(Assert.Single(Directory.GetFiles(settings.Output.OutputFolder, "*.mid", SearchOption.AllDirectories)));
+        var programs = MidiFile.Read(new MemoryStream(written)).GetTrackChunks().SelectMany(chunk => chunk.Events.OfType<ProgramChangeEvent>().Take(1))
+            .Where(change => (int)change.Channel != 9).Select(change => ((int)change.Channel, (int)change.ProgramNumber)).ToList();
+        Assert.Equal(Enumerable.Range(1, 9), programs.Select(sound => sound.Item2));
+        Assert.Equal(9, programs.Select(sound => sound.Item1).Distinct().Count());
+    }
+
+    [Fact]
+    public void ASongWithGoodChannels_KeepsThem()
+    {
+        var made = TrackSongs.GuitarBassDrums();
+        (made.Tracks[0].PlaybackInfo.PrimaryChannel, made.Tracks[0].PlaybackInfo.SecondaryChannel) = (5, 2);
+        (made.Tracks[1].PlaybackInfo.PrimaryChannel, made.Tracks[1].PlaybackInfo.SecondaryChannel) = (11, 3);
+
+        var score = ScoreReader.Load(TestSongs.ToGuitarProBytes(made));
+
+        Assert.Equal([(5, 2), (11, 3), (9, 9)], ChannelsOf(score));
+    }
+
+    [Fact]
+    public void AnOldSong_TwoGuitarsOnOneChannel_GetTheirOwnChannelsAndSettings()
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(true, new OldTrack("One", 1, 2, 25, 5), new OldTrack("Two", 1, 2, 25, 7)));
+        var (first, second) = (score.Tracks[0].PlaybackInfo, score.Tracks[1].PlaybackInfo);
+
+        AssertEveryTrackHasItsOwnSound(score);
+        double volume = first.Volume;
+        (second.Volume, second.Balance, second.Program) = (3, 1, 29);
+        Assert.Equal((volume, 25.0), (first.Volume, first.Program));
+        Assert.NotEqual(second.Balance, first.Balance);
+    }
+
+    [Theory]
+    [InlineData(17, 1, false)]
+    [InlineData(16, 15, false)]
+    [InlineData(17, 17, true)]
+    public void ASongWithMoreTracksThanChannels_SharesChannels_AndWarnsOnlyWhenDifferentSoundsShare(int tracks, int sounds, bool warns)
+    {
+        var made = TrackSongs.Build([.. Enumerable.Range(0, tracks).Select(number => $"\\track \"P{number}\" \\instrument {1 + (number % sounds)} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |")]);
+        var warnings = new List<string>();
+
+        var score = SongProcessor.ReadScore(TestSongs.ToGuitarProBytes(made), warnings, out _);
+
+        Assert.All(ChannelsOf(score), channels => Assert.True(channels.Primary is >= 0 and <= 15 and not 9 && channels.Secondary is >= 0 and <= 15 and not 9));
+        const string Sentence = "This song has more tracks than MIDI has sound channels, so some tracks share the sound of another one in Play, WAV and MIDI files.";
+        Assert.Equal(warns ? 1 : 0, warnings.Count(warning => warning == Sentence));
     }
 
     /// <summary>The standard CRC-32 (the one zip files store), written out so the test does not depend on a library.</summary>

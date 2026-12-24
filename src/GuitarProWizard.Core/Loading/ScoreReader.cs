@@ -47,6 +47,7 @@ public static class ScoreReader
             importer.InitFromString(alphaTex, CreateAlphaTabSettings());
             var score = importer.ReadScore();
             DrumKitFixer.Fix(score);
+            ChannelFixer.Fix(score);
             BendSimplifier.Fix(score);
             return score;
         }
@@ -109,6 +110,7 @@ public static class ScoreReader
 
             MusicXmlVoiceFixer.Fix(score, bytes);
             DrumKitFixer.Fix(score);
+            ChannelFixer.Fix(score);
             BendSimplifier.Fix(score);
             ConcertKeyFixer.Fix(score, bytes);
             return score;

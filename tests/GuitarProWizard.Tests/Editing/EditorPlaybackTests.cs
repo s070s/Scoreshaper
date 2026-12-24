@@ -382,6 +382,23 @@ public class EditorPlaybackTests
         Assert.Equal([0, 127], PreviewKeys(EditorPlayback.PreviewPitchesMidi(track, [0, 127, 200])!).Order());
     }
 
+    [Fact]
+    public void TheLastTrackOfAFiveTrackOldSong_CanBeHeard()
+    {
+        var tracks = Enumerable.Range(1, 5).Select(number => new Stage2.OldTrack($"P{number}", (2 * number) - 1, 2 * number, 25, 5)).ToArray();
+        var score = Core.Loading.ScoreReader.Load(Stage2.OldGuitarProFile.Make(true, tracks));
+        var track = score.Tracks[4];
+        var beat = track.Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.Notes[0].AddBendPoint(new AlphaTab.Model.BendPoint(0, 0));
+        beat.Notes[0].AddBendPoint(new AlphaTab.Model.BendPoint(60, 4));
+        score.Finish(Core.Loading.ScoreReader.CreateAlphaTabSettings());
+
+        Assert.NotEmpty(PreviewKeys(EditorPlayback.PreviewMidi(beat)!));
+        Assert.Equal([45], PreviewKeys(new TunerState(track).ReferenceMidi(new TunerString("A2", 45))!));
+        Assert.Equal([60, 62], PreviewKeys(EditorPlayback.PreviewRunMidi(track, [60, 62], 480, 480)!));
+        Assert.NotEmpty(PreviewKeys(BendPreview.Midi(score, beat)!));
+    }
+
     private static List<int> PreviewKeys(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes);
