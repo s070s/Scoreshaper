@@ -133,6 +133,38 @@ public static class JumpCheck
     }
 
     /// <summary>
+    /// The "al Coda" jumps that have no To Coda to leave from, so the music plays straight on and never goes to the Coda. Only a hint for the Jump window:
+    /// no save is refused for it, because an opened file may lack the sign.
+    /// </summary>
+    public static List<JumpProblem> MissingToCoda(Score score)
+    {
+        var bars = score.MasterBars;
+        return [.. Enumerable.Range(0, bars.Count)
+            .SelectMany(index => Rules.Where(rule => bars[index].Directions?.Has(rule.Key) == true).Select(rule => MissingToCoda(bars, index, rule.Value)))
+            .OfType<JumpProblem>()];
+    }
+
+    private static JumpProblem? MissingToCoda(IList<MasterBar> bars, int index, JumpRule rule)
+    {
+        if (rule.AnySign is not (Direction.TargetCoda or Direction.TargetDoubleCoda))
+        {
+            return null;
+        }
+
+        var coda = rule.AnySign.Value;
+        var toCoda = ToCodaOf(coda);
+        return FirstFrom(bars, StartOf(bars, index, rule) ?? 0, toCoda) is null
+            ? new JumpProblem(bars[index], $"{rule.Words} needs a {Words(toCoda)} where the music leaves for the {SignWords[coda]}")
+            : null;
+    }
+
+    private static Direction ToCodaOf(Direction coda) => coda == Direction.TargetCoda ? Direction.JumpDaCoda : Direction.JumpDaDoubleCoda;
+
+    /// <summary>The bar the player goes back to: the Segno (the nearest one before the jump, else after it), or the first bar for a D.C.; null without the Segno.</summary>
+    private static int? StartOf(IList<MasterBar> bars, int index, JumpRule rule) =>
+        rule.EarlierSign is { } sign ? LastUpTo(bars, index, sign) ?? FirstFrom(bars, index, sign) : 0;
+
+    /// <summary>
     /// Goes the way alphaTab's player goes: back to the sign (the nearest one before the jump, else after it), on to the first To Coda, then to the first
     /// Coda from there on, else the nearest one before. A Coda at or before the jump's bar leads to the jump again.
     /// </summary>
@@ -144,9 +176,8 @@ public static class JumpCheck
         }
 
         var coda = rule.AnySign.Value;
-        var toCoda = coda == Direction.TargetCoda ? Direction.JumpDaCoda : Direction.JumpDaDoubleCoda;
-        int? start = rule.EarlierSign is { } sign ? LastUpTo(bars, index, sign) ?? FirstFrom(bars, index, sign) : 0;
-        if (start is not { } from || FirstFrom(bars, from, toCoda) is not { } leaves)
+        var toCoda = ToCodaOf(coda);
+        if (StartOf(bars, index, rule) is not { } from || FirstFrom(bars, from, toCoda) is not { } leaves)
         {
             return null;
         }

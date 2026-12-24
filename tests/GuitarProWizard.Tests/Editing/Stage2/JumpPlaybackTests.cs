@@ -73,6 +73,23 @@ public class JumpPlaybackTests
         Assert.Equal(playedBars * NotesPerBar, notes.Count(note => note.Channel == DrumChannel));
     }
 
+    [Fact]
+    public void TheJumpWindow_CanWriteADsAlCoda_ThatPlaysThroughTheCoda()
+    {
+        using var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var tool = EditorTools.Registry.ForAction(EditorAction.Jump)!;
+        var typed = new[] { ("2", "None", "Segno"), ("3", "To Coda", "None"), ("4", "D.S. al Coda", "None"), ("5", "None", "Coda") };
+
+        foreach (var (bar, instruction, target) in typed)
+        {
+            var values = ToolValues.Defaults(tool.Fields).With("bar", bar).With("instruction", instruction).With("target", target);
+            var result = tool.Run(screen, values);
+            Assert.True(result.Success, result.Message);
+        }
+
+        Assert.Equal("1 2 3 4 2 3 5", PlayedOrder(screen.Score));
+    }
+
     private static List<int> WrittenBars(EditorPlayback playback, int track) =>
         [.. playback.PlayedBars().Select(bar => playback.PositionAt(track, bar.StartMilliseconds + 1)!.Bar + 1)];
 

@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Sets the jump instruction (D.C., D.S. and their "al" forms) and the target sign (Segno, Segno Segno, Coda, Double Coda, Fine) of one bar, for every track, as
 /// one undo step named "Add jump D.S.", "Change jump D.S.", "Delete jump D.S." or "Change jump target". A bar carries one instruction, so the new one replaces the old;
-/// "keep" leaves that half as it is. When the change leaves a jump that cannot be played, the result says so (a save refuses it).
+/// "keep" leaves that half as it is. When the change leaves a jump that cannot be played, the result says so (a save refuses it); an "al Coda" jump that has no
+/// To Coda is named too, as a hint only.
 /// </summary>
 /// <param name="instruction">The instruction the bar gets; null takes the instruction away.</param>
 /// <param name="target">The sign the bar gets; null takes the signs away.</param>
@@ -29,6 +30,7 @@ public sealed class SetJumpCommand(int bar, Direction? instruction, Direction? t
         before = [.. Held(masterBar)];
         var instructionBefore = before.Where(direction => JumpCheck.Instructions.Contains(direction)).Cast<Direction?>().FirstOrDefault();
         var failingBefore = JumpCheck.Problems(score);
+        var hintsBefore = JumpCheck.MissingToCoda(score);
 
         Write(masterBar, before, instruction, target);
         if (before.ToHashSet().SetEquals(Held(masterBar)))
@@ -38,7 +40,9 @@ public sealed class SetJumpCommand(int bar, Direction? instruction, Direction? t
 
         name = NameOf(instructionBefore);
         var broken = JumpCheck.Problems(score).Where(problem => !failingBefore.Contains(problem)).Select(problem => problem.Text.TrimEnd('.')).ToList();
-        string message = broken.Count == 0 ? "" : $"This jump cannot be played yet: {string.Join("; ", broken)}. A save refuses it until it is fixed.";
+        string refused = broken.Count == 0 ? "" : $"This jump cannot be played yet: {string.Join("; ", broken)}. A save refuses it until it is fixed.";
+        var hints = JumpCheck.MissingToCoda(score).Except(hintsBefore).Select(hint => hint.Text);
+        string message = string.Join(" ", hints.Prepend(refused).Where(part => part.Length > 0));
         return new EditResult(true, message, [bar]);
     }
 
@@ -99,11 +103,13 @@ public static class JumpTool
 
     private const int MostBars = 99999;
 
-    /// <summary>The eight instructions the window offers (the D.C. and D.S. forms), in the order of the drop-down.</summary>
+    /// <summary>The instructions the window offers (every one a bar can carry), in the order of the drop-down.</summary>
     public static readonly Direction[] Instructions =
     [
         Direction.JumpDaCapo, Direction.JumpDaCapoAlCoda, Direction.JumpDaCapoAlDoubleCoda, Direction.JumpDaCapoAlFine,
         Direction.JumpDalSegno, Direction.JumpDalSegnoAlCoda, Direction.JumpDalSegnoAlDoubleCoda, Direction.JumpDalSegnoAlFine,
+        Direction.JumpDalSegnoSegno, Direction.JumpDalSegnoSegnoAlCoda, Direction.JumpDalSegnoSegnoAlDoubleCoda, Direction.JumpDalSegnoSegnoAlFine,
+        Direction.JumpDaCoda, Direction.JumpDaDoubleCoda,
     ];
 
     /// <summary>The target signs the window offers, in the order of the drop-down.</summary>
@@ -117,7 +123,8 @@ public static class JumpTool
     [
         ToolField.Number(BarKey, "Bar", 1, 1, MostBars).Explained("The bar that gets the jump."),
         ToolField.Choice(InstructionKey, "Instruction", KeepChoice, [KeepChoice, NoneChoice, .. Instructions.Select(JumpCheck.Words)])
-            .WithKeys("keep", "none", "dc", "dc-coda", "dc-double-coda", "dc-fine", "ds", "ds-coda", "ds-double-coda", "ds-fine")
+            .WithKeys("keep", "none", "dc", "dc-coda", "dc-double-coda", "dc-fine", "ds", "ds-coda", "ds-double-coda", "ds-fine",
+                "dss", "dss-coda", "dss-double-coda", "dss-fine", "to-coda", "to-double-coda")
             .Explained("What the player does at the end of the bar. The jump is always taken, once, even without a repeat."),
         ToolField.Choice(TargetKey, "Target", KeepChoice, [KeepChoice, NoneChoice, .. Targets.Select(JumpCheck.Words)])
             .WithKeys("keep", "none", "segno", "segno-segno", "coda", "double-coda", "fine")
@@ -127,7 +134,7 @@ public static class JumpTool
     /// <summary>The window never remembers what was typed: it always opens with the song's own jump.</summary>
     public static IReadOnlyList<string> ForgottenKeys { get; } = [.. Fields.Select(field => field.Key)];
 
-    /// <summary>The window opens with the jump of the cursor's bar; a bar with several instructions or signs (or an instruction the window does not offer) keeps them.</summary>
+    /// <summary>The window opens with the jump of the cursor's bar; a bar with several instructions or signs keeps them.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
         int bar = screen.Cursor.Bar;

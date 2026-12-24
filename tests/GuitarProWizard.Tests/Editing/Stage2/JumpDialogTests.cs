@@ -6,7 +6,7 @@ using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
-/// <summary>The Jump window: eight instructions and five target signs on a bar for every track, None takes them away, one undo step, kept by a Guitar Pro save, and the jump stays with its bar when a bar is inserted.</summary>
+/// <summary>The Jump window: fourteen instructions and five target signs on a bar for every track, None takes them away, one undo step, kept by a Guitar Pro save, and the jump stays with its bar when a bar is inserted.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class JumpDialogTests
 {
@@ -30,11 +30,18 @@ public class JumpDialogTests
     }
 
     [Fact]
-    public void TheWindowOffers_TheEightInstructionsAndTheFiveSigns_WithKeepAndNone()
+    public void TheWindowOffers_EveryInstructionAndTheFiveSigns_WithKeepAndNone()
     {
         var fields = JumpTool.Fields.ToDictionary(field => field.Key);
 
-        Assert.Equal(["Keep as it is", "None", "D.C.", "D.C. al Coda", "D.C. al Double Coda", "D.C. al Fine", "D.S.", "D.S. al Coda", "D.S. al Double Coda", "D.S. al Fine"], fields["instruction"].Choices);
+        Assert.Equal(
+            ["Keep as it is", "None", "D.C.", "D.C. al Coda", "D.C. al Double Coda", "D.C. al Fine", "D.S.", "D.S. al Coda", "D.S. al Double Coda", "D.S. al Fine",
+                "D.S.S.", "D.S.S. al Coda", "D.S.S. al Double Coda", "D.S.S. al Fine", "To Coda", "To Double Coda"],
+            fields["instruction"].Choices);
+        Assert.Equal(JumpCheck.Instructions.Order(), JumpTool.Instructions.Order());
+        Assert.Equal(
+            ["keep", "none", "dc", "dc-coda", "dc-double-coda", "dc-fine", "ds", "ds-coda", "ds-double-coda", "ds-fine", "dss", "dss-coda", "dss-double-coda", "dss-fine", "to-coda", "to-double-coda"],
+            fields["instruction"].ChoiceKeys);
         Assert.Equal(["Keep as it is", "None", "Segno", "Segno Segno", "Coda", "Double Coda", "Fine"], fields["target"].Choices);
     }
 
@@ -102,6 +109,24 @@ public class JumpDialogTests
         Assert.Equal("Nothing was saved. D.S. needs a Segno earlier in the song (bar 3).", VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.gp"), out _));
     }
 
+    [Theory]
+    [InlineData(Direction.JumpDaCapoAlCoda, Direction.TargetCoda, Direction.JumpDaCoda, "D.C. al Coda needs a To Coda where the music leaves for the Coda (bar 3).")]
+    [InlineData(Direction.JumpDaCapoAlDoubleCoda, Direction.TargetDoubleCoda, Direction.JumpDaDoubleCoda, "D.C. al Double Coda needs a To Double Coda where the music leaves for the Double Coda (bar 3).")]
+    public void AnAlCodaJumpWithoutItsToCoda_GetsAHint_ButIsStillSaved(Direction jump, Direction coda, Direction toCoda, string hint)
+    {
+        using var folder = new TempFolder("jumphint");
+        var score = Song();
+        Assert.True(new SetJumpCommand(3, null, coda).Apply(score).Success);
+
+        var result = new SetJumpCommand(2, jump, null).Apply(score);
+
+        Assert.True(result.Success);
+        Assert.Equal(hint, result.Message);
+        Assert.Equal("", JumpCheck.Problem(score));
+        Assert.Equal("", new SetJumpCommand(0, toCoda, null).Apply(score).Message);
+        Assert.Equal(hint, new SetJumpCommand(0, null, null).Apply(score).Message);
+    }
+
     [Fact]
     public void ABarThatHasTheSameJumpAlready_IsRefused_AndABadBarNumberToo()
     {
@@ -113,16 +138,17 @@ public class JumpDialogTests
     }
 
     [Fact]
-    public void AnInstructionTheWindowDoesNotOffer_IsKeptByKeep_AndTheSectionSignsStayWithTheirBar()
+    public void TwoInstructionsOnOneBar_AreKeptByKeep_AndTheSectionSignsStayWithTheirBar()
     {
         var score = Song();
         score.MasterBars[0].AddDirection(Direction.JumpDaCoda);
+        score.MasterBars[0].AddDirection(Direction.JumpDaCapo);
         Assert.True(new SetSectionCommand(0, new SectionMarker("A", "Verse", Coda: true)).Apply(score).Success);
         using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
 
         Assert.Equal(("Keep as it is", "Coda"), (Typed(screen).Text("instruction"), Typed(screen).Text("target")));
         Assert.True(new SetJumpCommand(0, null, Direction.TargetFine, keepInstruction: true).Apply(score).Success);
-        Assert.Equal("bar 1: To Coda+Fine", Jumps(score));
+        Assert.Equal("bar 1: D.C.+To Coda+Fine", Jumps(score));
         Assert.Equal("A", SectionMarker.Of(score.MasterBars[0]).Letter);
     }
 
