@@ -591,7 +591,8 @@ public sealed class RestCommand : RhythmCommand
     protected override string Check(Beat beat)
     {
         string problem = CheckLength(duration, 0);
-        if (problem.Length > 0 || insert)
+        // A bar the track does not play holds only a stand-in, which the rest takes the place of.
+        if (problem.Length > 0 || insert || BarRebuild.IsUnused(beat.Voice))
         {
             return problem;
         }
@@ -603,6 +604,12 @@ public sealed class RestCommand : RhythmCommand
 
     protected override void Change(Beat beat)
     {
+        if (BarRebuild.IsUnused(beat.Voice))
+        {
+            UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(beat), duration);
+            return;
+        }
+
         if (insert)
         {
             InsertRest(beat.Voice, beat.Voice.Beats.IndexOf(beat), duration, 0);
@@ -622,8 +629,9 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
 {
     public override string Description => $"Use empty space {Name(length)}";
 
-    /// <summary>The time of the empty beat and of the empty beats right after it, in ticks.</summary>
-    public static int SpaceTicks(Beat beat) => EmptyRun(beat).Sum(empty => Ticks(empty.Duration, (int)empty.Dots));
+    /// <summary>The time of the empty beat and of the empty beats right after it, in ticks; the whole bar for the stand-in of an unused voice.</summary>
+    public static int SpaceTicks(Beat beat) =>
+        BarRebuild.IsUnused(beat.Voice) ? BarRebuild.UnusedTicks(beat.Voice) : EmptyRun(beat).Sum(empty => Ticks(empty.Duration, (int)empty.Dots));
 
     protected override string Check(Beat beat)
     {
@@ -636,7 +644,28 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
         return beat.IsEmpty ? "" : "This beat is not empty space.";
     }
 
-    protected override void Change(Beat beat)
+    protected override void Change(Beat beat) => WriteInto(FillUnused(beat), length);
+
+    /// <summary>
+    /// In an unused voice the stand-in becomes empty space of the bar's length, and the first beat of that space is returned; any other beat is returned
+    /// as it is. The caller's undo record holds the stand-in.
+    /// </summary>
+    internal static Beat FillUnused(Beat beat)
+    {
+        var voice = beat.Voice;
+        if (!BarRebuild.IsUnused(voice))
+        {
+            return beat;
+        }
+
+        var space = BarRebuild.SpaceForUnused(voice, IdSource.For(beat));
+        voice.Beats.Clear();
+        space.ForEach(voice.AddBeat);
+        return space[0];
+    }
+
+    /// <summary>Writes a rest of the length into the empty space that starts at the beat.</summary>
+    internal static void WriteInto(Beat beat, Duration length)
     {
         var run = EmptyRun(beat);
         int lengthTicks = Ticks(length, 0);
@@ -655,7 +684,9 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
         }
 
         Renumber(voice, at);
-        InsertRest(voice, at++, length, 0);
+        InsertRest(voice, at, length, 0);
+        BarRebuild.CarrySounds(run[0], voice.Beats[at]);
+        voice.Beats[at++].Text = run[0].Text;
         foreach (var piece in BeatChunker.RestPieces(spaceTicks - lengthTicks))
         {
             InsertRest(voice, at, piece.Duration, piece.Dots);

@@ -24,6 +24,12 @@ public static class SpokenCursor
         }
 
         var parts = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {EditorToolbar.BeatNumber(beat)}" };
+        if (BarRebuild.IsUnused(beat.Voice))
+        {
+            parts.Add("empty bar");
+            return string.Join(", ", parts);
+        }
+
         // Empty space (left by Delete on a rest) has no rest sign, so it is not called a rest.
         if (beat.IsEmpty)
         {

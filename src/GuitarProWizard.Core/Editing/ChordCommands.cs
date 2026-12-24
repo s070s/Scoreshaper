@@ -133,6 +133,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private IReadOnlyList<ChordPlace>? exactPlaces;
     private BeatSnapshot? snapshot;
+    private BarRebuild standIns = new();
 
     /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
     internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
@@ -186,15 +187,15 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         }
 
         addedChords.Clear();
+        standIns = new BarRebuild();
+        plan = [.. plan.Select(OnEmptySpace)];
         var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, sharedIds);
         snapshot = before;
         if (!result.Success)
         {
             RemoveAddedChords();
-        }
-
-        if (!result.Success)
-        {
+            standIns.Undo();
+            BarRules.Finish(before.Bars);
             return result;
         }
 
@@ -205,9 +206,29 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     public void Undo(Score score)
     {
         snapshot!.Restore();
+        standIns.Undo();
         RemoveAddedChords();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>
+    /// In a bar the track does not play (voice 1), the stand-in becomes a rest of its length with empty space after it, and the chord goes on that rest,
+    /// so the bar keeps its length.
+    /// </summary>
+    private BeatChange OnEmptySpace(BeatChange change)
+    {
+        var standIn = change.Beat;
+        var voice = standIn.Voice;
+        if (voice.Index != 0 || !BarRebuild.IsUnused(voice))
+        {
+            return change;
+        }
+
+        standIns.KeepForUndo(voice);
+        var length = standIn.Duration;
+        UseEmptySpaceCommand.WriteInto(UseEmptySpaceCommand.FillUnused(standIn), length);
+        return change with { Beat = voice.Beats[0] };
     }
 
     /// <summary>Points the beat at the staff's chord of this name, adding that chord (name only, no diagram) the first time.</summary>

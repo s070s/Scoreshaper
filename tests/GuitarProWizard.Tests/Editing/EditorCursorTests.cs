@@ -417,4 +417,13 @@ public class EditorCursorTests
         Assert.True(duplicated.Success, duplicated.Message);
         Assert.Equal(3, screen.Score.MasterBars.Count);
     }
+
+    [Fact]
+    public void Spoken_OfABarATrackDoesNotPlay_SaysEmptyBar()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 r r r r |");
+        NoteEntryTests.MakeUnused(score, 0, Duration.Sixteenth);
+
+        Assert.Equal("Bar 1, beat 1, empty bar", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0)));
+    }
 }

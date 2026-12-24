@@ -147,4 +147,24 @@ public class ChordBuilderToolTests
         Assert.Equal([48, 52, 55, 60, 64], PitchesOf(BeatOf(screen, 0, 0)));
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void Run_OnABarTheTrackDoesNotPlay_LeavesTheBarFourQuartersLong_AndUndoGivesItBack()
+    {
+        var screen = Open(InC);
+        NoteEntryTests.MakeUnused(screen.Score, 0, Duration.Quarter);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SelectBar(screen, 0);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(3840, beats.Sum(beat => beat.DisplayDuration));
+        Assert.Equal(5, beats[0].Notes.Count);
+        Assert.Equal(Duration.Quarter, beats[0].Duration);
+        Assert.All(beats.Skip(1), beat => Assert.True(beat.IsEmpty));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

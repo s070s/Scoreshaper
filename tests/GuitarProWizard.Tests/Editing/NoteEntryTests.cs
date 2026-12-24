@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -742,5 +743,197 @@ public class NoteEntryTests
             [(false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Quarter, 0, 1), (false, Duration.Eighth, 0, 1), (true, Duration.Eighth, 0, 0)],
             Beats(start.Score, 0));
         Assert.True(BarRules.HasEmptySpace(start.Score.Tracks[0].Staves[0].Bars[0]));
+    }
+
+    /// <summary>The voice holds the one short beat a Guitar Pro file has for a bar a track does not play.</summary>
+    internal static void MakeUnused(Score score, int bar, Duration standIn, int track = 0, int voiceIndex = 0)
+    {
+        var voice = score.Tracks[track].Staves[0].Bars[bar].Voices[voiceIndex];
+        voice.Beats.Clear();
+        voice.AddBeat(new Beat { IsEmpty = true, Duration = standIn, Id = new IdSource(score).TakeBeatId() });
+        BarRules.Finish([voice.Bar]);
+    }
+
+    /// <summary>One word per beat of bar 0: "e4" empty space, "r4" a rest, "5/4" fret and length; a dot follows the length.</summary>
+    private static List<string> FirstBar(Score score, int voiceIndex = 0) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[voiceIndex].Beats.Select(beat =>
+            (beat.IsEmpty ? "e" : beat.Notes.Count == 0 ? "r" : $"{(int)beat.Notes[0].Fret}/") + (int)beat.Duration + new string('.', (int)beat.Dots))];
+
+    private static double FirstBarTicks(Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Sum(beat => beat.DisplayDuration);
+
+    private static Setup StartUnused(string song, Duration standIn)
+    {
+        var start = Start(song);
+        MakeUnused(start.Score, 0, standIn);
+        start.Cursor.Refresh();
+        return start;
+    }
+
+    private const string TwoRestBars = "\\title \"T\" . :4 r r r r | r r r r |";
+
+    [Theory]
+    [InlineData(Duration.Quarter)]
+    [InlineData(Duration.Sixteenth)]
+    public void UnusedBar_FourQuartersTypedStayInTheBar(Duration standIn)
+    {
+        var start = StartUnused(TwoRestBars, standIn);
+
+        foreach (int fret in new[] { 5, 7, 5, 7 })
+        {
+            Assert.True(start.Entry.TypeFret(fret).Success);
+            start.Clock.Pass(TwoDigitPause);
+            start.Cursor.NextBeat();
+        }
+
+        Assert.Equal(["5/4", "7/4", "5/4", "7/4"], FirstBar(start.Score));
+        Assert.Equal(2, start.Score.MasterBars.Count);
+        var reopened = TestSongs.RoundTrip(start.Score);
+        Assert.Equal(["5/4", "7/4", "5/4", "7/4"], FirstBar(reopened));
+    }
+
+    [Fact]
+    public void UnusedBar_AHalfNoteLeavesHalfABarOfEmptySpace_AndOneUndoGivesTheBarBack()
+    {
+        var start = StartUnused(TwoRestBars, Duration.Quarter);
+        var voice = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0];
+        voice.Beats[0].Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 30 });
+        var before = EditTestHelper.SavedContent(start.Score);
+        Assert.True(start.Entry.SetLength(Duration.Half).Success);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal(["5/2", "e2"], FirstBar(start.Score));
+        Assert.Single(voice.Beats[0].Automations, mark => mark.Value == 30);
+        Assert.True(start.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+        Assert.True(voice.IsEmpty);
+        Assert.True(start.History.Redo().Success);
+        Assert.Equal(["5/2", "e2"], FirstBar(start.Score));
+    }
+
+    [Fact]
+    public void UnusedBar_InSixEight_AnEighthLeavesTheOtherFiveEighthsEmpty()
+    {
+        var start = StartUnused("\\title \"T\" . \\ts 6 8 :8 r r r r r r |", Duration.Eighth);
+        Assert.True(start.Entry.SetLength(Duration.Eighth).Success);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal("5/8", FirstBar(start.Score)[0]);
+        Assert.Equal(2400, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => beat.IsEmpty).Sum(beat => beat.DisplayDuration));
+    }
+
+    [Fact]
+    public void UnusedBar_OfAPickupKeepsThePickupsLength()
+    {
+        var start = Start("\\title \"T\" . \\track \"A\" :4 r r r r | r r r r | \\track \"B\" :8 5.6 | r.1 |");
+        start.Score.MasterBars[0].IsAnacrusis = true;
+        MakeUnused(start.Score, 0, Duration.Quarter);
+        BarRules.Finish(start.Score.Tracks[1].Staves[0].Bars);
+        start.Cursor.Refresh();
+        Assert.True(start.Entry.SetLength(Duration.Eighth).Success);
+
+        Assert.True(start.Entry.TypeFret(3).Success);
+
+        Assert.Equal(["3/8"], FirstBar(start.Score));
+        Assert.Equal(480, start.Score.MasterBars[0].CalculateDuration());
+    }
+
+    [Fact]
+    public void UnusedBar_OfAPickupWithNothingInAnyTrack_GetsTheStandInsLength()
+    {
+        var start = Start(TwoRestBars);
+        start.Score.MasterBars[0].IsAnacrusis = true;
+        MakeUnused(start.Score, 0, Duration.Quarter);
+        start.Cursor.Refresh();
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal(["5/4"], FirstBar(start.Score));
+    }
+
+    [Fact]
+    public void UnusedBar_InVoiceOneBesideAVoiceTwoWithMusic_TakesTheWholeBar()
+    {
+        var start = StartUnused("\\title \"T\" . \\voice :4 r r r r | \\voice :2 0.5 0.5 |", Duration.Quarter);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal("5/4", FirstBar(start.Score)[0]);
+        Assert.Equal(3840, FirstBarTicks(start.Score));
+        Assert.Equal(["0/2", "0/2"], FirstBar(start.Score, 1));
+    }
+
+    [Theory]
+    [InlineData("letter")]
+    [InlineData("MIDI step")]
+    [InlineData("rest")]
+    [InlineData("insert mode")]
+    [InlineData("insert mode rest")]
+    public void UnusedBar_EveryKindOfEntryLeavesAFullBar(string entry)
+    {
+        var start = StartUnused(TwoRestBars, Duration.Sixteenth);
+        start.Entry.IsInsertMode = entry.StartsWith("insert", StringComparison.Ordinal);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = entry switch
+        {
+            "letter" => start.Entry.TypeLetter('c'),
+            "MIDI step" => start.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(LowA, 90)])),
+            "insert mode" => start.Entry.TypeFret(5),
+            _ => start.Entry.EnterRest(),
+        };
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3840, FirstBarTicks(start.Score));
+        Assert.Equal(960, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].DisplayDuration);
+        Assert.False(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].IsEmpty);
+        Assert.Equal(2, start.Score.MasterBars.Count);
+        Assert.True(start.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void UnusedBar_ADrumHitLeavesAFullBar()
+    {
+        var start = StartUnused("\\title \"T\" . \\track \"D\" \\instrument percussion :4 r r r r | r r r r |", Duration.Quarter);
+
+        Assert.True(start.Entry.EnterNote(position => new AddDrumHitCommand(position, 36)).Success);
+
+        Assert.Single(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes);
+        Assert.Equal(3840, FirstBarTicks(start.Score));
+    }
+
+    [Fact]
+    public void UnusedBar_ANoteLongerThanTheBarGoesOnIntoTheNextBar()
+    {
+        var start = StartUnused("\\title \"T\" . \\ts 3 4 :4 r r r | r r r |", Duration.Quarter);
+        Assert.True(start.Entry.SetLength(Duration.Whole).Success);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal(["5/2."], FirstBar(start.Score));
+        Assert.True(start.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].IsTieDestination);
+    }
+
+    [Fact]
+    public void UnusedBar_TakesAPaste_AndUndoGivesTheStandInBack()
+    {
+        var source = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+        var copied = ClipboardContent.Copy(source, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(TwoRestBars);
+        MakeUnused(score, 0, Duration.Quarter);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("3/4", FirstBar(score)[0]);
+        Assert.Equal(3840, FirstBarTicks(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].IsEmpty);
     }
 }

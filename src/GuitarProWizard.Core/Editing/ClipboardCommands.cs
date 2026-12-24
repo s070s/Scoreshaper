@@ -252,6 +252,10 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
 
+    /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
+    private BarRebuild standIns = new();
+    private readonly List<Bar> standInBars = [];
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
 
@@ -262,6 +266,9 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         markedBars = [];
         addedChords.Clear();
         boxesNotKept = 0;
+        standIns = new BarRebuild();
+        standInBars.Clear();
+        bars = [];
         var cursorBeat = Selection.Find(score, cursor);
         if (cursorBeat is null)
         {
@@ -289,7 +296,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         var targets = new List<Target>();
-        problem = FindTargets(score, cursorBeat, targets);
+        var ids = new IdSource(score);
+        problem = FindTargets(score, cursorBeat, ids, targets);
         if (problem.Length > 0)
         {
             return Fail(score, problem);
@@ -301,7 +309,6 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         bars = voices.Select(voice => voice.Bar).Distinct().ToList();
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
-        var ids = new IdSource(score);
         foreach (var target in targets)
         {
             problem = Write(target, pasted, ids, piece, addedChords, ref boxesNotKept);
@@ -367,14 +374,17 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             snapshot.Restore();
         }
 
+        standIns.Undo();
         if (addedBars is not null)
         {
             addedBars.Undo(score);
+            BarRules.Finish(standInBars);
             return;
         }
 
-        BarRules.Finish(bars);
-        NoteCommand.RefreshBars(bars);
+        var changed = bars.Union(standInBars).ToList();
+        BarRules.Finish(changed);
+        NoteCommand.RefreshBars(changed);
     }
 
     private EditResult Fail(Score score, string problem)
@@ -448,16 +458,30 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return number >= 0 ? number : list.FindIndex(listed => string.Equals(KitMap.NameOf(listed), drum.Name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private string FindTargets(Score score, Beat cursorBeat, List<Target> targets)
+    /// <summary>A bar the track does not play gets empty space of its length to paste into (voice 1 only).</summary>
+    private void OpenUnusedBar(Voice voice, IdSource ids)
+    {
+        standIns.SetBeats(voice, BarRebuild.SpaceForUnused(voice, ids));
+        standInBars.Add(voice.Bar);
+        BarRules.Finish([voice.Bar]);
+    }
+
+    private string FindTargets(Score score, Beat cursorBeat, IdSource ids, List<Target> targets)
     {
         foreach (var group in content.Groups)
         {
             int barIndex = cursor.Bar + group.BarOffset;
             var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[barIndex];
             var voice = bar.Voices.ElementAtOrDefault(group.Voice);
-            if (voice is null || voice.IsEmpty)
+            bool isUnusedBar = voice is not null && group.Voice == 0 && BarRebuild.IsUnused(voice);
+            if (voice is null || (voice.IsEmpty && !isUnusedBar))
             {
                 return $"Bar {barIndex + 1} has no voice {group.Voice + 1} to paste into.";
+            }
+
+            if (isUnusedBar)
+            {
+                OpenUnusedBar(voice, ids);
             }
 
             double startTick = cursorBeat.DisplayStart + group.LeadTicks;

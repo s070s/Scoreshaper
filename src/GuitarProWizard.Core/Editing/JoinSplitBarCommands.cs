@@ -33,6 +33,34 @@ internal sealed class BarRebuild
         voice.IsEmpty && voice.Beats.All(beat => beat.IsEmpty)
         && Math.Abs(voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) - voice.Bar.MasterBar.CalculateDuration()) >= SameLengthTicks;
 
+    /// <summary>
+    /// The empty space that takes the place of the stand-in of an unused voice (<see cref="IsUnused"/>), as long as the bar. Its first beat keeps what the
+    /// stand-in carried (a sound change, a text). The voice itself is not changed.
+    /// </summary>
+    public static List<Beat> SpaceForUnused(Voice voice, IdSource ids)
+    {
+        var space = EmptySpace(UnusedTicks(voice), ids);
+        CarrySounds(voice.Beats[0], space[0]);
+        space[0].Text = voice.Beats[0].Text;
+        return space;
+    }
+
+    /// <summary>How long the bar of an unused voice is; a pickup in which nothing has a length is as long as the stand-in.</summary>
+    public static int UnusedTicks(Voice voice)
+    {
+        int barTicks = (int)BarRules.LengthOf(voice.Bar.MasterBar);
+        return barTicks > 0 ? barTicks : voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots));
+    }
+
+    /// <summary>The sound changes of a beat go to the beat that takes its place (the old beat keeps its own list for the undo).</summary>
+    public static void CarrySounds(Beat from, Beat to)
+    {
+        foreach (var automation in from.Automations)
+        {
+            to.Automations.Add(automation);
+        }
+    }
+
     /// <summary>The voice holds exactly these beats from now on (they may come from another voice); undo gives every beat back to the voice it came from.</summary>
     public void SetBeats(Voice voice, IReadOnlyList<Beat> beats)
     {

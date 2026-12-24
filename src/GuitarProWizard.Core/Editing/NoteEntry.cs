@@ -56,6 +56,7 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
     private const string OnTiedNote = "Insert mode cannot split a tie: put the cursor on the first note of the tie.";
 
     private VoiceFlow? flow;
+    private RestCommand? ontoUnusedBar;
 
     public string Description => $"Insert beat 1/{(int)length}";
 
@@ -70,6 +71,13 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         if (length < Duration.Whole || length > Duration.SixtyFourth)
         {
             return EditResult.Refused("A length goes from a 1/1 note to a 1/64 note.");
+        }
+
+        // A bar the track does not play has nothing to push: the rest takes the stand-in's place.
+        ontoUnusedBar = BarRebuild.IsUnused(beat.Voice) ? RestCommand.ToRest([position], length) : null;
+        if (ontoUnusedBar is not null)
+        {
+            return ontoUnusedBar.Apply(score);
         }
 
         flow = VoiceFlow.For(beat, out string problem);
@@ -91,7 +99,16 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         return problem.Length > 0 ? EditResult.Refused(problem) : flow.Apply(score);
     }
 
-    public void Undo(Score score) => flow!.Undo(score);
+    public void Undo(Score score)
+    {
+        if (ontoUnusedBar is not null)
+        {
+            ontoUnusedBar.Undo(score);
+            return;
+        }
+
+        flow!.Undo(score);
+    }
 }
 
 /// <summary>
@@ -444,7 +461,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         if (note is not null && needsLongerSpace)
         {
-            steps.AddRange(EntryLengthSteps(position, cursor.CurrentBeat!));
+            steps.AddRange(EntryLengthSteps(position, FirstSpaceBeat(cursor.CurrentBeat!)));
         }
 
         var result = history.Do(new EntryCommand(steps, note));
@@ -470,6 +487,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         return result;
     }
+
+    /// <summary>The first beat of the empty space at the beat as the entry will find it: an unused bar's stand-in is replaced by space of the bar's length first.</summary>
+    private static Beat FirstSpaceBeat(Beat beat) => BarRebuild.IsUnused(beat.Voice) ? BarRebuild.SpaceForUnused(beat.Voice, IdSource.For(beat))[0] : beat;
 
     /// <summary>
     /// A note typed on a rest, or on empty space shorter than the entry length, gets the entry length, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
