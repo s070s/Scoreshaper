@@ -462,7 +462,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
 
         var moved = plan.SelectMany(entry => entry.Moves).Select(move => move.Note).Concat(pitchedNotes.Select(entry => entry.Note)).ToList();
         var tied = moved.Where(TieRelease.IsTied).ToList();
-        var partners = tied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>();
+        var partners = tied.SelectMany(TieRelease.PartnersOf).Select(partner => partner.Beat);
         before = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(partners).Distinct());
         tied.ForEach(TieRelease.Release);
         var result = MovePlanner.Write(plan, out _, SetPitchedNotes);

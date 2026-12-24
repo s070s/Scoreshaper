@@ -142,6 +142,12 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             return now;
         }
 
+        // A mark decides how long this note sounds: only its start moves, and no length is stored.
+        if (NoteLength.SoundsByItsMarks(note))
+        {
+            return now with { OffsetTicks = now.OffsetTicks + startChange };
+        }
+
         int length = SoundLength(note, now);
         int newLength = settings.LengthPercent is { } percent ? Math.Max(1, Scaled(length, percent, lengthFraction)) : length;
         int start = now.OffsetTicks + startChange;

@@ -425,6 +425,7 @@ internal sealed class VoiceFlow
             note.TieOrigin = null;
             note.TieDestination = null;
             note.SlideInType = SlideInType.None;
+            NoteLength.ForgetExactLength(note);
         }
 
         copies.Add(copy);

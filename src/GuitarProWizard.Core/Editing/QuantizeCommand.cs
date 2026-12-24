@@ -132,7 +132,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         double oldSoundStart = oldStart + now.OffsetTicks;
         int offset = (int)Math.Round(Snapped(oldSoundStart, settings.GridTicks, settings.Strength) - start, MidpointRounding.AwayFromZero);
         int? length = now.LengthTicks;
-        if (settings.IncludeEnds)
+        if (settings.IncludeEnds && !NoteLength.SoundsByItsMarks(note))
         {
             double oldEnd = oldSoundStart + (now.LengthTicks ?? oldWrittenLength);
             length = NoteLength.StoredTicks(note, SoundLength(start + offset, oldEnd));

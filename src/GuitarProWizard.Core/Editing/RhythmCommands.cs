@@ -79,6 +79,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         var voices = beats.OfType<Beat>().Select(beat => beat.Voice).Distinct().ToList();
+        var lengths = WrittenLengths.Of(beats.OfType<Beat>());
         var untied = TiesToRelease(beats.OfType<Beat>().ToList()).ToList();
         // A tie partner outside these voices changes too (its tie goes), so it is saved as well.
         var partners = TieRelease.Partners(untied).Where(partner => !voices.Contains(partner.Voice)).ToList();
@@ -105,6 +106,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(barProblem);
         }
 
+        lengths.ForgetWhereChanged();
         NoteCommand.RefreshBars(bars);
         RememberChanged(beats.OfType<Beat>().ToList());
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
@@ -158,6 +160,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// </summary>
     private EditResult Push(Score score, List<Beat> beats)
     {
+        var written = WrittenLengths.Of(beats);
         var untied = TiesToRelease(beats).ToList();
         tiesBefore = BeatSnapshot.Take(untied.Concat(TieRelease.Partners(untied)));
         untied.ForEach(ReleaseTies);
@@ -184,6 +187,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             changed.AddRange(result.ChangedBars);
         }
 
+        written.ForgetWhereChanged();
         RememberChanged(beats);
         return EditResult.Done(changed.Distinct().Order().ToList());
     }
@@ -321,6 +325,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             note.TieOrigin = null;
             note.TieDestination = null;
             note.SlideInType = SlideInType.None;
+            NoteLength.ForgetExactLength(note);
         }
 
         voice.Beats.Insert(index, copy);
@@ -909,6 +914,7 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null, IReadOnlyDictionary<BeatPosition, IReadOnlyCollection<int>>? stringsPerBeat = null) : IEditCommand
 {
     private BeatSnapshot? snapshot;
+    private readonly List<Note> made = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Tie notes";
@@ -923,8 +929,10 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         }
 
         var tied = beats.OfType<Beat>().ToList();
-        // The beats before are saved too: tying changes the tie link on their notes.
-        snapshot = BeatSnapshot.Take(tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
+        // The beats before are saved too: tying changes the tie link on their notes, and the exact length on the first note of the tie.
+        var touched = tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct().ToList();
+        snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
+        made.Clear();
         foreach (var beat in tied)
         {
             string problem = Tie(beat);
@@ -938,10 +946,18 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         var result = BarRules.FinishAndCheck(snapshot);
         if (result.Success)
         {
+            made.ForEach(ForgetExactLengthsOfTie);
             NoteCommand.RefreshBars(snapshot.Bars);
         }
 
         return result;
+    }
+
+    // The held note sounds from the first note of the tie on, for as long as the tie is written.
+    private static void ForgetExactLengthsOfTie(Note held)
+    {
+        NoteLength.ForgetExactLength(SkipRules.FirstOfTie(held));
+        NoteLength.ForgetExactLength(held);
     }
 
     public void Undo(Score score)
@@ -984,6 +1000,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
             return "There is no note on this string before it to tie to.";
         }
 
+        made.AddRange(notes.Where(note => !note.IsTieDestination));
         foreach (var note in notes)
         {
             note.Fret = before.GetNoteOnString(note.String)!.Fret;
@@ -993,7 +1010,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         return "";
     }
 
-    private static void TieRestToBefore(Beat beat, Beat before)
+    private void TieRestToBefore(Beat beat, Beat before)
     {
         beat.IsEmpty = false;
         foreach (var origin in before.Notes)
@@ -1002,6 +1019,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         }
 
         NoteCommand.NumberNotes(beat);
+        made.AddRange(beat.Notes);
     }
 }
 
@@ -1097,8 +1115,8 @@ public sealed class UntieCommand(IReadOnlyList<BeatPosition> positions, IReadOnl
             return EditResult.Refused("There is no tie here to remove.");
         }
 
-        // The beats before are saved too: the tie link is also on their notes.
-        snapshot = BeatSnapshot.Take(untied.Concat(untied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct());
+        // The beats before are saved too: the tie link is also on their notes, and the exact length on the first note of the tie.
+        snapshot = BeatSnapshot.Take(untied.Concat(untied.Select(BarRules.BeatBefore).OfType<Beat>()).Concat(TieRelease.Partners(untied)).Distinct());
         var chosen = onlyNotes?.ToHashSet();
         foreach (var note in untied.SelectMany(beat => beat.Notes).Where(note => chosen is null || chosen.Contains(new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note)))))
         {

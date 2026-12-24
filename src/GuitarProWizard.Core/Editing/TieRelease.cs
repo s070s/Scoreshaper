@@ -15,18 +15,24 @@ public static class TieRelease
     /// <summary>A note of the beat is tied.</summary>
     public static bool IsTied(Beat beat) => beat.Notes.Any(IsTied);
 
-    /// <summary>The beats at the other end of the ties of these beats' notes, without the beats themselves (they may be in other bars).</summary>
+    /// <summary>
+    /// The beats at the other end of the ties of these beats' notes, and of the first note of each tie (its exact length is cleared when the tie is
+    /// cut), without the beats themselves (they may be in other bars).
+    /// </summary>
     public static List<Beat> Partners(IEnumerable<Beat> beats)
     {
         var own = beats.ToHashSet();
         return own.SelectMany(beat => beat.Notes)
-            .SelectMany(note => new[] { note.TieOrigin, note.TieDestination })
-            .OfType<Note>()
+            .SelectMany(PartnersOf)
             .Select(partner => partner.Beat)
             .Where(partner => !own.Contains(partner))
             .Distinct()
             .ToList();
     }
+
+    /// <summary>The notes the note is tied to on both sides, and the first note of its tie (more than one note back in a long tie).</summary>
+    public static IEnumerable<Note> PartnersOf(Note note) =>
+        new[] { note.TieOrigin, note.TieDestination, note.TieOrigin is null ? null : SkipRules.FirstOfTie(note) }.OfType<Note>();
 
     /// <summary>Takes every tie off the beat's notes, on both sides.</summary>
     public static void Release(Beat beat)
@@ -49,6 +55,9 @@ public static class TieRelease
     {
         if (note.TieOrigin is not null)
         {
+            // The tie is written shorter now, and what the released note carried was never heard.
+            NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
+            NoteLength.ForgetExactLength(note);
             note.TieOrigin.TieDestination = null;
         }
 
@@ -62,6 +71,8 @@ public static class TieRelease
         var after = note.TieDestination;
         if (after is not null)
         {
+            NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
+            NoteLength.ForgetExactLength(after);
             after.TieOrigin = null;
             after.IsTieDestination = false;
         }

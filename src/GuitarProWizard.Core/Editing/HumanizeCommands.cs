@@ -128,7 +128,7 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
     /// <summary>The note's stored sound length after the change: left as it was when nothing moves, else the sound length plus the change, not below the shortest sound.</summary>
     private static int? NewLength(Note note, NotePerformance now, int change)
     {
-        if (change == 0)
+        if (change == 0 || NoteLength.SoundsByItsMarks(note))
         {
             return now.LengthTicks;
         }

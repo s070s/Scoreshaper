@@ -79,6 +79,7 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
         snapshot = BeatSnapshot.Take(voiceSizes.SelectMany(entry => entry.Voice.Beats));
         bars = [.. voiceSizes.Select(entry => entry.Voice.Bar).Distinct()];
 
+        var lengths = WrittenLengths.Of(planned.Select(entry => entry.Beat));
         double nextBeatId = RhythmCommand.NextBeatId(planned[0].Beat.Voice);
         double nextNoteId = NoteCommand.NextNoteId(planned[0].Beat);
         foreach (var (beat, slices) in planned)
@@ -99,6 +100,8 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
             return EditResult.Refused(barProblem);
         }
 
+        // Every new beat, the source's own included, is compared with what the source was written as.
+        lengths.ForgetOnCopies(planned.SelectMany(entry => PiecesOf(entry.Beat, entry.Slices).Select(piece => (piece, entry.Beat))));
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
         return sentence.Length > 0 ? result with { Message = sentence } : result;
@@ -118,6 +121,9 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
     }
+
+    private static IEnumerable<Beat> PiecesOf(Beat beat, IReadOnlyList<BeatSlice> slices) =>
+        beat.Voice.Beats.Skip((int)beat.Index).Take(slices.Sum(slice => slice.Lengths.Count));
 
     private static bool CanCut(Beat beat) => SkipRules.CutReasonFor(beat) is null;
 

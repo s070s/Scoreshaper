@@ -1004,6 +1004,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   **Randomize velocity** (**Velocity changes by up to**, in points), **Randomize note starts** and **Randomize note ends** (**Starts move by up to (ticks)** (960 ticks are one beat), **Ends
   move by up to (ticks; 960 = one beat)**), and **Randomize pitch** (**Pitch range in** **Semitones** or **Scale steps**, **Pitch moves by up to**, and **Scale**
   and **Root note** for the scale steps), with the **Random pattern number**. A pitch stays playable; a beat that cannot be is skipped.
+  **Humanize** and **Randomize** leave the length of a palm-muted, dead, staccato or let-ring note, and of a note that slides on legato, as it sounds, and change only its start and velocity.
 
 #### Timing
 

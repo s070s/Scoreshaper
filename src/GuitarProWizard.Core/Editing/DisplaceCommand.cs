@@ -85,11 +85,13 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
         droppedLinks = 0;
 
+        var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
+        var copiedFrom = new List<(Beat Copy, Beat Source)>();
         var copies = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
         for (int index = 0; index < ranges.Count; index++)
         {
-            Commit(ranges[index], plans[index], copies, ref nextBeatId);
+            Commit(ranges[index], plans[index], copies, copiedFrom, ref nextBeatId);
         }
 
         NoteCommand.RenumberCopiedNotes(copies);
@@ -102,6 +104,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return EditResult.Refused(barProblem);
         }
 
+        lengths.ForgetWhereChanged();
+        lengths.ForgetOnCopies(copiedFrom);
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
         string dropped = droppedLinks == 0 ? "" : $"Dropped {droppedLinks} {(droppedLinks == 1 ? "slide or hammer-on" : "slides and hammer-ons")} that lost their next note.";
@@ -340,7 +344,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
     }
 
-    private void Commit(VoiceRange range, List<List<Piece>> perBar, List<Beat> copies, ref double nextBeatId)
+    private void Commit(VoiceRange range, List<List<Piece>> perBar, List<Beat> copies, List<(Beat Copy, Beat Source)> copiedFrom, ref double nextBeatId)
     {
         var firstVoice = range.Bars[0].Voices[range.VoiceIndex];
         var lastVoice = range.Bars[^1].Voices[range.VoiceIndex];
@@ -365,6 +369,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         {
             placed.Add((piece, MakeBeat(piece, used, copies)));
         }
+
+        copiedFrom.AddRange(placed.Where(entry => entry.Piece.Source is not null && entry.Beat != entry.Piece.Source).Select(entry => (entry.Beat, entry.Piece.Source!)));
 
         for (int index = 0; index < placed.Count; index++)
         {

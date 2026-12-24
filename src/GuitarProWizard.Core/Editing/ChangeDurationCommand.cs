@@ -35,7 +35,8 @@ public sealed class ChangeDurationCommand(IReadOnlyList<SelectedItem> items, boo
 
         changes.Clear();
         var onsets = new NoteOnsets();
-        foreach (var note in notes.Where(NoteLength.StartsSound))
+        // A percentage only shapes a length, so it leaves one a mark decides; a length asked for in ticks is set.
+        foreach (var note in notes.Where(NoteLength.StartsSound).Where(note => !isPercent || !NoteLength.SoundsByItsMarks(note)))
         {
             int wanted = isPercent ? (int)Math.Round((double)NoteLength.SoundTicks(note) * amount / PercentBase, MidpointRounding.AwayFromZero) : amount;
             wanted = Math.Max(1, wanted);

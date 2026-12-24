@@ -45,7 +45,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 
         // A tied note is untied first (in the same undo step); its partners change too, so they are saved as well.
         var untied = untiedNotes.Distinct().ToList();
-        var partners = untied.SelectMany(note => new[] { note.TieOrigin?.Beat, note.TieDestination?.Beat }).OfType<Beat>().Where(other => other != beat);
+        var partners = untied.SelectMany(TieRelease.PartnersOf).Select(partner => partner.Beat).Where(other => other != beat);
         snapshot = BeatSnapshot.Take(partners.Distinct().Prepend(beat));
         untied.ForEach(TieRelease.Release);
         Change(beat);

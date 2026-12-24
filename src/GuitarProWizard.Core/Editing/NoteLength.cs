@@ -30,8 +30,98 @@ public static class NoteLength
     /// <summary>The sound length to store: none when it equals the written length (a note without values sounds as written).</summary>
     internal static int? StoredTicks(Note note, int soundTicks) => soundTicks == WrittenTicks(note) ? null : soundTicks;
 
+    /// <summary>
+    /// Something else than the written length decides how long the note sounds (palm mute, dead note, staccato, let ring or a legato slide) and no
+    /// exact length is stored: the tools that only shape a length leave such a note's length alone.
+    /// </summary>
+    internal static bool SoundsByItsMarks(Note note) => NotePerformances.Get(note)?.LengthTicks is null
+        && (note.IsPalmMute || note.IsDead || note.IsStaccato || note.IsLetRing || GoesOnByLegatoSlide(note));
+
+    // The sound goes on into the note slid to, and that hangs on the last piece of the tie.
+    private static bool GoesOnByLegatoSlide(Note note)
+    {
+        var last = SkipRules.TieOf(note)[^1];
+        return last.SlideOutType == SlideOutType.Legato && last.SlideTarget is not null;
+    }
+
+    /// <summary>Takes the note's exact sound length away (it sounds as written again); its other values stay.</summary>
+    internal static void ForgetExactLength(Note note)
+    {
+        if (NotePerformances.Get(note) is { LengthTicks: not null } values)
+        {
+            NotePerformances.Set(note, values with { LengthTicks = null });
+        }
+    }
+
+    /// <summary>A note that goes on tied carries no exact length, and a note of its own keeps it only when it is written as long as the one it is a copy of.</summary>
+    internal static void ForgetExactLengthOfCopy(Note copy, int sourceTicks)
+    {
+        if (copy.IsTieDestination || WrittenTicks(copy) != sourceTicks)
+        {
+            ForgetExactLength(copy);
+        }
+    }
+
     /// <summary>A note that goes on a tied note before it does not start a sound of its own; its origin carries the whole sound.</summary>
     internal static bool StartsSound(Note note) => !note.IsTieDestination;
+}
+
+/// <summary>
+/// The written lengths of the held notes of some beats before a command changes them. An exact sound length stands for the whole tie on its first
+/// note, so it goes when that length has changed. Taken before the change; the command's undo record holds the beats of the first notes.
+/// </summary>
+internal sealed class WrittenLengths
+{
+    private readonly Dictionary<Note, (Note First, int Ticks)> before = [];
+    private readonly Dictionary<Beat, int> beatsBefore = [];
+
+    public static WrittenLengths Of(IEnumerable<Beat> beats)
+    {
+        var lengths = new WrittenLengths();
+        foreach (var beat in beats)
+        {
+            lengths.beatsBefore[beat] = (int)Math.Round(PianoRoll.TupletTime.ExactDuration(beat));
+            foreach (var note in beat.Notes)
+            {
+                var first = SkipRules.FirstOfTie(note);
+                lengths.before[note] = (first, NoteLength.WrittenTicks(first));
+            }
+        }
+
+        return lengths;
+    }
+
+    /// <summary>After the bars are finished: the first notes whose written length is another now, and the notes that were held and now sound by themselves.</summary>
+    public void ForgetWhereChanged()
+    {
+        foreach (var (note, (first, ticks)) in before)
+        {
+            if (NoteLength.WrittenTicks(first) != ticks)
+            {
+                NoteLength.ForgetExactLength(first);
+            }
+
+            if (note != first && !note.IsTieDestination)
+            {
+                NoteLength.ForgetExactLength(note);
+            }
+        }
+    }
+
+    /// <summary>The same for the beats made as copies; <paramref name="copies"/> names each with the beat it was copied from (the notes in the same order).</summary>
+    public void ForgetOnCopies(IEnumerable<(Beat Copy, Beat Source)> copies)
+    {
+        foreach (var (copy, source) in copies)
+        {
+            for (int index = 0; index < copy.Notes.Count; index++)
+            {
+                // A chord cut into fewer notes has other places for them; each note then counts as long as the source's beat was.
+                var sourceNote = source.Notes.Count == copy.Notes.Count ? source.Notes[index] : null;
+                int sourceTicks = sourceNote is not null && before.TryGetValue(sourceNote, out var held) ? held.Ticks : beatsBefore[source];
+                NoteLength.ForgetExactLengthOfCopy(copy.Notes[index], sourceTicks);
+            }
+        }
+    }
 }
 
 /// <summary>The starts of the notes of each staff, in time order, so "the next note" of a note is found fast (every voice of the staff counts).</summary>
