@@ -3,11 +3,12 @@ namespace GuitarProWizard.Core.Music;
 /// <summary>
 /// One sounding note inside a bar. Start and Duration are MIDI ticks (960 per quarter) relative to the bar start.
 /// Pitch is the sounding MIDI pitch, or the drum sound number on drum tracks.
-/// Technique is empty when comparing "Notes and rhythm"; with "Exact" it lists techniques and dynamics.
+/// Technique is empty when comparing "Notes and rhythm"; with "Exact" it lists techniques and dynamics. In both it ends
+/// with a mark when the note is tied to a note before it (see <see cref="MusicReader"/>).
 /// </summary>
 public readonly record struct NoteEvent(int Start, int Duration, int Pitch, string Technique);
 
-/// <summary>All notes of one track in one bar, sorted by Start then Pitch.</summary>
+/// <summary>All notes of one track in one bar, sorted by Start, then Pitch, Duration and Technique.</summary>
 public sealed class BarMusic
 {
     public BarMusic(IReadOnlyList<NoteEvent> notes)
@@ -34,6 +35,16 @@ public sealed class SongMusic
 {
     public required IReadOnlyList<TrackMusic> Tracks { get; init; }
     public required int BarCount { get; init; }
+
+    /// <summary>
+    /// The tracks that play a note in one of these bars, so a silent track makes no other music; every track when none
+    /// of them plays (a silent guitar and silent drums stay two things).
+    /// </summary>
+    public IReadOnlyList<TrackMusic> TracksWithNotes(IReadOnlyList<int> bars)
+    {
+        var playing = Tracks.Where(track => bars.Any(bar => !track.Bars[bar].IsEmpty)).ToList();
+        return playing.Count > 0 ? playing : Tracks;
+    }
 
     /// <summary>True when the bar holds only rests in every track of this music.</summary>
     public bool IsBarEmpty(int barIndex)

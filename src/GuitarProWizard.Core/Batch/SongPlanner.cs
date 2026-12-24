@@ -99,10 +99,11 @@ public static class SongPlanner
     {
         // Read before any part is built: building moves bars out of the song.
         var music = MusicReader.Read(score, group.TrackIndexes, match.Compare);
-        string instrument = PartFingerprint.InstrumentKey(score, group.TrackIndexes);
         foreach (var part in parts.Where(part => !part.IsDropped))
         {
-            part.InstrumentKey = instrument;
+            // A track that is silent in the part adds no instrument to it.
+            var playing = music.TracksWithNotes(part.Bars).Select(track => track.TrackIndex).ToList();
+            part.InstrumentKey = PartFingerprint.InstrumentKey(score, playing);
             part.MusicKey = PartFingerprint.MusicKey(music, part.Bars, score, match);
         }
     }

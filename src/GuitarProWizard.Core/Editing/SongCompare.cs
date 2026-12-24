@@ -125,7 +125,8 @@ public static class SongCompare
         bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Order().SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Order());
         if (isSameShape)
         {
-            return PitchDiffers;
+            // Same pitches at the same places: only a tie differs, which makes a note longer.
+            return isSamePitch ? LengthDiffers : PitchDiffers;
         }
 
         return isSamePitch ? LengthDiffers : PitchAndLengthDiffer;

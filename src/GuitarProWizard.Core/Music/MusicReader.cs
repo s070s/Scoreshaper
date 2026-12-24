@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Music;
@@ -7,6 +9,15 @@ namespace GuitarProWizard.Core.Music;
 /// <summary>Turns alphaTab tracks into plain note lists per bar (bar fingerprints) for analysis and matching.</summary>
 public static class MusicReader
 {
+    /// <summary>Ends the Technique of a note tied to a note before it in the same bar.</summary>
+    public const string TiedMark = "tie;";
+
+    /// <summary>Ends the Technique of a note held over from the bar before; a part that is cut there strikes it.</summary>
+    public const string HeldOverMark = "held;";
+
+    // Drum list ids 34 and 40 only name another sound number of a plain snare hit.
+    private static readonly int[] PlainSnareIds = [34, 40];
+
     public static SongMusic Read(Score score, IReadOnlyList<int> trackIndexes, CompareMode compareMode)
     {
         int barCount = score.MasterBars.Count;
@@ -43,20 +54,26 @@ public static class MusicReader
             }
 
             // A bar marked "repeat the previous bar" sounds like that bar, so it is neither empty nor different.
-            foreach (var voice in Building.SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices)
+            foreach (var voice in SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices)
             {
                 AddVoiceNotes(voice, compareMode, notes);
             }
         }
 
-        notes.Sort((left, right) => left.Start != right.Start
-            ? left.Start.CompareTo(right.Start)
-            : left.Pitch.CompareTo(right.Pitch));
+        // A full order, so two voices with the same note give the same list whichever comes first.
+        notes.Sort(CompareNotes);
         return new BarMusic(notes);
+    }
+
+    private static int CompareNotes(NoteEvent left, NoteEvent right)
+    {
+        int order = (left.Start, left.Pitch, left.Duration).CompareTo((right.Start, right.Pitch, right.Duration));
+        return order != 0 ? order : string.CompareOrdinal(left.Technique, right.Technique);
     }
 
     private static void AddVoiceNotes(Voice voice, CompareMode compareMode, List<NoteEvent> notes)
     {
+        var linesInBar = new HashSet<int>();
         foreach (var beat in voice.Beats)
         {
             if (beat.IsRest)
@@ -64,16 +81,26 @@ public static class MusicReader
                 continue;
             }
 
+            var (start, duration) = SoundedTiming.Of(beat);
             foreach (var note in beat.Notes)
             {
                 string technique = compareMode == CompareMode.Exact ? DescribeTechnique(beat, note) : "";
-                notes.Add(new NoteEvent(
-                    (int)beat.PlaybackStart,
-                    (int)beat.PlaybackDuration,
-                    SoundingPitch(note),
-                    technique));
+                bool playedInThisBar = !linesInBar.Add(PartFixer.NoteLine(note));
+                string tie = TieText(note, playedInThisBar);
+                notes.Add(new NoteEvent(start, duration, SoundingPitch(note), technique + tie));
             }
         }
+    }
+
+    /// <summary>A held note and a struck one are different rhythm, in every compare mode.</summary>
+    private static string TieText(Note note, bool playedInThisBar)
+    {
+        if (!note.IsTieDestination)
+        {
+            return "";
+        }
+
+        return playedInThisBar ? TiedMark : HeldOverMark;
     }
 
     /// <summary>
@@ -115,23 +142,73 @@ public static class MusicReader
     private static string DescribeTechnique(Beat beat, Note note)
     {
         var text = new StringBuilder();
-        if (note.HasBend) text.Append("bend").Append((int)note.BendType).Append(';');
+        DescribeNote(note, text);
+        DescribeBeat(beat, text);
+        if (note.IsPalmMute || beat.IsPalmMute) text.Append("palm;");
+        if (note.IsLetRing || beat.IsLetRing) text.Append("ring;");
+        if (note.Vibrato == VibratoType.Slight || beat.Vibrato == VibratoType.Slight) text.Append("vib;");
+        if (note.Vibrato == VibratoType.Wide || beat.Vibrato == VibratoType.Wide) text.Append("widevib;");
+        DescribeDrumStrike(note, text);
+        text.Append("dyn").Append((int)note.Dynamics).Append(';');
+        return text.ToString();
+    }
+
+    private static void DescribeNote(Note note, StringBuilder text)
+    {
+        if (note.HasBend) text.Append("bend").Append((int)note.BendType).Append(PointsText(note.BendPoints)).Append(';');
         if (note.SlideInType != SlideInType.None) text.Append("slidein").Append((int)note.SlideInType).Append(';');
         if (note.SlideOutType != SlideOutType.None) text.Append("slideout").Append((int)note.SlideOutType).Append(';');
         if (note.IsHammerPullOrigin) text.Append("hammer;");
-        if (note.IsPalmMute || beat.IsPalmMute) text.Append("palm;");
         if (note.IsHarmonic) text.Append("harm").Append((int)note.HarmonicType).Append(';');
         if (note.IsGhost) text.Append("ghost;");
         if (note.IsDead) text.Append("dead;");
         if (note.Accentuated != AccentuationType.None) text.Append("acc").Append((int)note.Accentuated).Append(';');
         if (note.IsStaccato) text.Append("stacc;");
-        if (note.Vibrato != VibratoType.None || beat.Vibrato != VibratoType.None) text.Append("vib;");
-        if (note.IsLetRing || beat.IsLetRing) text.Append("ring;");
-        if (note.IsTrill) text.Append("trill;");
-        if (beat.IsTremolo) text.Append("trem;");
-        if (beat.HasWhammyBar) text.Append("whammy;");
-        if (beat.Tap || beat.Slap || beat.Pop) text.Append("tap;");
-        text.Append("dyn").Append((int)note.Dynamics);
-        return text.ToString();
+        if (note.IsLeftHandTapped) text.Append("lefttap;");
+        if (note.Ornament != NoteOrnament.None) text.Append("orn").Append((int)note.Ornament).Append(';');
+        // The trill note is counted from the note itself, so a moved copy still matches.
+        if (note.IsTrill) text.Append(CultureInfo.InvariantCulture, $"trill{note.TrillValue - note.RealValue}/{(int)note.TrillSpeed};");
+    }
+
+    private static void DescribeBeat(Beat beat, StringBuilder text)
+    {
+        if (beat.HasWhammyBar) text.Append("whammy").Append(PointsText(beat.WhammyBarPoints)).Append(';');
+        if (beat.TremoloPicking is { } tremolo) text.Append("trem").Append((int)tremolo.Marks).Append('/').Append((int)tremolo.Style).Append(';');
+        if (beat.Tap) text.Append("tap;");
+        if (beat.Slap) text.Append("slap;");
+        if (beat.Pop) text.Append("pop;");
+        if (beat.BrushType != BrushType.None) text.Append("brush").Append((int)beat.BrushType).Append(';');
+        if (beat.PickStroke != PickStroke.None) text.Append("pick").Append((int)beat.PickStroke).Append(';');
+        if (beat.Fade != FadeType.None) text.Append("fade").Append((int)beat.Fade).Append(';');
+        if (beat.WahPedal != WahPedal.None) text.Append("wah").Append((int)beat.WahPedal).Append(';');
+        if (beat.Rasgueado != Rasgueado.None) text.Append("rasg").Append((int)beat.Rasgueado).Append(';');
+        if (beat.Golpe != GolpeType.None) text.Append("golpe").Append((int)beat.Golpe).Append(';');
+        if (beat.Crescendo != CrescendoType.None) text.Append("cresc").Append((int)beat.Crescendo).Append(';');
+    }
+
+    private static string PointsText(IList<BendPoint>? points) => points == null
+        ? ""
+        : string.Concat(points.Select(point => string.Create(CultureInfo.InvariantCulture, $"[{point.Offset}:{point.Value}]")));
+
+    /// <summary>A half-open hi-hat, a rim shot or a choked crash has the sound number of the plain drum but another id.</summary>
+    private static void DescribeDrumStrike(Note note, StringBuilder text)
+    {
+        if (!note.IsPercussion)
+        {
+            return;
+        }
+
+        var articulations = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
+        int index = (int)note.PercussionArticulation;
+        if (index < 0 || index >= articulations.Count)
+        {
+            return;
+        }
+
+        int id = (int)articulations[index].Id;
+        if (id != (int)articulations[index].OutputMidiNumber && !PlainSnareIds.Contains(id))
+        {
+            text.Append("hit").Append(id).Append(';');
+        }
     }
 }

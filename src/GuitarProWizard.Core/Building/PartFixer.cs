@@ -104,7 +104,7 @@ public static class PartFixer
         }
     }
 
-    private static bool StartsAfterGap(IReadOnlyList<int> sourceBars, int position) =>
+    internal static bool StartsAfterGap(IReadOnlyList<int> sourceBars, int position) =>
         position == 0 || sourceBars[position] != sourceBars[position - 1] + 1;
 
     /// <summary>
@@ -154,7 +154,7 @@ public static class PartFixer
     }
 
     /// <summary>The string a note is on; a note without a string (drums, keys) goes by its pitch, kept apart by sign.</summary>
-    private static int NoteLine(Note note) => note.IsStringed ? (int)note.String : -1 - (int)note.RealValue;
+    internal static int NoteLine(Note note) => note.IsStringed ? (int)note.String : -1 - (int)note.RealValue;
 
     private static void ClearTieOrigins(Bar bar)
     {

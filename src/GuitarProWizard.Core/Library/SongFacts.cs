@@ -89,7 +89,8 @@ public sealed class SongFacts
 
     /// <summary>
     /// The music as text: per track, per bar, every note's start, length, sounding pitch and playing techniques, plus each
-    /// bar's time signature and tempos. Two songs with the same text sound the same, whatever their file type or names.
+    /// bar's time signature, repeat signs, endings and tempos. Two songs with the same text sound the same, whatever their
+    /// file type, names or order of tracks.
     /// </summary>
     public static string FingerprintText(Score score)
     {
@@ -98,25 +99,37 @@ public sealed class SongFacts
         {
             // Invariant numbers, so the same song gives the same text on every PC.
             text.Append(string.Create(CultureInfo.InvariantCulture, $"{masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator}"));
-            foreach (var tempo in masterBar.TempoAutomations)
-            {
-                text.Append(string.Create(CultureInfo.InvariantCulture, $"@{tempo.RatioPosition:0.###}={tempo.Value:0.###}"));
-            }
+            text.Append(RepeatText(masterBar));
+            // Old Guitar Pro files list the first tempo twice; the same mark at the same place counts once.
+            var tempoTexts = masterBar.TempoAutomations
+                .Select(tempo => string.Create(CultureInfo.InvariantCulture, $"@{tempo.RatioPosition:0.###}={tempo.Value:0.###}"))
+                .Distinct();
+            text.AppendJoin("", tempoTexts);
 
             text.Append('|');
         }
 
         var music = MusicReader.Read(score, Enumerable.Range(0, score.Tracks.Count).ToList(), CompareMode.Exact);
-        foreach (var track in music.Tracks)
+        var allBars = Enumerable.Range(0, music.BarCount).ToList();
+        // Sorted, so the same tracks in another order give the same text.
+        var trackTexts = music.TracksWithNotes(allBars).Select(TrackText).Order(StringComparer.Ordinal);
+        text.Append('\n').AppendJoin('\n', trackTexts);
+        return text.ToString();
+    }
+
+    private static string RepeatText(MasterBar masterBar) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"r{(masterBar.IsRepeatStart ? 1 : 0)}x{masterBar.RepeatCount}e{masterBar.AlternateEndings}");
+
+    private static string TrackText(TrackMusic track)
+    {
+        var text = new StringBuilder(track.IsDrums ? "D" : "T");
+        foreach (var bar in track.Bars)
         {
-            text.Append(track.IsDrums ? "\nD" : "\nT");
-            foreach (var bar in track.Bars)
+            text.Append('|');
+            foreach (var note in bar.Notes)
             {
-                text.Append('|');
-                foreach (var note in bar.Notes)
-                {
-                    text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch},{note.Technique};");
-                }
+                text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch},{note.Technique};");
             }
         }
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -27,7 +28,7 @@ public static class PartFingerprint
         int pitchBase = PitchBase(music, bars, match);
         string meters = string.Join(" ", bars.Select(bar => Meter(score.MasterBars[bar])));
         // Tracks are sorted, so two guitars that swap parts between songs still give the same text.
-        var trackTexts = music.Tracks.Select(track => TrackText(track, bars, track.IsDrums ? 0 : pitchBase)).Order(StringComparer.Ordinal);
+        var trackTexts = music.TracksWithNotes(bars).Select(track => TrackText(track, bars, track.IsDrums ? 0 : pitchBase)).Order(StringComparer.Ordinal);
         string text = meters + "\n" + string.Join("\n", trackTexts);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
@@ -57,12 +58,15 @@ public static class PartFingerprint
     private static string TrackText(TrackMusic track, IReadOnlyList<int> bars, int pitchBase)
     {
         var text = new StringBuilder(track.IsDrums ? "drums" : "notes");
-        foreach (int bar in bars)
+        for (int position = 0; position < bars.Count; position++)
         {
+            // Where the part is cut, a note held over from the bar before is struck, so it is like a struck note.
+            bool isCutHere = PartFixer.StartsAfterGap(bars, position);
             text.Append('|');
-            foreach (var note in track.Bars[bar].Notes)
+            foreach (var note in track.Bars[bars[position]].Notes)
             {
-                text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch - pitchBase},{note.Technique};");
+                string technique = isCutHere ? note.Technique.Replace(MusicReader.HeldOverMark, "", StringComparison.Ordinal) : note.Technique;
+                text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch - pitchBase},{technique};");
             }
         }
 
