@@ -85,8 +85,11 @@ public sealed class CleanPlan
     }
 }
 
-/// <summary>A file Delete results put in the Recycle Bin: where it was and when (Undo finds it in the bin by both).</summary>
-public sealed record MovedFile(string Path, DateTime MovedAt);
+/// <summary>
+/// A file Delete results put in the Recycle Bin: where it was, and the world time before and after the call that moved it (Undo finds it in the
+/// bin by both).
+/// </summary>
+public sealed record MovedFile(string Path, DateTime MovedAt, DateTime MovedUntil);
 
 /// <summary>What "Delete results" did: files moved to the Recycle Bin (or deleted for good where there is none) and files left in place.</summary>
 public sealed class CleanResult
@@ -173,9 +176,10 @@ public static class OutputCleaner
     /// <param name="moveOne">Moves one file; used again for each file of a group that failed, so a locked file is named. Null = the real Recycle Bin.</param>
     /// <param name="progress">Told how many files are done after each group: the Recycle Bin needs tens of milliseconds per call.</param>
     /// <param name="cancellationToken">Stops before the next group; the files not yet reached stay in the folder.</param>
+    /// <param name="clock">Tells when each call was made. Null = the clock of the PC (tests move their own).</param>
     public static CleanResult Clean(
         CleanPlan plan, Func<IReadOnlyList<string>, string>? moveMany = null, Func<string, string>? moveOne = null,
-        IProgress<int>? progress = null, CancellationToken cancellationToken = default)
+        IProgress<int>? progress = null, TimeProvider? clock = null, CancellationToken cancellationToken = default)
     {
         if (plan.Problem.Length > 0)
         {
@@ -185,6 +189,7 @@ public static class OutputCleaner
         Func<IReadOnlyList<string>, string> removeMany = moveMany ?? RecycleBin.MoveMany;
         Func<string, string> removeOne = plan.HasRecycleBin ? moveOne ?? RecycleBin.Move : DeleteForGood;
         var result = new CleanResult { DeletedForGood = !plan.HasRecycleBin };
+        TimeProvider time = clock ?? TimeProvider.System;
         int done = 0;
         foreach (string[] group in plan.Files.Concat(plan.ReportFiles).Chunk(FilesPerCall))
         {
@@ -194,15 +199,16 @@ public static class OutputCleaner
                 break;
             }
 
+            DateTime groupStart = time.GetUtcNow().UtcDateTime;
             bool allMoved = plan.HasRecycleBin && removeMany(group).Length == 0;
             if (allMoved)
             {
                 result.Removed += group.Length;
-                NoteMoved(group, result);
+                NoteMoved(group, groupStart, time, result);
             }
             else
             {
-                RemoveOneByOne(group, removeOne, result);
+                RemoveOneByOne(group, removeOne, groupStart, time, result);
             }
 
             done += group.Length;
@@ -213,20 +219,20 @@ public static class OutputCleaner
         return result;
     }
 
-    /// <summary>The Recycle Bin keeps the time of each move; the time of the call is close to it, which is all Undo needs.</summary>
-    private static void NoteMoved(IEnumerable<string> files, CleanResult result)
+    /// <summary>The Recycle Bin keeps the time of each move; it lies between the start of the call and now, which is all Undo needs.</summary>
+    private static void NoteMoved(IEnumerable<string> files, DateTime callStart, TimeProvider time, CleanResult result)
     {
         if (result.DeletedForGood)
         {
             return;
         }
 
-        DateTime now = DateTime.Now;
-        result.Moved.AddRange(files.Select(file => new MovedFile(file, now)));
+        DateTime callEnd = time.GetUtcNow().UtcDateTime;
+        result.Moved.AddRange(files.Select(file => new MovedFile(file, callStart, callEnd)));
     }
 
     /// <summary>After a failed group call (or without a Recycle Bin): each file on its own, so the ones that cannot go are named.</summary>
-    private static void RemoveOneByOne(string[] group, Func<string, string> removeOne, CleanResult result)
+    private static void RemoveOneByOne(string[] group, Func<string, string> removeOne, DateTime groupStart, TimeProvider time, CleanResult result)
     {
         foreach (string file in group)
         {
@@ -234,15 +240,16 @@ public static class OutputCleaner
             if (!File.Exists(file))
             {
                 result.Removed++;
-                NoteMoved([file], result);
+                NoteMoved([file], groupStart, time, result);
                 continue;
             }
 
+            DateTime callStart = time.GetUtcNow().UtcDateTime;
             string problem = removeOne(file);
             if (problem.Length == 0)
             {
                 result.Removed++;
-                NoteMoved([file], result);
+                NoteMoved([file], callStart, time, result);
             }
             else
             {

@@ -487,7 +487,7 @@ public sealed partial class MainViewModel
         });
         try
         {
-            CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, null, progress, stopMoving.Token));
+            CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, null, progress, cancellationToken: stopMoving.Token));
             CurrentFile = "";
             if (result.Removed == 0)
             {

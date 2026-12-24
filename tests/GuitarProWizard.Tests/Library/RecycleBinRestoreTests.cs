@@ -5,7 +5,8 @@ namespace GuitarProWizard.Tests.Library;
 
 public sealed class RecycleBinRestoreTests
 {
-    private static readonly DateTime Noon = new(2026, 12, 7, 12, 0, 0);
+    /// <summary>The moment of the move, in world time.</summary>
+    private static readonly DateTime Noon = new(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
     private const string Song = @"C:\Out\Song\Song - 01.gp";
 
     /// <summary>The files that exist "on disk" in these tests; a fake item adds its file when it is restored.</summary>
@@ -14,8 +15,16 @@ public sealed class RecycleBinRestoreTests
     private FakeItem Item(string path, DateTime deletedAt, string problem = "", bool silentlyDoesNothing = false) =>
         new(path, deletedAt, problem, disk, silentlyDoesNothing);
 
-    private RestoreResult Run(MovedFile[] moved, params FakeItem[] items) =>
-        RecycleBinRestore.Restore(moved, items, disk.Contains);
+    private static TimeZoneInfo Zone(int hoursAhead) =>
+        TimeZoneInfo.CreateCustomTimeZone($"test {hoursAhead}", TimeSpan.FromHours(hoursAhead), "test zone", "test zone");
+
+    /// <summary>A file moved in one quick call.</summary>
+    private static MovedFile Moved(string path, DateTime movedAt) => new(path, movedAt, movedAt);
+
+    private RestoreResult Run(MovedFile[] moved, params FakeItem[] items) => RunIn(2, moved, items);
+
+    private RestoreResult RunIn(int hoursAhead, MovedFile[] moved, params FakeItem[] items) =>
+        RecycleBinRestore.Restore(moved, items, disk.Contains, Zone(hoursAhead));
 
     [Fact]
     public void Restore_PutsEachFileBack_MatchedByItsPath()
@@ -24,7 +33,7 @@ public sealed class RecycleBinRestoreTests
         var first = Item(Song, Noon);
         var second = Item(other, Noon);
 
-        var result = Run([new MovedFile(Song, Noon), new MovedFile(other, Noon)], second, first);
+        var result = Run([Moved(Song, Noon), Moved(other, Noon)], second, first);
 
         Assert.Equal(2, result.Restored);
         Assert.Empty(result.NotRestored);
@@ -38,7 +47,7 @@ public sealed class RecycleBinRestoreTests
         var older = Item(Song, Noon.AddHours(-3));
         var newer = Item(Song, Noon);
 
-        var result = Run([new MovedFile(Song, Noon.AddSeconds(4))], older, newer);
+        var result = Run([Moved(Song, Noon.AddSeconds(4))], older, newer);
 
         Assert.Equal(1, result.Restored);
         Assert.True(newer.WasRestored);
@@ -52,7 +61,7 @@ public sealed class RecycleBinRestoreTests
         var newer = Item(Song, Noon);
 
         // The newer bin item is too far away in time to be taken for the older move.
-        var result = Run([new MovedFile(Song, Noon.AddHours(-3).AddSeconds(2))], newer, older);
+        var result = Run([Moved(Song, Noon.AddHours(-3).AddSeconds(2))], newer, older);
 
         Assert.Equal(1, result.Restored);
         Assert.True(older.WasRestored);
@@ -64,7 +73,7 @@ public sealed class RecycleBinRestoreTests
     {
         var tooOld = Item(Song, Noon.AddHours(-1));
 
-        var result = Run([new MovedFile(Song, Noon)], tooOld);
+        var result = Run([Moved(Song, Noon)], tooOld);
 
         Assert.Equal(0, result.Restored);
         Assert.False(tooOld.WasRestored);
@@ -77,7 +86,7 @@ public sealed class RecycleBinRestoreTests
         string gone = @"C:\Out\Song\Song - 02.gp";
         var present = Item(Song, Noon);
 
-        var result = Run([new MovedFile(gone, Noon), new MovedFile(Song, Noon)], present);
+        var result = Run([Moved(gone, Noon), Moved(Song, Noon)], present);
 
         Assert.Equal(1, result.Restored);
         Assert.Equal(gone, result.NotRestored.Single().File);
@@ -90,7 +99,7 @@ public sealed class RecycleBinRestoreTests
         disk.Add(Song);
         var item = Item(Song, Noon);
 
-        var result = Run([new MovedFile(Song, Noon)], item);
+        var result = Run([Moved(Song, Noon)], item);
 
         Assert.Equal(0, result.Restored);
         Assert.False(item.WasRestored);
@@ -102,7 +111,7 @@ public sealed class RecycleBinRestoreTests
     {
         var item = Item(Song, Noon, "Access is denied.");
 
-        var result = Run([new MovedFile(Song, Noon)], item);
+        var result = Run([Moved(Song, Noon)], item);
 
         Assert.Equal(0, result.Restored);
         Assert.Equal("Access is denied.", result.NotRestored.Single().Reason);
@@ -113,7 +122,7 @@ public sealed class RecycleBinRestoreTests
     {
         var item = Item(Song, Noon, silentlyDoesNothing: true);
 
-        var result = Run([new MovedFile(Song, Noon)], item);
+        var result = Run([Moved(Song, Noon)], item);
 
         Assert.Equal(0, result.Restored);
         Assert.Equal("Windows did not put it back.", result.NotRestored.Single().Reason);
@@ -124,9 +133,76 @@ public sealed class RecycleBinRestoreTests
     {
         var item = Item(Song.ToUpperInvariant(), Noon);
 
-        var result = Run([new MovedFile(Song, Noon)], item);
+        var result = Run([Moved(Song, Noon)], item);
 
         Assert.Equal(1, result.Restored);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(-5)]
+    public void Restore_ABinTimeInWorldTimeOrInLocalTime_BothComeBack(int hoursAhead)
+    {
+        string other = @"C:\Out\Song\Song - 01.mid";
+        var worldTime = Item(Song, Noon);
+        var localTime = Item(other, Noon.AddHours(hoursAhead));
+
+        var result = RunIn(hoursAhead, [Moved(Song, Noon), Moved(other, Noon)], worldTime, localTime);
+
+        Assert.Equal(2, result.Restored);
+        Assert.Empty(result.NotRestored);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(-5, true)]
+    [InlineData(-5, false)]
+    public void Restore_AnOlderItemJustAsMuchOlderAsTheZoneDiffers_IsNotTaken(int hoursAhead, bool isBinInWorldTime)
+    {
+        DateTime rightTime = isBinInWorldTime ? Noon : Noon.AddHours(hoursAhead);
+        var older = Item(Song, rightTime.AddHours(-Math.Abs(hoursAhead)));
+        var right = Item(Song, rightTime);
+
+        var result = RunIn(hoursAhead, [Moved(Song, Noon)], older, right);
+
+        Assert.Equal(1, result.Restored);
+        Assert.True(right.WasRestored);
+        Assert.False(older.WasRestored);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(-5)]
+    public void Restore_AnItemOutsideTheToleranceInBothClocks_IsNotTaken(int hoursAhead)
+    {
+        var betweenTheClocks = Item(Song, Noon.AddMinutes(30));
+        var justTooOld = Item(Song, Noon.AddHours(hoursAhead).AddMinutes(-2));
+
+        var result = RunIn(hoursAhead, [Moved(Song, Noon)], betweenTheClocks, justTooOld);
+
+        Assert.Equal(0, result.Restored);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void Restore_AGroupWhoseCallTookThreeMinutes_ComesBackWhole(int binHoursAhead)
+    {
+        string[] songs = [Song, @"C:\Out\Song\Song - 02.gp", @"C:\Out\Song\Song - 03.gp"];
+        var fromAnHourBefore = Item(Song, Noon.AddHours(binHoursAhead - 1));
+        FakeItem[] items =
+        [
+            fromAnHourBefore,
+            Item(songs[0], Noon.AddHours(binHoursAhead)),
+            Item(songs[1], Noon.AddHours(binHoursAhead).AddSeconds(90)),
+            Item(songs[2], Noon.AddHours(binHoursAhead).AddMinutes(3)),
+        ];
+
+        var result = RunIn(2, [.. songs.Select(path => new MovedFile(path, Noon, Noon.AddMinutes(3)))], items);
+
+        Assert.Equal(3, result.Restored);
+        Assert.False(fromAnHourBefore.WasRestored);
     }
 
     private sealed class FakeItem(string originalPath, DateTime deletedAt, string problem, HashSet<string> disk, bool silentlyDoesNothing) : IRecycleBinItem

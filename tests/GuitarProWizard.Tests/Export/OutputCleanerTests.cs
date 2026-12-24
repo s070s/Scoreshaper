@@ -164,13 +164,13 @@ public sealed class OutputCleanerTests : IDisposable
     public void Clean_RecordsEveryMovedFileWithItsPathAndTime_ForUndo()
     {
         var plan = OutputCleaner.Plan(output, input);
-        var before = DateTime.Now;
+        var before = DateTime.UtcNow;
 
         var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
 
         Assert.Equal(result.Removed, result.Moved.Count);
         Assert.Contains(result.Moved, file => file.Path == Path.Combine(output, "Song", "Song - 01.mid"));
-        Assert.All(result.Moved, file => Assert.InRange(file.MovedAt, before, DateTime.Now));
+        Assert.All(result.Moved, file => Assert.InRange(file.MovedAt, before, DateTime.UtcNow));
     }
 
     [Fact]
@@ -183,6 +183,60 @@ public sealed class OutputCleanerTests : IDisposable
 
         Assert.DoesNotContain(result.Moved, file => file.Path == locked);
         Assert.Equal(result.Removed, result.Moved.Count);
+    }
+
+    [Fact]
+    public void Clean_NotesTheWorldTimeBeforeAndAfterEachCall()
+    {
+        var clock = new SetClock();
+        var start = clock.Now;
+        var plan = OutputCleaner.Plan(output, input);
+
+        var result = OutputCleaner.Clean(
+            plan,
+            group =>
+            {
+                clock.Now = start.AddMinutes(3);
+                return RemoveFiles(group);
+            },
+            RemoveFile,
+            clock: clock);
+
+        Assert.All(result.Moved, file => Assert.Equal(DateTimeKind.Utc, file.MovedAt.Kind));
+        Assert.All(result.Moved, file => Assert.Equal(start.UtcDateTime, file.MovedAt));
+        Assert.All(result.Moved, file => Assert.Equal(start.AddMinutes(3).UtcDateTime, file.MovedUntil));
+    }
+
+    [Fact]
+    public void Clean_AFileTheFailedGroupCallMoved_KeepsTheStartOfThatCall()
+    {
+        var clock = new SetClock();
+        var start = clock.Now;
+        var plan = OutputCleaner.Plan(output, input);
+        string movedByTheGroup = Path.Combine(output, "Song", "Song - 01.mid");
+
+        var result = OutputCleaner.Clean(
+            plan,
+            group =>
+            {
+                File.Delete(movedByTheGroup);
+                clock.Now = start.AddMinutes(3);
+                return "busy";
+            },
+            RemoveFile,
+            clock: clock);
+
+        var early = result.Moved.Single(file => file.Path == movedByTheGroup);
+        Assert.Equal(start.UtcDateTime, early.MovedAt);
+        Assert.All(result.Moved.Where(file => file != early), file => Assert.Equal(start.AddMinutes(3).UtcDateTime, file.MovedAt));
+    }
+
+    /// <summary>A clock the test moves itself.</summary>
+    private sealed class SetClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     [Fact]
