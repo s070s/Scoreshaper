@@ -343,6 +343,9 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
 
     private CarriedSounds? carriedSounds;
 
+    /// <summary>The marks of the notes around the deleted bars: a slide or hammer-on into them loses its mark when no note is left to lead to.</summary>
+    private NoteMarks? marks;
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
 
@@ -367,6 +370,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         bool hasBarAfter = last < score.MasterBars.Count - 1;
         double tempoInForce = BarLayout.TempoBefore(score, last + 1);
         var soundsInForce = hasBarAfter ? CarriedSounds.Read(score, last + 1) : [];
+        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1));
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
         {
@@ -443,6 +447,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         }
 
         RestoreFirstBar(score);
+        marks?.Restore();
         BarLayout.Settle(score, removedFrom, removed.Count);
         foreach (var (beat, automations) in automationsBefore)
         {

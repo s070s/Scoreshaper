@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -82,5 +83,180 @@ public class SlideCommandTests
         Assert.Equal("Skipped 1 beat with no next note on the same string to slide to: bar 2 beat 1. Write the note to slide to after it, or choose a slide in or out.", partly.Message);
         AssertRefused(Song(Notes), Slide(SlideKind.Shift, (1, 0)), "Skipped 1 beat with no next note on the same string to slide to: bar 2 beat 1. Write the note to slide to after it, or choose a slide in or out.");
         Assert.Equal(SlideOutType.None, NoteAt(mixed, 1, 0).SlideOutType);
+    }
+
+    // A legato slide goes from the last note of bar 1 to the first note of bar 2.
+    private const string SlideIntoNextBar = "r r r 5.6 | 9.6 r r r | r r r r |";
+
+    // The MIDI of the open song must be what the saved and reopened song plays.
+    private static void AssertSoundsAsReopened(Score score) => Assert.Equal(MidiWriter.ToBytes(TestSongs.RoundTrip(score)), MidiWriter.ToBytes(score));
+
+    private static void AssertLinked(Score score, Note origin, Note target)
+    {
+        Assert.Same(target, origin.SlideTarget);
+        Assert.Same(origin, target.SlideOrigin);
+        AssertSoundsAsReopened(score);
+    }
+
+    private static IEditCommand DeleteFirstNote(string way) => way switch
+    {
+        "note" => new DeleteSelectionCommand([new SelectedItem(Beat(0, 3), 1)]),
+        "beat" => new DeleteSelectionCommand([new SelectedItem(Beat(0, 3), null)]),
+        "cut" => new CutCommand([new SelectedItem(Beat(0, 3), null)]),
+        _ => new DeleteBarsCommand(0, 0),
+    };
+
+    [Theory]
+    [InlineData(1, "note")]
+    [InlineData(1, "beat")]
+    [InlineData(1, "cut")]
+    [InlineData(1, "bar")]
+    [InlineData(2, "note")]
+    [InlineData(2, "beat")]
+    [InlineData(2, "cut")]
+    [InlineData(2, "bar")]
+    public void DeletingTheFirstNoteOfALegatoSlide_LeavesTheTargetAudible_AndUndoBringsTheSlideBack(int targetBar, string way)
+    {
+        var score = TestSongs.FromAlphaTex(Song(SlideIntoNextBar));
+        Assert.True(Slide(SlideKind.Legato, (0, 3)).Apply(score).Success);
+        // A slide gets two bars on only by a bar put in between: the Slide command refuses one, and opening a file does not link it.
+        if (targetBar == 2)
+        {
+            Assert.True(new InsertBarsCommand(1, 1).Apply(score).Success);
+        }
+
+        var target = NoteAt(score, targetBar, 0);
+        Assert.Same(target, NoteAt(score, 0, 3).SlideTarget);
+        var before = EditTestHelper.SavedContent(score);
+        var command = DeleteFirstNote(way);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Null(target.SlideOrigin);
+        AssertSoundsAsReopened(score);
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Same(target, NoteAt(score, 0, 3).SlideTarget);
+        Assert.Same(NoteAt(score, 0, 3), target.SlideOrigin);
+        if (targetBar == 1)
+        {
+            AssertSoundsAsReopened(score);
+        }
+    }
+
+    [Theory]
+    [InlineData("{ss}")]
+    [InlineData("{sl}")]
+    public void DeletingTheTargetOfASlide_TakesTheSlideOff_AndUndoBringsItBack(string mark)
+    {
+        var score = TestSongs.FromAlphaTex(Song($"5.6{mark} 9.6 r.2 |"));
+        var origin = NoteAt(score, 0, 0);
+        var command = new DeleteSelectionCommand([new SelectedItem(Beat(0, 1), 1)]);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Null(origin.SlideTarget);
+        Assert.Equal(SlideOutType.None, origin.SlideOutType);
+        AssertSoundsAsReopened(score);
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        AssertLinked(score, origin, NoteAt(score, 0, 1));
+    }
+
+    [Fact]
+    public void ANoteTypedInBetween_BecomesTheTargetOfTheSlide_AndUndoLinksTheOldOneAgain()
+    {
+        var score = TestSongs.FromAlphaTex(Song("5.6{sl} r 9.6 r |"));
+        var origin = NoteAt(score, 0, 0);
+        var oldTarget = NoteAt(score, 0, 2);
+        var command = new SetFretCommand(Beat(0, 1), 1, 7);
+
+        Assert.True(command.Apply(score).Success);
+
+        AssertLinked(score, origin, NoteAt(score, 0, 1));
+        Assert.Null(oldTarget.SlideOrigin);
+
+        command.Undo(score);
+        AssertLinked(score, origin, oldTarget);
+    }
+
+    [Fact]
+    public void ATargetMovedToAnotherString_IsNoTargetAnyMore_AndUndoBringsTheSlideBack()
+    {
+        var score = TestSongs.FromAlphaTex(Song("5.6{ss} 9.6 r.2 |"));
+        var origin = NoteAt(score, 0, 0);
+        var command = MoveNoteCommand.ToOtherString(Beat(0, 1), 1, 2, 4);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Null(origin.SlideTarget);
+        AssertSoundsAsReopened(score);
+
+        command.Undo(score);
+        AssertLinked(score, origin, NoteAt(score, 0, 1));
+    }
+
+    [Fact]
+    public void DeletingTheBarWithTheTarget_TakesTheSlideOff_AndUndoBringsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(Song("r r r 5.6{ss} | 9.6 r r r | r r r r |"));
+        var origin = NoteAt(score, 0, 3);
+        var command = new DeleteBarsCommand(1, 1);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Null(origin.SlideTarget);
+        AssertSoundsAsReopened(score);
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        AssertLinked(score, origin, NoteAt(score, 1, 0));
+    }
+
+    [Theory]
+    [InlineData("{ss}")]
+    [InlineData("{sl}")]
+    public void ChangingTheTargetsFretAndUndo_KeepsTheSlideOnTheNoteOfTheSong(string mark)
+    {
+        var score = TestSongs.FromAlphaTex(Song($"r r r 5.6{mark} | 9.6 r r r |"));
+        var command = new SetFretCommand(Beat(1, 0), 1, 11);
+        Assert.True(command.Apply(score).Success);
+        AssertLinked(score, NoteAt(score, 0, 3), NoteAt(score, 1, 0));
+
+        command.Undo(score);
+
+        Assert.Equal(9, NoteAt(score, 1, 0).Fret);
+        AssertLinked(score, NoteAt(score, 0, 3), NoteAt(score, 1, 0));
+    }
+
+    [Fact]
+    public void ASlideWithoutStrings_ThatFinishingWouldNotFind_StaysUntilItsTargetIsDeleted_AndUndoLinksItAgain()
+    {
+        // As the MusicXML reader does: it links the notes itself, here past the note in between.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"P\" \\instrument piano :4 C4 D4 E4 r |");
+        var origin = NoteAt(score, 0, 0);
+        var target = NoteAt(score, 0, 2);
+        origin.SlideOutType = SlideOutType.Legato;
+        origin.SlideTarget = target;
+        target.SlideOrigin = origin;
+
+        BarRules.Finish(score.Tracks[0].Staves[0].Bars);
+
+        Assert.Same(target, origin.SlideTarget);
+        Assert.Same(origin, target.SlideOrigin);
+        var command = DeleteBeatsCommand.LeaveRests([Beat(0, 2)]);
+        Assert.True(command.Apply(score).Success);
+        Assert.Null(origin.SlideTarget);
+        Assert.Equal(SlideOutType.None, origin.SlideOutType);
+
+        command.Undo(score);
+        Assert.Same(target, origin.SlideTarget);
+        Assert.Same(origin, target.SlideOrigin);
+        Assert.Equal(SlideOutType.Legato, origin.SlideOutType);
     }
 }

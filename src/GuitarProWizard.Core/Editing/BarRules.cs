@@ -28,10 +28,13 @@ public static class BarRules
         }
 
         LinkTies(barList);
+        NoteLinks.DropStale(barList);
         foreach (var voice in barList.SelectMany(bar => bar.Voices))
         {
             voice.Finish(settings);
         }
+
+        NoteLinks.RedrawArcs(barList, settings);
 
         // A pickup bar is as long as its notes: when they changed, every later bar starts at another tick.
         var pickup = barList.FirstOrDefault(bar => bar.Index == 0 && bar.MasterBar.IsAnacrusis);
@@ -46,7 +49,7 @@ public static class BarRules
     /// around it. alphaTab walks these links while it finishes a beat (back over the rests before it) and does not set them all again itself,
     /// so the old links of beats a command put in a new order could form a loop that never ends.
     /// </summary>
-    private static void ChainBeats(Voice voice)
+    internal static void ChainBeats(Voice voice)
     {
         var beats = voice.Beats;
         if (beats.Count == 0)

@@ -225,10 +225,14 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     internal static void RefreshBars(IEnumerable<Bar> bars)
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
-        foreach (var bar in bars)
+        var barList = bars.ToList();
+        foreach (var bar in barList)
         {
             bar.Finish(settings);
         }
+
+        // Finishing a bar a second time gives a chain of hammer-ons a second arc, so the arcs are set once more.
+        NoteLinks.RedrawArcs(barList, settings);
     }
 }
 
