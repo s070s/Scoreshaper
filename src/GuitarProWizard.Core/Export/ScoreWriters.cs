@@ -154,6 +154,7 @@ public static class MidiWriter
         FermataHold.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
         FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, handler.TickShift);
+        PickupSignature.Apply(score, midiFile, generator.TickLookup, handler);
         AddConductorTrack(midiFile);
         IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
         if (!playsRepeats)

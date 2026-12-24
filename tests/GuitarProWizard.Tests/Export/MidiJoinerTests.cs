@@ -123,6 +123,35 @@ public sealed class MidiJoinerTests
         Assert.Equal(3, MidiFile.Read(stream).GetTrackChunks().Count());
     }
 
+    [Theory]
+    [InlineData("\\ac :4 0.6 | 1.6 2.6 3.6 5.6 |", "1/4", Quarter, "4/4", FourFourBar)]
+    [InlineData("\\ts 3 4 \\ac :4 0.6 0.6 | 1.6 2.6 3.6 |", "1/2", 2 * Quarter, "3/4", ThreeFourBar)]
+    [InlineData("\\ts 6 8 \\ac :8 0.6 1.6 1.6 | 1.6 2.6 3.6 5.6 5.6 5.6 |", "3/8", 3 * Quarter / 2, "6/8", ThreeFourBar)]
+    public void Join_APartWithAPickup_KeepsItsLastBarAndTheNextPartStartsAfterIt(string bars, string pickupSignature, int pickupTicks, string signature, int barTicks)
+    {
+        byte[] pickup = MidiOf($"\\title \"P\" \\tempo 100 . \\track \"Lead\" \\instrument 25 {bars}");
+        byte[] next = MidiOf(PartC);
+
+        byte[] joined = MidiJoiner.Join([pickup, next], 0);
+
+        Assert.Equal([$"0: time {pickupSignature}", $"{pickupTicks}: time {signature}"], TimeSignatures(pickup));
+        var expected = MidiNotes.Sorted(MidiNotes.Of(pickup).Concat(MidiNotes.Shifted(MidiNotes.Of(next), pickupTicks + barTicks)));
+        Assert.Equal(expected, MidiNotes.Of(joined));
+    }
+
+    [Fact]
+    public void Write_ARepeatedPickup_IsAShortBarEachTimeItPlays()
+    {
+        byte[] midi = MidiOf("\\title \"P\" . \\ac \\ro :4 0.6 | \\rc 2 1.6 2.6 3.6 5.6 |");
+
+        int secondPass = Quarter + FourFourBar;
+        Assert.Equal(
+            ["0: time 1/4", $"{Quarter}: time 4/4", $"{secondPass}: time 1/4", $"{secondPass + Quarter}: time 4/4"],
+            TimeSignatures(midi));
+    }
+
+    private static IEnumerable<string> TimeSignatures(byte[] midi) => MidiNotes.SongEvents(midi).Where(text => text.Contains("time", StringComparison.Ordinal));
+
     [Fact]
     public void Join_ANoteRingingPastThePartEnd_EndsWhereTheNextPartBegins()
     {
