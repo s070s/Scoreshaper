@@ -364,4 +364,57 @@ public class EditorCursorTests
 
         Assert.Equal(Kick, cursor.Pitch);
     }
+
+    private static EditorScreen ScreenWithTheCursorAtTheEnd()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r | \\section \"A\" \"Verse\" 1.6 r r r |");
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(900, 500, 1);
+        screen.Cursor.GoToBar(1);
+        for (int beat = 0; beat < 4; beat++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        Assert.True(screen.Cursor.IsAtEnd);
+        return screen;
+    }
+
+    [Fact]
+    public void AtTheEnd_EveryToolOpensOnABarOfTheSong()
+    {
+        using var screen = ScreenWithTheCursorAtTheEnd();
+        string[] barKeys = ["bar", "firstBar", "lastBar", "fromBar"];
+        var failures = new List<string>();
+
+        foreach (var tool in EditorTools.Registry.All.Where(tool => tool.StartWith is not null))
+        {
+            try
+            {
+                var wrong = tool.StartWith!(screen).Where(pair => barKeys.Contains(pair.Key) && int.TryParse(pair.Text, out int bar) && (bar < 1 || bar > 2));
+                failures.AddRange(wrong.Select(pair => $"{tool.Id}: {pair.Key} is {pair.Text}"));
+            }
+            catch (ArgumentOutOfRangeException problem)
+            {
+                failures.Add($"{tool.Id}: {problem.Message}");
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    [Fact]
+    public void AtTheEnd_DuplicateSectionAndSoundChangeWorkOnTheLastBar()
+    {
+        using var screen = ScreenWithTheCursorAtTheEnd();
+        var soundValues = ToolValues.Defaults(TrackTools.SoundChangeFields);
+
+        Assert.NotEqual("", TrackTools.SoundChangePreview(screen, soundValues));
+        var sound = TrackTools.RunSoundChange(screen, soundValues);
+        Assert.True(sound.Success, sound.Message);
+        var duplicated = SectionDuplicateTool.DuplicateRun(screen, soundValues);
+
+        Assert.True(duplicated.Success, duplicated.Message);
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+    }
 }

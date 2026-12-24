@@ -137,7 +137,7 @@ public static class JumpTool
     /// <summary>The window opens with the jump of the cursor's bar; a bar with several instructions or signs keeps them.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        int bar = screen.Cursor.Bar;
+        int bar = screen.Cursor.BarInSong;
         var masterBar = screen.Score.MasterBars[bar];
         return
         [

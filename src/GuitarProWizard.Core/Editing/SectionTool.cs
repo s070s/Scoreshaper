@@ -239,7 +239,7 @@ public static class SectionTool
     /// <summary>The window opens with the marker of the cursor's bar; a bar with none gets the next free letter (unless it holds a sign).</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        int bar = screen.Cursor.Bar;
+        int bar = screen.Cursor.BarInSong;
         var now = SectionMarker.Of(screen.Score.MasterBars[bar]);
         string letter = now.IsEmpty ? SectionLetters.NextFree(screen.Score) : now.Letter;
         return
@@ -253,14 +253,14 @@ public static class SectionTool
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         int bar = values.Int(BarKey) - 1;
-        int cursorBar = screen.Cursor.Bar;
+        int cursorBar = screen.Cursor.BarInSong;
         var marker = new SectionMarker(values.Text(LetterKey).Trim(), values.Text(NameKey).Trim(), values.Flag(SegnoKey), values.Flag(CodaKey), values.Flag(FineKey), values.Flag(DoubleCodaKey));
         if (values.Flag(DeleteKey))
         {
             return screen.Apply(new SetSectionCommand(bar, null));
         }
 
-        bool isMove = bar != cursorBar && cursorBar < screen.Score.MasterBars.Count && !SectionMarker.Of(screen.Score.MasterBars[cursorBar]).IsEmpty && !marker.IsEmpty;
+        bool isMove = bar != cursorBar && !SectionMarker.Of(screen.Score.MasterBars[cursorBar]).IsEmpty && !marker.IsEmpty;
         return screen.Apply(new SetSectionCommand(bar, marker, isMove ? cursorBar : null));
     }
 }

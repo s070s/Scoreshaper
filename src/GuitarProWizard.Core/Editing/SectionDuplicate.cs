@@ -202,7 +202,7 @@ public sealed class RenumberMarkersCommand : IEditCommand
 /// <summary>The run of the two Bar menu lines that have no dialog: Duplicate section (the section of the cursor's bar) and Renumber markers.</summary>
 public static class SectionDuplicateTool
 {
-    public static EditResult DuplicateRun(EditorScreen screen, ToolValues values) => screen.Apply(new DuplicateSectionCommand(screen.Cursor.Bar));
+    public static EditResult DuplicateRun(EditorScreen screen, ToolValues values) => screen.Apply(new DuplicateSectionCommand(screen.Cursor.BarInSong));
 
     public static EditResult RenumberRun(EditorScreen screen, ToolValues values) => screen.Apply(new RenumberMarkersCommand());
 }

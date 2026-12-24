@@ -51,32 +51,32 @@ public static class TrackTools
         string chosen = values.Text(SoundKey);
         if (chosen == BackToTrackSound)
         {
-            return screen.Apply(new RemoveSoundChangeCommand(screen.ActiveTrack, screen.Cursor.Bar));
+            return screen.Apply(new RemoveSoundChangeCommand(screen.ActiveTrack, screen.Cursor.BarInSong));
         }
 
         var sound = AddTrackChoices.Find(chosen);
         bool isListed = sound is not null && sound.Family != InstrumentFamily.Drums;
-        return isListed ? screen.Apply(new SetSoundChangeCommand(screen.ActiveTrack, screen.Cursor.Bar, sound!.Program)) : EditResult.Refused("Choose a sound from the list.");
+        return isListed ? screen.Apply(new SetSoundChangeCommand(screen.ActiveTrack, screen.Cursor.BarInSong, sound!.Program)) : EditResult.Refused("Choose a sound from the list.");
     }
 
     /// <summary>The dialog opens with the sound the cursor's bar changes to, when it has a change.</summary>
     public static IReadOnlyList<(string Key, string Text)> SoundChangeStartWith(EditorScreen screen)
     {
-        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.Bar, out _, out var change);
+        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.BarInSong, out _, out var change);
         return problem.Length == 0 && change is not null ? [(SoundKey, InstrumentFamilies.SoundName((int)change.Value))] : [];
     }
 
     /// <summary>The sentence under the setting: what the bar gets, or why it cannot.</summary>
     public static string SoundChangePreview(EditorScreen screen, ToolValues values)
     {
-        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.Bar, out _, out var change);
+        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.BarInSong, out _, out var change);
         if (problem.Length > 0)
         {
             return problem;
         }
 
         string track = screen.Score.Tracks[screen.ActiveTrack].Name;
-        int bar = screen.Cursor.Bar + 1;
+        int bar = screen.Cursor.BarInSong + 1;
         string chosen = values.Text(SoundKey);
         if (chosen == BackToTrackSound)
         {

@@ -72,8 +72,8 @@ public static class BarlineTool
 
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
     [
-        (BarKey, (screen.Cursor.Bar + 1).ToString(CultureInfo.InvariantCulture)),
-        (TypeKey, SetBarlineCommand.IsDouble(screen.Score.MasterBars[screen.Cursor.Bar]) ? Double : Normal),
+        (BarKey, (screen.Cursor.BarInSong + 1).ToString(CultureInfo.InvariantCulture)),
+        (TypeKey, SetBarlineCommand.IsDouble(screen.Score.MasterBars[screen.Cursor.BarInSong]) ? Double : Normal),
     ];
 
     public static EditResult Run(EditorScreen screen, ToolValues values) =>

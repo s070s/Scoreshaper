@@ -44,7 +44,7 @@ public static class TechniqueRangeTool
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
         var bars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
-        int first = bars.Count > 0 ? bars.Min() : screen.Cursor.Bar;
+        int first = bars.Count > 0 ? bars.Min() : screen.Cursor.BarInSong;
         int last = bars.Count > 0 ? bars.Max() : screen.Score.MasterBars.Count - 1;
         int stringCount = StringsOf(screen).Select(staff => staff.Tuning.Count).DefaultIfEmpty(MostStrings).Max();
         return

@@ -52,5 +52,5 @@ public static class TempoTool
     }
 
     /// <summary>The cursor's bar, or the last bar when the cursor is at the end of the song.</summary>
-    internal static int BarOf(EditorScreen screen) => Math.Min(screen.Cursor.Bar, screen.Score.MasterBars.Count - 1);
+    internal static int BarOf(EditorScreen screen) => screen.Cursor.BarInSong;
 }

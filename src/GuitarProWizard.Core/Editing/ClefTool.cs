@@ -140,7 +140,7 @@ public static class ClefTool
 
     /// <summary>The Change clef window opens on the cursor's bar and the clef it has now.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWithBar(EditorScreen screen) =>
-        [(BarKey, (screen.Cursor.Bar + 1).ToString(CultureInfo.InvariantCulture)), (ClefKey, ChoiceOf(BarOf(screen, screen.Cursor.Bar)))];
+        [(BarKey, (screen.Cursor.BarInSong + 1).ToString(CultureInfo.InvariantCulture)), (ClefKey, ChoiceOf(BarOf(screen, screen.Cursor.BarInSong)))];
 
     public static EditResult RunTrack(EditorScreen screen, ToolValues values)
     {

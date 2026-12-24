@@ -62,6 +62,9 @@ public sealed class EditorCursor
     /// <summary>The bar index; the number of bars when the cursor is at the end.</summary>
     public int Bar { get; private set; }
 
+    /// <summary>The cursor's bar, or the last bar at the end: the bar a tool of the Bar menu works on.</summary>
+    public int BarInSong => Math.Min(Bar, BarCount() - 1);
+
     public int Beat { get; private set; }
 
     /// <summary>The string for the tab (1 = lowest).</summary>
