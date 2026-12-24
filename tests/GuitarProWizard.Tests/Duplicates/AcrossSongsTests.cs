@@ -317,6 +317,183 @@ public sealed class AcrossSongsTests : IDisposable
             ["b - Guitar - bar 001.gp", "b - Guitar - bar 002.gp"],
             Directory.GetFiles(Path.Combine(output, "Guitars"), "b *.gp").Select(Path.GetFileName).Order());
     }
+
+    private const string Raised = "\\tuning F4 C4 G#3 D#3 A#2 F2 ";
+
+    private static string[] IndexLines(string output) => File.ReadAllLines(PartRegister.IndexPath(output));
+
+    private static string[] RiffFiles(string output) => Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories);
+
+    private static void Replace(string input, string oldName, string newName, string bars)
+    {
+        File.Delete(Path.Combine(input, oldName));
+        WriteSong(input, newName, bars);
+    }
+
+    [Fact]
+    public async Task ListOfRiffs_OnlyLinesOfThisVersionCount_AndTheOthersStay()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} | {OtherRiff} | {NewBar} |");
+        await RunAgain(input, output);
+        string[] lines = IndexLines(output);
+        Assert.All(lines, line => Assert.StartsWith("2|", line));
+        // Line 1 as version 2.10.0 wrote it (no version), line 3 as a later version would.
+        string[] changed = [lines[0][2..], lines[1], "3|" + lines[2][2..]];
+        File.WriteAllLines(PartRegister.IndexPath(output), changed);
+        Replace(input, "a.gp", "b.gp", $"{Riff} | {OtherRiff} | {NewBar} |");
+
+        var song = (await RunAgain(input, output)).Files.Single();
+
+        Assert.Equal([FileStatus.Success, FileStatus.Skipped, FileStatus.Success], song.Parts.Select(part => part.Status));
+        string[] after = IndexLines(output);
+        Assert.Contains(changed[0], after);
+        Assert.Contains(changed[1], after);
+        Assert.Contains(changed[2], after);
+        // 2.10.0 reads every line with four columns, so it keeps the lines of this version.
+        Assert.All(after, line => Assert.Equal(4, line.Split('\t').Length));
+    }
+
+    [Fact]
+    public async Task ListOfAnOlderVersion_LosesOnlyTheLinesWhoseFileThisRunWrote()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        File.WriteAllLines(PartRegister.IndexPath(output), IndexLines(output).Select(line => line[2..]).ToList());
+
+        var result = await RunAgain(input, output);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+        Assert.StartsWith("2|", Assert.Single(IndexLines(output)));
+    }
+
+    [Theory]
+    [InlineData(KeepWhichCopies.First)]
+    [InlineData(KeepWhichCopies.Last)]
+    public async Task SongSavedUnderAnotherEnding_ReplacesItsOwnRiffs(KeepWhichCopies keep)
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "Song.gp5", $"{Riff} | {OtherRiff} |");
+        await RunAgain(input, output, settings => settings.Duplicates.Keep = keep);
+        Replace(input, "Song.gp5", "Song.gp", $"{Raised}{Riff} | {OtherRiff} |");
+        WriteSong(input, "a.gp", $"{Riff} |");
+
+        var skipping = await RunAgain(input, output, settings =>
+        {
+            settings.Duplicates.Keep = keep;
+            settings.Output.IfFileExists = ExistingFileMode.Skip;
+        });
+        Assert.Contains(skipping.Notices, notice => notice.Contains("files already exist", StringComparison.Ordinal));
+
+        var result = await RunAgain(input, output, settings => settings.Duplicates.Keep = keep);
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "a.gp").Status);
+        string[] files = RiffFiles(output);
+        Assert.Equal(2, files.Length);
+        // The highest string of the new tuning is F4 (65), of the old one E4 (64).
+        Assert.All(files, path => Assert.Equal(65, ScoreReader.LoadFile(path).Tracks[0].Staves[0].StringTuning.Tunings[0]));
+        Assert.All(IndexLines(output), line => Assert.Contains("\tSong.gp · ", line));
+    }
+
+    [Theory]
+    [InlineData(KeepWhichCopies.First)]
+    [InlineData(KeepWhichCopies.Last)]
+    public async Task SongWithARenamedTrack_WritesItsRiffsUnderTheNewName(KeepWhichCopies keep)
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output, settings => settings.Duplicates.Keep = keep);
+        var renamed = TestSongs.FromAlphaTex($"\\track \"Lead\" {Riff} |");
+        File.WriteAllBytes(Path.Combine(input, "a.gp"), TestSongs.ToGuitarProBytes(renamed));
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output, settings => settings.Duplicates.Keep = keep);
+
+        var songA = result.Files.Single(file => file.RelativePath == "a.gp");
+        Assert.Equal(FileStatus.Success, songA.Status);
+        Assert.Contains("Lead", Path.GetFileName(songA.Parts.Single().Outputs.Single()), StringComparison.Ordinal);
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "b.gp").Status);
+        Assert.Contains("Lead Part 1", Assert.Single(IndexLines(output)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SongBesideItsOtherEnding_DoesNotTakeOverItsRiffs()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "Song.gp5", $"{Riff} |");
+        await RunAgain(input, output);
+        WriteSong(input, "Song.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output);
+
+        var added = result.Files.Single(file => file.RelativePath == "Song.gp");
+        Assert.StartsWith("Song.gp5", added.Parts.Single().SameAs);
+    }
+
+    [Fact]
+    public async Task RiffsOfASongThatIsGone_AreNotWrittenAgain_AndTheNoticeSaysWhatToDo()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        Replace(input, "a.gp", "z.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output);
+
+        Assert.Single(RiffFiles(output));
+        Assert.Contains(result.Notices, notice => notice.Contains("under a new name", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task KeepLast_NeverDeletesTheListedFileThatItsOwnSongWroteAgain()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output);
+        string saved = RiffFiles(output).Single();
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var result = await RunAgain(input, output, settings => settings.Duplicates.Keep = KeepWhichCopies.Last);
+
+        Assert.True(File.Exists(saved));
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "b.gp").Status);
+    }
+
+    [Fact]
+    public async Task KeepLast_NeverDeletesTheListedFileThatARenamedSongWrote()
+    {
+        var (input, output) = Folders();
+        static void ShortNames(WizardSettings settings)
+        {
+            settings.Duplicates.Keep = KeepWhichCopies.Last;
+            settings.Output.FileNameTemplate = "{track} - bar {start:000}";
+        }
+
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await RunAgain(input, output, ShortNames);
+        string saved = RiffFiles(output).Single();
+        Replace(input, "a.gp", "c.gp", $"{Riff} |");
+
+        await RunAgain(input, output, ShortNames);
+
+        Assert.True(File.Exists(saved));
+        Assert.Contains("\tc.gp · ", Assert.Single(IndexLines(output)));
+    }
+
+    [Fact]
+    public async Task SilentTrack_DoesNotMakeASecondPartOfTheSameMusic()
+    {
+        var (input, output) = Folders();
+        static void Together(WizardSettings settings) => settings.Tracks.OutputFiles = OutputFilesMode.AllTogether;
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{Riff} | \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :1 r |");
+
+        var result = await RunAgain(input, output, Together);
+
+        Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "b.gp").Status);
+    }
+
     private static async Task<BatchResult> Run(string input, string output, OutputFormat format = OutputFormat.GuitarPro)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);

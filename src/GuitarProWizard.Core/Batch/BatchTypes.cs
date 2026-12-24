@@ -140,6 +140,9 @@ public sealed class FileReport
     /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally well).</summary>
     public bool NeedsKeyChoice { get; set; }
 
+    /// <summary>With one file set per track: the name of every track of the song, else empty.</summary>
+    public IReadOnlyList<string> TrackNames { get; set; } = [];
+
     /// <summary>The earlier song (path in the input folder) with exactly the same music, or "".</summary>
     public string SameMusicAs { get; set; } = "";
 

@@ -143,7 +143,12 @@ public sealed class BatchProcessor
 
             songRanks = SongOrder.RanksOf(reports);
             SendSongsSkippedBeforeTheRun();
-            register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder) : null;
+            register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder) : null;
+            if (register is { StartsNewList: true })
+            {
+                log.Write("The list of saved riffs was made by another version of ScoreShaper, so a new list is started: riffs saved before can be saved once more.");
+            }
+
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
                 ProcessSongs(files, sizes);
@@ -220,7 +225,7 @@ public sealed class BatchProcessor
             }
 
             string description = PartRegister.Describe(report.RelativePath, part.Group, part.PartNumber);
-            if (register.EarlierRunOwner(part.InstrumentKey, part.MusicKey, description) != null)
+            if (register.EarlierRunOwner(part.InstrumentKey, part.MusicKey, report, description) != null)
             {
                 return false;
             }
@@ -546,6 +551,14 @@ public sealed class BatchProcessor
             }
         }
 
+        /// <summary>True when every part the song lost to other songs was lost to songs that are no longer in the songs folder.</summary>
+        private bool OnlyRepeatsGoneSongs(FileReport report)
+        {
+            var lost = report.Parts.Where(part => part.SkippedAcrossSongs).ToList();
+            return report.Status == FileStatus.Skipped && lost.Count > 0
+                && lost.All(part => !File.Exists(Path.Combine(settings.Input.InputFolder, PartRegister.SongPathOf(part.SameAs))));
+        }
+
         private BatchResult Summarize(DateTime startedAt)
         {
             var result = new BatchResult
@@ -706,7 +719,10 @@ public sealed class BatchProcessor
             if (addedNothing > 0)
             {
                 string songs = addedNothing == 1 ? "1 song added" : $"{addedNothing} songs added";
-                result.Notices.Add($"{songs} no new music: all of it is the same as music from other songs or from earlier runs.");
+                string renamedHint = result.Files.Any(OnlyRepeatsGoneSongs)
+                    ? " If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder and press Process."
+                    : "";
+                result.Notices.Add($"{songs} no new music: all of it is the same as music from other songs or from earlier runs.{renamedHint}");
             }
 
             if (notReadText.Length > 0)

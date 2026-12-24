@@ -250,8 +250,9 @@ public static class LibraryChecks
     /// <summary>
     /// "Also across songs": of all parts with exactly the same music for the same instrument families, only the first
     /// written one stays (songs in the song order, then parts in order; "Keep" = Last and "Copies to keep" choose otherwise),
-    /// unless an earlier run into this save folder already kept that music. The other written parts are skipped and
-    /// their files deleted; parts skipped while the run went on get the final part as "Same as".
+    /// unless an earlier run into this save folder already kept that music for another song. The other written parts are
+    /// skipped and their files deleted; parts skipped while the run went on get the final part as "Same as". A file the
+    /// list of earlier runs names and this run wrote again is never deleted.
     /// </summary>
     public static void MarkSamePartsAcrossSongs(
         FileReport[] reports, DuplicateSettings duplicates, PartRegister register, bool previewOnly, RunLog log, IReadOnlyList<FileReport>? earlierSongs = null)
@@ -263,8 +264,19 @@ public static class LibraryChecks
         {
             var ordered = duplicates.Keep == KeepWhichCopies.Last ? group.Reverse().ToList() : group.ToList();
             var written = ordered.Where(entry => IsWritten(entry.Part)).ToList();
-            string? earlierRun = written.Count == 0 ? null : register.EarlierRunOwner(group.Key.InstrumentKey, group.Key.MusicKey, Describe(written[0]));
-            var kept = earlierRun != null ? [] : written.Take(duplicates.CopiesToKeep).ToList();
+            var (instrument, music) = group.Key;
+            string listedFile = register.EarlierRunFile(instrument, music);
+            bool WroteListedFile((FileReport Report, PartReport Part) entry) => entry.Part.Outputs
+                .Where(output => !PartWriter.IsSkippedOutputText(output))
+                .Any(output => Path.GetFullPath(output).Equals(listedFile, StringComparison.OrdinalIgnoreCase));
+            string? OwnerBefore((FileReport Report, PartReport Part) entry) =>
+                register.EarlierRunOwner(instrument, music, entry.Report, Describe(entry));
+            // The part that wrote the listed file has taken it over, so it comes first and is never deleted.
+            var kept = written.Where(entry => WroteListedFile(entry) || OwnerBefore(entry) == null)
+                .OrderByDescending(WroteListedFile)
+                .Take(duplicates.CopiesToKeep)
+                .ToList();
+            string? earlierRun = kept.Count == 0 && written.Count > 0 ? OwnerBefore(written[0]) : null;
             string? original = earlierRun ?? (kept.Count > 0 ? Describe(kept[0]) : null);
             if (original == null)
             {

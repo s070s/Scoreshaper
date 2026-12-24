@@ -133,6 +133,13 @@ public sealed partial class SongProcessor
         }
 
         var groups = OutputFileGroups.Build(song.Score, outputTracks, settings.Tracks.OutputFiles);
+        if (settings.Tracks.OutputFiles == OutputFilesMode.OnePerTrack)
+        {
+            // All tracks, also those that are not kept: the list of saved riffs asks which names the song still has.
+            var allTracks = OutputFileGroups.Build(song.Score, AllTracks(song.Score), OutputFilesMode.OnePerTrack);
+            report.TrackNames = allTracks.Select(group => group.Name).ToList();
+        }
+
         var songBook = StartSongBook(report);
         if (settings.Split.Method == SplitMethod.EveryNBeats)
         {
@@ -543,6 +550,8 @@ public sealed partial class SongProcessor
         }
     }
 
+    private static List<int> AllTracks(Score score) => Enumerable.Range(0, score.Tracks.Count).ToList();
+
     private static List<int> AllBars(Score score) => Enumerable.Range(0, score.MasterBars.Count).ToList();
 
     private void WriteJobs(FileReport report, List<PlannedJob> jobs, Action<double> reportProgress, SongSheetBook? songBook, CancellationToken token)
@@ -667,7 +676,7 @@ public sealed partial class SongProcessor
         string description = PartRegister.Describe(report.RelativePath, partReport.Group, partReport.PartNumber);
         // Parts are added to the report one after another, so the part's place is the number of parts before it.
         var order = new PartOrder(songOrder, report.Parts.Count);
-        string? earlierRunOwner = register!.EarlierRunOwner(partReport.InstrumentKey, partReport.MusicKey, description);
+        string? earlierRunOwner = register!.EarlierRunOwner(partReport.InstrumentKey, partReport.MusicKey, report, description);
         if (earlierRunOwner != null)
         {
             savedAs = register.EarlierRunFileName(partReport.InstrumentKey, partReport.MusicKey);
