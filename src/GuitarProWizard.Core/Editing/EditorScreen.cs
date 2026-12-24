@@ -44,6 +44,7 @@ public sealed class EditorScreen : IDisposable
     private int openRunDrawn = -1;
     private bool isRedrawDue;
     private int windowStart = -1;
+    private int revisionInLine;
     private List<PlacedLine> placed = [];
 
     /// <summary>The first bars of the lines of the page layout, in order, from the bar the line breaks were fixed at (bar 1, or the window's start after a new size, zoom or undo); the window starts only at one of them.</summary>
@@ -56,6 +57,8 @@ public sealed class EditorScreen : IDisposable
         SongParts.Store.Load(song.FilePath, score);
         TrackColours.Store.Load(song.FilePath, score);
         History = new EditHistory(score);
+        // The first listener: the ones after it draw the window, which reads the cursor and the selection.
+        History.Changed += BringInLine;
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
         Cursor.ActiveVoiceChanged += ShowEditedVoice;
@@ -893,6 +896,29 @@ public sealed class EditorScreen : IDisposable
         finally
         {
             isSyncing = false;
+        }
+    }
+
+    /// <summary>
+    /// The song changed and nobody else has heard of it yet: a playing song stops at once and draws the overlay, so the cursor and the
+    /// selection must point into the song already. <see cref="Finish"/> does the rest of the work afterwards.
+    /// </summary>
+    private void BringInLine()
+    {
+        // The history also reports a save, which changes no music.
+        if (History.SongRevision == revisionInLine)
+        {
+            return;
+        }
+
+        revisionInLine = History.SongRevision;
+        Cursor.Refresh();
+        Selection.Refresh(score);
+        if (score.Tracks.Count < knownTracks.Count)
+        {
+            // The drawn lines and the bar marks still show the track that left the song.
+            LengthProblems = BarRules.FindLengthProblems(score);
+            Forget();
         }
     }
 

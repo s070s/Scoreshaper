@@ -532,4 +532,14 @@ public class EditorCursorTests
 
         Assert.Equal("Bar 1, beat 1, string 6, empty bar", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0)));
     }
+
+    [Fact]
+    public void Position_AfterTheCursorsTrackLeftTheSong_IsInATrackOfTheSong()
+    {
+        var score = Song();
+        var cursor = new EditorCursor(score, 1, StaffKind.Tab, 0, 0);
+        new DeleteTrackCommand(1).Apply(score);
+
+        Assert.Equal(0, cursor.Position!.Track);
+    }
 }

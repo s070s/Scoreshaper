@@ -87,7 +87,7 @@ public sealed class EditorCursor
     public bool IsAtEnd => isAtEnd;
 
     /// <summary>The beat the cursor is on, or null at the end.</summary>
-    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(Track, 0, Bar, VoiceIndexIn(Bar), Beat);
+    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(TrackInSong, 0, Bar, VoiceIndexIn(Bar), Beat);
 
     /// <summary>The chord or rest under the cursor, or null at the end.</summary>
     public Beat? CurrentBeat => Position is null ? null : Selection.Find(score, Position);
@@ -337,13 +337,16 @@ public sealed class EditorCursor
         Refresh();
     }
 
-    private int BarCount() => score.Tracks[Track].Staves[0].Bars.Count;
+    // A track can leave the song before Refresh runs; reading the cursor then must not fail.
+    private int TrackInSong => Math.Min(Track, score.Tracks.Count - 1);
+
+    private int BarCount() => score.Tracks[TrackInSong].Staves[0].Bars.Count;
 
     private int BeatCount(int bar) => score.Tracks[Track].Staves[0].Bars[bar].Voices[VoiceIndexIn(bar)].Beats.Count;
 
     private int VoiceIndexIn(int bar)
     {
-        var voices = score.Tracks[Track].Staves[0].Bars[Math.Min(bar, BarCount() - 1)].Voices;
+        var voices = score.Tracks[TrackInSong].Staves[0].Bars[Math.Min(bar, BarCount() - 1)].Voices;
         return ActiveVoice < voices.Count && !voices[ActiveVoice].IsEmpty ? ActiveVoice : 0;
     }
 

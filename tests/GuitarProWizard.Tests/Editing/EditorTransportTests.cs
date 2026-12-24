@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -545,5 +546,49 @@ public class EditorTransportTests : IDisposable
             transport.Tick(3100);
             Assert.Equal(new BeatPosition(0, 0, 1, 0, 1), transport.Highlight?.LineBeat);
         }
+    }
+
+    [Fact]
+    public void DeletingTheLastTrackWhilePlaying_DrawsTheOverlayWithTheCursorAndTheSelectionInTheSong()
+    {
+        var (screen, transport) = Open(TwoTracks);
+        screen.ActiveTrack = 1;
+        screen.Selection.SelectTrack(screen.Score.Tracks[1]);
+        screen.Draw().Dispose();
+        int selectedWhenHeard = -1;
+        transport.SongChanged += () =>
+        {
+            selectedWhenHeard = screen.Selection.Items.Count;
+            EditorOverlay.Build(screen, loopBars: transport.LoopBars());
+        };
+        transport.Begin();
+
+        var result = screen.Apply(new DeleteTrackCommand(1));
+
+        Assert.True(result.Success);
+        Assert.False(transport.IsPlaying);
+        Assert.Equal(0, selectedWhenHeard);
+        Assert.Equal(0, screen.Cursor.Track);
+    }
+
+    [Fact]
+    public void UndoingAddTrackWhilePlaying_DrawsTheOverlayWithTheCursorInAnExistingTrack()
+    {
+        var (screen, transport) = Open(TwoTracks);
+        screen.Apply(new AddTrackCommand(InstrumentFamily.Guitars, 25, "Three"));
+        screen.SetTracks([0, 1, 2]);
+        screen.ActiveTrack = 2;
+        screen.Draw().Dispose();
+        int shapesWhenHeard = 0;
+        transport.SongChanged += () => shapesWhenHeard = EditorOverlay.Build(screen, loopBars: transport.LoopBars()).Count;
+        transport.Begin();
+
+        var result = screen.Undo();
+
+        Assert.True(result.Success);
+        Assert.False(transport.IsPlaying);
+        Assert.Equal(2, screen.Score.Tracks.Count);
+        Assert.InRange(screen.Cursor.Track, 0, 1);
+        Assert.Equal(0, shapesWhenHeard);
     }
 }
