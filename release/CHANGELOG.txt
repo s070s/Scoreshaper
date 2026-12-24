@@ -12,12 +12,21 @@ Editing
 - Merge tracks into a piano keeps harmonics at the height they sounded and takes off slides and hammer-ons it could not save, and says how many.
 - Retune, Transpose and capo changes keep chords within reach of the hand.
 - Apply swing now works on another track or the rest of a bar that is already swung, and after Clear exact playback.
+- Merging tracks with different tunings keeps every note at its pitch, with harmonics, ties, slides and hammer-ons; if a note cannot, the merge is refused and names the bar.
+- Deleting a tapped or otherwise marked note leaves a plain rest, and the song saves as Guitar Pro again.
+- A hit of any drum can be selected, shown, changed and deleted, not only the 18 pieces.
+- Pasting a trilled note onto another tuning or capo moves its second note too, and is refused if that note has no fret.
+- Remap pitches keeps the trill of a note it moves to voice 2 when it fits.
+- Deleting or inserting bars, New part and exporting a selection keep the tempo in force, and Delete bars also keeps the instrument, volume and pan.
+- A new time signature or Arrange into bars takes repeats, endings, jumps, tempo and key changes and double lines along, and names any that no longer fall on a bar line.
+- Bars can be inserted, deleted and duplicated when a tie lies inside one bar.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
 - Editing a note no longer changes other tied notes of the bar: bends and releases, vibrato, slides and double dots stay as written, and a moved or copied tied note keeps its slide out.
 - Editing a note in a bar with empty space no longer moves the other notes.
 - An edit in a bar with more music than its time signature is refused instead of deleting the extra notes.
+- After a pickup bar, the piano roll, the play line and loops show bar 2 and later at their real place.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
