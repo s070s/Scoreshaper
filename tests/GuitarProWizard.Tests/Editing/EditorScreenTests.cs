@@ -494,5 +494,161 @@ public class EditorScreenTests(ITestOutputHelper output)
         Assert.Equal([0, 1], screen.ShownTracks);
     }
 
+    // The first bar of the one-line layout that starts right of the area.
+    private static int FirstBarPastTheRightEdge(EditorScreen screen)
+    {
+        var spot = Assert.Single(screen.Placed);
+        return spot.Line.Bars.Where(bar => spot.X + (bar.Box.X * screen.DrawScale) > AreaWidth).Min(bar => bar.Bar);
+    }
+
+    private static void AssertBarIsInTheArea(EditorScreen screen, int bar)
+    {
+        var spot = Assert.Single(screen.Placed);
+        // The one long line lists its bars more than once, all with the same box.
+        var box = Assert.Single(spot.Line.Bars.Where(candidate => candidate.Bar == bar).Select(candidate => candidate.Box).Distinct());
+        Assert.InRange(spot.X + (box.X * screen.DrawScale), 0, AreaWidth);
+        Assert.InRange(spot.X + ((box.X + box.Width) * screen.DrawScale), 0, AreaWidth);
+    }
+
+    [Fact]
+    public void LineView_ShowCursor_ScrollsToABarRightOfTheArea()
+    {
+        using var screen = OpenScreen(Band(60), EditorLayout.HorizontalLine);
+        screen.Draw().Dispose();
+        int bar = FirstBarPastTheRightEdge(screen);
+        screen.Cursor.GoToBar(bar);
+
+        Assert.True(screen.ShowCursor());
+        screen.Draw().Dispose();
+
+        AssertBarIsInTheArea(screen, bar);
+    }
+
+    [Fact]
+    public void LineView_Follow_ScrollsToABarRightOfTheArea()
+    {
+        using var screen = OpenScreen(Band(60), EditorLayout.HorizontalLine);
+        screen.Draw().Dispose();
+        int bar = FirstBarPastTheRightEdge(screen);
+        var transport = new EditorTransport(screen);
+        transport.Begin();
+        screen.Cursor.GoToBar(bar);
+
+        Assert.True(transport.Follow());
+        screen.Draw().Dispose();
+
+        AssertBarIsInTheArea(screen, bar);
+    }
+
+    [Fact]
+    public void LineView_ACursorOnABarThatIsSeen_DoesNotMoveTheMusic()
+    {
+        using var screen = OpenScreen(Band(60), EditorLayout.HorizontalLine);
+        screen.Draw().Dispose();
+        screen.Cursor.GoToBar(1);
+
+        Assert.False(screen.ShowCursor());
+        Assert.Equal(0, screen.FirstBar);
+    }
+
+    [Fact]
+    public void LineView_BarsInView_CountsOnlyTheBarsInTheArea()
+    {
+        using var screen = OpenScreen(Band(60), EditorLayout.HorizontalLine);
+        screen.Draw().Dispose();
+        int firstPast = FirstBarPastTheRightEdge(screen);
+
+        Assert.InRange(screen.BarsInView, 1, firstPast);
+    }
+
+    [Fact]
+    public void PageView_ALineHigherThanTheArea_IsNotLeftForItsLastBar()
+    {
+        using var screen = OpenScreen(Band(20, extraGuitars: 7));
+        screen.Draw().Dispose();
+        var first = Assert.Single(screen.Placed).Line;
+        Assert.True(first.Height * screen.DrawScale > AreaHeight);
+        screen.Cursor.GoToBar(first.LastBar);
+
+        Assert.False(screen.ShowCursor());
+        Assert.Equal(0, screen.FirstBar);
+    }
+
+    // A fret typed at the start of the bar, as the window types it.
+    private static void TypeAFret(EditorScreen screen, int bar)
+    {
+        screen.Cursor.GoToBar(bar);
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        Assert.True(keys.Do(EditorKeys.Find("D7", false, false)!, "D7").Success);
+        screen.ShowCursor();
+        screen.Draw().Dispose();
+    }
+
+    // What the window does after Undo, Redo and a voice key: it asks for the cursor before anything is drawn again.
+    private static void AssertStaysAndShows(EditorScreen screen, int bar)
+    {
+        screen.ShowCursor();
+        Assert.Equal(0, screen.FirstBar);
+        screen.Draw().Dispose();
+        Assert.Contains(screen.Placed, spot => bar >= spot.Line.FirstBar && bar <= spot.Line.LastBar);
+    }
+
+    [Theory]
+    [InlineData(EditorLayout.Page)]
+    [InlineData(EditorLayout.HorizontalLine)]
+    public void UndoAndRedo_OfAChangeInView_DoNotMoveTheMusic(EditorLayout layout)
+    {
+        using var screen = OpenScreen(Band(60), layout);
+        screen.Draw().Dispose();
+        TypeAFret(screen, 1);
+
+        Assert.True(screen.Undo().Success);
+        AssertStaysAndShows(screen, 1);
+        Assert.True(screen.Redo().Success);
+        AssertStaysAndShows(screen, 1);
+    }
+
+    [Fact]
+    public void ThreeUndosInARow_DoNotMoveTheMusic()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.Draw().Dispose();
+        TypeAFret(screen, 1);
+        TypeAFret(screen, 1);
+        TypeAFret(screen, 1);
+
+        for (int step = 0; step < 3; step++)
+        {
+            Assert.True(screen.Undo().Success);
+            AssertStaysAndShows(screen, 1);
+        }
+    }
+
+    [Fact]
+    public void Undo_OfAChangeInTheSecondLine_DoesNotMoveThatLineToTheTop()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.Draw().Dispose();
+        int bar = screen.Placed[1].Line.FirstBar + 1;
+        TypeAFret(screen, bar);
+
+        Assert.True(screen.Undo().Success);
+
+        AssertStaysAndShows(screen, bar);
+    }
+
+    [Fact]
+    public void AnotherVoiceWithEditOneVoiceOn_DoesNotMoveTheMusic()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.SetEditOneVoice(true);
+        screen.Draw().Dispose();
+        screen.Cursor.GoToBar(1);
+
+        screen.Cursor.SetVoice(2);
+
+        AssertStaysAndShows(screen, 1);
+    }
+
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
 }

@@ -485,17 +485,55 @@ public sealed class EditorScreen : IDisposable
         ScrollToBar(FirstBar + (lines * (Layout == EditorLayout.Page ? barsPerLine : (int)BarsPerLineGuess)));
     }
 
-    /// <summary>Scrolls so the cursor's bar is in the window (a key can move the cursor out of it); true when the window moved.</summary>
+    /// <summary>How many bars can be seen (the scroll bar's step and thumb).</summary>
+    public int BarsInView => BarsSeen(placed) is { } seen ? seen.Last - seen.First + 1 : 1;
+
+    /// <summary>
+    /// The first and last bar that can be seen when the lines are at these places; null when there are none. The one long line of the line view is
+    /// drawn far past the area's right edge, so there a bar counts only when its box ends inside the area; the first bar always counts.
+    /// </summary>
+    private (int First, int Last)? BarsSeen(List<PlacedLine> spots)
+    {
+        if (spots.Count == 0)
+        {
+            return null;
+        }
+
+        int first = spots[0].Line.FirstBar;
+        if (Layout == EditorLayout.Page)
+        {
+            return (first, spots[^1].Line.LastBar);
+        }
+
+        var spot = spots[0];
+        var cutOff = spot.Line.Bars.OrderBy(bar => bar.Bar)
+            .FirstOrDefault(bar => bar.Bar > first && spot.X + ((bar.Box.X + bar.Box.Width) * DrawScale) > WidthPixels);
+        // The bar before the cut one, not the box before it: a multi-bar rest has one box for all its bars.
+        return (first, cutOff is null ? spot.Line.LastBar : cutOff.Bar - 1);
+    }
+
+    /// <summary>
+    /// Scrolls so the cursor's bar can be seen (a key can move the cursor out of view). True when the window must be drawn again: it moved, or
+    /// nothing of it is drawn yet (a new size or zoom, or an undo).
+    /// </summary>
     public bool ShowCursor()
     {
         int bar = Math.Min(Cursor.Bar, score.MasterBars.Count - 1);
-        bool isShown = placed.Count > 0 && bar >= placed[0].Line.FirstBar && bar <= placed[^1].Line.LastBar;
-        if (isShown)
+        bool isNotDrawnYet = placed.Count == 0;
+        if (isNotDrawnYet)
         {
-            return false;
+            // Judged by where the next draw puts the lines: an undo must not move a bar that stays in view.
+            EnsureWindow();
         }
 
-        ScrollToBar(bar);
+        var seen = BarsSeen(isNotDrawnYet ? PlaceLines() : placed);
+        if (seen is { } bars && bar >= bars.First && bar <= bars.Last)
+        {
+            return isNotDrawnYet;
+        }
+
+        // Not ScrollToBar: its step to the next line is for the scroll bar, and here it would pass the cursor.
+        FirstBar = Layout == EditorLayout.Page ? LineStartAtOrBefore(bar) : bar;
         return true;
     }
 
@@ -547,16 +585,41 @@ public sealed class EditorScreen : IDisposable
         canvas.Clear(SKColors.Transparent);
         double scale = DrawScale;
         double margin = MarginPixels * PixelScale;
-        // The page layout's sheet sits in the middle of the area, as in Guitar Pro; the one-line layout starts at the left.
-        double sheetLeft = Layout == EditorLayout.Page ? Math.Max(margin, (WidthPixels - (PageWidthUnits() * scale)) / 2) : margin;
+        placed = PlaceLines();
+        double sheetLeft = SheetLeftPixels();
+        DrawSheet(canvas, sheetLeft - SideOffsetPixels, Math.Max(PageWidthUnits() * scale, WidestLinePixels - margin - sheetLeft));
+        foreach (var spot in placed)
+        {
+            canvas.Save();
+            canvas.Translate((float)spot.X, (float)spot.Y);
+            canvas.Scale((float)scale);
+            canvas.DrawPicture(spot.Line.Picture);
+            canvas.Restore();
+        }
+
+        return bitmap;
+    }
+
+    /// <summary>The page layout's sheet sits in the middle of the area, as in Guitar Pro; the one-line layout starts at the left.</summary>
+    private double SheetLeftPixels()
+    {
+        double margin = MarginPixels * PixelScale;
+        return Layout == EditorLayout.Page ? Math.Max(margin, (WidthPixels - (PageWidthUnits() * DrawScale)) / 2) : margin;
+    }
+
+    /// <summary>Where the lines of the window go in the area (those that start inside it); also sets how far the page can be scrolled sideways.</summary>
+    private List<PlacedLine> PlaceLines()
+    {
+        double scale = DrawScale;
+        double margin = MarginPixels * PixelScale;
+        double sheetLeft = SheetLeftPixels();
         var lines = page!.Lines;
         WidestLinePixels = Layout == EditorLayout.Page ? sheetLeft + margin + (lines.Select(RightEdgeUnits).DefaultIfEmpty(0).Max() * scale) : 0;
         SideOffsetPixels = Math.Clamp(SideOffsetPixels, 0, SideScrollPixels);
         double left = sheetLeft - SideOffsetPixels;
-        DrawSheet(canvas, left, Math.Max(PageWidthUnits() * scale, WidestLinePixels - margin - sheetLeft));
         // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
         double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
-        placed = [];
+        var spots = new List<PlacedLine>();
         foreach (var line in lines)
         {
             double y = margin + ((line.Top - firstTop) * scale);
@@ -565,15 +628,10 @@ public sealed class EditorScreen : IDisposable
                 break;
             }
 
-            canvas.Save();
-            canvas.Translate((float)left, (float)y);
-            canvas.Scale((float)scale);
-            canvas.DrawPicture(line.Picture);
-            canvas.Restore();
-            placed.Add(new PlacedLine(line, left, y));
+            spots.Add(new PlacedLine(line, left, y));
         }
 
-        return bitmap;
+        return spots;
     }
 
     /// <summary>Puts the cursor on the unsure note of the mark (the string or pitch too), so the music and the side panel show it. Nothing moves when the note is not in the song.</summary>

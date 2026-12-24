@@ -1663,8 +1663,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         isUpdatingScroll = false;
         ShowFrame();
         UpdateSideScroll();
-        var placed = screen.Placed;
-        BarsInView = placed.Count == 0 ? 1 : placed[^1].Line.LastBar - placed[0].Line.FirstBar + 1;
+        BarsInView = screen.BarsInView;
         ScrollRollWithScore();
     }
 

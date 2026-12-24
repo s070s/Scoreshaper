@@ -569,7 +569,7 @@ While you hold keys, the message line names the chord they make.
   track are not copied, and the ones under the pasted music stay where they are.
 - **Delete** turns the selected beats into rests and takes selected notes out of their chord.
 - **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
-  what the step is. The cursor goes to the place of the change and the music scrolls to it.
+  what the step is. The cursor goes to the place of the change; the music scrolls to it only when it is out of view.
 
 ### Tracks, bars and repeats
 
@@ -894,7 +894,8 @@ These tools turn a melody round. A chord moves as one unit.
   on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. **Retrograde** reverses time:
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
   bar line is cut into tied pieces. **Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped**; the
-  message says so.
+  message says so. When a note would have to be cut into a length that cannot be written (bars with groups of seven notes can
+  do this), nothing is changed and the message says so.
 - **Rotate pitches**: **Places** (a negative number turns the other way). Places 1 moves the last pitch to the front; the rhythm stays.
 
 #### Harmony
@@ -1280,7 +1281,8 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 - **Rename file…** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
   asks before it replaces it. **Delete song…** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
-  question, and the button then reads **Delete for good**.
+  question, and the button then reads **Delete for good**. The song's parts, track colours, pitch ranges and added audio file
+  follow a rename made here and are forgotten after a delete.
 - Leaving a song with unsaved changes asks whether to save them.
 - **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings** > **Songs and files** > **Minutes between backups**,
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
