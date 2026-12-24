@@ -89,6 +89,9 @@ internal static class OldGuitarPro5File
 
     public static byte[] Make(Encoding encoding, string title, params string[] trackNames) => Build(encoding, title, trackNames, WriteRestBar);
 
+    /// <summary>One track whose bar has one whole note with these bits in its first byte (0x02 is a heavy accent in version 5).</summary>
+    public static byte[] WithNote(byte noteBits) => Build(Encoding.ASCII, "Note", ["Guitar"], writer => WriteNoteBar(writer, noteBits));
+
     /// <summary>One track whose bar has a quarter rest with a tempo change for each tempo given.</summary>
     public static byte[] WithTempoChanges(params int[] tempos) => Build(Encoding.ASCII, "Tempo", ["Guitar"], writer => WriteTempoBar(writer, tempos));
 
@@ -196,6 +199,21 @@ internal static class OldGuitarPro5File
         writer.Write((byte)0x02); // a rest
         writer.Write((sbyte)-2); // a whole
         writer.Write((byte)0); // no strings
+        writer.Write((short)0);
+        writer.Write(0); // the second voice is empty
+    }
+
+    private static void WriteNoteBar(BinaryWriter writer, byte noteBits)
+    {
+        writer.Write((byte)0);
+        writer.Write(1); // one beat in the first voice
+        writer.Write((byte)0); // no beat extras
+        writer.Write((sbyte)-2); // a whole
+        writer.Write((byte)0x02); // the bit of string 6
+        writer.Write((byte)(0x20 | noteBits)); // the note has a type and a fret
+        writer.Write((byte)1); // a normal note
+        writer.Write((byte)5); // the fret
+        writer.Write((byte)0); // no more note marks
         writer.Write((short)0);
         writer.Write(0); // the second voice is empty
     }

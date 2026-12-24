@@ -129,6 +129,12 @@ internal sealed record OldTrack(string Name, int Channel, int EffectChannel, int
     /// <summary>The track's drum mark.</summary>
     public bool IsMarked { get; init; }
 
+    /// <summary>More bits of the first byte of every note (0x02 is a dotted length in these versions, 0x40 an accent).</summary>
+    public byte NoteBits { get; init; }
+
+    /// <summary>Every beat is dotted.</summary>
+    public bool IsDotted { get; init; }
+
     public bool IsOnDrumChannel => Channel == 10 || EffectChannel == 10;
 }
 
@@ -237,10 +243,10 @@ internal static class OldGuitarProFile
         for (int beat = 0; beat < NotesInBar; beat++)
         {
             int index = (bar * NotesInBar) + beat;
-            writer.Write((byte)0); // no beat extras
+            writer.Write((byte)(track.IsDotted ? 0x01 : 0)); // no beat extras but the dot
             writer.Write((sbyte)0); // a quarter
             writer.Write((byte)0x02); // the bit of string 6
-            writer.Write((byte)0x20); // the note has a type and a fret
+            writer.Write((byte)(0x20 | track.NoteBits)); // the note has a type and a fret
             writer.Write(NormalNote);
             writer.Write((byte)(index < track.Frets.Length ? track.Frets[index] : 5));
         }

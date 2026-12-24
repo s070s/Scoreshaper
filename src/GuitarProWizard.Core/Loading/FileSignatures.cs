@@ -13,6 +13,17 @@ public static class FileSignatures
     /// <summary>Guitar Pro 3 to 5 (.gp3, .gp4, .gp5): a length byte, then the name and version.</summary>
     public static bool IsOldGuitarPro(byte[] bytes) => bytes.Length > 1 && bytes.AsSpan(1).StartsWith("FICHIER GUITAR PRO "u8);
 
+    /// <summary>
+    /// 3, 4 or 5 as the version text at the start of an old Guitar Pro file says ("FICHIER GUITAR PRO v4.06"), else 0. The file name does not
+    /// count: some files carry the ending of another version.
+    /// </summary>
+    public static int OldGuitarProVersion(byte[] bytes)
+    {
+        // A length byte, the 19 letters of the name, a 'v' or 'L', then the number.
+        const int numberPlace = 21;
+        return IsOldGuitarPro(bytes) && bytes.Length > numberPlace && char.IsAsciiDigit((char)bytes[numberPlace]) ? bytes[numberPlace] - '0' : 0;
+    }
+
     /// <summary>Guitar Pro 6 (.gpx) packed container.</summary>
     public static bool IsPackedGpx(byte[] bytes) => StartsWith(bytes, "BCFZ");
 

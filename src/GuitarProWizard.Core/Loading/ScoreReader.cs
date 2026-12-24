@@ -113,7 +113,9 @@ public static class ScoreReader
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 
-            // First: it matches the notes to the file while they are still the ones alphaTab read.
+            // Old Guitar Pro files: right after the reading, on the song with the right letters.
+            DottedAccentFixer.Fix(score, bytes);
+            // First of the MusicXML repairs: it matches the notes to the file while they are still the ones alphaTab read.
             MusicXmlNoteFixer.Fix(score, bytes);
             MusicXmlVoiceFixer.Fix(score, bytes);
             BeatLengthFixer.Fix(score);

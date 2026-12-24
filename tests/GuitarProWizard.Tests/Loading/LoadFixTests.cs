@@ -207,6 +207,61 @@ public sealed class LoadFixTests
     }
 
     // Guitar and a drum track that only the channel marks; 27, 28 and 32 are the old numbers that alphaTab changes for marked drum tracks.
+    private const byte OldDotBit = 0x02;
+    private const byte OldAccentBit = 0x40;
+
+    private static List<AlphaTab.Model.AccentuationType> AccentsOf(AlphaTab.Model.Score score) =>
+        [.. TrackSongs.Notes(score.Tracks[0]).Select(note => note.Accentuated)];
+
+    private static List<int> MidiLoudness(AlphaTab.Model.Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Select(note => (int)note.Velocity)];
+
+    private static byte[] OldDottedSong(bool isVersion4, byte noteBits) =>
+        OldGuitarProFile.Make(isVersion4, new OldTrack("Guitar", 1, 2, 25, 5, 7, 8, 10) { IsDotted = true, NoteBits = noteBits });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOldSong_ADottedNote_HasNoAccent_InTheSongTheSaveAndTheMidi(bool isVersion4)
+    {
+        var score = ScoreReader.Load(OldDottedSong(isVersion4, OldDotBit));
+        var withoutTheBit = ScoreReader.Load(OldDottedSong(isVersion4, 0));
+
+        Assert.All(AccentsOf(score), accent => Assert.Equal(AlphaTab.Model.AccentuationType.None, accent));
+        Assert.All(AccentsOf(TestSongs.RoundTrip(score)), accent => Assert.Equal(AlphaTab.Model.AccentuationType.None, accent));
+        Assert.Equal(MidiLoudness(withoutTheBit), MidiLoudness(score));
+    }
+
+    [Fact]
+    public void AnOldSong_TheAccentBitWithoutADot_StaysANormalAccent()
+    {
+        var score = ScoreReader.Load(OldGuitarProFile.Make(true, new OldTrack("Guitar", 1, 2, 25, 5) { NoteBits = OldAccentBit }));
+
+        Assert.All(AccentsOf(score), accent => Assert.Equal(AlphaTab.Model.AccentuationType.Normal, accent));
+    }
+
+    [Fact]
+    public void AnOldSong_TheSameBytesBehaveAlike_WhateverTheFileIsCalled()
+    {
+        using var folder = new TempFolder("accents");
+        byte[] bytes = OldDottedSong(true, OldDotBit);
+        foreach (string name in new[] { "song.gp3", "song.gp4", "song.gp5" })
+        {
+            string path = Path.Combine(folder.Path, name);
+            File.WriteAllBytes(path, bytes);
+
+            Assert.All(AccentsOf(ScoreReader.LoadFile(path)), accent => Assert.Equal(AlphaTab.Model.AccentuationType.None, accent));
+        }
+    }
+
+    [Fact]
+    public void AVersionFiveSong_KeepsItsHeavyAccent()
+    {
+        var score = ScoreReader.Load(OldGuitarPro5File.WithNote(OldDotBit));
+
+        Assert.Equal([AlphaTab.Model.AccentuationType.Heavy], AccentsOf(score));
+    }
+
     private static readonly OldTrack OldGuitar = new("Guitar", 1, 2, 25, 5, 7, 8, 10, 5, 7, 8, 10);
     private static readonly OldTrack UnmarkedDrums = new("Drums", 10, 10, 0, 36, 38, 42, 27, 28, 29, 30, 32);
     // 29, 30 and 31 are drums of the standard kit that play keys 59, 49 and 40.
