@@ -291,4 +291,29 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
         Assert.Equal(gone, AudioExportJob.BankPathOf(new SoundSettings { BankPath = gone }, builtIn));
         Assert.Equal("Making file 2 of 3… 40%", AudioExportJob.ProgressLine(2, 3, 40));
     }
+
+    [Theory]
+    [InlineData(61)]
+    [InlineData(87)]
+    [InlineData(120)]
+    [InlineData(126)]
+    public void SelectedBars_HaveEveryNoteFromTheirFirstLine_AndNoneFromTheEndLine(int tempo)
+    {
+        const string bar = "1.6 2.6 3.6 4.6 |";
+        for (int selected = 1; selected <= 6; selected++)
+        {
+            using var screen = OpenScreen($"\\tempo {tempo} . :4 {string.Join(" ", Enumerable.Repeat(bar, 8))}");
+            screen.Selection.SelectBars(screen.Score, 0, 0, selected, selected);
+            using var transport = new EditorTransport(screen);
+            PlayStart start = StartOf(transport, selectedBarsOnly: true);
+
+            var messages = AudioRender.MessagesOf(start);
+
+            var noteOns = messages.Where(message => (message.Packed & 0xF0) == SoundEvent.NoteOnKind && (message.Packed >> 16) > 0).ToList();
+            Assert.Equal(4, noteOns.Count);
+            Assert.InRange(noteOns[0].Milliseconds, 0, 1);
+            Assert.All(noteOns, message => Assert.True(message.Milliseconds < start.Until!.Value - start.Milliseconds - 1));
+            Assert.All(messages, message => Assert.True(message.Milliseconds >= 0));
+        }
+    }
 }

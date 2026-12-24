@@ -39,9 +39,12 @@ public static class AudioRender
         var settings = new List<TimedMessage>();
         var song = new List<TimedMessage>();
         var sounding = new int[ChannelCount, KeyCount];
+        // The player's tolerance at both edges: the note times are whole microseconds, a start worked out from the tempo is not.
+        double stretchStart = from - PlaybackEngine.EdgeToleranceMilliseconds;
+        double noteOnsBefore = (start.Until ?? double.PositiveInfinity) - PlaybackEngine.EdgeToleranceMilliseconds;
         foreach (SoundEvent message in start.Sound.Events)
         {
-            if (message.Milliseconds < from)
+            if (message.Milliseconds < stretchStart)
             {
                 if (message.Kind is not (SoundEvent.NoteOnKind or SoundEvent.NoteOffKind))
                 {
@@ -56,12 +59,13 @@ public static class AudioRender
                 break;
             }
 
-            if (IsLeftOut(message, silent, sounding))
+            bool belongsAfterTheEnd = message.IsNoteOn && message.Milliseconds >= noteOnsBefore;
+            if (belongsAfterTheEnd || IsLeftOut(message, silent, sounding))
             {
                 continue;
             }
 
-            song.Add(new TimedMessage(lead + message.Milliseconds - from, message.Packed));
+            song.Add(new TimedMessage(lead + Math.Max(0, message.Milliseconds - from), message.Packed));
         }
 
         if (start.Until is { } end)
