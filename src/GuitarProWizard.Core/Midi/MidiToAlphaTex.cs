@@ -41,11 +41,13 @@ public static class MidiToAlphaTex
             text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(song.Title)} ");
         }
 
-        text.Append(CultureInfo.InvariantCulture, $"\\tempo {bars[0].BeatsPerMinute} . ");
+        // Only the first tempo: MidiImporter puts every later change at its place in the finished song.
+        int firstTempo = (int)Math.Round(song.Tempos[0].BeatsPerMinute);
+        text.Append(CultureInfo.InvariantCulture, $"\\tempo {firstTempo} . ");
         written = [];
         for (int index = 0; index < parts.Count; index++)
         {
-            // Time signatures and tempos belong to the whole song; writing them once, in the first track, is enough.
+            // Time signatures belong to the whole song; writing them once, in the first track, is enough.
             written.Add(AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings));
         }
 
@@ -169,12 +171,6 @@ public static class MidiToAlphaTex
         if (newSignature)
         {
             text.Append(CultureInfo.InvariantCulture, $"\\ts {bar.Numerator} {bar.Denominator} ");
-        }
-
-        bool newTempo = previous is not null && bar.BeatsPerMinute != previous.BeatsPerMinute;
-        if (newTempo)
-        {
-            text.Append(CultureInfo.InvariantCulture, $"\\tempo {bar.BeatsPerMinute} ");
         }
     }
 

@@ -127,6 +127,40 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_AChangeOnABarLineAfterASlowDown_SetsTheTempoBack()
+    {
+        // 120, 90 from the third beat of bar 4, 120 again at bar 5.
+        var conductor = Chunk(
+            (0, new SetTempoEvent(500_000)),
+            (3 * Bar + 2 * Quarter, new SetTempoEvent(666_667)),
+            (4 * Bar, new SetTempoEvent(500_000)));
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30, (0, 8 * Bar, 45));
+        var file = new MidiFile(conductor, guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+
+        var score = SavedAndReloaded(BytesOf(file), []);
+
+        Assert.Equal(8, score.MasterBars.Count);
+        Assert.Equal(["120-120", "120-120", "120-120", "120-90", "120-120", "120-120", "120-120", "120-120"], TemposAtStartAndEnd(score));
+        Assert.Equal([1, 0, 0, 1, 1, 0, 0, 0], score.MasterBars.Select(masterBar => masterBar.TempoAutomations.Count));
+    }
+
+    /// <summary>The tempo in force at the start and at the end of each bar.</summary>
+    private static List<string> TemposAtStartAndEnd(Score score)
+    {
+        var tempos = new List<string>();
+        double inForce = 0;
+        foreach (var masterBar in score.MasterBars)
+        {
+            var marks = masterBar.TempoAutomations.OrderBy(mark => mark.RatioPosition).ToList();
+            double start = marks.Count > 0 && marks[0].RatioPosition == 0 ? marks[0].Value : inForce;
+            inForce = marks.Count > 0 ? marks[^1].Value : inForce;
+            tempos.Add($"{start}-{inForce}");
+        }
+
+        return tempos;
+    }
+
+    [Fact]
     public void Import_JoinsChannelsOfTheSameInstrumentAndNamesUnnamedTracks()
     {
         // One unnamed MIDI track: a guitar on channels 1 and 2 (bent notes on the second channel) plus a bass on channel 3.

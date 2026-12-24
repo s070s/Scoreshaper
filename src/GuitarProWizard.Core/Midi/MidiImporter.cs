@@ -17,17 +17,18 @@ public static class MidiImporter
         string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written);
         var score = ScoreReader.ImportAlphaTex(alphaTex);
         MidiNoteValues.Attach(score, song, written);
-        AddTempoChangesInsideBars(score, song);
+        AddTempoChanges(score, song);
         return score;
     }
 
     /// <summary>
-    /// The alphaTex text sets tempos at bar lines only; a tempo change inside a bar (a slow-down at the end of a song)
-    /// is added at its place in the bar, so the song keeps the MIDI file's timing.
+    /// The alphaTex text sets only the first tempo. Every later change of the MIDI file is put at its place here in one
+    /// pass, on a bar line or inside a bar, so each change is compared with the tempo really in force before it.
     /// </summary>
-    private static void AddTempoChangesInsideBars(Score score, MidiSong song)
+    private static void AddTempoChanges(Score score, MidiSong song)
     {
         const double SamePlace = 1e-6;
+        double tempoInForce = score.Tempo;
         foreach (var change in song.Tempos.Where(change => change.Tick > 0))
         {
             double tick = change.Tick * (double)Building.BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
@@ -38,9 +39,9 @@ public static class MidiImporter
             }
 
             double ratio = (tick - masterBar.Start) / masterBar.CalculateDuration();
-            bool insideBar = ratio > SamePlace && ratio < 1;
-            bool alreadyThere = masterBar.TempoAutomations.Any(automation => Math.Abs(automation.RatioPosition - ratio) < SamePlace);
-            if (!insideBar || alreadyThere)
+            double beatsPerMinute = Math.Round(change.BeatsPerMinute);
+            // A change after the last bar has no place in the song.
+            if (ratio >= 1 || beatsPerMinute == tempoInForce)
             {
                 continue;
             }
@@ -48,10 +49,11 @@ public static class MidiImporter
             masterBar.TempoAutomations.Add(new Automation
             {
                 Type = AutomationType.Tempo,
-                Value = Math.Round(change.BeatsPerMinute),
-                RatioPosition = ratio,
+                Value = beatsPerMinute,
+                RatioPosition = ratio < SamePlace ? 0 : ratio,
                 IsLinear = false,
             });
+            tempoInForce = beatsPerMinute;
         }
     }
 }

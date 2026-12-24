@@ -1,7 +1,7 @@
 namespace GuitarProWizard.Core.Midi;
 
 /// <summary>One bar on the grid. Start and Length are in grid steps.</summary>
-public sealed record BarSlot(int Start, int Length, int Numerator, int Denominator, int BeatsPerMinute)
+public sealed record BarSlot(int Start, int Length, int Numerator, int Denominator)
 {
     public int End => Start + Length;
 }
@@ -22,7 +22,7 @@ public static class BarLayout
     public static int StepAtOrAfter(long tick, int ticksPerQuarter) =>
         (int)Math.Min(int.MaxValue, Math.Ceiling(tick * (double)StepsPerQuarter / ticksPerQuarter));
 
-    /// <summary>Bars from the start to at least endStep. Time signature and tempo changes start at the next bar line.</summary>
+    /// <summary>Bars from the start to at least endStep. Time signature changes start at the next bar line.</summary>
     public static List<BarSlot> Build(MidiSong song, int endStep, List<string> warnings)
     {
         var bars = new List<BarSlot>();
@@ -32,7 +32,6 @@ public static class BarLayout
         {
             long tick = ToTick(start, song.TicksPerQuarter);
             var signature = song.TimeSignatures.Last(change => change.Tick <= tick);
-            var tempo = song.Tempos.Last(change => change.Tick <= tick);
             int thirtySeconds = ThirtySecondsPerWhole * signature.Numerator / signature.Denominator;
             bool fitsGrid = thirtySeconds * signature.Denominator == ThirtySecondsPerWhole * signature.Numerator && thirtySeconds > 0;
             if (!fitsGrid && !warnedAboutSignature)
@@ -48,7 +47,7 @@ public static class BarLayout
             }
 
             int length = Math.Max(1, thirtySeconds) * StepsPerThirtySecond;
-            bars.Add(new BarSlot(start, length, signature.Numerator, signature.Denominator, (int)Math.Round(tempo.BeatsPerMinute)));
+            bars.Add(new BarSlot(start, length, signature.Numerator, signature.Denominator));
             start += length;
         }
         while (start < endStep);
