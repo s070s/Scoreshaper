@@ -89,13 +89,36 @@ internal static class OldGuitarPro5File
 
     public static byte[] Make(Encoding encoding, string title, params string[] trackNames) => Build(encoding, title, trackNames, WriteRestBar);
 
+    /// <summary>One track with these words from bar 1 on, and one bar of quarter notes: the fret and whether it is tied to the note before.</summary>
+    public static byte[] WithLyrics(string words, params (byte Fret, bool IsTied)[] notes) =>
+        Build(Encoding.ASCII, "Words", ["Guitar"], writer => WriteQuarterNotes(writer, notes), words);
+
     /// <summary>One track whose bar has one whole note with these bits in its first byte (0x02 is a heavy accent in version 5).</summary>
     public static byte[] WithNote(byte noteBits) => Build(Encoding.ASCII, "Note", ["Guitar"], writer => WriteNoteBar(writer, noteBits));
 
     /// <summary>One track whose bar has a quarter rest with a tempo change for each tempo given.</summary>
     public static byte[] WithTempoChanges(params int[] tempos) => Build(Encoding.ASCII, "Tempo", ["Guitar"], writer => WriteTempoBar(writer, tempos));
 
-    private static byte[] Build(Encoding encoding, string title, string[] trackNames, Action<BinaryWriter> writeBar)
+    private static void WriteQuarterNotes(BinaryWriter writer, (byte Fret, bool IsTied)[] notes)
+    {
+        writer.Write((byte)0);
+        writer.Write(notes.Length);
+        foreach (var (fret, isTied) in notes)
+        {
+            writer.Write((byte)0); // no beat extras
+            writer.Write((sbyte)0); // a quarter
+            writer.Write((byte)0x02); // the bit of string 6
+            writer.Write((byte)0x20); // the note has a type and a fret
+            writer.Write((byte)(isTied ? 2 : 1));
+            writer.Write(fret);
+            writer.Write((byte)0); // no more note marks
+            writer.Write((short)0);
+        }
+
+        writer.Write(0); // the second voice is empty
+    }
+
+    private static byte[] Build(Encoding encoding, string title, string[] trackNames, Action<BinaryWriter> writeBar, string words = "")
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -107,7 +130,7 @@ internal static class OldGuitarPro5File
         }
 
         writer.Write(0); // no notice lines
-        WriteLyrics(writer);
+        WriteLyrics(writer, words);
         WritePageSetup(writer, encoding);
         WriteText(writer, encoding, ""); // tempo words
         writer.Write(120); // tempo
@@ -137,13 +160,15 @@ internal static class OldGuitarPro5File
         return stream.ToArray();
     }
 
-    private static void WriteLyrics(BinaryWriter writer)
+    private static void WriteLyrics(BinaryWriter writer, string words)
     {
         writer.Write(1); // the track with lyrics
         for (int line = 0; line < 5; line++)
         {
             writer.Write(1); // first bar
-            writer.Write(0); // no words
+            byte[] letters = Encoding.ASCII.GetBytes(line == 0 ? words : "");
+            writer.Write(letters.Length);
+            writer.Write(letters);
         }
     }
 

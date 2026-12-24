@@ -536,6 +536,7 @@ public sealed partial class SongProcessor
         var score = ScoreReader.Load(bytes);
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
+        warnings.AddRange(OldLyricsFixer.WarningsFor(score));
         warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
         WarnAboutSharedSounds(score, warnings);
         changedOnLoad = tempoWarnings.Count > 0;

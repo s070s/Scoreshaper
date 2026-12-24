@@ -145,7 +145,7 @@ public static class LyricsText
         return $"{count} no note left to go on, so it was left out: {listed}{more}.";
     }
 
-    private static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && !beat.Notes.All(note => note.IsTieDestination);
+    internal static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && !beat.Notes.All(note => note.IsTieDestination);
 
     private static void AddLine(List<string> lines, List<(string Text, bool IsSkip)> tokens)
     {

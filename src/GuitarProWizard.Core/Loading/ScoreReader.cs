@@ -115,6 +115,7 @@ public static class ScoreReader
 
             // Old Guitar Pro files: right after the reading, on the song with the right letters.
             DottedAccentFixer.Fix(score, bytes);
+            OldLyricsFixer.Fix(score, bytes);
             // First of the MusicXML repairs: it matches the notes to the file while they are still the ones alphaTab read.
             MusicXmlNoteFixer.Fix(score, bytes);
             MusicXmlVoiceFixer.Fix(score, bytes);
