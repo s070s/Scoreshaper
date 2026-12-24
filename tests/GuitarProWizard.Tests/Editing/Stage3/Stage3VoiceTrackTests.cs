@@ -2,6 +2,8 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Tracks;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -59,6 +61,85 @@ public class Stage3VoiceTrackTests
         Assert.Equal(sounding, Sounding(score));
         AssertSavedAndReopened(score);
         Assert.Equal("A", Assert.Single(score.Tracks).Name);
+    }
+
+    /// <summary>
+    /// The joined track B names a chord box on a note and a name alone on a rest. With <paramref name="firstTrackUsesTheId"/> track A has another chord under the box's id.
+    /// </summary>
+    private static Score ChordSong(bool firstTrackUsesTheId)
+    {
+        var score = Song(Header + TrackA + "\\track \"B\" :4 5.5 6.5 7.5 8.5 | 5.5 r 7.5 8.5 |");
+        var joined = score.Tracks[1].Staves[0];
+        var box = new Chord { Name = "Am", FirstFret = 1 };
+        foreach (double fret in new double[] { 0, 1, 2, 2, 0, -1 })
+        {
+            box.Strings.Add(fret);
+        }
+
+        joined.AddChord("1", box);
+        joined.AddChord("2", new Chord { Name = "G7", ShowDiagram = false });
+        joined.Bars[0].Voices[0].Beats[0].ChordId = "1";
+        joined.Bars[1].Voices[0].Beats[1].ChordId = "2";
+        if (firstTrackUsesTheId)
+        {
+            var first = score.Tracks[0].Staves[0];
+            first.AddChord("1", new Chord { Name = "C", ShowDiagram = false });
+            first.Bars[0].Voices[0].Beats[1].ChordId = "1";
+        }
+
+        return score;
+    }
+
+    /// <summary>Every beat with a chord id, whatever track holds it, as "bar@start=name" (no name when the id points to no chord).</summary>
+    private static List<string> ChordNames(Score score) =>
+        [.. score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .Where(beat => !string.IsNullOrEmpty(beat.ChordId))
+            .Select(beat => $"{beat.Voice.Bar.Index + 1}@{Math.Round(beat.DisplayStart)}={beat.Chord?.Name}").Order()];
+
+    private static void AssertDrawn(Score score)
+    {
+        using var screen = Open(score);
+        screen.Draw().Dispose();
+        Assert.Equal("", screen.DrawProblem);
+    }
+
+    private static List<string> ExpectedChordNames(bool firstTrackUsesTheId) =>
+        firstTrackUsesTheId ? ["1@0=Am", "1@960=C", "2@960=G7"] : ["1@0=Am", "2@960=G7"];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MergeTracks_KeepsTheChordNamesOfTheJoinedTrack_DrawnAndSaved_AndUndoneByUndo(bool firstTrackUsesTheId)
+    {
+        var score = ChordSong(firstTrackUsesTheId);
+        var expected = ExpectedChordNames(firstTrackUsesTheId);
+        Assert.Equal(expected, ChordNames(score));
+
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1]).Apply(score).Success);
+
+        Assert.Equal(expected, ChordNames(score));
+        AssertDrawn(score);
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(expected, ChordNames(reopened));
+        Assert.True(reopened.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Chord!.Strings.Count > 0);
+        AssertDrawn(reopened);
+        EditTestHelper.AssertUndoRestoresBytes(ChordSong(firstTrackUsesTheId), new MergeTracksAsVoicesCommand([0, 1]));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BatchMerge_KeepsTheChordNamesOfTheJoinedTrack(bool firstTrackUsesTheId)
+    {
+        var score = ChordSong(firstTrackUsesTheId);
+        var merge = new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" };
+
+        TrackOperationRunner.Apply(score, [merge], OperationTiming.BeforeSplit);
+
+        Assert.Single(score.Tracks);
+        var written = TestSongs.RoundTrip(score);
+        Assert.Equal(ExpectedChordNames(firstTrackUsesTheId), ChordNames(written));
+        AssertDrawn(written);
     }
 
     [Fact]

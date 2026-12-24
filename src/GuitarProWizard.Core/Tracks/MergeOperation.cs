@@ -135,12 +135,15 @@ internal sealed class MergeOperation : ITrackOperation
         var slots = ChooseSlots(noteVoices, previousSlots);
         var voiceInSlot = noteVoices.ToDictionary(noteVoice => slots[noteVoice.Source], noteVoice => noteVoice.Voice);
         int slotCount = slots.Values.Max() + 1;
+        var chordNames = new MovedChordNames();
+        chordNames.Take(noteVoices.Where(noteVoice => noteVoice.Staff != targetStaff).SelectMany(noteVoice => noteVoice.Voice.Beats));
         targetBar.Voices.Clear();
         for (int slot = 0; slot < slotCount; slot++)
         {
             targetBar.AddVoice(voiceInSlot.GetValueOrDefault(slot) ?? CreateEmptyVoice());
         }
 
+        chordNames.Give(targetStaff);
         return slots;
     }
 

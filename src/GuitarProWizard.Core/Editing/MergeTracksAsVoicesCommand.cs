@@ -24,6 +24,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private BeatSnapshot? snapshot;
     private NoteRefretter? refretter;
+    private MovedChordNames chordNames = new();
 
     public string Description => "Merge tracks as voices";
 
@@ -35,6 +36,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         touchedBars = [];
         automations = [];
         snapshot = null;
+        chordNames = new MovedChordNames();
         string problem = Check(score);
         if (problem.Length > 0)
         {
@@ -62,7 +64,9 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             return EditResult.Refused(problem);
         }
 
+        chordNames.Take(lanes.SelectMany(VoicesOf).SelectMany(voice => voice.Beats));
         MoveVoices(score, targetStaff, lanes, keptVoices);
+        chordNames.Give(targetStaff);
         TrackLayout.SetOrder(score, score.Tracks.Where(track => !sources.Contains(track)));
         AddVoiceCommand.Finish(touchedBars);
         try
@@ -94,6 +98,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         }
 
         snapshot?.Restore();
+        chordNames.Restore();
         VoiceSlots.RestoreAutomations(automations);
         AddVoiceCommand.Finish(touchedBars);
     }
