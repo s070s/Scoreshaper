@@ -465,6 +465,10 @@
             <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                        SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music"
                        Visibility="{Binding IsPageLayout, Converter={StaticResource ShowWhenTrue}}" />
+            <!-- Line view: a line higher than the area (many tracks) scrolls up and down (pixels). -->
+            <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding TopScrollMaximum}" Value="{Binding TopScrollValue, Mode=TwoWay}"
+                       SmallChange="40" LargeChange="{Binding TopScrollPage}" ViewportSize="{Binding TopScrollPage}" AutomationProperties.Name="Scroll the line up and down"
+                       Visibility="{Binding ShowsTopScroll, Converter={StaticResource ShowWhenTrue}}" />
             <ScrollBar Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"
                        SmallChange="1" LargeChange="{Binding BarsInView}" ViewportSize="{Binding BarsInView}" AutomationProperties.Name="Scroll the music sideways"
                        Visibility="{Binding IsLineLayout, Converter={StaticResource ShowWhenTrue}}" />

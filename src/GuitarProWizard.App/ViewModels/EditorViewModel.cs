@@ -324,6 +324,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool showsSideScroll;
 
+    /// <summary>The line view's upright scroll bar (pixels): shown only when its one line is higher than the music area.</summary>
+    [ObservableProperty]
+    private double topScrollMaximum;
+
+    [ObservableProperty]
+    private double topScrollValue;
+
+    [ObservableProperty]
+    private double topScrollPage = 1;
+
+    [ObservableProperty]
+    private bool showsTopScroll;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLineLayout))]
     private bool isPageLayout = true;
@@ -1369,6 +1382,29 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
+    partial void OnTopScrollValueChanged(double value)
+    {
+        if (screen is null || isUpdatingScroll)
+        {
+            return;
+        }
+
+        screen.ScrollInsideLine(value);
+        PauseFollowing();
+        ShowFrame();
+    }
+
+    /// <summary>The line view's upright scroll bar follows the last drawing: there only while the line is higher than the area.</summary>
+    private void UpdateTopScroll()
+    {
+        isUpdatingScroll = true;
+        TopScrollMaximum = screen!.TopScrollPixels;
+        TopScrollPage = screen.HeightPixels;
+        TopScrollValue = screen.TopOffsetPixels;
+        ShowsTopScroll = screen.Layout == EditorLayout.HorizontalLine && screen.TopScrollPixels > 0;
+        isUpdatingScroll = false;
+    }
+
     partial void OnSideScrollValueChanged(double value)
     {
         if (screen is null || isUpdatingScroll)
@@ -1663,6 +1699,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         isUpdatingScroll = false;
         ShowFrame();
         UpdateSideScroll();
+        UpdateTopScroll();
         BarsInView = screen.BarsInView;
         ScrollRollWithScore();
     }

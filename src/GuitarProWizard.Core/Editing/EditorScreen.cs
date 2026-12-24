@@ -29,6 +29,9 @@ public sealed class EditorScreen : IDisposable
     private const int MostLinesRedrawnAtOnce = 2;
     private const double MarginPixels = 12;
     private const double BarsPerLineGuess = 4;
+
+    // How far one step scrolls inside a line higher than the area, as a share of the area: less than all of it, so nothing is skipped.
+    private const double LineScrollShare = 0.8;
     private const string NotDrawn = "These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.";
 
     private readonly Score score;
@@ -130,7 +133,25 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>The bar at the top (or left) of the window, 0-based.</summary>
-    public int FirstBar { get; private set; }
+    public int FirstBar
+    {
+        get => firstBar;
+        private set
+        {
+            // The offset is inside the first line of the page, so another first line starts at its top (the line view has one line).
+            if (value != firstBar && Layout == EditorLayout.Page)
+            {
+                TopOffsetPixels = 0;
+            }
+
+            firstBar = value;
+        }
+    }
+
+    private int firstBar;
+
+    /// <summary>How far the window is scrolled down inside its first line, in pixels (0 = the line's top is shown).</summary>
+    public double TopOffsetPixels { get; private set; }
 
     public double Zoom { get; private set; } = 1;
 
@@ -321,6 +342,7 @@ public sealed class EditorScreen : IDisposable
     public void SetLayout(EditorLayout layout)
     {
         Layout = layout;
+        TopOffsetPixels = 0;
         FitZoomToWidth();
         Forget();
     }
@@ -459,17 +481,25 @@ public sealed class EditorScreen : IDisposable
         FirstBar = lineStart;
     }
 
-    /// <summary>Scrolls by lines in the page layout (a line is a guess when it is not drawn yet), by 4 bars in the one-line layout.</summary>
+    /// <summary>
+    /// Scrolls by lines in the page layout (a line is a guess when it is not drawn yet), by 4 bars in the one-line layout. A line of the page that is
+    /// higher than the area is scrolled inside first, one step at a time, and only its end leads on to the next line (and its top to the one before).
+    /// </summary>
     public void ScrollLines(int lines)
     {
+        if (Layout == EditorLayout.Page)
+        {
+            EnsureWindow();
+            lines = TopScrollPixels > 0 ? Math.Sign(lines) : lines;
+            if (ScrollInsideLineBy(lines))
+            {
+                return;
+            }
+        }
+
         if (lines < 0 && Layout == EditorLayout.Page)
         {
-            // One line up is the line before the first one, whatever its length.
-            for (int step = 0; step > lines; step--)
-            {
-                ScrollToBar(FirstBar - 1);
-            }
-
+            ScrollLinesUp(-lines);
             return;
         }
 
@@ -484,6 +514,48 @@ public sealed class EditorScreen : IDisposable
         int barsPerLine = drawn.Count > 0 ? drawn[0].LastBar - drawn[0].FirstBar + 1 : (int)BarsPerLineGuess;
         ScrollToBar(FirstBar + (lines * (Layout == EditorLayout.Page ? barsPerLine : (int)BarsPerLineGuess)));
     }
+
+    /// <summary>One line up is the line before the first one, whatever its length; a line higher than the area is come to at its end.</summary>
+    private void ScrollLinesUp(int lines)
+    {
+        int before = FirstBar;
+        for (int step = 0; step < lines; step++)
+        {
+            ScrollToBar(FirstBar - 1);
+        }
+
+        if (FirstBar != before)
+        {
+            EnsureWindow();
+            TopOffsetPixels = TopScrollPixels;
+        }
+    }
+
+    /// <summary>One step down (direction above 0) or up inside the first line; false when the line has no more to show that way.</summary>
+    private bool ScrollInsideLineBy(int direction)
+    {
+        double before = TopOffsetPixels;
+        ScrollInsideLine(before + (Math.Sign(direction) * HeightPixels * LineScrollShare));
+        return TopOffsetPixels != before;
+    }
+
+    /// <summary>How far the first line can be scrolled: the part of it below the area's bottom edge (0 when it fits).</summary>
+    public double TopScrollPixels
+    {
+        get
+        {
+            if (page is not { Lines.Count: > 0 })
+            {
+                return 0;
+            }
+
+            double lineBottom = (MarginPixels * PixelScale) + (page.Lines[0].Height * DrawScale);
+            return Math.Max(0, Math.Ceiling(lineBottom - HeightPixels));
+        }
+    }
+
+    /// <summary>Scrolls inside the first line to this offset (kept between 0 and <see cref="TopScrollPixels"/>); the next draw shows it.</summary>
+    public void ScrollInsideLine(double offsetPixels) => TopOffsetPixels = Math.Clamp(offsetPixels, 0, TopScrollPixels);
 
     /// <summary>How many bars can be seen (the scroll bar's step and thumb).</summary>
     public int BarsInView => BarsSeen(placed) is { } seen ? seen.Last - seen.First + 1 : 1;
@@ -513,8 +585,8 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>
-    /// Scrolls so the cursor's bar can be seen (a key can move the cursor out of view). True when the window must be drawn again: it moved, or
-    /// nothing of it is drawn yet (a new size or zoom, or an undo).
+    /// Scrolls so the cursor's bar and the staff of its track can be seen (a key can move the cursor out of view). True when the window must be
+    /// drawn again: it moved, or nothing of it is drawn yet (a new size or zoom, or an undo).
     /// </summary>
     public bool ShowCursor()
     {
@@ -527,14 +599,70 @@ public sealed class EditorScreen : IDisposable
         }
 
         var seen = BarsSeen(isNotDrawnYet ? PlaceLines() : placed);
-        if (seen is { } bars && bar >= bars.First && bar <= bars.Last)
+        bool isBarSeen = seen is { } bars && bar >= bars.First && bar <= bars.Last;
+        if (!isBarSeen)
         {
-            return isNotDrawnYet;
+            // Not ScrollToBar: its step to the next line is for the scroll bar, and here it would pass the cursor.
+            FirstBar = Layout == EditorLayout.Page ? LineStartAtOrBefore(bar) : bar;
         }
 
-        // Not ScrollToBar: its step to the next line is for the scroll bar, and here it would pass the cursor.
-        FirstBar = Layout == EditorLayout.Page ? LineStartAtOrBefore(bar) : bar;
-        return true;
+        bool isStaffMoved = ShowCursorStaff(bar);
+        return isStaffMoved || isNotDrawnYet || !isBarSeen;
+    }
+
+    /// <summary>Brings the staff of the cursor's track into the area when it is above or below it: its line becomes the first one and is scrolled inside.</summary>
+    private bool ShowCursorStaff(int bar)
+    {
+        if (CursorStaffSpan(bar) is not { } staff || IsInArea(staff))
+        {
+            return false;
+        }
+
+        var before = (FirstBar, TopOffsetPixels);
+        if (Layout == EditorLayout.Page)
+        {
+            FirstBar = LineStartAtOrBefore(bar);
+        }
+
+        ScrollInsideLineToStaff(bar);
+        // A staff higher than the area is never wholly inside it: once its top is shown, nothing moves any more.
+        return (FirstBar, TopOffsetPixels) != before;
+    }
+
+    private void ScrollInsideLineToStaff(int bar)
+    {
+        if (CursorStaffSpan(bar) is not { } staff || IsInArea(staff))
+        {
+            return;
+        }
+
+        double room = MarginPixels * PixelScale;
+        // Where the staff would be with no offset. Its bottom comes into view first; a staff higher than the area shows its top.
+        double top = staff.Top + TopOffsetPixels;
+        double bottom = staff.Bottom + TopOffsetPixels;
+        ScrollInsideLine(Math.Min(Math.Max(TopOffsetPixels, bottom + room - HeightPixels), top - room));
+    }
+
+    private bool IsInArea((double Top, double Bottom) staff) => staff.Top >= 0 && staff.Bottom <= HeightPixels;
+
+    /// <summary>
+    /// The top and bottom, in window pixels, of the cursor's track in the line that holds the bar (the staff typing goes to); null when that line or
+    /// track is not drawn.
+    /// </summary>
+    private (double Top, double Bottom)? CursorStaffSpan(int bar)
+    {
+        EnsureWindow();
+        var spot = PlaceLines().Find(candidate => Layout != EditorLayout.Page || (bar >= candidate.Line.FirstBar && bar <= candidate.Line.LastBar));
+        var ofTrack = spot?.Line.Staves.Where(staff => (int)staff.Bar.Staff.Track.Index == Cursor.Track).ToList();
+        if (spot is null || ofTrack is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var typedInto = ofTrack.Where(staff => (int)staff.Bar.Staff.Index == 0 && staff.Kind == Cursor.Kind).ToList();
+        var boxes = (typedInto.Count > 0 ? typedInto : ofTrack).Select(staff => staff.Box).ToList();
+        double scale = DrawScale;
+        return (spot.Y + (boxes.Min(box => box.Y) * scale), spot.Y + (boxes.Max(box => box.Y + box.Height) * scale));
     }
 
     /// <summary>In the page layout, how far the last drawn lines reach to the right, in the window's pixels (a bar can be wider than a narrow area at a big zoom); 0 in the one-line layout.</summary>
@@ -619,10 +747,11 @@ public sealed class EditorScreen : IDisposable
         double left = sheetLeft - SideOffsetPixels;
         // alphaTab draws the tuning header above the first line of every window, even mid-song: the gap is left out here.
         double firstTop = lines.Count == 0 ? 0 : lines[0].Top;
+        TopOffsetPixels = Math.Clamp(TopOffsetPixels, 0, TopScrollPixels);
         var spots = new List<PlacedLine>();
         foreach (var line in lines)
         {
-            double y = margin + ((line.Top - firstTop) * scale);
+            double y = margin + ((line.Top - firstTop) * scale) - TopOffsetPixels;
             if (y > HeightPixels)
             {
                 break;

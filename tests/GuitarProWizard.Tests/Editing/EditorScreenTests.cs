@@ -574,6 +574,126 @@ public class EditorScreenTests(ITestOutputHelper output)
         Assert.Equal(0, screen.FirstBar);
     }
 
+
+    // ----- A line higher than the area (nine tracks) -----
+
+    private static EditorScreen OpenTallScreen(EditorLayout layout = EditorLayout.Page)
+    {
+        var screen = OpenScreen(Band(20, extraGuitars: 7), layout);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    /// <summary>Top and bottom of the track's staves in the line, in the window's pixels.</summary>
+    private static (double Top, double Bottom) StaffSpan(EditorScreen screen, PlacedLine spot, int track)
+    {
+        var boxes = spot.Line.Staves.Where(staff => staff.Bar.Staff.Track.Index == track).Select(staff => staff.Box).ToList();
+        return (spot.Y + (boxes.Min(box => box.Y) * screen.DrawScale), spot.Y + (boxes.Max(box => box.Y + box.Height) * screen.DrawScale));
+    }
+
+    private static IEnumerable<int> TracksFullyShown(EditorScreen screen, PlacedLine spot) =>
+        screen.ShownTracks.Where(track => StaffSpan(screen, spot, track) is var (top, bottom) && top >= 0 && bottom <= screen.HeightPixels);
+
+    [Fact]
+    public void PageView_ScrollingATallLine_ShowsEveryTrackBeforeTheNextLine_AndTheWayBack()
+    {
+        using var screen = OpenTallScreen();
+        var seen = new HashSet<int>();
+        for (int step = 0; step < 10 && screen.FirstBar == 0; step++)
+        {
+            seen.UnionWith(TracksFullyShown(screen, screen.Placed[0]));
+            screen.ScrollLines(1);
+            screen.Draw().Dispose();
+        }
+
+        Assert.Equal(screen.ShownTracks, seen.Order());
+        Assert.True(screen.FirstBar > 0);
+        Assert.Contains(0, TracksFullyShown(screen, screen.Placed[0]));
+
+        screen.ScrollLines(-1);
+        screen.Draw().Dispose();
+
+        Assert.Equal(0, screen.FirstBar);
+        Assert.Contains(screen.ShownTracks[^1], TracksFullyShown(screen, screen.Placed[0]));
+    }
+
+    [Theory]
+    [InlineData(EditorLayout.Page)]
+    [InlineData(EditorLayout.HorizontalLine)]
+    public void ChoosingTheLastTrackOfATallLine_ScrollsToItsStaff_AndAClickFindsIt(EditorLayout layout)
+    {
+        using var screen = OpenTallScreen(layout);
+        int last = screen.ShownTracks[^1];
+        screen.ActiveTrack = last;
+
+        Assert.True(screen.ShowCursor());
+        screen.Draw().Dispose();
+
+        var spot = screen.Placed[0];
+        Assert.Contains(last, TracksFullyShown(screen, spot));
+        // One staff box: between the notation and the tab of a track there is no staff to click.
+        var box = spot.Line.Staves.First(staff => staff.Bar.Staff.Track.Index == last).Box;
+        Assert.Equal(last, screen.TrackAt(spot.X + ((box.X + (box.Width / 2)) * screen.DrawScale), spot.Y + ((box.Y + (box.Height / 2)) * screen.DrawScale)));
+        Assert.False(screen.ShowCursor());
+    }
+
+    [Fact]
+    public void LineView_TheUprightScroll_StaysWhileTheWheelGoesAlongTheBars()
+    {
+        using var screen = OpenTallScreen(EditorLayout.HorizontalLine);
+        Assert.True(screen.TopScrollPixels > 0);
+        screen.ScrollInsideLine(100);
+
+        screen.ScrollLines(1);
+        screen.Draw().Dispose();
+
+        Assert.True(screen.FirstBar > 0);
+        Assert.Equal(100, screen.TopOffsetPixels);
+    }
+
+    [Fact]
+    public void ALineThatFits_HasNothingToScrollInside_AndTheWheelGoesToTheNextLine()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.Draw().Dispose();
+        int second = screen.Placed[1].Line.FirstBar;
+        Assert.Equal(0, screen.TopScrollPixels);
+
+        screen.ScrollLines(1);
+
+        Assert.Equal(second, screen.FirstBar);
+        Assert.Equal(0, screen.TopOffsetPixels);
+    }
+
+    [Fact]
+    public void AnAreaLowerThanOneStaff_DoesNotMoveAgainOnceTheStaffsTopIsShown()
+    {
+        using var screen = OpenTallScreen();
+        screen.SetViewport(AreaWidth, 30, 1);
+        screen.ActiveTrack = screen.ShownTracks[^1];
+        screen.ShowCursor();
+        screen.Draw().Dispose();
+
+        Assert.False(screen.ShowCursor());
+    }
+
+    [Fact]
+    public void PageView_ACursorInALineOfWhichOnlyTheTopShows_Scrolls()
+    {
+        using var screen = OpenScreen(Band(60));
+        screen.Draw().Dispose();
+        var second = screen.Placed[1];
+        screen.SetViewport(AreaWidth, (int)second.Y + 20, 1);
+        screen.Draw().Dispose();
+        screen.Cursor.GoToBar(second.Line.FirstBar);
+        screen.ActiveTrack = screen.ShownTracks[^1];
+
+        Assert.True(screen.ShowCursor());
+        screen.Draw().Dispose();
+
+        var spot = screen.Placed.First(candidate => candidate.Line.FirstBar == second.Line.FirstBar);
+        Assert.Contains(screen.ShownTracks[^1], TracksFullyShown(screen, spot));
+    }
     // A fret typed at the start of the bar, as the window types it.
     private static void TypeAFret(EditorScreen screen, int bar)
     {

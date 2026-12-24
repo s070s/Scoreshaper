@@ -329,6 +329,9 @@ Nothing changes in a song file until you save.
 - The music is drawn as a page (**Page**) or as one long line (**Line**). In the page view the line breaks stay where they
   are while you type, and are set anew from the window's start after Undo, zoom or a change of the window size. Use **−** and **+** (or **Ctrl** and the mouse
   wheel) to zoom, the mouse wheel or **Page up** and **Page down** to scroll, and **Go to** (**Ctrl+G**) to jump to a bar.
+  When one line with all its tracks is higher than the music area, the wheel and **Page down** first scroll inside the line, so the lower tracks are seen, and then
+  go to the next line (**Page up** and the wheel go back the same way). In the line view an upright scroll bar appears for such a line. When the cursor goes to a
+  track that is above or below the area, the music scrolls to it.
   **Fit width** (page view only) makes the page fill the width of the music area and follow the window's size; zooming ends it.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
@@ -604,7 +607,8 @@ Right-click for the menu. One menu opens on a note, a rest or an empty spot in a
 shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
 **Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another kind it makes the triplet instead), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
 **Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
-the selection. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the
+the selection. Selecting a whole bar (or a range, a track or the whole song) leaves out voices that have nothing at all in a bar, so tools such as the
+lengths, **Clear bar** and **Chord builder** work on the voices that have music. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the
 first ending of its repeat; on a bar that has an ending it says **Remove ending**), **Time signature…**, **Key signature…**,
 **Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…**, **Tuning**, **Capo**, **Show** (**Staff only**,
 **Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
@@ -738,7 +742,8 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
   to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
-  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. The words of an old Guitar Pro song (.gp3, .gp4, .gp5) are laid the same way when it is opened, so no held note or grace note takes a syllable. The verse is
+  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. Words that an opened song already has under a held note
+  or a rest are shown in the box and take their place like the others. The words of an old Guitar Pro song (.gp3, .gp4, .gp5) are laid the same way when it is opened, so no held note or grace note takes a syllable. The verse is
   replaced from that bar to the end of the song, an empty box clears it, and the other verses stay. When you change **From bar**, each **Verse** box you have not typed in shows the words from the new bar, and a verse you leave as it is stays as it is.
 
 ![The Lyrics window: the From bar box, a Verse box with words typed, the empty boxes of the other verses and a line that says how many syllables it writes](images/guide-2.10.0-lyrics.png)
