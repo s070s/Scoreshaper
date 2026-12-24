@@ -33,6 +33,10 @@ public sealed class RollRecordTakeCommand(
     /// <summary>The command for the track at <paramref name="newTrackIndex"/> and <paramref name="newTake"/>: the track or the bars moved while the take ran.</summary>
     public RollRecordTakeCommand For(int newTrackIndex, RollTake newTake) => new(newTrackIndex, staffIndex, voiceIndex, newTake, gridStepTicks, tripletGrid);
 
+    /// <summary>The same take, or <paramref name="newTake"/>, written into another place on the same grid.</summary>
+    public RollRecordTakeCommand MovedTo(RollRecordingTarget place, RollTake newTake) =>
+        new(place.TrackIndex, place.StaffIndex, place.VoiceIndex, newTake, gridStepTicks, tripletGrid);
+
     /// <summary>Valid after Apply: "" or one line about what the take could not keep (techniques of replaced notes, keys without a drum, a pedal on a track without one).</summary>
     public string Notice { get; private set; } = "";
 

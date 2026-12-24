@@ -14,8 +14,7 @@ public sealed class SongPlayer : IDisposable
     private const string UnreadableSentence = "This sound could not be read. Make the part again and press Play.";
 
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
-    private bool hasSound;
-    private bool isOwner;
+    private readonly SongPlayState state = new();
     private bool loopsItself;
     private bool isLogged = true;
     private double lineDelay;
@@ -42,7 +41,7 @@ public sealed class SongPlayer : IDisposable
         set
         {
             lineDelay = value;
-            if (isOwner)
+            if (state.HasStarted)
             {
                 SoundDevice.Engine.OutputDelayMilliseconds = value + SoundDevice.EngineDelayMilliseconds;
             }
@@ -50,13 +49,22 @@ public sealed class SongPlayer : IDisposable
     }
 
     /// <summary>True from Play until Stop: a song is loaded (the position means something only then).</summary>
-    public bool HasSound => hasSound;
+    public bool HasSound => state.HasSound;
 
-    /// <summary>Where the sound is now (what is heard, the output's delay taken into account).</summary>
-    public TimeSpan Position => isOwner ? TimeSpan.FromMilliseconds(SoundDevice.Engine.Position) : TimeSpan.Zero;
+    /// <summary>True when the song plays (it owns the engine); false while it still waits for the sounds.</summary>
+    public bool HasStarted => state.HasStarted;
 
-    /// <summary>The song time heard now in milliseconds, before the start during a count-in (see <see cref="PlaybackEngine.HeardSongTime"/>); 0 when this player does not play.</summary>
-    public double HeardMilliseconds => isOwner ? SoundDevice.Engine.HeardSongTime : 0;
+    /// <summary>Changes with every Play and Stop: what waited for this song sees whether something else was started or stopped meanwhile.</summary>
+    public int PlayRequest => playRequest;
+
+    /// <summary>Where the sound is now (what is heard, the output's delay taken into account); the asked start while the song waits for the sounds.</summary>
+    public TimeSpan Position => state.HasStarted ? TimeSpan.FromMilliseconds(SoundDevice.Engine.Position) : state.WaitingPosition;
+
+    /// <summary>
+    /// The song time heard now in milliseconds, before the start during a count-in (see <see cref="PlaybackEngine.HeardSongTime"/>); the asked start while the song
+    /// waits for the sounds, 0 when this player does not play.
+    /// </summary>
+    public double HeardMilliseconds => state.HasStarted ? SoundDevice.Engine.HeardSongTime : state.WaitingPosition.TotalMilliseconds;
 
     /// <summary>
     /// Starts the MIDI bytes at <paramref name="start"/>. With both loop ends the engine plays the loop itself; with only its
@@ -85,15 +93,15 @@ public sealed class SongPlayer : IDisposable
     /// </summary>
     public void Play(
         SoundTimeline timeline, TimeSpan start, IEnumerable<int> silentChunks, TimeSpan? loopStart = null, TimeSpan? loopEnd = null, int speedPercent = 100,
-        TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null, Action? onStarted = null)
+        TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null, Action? onStarted = null, double endOfMusic = 0)
     {
         Stop();
-        hasSound = true;
+        state.Wait(start);
         this.loopStart = loopStart;
         loopsItself = loopStart is not null && loopEnd is not null;
         int[] silent = [.. silentChunks];
         TimeSpan? end = loopEnd;
-        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer, onStarted);
+        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer, onStarted, endOfMusic);
 
         if (SoundDevice.Prepare() is { } loading)
         {
@@ -109,14 +117,15 @@ public sealed class SongPlayer : IDisposable
     private async Task StartWhenLoaded(Task loading, int request, Action begin)
     {
         await loading;
-        if (request == playRequest && hasSound)
+        if (request == playRequest && state.HasSound)
         {
             begin();
         }
     }
 
     private void StartSound(
-        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer, Action? onStarted)
+        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer, Action? onStarted,
+        double endOfMusic)
     {
         if (!SoundDevice.IsAvailable)
         {
@@ -125,7 +134,7 @@ public sealed class SongPlayer : IDisposable
         }
 
         var engine = SoundDevice.Claim(this, OnTakenAway);
-        isOwner = true;
+        state.Start();
         engineName = SoundDevice.EngineName;
         engine.SetSpeed(speedPercent);
         engine.OutputDelayMilliseconds = lineDelay + SoundDevice.EngineDelayMilliseconds;
@@ -133,18 +142,27 @@ public sealed class SongPlayer : IDisposable
         engine.SetSilentChunks(silentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
         engine.SetSpeedTrainer(loopsItself ? trainer : null);
-        engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn);
+        engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn, endOfMusic);
         SoundDevice.Started();
         onStarted?.Invoke();
     }
 
     /// <summary>The speed the sound plays at now in percent (it changes with each pass of the speed trainer); 0 when this player does not play.</summary>
-    public int SpeedPercent => isOwner ? SoundDevice.Engine.SpeedPercent : 0;
+    public int SpeedPercent => state.HasStarted ? SoundDevice.Engine.SpeedPercent : 0;
+
+    /// <summary>A recording goes on past the last bar until Stop; false lets the play end with the music again (<see cref="PlaybackEngine.SetRunsUntilStopped"/>).</summary>
+    public void SetRunsUntilStopped(bool goesOn)
+    {
+        if (state.HasStarted)
+        {
+            SoundDevice.Engine.SetRunsUntilStopped(goesOn);
+        }
+    }
 
     /// <summary>A new speed (50 to 150 percent) while playing: the music goes on from where it is.</summary>
     public void SetSpeed(int percent)
     {
-        if (isOwner)
+        if (state.HasStarted)
         {
             SoundDevice.Engine.SetSpeed(percent);
         }
@@ -153,7 +171,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>The same song with or without the metronome's clicks: it goes on at the same time.</summary>
     public void ChangeTimeline(SoundTimeline timeline)
     {
-        if (isOwner)
+        if (state.HasStarted)
         {
             SoundDevice.Engine.ChangeTimeline(timeline);
         }
@@ -162,7 +180,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Tracks were muted or soloed while playing: their notes stop or come back at once.</summary>
     public void SetSilentChunks(IEnumerable<int> chunks)
     {
-        if (isOwner)
+        if (state.HasStarted)
         {
             SoundDevice.Engine.SetSilentChunks(chunks);
         }
@@ -171,7 +189,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>A track's volume or pan moved while playing: the channel's controller changes at once.</summary>
     public void SetChannelController(int channel, int controller, int value)
     {
-        if (isOwner)
+        if (state.HasStarted)
         {
             SoundDevice.Engine.SetChannelController(channel, controller, value);
         }
@@ -180,7 +198,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Goes on from another place: the sounding notes end and the settings of the new place are sent first.</summary>
     public void Seek(TimeSpan position)
     {
-        if (isOwner)
+        if (state.HasStarted)
         {
             SoundDevice.Engine.Seek(position.TotalMilliseconds);
         }
@@ -199,14 +217,13 @@ public sealed class SongPlayer : IDisposable
     public void Stop()
     {
         playRequest++;
-        if (isOwner)
+        if (state.HasStarted)
         {
             WriteSoundLog();
             SoundDevice.Release(this);
         }
 
-        isOwner = false;
-        hasSound = false;
+        state.Clear();
     }
 
     public void Dispose()
@@ -233,15 +250,14 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Another player took the sound: this one stops as if its song had ended.</summary>
     private void OnTakenAway()
     {
-        isOwner = false;
-        hasSound = false;
+        state.Clear();
         Report("");
     }
 
     /// <summary>Raised on the sound thread: handled on the window's thread, only by the player whose song it was.</summary>
     private void OnEngineFinished() => dispatcher.BeginInvoke(() =>
     {
-        if (isOwner && hasSound && !SoundDevice.Engine.IsPlaying)
+        if (state.HasStarted && !SoundDevice.Engine.IsPlaying)
         {
             WriteSoundLog();
             Finished?.Invoke("");
@@ -251,7 +267,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Raised on the sound thread: the output closed and stayed closed while this player's song played; the window gets the sentence and the song ends.</summary>
     private void OnOutputLost() => dispatcher.BeginInvoke(() =>
     {
-        if (isOwner && hasSound && !SoundDevice.Engine.IsPlaying)
+        if (state.HasStarted && !SoundDevice.Engine.IsPlaying)
         {
             WriteSoundLog();
             Finished?.Invoke(SoundDevice.NoOutputSentence);

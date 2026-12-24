@@ -776,4 +776,103 @@ public class PlaybackEngineTests
 
         Assert.Equal(80, engine.SpeedPercent);
     }
+
+    private static void PumpEvery10(PlaybackEngine engine, HandClock clock, double until)
+    {
+        while (clock.Milliseconds < until)
+        {
+            PumpAt(engine, clock, clock.Milliseconds + 10);
+        }
+    }
+
+    [Theory]
+    [InlineData(100, 2400)]
+    [InlineData(50, 1400)]
+    public void ALoopThatEndsLongAfterTheLastSound_GoesRound(int speedPercent, double loopEnd)
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetSpeed(speedPercent);
+        engine.SetLoop(0, loopEnd);
+        engine.Play(Song(60), 0);
+
+        PumpEvery10(engine, clock, 1000 + (2.5 * loopEnd * 100 / speedPercent));
+
+        Assert.True(engine.IsPlaying);
+        Assert.Equal(3, output.Sent.Count(word => word == "on 60"));
+    }
+
+    [Fact]
+    public void ALoopWithASpeedTrainer_ThatEndsInARest_GoesRound()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetSpeed(50);
+        engine.SetLoop(0, 2400);
+        engine.SetSpeedTrainer(new SpeedTrainer(50, 100));
+        engine.Play(Song(60), 0);
+
+        PumpEvery10(engine, clock, 1000 + 12000);
+
+        Assert.True(engine.IsPlaying);
+        Assert.True(output.Sent.Count(word => word == "on 60") >= 3);
+    }
+
+    [Fact]
+    public void ALoopOverASongWithoutNotes_GoesRound()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.SetLoop(0, 8000);
+        engine.Play(Song(), 0);
+
+        PumpEvery10(engine, clock, 1000 + 20000);
+
+        Assert.True(engine.IsPlaying);
+        Assert.InRange(engine.Position, 0, 8000);
+    }
+
+    [Fact]
+    public void APlay_GoesOnToTheEndOfTheMusic_ThenEnds()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60), 0, endOfMusic: 4000);
+
+        PumpEvery10(engine, clock, 1000 + 3900);
+        Assert.True(engine.IsPlaying);
+        Assert.InRange(engine.Position, 3800, 3900);
+
+        PumpEvery10(engine, clock, 1000 + 6000);
+        Assert.False(engine.IsPlaying);
+        Assert.Equal(4000, engine.Position);
+    }
+
+    [Fact]
+    public void ARangeThatEndsInARest_EndsAtItsEnd()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60), 0, 2000, endOfMusic: 8000);
+
+        PumpEvery10(engine, clock, 1000 + 3400);
+        Assert.True(engine.IsPlaying);
+        PumpEvery10(engine, clock, 1000 + 3700);
+
+        Assert.False(engine.IsPlaying);
+        Assert.Equal(2000, engine.Position);
+    }
+
+    [Fact]
+    public void ARecordingPlayOverAnEmptySong_RunsUntilItIsStopped()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(), 0);
+        engine.SetRunsUntilStopped(true);
+
+        PumpEvery10(engine, clock, 1000 + 10000);
+
+        Assert.True(engine.IsPlaying);
+        Assert.InRange(engine.Position, 9900, 10000);
+
+        // The take ended (the speed changed) and the sound goes on: it ends like any other play again.
+        engine.SetRunsUntilStopped(false);
+        PumpEvery10(engine, clock, clock.Milliseconds + 100);
+        Assert.False(engine.IsPlaying);
+    }
 }

@@ -550,9 +550,9 @@ score takes it again when the roll is hidden.
 - If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
 
 **Record.** Choose **Play**, **Record** (no key). The song plays from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
-choose **Record** again. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
+choose **Record** again. The recording goes on past the last bar until you stop it, and the take adds the bars it needs. When **Record** is the first sound since ScoreShaper started, the message line says "Loading sounds…" and the song and the take start when the sounds are there. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
 in the time you recorded (other tracks are not touched), and is one undo step. **Tidy takes** and **Timing offset** (**Settings**, **MIDI input**, **Recording**) work as in the piano roll, and the exact timing and loudness are kept for playback
-and for a **MIDI** save. While a take runs, step entry is paused. A take that cannot be written (a note no string can play) is refused whole, as in the roll. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
+and for a **MIDI** save. While a take runs, step entry is paused. A take that cannot be written (a note no string can play) is not written at all, as in the roll, but it is kept until the next take starts, and you can write it again, for example to another track: choose **Note**, **Write last take**. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
 While you hold keys, the message line names the chord they make.
 
 ### Select, copy and delete
@@ -1257,7 +1257,7 @@ up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) four switches are **Play line as a bar**, **Hear notes while entering them**,
 **Mute hidden tracks** (silence the tracks you hide) and **Play repeats**. **Play repeats** is on at first and is remembered: the song plays its repeats and endings as written. Switch it off and the song plays straight through, each bar once, with no repeats and no jumps; the sound starts again from the play line at once if it was playing. It changes only what you hear: the song and an exported file keep their repeats. A change to the song stops the sound.
 
-**Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again; a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band, then press **Esc**, or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. Bars inserted or deleted in a song shown without the piano roll end the loop.
+**Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again; a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round, and rests at its end are played out before it goes round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band, then press **Esc**, or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. Bars inserted or deleted in a song shown without the piano roll end the loop.
 
 **Speed trainer…** (the **Play** menu, no key) opens a small window for the top speed (100 at first, 50 to 150, remembered). **Start** then loops the loop (or the selection, or the whole song) from its start at the speed shown in the speed list, and each time round is 5% faster, up to the top speed, where the loop goes on. The status line says each new speed. The count-in comes only before the first time round. Choosing a speed by hand, or any other play, ends the trainer.
 
@@ -1887,14 +1887,14 @@ While you hold keys, the status line names the chord they make. This works with 
 
 1. Open a song and show the roll (**F3**). Choose the track to record into; it is the active track.
 2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). The song plays from the cursor with the Editor's count-in and metronome when they are on, and the button reads **Stop**.
-3. After the count-in, play. The notes grow in the roll while you play.
+3. After the count-in, play. The notes grow in the roll while you play. You can play on past the last bar: the take adds the bars it needs.
 4. Press **Stop**. The take is in the track.
 
 Good to know:
 
 - The whole take is one undo step: **Undo** removes all of it.
 - The take replaces the notes of the active track in the time you recorded. Other tracks are not touched.
-- On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note.
+- On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note. The take is kept until the next one starts: choose the track it should go into and then **Note**, **Write last take**. The same holds for a take that reaches a bar with a grace note or an incomplete tuplet; when one of the first four bars is like that, the message line says so as soon as the recording starts.
   On a drum track, the keys are the General MIDI drum numbers.
 - The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid. When you hit the same key twice within one step, these hits are written finer, down to 1/64.
 - A note you hold on under the next ones, for more than a sixteenth, stays held.

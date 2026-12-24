@@ -192,6 +192,11 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        if (WaitsForSounds(ToggleScoreRecording))
+        {
+            return;
+        }
+
         var (play, problem) = PlayForRecording();
         if (play is null || screen is null)
         {
@@ -204,12 +209,15 @@ public sealed partial class EditorViewModel
         var settings = MidiInputHub.Settings;
 
         // The grid of the take is the length box: a note is rounded to the step of the length a typed note would get.
+        var target = MidiKeyEntry.TargetFor(screen);
+        KeptTake.Clear();
         scoreTake.Start(
             RollTempoMap.From(screen.Score, RollTimeMap.From(screen.Score)), play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent,
-            MidiKeyEntry.TargetFor(screen), settings.RecordOffsetMilliseconds, settings.RecordTidying, play.PlayOrder);
+            target, settings.RecordOffsetMilliseconds, settings.RecordTidying, play.PlayOrder);
         midiKeys.Reset();
         isHeldChordShown = false;
-        ShowNotice(RecordingStatus);
+        string warning = RollKeptTake.StartWarning(screen.Score, target, play.StartTick);
+        ShowNotice(warning.Length == 0 ? RecordingStatus : $"{RecordingStatus} {warning}");
     }
 
     /// <summary>The song stopped (the person, the end of the song, or an edit): the take ends with it (FR-N27).</summary>
@@ -268,11 +276,13 @@ public sealed partial class EditorViewModel
         if (command is null)
         {
             ShowMessage(problem);
+            KeepRefusedTake(result, screen.Score);
             return;
         }
 
         if (!ApplyRollTake(command))
         {
+            KeepRefusedTake(result, screen.Score);
             return;
         }
 

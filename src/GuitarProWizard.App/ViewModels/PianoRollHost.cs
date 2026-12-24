@@ -126,6 +126,15 @@ public interface IPianoRollHost
 
     /// <summary>Applies a finished take as one undo step (FR-N18), the way the Editor applies its own edits. False when it was refused (the Editor's message line says why).</summary>
     bool ApplyRollTake(RollRecordTakeCommand command);
+
+    /// <summary>The last take that could not be written; a new take clears it.</summary>
+    RollKeptTake KeptTake { get; }
+
+    /// <summary>Keeps a refused take and says after the reason in the message line how to write it again.</summary>
+    void KeepRefusedTake(RollRecordingResult result, AlphaTab.Model.Score song);
+
+    /// <summary>True when the sounds still load: "Loading sounds…" shows, and <paramref name="record"/> runs when they are there.</summary>
+    bool WaitsForSounds(Action record);
 }
 
 /// <summary>

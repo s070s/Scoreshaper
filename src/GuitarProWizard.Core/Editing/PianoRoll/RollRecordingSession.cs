@@ -15,7 +15,7 @@ public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex
 /// </summary>
 public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0, Track? Track = null, RollTakeBars? Bars = null)
 {
-    private const string BarsGoneSentence = "The bars of the take are no longer in this song, so the take was not written.";
+    public const string BarsGoneSentence = "The bars of the take are no longer in this song, so the take was not written.";
 
     public const string TrackGoneSentence = "The track of the take is no longer in this song, so the take was not written.";
 

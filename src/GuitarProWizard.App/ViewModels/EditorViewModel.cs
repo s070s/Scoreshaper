@@ -2246,6 +2246,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             // A take is timed at one speed: a change while recording ends it, with what was played kept.
             PianoRoll.PlaybackRestarted();
             ScorePlaybackRestarted();
+            player.SetRunsUntilStopped(false); // the sound goes on without the take, so it ends with the music again
             trainer = null; // a speed chosen by hand ends the speed trainer (the engine drops it in SetSpeed)
             ChangePlaySetting(nameof(PlaySpeedPercent), settings => settings.PlaySpeedPercent = value);
             player.SetSpeed(PlaySpeedPercent);
@@ -2440,7 +2441,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         // The audio output is opened now and starts when the song's sound does, so both begin together (the count-in comes first).
         var startAudio = PrepareBackingAudio(start);
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
-            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio);
+            PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio, start.EndOfMusic);
         playTimer.Start();
         ShowPlayState();
         ShowSpokenPlace();
@@ -2576,7 +2577,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         BeatDot = transport.BeatDotAt(player.HeardMilliseconds);
         double milliseconds = player.Position.TotalMilliseconds;
         bool isChanged = transport.Tick(milliseconds);
-        ShowCounter(transport.CounterAt(milliseconds, trainer is null ? PlaySpeedPercent : player.SpeedPercent));
+        ShowCounter(transport.CounterAt(milliseconds, trainer is null || !player.HasStarted ? PlaySpeedPercent : player.SpeedPercent));
         ShowTrainerSpeed();
         if (ShowsRoll)
         {

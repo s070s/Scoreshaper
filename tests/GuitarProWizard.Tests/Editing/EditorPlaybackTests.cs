@@ -553,4 +553,17 @@ public class EditorPlaybackTests
         Assert.False(transport.IsPlaying);
         Assert.Equal(1, told);
     }
+
+    [Fact]
+    public void APlay_KnowsTheEndOfItsLastBar_AndTheCounterStaysThereAfterIt()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\tempo 120 . :4 1.6 r r r | r r r r |"), "", SongPlace.New, [], []));
+        using var transport = new EditorTransport(screen);
+
+        var (start, problem) = transport.Begin();
+
+        Assert.True(start is not null, problem);
+        Assert.Equal(4000, start!.EndOfMusic, 1.0);
+        Assert.StartsWith("Bar 2 beat 4", transport.CounterAt(4000, 100).Text);
+    }
 }

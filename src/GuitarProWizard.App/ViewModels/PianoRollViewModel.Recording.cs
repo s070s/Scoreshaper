@@ -69,6 +69,11 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(NoKeyboardToRecord);
         }
 
+        if (host.WaitsForSounds(ToggleRecording))
+        {
+            return EditResult.Done([]);
+        }
+
         var (play, problem) = host.PlayForRecording();
         if (play is null)
         {
@@ -78,9 +83,9 @@ public sealed partial class PianoRollViewModel
         // The host answered with the song time heard just now; the device clock is read at once, so the two belong together.
         double clockNow = MidiInputHub.NowMilliseconds;
         var settings = MidiInputHub.Settings;
-        var step = GridStep;
-        var target = new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid ? step.Tuplet : default, screen.Score.Tracks[ModelTrack]);
+        var target = RecordingPlace()!.Value;
         var tempoMap = RollTempoMap.From(screen.Score, Model.Time);
+        host.KeptTake.Clear();
         recording.Start(
             tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying,
             play.PlayOrder);
@@ -90,7 +95,25 @@ public sealed partial class PianoRollViewModel
         IsRecording = true;
         isHovering = false;
         ShowIdleStatus();
+        string warning = RollKeptTake.StartWarning(screen.Score, target, play.StartTick);
+        if (warning.Length > 0)
+        {
+            host.ShowMessage(warning);
+        }
+
         return EditResult.Done([]);
+    }
+
+    /// <summary>Where a take goes now: the roll's track, staff and voice, on its grid. Null while the roll shows no track.</summary>
+    public RollRecordingTarget? RecordingPlace()
+    {
+        if (screen is null || !isShown || Model is null || ModelTrack < 0)
+        {
+            return null;
+        }
+
+        var step = GridStep;
+        return new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid ? step.Tuplet : default, screen.Score.Tracks[ModelTrack]);
     }
 
     /// <summary>The person pressed Record again: the song stops, which ends the take (FR-N27); a take that is still open when nothing played is ended here.</summary>
@@ -174,11 +197,13 @@ public sealed partial class PianoRollViewModel
         if (command is null)
         {
             host.ShowMessage(problem);
+            host.KeepRefusedTake(result, screen.Score);
             return;
         }
 
         if (!host.ApplyRollTake(command))
         {
+            host.KeepRefusedTake(result, screen.Score);
             return;
         }
 

@@ -99,6 +99,9 @@ public enum MenuSetting
     /// <summary>The Play menu's Record: plays from the cursor and records what is played on a MIDI keyboard into the active track (no key); ticked while a take runs.</summary>
     Record,
 
+    /// <summary>The Note menu's Write last take: writes the last take that could not be written, where a new take would go now.</summary>
+    WriteLastTake,
+
     /// <summary>The Play menu's Add audio file…: a recording that plays along with the song (no key). Works with a song open, also in the Demo.</summary>
     BackingAudio,
 }
@@ -246,6 +249,7 @@ public static class EditorMenuBar
     /// <summary>The Note menu's switch for step entry from a MIDI keyboard, and the Play menu's line that records a take from it (neither has a key; Guitar Pro 8 has none).</summary>
     public const string MidiKeyboardLine = "MIDI keyboard";
     public const string RecordLine = "Record";
+    public const string WriteTakeLine = "Write last take";
 
     /// <summary>The Play menu's line that adds the audio file a song plays along with (WAV, MP3 or FLAC); the audio's strip and its Audio row in the track strip show while one is added.</summary>
     public const string AddAudioLine = "Add audio file…";
@@ -368,6 +372,7 @@ public static class EditorMenuBar
             Line("Double lengths", EditorAction.DoubleLengths),
             Line("Insert mode", EditorAction.InsertMode, setting: MenuSetting.InsertMode),
             new(MidiKeyboardLine, Setting: MenuSetting.MidiKeyboard),
+            new(WriteTakeLine, Setting: MenuSetting.WriteLastTake),
             Line("Tab or staff", EditorAction.SwitchStaff),
             Line(BeatTextLine, EditorAction.BeatText),
             Line(ChordNameLine, EditorAction.ChordName),
@@ -600,7 +605,7 @@ public static class EditorMenuBar
         }
 
         if (item.Setting is MenuSetting.MuteTrack or MenuSetting.SoloTrack or MenuSetting.PianoRoll or MenuSetting.PianoRollSplit or MenuSetting.VelocityLane
-            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice or MenuSetting.Record or MenuSetting.BackingAudio)
+            or MenuSetting.InsertMode or MenuSetting.DetailsPanel or MenuSetting.Fretboard or MenuSetting.Percussion or MenuSetting.Mixer or MenuSetting.PageLayout or MenuSetting.ShowDynamics or MenuSetting.PartsWindow or MenuSetting.PartChoice or MenuSetting.Record or MenuSetting.WriteLastTake or MenuSetting.BackingAudio)
         {
             return state.HasSong;
         }

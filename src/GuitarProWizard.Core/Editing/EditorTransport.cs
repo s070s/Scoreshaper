@@ -26,10 +26,10 @@ public enum PlayStep
 /// <summary>
 /// Where the sound starts: the song's sound (with the metronome's clicks when it is on), the time of the cursor's beat in
 /// it, where it stops (the end of the selection; null: the end of the song), the loop (null: no loop), the count-in, and
-/// the MIDI tracks that are silent (muted, not soloed, or hidden).
+/// the MIDI tracks that are silent (muted, not soloed, or hidden). <paramref name="EndOfMusic"/> is the end of the last bar, so a play goes through the closing rests.
 /// </summary>
 public sealed record PlayStart(
-    SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks, double? Until = null, (double Start, double End)? Loop = null, CountIn? CountIn = null);
+    SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks, double? Until = null, (double Start, double End)? Loop = null, CountIn? CountIn = null, double EndOfMusic = 0);
 
 /// <summary>The counter text right of the play row ("Bar 12 beat 3  1:42") and the tempo text next to it ("120 BPM").</summary>
 public sealed record PlayCounter(string Text, string Tempo);
@@ -181,7 +181,7 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         PlaysSelection = selectionOnly;
         PlayedTimeSelection = null;
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null);
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
         return (start, "");
     }
@@ -263,7 +263,7 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false)
     {
-        if (!playback.TryPrepare(out _, out string problem))
+        if (!playback.TryPrepare(out var sound, out string problem))
         {
             return (null, problem);
         }
@@ -295,7 +295,7 @@ public sealed class EditorTransport : IDisposable
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
         var loop = loops ? span : ((double, double)?)null;
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null);
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
         return (start, "");
     }
@@ -307,7 +307,8 @@ public sealed class EditorTransport : IDisposable
     public PlayCounter CounterAt(double heardMilliseconds, int speedPercent)
     {
         double songMilliseconds = Math.Max(0, heardMilliseconds);
-        long tick = playback.WrittenTickAt(songMilliseconds) ?? 0;
+        // At and past the end of the last bar no tick sounds: the counter stays on the last beat.
+        long tick = playback.WrittenTickAt(songMilliseconds) ?? (songMilliseconds > 0 ? Math.Max(0, TimeMap.SongEnd - 1) : 0);
         return CounterOf(TimeMap, screen.Score, tick, songMilliseconds, speedPercent);
     }
 

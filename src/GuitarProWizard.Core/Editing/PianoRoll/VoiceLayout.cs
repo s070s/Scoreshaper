@@ -83,6 +83,34 @@ public sealed class VoiceLayout
         return layout;
     }
 
+    /// <summary>Why one of the <paramref name="barCount"/> bars from <paramref name="firstBar"/> on cannot be written again, or "" when all can.</summary>
+    public static string WriteProblem(Score score, int trackIndex, int staffIndex, int voiceIndex, int firstBar, int barCount)
+    {
+        int bars = score.Tracks[trackIndex].Staves[staffIndex].Bars.Count;
+        int first = Math.Max(firstBar, 0);
+        int end = Math.Min(first + barCount, bars);
+        if (first >= end)
+        {
+            return "";
+        }
+
+        var layout = Read(score, trackIndex, staffIndex, voiceIndex, first, end - 1);
+        for (int bar = first; bar < end; bar++)
+        {
+            if (layout.longBarBehind.TryGetValue(bar, out int longBar))
+            {
+                return LongBarSentence(longBar);
+            }
+
+            if (layout.unwritableBars.TryGetValue(bar, out string? sentence))
+            {
+                return sentence;
+            }
+        }
+
+        return "";
+    }
+
     /// <summary>The note as read that the selection item addresses (a chain by its first note), or null when the range has no such note.</summary>
     public PlacedNote? NoteOf(SelectedItem item) => notesByItem.GetValueOrDefault(item);
 

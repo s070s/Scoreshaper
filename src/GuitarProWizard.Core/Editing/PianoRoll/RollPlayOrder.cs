@@ -24,12 +24,19 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
     /// <summary>The written ticks two neighbouring runs may be apart and still be one run (the rounding of the tick found just before a bar end).</summary>
     private const long JoinToleranceTicks = 2;
 
+    private long? highestWrittenTick;
+
     /// <summary>
-    /// The written tick that sounds at the song time. Past the end of the song (where the play line shows nothing) it is the last tick that did sound, so a key held
-    /// to the end of the song ends there. Never before the song time <paramref name="notBeforeMilliseconds"/>, where the take began.
+    /// The written tick that sounds at the song time. Past the end of the last bar the ticks count on (<see cref="TickPastTheEnd"/>); where else no bar sounds it is
+    /// the last tick that did sound. Never before the song time <paramref name="notBeforeMilliseconds"/>, where the take began.
     /// </summary>
     public long TickAt(double songMilliseconds, double notBeforeMilliseconds)
     {
+        if (TickPastTheEnd(songMilliseconds) is { } counted)
+        {
+            return counted;
+        }
+
         for (double probe = songMilliseconds; probe > notBeforeMilliseconds; probe -= LookBackMilliseconds)
         {
             if (writtenTickAt(probe) is { } tick)
@@ -42,13 +49,43 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
     }
 
     /// <summary>
+    /// After the last bar the ticks count on from the end of the written song at the last bar's tempo: a recording goes on there until Stop, and its notes are
+    /// written in added bars. Null before that end.
+    /// </summary>
+    private long? TickPastTheEnd(double songMilliseconds)
+    {
+        if (playedBars.Count == 0 || songMilliseconds < playedBars[^1].EndMilliseconds)
+        {
+            return null;
+        }
+
+        var last = playedBars[^1];
+        double firstInside = last.StartMilliseconds + JustBeforeBarEndMilliseconds;
+        double lastInside = last.EndMilliseconds - JustBeforeBarEndMilliseconds;
+        if (writtenTickAt(firstInside) is not { } firstTick || writtenTickAt(lastInside) is not { } lastTick)
+        {
+            return null;
+        }
+
+        double ticksPerMillisecond = (lastTick - firstTick) / (lastInside - firstInside);
+        // The bar played last is not always the one written last (D.S. al Fine), so the end of the written song is that of the highest bar.
+        highestWrittenTick ??= playedBars.Max(bar => writtenTickAt(bar.EndMilliseconds - JustBeforeBarEndMilliseconds) ?? 0);
+        double pastTheEnd = JustBeforeBarEndMilliseconds + songMilliseconds - last.EndMilliseconds;
+        return highestWrittenTick.Value + (long)Math.Round(pastTheEnd * ticksPerMillisecond);
+    }
+
+    /// <summary>
     /// The unbroken stretches of written ticks that sound from one song time to another, in play order: a bar that follows the one before it in the written
     /// order joins it; a repeat or a jump starts a new run. The last run of a bar that is played whole ends where that bar ends.
     /// </summary>
     public IReadOnlyList<RollPlayedRun> RunsBetween(double fromMilliseconds, double untilMilliseconds)
     {
         var runs = new List<RollPlayedRun>();
-        foreach (var bar in playedBars.Where(bar => bar.EndMilliseconds > fromMilliseconds && bar.StartMilliseconds < untilMilliseconds))
+        // After the last bar the take goes on until Stop: one more stretch, without an end.
+        IEnumerable<PlayedBar> stretches = playedBars.Count == 0
+            ? playedBars
+            : playedBars.Append(playedBars[^1] with { StartMilliseconds = playedBars[^1].EndMilliseconds, EndMilliseconds = double.PositiveInfinity });
+        foreach (var bar in stretches.Where(bar => bar.EndMilliseconds > fromMilliseconds && bar.StartMilliseconds < untilMilliseconds))
         {
             double start = Math.Max(fromMilliseconds, bar.StartMilliseconds);
             double end = Math.Min(untilMilliseconds, bar.EndMilliseconds);

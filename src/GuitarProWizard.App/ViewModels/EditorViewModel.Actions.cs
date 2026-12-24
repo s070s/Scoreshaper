@@ -311,6 +311,9 @@ public sealed partial class EditorViewModel
             case MenuSetting.Record:
                 ToggleScoreRecording();
                 break;
+            case MenuSetting.WriteLastTake:
+                WriteLastTake();
+                break;
             case MenuSetting.BackingAudio:
                 AddBackingAudio();
                 break;

@@ -436,4 +436,17 @@ public class PianoRollRecordingSessionTests
         Assert.Equal([(1L * Quarter, 54)], Written(screen, result));
         transport.Dispose();
     }
+
+    // Why recording waits for the sounds: a song that is not playing yet says it hears 0, and the take would then begin a minute from now.
+    [Fact]
+    public void AHeardTimeOfZeroForAStartAtOneMinute_ThrowsTheKeysAwayAsCountIn()
+    {
+        var session = new RollRecordingSession();
+        session.Start(RollTempoMap.Steady(120), 0, 60000, 0, ClockAtStart, 100, Target, 0, RollTidying.Light);
+        Play(session, 60, ClockAtStart + 1000, ClockAtStart + 1500);
+
+        var result = session.Stop(ClockAtStart + 2000);
+
+        Assert.Null(result.Command);
+    }
 }

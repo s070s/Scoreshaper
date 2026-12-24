@@ -41,7 +41,7 @@ public interface IPlaybackClock
 /// sends what is due, and the app's sound thread calls it every millisecond or so. Playing from the middle first resets
 /// the channels and sends the settings of that place (the chase); the clock starts a short lead after they are sent, so the first notes
 /// are not crowded with them. A pump that comes very late (the PC was busy or asleep) skips the notes that are too
-/// old instead of playing them all at once. The song ends 1.5 seconds after its last message, so the last notes ring out.
+/// old instead of playing them all at once. The song ends 1.5 seconds after the end of its music (the last bar, not only the last note), so the last notes ring out.
 /// Every method may be called from any thread.
 /// </summary>
 public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
@@ -80,6 +80,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private double countInStart;
     private double floor;
     private double? rangeEnd;
+    private double musicEnd;
+    private bool runsUntilStopped;
     private SoundTimeline? timeline;
     private int next;
     private double clockStart;
@@ -158,9 +160,10 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     /// <summary>
     /// Starts the song at <paramref name="from"/> and plays it to <paramref name="until"/> (the end of the song when null),
-    /// after the clicks of <paramref name="countIn"/> when there is one.
+    /// after the clicks of <paramref name="countIn"/> when there is one. <paramref name="endOfMusic"/> is the end of the last bar: the closing rests are part of the
+    /// song, though no message of the sound stands there. A set loop's end counts too.
     /// </summary>
-    public void Play(SoundTimeline song, double from, double? until = null, CountIn? countIn = null)
+    public void Play(SoundTimeline song, double from, double? until = null, CountIn? countIn = null, double endOfMusic = 0)
     {
         lock (gate)
         {
@@ -175,6 +178,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             loopPass = 0;
             timeline = song;
             rangeEnd = until;
+            musicEnd = endOfMusic;
+            runsUntilStopped = false;
             endAt = EndOf(song);
             isAtEnd = false;
             IsPlaying = true;
@@ -185,6 +190,24 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 countInClicks = countIn.Clicks;
                 countInStart = start - countIn.LengthMilliseconds;
                 songStart = countInStart;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A recording goes on past the last bar until Stop (the take adds the bars it needs); false ends the play at the end of the music again. A played range keeps
+    /// its end. The next <see cref="Play"/> ends it.
+    /// </summary>
+    public void SetRunsUntilStopped(bool goesOn)
+    {
+        lock (gate)
+        {
+            runsUntilStopped = goesOn;
+            if (timeline is not null)
+            {
+                // Never before the start of the play: a seek may have gone past the end of the music.
+                endAt = Math.Max(EndOf(timeline), floor);
+                isAtEnd = false;
             }
         }
     }
@@ -475,7 +498,16 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         return hasSettings;
     }
 
-    private double EndOf(SoundTimeline song) => Math.Min(rangeEnd ?? song.LengthMilliseconds, song.LengthMilliseconds);
+    private double EndOf(SoundTimeline song)
+    {
+        if (runsUntilStopped && rangeEnd is null)
+        {
+            return double.PositiveInfinity;
+        }
+
+        double end = Math.Max(song.LengthMilliseconds, Math.Max(musicEnd, loop?.End ?? 0));
+        return Math.Min(rangeEnd ?? end, end);
+    }
 
     private double SongTimeAt(double clockMilliseconds) => songStart + ((clockMilliseconds - clockStart) * speed);
 

@@ -159,4 +159,36 @@ public class PianoRollRecordingRepeatTests
 
         Assert.Equal([(BarTicks + Quarter, PassOnePitch)], WrittenBy(result, noRepeat));
     }
+
+    [Fact]
+    public void ANotePlayedOneBarAfterTheEndOfTheSong_IsWrittenThere_InAnAddedBar_AndOneUndoTakesBoth()
+    {
+        const string twoBars = "\\tempo 120 . :4 r r r r | r r r r |";
+        var (order, _) = PlayOrderOf(twoBars, out var screen);
+        var session = Started(order, startBar: 0, startMilliseconds: 0);
+        Play(session, PassOnePitch, (2 * BarMilliseconds) + QuarterMilliseconds);
+        var result = session.Stop(Clock((2 * BarMilliseconds) + (3 * QuarterMilliseconds)));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(screen.Apply(result.Command!).Success);
+
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+        var note = Assert.Single(RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0)));
+        Assert.Equal((2L * BarTicks) + Quarter, note.Start);
+        Assert.InRange(note.SoundTicks, Quarter - 4, Quarter + 4);
+        screen.Undo();
+        Assert.Equal(2, screen.Score.MasterBars.Count);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void RunsBetween_CountsOnAfterTheLastBar()
+    {
+        var (order, _) = PlayOrderOf("\\tempo 120 . :4 r r r r | r r r r |", out _);
+
+        var run = Assert.Single(order.RunsBetween(0, (2 * BarMilliseconds) + QuarterMilliseconds));
+
+        Assert.Equal(0, run.FromTick);
+        Assert.InRange(run.UntilTick, (2 * BarTicks) + Quarter - 2, (2 * BarTicks) + Quarter + 2);
+    }
 }
