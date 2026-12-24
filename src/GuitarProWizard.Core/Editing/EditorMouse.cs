@@ -129,12 +129,12 @@ public sealed class EditorMouse(EditorScreen screen)
         var selection = screen.Selection;
         if (selection.Mode == SelectionMode.New)
         {
-            selection.SelectRange(from, to);
+            selection.SelectRange(from, to, screen.ShownTracks);
             return;
         }
 
         var range = new Selection();
-        range.SelectRange(from, to);
+        range.SelectRange(from, to, screen.ShownTracks);
         selection.Restore(selectedBefore, anchorBefore);
         selection.CombineByMode(screen.Score, range.Items);
     }
@@ -161,7 +161,7 @@ public sealed class EditorMouse(EditorScreen screen)
             screen.Selection.SelectBeat(cursorBeat);
         }
 
-        screen.Selection.ExtendTo(target);
+        screen.Selection.ExtendTo(target, screen.ShownTracks);
     }
 
     private List<Note> NotesInside(SpotBox box)

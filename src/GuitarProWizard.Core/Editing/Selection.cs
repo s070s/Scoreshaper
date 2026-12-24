@@ -210,14 +210,16 @@ public sealed class Selection
     /// to the last selected beat in time, in the tracks from the first to the last selected one (so notes picked by a filter give back the others between
     /// them); with nothing selected it is the whole of <paramref name="activeTrack"/>. Rests are not selected, they are not notes. Whole-beat items count
     /// as all the notes of the beat. Inverting the result of an inversion again uses the same range, so it gives back the first selection (its notes).
+    /// Tracks that are not in <paramref name="shownTracks"/> are left out (null takes every track).
     /// "" when the selection changed; when no note is left to select the selection stays and the sentence says why.
     /// </summary>
-    public string Invert(Score score, int activeTrack)
+    public string Invert(Score score, int activeTrack, IReadOnlyList<int>? shownTracks = null)
     {
         var selected = Atoms(score, items);
         var alreadySelected = selected.ToHashSet();
         bool isInvertedResult = lastInversion is not null && alreadySelected.SetEquals(lastInversion.Result);
-        var range = isInvertedResult ? lastInversion!.Range : NotesOfRange(score, selected, activeTrack);
+        var wholeRange = isInvertedResult ? lastInversion!.Range : NotesOfRange(score, selected, activeTrack);
+        var range = wholeRange.Where(item => IsShown(item.Position.Track, shownTracks)).ToList();
         var inverted = range.Where(item => !alreadySelected.Contains(item)).ToList();
         if (inverted.Count == 0)
         {
@@ -271,15 +273,15 @@ public sealed class Selection
         Anchor = beats.Select(BeatPosition.Of).FirstOrDefault();
     }
 
-    /// <summary>A range of beats from one beat to another (either order), across all tracks between them.</summary>
-    public void SelectRange(Beat anchor, Beat target)
+    /// <summary>A range of beats from one beat to another (either order), across the tracks between them that are shown (null: all).</summary>
+    public void SelectRange(Beat anchor, Beat target, IReadOnlyList<int>? shownTracks = null)
     {
         Anchor = BeatPosition.Of(anchor);
-        ExtendTo(target);
+        ExtendTo(target, shownTracks);
     }
 
     /// <summary>Shift click: the range from the anchor to this beat. A target nearer the anchor than before shrinks the range.</summary>
-    public void ExtendTo(Beat target)
+    public void ExtendTo(Beat target, IReadOnlyList<int>? shownTracks = null)
     {
         var score = target.Voice.Bar.Staff.Track.Score;
         var anchorBeat = Anchor is null ? null : Find(score, Anchor);
@@ -288,7 +290,7 @@ public sealed class Selection
         double firstTime = Math.Min(TimeOf(anchor), TimeOf(target));
         double lastTime = Math.Max(TimeOf(anchor), TimeOf(target));
         var beats = AllBeats(score).Where(beat =>
-            IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
+            IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && IsShown(TrackOf(beat), shownTracks) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
 
         var keptAnchor = BeatPosition.Of(anchor);
         SelectWholeBeats(beats);
@@ -391,6 +393,8 @@ public sealed class Selection
 
     /// <summary>The beat's start in ticks from the song's start (comparable across voices and tracks).</summary>
     private static double TimeOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.DisplayStart;
+
+    private static bool IsShown(int track, IReadOnlyList<int>? shownTracks) => shownTracks is null || shownTracks.Contains(track);
 
     private static bool IsBetween(int value, int end, int otherEnd) =>
         value >= Math.Min(end, otherEnd) && value <= Math.Max(end, otherEnd);

@@ -220,7 +220,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         var target = screen.Cursor.CurrentBeat;
         if (target is not null)
         {
-            screen.Selection.ExtendTo(target);
+            screen.Selection.ExtendTo(target, screen.ShownTracks);
         }
 
         return EditResult.Done([]);

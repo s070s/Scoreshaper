@@ -97,7 +97,7 @@ public static class EditorTools
             Key(EditorAction.InvertSelection, "I", true, false, "Select the notes that are not selected"),
             (screen, _) =>
             {
-                string message = screen.Selection.Invert(screen.Score, screen.ActiveTrack);
+                string message = screen.Selection.Invert(screen.Score, screen.ActiveTrack, screen.ShownTracks);
                 return message.Length == 0 ? EditResult.Done([]) : EditResult.Refused(message);
             })
         {
