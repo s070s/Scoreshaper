@@ -272,7 +272,7 @@ public sealed class EditorPage : IDisposable
         var style = score.Stylesheet;
         // The change below is put back, but a sound being written on a pool thread may have seen it: the gate tells it to start again. No wait: scrolling must not freeze.
         gate.MarkTouched();
-        var cutTies = CutTiesFromBefore(firstBar, barCount);
+        var hiddenLinks = LinksFromBefore.Hide(BarsIn(firstBar, barCount), firstBar);
         var voiceStyles = new VoiceStyleKeeper();
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;
@@ -343,7 +343,7 @@ public sealed class EditorPage : IDisposable
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             voiceStyles.Restore();
             renderer.Destroy();
-            cutTies.ForEach(note => note.IsTieDestination = true);
+            hiddenLinks.ForEach(putBack => putBack());
         }
     }
 
@@ -405,29 +405,6 @@ public sealed class EditorPage : IDisposable
 
     /// <summary>The voice a bar shows in full when <paramref name="edited"/> is edited: that voice, or voice 1 in a bar that does not have it.</summary>
     internal static int VoiceShownIn(Bar bar, int edited) => edited < bar.Voices.Count && !bar.Voices[edited].IsEmpty ? edited : 0;
-
-    /// <summary>
-    /// alphaTab 1.8.4 throws (a NullReferenceException in TieGlyph) when a tied note in the first drawn bar has its first note
-    /// in a bar that is not drawn. Those notes are drawn as plain notes for the drawing only (the caller puts the flag back, the
-    /// song is never changed); a tie whose first note is in the window is drawn as usual.
-    /// </summary>
-    private List<Note> CutTiesFromBefore(int firstBar, int barCount)
-    {
-        var cut = new List<Note>();
-        int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
-        foreach (var track in trackIndexes.Select(index => score.Tracks[(int)index]))
-        {
-            foreach (var staff in track.Staves)
-            {
-                var notes = staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1)
-                    .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
-                cut.AddRange(notes.Where(note => note.IsTieDestination && (note.TieOrigin is null || note.TieOrigin.Beat.Voice.Bar.Index < firstBar)));
-            }
-        }
-
-        cut.ForEach(note => note.IsTieDestination = false);
-        return cut;
-    }
 
     private void UseColours(RenderingResources resources)
     {

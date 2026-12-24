@@ -196,4 +196,66 @@ public class EditorTieWindowTests
             CrashLog.Folder = oldFolder;
         }
     }
+
+    private const int LinkedBarCount = 8;
+
+    // A hammer-on, a pull-off and a legato slide go over a bar line; a legato slur and a slur are added as the MusicXML reader sets them.
+    private static Score SongWithLinksOverBarLines()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"L\" . :4 r r r 5.3{h} | 7.3 r r 9.4{h} | 7.4 r r 5.5{sl} | 9.5 r r 8.6 | 7.6 r r 3.3 | 5.3 r r 3.2 | 5.2 r r r | r r r r |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[3].Voices[0].Beats[3].IsLegatoOrigin = true;
+        bars[4].Voices[0].Beats[0].IsLegatoOrigin = true;
+        var start = bars[5].Voices[0].Beats[3].Notes[0];
+        var end = bars[6].Voices[0].Beats[0].Notes[0];
+        start.SlurDestination = end;
+        end.SlurOrigin = start;
+        end.IsSlurDestination = true;
+        return score;
+    }
+
+    private static List<string> LinksOf(Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Notes.Select(note =>
+                $"{beat.Voice.Bar.Index}:{beat.Index} {beat.IsLegatoOrigin} {beat.EffectSlurOrigin?.Id} {note.EffectSlurOrigin?.Id} {note.IsSlurDestination} {note.IsTieDestination}"))
+            .ToList();
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void EveryWindowStart_DrawsLinksOverBarLines_AndPutsThemBack(bool showTab, bool showStandard)
+    {
+        var score = SongWithLinksOverBarLines();
+        var staff = score.Tracks[0].Staves[0];
+        staff.ShowTablature = showTab;
+        staff.ShowStandardNotation = showStandard;
+        var links = LinksOf(score);
+        var saved = EditTestHelper.SavedContent(score);
+        var failures = new List<string>();
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+
+        foreach (int size in new[] { 1, 3, 12 })
+        {
+            for (int first = 0; first < LinkedBarCount; first++)
+            {
+                try
+                {
+                    foreach (var line in page.DrawWindow(first, size).ToList())
+                    {
+                        page.RedrawChangedLine(line.FirstBar);
+                    }
+                }
+                catch (InvalidDataException problem)
+                {
+                    failures.Add($"start {first}, {size} bars: {problem.Message}");
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.Equal(links, LinksOf(score));
+        Assert.Equal(saved, EditTestHelper.SavedContent(score));
+    }
 }
