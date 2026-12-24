@@ -76,9 +76,11 @@ internal static class NoteCopies
     internal static ChainPiece Piece(Note piece, long chainStart, TupletCell? cell)
     {
         var beat = piece.Beat;
-        long start = (long)Math.Round(beat.Voice.Bar.MasterBar.Start + TupletTime.StartInBar(beat));
-        return new ChainPiece((int)(start - chainStart), Clone(piece), BeatEffects.Of(beat), beat.Duration, (int)beat.Dots, cell);
+        return new ChainPiece((int)(StartOf(beat) - chainStart), Clone(piece), BeatEffects.Of(beat), beat.Duration, (int)beat.Dots, cell);
     }
+
+    /// <summary>The tick the beat starts at in the song.</summary>
+    internal static long StartOf(Beat beat) => (long)Math.Round(beat.Voice.Bar.MasterBar.Start + TupletTime.StartInBar(beat));
 
     private static MethodInfo FindCloneMethod()
     {

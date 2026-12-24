@@ -31,6 +31,13 @@ public sealed record RollNoteChange(
 
     /// <summary>For a note of a recorded take the tick its key was really let go (not rounded to the grid); null for every other change.</summary>
     public long? PlayedEndTick { get; init; }
+
+    /// <summary>What a pasted note brings along besides its <see cref="Template"/>: its tied pieces, the marks of its beat and where it was copied from.</summary>
+    internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
+
+    internal BeatEffects? BeatEffects { get; init; }
+
+    internal CopySource? CopiedFrom { get; init; }
 }
 
 /// <summary>
@@ -398,6 +405,9 @@ public sealed class RollChangeCommand(
             TemplatePitch = change.TemplatePitch,
             OffsetTicks = OffsetOf(change),
             IsPasted = true,
+            Pieces = change.Pieces,
+            BeatEffects = change.BeatEffects,
+            CopiedFrom = change.CopiedFrom,
         };
         if (change.Velocity is { } exact)
         {

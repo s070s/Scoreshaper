@@ -6,6 +6,14 @@ using MidiTuning = GuitarProWizard.Core.Midi.Tuning;
 
 namespace GuitarProWizard.Core.Editing;
 
+/// <summary>How a staff writes its notes: on strings, as plain pitches, or as drum hits.</summary>
+internal enum NoteWriting
+{
+    Strings,
+    PlainPitch,
+    Drums,
+}
+
 /// <summary>
 /// Pitch arithmetic of a stringed staff. alphaTab's sounding pitch of a plain note is
 /// fret + open string + capo - the staff's transposition (the same sum StringPlacer uses); strings are alphaTab's numbers.
@@ -16,6 +24,7 @@ internal static class StaffPitch
     public const int ChooseString = 0;
 
     private const int NoHand = 0;
+    private const int NotSet = -1; // alphaTab's value for a string, fret, tone or drum a note does not have
 
     /// <summary>The open string's pitch with the capo on it. staff.Tuning lists the highest string first.</summary>
     public static int OpenPitch(Staff staff, int stringNumber) => (int)staff.Tuning[staff.Tuning.Count - stringNumber] + (int)staff.Capo;
@@ -31,6 +40,25 @@ internal static class StaffPitch
         int written = pitch + (int)staff.TranspositionPitch;
         note.Octave = written / MusicLimits.SemitonesPerOctave;
         note.Tone = written % MusicLimits.SemitonesPerOctave;
+    }
+
+    public static NoteWriting WritingOf(Staff staff) => staff.IsPercussion ? NoteWriting.Drums : staff.IsStringed ? NoteWriting.Strings : NoteWriting.PlainPitch;
+
+    /// <summary>Takes string, fret, written pitch and drum off a note: what is left of another kind of track would win over what is written next.</summary>
+    public static void ClearPlace(Note note)
+    {
+        note.String = NotSet;
+        note.Fret = NotSet;
+        note.Octave = NotSet;
+        note.Tone = NotSet;
+        note.PercussionArticulation = NotSet;
+    }
+
+    /// <summary>A note for a staff without strings, whatever it was before: no string or fret, and its sounding pitch written.</summary>
+    public static void SetUnstringedPitch(Note note, Staff staff, int pitch)
+    {
+        ClearPlace(note);
+        SetWrittenPitch(note, staff, pitch);
     }
 
     /// <summary>A trill's second note is stored as a pitch of its own, so every change of the note's pitch (without its harmonic) moves it too.</summary>

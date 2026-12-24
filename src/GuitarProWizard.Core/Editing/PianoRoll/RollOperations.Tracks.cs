@@ -8,17 +8,18 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// values). If the second half is refused, the first is taken back and the song is as it was. <see cref="Placed"/> names the notes in their new track.
 /// Every moved note must sound as it did (<paramref name="pitches"/>, in the order of the notes written), or the move is taken back and refused.
 /// </summary>
-public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand addition, IReadOnlyList<int> pitches) : IEditCommand
+public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand? addition, IReadOnlyList<int> pitches) : IEditCommand
 {
     public string Description => "Move to track";
 
     /// <summary>Valid after Apply: the selection items of the notes in the other track.</summary>
-    public IReadOnlyList<SelectedItem> Placed => addition.Placed;
+    public IReadOnlyList<SelectedItem> Placed => addition?.Placed ?? [];
 
     public EditResult Apply(Score score)
     {
         var taken = removal.Apply(score);
-        if (!taken.Success)
+        // Without an addition every moved note is in the other track already: the move only takes them out of this one.
+        if (!taken.Success || addition is null)
         {
             return taken;
         }
@@ -42,7 +43,7 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
 
     public void Undo(Score score)
     {
-        addition.Undo(score);
+        addition?.Undo(score);
         removal.Undo(score);
     }
 }
@@ -52,7 +53,7 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
 /// Move to track). <paramref name="tracks"/> are the tracks (0-based) of <paramref name="additions"/>. If one track refuses, or a note would not sound as
 /// it did (<paramref name="pitches"/>), the tracks written before it are taken back and the song is as it was.
 /// </summary>
-public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> additions, IReadOnlyList<int> tracks, IReadOnlyList<int> pitches) : IEditCommand
+public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> additions, IReadOnlyList<int> tracks, IReadOnlyList<IReadOnlyList<int>> pitches) : IEditCommand
 {
     public string Description => "Copy to tracks";
 
@@ -62,7 +63,7 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
         for (int index = 0; index < additions.Count; index++)
         {
             var written = additions[index].Apply(score);
-            string problem = written.Success ? RollOperations.PitchProblem(score, additions[index].Placed, pitches) : "";
+            string problem = written.Success ? RollOperations.PitchProblem(score, additions[index].Placed, pitches[index]) : "";
             if (!written.Success || problem.Length > 0)
             {
                 UndoFirst(score, written.Success ? index + 1 : index);
@@ -119,19 +120,29 @@ public static partial class RollOperations
 
         var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
         var additions = new List<RollChangeCommand>();
-        var tracks = targetTracks.Distinct().ToList();
-        foreach (int track in tracks)
+        var tracks = new List<int>();
+        var pitches = new List<IReadOnlyList<int>>();
+        foreach (int track in targetTracks.Distinct())
         {
             var pasted = PasteAt(RollModel.Build(score, track, 0, 0), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+            if (pasted.IsAllThere)
+            {
+                continue;
+            }
+
             if (pasted.Command is null)
             {
                 return new CopyResult(null, $"Track {track + 1}: {pasted.Refusal}");
             }
 
             additions.Add(pasted.Command);
+            tracks.Add(track);
+            pitches.Add(pasted.WrittenPitches);
         }
 
-        return new CopyResult(new CopyNotesToTracksCommand(additions, tracks, [.. clipboard.Select(note => note.Pitch)]), "");
+        return additions.Count == 0
+            ? new CopyResult(null, "Those notes are in the chosen tracks already, so nothing was changed.")
+            : new CopyResult(new CopyNotesToTracksCommand(additions, tracks, pitches), "");
     }
 
     /// <summary>
@@ -157,16 +168,19 @@ public static partial class RollOperations
         var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
         var target = RollModel.Build(score, targetTrack, 0, 0);
         var pasted = PasteAt(target, clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
-        if (pasted.Command is null)
+        if (pasted.Command is null && !pasted.IsAllThere)
         {
             return new MoveResult(null, pasted.Refusal);
         }
 
         var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
-        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, [.. clipboard.Select(note => note.Pitch)]), "");
+        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, pasted.WrittenPitches), "");
     }
 
-    /// <summary>"" when every written note sounds as the copied note it came from (same order); else the sentence that says one would not.</summary>
+    /// <summary>
+    /// "" when every written note sounds as the copied note it came from (same order); else the sentence that says one would not. Notes of the track that
+    /// the paste lengthened or shortened are placed after those, and are not compared.
+    /// </summary>
     internal static string PitchProblem(Score score, IReadOnlyList<SelectedItem> placed, IReadOnlyList<int> pitches)
     {
         for (int index = 0; index < placed.Count && index < pitches.Count; index++)
@@ -179,7 +193,7 @@ public static partial class RollOperations
             }
         }
 
-        return placed.Count == pitches.Count ? "" : "A note would not sound the same in that track, so nothing was changed.";
+        return placed.Count >= pitches.Count ? "" : "A note would not sound the same in that track, so nothing was changed.";
     }
 
     /// <summary>"" when the notes may go to the track; else the reason.</summary>

@@ -36,7 +36,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             oldBeats.TryGetValue(piece.Start, out var old);
             var style = StyleFor(piece, old, ref continuationStyle);
-            BeatEffects.Apply(style, EffectsOf(piece));
+            // A rest keeps the marks it had (a golpe or dead slap on a rest); a rest where notes were gets none of theirs.
+            var restEffects = old is { Notes.Count: 0 } ? BeatEffects.Of(old) : null;
+            BeatEffects.Apply(style, EffectsOf(piece) ?? restEffects);
             var beat = NewBeat(voice, style, piece.Duration, piece.Dots);
             AddNotes(beat, piece);
             // The style is a copy of the old beat at this tick, so a plain piece must not keep the tuplet the old beat had.
@@ -479,12 +481,24 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         note.IsHammerPullOrigin = closesChain && oldPart.IsHammerPullOrigin;
     }
 
-    /// <summary>Gives the note its string and fret (or written pitch). A note that moved loses a harmonic: its sound would no longer be the pitch asked for.</summary>
+    /// <summary>
+    /// The place in the kit of a hit's drum: a copied hit that kept its number is looked for by its drum first (<see cref="PasteCommand.TargetPlace"/>),
+    /// every other note by the number; -1 when the kit has none.
+    /// </summary>
+    internal static int DrumPlace(Staff staff, PlacedNote placed) =>
+        placed.CopiedFrom?.Drum is { } drum && drum.Sound == placed.Pitch ? PasteCommand.TargetPlace(staff, drum) : DrumKit.IndexOf(staff, placed.Pitch);
+
+    /// <summary>
+    /// Gives the note its string and fret (or written pitch, or drum). A note that moved loses a harmonic: its sound would no longer be the pitch asked
+    /// for. A copy from a track of another kind counts as moved, and so does every copy into a track without strings: its kit or transposition may differ.
+    /// </summary>
     internal static void PlaceNote(Staff staff, Note note, BeatNote planned)
     {
         var placed = planned.Note;
         // The same string number in a staff with another tuning may need another fret for the same pitch, so a different fret counts as a move too.
-        bool moved = placed.TemplatePitch != placed.Pitch || (staff.IsStringed && ((int)placed.Template.String != planned.StringNumber || (int)placed.Template.Fret != planned.Fret));
+        bool isCopyToRewrite = placed.CopiedFrom is { } source && (!staff.IsStringed || source.Writing != NoteWriting.Strings);
+        bool moved = isCopyToRewrite || placed.TemplatePitch != placed.Pitch
+            || (staff.IsStringed && ((int)placed.Template.String != planned.StringNumber || (int)placed.Template.Fret != planned.Fret));
         if (!moved)
         {
             return;
@@ -493,16 +507,18 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         StaffPitch.ShiftTrill(note, placed.Pitch - (placed.TemplatePitch ?? placed.Pitch));
         if (staff.IsStringed)
         {
+            StaffPitch.ClearPlace(note);
             note.String = planned.StringNumber;
             note.Fret = planned.Fret;
         }
         else if (staff.IsPercussion)
         {
-            note.PercussionArticulation = DrumKit.IndexOf(staff, placed.Pitch);
+            StaffPitch.ClearPlace(note);
+            note.PercussionArticulation = DrumPlace(staff, placed);
         }
         else
         {
-            StaffPitch.SetWrittenPitch(note, staff, placed.Pitch);
+            StaffPitch.SetUnstringedPitch(note, staff, placed.Pitch);
         }
 
         note.HarmonicType = HarmonicType.None;

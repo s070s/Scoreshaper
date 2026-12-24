@@ -37,6 +37,9 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
 
     internal bool IsPasted { get; init; }
 
+    /// <summary>For a pasted note the kind of track it was copied from (null = not known, or not a copy).</summary>
+    internal CopySource? CopiedFrom { get; init; }
+
     /// <summary>True for a joined note: it reaches no further than the notes it replaces, so it may stay held.</summary>
     internal bool MayStayHeld { get; init; }
 
@@ -50,6 +53,9 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     public static PlacedNote New(long start, int ticks, int pitch, int? stringNumber = null) =>
         new(start, ticks, ticks, pitch, stringNumber, new Note());
 }
+
+/// <summary>The kind of staff a note was copied from and, for a drum hit, its drum there, so another kit can be searched for the same one.</summary>
+internal sealed record CopySource(NoteWriting Writing, ClipDrum? Drum);
 
 /// <summary>
 /// One written piece of a note: where it starts (ticks after the note's first piece), a detached copy of its note, the effects of its beat,

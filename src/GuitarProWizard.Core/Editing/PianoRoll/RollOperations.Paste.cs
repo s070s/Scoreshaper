@@ -11,6 +11,13 @@ public sealed record RollClipboardNote(long Offset, int WrittenTicks, int SoundT
 {
     /// <summary>The note's own timing offset (a strummed chord's note): the note is written this many ticks before its sounding start.</summary>
     public int TimingOffset { get; init; }
+
+    /// <summary>The tied pieces of the note and the marks of its beat, as a note read from the song has them (null for a made-up note).</summary>
+    internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
+
+    internal BeatEffects? BeatEffects { get; init; }
+
+    internal CopySource? CopiedFrom { get; init; }
 }
 
 public static partial class RollOperations
@@ -35,18 +42,34 @@ public static partial class RollOperations
                 continue;
             }
 
-            var template = NoteCopies.Detach(SkipRules.TieOf(first));
-            copied.Add(new RollClipboardNote(note.Start - earliest, note.WrittenTicks, note.SoundTicks, note.Pitch, template) { TimingOffset = (int)(note.Start - note.WrittenStart) });
+            copied.Add(CopyOf(first, note, note.Start - earliest));
         }
 
         return copied;
+    }
+
+    /// <summary>The copy of one note: the tied pieces come without their tuplet group, which belongs to the place they were read at.</summary>
+    private static RollClipboardNote CopyOf(Note first, RollNote note, long offset)
+    {
+        var staff = first.Beat.Voice.Bar.Staff;
+        var chain = SkipRules.TieOf(first);
+        long chainStart = NoteCopies.StartOf(first.Beat);
+        var drum = staff.IsPercussion ? ClipboardContent.DrumOf(first) : null;
+        return new RollClipboardNote(offset, note.WrittenTicks, note.SoundTicks, note.Pitch, NoteCopies.Detach(chain))
+        {
+            TimingOffset = (int)(note.Start - note.WrittenStart),
+            Pieces = chain.Select(piece => NoteCopies.Piece(piece, chainStart, cell: null)).ToList(),
+            BeatEffects = BeatEffects.Of(first.Beat),
+            CopiedFrom = new CopySource(StaffPitch.WritingOf(staff), drum),
+        };
     }
 
     /// <summary>
     /// Paste (FR-E11): the copied notes placed by time from the tick on, every pitch moved by <paramref name="pitchShift"/> (null = none). A note over a
     /// bar line becomes tied notes (GL42, <see cref="VoiceLayout"/>), so a paste from a 4/4 bar into a 3/4 bar keeps every note's time. Refused when the
     /// notes would run past the end of the song, with the number of bars that are needed (GL17). Every note keeps the techniques and exact values of its
-    /// copy, on this song or another.
+    /// copy, on this song or another; on a track of another kind it is written anew for that kind. On a track without strings a note whose pitch is
+    /// there already at the same start is not written again (<see cref="JoinEqualNotes"/>).
     /// </summary>
     public static RollOperationResult PasteAt(
         RollModel model, IReadOnlyList<RollClipboardNote> clipboardNotes, long tick, int? pitchShift = null, int stepTicks = 0, GridTuplet tripletGrid = default)
@@ -74,11 +97,91 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"The pasted notes would go outside the pitch range 0 to {HighestPitch}. Paste them lower or higher.");
         }
 
+        if (model.Writing != NoteWriting.Drums && clipboardNotes.Any(note => note.CopiedFrom?.Writing == NoteWriting.Drums))
+        {
+            return RollOperationResult.Refused("Drum notes are drum sounds, not pitches: they cannot be pasted into a track that is not a drum track.");
+        }
+
         var pasted = clipboardNotes.Select(note => PastedNote(note, tick, shift)).ToList();
+        var removals = new List<SelectedItem>();
+        var lengthened = new List<RollNoteChange>();
+        int joined = model.Writing == NoteWriting.Strings ? 0 : JoinEqualNotes(model, pasted, removals, lengthened);
+        if (pasted.Count == 0 && lengthened.Count == 0)
+        {
+            return RollOperationResult.Refused("Those notes are there already, so nothing was changed.") with { Joined = joined, IsAllThere = true };
+        }
+
         var nothingChosen = new ChosenNotes([], new SkipReport(), "");
-        return RollOperationSupport.Make(model, nothingChosen, [], pasted, "Paste notes", stepTicks, tripletGrid);
+        var writtenPitches = pasted.Select(change => change.Pitch).ToList();
+        var made = RollOperationSupport.Make(model, nothingChosen, removals, [.. pasted, .. lengthened], "Paste notes", stepTicks, tripletGrid);
+        return made with { Joined = joined, WrittenPitches = writtenPitches };
+    }
+
+    /// <summary>
+    /// The rule for a track without strings, where one pitch can sound only once at a start: a note that is there already, in the track or among the
+    /// pasted notes, is not written again. The note that stays gets the longer length and the louder velocity. A note of the track that changes for this is
+    /// put in <paramref name="removals"/> and <paramref name="lengthened"/>. Gives back how many notes were there already.
+    /// </summary>
+    private static int JoinEqualNotes(RollModel model, List<RollNoteChange> pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened)
+    {
+        int countBefore = pasted.Count;
+        var standing = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace).ToLookup(note => (note.WrittenStart, note.Pitch));
+        var different = pasted.GroupBy(change => (WrittenStart: change.WrittenStart!.Value, change.Pitch)).ToList();
+        pasted.Clear();
+        foreach (var equal in different)
+        {
+            var change = JoinedOf([.. equal]);
+            if (standing[equal.Key].FirstOrDefault() is { } there)
+            {
+                Lengthen(there, change, removals, lengthened);
+                continue;
+            }
+
+            pasted.Add(change);
+        }
+
+        return countBefore - pasted.Count;
+    }
+
+    private static int VelocityOf(RollNoteChange change) => change.Velocity ?? NoteFilter.VelocityOf(change.Template!);
+
+    /// <summary>Equal pasted notes as one: the first, with the longest length and the loudest velocity.</summary>
+    private static RollNoteChange JoinedOf(List<RollNoteChange> equal)
+    {
+        var first = equal[0];
+        int loudest = equal.Max(VelocityOf);
+        return first with
+        {
+            WrittenTicks = equal.Max(change => change.WrittenTicks),
+            SoundTicks = equal.Max(change => change.SoundTicks),
+            Velocity = loudest > VelocityOf(first) ? loudest : first.Velocity,
+        };
+    }
+
+    private static void Lengthen(RollNote there, RollNoteChange pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened)
+    {
+        int velocity = VelocityOf(pasted);
+        bool isLouder = velocity > there.Velocity;
+        bool isLonger = pasted.WrittenTicks > there.WrittenTicks || pasted.SoundTicks > there.SoundTicks;
+        if (!isLouder && !isLonger)
+        {
+            return;
+        }
+
+        removals.Add(there.Item);
+        lengthened.Add(new RollNoteChange(
+            there.Start, Math.Max(there.WrittenTicks, pasted.WrittenTicks), Math.Max(there.SoundTicks, pasted.SoundTicks), there.Pitch, there.Item,
+            there.StringNumber, isLouder ? velocity : null, WrittenStart: there.WrittenStart)
+        {
+            MayStayHeld = true,
+        });
     }
 
     private static RollNoteChange PastedNote(RollClipboardNote note, long tick, int shift) =>
-        new(tick + note.Offset, note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch, WrittenStart: tick + note.Offset - note.TimingOffset);
+        new(tick + note.Offset, note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch, WrittenStart: tick + note.Offset - note.TimingOffset)
+        {
+            Pieces = note.Pieces,
+            BeatEffects = note.BeatEffects,
+            CopiedFrom = note.CopiedFrom,
+        };
 }

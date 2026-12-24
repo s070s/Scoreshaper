@@ -11,6 +11,15 @@ public sealed record RollOperationResult(RollChangeCommand? Command, string Refu
 {
     public bool IsRefused => Command is null;
 
+    /// <summary>How many pasted notes were there already (the same pitch and start on a track without strings) and so were not written again.</summary>
+    public int Joined { get; init; }
+
+    /// <summary>True for a paste that was refused only because every note is there already.</summary>
+    internal bool IsAllThere { get; init; }
+
+    /// <summary>The pitches of the pasted notes that are written, in the order of the first notes the command places.</summary>
+    internal IReadOnlyList<int> WrittenPitches { get; init; } = [];
+
     public static RollOperationResult Refused(string sentence) => new(null, sentence);
 }
 

@@ -1,10 +1,11 @@
 using AlphaTab.Model;
+using AlphaTab.Rendering.Utils;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// The effects a beat has because of its notes (whammy bar, tremolo picking, beat vibrato, brush, pick stroke, slap, pop, tap, fade): they travel with
-/// a note when the roll moves it, while the things bound to a tick (dynamics, text, chord, lyrics, automations) stay at the tick.
+/// The effects a beat has because of its notes (whammy bar, tremolo picking, beat vibrato, brush, pick stroke, slap, pop, tap, fade, golpe, rasgueado,
+/// wah pedal, barre, slash, dead slap, stem direction, beam break): they travel with a note when the roll moves or copies it, while the things bound to a tick (dynamics, text, chord, lyrics, automations) stay at the tick.
 /// </summary>
 internal sealed class BeatEffects
 {
@@ -22,6 +23,15 @@ internal sealed class BeatEffects
     private bool isPop;
     private bool isTap;
     private FadeType fade;
+    private GolpeType golpe;
+    private Rasgueado rasgueado;
+    private WahPedal wahPedal;
+    private BarreShape barreShape;
+    private int barreFret = NoBarreFret;
+    private bool isSlashed;
+    private bool isDeadSlapped;
+    private BeamDirection? stemDirection;
+    private BeatBeamingMode beamingMode;
 
     /// <summary>The effects of the beat, as values (the beat may change or go away later).</summary>
     public static BeatEffects Of(Beat beat) => new()
@@ -38,6 +48,15 @@ internal sealed class BeatEffects
         isPop = beat.Pop,
         isTap = beat.Tap,
         fade = beat.Fade,
+        golpe = beat.Golpe,
+        rasgueado = beat.Rasgueado,
+        wahPedal = beat.WahPedal,
+        barreShape = beat.BarreShape,
+        barreFret = (int)beat.BarreFret,
+        isSlashed = beat.Slashed,
+        isDeadSlapped = beat.DeadSlapped,
+        stemDirection = beat.PreferredBeamDirection,
+        beamingMode = beat.BeamingMode,
     };
 
     /// <summary>
@@ -66,7 +85,15 @@ internal sealed class BeatEffects
     }
 
     /// <summary>The effects that go on through a tied piece (tremolo picking, vibrato); the ones that start with a stroke (brush, pick stroke, slap, pop, tap, whammy, fade) are left out.</summary>
-    public BeatEffects WithoutAttack() => new() { tremoloSpeed = tremoloSpeed, vibrato = vibrato };
+    public BeatEffects WithoutAttack() => new()
+    {
+        tremoloSpeed = tremoloSpeed,
+        vibrato = vibrato,
+        wahPedal = wahPedal,
+        barreShape = barreShape,
+        barreFret = barreFret,
+        stemDirection = stemDirection,
+    };
 
     /// <summary>Gives the beat these effects, or none of them when <paramref name="effects"/> is null.</summary>
     public static void Apply(Beat beat, BeatEffects? effects)
@@ -84,6 +111,15 @@ internal sealed class BeatEffects
         beat.Pop = source.isPop;
         beat.Tap = source.isTap;
         beat.Fade = source.fade;
+        beat.Golpe = source.golpe;
+        beat.Rasgueado = source.rasgueado;
+        beat.WahPedal = source.wahPedal;
+        beat.BarreShape = source.barreShape;
+        beat.BarreFret = source.barreFret;
+        beat.Slashed = source.isSlashed;
+        beat.DeadSlapped = source.isDeadSlapped;
+        beat.PreferredBeamDirection = source.stemDirection;
+        beat.BeamingMode = source.beamingMode;
         // Links alphaTab sets when it finishes the bar; they are worked out again from the points.
         beat.IsContinuedWhammy = false;
         beat.MaxWhammyPoint = null;

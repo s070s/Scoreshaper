@@ -155,7 +155,7 @@ public sealed class ClipboardContent
     private static bool IsHeldFromCopiedNote(Note note, HashSet<Note> copiedNotes) =>
         note.IsTieDestination && note.TieOrigin is { } origin && copiedNotes.Contains(origin) && origin.Beat == BarRules.BeatBefore(note.Beat);
 
-    private static ClipDrum DrumOf(Note note)
+    internal static ClipDrum DrumOf(Note note)
     {
         var drum = RimShots.DrumOf(note);
         int sound = MusicReader.SoundingPitch(note);
@@ -445,7 +445,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 
     /// <summary>The place in the target kit of a copied drum: the same drum (id and number), else a drum with its number, else a drum with its name; -1 when the kit has none.</summary>
-    private static int TargetPlace(Staff staff, ClipDrum drum)
+    internal static int TargetPlace(Staff staff, ClipDrum drum)
     {
         var list = staff.Track.PercussionArticulations.ToList();
         if (list.Count == 0)

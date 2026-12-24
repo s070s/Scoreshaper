@@ -999,10 +999,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         foreach (var note in beat.Placed)
         {
-            bool needsNewPitch = note.TemplatePitch != note.Pitch;
-            if (needsNewPitch && staff.IsPercussion && DrumKit.IndexOf(staff, note.Pitch) < 0)
+            bool needsDrum = note.TemplatePitch != note.Pitch || note.CopiedFrom is not null;
+            if (needsDrum && staff.IsPercussion && LayoutWriter.DrumPlace(staff, note) < 0)
             {
-                return $"The hit {Describe(note)} is on a drum this track's drum list does not have, so it cannot be written there.";
+                return $"The hit {Describe(note)} (drum number {note.Pitch}) is on a drum this track's drum list does not have, so it cannot be written there.";
             }
 
             string problem = AddBeatNote(beat, note, 0, 0);

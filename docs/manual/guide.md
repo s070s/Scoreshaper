@@ -1133,7 +1133,8 @@ see **The play line, the ruler and loops** in the roll chapter.
   One undo step. Both a .gp and a .mid file keep the change.
 - **New part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
   new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. A song that is already
-  there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there.
+  there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there. A held (tied) note stays one note; when its first part is not
+  selected, the selected part starts a new note.
 
 #### Generate
 
@@ -1913,6 +1914,9 @@ Its window has three choices, and it keeps them for the next time:
 - **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
 - **Leave out bends**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
 
+**The time selection** and **All tracks** take the notes of every staff and voice, also those the roll shows faintly. A tied note is written as one
+sound of its full length, also where it goes past the chosen time.
+
 The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
 The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.
 
@@ -2075,7 +2079,14 @@ and **Compress/expand velocity**, and the others under **Score tools**) work on 
 ### Copy and paste
 
 **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the selected notes with ScoreShaper's own copy buffer. Notes keep their
-techniques and exact values, and you can paste into another song. Pasted notes go where the cursor is, in time.
+techniques and exact values, also the marks of their beat (tapping, tremolo picking, slap, pop, pick strokes, the whammy bar and so on) and
+the bends of their tied parts, and you can paste into another song. Pasted notes go where the cursor is, in time.
+
+Pasted into a track of another kind, a note is written anew for it. Guitar and bass notes keep their sounding pitch on a piano. On a drum track a
+note becomes the drum with the same number, and the paste is refused, naming the number, when the kit has no such drum. Drum hits keep their drums
+in another kit, and cannot be pasted into a track that is not a drum track. On a track without strings the same note can sound only once at a time:
+a note that is there already is not written twice, and the one that stands there gets the longer length and the louder velocity. **Move to track**
+and **Copy to tracks** follow the same rules.
 
 ### Find a key: the roll's help
 

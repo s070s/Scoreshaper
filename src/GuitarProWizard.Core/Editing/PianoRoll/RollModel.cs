@@ -35,6 +35,9 @@ public sealed class RollModel
     /// <summary>The voice the roll edits (0-based); the notes of the other voices are faint.</summary>
     public int EditedVoice => editedVoice;
 
+    /// <summary>How the staff writes its notes.</summary>
+    internal NoteWriting Writing { get; private set; }
+
     public int NoteCount => notesByBar.Sum(notes => notes.Count);
 
     /// <summary>The lowest pitch of the edited voice, or null when it has no note.</summary>
@@ -124,6 +127,7 @@ public sealed class RollModel
         notesByBar = new List<RollNote>[Time.BarCount];
         reachByBar = new long[Time.BarCount];
         var staff = StaffOf(score);
+        Writing = StaffPitch.WritingOf(staff);
         for (int bar = 0; bar < Time.BarCount; bar++)
         {
             ReadBar(staff, bar);
