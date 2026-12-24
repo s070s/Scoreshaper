@@ -153,7 +153,7 @@ public class PianoRollGuitarTests
 
         var saveScreen = Guitar("5.6 r r r |");
         var saveEdit = RollStrings.ChangeString(ModelOf(saveScreen), ViewOf(saveScreen), [Item(0, 0)], Context, 1);
-        EditTestHelper.AssertSavedAs(saveScreen.Score, saveEdit.Command!, Header + ":4 0.5 r r r |");
+        EditTestHelper.AssertSavedAs(saveScreen.Score, saveEdit.Command!, Header + ":4 0.5 r r.2 |");
         var midiScreen = Guitar("5.6 r r r |");
         EditTestHelper.AssertSavesAsMidi(midiScreen.Score, RollStrings.ChangeString(ModelOf(midiScreen), ViewOf(midiScreen), [Item(0, 0)], Context, 1).Command!);
     }

@@ -417,7 +417,7 @@ public class PianoRollChangeCommandTests
         EditTestHelper.AssertSavedAs(
             Screen(":1 r |").Score,
             Command([], [NewNote(Quarter, Quarter, OpenLowA)]),
-            "\\title \"T\" . :4 r 0.5 r r |");
+            "\\title \"T\" . :4 r 0.5 r.2 |");
         EditTestHelper.AssertSavesAsMidi(Screen("0.6 2.6 3.6 0.6 |").Score, Command([Item(0, 1)], [Copied(Item(0, 1), Quarter + Eighth, Eighth, PitchOfB2)]));
     }
 }

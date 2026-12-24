@@ -150,7 +150,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
-        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r |"));
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
@@ -166,7 +166,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeLetter('A').Success);
 
-        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r |"));
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
@@ -227,7 +227,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.EnterCursorPitch().Success);
 
-        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r |"));
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
     }
 
@@ -547,7 +547,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(7).Success);
 
-        AssertSaved(start.Score, Song("0.6 7.6 2.6 3.6 | 0.6 5.6 5.6 5.6 | 5.6 r.2 r.4 |"));
+        AssertSaved(start.Score, Song("0.6 7.6 2.6 3.6 | 0.6 5.6 5.6 5.6 | 5.6 r.2{d} |"));
         Assert.Equal((0, 2), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
@@ -721,7 +721,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
-        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r |"));
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6.2{d} r.4 |"));
         Assert.False(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].IsEmpty);
         Assert.Equal(undoStepsBefore + 1, start.History.UndoSteps);
         start.History.Undo();

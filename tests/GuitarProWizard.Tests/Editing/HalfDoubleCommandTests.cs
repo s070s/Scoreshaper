@@ -30,7 +30,7 @@ public class HalfDoubleCommandTests
     public void HalfTime_CutsALongerNoteAtTheBarLineIntoTiedPieces_AndUndoAndRedoGiveTheSameFile()
     {
         string song = Song("1.6 2.6 3.6.2 | r.1 |");
-        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), HalfTime(0, 2), Song("1.6 2.6 3.6.2 | 3.6.2 r.2 |"));
+        EditTestHelper.AssertSavedAs(TestSongs.FromAlphaTex(song), HalfTime(0, 2), Song("1.6 2.6 3.6.2 | -.6.2 r.2 |"));
 
         var score = TestSongs.FromAlphaTex(song);
         Assert.True(HalfTime(0, 2).Apply(score).Success);

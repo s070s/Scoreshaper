@@ -36,7 +36,7 @@ public static class EditTestHelper
     private const string RangesEntry = "track-ranges";
     private const string KeyswitchMapsEntry = "keyswitch-maps";
 
-    /// <summary>Applies the command, saves as Guitar Pro, reopens, and compares note by note with the expected alphaTex song.</summary>
+    /// <summary>Applies the command, saves as Guitar Pro, reopens, and compares note by note and beat by beat with the expected alphaTex song.</summary>
     public static void AssertSavedAs(Score score, IEditCommand command, string expectedAlphaTex)
     {
         var result = command.Apply(score);
@@ -47,6 +47,7 @@ public static class EditTestHelper
         string problem = OutputValidator.CheckGuitarPro(GuitarProWriter.ToBytes(score), content, out var reopened);
         Assert.Equal("", problem);
         Assert.Equal(NoteFacts(expected), NoteFacts(reopened!));
+        Assert.Equal(BeatFacts(expected), BeatFacts(reopened!));
     }
 
     /// <summary>Applies the command and checks that the song still saves as a MIDI file that opens.</summary>
@@ -125,4 +126,23 @@ public static class EditTestHelper
 
         return facts;
     }
+
+    /// <summary>Every beat with its place, start, played and written length, dots, tuplet ratio, rest or not, and the strings of its tied notes.</summary>
+    private static List<(int Track, int Staff, int Bar, int Voice, int Beat, double Start, double PlayedLength, int WrittenLength, int Dots, double Numerator, double Denominator, bool IsRest, string TiedStrings)> BeatFacts(Score score)
+    {
+        var facts = new List<(int, int, int, int, int, double, double, int, int, double, double, bool, string)>();
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            // The file does not keep the length of a voice that holds nothing at all, so such a voice is left out.
+            var usedVoices = staff.Bars.SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty);
+            facts.AddRange(usedVoices.SelectMany(voice => voice.Beats).Select(beat =>
+                ((int)staff.Track.Index, (int)staff.Index, (int)beat.Voice.Bar.Index, (int)beat.Voice.Index, (int)beat.Index, beat.AbsolutePlaybackStart,
+                    beat.PlaybackDuration, (int)beat.Duration, (int)beat.Dots, beat.TupletNumerator, beat.TupletDenominator, beat.Notes.Count == 0, TiedStrings(beat))));
+        }
+
+        return facts;
+    }
+
+    // One text, so that two beats compare by their content.
+    private static string TiedStrings(Beat beat) => string.Join(",", beat.Notes.Where(note => note.IsTieDestination).Select(note => note.String).Order());
 }

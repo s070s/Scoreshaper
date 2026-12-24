@@ -276,7 +276,7 @@ public class BarCommandTests
     public void TimeSignature_LongerBarGetsRestsAtTheEndAndOnlyItsOwnRunChanges()
     {
         var score = TestSongs.FromAlphaTex(TwoBars);
-        EditTestHelper.AssertSavedAs(score, new TimeSignatureCommand(1, 5, 4), Song("0.6.4 2.6.4 3.6.4 0.6.4 | 5.6.4 5.6.4 5.6.4 5.6.4 |"));
+        EditTestHelper.AssertSavedAs(score, new TimeSignatureCommand(1, 5, 4), Song("0.6.4 2.6.4 3.6.4 0.6.4 | \\ts 5 4 5.6.4 5.6.4 5.6.4 5.6.4 r.4 |"));
 
         var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
         Assert.Equal([4.0, 5.0], reopened.MasterBars.Select(masterBar => masterBar.TimeSignatureNumerator));
@@ -291,7 +291,7 @@ public class BarCommandTests
     {
         string song = Song("0.6 2.6 3.6 0.6 | \\ts 3 4 0.6 2.6 3.6 |");
         var score = TestSongs.FromAlphaTex(song);
-        EditTestHelper.AssertSavedAs(score, TimeSignatureCommand.Remove(1), Song("0.6.4 2.6.4 3.6.4 0.6.4 | 0.6.4 2.6.4 3.6.4 |"));
+        EditTestHelper.AssertSavedAs(score, TimeSignatureCommand.Remove(1), Song("0.6.4 2.6.4 3.6.4 0.6.4 | 0.6.4 2.6.4 3.6.4 r.4 |"));
         Assert.Equal(4, score.MasterBars[1].TimeSignatureNumerator);
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), TimeSignatureCommand.Remove(1));
     }

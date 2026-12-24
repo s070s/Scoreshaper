@@ -45,7 +45,7 @@ public class LengthActionTests
     public void ClearBars_EmptiesTheOtherVoicesOfTheBar()
     {
         string song = Song("0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice 7.5.1 | 9.5.1 |");
-        AssertProven(song, () => new ClearBarsCommand(At(0)), "r.1 | 0.6.4 2.6.4 3.6.4 5.6.4 | \\voice r.1 | 9.5.1 |");
+        AssertProven(song, () => new ClearBarsCommand(At(0)), "r.1 | 0.6.4 2.6.4 3.6.4 5.6.4 | \\voice | 9.5.1 |");
 
         var score = TestSongs.FromAlphaTex(song);
         Assert.True(new ClearBarsCommand(At(0)).Apply(score).Success);
