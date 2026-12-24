@@ -283,4 +283,27 @@ public class TuningWindowStateTests
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void SetAll_KeepsTwoChangedNotesAtOnce()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        var result = state.SetAll(["D2", "A2", "D3", "G3", "B3", "D4"]);
+
+        Assert.True(result.Success);
+        Assert.Equal([38, 45, 50, 55, 59, 62], state.Pitches);
+    }
+
+    [Fact]
+    public void SetAll_WithOneWrongNote_RefusesAndChangesNothing()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        var result = state.SetAll(["D2", "A2", "D3", "G3", "B3", "nonsense"]);
+
+        Assert.False(result.Success);
+        Assert.Equal("Write string 1 as a note name like E2 or F#3.", result.Message);
+        Assert.Equal(StandardPitches, state.Pitches);
+    }
 }

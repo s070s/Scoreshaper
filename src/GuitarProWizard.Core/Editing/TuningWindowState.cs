@@ -58,10 +58,31 @@ public sealed class TuningWindowState
     {
         if (!NoteNames.TryParse(text, out int pitch))
         {
-            return EditResult.Refused($"Write string {StringNumber(index)} as a note name like E2 or F#3.");
+            return NotANote(index);
         }
 
         pitches[index] = pitch;
+        return EditResult.Done([]);
+    }
+
+    private EditResult NotANote(int index) => EditResult.Refused($"Write string {StringNumber(index)} as a note name like E2 or F#3.");
+
+    /// <summary>Sets every string from its note name (lowest first); refused with a plain sentence, and nothing changed, when one is not a note.</summary>
+    public EditResult SetAll(IReadOnlyList<string> texts)
+    {
+        var read = new List<int>();
+        for (int index = 0; index < StringCount; index++)
+        {
+            if (!NoteNames.TryParse(texts[index], out int pitch))
+            {
+                return NotANote(index);
+            }
+
+            read.Add(pitch);
+        }
+
+        pitches.Clear();
+        pitches.AddRange(read);
         return EditResult.Done([]);
     }
 

@@ -58,7 +58,14 @@ public partial class TuningWindow : Window, IDisposable
             return;
         }
 
-        var result = CommitAll() ? state.SetStringCount(count, EndBox.SelectedIndex == 0) : EditResult.Refused(ProblemText.Text);
+        if (!CommitAll())
+        {
+            // Only the number goes back: the typed texts stay, so the sentence speaks of a note that is still there.
+            CountBox.SelectedItem = state.StringCount;
+            return;
+        }
+
+        var result = state.SetStringCount(count, EndBox.SelectedIndex == 0);
         ProblemText.Text = result.Success ? "" : result.Message;
         BuildRows();
         ShowTuning();
@@ -103,12 +110,19 @@ public partial class TuningWindow : Window, IDisposable
         }
 
         CountBox.SelectedItem = state.StringCount;
+        ShowTuningName();
+    }
+
+    /// <summary>Shows the tuning's name and selects it in the named list when it is one; the boxes are left as they are.</summary>
+    private void ShowTuningName()
+    {
+        isRefreshing = true;
         NamedBox.SelectedItem = state.NamedTunings.Contains(state.TuningName) ? state.TuningName : null;
         TuningNameText.Text = state.TuningName;
         isRefreshing = false;
     }
 
-    /// <summary>Hands the typed note name over; false (with the sentence shown) when it is not a note.</summary>
+    /// <summary>Hands the typed note name of one box over; false (with the sentence shown) when it is not a note.</summary>
     private bool Commit(int index)
     {
         if (isRefreshing)
@@ -120,13 +134,27 @@ public partial class TuningWindow : Window, IDisposable
         ProblemText.Text = result.Success ? "" : result.Message;
         if (result.Success)
         {
-            ShowTuning();
+            // Only this box: another one may hold a note that is typed but not handed over yet.
+            BoxOf(index).Text = state.NoteName(index);
+            ShowTuningName();
         }
 
         return result.Success;
     }
 
-    private bool CommitAll() => Enumerable.Range(0, state.StringCount).All(Commit);
+    /// <summary>Hands all boxes over at once; false (with the sentence shown, and nothing changed) when one is not a note.</summary>
+    private bool CommitAll()
+    {
+        var texts = Enumerable.Range(0, state.StringCount).Select(index => BoxOf(index).Text).ToList();
+        var result = state.SetAll(texts);
+        ProblemText.Text = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            ShowTuning();
+        }
+
+        return result.Success;
+    }
 
     private void OnNamedChanged(object sender, SelectionChangedEventArgs eventArgs)
     {
