@@ -1521,6 +1521,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = LyricsTool.Fields,
             StartWith = LyricsTool.StartWith,
+            Following = LyricsTool.FollowFromBar,
             Preview = LyricsTool.Preview,
             ForgottenKeys = LyricsTool.ForgottenKeys,
         })

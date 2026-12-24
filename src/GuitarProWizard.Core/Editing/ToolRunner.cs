@@ -6,6 +6,9 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
     /// <summary>Shows the tool's change in the music while the dialog is open (null: the dialog shows only the sentence).</summary>
     public ToolTrial? Trial { get; init; }
 
+    /// <summary>The boxes that get a new text after a setting changed (<see cref="EditorTool.Following"/>); null: none. It reads the song as it is without a shown change.</summary>
+    public Func<ToolValues, IReadOnlyList<(string Key, string Text)>>? Following { get; init; }
+
     /// <summary>Whether the change is shown in the music now (the dialog's check box starts so).</summary>
     public bool ShowsChange { get; init; }
 
@@ -165,6 +168,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         {
             // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
             Trial = tool.NoTrial ? null : trial,
+            Following = tool.Following?.Invoke(screen),
             FocusKey = focusKey,
             ShowsChange = ShowsChange,
             ShowsChangeSet = OnShowsChangeSet,

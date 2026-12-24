@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The settings and the run of the Lyrics window (Note menu): one text box for each verse (Verse 1 to Verse 5), each opening with that verse's own lyrics from the cursor's bar
-/// (one line for each bar that has syllables). OK puts the text of every verse that was changed on the beats with notes from the From bar; a verse left as it was is not touched,
+/// (one line for each bar that has syllables) and following From bar until it is typed in. OK puts the text of every verse that was changed on the beats with notes from the From bar; a verse left as it was is not touched,
 /// and a verse emptied is taken off from that bar. One undo step.
 /// </summary>
 public static class LyricsTool
@@ -37,6 +37,40 @@ public static class LyricsTool
         var start = new List<(string Key, string Text)> { (BarKey, (bar + 1).ToString(CultureInfo.InvariantCulture)) };
         start.AddRange(Enumerable.Range(0, LyricsText.MostVerses).Select(verse => (TextKey(verse), LyricsText.Read(staff, verse, bar))));
         return start;
+    }
+
+    /// <summary>
+    /// The verse boxes follow From bar: a box that was not typed in gets the words the track has from the new bar, so the words of the old bar are never
+    /// written over it. Called once when the window opens; the function it gives is asked after every change.
+    /// </summary>
+    public static Func<ToolValues, IReadOnlyList<(string Key, string Text)>> FollowFromBar(EditorScreen screen)
+    {
+        var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
+        // What the window itself put in the boxes: a box that differs from it was typed in.
+        var filled = StartWith(screen).ToDictionary(pair => pair.Key, pair => pair.Text);
+        return values =>
+        {
+            int bar = values.Int(BarKey) - 1;
+            // A number that is only half typed names no bar yet.
+            return bar < 0 || bar >= staff.Bars.Count ? [] : FillUntouched(staff, bar, values, filled);
+        };
+    }
+
+    private static List<(string Key, string Text)> FillUntouched(Staff staff, int bar, ToolValues values, Dictionary<string, string> filled)
+    {
+        var boxes = new List<(string Key, string Text)>();
+        foreach (int verse in Enumerable.Range(0, LyricsText.MostVerses))
+        {
+            string key = TextKey(verse);
+            string words = LyricsText.Read(staff, verse, bar);
+            if (words != filled[key] && LyricsText.Split(values.Text(key)).SequenceEqual(LyricsText.Split(filled[key])))
+            {
+                filled[key] = words;
+                boxes.Add((key, words));
+            }
+        }
+
+        return boxes;
     }
 
     public static string Preview(EditorScreen screen, ToolValues values)

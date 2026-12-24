@@ -11,6 +11,9 @@ public class LyricsWindowTests
     // Bar 1: four notes, bar 2: a note, a rest, a note, a rest, bar 3: two notes.
     private const string Notes = "\\title \"T\" . \\track \"G\" :4 1.6 2.6 3.6 4.6 | 5.6 r 6.6 r | 7.6 8.6 |";
 
+    // The From bar box as a person types in it: empty, a bar the song does not have, then two real bars.
+    private static readonly string[] TypedBars = ["", "9", "3", "2"];
+
     private static EditorScreen Open() => new(new EditorSong(TestSongs.FromAlphaTex(Notes), "", SongPlace.New, [], []));
 
     private static string Lyrics(Score score) => string.Join(";", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)
@@ -81,6 +84,60 @@ public class LyricsWindowTests
         Assert.Equal("No verse is changed.", tool.Preview!(screen, withLyrics));
         Assert.Equal("Takes verse 1 off from bar 1 to the end of the song.", tool.Preview!(screen, withLyrics.With("text1", "")));
         Assert.Equal("There is no bar 9.", tool.Preview!(screen, values.With("bar", "9")));
+    }
+
+    /// <summary>What the window does after a setting changed: the boxes that follow it get their new text.</summary>
+    private static ToolValues Followed(ToolRequest request, ToolValues values) =>
+        (request.Following?.Invoke(values) ?? []).Aggregate(values, (now, box) => now.With(box.Key, box.Text));
+
+    /// <summary>Runs the Lyrics window as a person does: <paramref name="typing"/> changes the settings the window opened with.</summary>
+    private static EditResult RunWindow(EditorScreen screen, Func<ToolRequest, ToolValues> typing)
+    {
+        using var folder = new TempFolder("lyricswindow");
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), typing);
+        return runner.Run(EditorTools.Registry.ForAction(EditorAction.Lyrics)!, screen);
+    }
+
+    [Fact]
+    public void ANewFromBar_LeavesTheUntouchedVerseAsItWas_WhenOnlyAnotherVerseIsTyped()
+    {
+        using var screen = Open();
+        Assert.True(new SetLyricsCommand(0, 0, 0, "a b c d e f g h").Apply(screen.Score).Success);
+        string before = Lyrics(screen.Score);
+
+        var result = RunWindow(screen, request => Followed(request, request.Values.With("bar", "3")).With("text2", "x y"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1.1=a;1.2=b;1.3=c;1.4=d;2.1=e;2.3=f;3.1=g|x;3.2=h|y", Lyrics(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Lyrics(screen.Score));
+    }
+
+    [Fact]
+    public void ANewFromBar_ShowsTheWordsFromThere_ExceptInABoxThatWasTypedIn()
+    {
+        using var screen = Open();
+        Assert.True(new SetLyricsCommand(0, 0, 0, "a b c d e f g h").Apply(screen.Score).Success);
+        Assert.True(new SetLyricsCommand(0, 1, 0, "i j k l m n o p").Apply(screen.Score).Success);
+        var shown = new List<(string First, string Second)>();
+
+        RunWindow(screen, request =>
+        {
+            // The number box passes through an empty text and a bar the song does not have while a person types.
+            var values = Followed(request, request.Values.With("text2", "typed"));
+            foreach (string bar in TypedBars)
+            {
+                values = Followed(request, values.With("bar", bar));
+                shown.Add((values.Text("text1"), values.Text("text2")));
+            }
+
+            return request.Values;
+        });
+
+        Assert.Equal(("a b c d\r\ne f\r\ng h", "typed"), shown[0]);
+        Assert.Equal(("a b c d\r\ne f\r\ng h", "typed"), shown[1]);
+        Assert.Equal(("g h", "typed"), shown[2]);
+        Assert.Equal(("e f\r\ng h", "typed"), shown[3]);
     }
 
     [Fact]

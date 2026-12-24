@@ -294,22 +294,44 @@ public partial class ToolDialog : Window
             return;
         }
 
+        // The boxes that follow and the sentence read the music as it was when the dialog opened, not the change shown a moment ago; the timer shows the change again.
+        request.Trial?.TakeBackShown();
+        FollowSettingsWithGraph(ReadValues());
+        FillFollowingBoxes();
         var values = ReadValues();
-        FollowSettingsWithGraph(values);
-        values = ReadValues();
         foreach (var row in rows)
         {
             row.Shown.Visibility = row.Field.IsShown(values) ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // The sentence describes the music as it was when the dialog opened, not the change shown a moment ago; the timer shows the change again.
-        request.Trial?.TakeBackShown();
         bool isReady = values.Problem(request.Tool.Fields).Length == 0;
         PreviewText.Text = isReady ? request.Preview(values) : "";
         ProblemText.Text = "";
         DoneText.Text = "";
         trialTimer.Stop();
         trialTimer.Start();
+    }
+
+    /// <summary>The boxes that follow another setting from the song (the Lyrics window's verses follow From bar) get their new text.</summary>
+    private void FillFollowingBoxes()
+    {
+        if (request.Following is not { } follow)
+        {
+            return;
+        }
+
+        isSyncing = true;
+        try
+        {
+            foreach (var (key, text) in follow(ReadValues()))
+            {
+                rows.FirstOrDefault(row => row.Field.Key == key)?.Write(text);
+            }
+        }
+        finally
+        {
+            isSyncing = false;
+        }
     }
 
     /// <summary>The music shows what OK would do with the settings as they are now; nothing while a setting does not suit its field or would save something.</summary>
