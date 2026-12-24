@@ -331,7 +331,7 @@ public class PianoRollVoiceLayoutTests
         var layout = ReadAll(score);
 
         Assert.Equal(SkipReason.Tuplet, layout.Refusal);
-        layout.Notes.RemoveAt(0);
+        layout.Notes.RemoveAt(layout.Notes.Count - 1);
         var result = layout.Write(score);
 
         Assert.False(result.Success);
@@ -348,6 +348,7 @@ public class PianoRollVoiceLayoutTests
         var layout = ReadAll(score);
 
         Assert.Equal(SkipReason.Grace, layout.Refusal);
+        layout.Notes.RemoveAt(layout.Notes.Count - 1);
         Assert.False(layout.Write(score).Success);
     }
 

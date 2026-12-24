@@ -174,17 +174,7 @@ public sealed partial class RollGestures
     private RollNoteChange MovedNote(RollNote note)
     {
         int pitch = MovedPitch(note, movePitch);
-        bool followsGrid = note.InTuplet && moveTicks != 0 && SnapsNow;
-        int writtenTicks = followsGrid ? OnGridLength(note.WrittenTicks) : note.WrittenTicks;
-        int soundTicks = followsGrid ? OnGridLength(note.SoundTicks) : note.SoundTicks;
-        return new RollNoteChange(note.Start + moveTicks, writtenTicks, soundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
-    }
-
-    /// <summary>A length as a whole number of grid steps, at least one: a tuplet note that moves to a grid of another tuplet takes that grid's length.</summary>
-    private int OnGridLength(int ticks)
-    {
-        double steps = Math.Max(1, Math.Round(ticks / ExactStepTicks, MidpointRounding.AwayFromZero));
-        return (int)Math.Round(steps * ExactStepTicks, MidpointRounding.AwayFromZero);
+        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
     }
 
     /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it (0 to 24), else null and the fret choice picks one.</summary>

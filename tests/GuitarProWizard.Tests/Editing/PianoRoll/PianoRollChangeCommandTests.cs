@@ -241,7 +241,7 @@ public class PianoRollChangeCommandTests
         tuplet.TupletDenominator = 2;
         var before = EditTestHelper.SavedContent(score);
 
-        var result = screen.Apply(Command([Item(0, 1)], []));
+        var result = screen.Apply(Command([Item(1, 1)], []));
 
         Assert.False(result.Success);
         Assert.Contains("Bar 2 has a tuplet", result.Message);

@@ -410,7 +410,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         note.IsTieDestination = !opensChain;
         note.TieOrigin = null;
         note.TieDestination = null;
-        PlaceNote(note, planned);
+        PlaceNote(staff, note, planned);
 
         bool keepsOwnValues = !opensChain && part is not null && IsNear(PartStart(planned, part), piece.Start);
         if (!keepsOwnValues)
@@ -480,7 +480,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     }
 
     /// <summary>Gives the note its string and fret (or written pitch). A note that moved loses a harmonic: its sound would no longer be the pitch asked for.</summary>
-    private void PlaceNote(Note note, BeatNote planned)
+    internal static void PlaceNote(Staff staff, Note note, BeatNote planned)
     {
         var placed = planned.Note;
         // The same string number in a staff with another tuning may need another fret for the same pitch, so a different fret counts as a move too.

@@ -24,7 +24,14 @@ public enum NotePiece
 /// </summary>
 public sealed record RollNoteChange(
     long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null,
-    Note? Template = null, int? TemplatePitch = null, long? WrittenStart = null, NotePiece? Piece = null);
+    Note? Template = null, int? TemplatePitch = null, long? WrittenStart = null, NotePiece? Piece = null)
+{
+    /// <summary>True for a joined note: it reaches no further than the notes it replaces, so it may stay held over the notes between them.</summary>
+    public bool MayStayHeld { get; init; }
+
+    /// <summary>For a note of a recorded take the tick its key was really let go (not rounded to the grid); null for every other change.</summary>
+    public long? PlayedEndTick { get; init; }
+}
 
 /// <summary>
 /// Any time edit of the piano roll as one undo step: it removes the notes in <paramref name="removals"/> (a tie chain is addressed by its first
@@ -165,14 +172,9 @@ public sealed class RollChangeCommand(
 
         var (firstBar, lastBar) = BarRange(staff, RollTimeMap.From(score));
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
-        if (layout.Refusal is not null)
-        {
-            return EditResult.Refused(layout.Write(score).Problem);
-        }
-
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
-        string problem = ChangeNotes(staff, layout, out var plans);
+        string problem = ChangeNotes(staff, RollTimeMap.From(score), layout, out var plans);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -273,7 +275,7 @@ public sealed class RollChangeCommand(
     // ----- Notes -----
 
     /// <summary>Removes and adds the notes in the layout. "" or the refusal sentence.</summary>
-    private string ChangeNotes(Staff staff, VoiceLayout layout, out List<Plan> plans)
+    private string ChangeNotes(Staff staff, RollTimeMap time, VoiceLayout layout, out List<Plan> plans)
     {
         plans = [];
         var badVelocity = additions.FirstOrDefault(change => change.Velocity is < NotePerformance.MinVelocity or > NotePerformance.MaxVelocity);
@@ -307,6 +309,7 @@ public sealed class RollChangeCommand(
             sources.Add(source);
         }
 
+        var notesAsRead = layout.Notes.ToList();
         removed.ForEach(note => layout.Notes.Remove(note));
         for (int index = 0; index < additions.Count; index++)
         {
@@ -314,6 +317,9 @@ public sealed class RollChangeCommand(
             plans.Add(plan);
         }
 
+        var moved = plans.Select(plan => plan.Note).ToList();
+        RollTupletMoves.Apply(moved, notesAsRead, time, gridStepTicks, tripletGrid);
+        plans = plans.Select((plan, index) => plan with { Note = moved[index] }).ToList();
         layout.Notes.AddRange(plans.Select(plan => plan.Note));
         return "";
     }
@@ -340,6 +346,8 @@ public sealed class RollChangeCommand(
                 OffsetTicks = OffsetOf(change),
                 Pieces = change.Piece is null ? source.Pieces : null,
                 Template = NoteCopies.Clone(source.Template),
+                Source = change.Piece is null && change.Velocity is null ? source : null,
+                MayStayHeld = change.MayStayHeld,
             };
             if (change.Piece is { } piece)
             {
@@ -354,7 +362,11 @@ public sealed class RollChangeCommand(
             return new Plan(copy, change.Velocity ?? NoteFilter.VelocityOf(source.Template));
         }
 
-        var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note()) { OffsetTicks = OffsetOf(change) };
+        var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note())
+        {
+            OffsetTicks = OffsetOf(change),
+            PlayedEnd = change.PlayedEndTick,
+        };
         if (change.Velocity is { } given)
         {
             SetExactVelocity(fresh.Template, given);
@@ -385,6 +397,7 @@ public sealed class RollChangeCommand(
         {
             TemplatePitch = change.TemplatePitch,
             OffsetTicks = OffsetOf(change),
+            IsPasted = true,
         };
         if (change.Velocity is { } exact)
         {

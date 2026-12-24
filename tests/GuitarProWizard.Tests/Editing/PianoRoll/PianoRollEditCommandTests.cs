@@ -107,7 +107,7 @@ public class PianoRollEditCommandTests
     public void DuplicateBefore_OfTupletNotes_LeavesThemAndSaysWhy()
     {
         var screen = Open(TripletsThenQuarters);
-        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1, 2), Quarter);
+        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0, 1), Quarter);
 
         Assert.True(result.IsRefused);
         Assert.Contains("Nothing was changed", result.Refusal);

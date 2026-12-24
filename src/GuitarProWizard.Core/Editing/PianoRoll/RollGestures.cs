@@ -535,6 +535,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
         if (pressHit.Note is { InTuplet: true } grabbed)
         {
+            // A move by whole beats goes as it is, so a whole tuplet group that is moved stays that group.
+            long steps = RollGrid.SnapDelta(rawTicks, ExactStepTicks);
+            if (steps != 0 && steps % Model.Time.BeatTicks(Model.Time.BarAt(grabbed.WrittenStart)) == 0)
+            {
+                return steps;
+            }
+
             // A tuplet note follows the grid it is moved on: it lands on the grid (steps counted from its bar), so a triplet moved on a straight grid becomes straight.
             return RollGrid.Snap(Model.Time, Math.Max(0, grabbed.WrittenStart + rawTicks), ExactStepTicks, allowsPastEnd: true) - grabbed.WrittenStart;
         }

@@ -547,7 +547,7 @@ score takes it again when the roll is hidden.
 - If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
 
 **Record.** Choose **Play**, **Record** (no key). The song plays from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
-choose **Record** again. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths), replaces the notes of the active track
+choose **Record** again. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
 in the time you recorded (other tracks are not touched), and is one undo step. **Tidy takes** and **Timing offset** (**Settings**, **MIDI input**, **Recording**) work as in the piano roll, and the exact timing and loudness are kept for playback
 and for a **MIDI** save. While a take runs, step entry is paused. A take that cannot be written (a note no string can play) is refused whole, as in the roll. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
 While you hold keys, the message line names the chord they make.
@@ -1750,6 +1750,12 @@ More ways to work:
   inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
 - A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
   The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
+- When you move or copy **all** notes of a tuplet group by whole beats (drag, arrow keys, **Duplicate after** or **before**, the repeat
+  button), the group moves with them and stays the same tuplet. A copy tool still leaves a single tuplet note out and names it.
+- A held note keeps its length when you only change its pitch, string or fret, and when you move or paste it together with the notes
+  above it. A note you draw, or move onto another one, still shortens the earlier note.
+- A grace note, or a tuplet that is not whole groups, only stops the changes that would write its own bar again (time and length).
+  Pitch, string and fret can still change there, and the bars beside it stay free.
 - Editing another note leaves a tuplet as it is, also when a note is tied into it or out of it, or is held under its notes.
 - Editing another note leaves a tied note as it is written: every tied part keeps its value and dots, its bend or release, its vibrato,
   its slides and its effects. A tied note that you move or copy slides out (fall, rise, pick scrape) from its last part.
@@ -1886,7 +1892,8 @@ Good to know:
 - The take replaces the notes of the active track in the time you recorded. Other tracks are not touched.
 - On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note.
   On a drum track, the keys are the General MIDI drum numbers.
-- The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid.
+- The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid. When you hit the same key twice within one step, these hits are written finer, down to 1/64.
+- A note you hold on under the next ones, for more than a sixteenth, stays held.
 - In **Settings**, **MIDI input**, **Recording**: **Timing offset** (from -150 to 150 ms) makes up for the delay of your keyboard and sound: if your recorded notes land late, move it below 0; if they land early, above 0.
   **Tidy takes** is **Off** (timing as you played it) or **Light** (a note played close to a beat also sounds exactly on it).
 - A **MIDI** save (**.mid**) keeps the exact timing. A **Guitar Pro** save (**.gp**) rounds it to the grid, like the other exact values (see **The roll and your Guitar Pro file**).

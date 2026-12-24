@@ -117,7 +117,10 @@ public sealed class RollRecordTakeCommand(
         }
 
         return new RollNoteChange(
-            note.ExactStartTick, note.WrittenLengthTicks, note.ExactLengthTicks, note.Pitch, Velocity: velocity, WrittenStart: note.WrittenStartTick);
+            note.ExactStartTick, note.WrittenLengthTicks, note.ExactLengthTicks, note.Pitch, Velocity: velocity, WrittenStart: note.WrittenStartTick)
+        {
+            PlayedEndTick = note.ExactStartTick + note.TidiedTicks + note.ExactLengthTicks,
+        };
     }
 
     /// <summary>The notes of the edited voice that start in the recorded time: the take replaces them (BR-GH22). A tie chain is addressed by its first note.</summary>

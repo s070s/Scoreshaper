@@ -32,6 +32,20 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     /// <summary>The tuplet group of the beat the note was read from (null = a plain beat or a new note). The layout keeps the note in it while the note still sits on whole places of it.</summary>
     internal TupletCell? Cell { get; init; }
 
+    /// <summary>The note as read that the change moves or changes; null for a note that is new, pasted, cut in parts or given a velocity.</summary>
+    internal PlacedNote? Source { get; init; }
+
+    internal bool IsPasted { get; init; }
+
+    /// <summary>True for a joined note: it reaches no further than the notes it replaces, so it may stay held.</summary>
+    internal bool MayStayHeld { get; init; }
+
+    /// <summary>For a note of a recorded take the tick its key was really let go (not rounded, not tidied); else null.</summary>
+    internal long? PlayedEnd { get; init; }
+
+    /// <summary>A grace note takes no written time: it is never laid out, only its pitch or string can change.</summary>
+    internal bool IsGrace { get; init; }
+
     /// <summary>A brand-new note with the same written and sound length; a null string is chosen when it is written.</summary>
     public static PlacedNote New(long start, int ticks, int pitch, int? stringNumber = null) =>
         new(start, ticks, ticks, pitch, stringNumber, new Note());

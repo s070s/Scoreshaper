@@ -803,7 +803,7 @@ public class PianoRollReviewFixTests
 
         AssertDone(screen.Apply(RollKeyEdits.MoveInPitch(model, [other], Context, 1).Command!));
 
-        Assert.Equal("0+960:40,45 960+960:~40,54 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Equal("0+960:40,45 960+960:~40,54 1920+960:r 2880+960:r", Describe(screen.Score, 0));
         Assert.Equal(2 * Quarter, ModelOf(screen).NotesInBar(0).Single(note => note.Pitch == 40).WrittenTicks);
     }
 
@@ -816,7 +816,7 @@ public class PianoRollReviewFixTests
 
         AssertDone(screen.Apply(RollStrings.ChangeString(model, strings, [ItemOfString(model, 0, HighString)], Context, -1).Command!));
 
-        Assert.Equal("0+960:40,45 960+960:~40,53 1920+1920:r", Describe(screen.Score, 0));
+        Assert.Equal("0+960:40,45 960+960:~40,53 1920+960:r 2880+960:r", Describe(screen.Score, 0));
     }
 
     [Fact]

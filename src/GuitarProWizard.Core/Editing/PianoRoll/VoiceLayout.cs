@@ -21,7 +21,10 @@ public sealed class VoiceLayout
     private readonly List<PlacedNote> notesAsRead = [];
     private readonly Dictionary<SelectedItem, PlacedNote> notesByItem = [];
     private readonly Dictionary<Beat, TupletCell> cellOf = new(ReferenceEqualityComparer.Instance);
-    private string refusalSentence = "";
+    private readonly Dictionary<PlacedNote, Note> firstNoteOf = new(ReferenceEqualityComparer.Instance);
+
+    // The bars with a grace note or a broken tuplet (by bar index, to the sentence that refuses to write them again).
+    private readonly Dictionary<int, string> unwritableBars = [];
 
     // Bars that hold more music than their time signature: the notes read from them, those of them that reach past the end of their bar, and
     // the bars that must not be written again (by bar index, to the long bar to name; a tie carries its music into later bars).
@@ -48,7 +51,7 @@ public sealed class VoiceLayout
     /// <summary>The notes of the range. A tie chain is one note, placed at its first note.</summary>
     public List<PlacedNote> Notes { get; } = [];
 
-    /// <summary>Why time edits are refused in this range: a tuplet or a grace note. Null when they are allowed.</summary>
+    /// <summary>The first tuplet or grace note in the range, whose bar cannot be written again (a time edit of it is refused). Null when there is none.</summary>
     public SkipReason? Refusal { get; private set; }
 
     /// <summary>Write every bar of the range again even when its notes did not change (for a caller that wants the beats made fresh).</summary>
@@ -89,11 +92,6 @@ public sealed class VoiceLayout
     /// </summary>
     public LayoutWriteResult Write(Score score)
     {
-        if (Refusal is not null)
-        {
-            return Failure(refusalSentence);
-        }
-
         var notesNow = Notes.ToHashSet();
         var lost = notesOfLongBars.FirstOrDefault(note => !notesNow.Contains(note));
         if (lost is not null)
@@ -107,17 +105,36 @@ public sealed class VoiceLayout
         // Music past the end of a long bar stays where it is written, so it is no part of the bars after it.
         var before = notesAsRead.Where(note => !notesPastTheEnd.Contains(note)).ToList();
         var now = Notes.Where(note => !notesPastTheEnd.Contains(note)).ToList();
-        string problem = planner.Plan(now, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), before);
+        var laidOutBefore = before.Where(note => !note.IsGrace).ToList();
+        string problem = planner.Plan(now.Where(note => !note.IsGrace), VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), laidOutBefore);
         if (problem.Length > 0)
         {
             return Failure(problem);
         }
 
-        var changed = planner.ChangedBars(before, RewriteEveryBar);
+        if (!RewriteEveryBar && RollRetune.IsRetune(before, now, planner.CutNotes))
+        {
+            var retuned = RollRetune.Added(before, now);
+            // A bar that is too long only by rests at its end is written again, which trims them.
+            var retunedBars = retuned.Select(note => staff.Bars[bars[BarSpan.PositionAt(bars, note.WrittenStart)].Index]);
+            if (BarRules.Check(retunedBars).Length == 0)
+            {
+                return Retune(staff, planner, retuned);
+            }
+        }
+
+        var graceBars = BarsOfChangedGraceNotes(bars, before, now);
+        var changed = planner.ChangedBars(laidOutBefore, RewriteEveryBar).Union(graceBars).OrderBy(bar => bar.Index).ToList();
         var locked = changed.FirstOrDefault(bar => longBarBehind.ContainsKey(bar.Index));
         if (locked is not null)
         {
             return Failure(LongBarSentence(longBarBehind[locked.Index]));
+        }
+
+        var unwritable = changed.FirstOrDefault(bar => unwritableBars.ContainsKey(bar.Index));
+        if (unwritable is not null)
+        {
+            return Failure(unwritableBars[unwritable.Index]);
         }
 
         problem = changed.Count > 0 ? Rewrite(staff, planner, changed) : "";
@@ -131,6 +148,37 @@ public sealed class VoiceLayout
     }
 
     private static LayoutWriteResult Failure(string problem) => new(false, problem, [], []);
+
+    /// <summary>A grace note is not laid out, so a change that adds or takes one away is seen here: its bar would have to be written again.</summary>
+    private static IEnumerable<BarSpan> BarsOfChangedGraceNotes(List<BarSpan> bars, List<PlacedNote> before, List<PlacedNote> now) =>
+        before.Except(now).Concat(now.Except(before)).Where(note => note.IsGrace).Select(note => bars[BarSpan.PositionAt(bars, note.WrittenStart)]);
+
+    /// <summary>Writes new pitches and strings into the written notes; no beat is made or removed.</summary>
+    private LayoutWriteResult Retune(Staff staff, LayoutPlanner planner, List<PlacedNote> retuned)
+    {
+        var changes = retuned.Select(note => (Note: note, First: firstNoteOf[note.Source!])).ToList();
+        var voices = changes.SelectMany(change => SkipRules.TieOf(change.First)).Select(part => part.Beat.Voice).Distinct().ToList();
+        var barIndexes = voices.Select(voice => (int)voice.Bar.Index).Order().ToList();
+        int locked = barIndexes.FindIndex(longBarBehind.ContainsKey);
+        if (locked >= 0)
+        {
+            return Failure(LongBarSentence(longBarBehind[barIndexes[locked]]));
+        }
+
+        var linked = RollTechniqueKeeper.Linked(voices);
+        string problem = RollRetune.Write(staff, changes, planner.Beats);
+        if (problem.Length > 0)
+        {
+            return Failure(problem);
+        }
+
+        var barsToFinish = voices.Select(voice => voice.Bar).ToList();
+        BarRules.Finish(barsToFinish);
+        Notice = RollTechniqueKeeper.Dropped(linked);
+        NoteCommand.RefreshBars(barsToFinish);
+        var placed = changes.Select(change => new PlacedResult(change.Note, BeatPosition.Of(change.First.Beat), Selection.NoteKey(change.First))).ToList();
+        return new LayoutWriteResult(true, "", barIndexes, placed);
+    }
 
     private static string LongBarSentence(int barIndex) =>
         $"Bar {barIndex + 1} holds more music than its time signature, so its notes cannot be changed in the piano roll. "
@@ -163,8 +211,8 @@ public sealed class VoiceLayout
     }
 
     /// <summary>
-    /// Finds the beats the notes cannot be moved or resized in: a grace note, or a tuplet that is not whole groups of its ratio (the whole groups are read
-    /// into <see cref="cellOf"/>, and the layout writes them again).
+    /// Finds the bars that cannot be written again: a grace note, or a tuplet that is not whole groups of its ratio (the whole groups are read into
+    /// <see cref="cellOf"/>, and the layout writes them again).
     /// </summary>
     private void FindRefusal(Staff staff)
     {
@@ -179,15 +227,16 @@ public sealed class VoiceLayout
 
             var grace = voice.Beats.FirstOrDefault(beat => beat.GraceType != GraceType.None);
             var beatWithReason = grace ?? brokenTuplet;
-            if (beatWithReason is null || Refusal is not null)
+            if (beatWithReason is null)
             {
                 continue;
             }
 
             var reason = grace is not null ? SkipReason.Grace : SkipReason.Tuplet;
-            Refusal = reason;
+            Refusal ??= reason;
             string what = reason == SkipReason.Grace ? "a grace note" : "a tuplet";
-            refusalSentence = $"Bar {beatWithReason.Voice.Bar.Index + 1} has {what}, so its notes cannot be moved or resized in time. {SkipRules.FixFor(reason)}";
+            int barIndex = (int)beatWithReason.Voice.Bar.Index;
+            unwritableBars[barIndex] = $"Bar {barIndex + 1} has {what}, so its notes cannot be moved or resized in time. {SkipRules.FixFor(reason)}";
         }
     }
 
@@ -260,8 +309,9 @@ public sealed class VoiceLayout
         var effects = BeatEffects.Of(beat);
         foreach (var note in beat.Notes.Where(StartsChain))
         {
-            var placed = ReadNote(note, beatStart, effects) with { Cell = cellOf.GetValueOrDefault(beat) };
+            var placed = ReadNote(note, beatStart, effects) with { Cell = cellOf.GetValueOrDefault(beat), IsGrace = beat.GraceType != GraceType.None };
             Notes.Add(placed);
+            firstNoteOf[placed] = note;
             notesByItem[new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note))] = placed;
         }
     }

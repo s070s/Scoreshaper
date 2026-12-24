@@ -104,7 +104,8 @@ internal static class RollOperationSupport
     /// The selected notes without those the roll cannot change in time (tuplets and grace notes, D-skip), and the sentence that names what was left.
     /// <paramref name="extraReason"/> adds reasons of one operation (a drum track for Set pitch).
     /// </summary>
-    public static ChosenNotes Choose(Score score, IReadOnlyCollection<SelectedItem> selection, RollModel model, Func<Beat, RollNote, SkipReason?>? extraReason = null)
+    public static ChosenNotes Choose(
+        Score score, IReadOnlyCollection<SelectedItem> selection, RollModel model, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false)
     {
         var selected = SelectedNotes(score, model, selection);
         if (selected.Count == 0)
@@ -112,18 +113,22 @@ internal static class RollOperationSupport
             return new ChosenNotes([], new SkipReport(), NoneSelected);
         }
 
-        return SplitSkipped(score, selected, extraReason);
+        return SplitSkipped(score, selected, extraReason, keepsWholeTuplets);
     }
 
-    public static ChosenNotes SplitSkipped(Score score, IEnumerable<RollNote> candidates, Func<Beat, RollNote, SkipReason?>? extraReason = null)
+    /// <summary><paramref name="keepsWholeTuplets"/> (the copy tools) keeps the notes of a tuplet group that are all among the candidates.</summary>
+    public static ChosenNotes SplitSkipped(
+        Score score, IEnumerable<RollNote> candidates, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false)
     {
+        var items = keepsWholeTuplets ? candidates.Select(note => note.Item).ToHashSet() : [];
         var kept = new List<RollNote>();
         var report = new SkipReport();
         var reportedBeats = new HashSet<Beat>();
         foreach (var note in candidates)
         {
             var beat = Selection.Find(score, note.Position);
-            var reason = note.IsGrace ? SkipReason.Grace : note.InTuplet ? SkipReason.Tuplet : (SkipReason?)null;
+            bool isInPartOfATuplet = note.InTuplet && !(keepsWholeTuplets && beat is not null && RollTupletMoves.IsWholeGroupChosen(beat, items));
+            var reason = note.IsGrace ? SkipReason.Grace : isInPartOfATuplet ? SkipReason.Tuplet : (SkipReason?)null;
             reason ??= beat is null ? null : extraReason?.Invoke(beat, note);
             if (reason is null)
             {

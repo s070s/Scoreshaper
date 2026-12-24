@@ -86,12 +86,18 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     internal const int GridTicks = 60; // a 64th note
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
+    private const int LegatoOverlapTicks = 240; // a recorded note played on for no more than a sixteenth after the next one starts is legato, not held
     internal const int OnPlaceTolerance = 2;
 
     /// <summary>The notes that start together: the first note's start, the 64th they are written on, and the notes.</summary>
     private sealed record StartGroup(long FirstKey, long Slot, List<PlacedNote> Notes);
 
     private HashSet<PlacedNote> unchangedNotes = [];
+
+    // The changed notes that may stay held (by their template), and where a held note must end because a later note needs its string.
+    private readonly HashSet<Note> heldChangedNotes = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Note, long> forcedEnds = new(ReferenceEqualityComparer.Instance);
+    private bool releasedHeldNote;
     private readonly Dictionary<Note, long> heldEnds = new(ReferenceEqualityComparer.Instance);
     private List<StartGroup> cutGroups = [];
     private List<TupletCell> tupletCells = [];
@@ -130,14 +136,16 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         tupletCells = FindTupletCells(all);
-        CutNotes = CutOverlaps(all);
-        problem = BuildBeats();
-        if (problem.Length > 0)
+        forcedEnds.Clear();
+        do
         {
-            return problem;
+            releasedHeldNote = false;
+            CutNotes = CutOverlaps(all);
+            problem = BuildBeats();
+            problem = problem.Length > 0 ? problem : ResolveNotes(firstBeat);
         }
+        while (releasedHeldNote);
 
-        problem = ResolveNotes(firstBeat);
         if (problem.Length == 0)
         {
             AddHeldNotes();
@@ -221,20 +229,39 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     // ----- Overlaps -----
 
     /// <summary>
-    /// One voice never holds two overlapping notes, but only a new, moved or resized note cuts others (D-overlap): a changed note ends where the next beat
-    /// starts. A note that did not change is cut only by a later beat that holds a changed note it clashes with: one of its pitch or string, one that
-    /// starts where none of the note's own written pieces start (the note would sound under it) unless it goes on a chord mate. A tuplet group whose places the note
-    /// does not end on cuts it too. Otherwise it is never cut: it is written on as tied pieces in each later beat it spans.
+    /// One voice never holds two overlapping notes, but only a new, drawn onto or lengthened note cuts others (D-overlap): such a note ends where the next
+    /// beat starts. A note that did not change, that only changed its pitch or string, that moved or was pasted with others, or that was held in a take, is
+    /// cut only by a later beat that holds a note it clashes with (one of its pitch or string), or a note that is new to it and starts where none of its own
+    /// written pieces start (the note would sound under it) unless it goes on a chord mate. A tuplet group whose places the note does not end on cuts it
+    /// too. Otherwise it is never cut: it is written on as tied pieces in each later beat it spans.
     /// </summary>
     private List<PlacedNote> CutOverlaps(List<PlacedNote> notes)
     {
         var groups = GroupByStart(notes);
         var cuttingGroups = Enumerable.Range(0, groups.Count).Where(index => HasChangedNote(groups[index]) || TupletCellAt(groups[index].Slot) is not null).ToList();
+        var allGroups = Enumerable.Range(0, groups.Count).ToList();
         cutGroups = [];
+        heldChangedNotes.Clear();
         for (int index = 0; index < groups.Count; index++)
         {
             long nextStart = index + 1 < groups.Count ? groups[index + 1].Slot : long.MaxValue;
-            var cutNotes = groups[index].Notes.Select(note => CutAt(note, StartKeyOf(note), unchangedNotes.Contains(note) ? NextCutOf(note, index, groups, cuttingGroups) : nextStart)).ToList();
+            var cutNotes = new List<PlacedNote>();
+            foreach (var note in groups[index].Notes)
+            {
+                long end = nextStart;
+                if (unchangedNotes.Contains(note))
+                {
+                    end = NextCutOf(note, index, groups, cuttingGroups);
+                }
+                else if (CanStayHeld(note, nextStart))
+                {
+                    heldChangedNotes.Add(note.Template);
+                    end = NextCutOf(note, index, groups, allGroups);
+                }
+
+                cutNotes.Add(CutAt(note, StartKeyOf(note), Math.Min(end, forcedEnds.GetValueOrDefault(note.Template, long.MaxValue))));
+            }
+
             cutGroups.Add(groups[index] with { Notes = cutNotes });
         }
 
@@ -243,13 +270,67 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     private bool HasChangedNote(StartGroup group) => group.Notes.Any(note => !unchangedNotes.Contains(note));
 
-    /// <summary>The slot of the first later group that cuts the unchanged note (the longest tick when none does); only groups with a changed note or a tuplet are looked at.</summary>
+    /// <summary>True for a changed note that may be written past the next beat. A drum hit is never tied, so nothing is held on a drum staff.</summary>
+    private bool CanStayHeld(PlacedNote note, long nextStart)
+    {
+        if (staff.IsPercussion)
+        {
+            return false;
+        }
+
+        if (note.PlayedEnd is { } playedEnd)
+        {
+            return nextStart != long.MaxValue && playedEnd - nextStart > LegatoOverlapTicks;
+        }
+
+        return KeptItsTime(note) || ShiftOf(note) is not null;
+    }
+
+    /// <summary>True for a changed note that starts where it did and reaches no further (only its pitch or string changed, or it was shortened or joined).</summary>
+    private bool KeptItsTime(PlacedNote note) =>
+        !staff.IsPercussion
+        && (note.MayStayHeld || (note.Source is { } source && note.WrittenStart == source.WrittenStart && note.WrittenTicks <= source.WrittenTicks));
+
+    /// <summary>How far a note moved with its length kept, so notes moved together have the same value; pasted notes share one of their own; null for any other note.</summary>
+    private long? ShiftOf(PlacedNote note)
+    {
+        if (staff.IsPercussion)
+        {
+            return null;
+        }
+
+        if (note.IsPasted)
+        {
+            return long.MaxValue;
+        }
+
+        return note.Source is { } source && note.WrittenTicks == source.WrittenTicks ? note.WrittenStart - source.WrittenStart : null;
+    }
+
+    /// <summary>True when the other note is new to the held note: it was not there before, or did not move or play along with it.</summary>
+    private bool IsNewTo(PlacedNote other, PlacedNote held)
+    {
+        if (unchangedNotes.Contains(held) || KeptItsTime(held))
+        {
+            return !unchangedNotes.Contains(other) && !KeptItsTime(other);
+        }
+
+        return held.PlayedEnd is not null ? other.PlayedEnd is null : ShiftOf(other) != ShiftOf(held);
+    }
+
+    /// <summary>The slot of the first later group of <paramref name="cuttingGroups"/> that cuts the held note (the longest tick when none does).</summary>
     private long NextCutOf(PlacedNote note, int index, List<StartGroup> groups, List<int> cuttingGroups)
     {
         int found = cuttingGroups.BinarySearch(index);
+        long noteEnd = SlotOf(StartKeyOf(note) + Math.Max(note.WrittenTicks, note.SoundTicks));
         for (int position = found >= 0 ? found + 1 : ~found; position < cuttingGroups.Count; position++)
         {
             var group = groups[cuttingGroups[position]];
+            if (group.Slot >= noteEnd)
+            {
+                break;
+            }
+
             if (CutsHeldNote(note, groups[index], group))
             {
                 return group.Slot;
@@ -260,8 +341,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// A group cuts an unchanged note when it is in a tuplet the note does not fit, or holds a changed note of the same pitch (or the same string), or a changed note that starts in the
-    /// middle of the note and is not the next piece of a chord mate. A changed note on another pitch and string that starts at one of the note's pieces lets it go on.
+    /// A group cuts a held note when it is in a tuplet the note does not fit, or holds a note of the same pitch (or the same string), or a new note that starts in the
+    /// middle of the note and is not the next piece of a chord mate. A new note on another pitch and string that starts at one of the note's pieces lets it go on.
     /// A group that holds the next piece of a changed note that began with this note (the cut of one note of a chord) lets it go on too, as tied pieces
     /// across the new beat, so cutting one note of a chord keeps the others held.
     /// </summary>
@@ -272,10 +353,18 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return true;
         }
 
-        bool clashes = group.Notes.Any(other => !unchangedNotes.Contains(other)
+        bool isUnchanged = unchangedNotes.Contains(note);
+        bool clashes = group.Notes.Any(other => (!isUnchanged || !unchangedNotes.Contains(other))
             && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
-        bool startsAtOwnPiece = note.Pieces?.Any(piece => SlotOf(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false;
-        return clashes || (HasChangedNote(group) && !startsAtOwnPiece && !ContinuesChordMate(note, noteGroup, group));
+        if (clashes || !group.Notes.Any(other => IsNewTo(other, note)))
+        {
+            return clashes;
+        }
+
+        // Only a note that stays where it was goes on under a new note at one of its own tied pieces.
+        bool staysPut = isUnchanged || KeptItsTime(note);
+        bool startsAtOwnPiece = staysPut && (note.Pieces?.Any(piece => SlotOf(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false);
+        return !startsAtOwnPiece && !ContinuesChordMate(note, noteGroup, group);
     }
 
     /// <summary>
@@ -387,16 +476,30 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// Where the notes of the beat end it: at its shortest unchanged note (a longer one is held on in the beats after), but never before the end of a changed note,
-    /// whose length the caller chose; a beat of changed notes only lasts to its longest.
+    /// Where the notes of the beat end it: at its shortest unchanged or held note (a longer one is held on in the beats after), but never before the end of
+    /// another changed note, whose length the caller chose; a beat of such notes only lasts to its longest.
     /// </summary>
     private long BeatEndOf(LayoutBeat beat)
     {
-        var unchanged = beat.Placed.Where(unchangedNotes.Contains).ToList();
-        var changed = beat.Placed.Where(note => !unchangedNotes.Contains(note)).ToList();
+        bool hasUnchanged = beat.Placed.Any(unchangedNotes.Contains);
+        var unchanged = beat.Placed.Where(note => unchangedNotes.Contains(note) || IsHeldInBeat(note, hasUnchanged)).ToList();
+        var changed = beat.Placed.Except(unchanged).ToList();
         long shortestUnchanged = unchanged.Count > 0 ? unchanged.Min(EndSlotOf) : long.MinValue;
         long longestChanged = changed.Count > 0 ? changed.Max(EndSlotOf) : long.MinValue;
         return Math.Max(shortestUnchanged, longestChanged);
+    }
+
+    /// <summary>A held changed note counts like an unchanged one; a note moved onto an unchanged one of the same start still becomes part of its chord.</summary>
+    private bool IsHeldInBeat(PlacedNote note, bool beatHasUnchanged)
+    {
+        if (!heldChangedNotes.Contains(note.Template))
+        {
+            return false;
+        }
+
+        long? shift = ShiftOf(note);
+        // Joined notes of one strummed chord end a few ticks apart, so among themselves the longest still decides.
+        return note.PlayedEnd is not null || shift == 0 || (note.MayStayHeld ? beatHasUnchanged : shift is not null && !beatHasUnchanged);
     }
 
     // ----- Held notes -----
@@ -756,6 +859,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         string clash = FindSharedString(beat, strings);
+        if (clash.Length == 0 && ReleaseHeld(beat, number => number is not null && strings.Contains(number)))
+        {
+            clash = "A held note is on a string that a later note needs.";
+        }
+
         string chosen = clash.Length > 0 ? clash : ChooseFreeStrings(beat, strings, frets, hand);
         return chosen.Length > 0 ? chosen : AddBeatNotes(beat, strings, frets);
     }
@@ -822,6 +930,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             if (chosen[position] is not { } stringNumber)
             {
                 var note = beat.Placed[freeIndexes[position]];
+                ReleaseHeld(beat, number => number is { } held && StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, held, note.Pitch)));
                 return $"The note {Describe(note)} cannot be played on a free string of this track. {SkipRules.FixFor(SkipReason.NoPlayablePlace)}";
             }
 
@@ -845,8 +954,24 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>The strings of the notes held on into the beat (they sound there, so no other note of the beat may take their strings).</summary>
-    private static IEnumerable<int> HeldStrings(LayoutBeat beat) =>
-        beat.Held.Select(held => held.Origin.Notes.FirstOrDefault(entry => ReferenceEquals(entry.Note.Template, held.Note.Template))?.StringNumber).OfType<int>();
+    private static IEnumerable<int> HeldStrings(LayoutBeat beat) => beat.Held.Select(HeldStringOf).OfType<int>();
+
+    private static int? HeldStringOf(HeldNote held) =>
+        held.Origin.Notes.FirstOrDefault(entry => ReferenceEquals(entry.Note.Template, held.Note.Template))?.StringNumber;
+
+    /// <summary>Ends the first note held into the beat whose string is needed where the beat starts, so the notes are laid out again; false when none is.</summary>
+    private bool ReleaseHeld(LayoutBeat beat, Func<int?, bool> isNeeded)
+    {
+        var blocking = beat.Held.FirstOrDefault(held => isNeeded(HeldStringOf(held)));
+        if (blocking is null)
+        {
+            return false;
+        }
+
+        forcedEnds[blocking.Note.Template] = beat.Start;
+        releasedHeldNote = true;
+        return true;
+    }
 
     private string AddBeatNotes(LayoutBeat beat, int?[] strings, int[] frets)
     {

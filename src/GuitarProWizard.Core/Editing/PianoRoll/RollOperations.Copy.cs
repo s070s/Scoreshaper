@@ -15,7 +15,7 @@ public static partial class RollOperations
     /// <summary>Duplicate before (FR-E10): copies of the selected notes right before the selection, as far back as the selection is long (rounded up to the grid); the originals are kept.</summary>
     public static RollOperationResult DuplicateBefore(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -40,7 +40,7 @@ public static partial class RollOperations
     public static RollOperationResult DuplicateIntoTimeSelection(
         Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollTimeRange? timeSelection, int stepTicks, GridTuplet tripletGrid = default)
     {
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -94,7 +94,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Choose how many copies to make.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -125,7 +125,7 @@ public static partial class RollOperations
     /// <summary>The faint marks of the copies <see cref="Repeat"/> would make, to show while the repeat button is dragged; none when the selection cannot be repeated.</summary>
     public static IReadOnlyList<RollGhost> RepeatGhosts(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks)
     {
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0 || copies * chosen.Notes.Count > MostNotesIntoTime)
         {
             return [];
@@ -138,7 +138,7 @@ public static partial class RollOperations
     /// <summary>The distance between a note and its copy that <see cref="Repeat"/> and <see cref="RepeatGhosts"/> use; 0 when the selection cannot be repeated.</summary>
     public static long RepeatDistance(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks)
     {
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         return chosen.Refusal.Length > 0 ? 0 : RoundedSpan(model, chosen.Notes, stepTicks);
     }
 

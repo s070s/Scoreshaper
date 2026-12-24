@@ -16,7 +16,7 @@ public static partial class RollOperations
     /// <summary>Duplicate after (FR-E09): copies of the selected notes right after the selection, the originals kept (GL17: refused when the copies do not fit).</summary>
     public static RollOperationResult DuplicateAfter(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -358,7 +358,7 @@ public static partial class RollOperations
         var first = group[0];
         int writtenTicks = (int)(group.Max(note => note.Start + note.WrittenTicks) - first.Start);
         int soundTicks = (int)(group.Max(note => note.Start + note.SoundTicks) - first.Start);
-        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart);
+        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart) { MayStayHeld = true };
     }
 
     /// <summary>
