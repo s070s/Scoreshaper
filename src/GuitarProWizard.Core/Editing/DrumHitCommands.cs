@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -60,6 +61,48 @@ public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : Not
     protected override void Change(Beat beat)
     {
         beat.RemoveNote(DrumHits.Find(beat, sound)!);
+        NumberNotes(beat);
+        if (beat.Notes.Count == 0)
+        {
+            BeatEffects.ClearNoteMarks(beat);
+        }
+    }
+}
+
+/// <summary>Makes a hit of one drum a hit of another one in one step, so the beat is never without it and keeps its marks (a drum roll).</summary>
+public sealed class ReplaceDrumHitCommand(BeatPosition position, int oldSound, int newSound) : NoteCommand(position)
+{
+    public override string Description => $"Add {DrumKit.NameOf(newSound)} hit";
+
+    protected override bool NeedsStrings => false;
+
+    protected override string Check(Beat beat)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        if (!staff.IsPercussion)
+        {
+            return DrumHits.NotADrumTrack;
+        }
+
+        if (DrumHits.Find(beat, oldSound) is null)
+        {
+            return $"This beat has no {DrumKit.NameOf(oldSound)} hit.";
+        }
+
+        if (DrumKit.IndexOf(staff, newSound) < 0)
+        {
+            return "This drum track has no such drum.";
+        }
+
+        bool isTaken = newSound != oldSound && DrumHits.Find(beat, newSound) is not null;
+        return isTaken ? $"This beat has a {DrumKit.NameOf(newSound)} hit already." : "";
+    }
+
+    protected override void Change(Beat beat)
+    {
+        beat.RemoveNote(DrumHits.Find(beat, oldSound)!);
+        var note = new Note { PercussionArticulation = DrumKit.IndexOf(beat.Voice.Bar.Staff, newSound), Id = NextNoteId(beat) };
+        beat.AddNote(note);
         NumberNotes(beat);
     }
 }

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -72,7 +73,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
             var moves = new List<NoteMove>();
             var trills = NewSecondNotes(beat, notes, pitches);
-            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches)) || !SecondNotesFit(beat, trills, newPitches, moves))
+            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches)) || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
             {
                 skipped.Add(beat);
             }
@@ -84,6 +85,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         SkipWholeTies(plan, skipped, notesByBeat);
+        // A beat skipped after its notes were planned for voice 2 sends none there.
+        skipped.ForEach(overflow.Forget);
         plan.AddRange(resized.Select(change => (change.Beat, new List<NoteMove>())));
 
         if (plan.Count == 0)
@@ -93,7 +96,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         var result = MovePlanner.Write(plan, out var before, () =>
         {
-            overflow.Write();
+            overflow.Write(secondNotes);
             WriteResized();
             WriteSecondNotes(plan, secondNotes);
         });
@@ -145,10 +148,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         return secondNotes;
     }
 
-    private static bool SecondNotesFit(Beat beat, Dictionary<Note, int> secondNotes, Dictionary<Note, int> newPitches, List<NoteMove> moves)
+    private static bool SecondNotesFit(Beat beat, Dictionary<Note, int> secondNotes, Dictionary<Note, int> newPitches, List<NoteMove> moves, SecondVoiceWrite overflow)
     {
         var staff = beat.Voice.Bar.Staff;
-        return !staff.IsStringed || secondNotes.All(trill =>
+        // A note on its way to voice 2 is not in the moves: whether its trill fits is seen when it is written there.
+        return !staff.IsStringed || secondNotes.Where(trill => !overflow.Has(trill.Key)).All(trill =>
         {
             var move = moves.FirstOrDefault(candidate => candidate.Note == trill.Key);
             int fret = move?.Fret ?? (int)trill.Key.Fret;
@@ -411,6 +415,10 @@ internal sealed class SecondVoiceWrite
 
     public bool Has(Beat beat) => placements.Any(placement => placement.Beat == beat);
 
+    public bool Has(Note note) => placements.Any(placement => placement.Note == note);
+
+    public void Forget(Beat beat) => placements.RemoveAll(placement => placement.Beat == beat);
+
     /// <summary>Plans these notes of the beat for voice 2; false (nothing planned) when voice 2 of the bar cannot take them.</summary>
     public bool TryAdd(Beat beat, List<(Note Note, int Pitch)> notes)
     {
@@ -439,7 +447,7 @@ internal sealed class SecondVoiceWrite
     }
 
     /// <summary>Takes the notes out of their beats and puts them into voice 2 (run inside the write, after the other notes were placed).</summary>
-    public void Write()
+    public void Write(IReadOnlyDictionary<Note, int> secondNotes)
     {
         foreach (var bar in placements.Select(placement => placement.Beat.Voice.Bar).Distinct())
         {
@@ -449,13 +457,39 @@ internal sealed class SecondVoiceWrite
                 var host = voice.Beats[(int)placement.Beat.Index];
                 placement.Beat.RemoveNote(placement.Note);
                 NoteCommand.NumberNotes(placement.Beat);
+                if (placement.Beat.Notes.Count == 0)
+                {
+                    BeatEffects.ClearNoteMarks(placement.Beat);
+                }
+
                 host.IsEmpty = false;
                 host.Dynamics = placement.Note.Dynamics;
                 var added = new Note { String = placement.String, Fret = placement.Fret, Id = NoteCommand.NextNoteId(host), AccidentalMode = placement.Note.AccidentalMode };
                 NoteCommand.CopySound(placement.Note, added);
+                CopyTrill(placement, added, secondNotes);
                 host.AddNote(added);
                 NoteCommand.NumberNotes(host);
             }
+        }
+    }
+
+    /// <summary>The trill goes along when its second note has a fret on the new string; it sounds by the tool's rule, else as far from the note as before.</summary>
+    private static void CopyTrill(Placement placement, Note added, IReadOnlyDictionary<Note, int> secondNotes)
+    {
+        var note = placement.Note;
+        if (!note.IsTrill)
+        {
+            return;
+        }
+
+        var staff = placement.Beat.Voice.Bar.Staff;
+        int transposition = (int)staff.TranspositionPitch;
+        int keptDistance = (int)note.TrillValue - transposition + placement.Pitch - (int)note.RealValue;
+        int written = secondNotes.GetValueOrDefault(note, keptDistance) + transposition;
+        if (StaffPitch.FretFits(staff, written - StaffPitch.OpenPitch(staff, placement.String)))
+        {
+            added.TrillValue = written;
+            added.TrillSpeed = note.TrillSpeed;
         }
     }
 

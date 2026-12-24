@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -107,6 +108,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
 
     private static void KeepNotesInRange(Beat beat, List<PitchRange> ranges, int rangeIndex, string trackName)
     {
+        bool hadNotes = beat.Notes.Count > 0;
         // Copy the list first because removing notes changes beat.Notes.
         foreach (var note in beat.Notes.ToList())
         {
@@ -123,6 +125,11 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             {
                 beat.RemoveNote(note);
             }
+        }
+
+        if (hadNotes && beat.Notes.Count == 0)
+        {
+            BeatEffects.ClearNoteMarks(beat);
         }
     }
 }

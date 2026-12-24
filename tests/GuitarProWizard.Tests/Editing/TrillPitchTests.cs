@@ -136,4 +136,63 @@ public class TrillPitchTests
         Assert.False(result.Success);
         Assert.Equal(GString, (int)NoteOf(score).String);
     }
+
+    [Theory]
+    [InlineData("\\tuning e4 b3 g3 d3 a2 d2", 0)]
+    [InlineData("\\capo 2", 0)]
+    [InlineData("", 2)]
+    public void APasteOntoOtherStrings_MovesTheSecondNoteWithTheNote(string target, int transposition)
+    {
+        var score = TestSongs.FromAlphaTex(Header + $"\\track \"A\" :4 5.3{{tr 7 16}} r r r | \\track \"B\" {target} :4 r r r r |");
+        score.Tracks[1].Staves[0].TranspositionPitch = transposition;
+        var content = ClipboardContent.Copy(score, [new SelectedItem(First, null)], out _)!;
+
+        var result = new PasteCommand(content, First with { Track = 1 }).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var pasted = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Equal((60, 62), ((int)pasted.RealValue, (int)pasted.TrillValue - transposition));
+    }
+
+    [Fact]
+    public void APasteThatLeavesTheSecondNoteNoFret_IsRefused()
+    {
+        // The second note (fret 2) is below the note (fret 4); the other track starts at this note's own pitch.
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 4.3{tr 2 16} r r r | \\track \"B\" \\tuning b3 :4 r r r r |");
+        var content = ClipboardContent.Copy(score, [new SelectedItem(First, null)], out _)!;
+
+        var result = new PasteCommand(content, First with { Track = 1 }).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("cannot be played", result.Message);
+        Assert.Empty(score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes);
+    }
+
+    [Fact]
+    public void RemapPitches_KeepsTheTrillOfANoteItSendsToVoiceTwo()
+    {
+        // D3 becomes E2, whose only string is taken, so it goes to voice 2; the trill's second note (E3) stays E3 by the table.
+        const string song = Header + ":4 (0.6 0.4{tr 2 16}) r r r |";
+        Assert.True(PitchRemap.TryParse("D3>E2", out var table, out string error), error);
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new RemapPitchesCommand(Selected, table).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var moved = TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes.Single();
+        Assert.Equal((true, 40, 52), (moved.IsTrill, (int)moved.RealValue, (int)moved.TrillValue));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new RemapPitchesCommand(Selected, table));
+    }
+
+    [Fact]
+    public void AHarmonicOnATrilledNote_LeavesTheSecondNoteAsItSounds()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 19.3{tr 21 16} r r r |");
+
+        var result = new HarmonicCommand(Selected, HarmonicType.Natural).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var note = NoteOf(TestSongs.RoundTrip(score));
+        Assert.Equal((74, 76, 7), ((int)note.RealValue, (int)note.TrillValue, (int)note.Fret));
+    }
 }

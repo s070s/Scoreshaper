@@ -385,7 +385,7 @@ Nothing changes in a song file until you save.
   - The **Percussion** pane has a button for each drum of the active drum track (the 18 pieces of the standard kit, and any piece
     the **Kit map…** adds). A button
     is on while the beat at the cursor has that hit. Click a button to put the hit at the cursor, or to take it away. In any
-    other track the pane says "The cursor is not in a drum track." With the keyboard, **Up** and **Down** choose the drum
+    other track the pane says "The cursor is not in a drum track." With the keyboard, **Up** and **Down** choose the drum (also a drum of the beat at the cursor that the pane has no button for)
     (the cursor sits on its line of the drum staff) and any number key puts its hit at the cursor or takes it away. The **Drums**
     part below says more about the kit, the hits and the drum marks.
 - The **status line** under the music shows the bar and beat, the track, the string and fret, where typing goes (tab or
@@ -431,7 +431,9 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   because a Guitar Pro file cannot keep it). The look of the tuplet number and bracket is not offered either, for the same
   reason. The Bar menu clears a bar. The button of the note under the cursor is lit.
 - **Delete** takes out the selected single notes of a chord, turns whole beats into rests of the same length, and turns a
-  rest into empty space (the later notes of the bar keep their start). **Backspace** does not delete.
+  rest into empty space (the later notes of the bar keep their start). **Backspace** does not delete. When a beat loses its last
+  note (**Delete**, **Cut**, **Rest**, or note by note), the marks of its notes go with it (tapping, slap, pop, slash, tremolo
+  picking, pick stroke, strum, wah-wah, barre line and the like); text, chord name, lyrics and loudness stay.
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
@@ -661,7 +663,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 - **Move to voice** (**Voice** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
 - **Copy voice to…** (**Voice** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
 - **Split into voices** (**Voice** menu) puts the notes of the selection that overlap but do not start together into a new voice; a MIDI or MusicXML file is never split by itself. **Merge voices into chords** (**Voice** menu) does the opposite: notes at the same time become chords, and a note that cannot be joined is named in a warning.
-- **Merge tracks as voices…** (**Voice** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. On a track without strings (piano, strings) harmonics become plain notes at the height they sounded, and hammer-ons, pull-offs, slides to a next note and circled string numbers are taken off; the message says how many. **Split into tracks…** (**Edit** menu) gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**).
+- **Merge tracks as voices…** (**Voice** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. Every note sounds as before, and tied, slid and hammered notes stay on one string; when that cannot be done, the message names the bar and nothing is merged. On a track without strings (piano, strings) harmonics become plain notes at the height they sounded, and hammer-ons, pull-offs, slides to a next note and circled string numbers are taken off; the message says how many. **Split into tracks…** (**Edit** menu) gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**).
 - In the **View** menu **Colour voices** draws voices 2 to 4 in their own colours in the score and the piano roll, **Edit one voice** fades the other voices and keeps clicks on the active one, and **Hide empty rests** hides the whole-bar rests of voices 2 to 4 on the screen (the rests stay in the song). The sheets keep their own **Hide extra voice** setting. A Guitar Pro file with more than four voices opens as it is read.
 
 #### Clefs, pickup bar, barlines and bar numbers
@@ -2253,7 +2255,7 @@ writes the rule with the track names in quotes, so it applies by name to every s
 "Choose a songs folder to see its tracks" and the rule applies by track name or number to every song. A name in quotes that version 2.10.0 or older saved with broken
 letters still picks its track. Also: which tracks decide
 the cuts, one file for all tracks or per track or family, and track changes (remove, keep only, copy track, rename, reorder,
-merge, split by pitch). The drop-down names are Remove, Keep only, Copy, Rename, Reorder, Merge and Split by pitch. Each track change reads as a numbered sentence ("1. Remove tracks Drums"); **When** (before or after
+merge, split by pitch). A merge keeps every note at its height, with its harmonics, ties, slides and hammer-ons; when a note cannot stay like that on the first track’s strings, the message names its bar and nothing is merged. The drop-down names are Remove, Keep only, Copy, Rename, Reorder, Merge and Split by pitch. Each track change reads as a numbered sentence ("1. Remove tracks Drums"); **When** (before or after
 splitting) shows only when songs are cut.
 **Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
 all tracks, or the tracks you type in **These tracks**.

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
@@ -349,6 +350,10 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
     {
         beat.RemoveNote(Selection.NoteByKey(beat, noteKey)!);
         NumberNotes(beat);
+        if (beat.Notes.Count == 0)
+        {
+            BeatEffects.ClearNoteMarks(beat);
+        }
     }
 }
 

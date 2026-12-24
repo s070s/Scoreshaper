@@ -415,7 +415,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         {
             // A new note over an existing one keeps that note's length; its dots come back after the note is in.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
-            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : RestCommand.ToRest([position], replaced?.Duration ?? Length));
+            var emptied = replaced is null ? RestCommand.ToRest([position], Length) : RestCommand.ToRefill([position], replaced.Duration);
+            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : emptied);
             keptDots = replaced is null ? 0 : (int)replaced.Dots;
         }
 

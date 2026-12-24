@@ -133,7 +133,6 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SplitCommand(At(1))),
         OnThreeTracks(() => new JoinCommand(At(0, 1))),
         OnThreeTracks(() => DeleteBeatsCommand.LeaveRests(At(1))),
-        OnThreeTracks(() => DeleteBeatsCommand.CloseGap(At(1))),
         On(NoteCommandTests.Song("0.6 r.4 3.6 0.6 |"), () => new UseEmptySpaceCommand(Beat(0, 1), Duration.Eighth),
             score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].IsEmpty = true),
         OnThreeTracks(() => new TieCommand([Beat(1, 1)])),
@@ -319,6 +318,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new NewTrackCommand(At(0, 1).Select(position => new SelectedItem(position, null)).ToList())),
         On(DrumSong, () => new AddDrumHitCommand(Beat(0, 0), 42)),
         On(DrumSong, () => new RemoveDrumHitCommand(Beat(0, 1), 42)),
+        On(DrumSong, () => new ReplaceDrumHitCommand(Beat(0, 1), 42, 38)),
         On(DrumSong, () => new RemapDrumsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), Remap("F#2>D2"))),
         new Case(DrumSong, score => new SetKitMapCommand(0, [.. KitMap.Read(score.Tracks[0]).Select(piece => piece.Sound == 42 ? piece with { Name = "Hat", Head = KitHead.Diamond } : piece)])),
     ];

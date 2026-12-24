@@ -8,6 +8,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 internal sealed class BeatEffects
 {
+    private const int NoBarreFret = -1;
+
     private WhammyType whammyType;
     private BendStyle whammyStyle;
     private List<BendPoint>? whammyPoints;
@@ -37,6 +39,31 @@ internal sealed class BeatEffects
         isTap = beat.Tap,
         fade = beat.Fade,
     };
+
+    /// <summary>
+    /// For an edit that takes the last note of a beat away: every mark the beat had because of its notes goes, so the rest is plain and a note
+    /// typed there later is plain too. Text, chord name, lyrics, loudness, crescendo and octave line belong to the time and stay.
+    /// </summary>
+    public static void ClearNoteMarks(Beat beat)
+    {
+        WhammyCommand.Clear(beat);
+        beat.TremoloPicking = null;
+        beat.Vibrato = VibratoType.None;
+        beat.BrushType = BrushType.None;
+        beat.BrushDuration = 0;
+        beat.PickStroke = PickStroke.None;
+        beat.Tap = false;
+        beat.Slap = false;
+        beat.Pop = false;
+        beat.Slashed = false;
+        beat.DeadSlapped = false;
+        beat.Fade = FadeType.None;
+        beat.Golpe = GolpeType.None;
+        beat.Rasgueado = Rasgueado.None;
+        beat.WahPedal = WahPedal.None;
+        beat.BarreShape = BarreShape.None;
+        beat.BarreFret = NoBarreFret;
+    }
 
     /// <summary>The effects that go on through a tied piece (tremolo picking, vibrato); the ones that start with a stroke (brush, pick stroke, slap, pop, tap, whammy, fade) are left out.</summary>
     public BeatEffects WithoutAttack() => new() { tremoloSpeed = tremoloSpeed, vibrato = vibrato };

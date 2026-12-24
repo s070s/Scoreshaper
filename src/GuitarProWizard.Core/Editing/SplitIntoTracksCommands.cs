@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -41,9 +42,11 @@ internal static class TrackSplitting
     {
         foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
         {
-            foreach (var note in beat.Notes.Where(note => !keeps((int)note.RealValue)).ToList())
+            var leaving = beat.Notes.Where(note => !keeps((int)note.RealValue)).ToList();
+            leaving.ForEach(beat.RemoveNote);
+            if (leaving.Count > 0 && beat.Notes.Count == 0)
             {
-                beat.RemoveNote(note);
+                BeatEffects.ClearNoteMarks(beat);
             }
         }
 

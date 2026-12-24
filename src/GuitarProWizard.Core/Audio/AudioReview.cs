@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Audio;
 
@@ -280,6 +281,11 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
         snapshot = BeatSnapshot.Take([beat]);
         beat.RemoveNote(note);
         NoteCommand.NumberNotes(beat);
+        if (beat.Notes.Count == 0)
+        {
+            BeatEffects.ClearNoteMarks(beat);
+        }
+
         var result = BarRules.FinishAndCheck(snapshot);
         if (result.Success)
         {

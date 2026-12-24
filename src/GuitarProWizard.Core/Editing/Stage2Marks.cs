@@ -235,7 +235,8 @@ public sealed class Stage2Marks
 
     private void PutBeatMarks(Beat beat, string key, int bar)
     {
-        PutFlag($"{key}.tap", "tapping", bar, beat.Tap);
+        // The file keeps tapping on the notes, so a rest has none to lose.
+        PutFlag($"{key}.tap", "tapping", bar, beat.Tap && beat.Notes.Count > 0);
         PutFlag($"{key}.slap", "slap", bar, beat.Slap);
         PutFlag($"{key}.pop", "pop", bar, beat.Pop);
         PutText($"{key}.vibrato", "vibrato", bar, beat.Vibrato == VibratoType.None ? null : beat.Vibrato.ToString());

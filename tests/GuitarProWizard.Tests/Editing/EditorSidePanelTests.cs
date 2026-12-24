@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
@@ -424,5 +425,58 @@ public class EditorSidePanelTests
         Assert.Contains(FieldKind.RepeatStart, found);
         var note = spot.Line.Notes[0].Box;
         Assert.Null(screen.FieldAt(spot.X + ((note.X + (note.Width / 2)) * scale), spot.Y + ((note.Y + (note.Height / 2)) * scale)));
+    }
+
+    private const string DrumsWithATom = "\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 (36 48) 38 42 38 |";
+
+    private static (EditorScreen Screen, EditorSidePanel Panel, Beat Beat) OpenOnTheTom()
+    {
+        var (screen, panel) = Open(DrumsWithATom);
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        screen.Cursor.MoveTo(beat, StaffKind.Standard, null, 48);
+        return (screen, panel, beat);
+    }
+
+    private static List<int> Sounds(Beat beat) => [.. beat.Notes.Select(MusicReader.SoundingPitch).Order()];
+
+    [Fact]
+    public void ADrumOutsideThePieces_IsShownAndChanged_NotTheKickOfTheBeat()
+    {
+        var (screen, panel, beat) = OpenOnTheTom();
+        var staff = screen.Score.Tracks[0].Staves[0];
+        var kick = beat.Notes.Single(note => MusicReader.SoundingPitch(note) == 36);
+        int kickVelocity = VelocityNotes.Of(kick);
+
+        Assert.Equal(DrumKit.NameOf(staff, 48), panel.Value(PanelField.Pitch));
+        Assert.True(panel.Set(PanelField.Velocity, "40").Success);
+
+        Assert.Equal("40", panel.Value(PanelField.Velocity));
+        Assert.Equal(kickVelocity, VelocityNotes.Of(beat.Notes.Single(note => MusicReader.SoundingPitch(note) == 36)));
+    }
+
+    [Fact]
+    public void Delete_OnADrumOutsideThePieces_TakesOnlyThatHit()
+    {
+        var (screen, _, beat) = OpenOnTheTom();
+
+        Assert.True(new EditorKeyActions(screen, new EditorToolbar(screen)).Do(EditorAction.Delete).Success);
+
+        Assert.Equal([36], Sounds(beat));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([36, 48], Sounds(beat));
+    }
+
+    [Fact]
+    public void ChoosingAnotherDrumForTheOnlyHit_KeepsTheRollOfTheBeat()
+    {
+        var (screen, panel) = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+        screen.Cursor.MoveTo(beat, StaffKind.Standard, null, 36);
+
+        Assert.True(panel.Set(PanelField.Pitch, "Snare").Success);
+
+        Assert.Equal([38], Sounds(beat));
+        Assert.NotNull(beat.TremoloPicking);
     }
 }

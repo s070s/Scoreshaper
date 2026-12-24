@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -217,7 +218,10 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         return "";
     }
 
-    protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat));
+    protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat), KeepsNoteMarks);
+
+    /// <summary>True for a step that takes the notes out only so that another one can be put in: the beat keeps its marks.</summary>
+    protected virtual bool KeepsNoteMarks => false;
 
     /// <summary>Called once before the beats change (last to first), with all of them; a command may look at them together here.</summary>
     protected virtual void Prepare(List<Beat> beats)
@@ -236,16 +240,21 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static string Name(Duration duration) => $"1/{(int)duration}";
 
-    protected static void Resize(Beat beat, NewLength length)
+    protected static void Resize(Beat beat, NewLength length, bool keepsNoteMarks = false)
     {
         int oldTicks = Ticks(beat.Duration, (int)beat.Dots);
         beat.Duration = length.Duration;
         beat.Dots = length.Dots;
-        if (length.BecomesRest)
+        if (length.BecomesRest && beat.Notes.Count > 0)
         {
             foreach (var note in beat.Notes.ToList())
             {
                 beat.RemoveNote(note);
+            }
+
+            if (!keepsNoteMarks)
+            {
+                BeatEffects.ClearNoteMarks(beat);
             }
         }
 
@@ -546,17 +555,24 @@ public sealed class RestCommand : RhythmCommand
 {
     private readonly Duration duration;
     private readonly bool insert;
+    private readonly bool isRefilled;
 
-    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration, bool insert) : base(positions)
+    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration, bool insert, bool isRefilled = false) : base(positions)
     {
         this.duration = duration;
         this.insert = insert;
+        this.isRefilled = isRefilled;
     }
+
+    protected override bool KeepsNoteMarks => isRefilled;
 
     public override string Description => insert ? $"Insert rest {Name(duration)}" : $"Make rest {Name(duration)}";
 
     /// <summary>The beats lose their notes and get this length; the rest of their time becomes rests.</summary>
     public static RestCommand ToRest(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false);
+
+    /// <summary>As <see cref="ToRest"/>, for a note that is typed over the beat right after: the beat keeps the marks of its notes.</summary>
+    public static RestCommand ToRefill(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false, true);
 
     /// <summary>A rest of this length goes in front of the beat; the later beats move on, so the bar needs room.</summary>
     public static RestCommand Insert(BeatPosition position, Duration duration) => new([position], duration, true);
@@ -819,38 +835,29 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 }
 
 /// <summary>
-/// Deletes the beats: they become rests of their own length, or their time is taken out so later beats move earlier and the bar end fills with rests,
-/// or they become empty space (the time stays, later beats keep their start, nothing is drawn or played there).
+/// Deletes the beats: they become rests of their own length, or they become empty space (the time stays, later beats keep their start, nothing is drawn or played there).
 /// </summary>
 public sealed class DeleteBeatsCommand : RhythmCommand
 {
-    private readonly bool closeGap;
     private readonly bool leavesSpace;
 
-    private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool closeGap, bool leavesSpace = false) : base(positions)
-    {
-        this.closeGap = closeGap;
-        this.leavesSpace = leavesSpace;
-    }
+    private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool leavesSpace = false) : base(positions) => this.leavesSpace = leavesSpace;
 
-    public override string Description => leavesSpace ? "Delete rest" : closeGap ? "Delete and close the gap" : "Delete notes";
+    public override string Description => leavesSpace ? "Delete rest" : "Delete notes";
 
     /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
-    public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions) => new(positions, false);
-
-    /// <summary>The beats and their time go; later beats move earlier and rests fill the end of the bar.</summary>
-    public static DeleteBeatsCommand CloseGap(IReadOnlyList<BeatPosition> positions) => new(positions, true);
+    public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions) => new(positions);
 
     /// <summary>
     /// Each rest becomes empty space. alphaTab times a beat from the beats before it, so taking a beat out would pull the later notes earlier; the beat
     /// stays as alphaTab's own empty beat (a rest that is not drawn and sounds nothing), which keeps every later start.
     /// </summary>
-    public static DeleteBeatsCommand LeaveSpace(IReadOnlyList<BeatPosition> positions) => new(positions, false, true);
+    public static DeleteBeatsCommand LeaveSpace(IReadOnlyList<BeatPosition> positions) => new(positions, true);
 
     protected override string Check(Beat beat)
     {
-        // Taking time out of a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
-        if (closeGap || leavesSpace)
+        // Empty space in a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
+        if (leavesSpace)
         {
             return base.Check(beat);
         }
@@ -868,23 +875,8 @@ public sealed class DeleteBeatsCommand : RhythmCommand
             return;
         }
 
-        if (!closeGap)
-        {
-            base.Change(beat);
-            return;
-        }
-
-        var voice = beat.Voice;
-        int ticks = Ticks(beat.Duration, (int)beat.Dots);
-        int index = voice.Beats.IndexOf(beat);
-        voice.Beats.RemoveAt(index);
-        Renumber(voice, index);
-        foreach (var piece in BeatChunker.RestPieces(ticks))
-        {
-            InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots);
-        }
+        base.Change(beat);
     }
-
 }
 
 /// <summary>

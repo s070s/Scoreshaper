@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -88,6 +89,11 @@ internal static class ChordWriting
             }
 
             NoteCommand.NumberNotes(beat);
+            if (remove.Count > 0 && beat.Notes.Count == 0)
+            {
+                BeatEffects.ClearNoteMarks(beat);
+            }
+
             alsoChange?.Invoke(beat);
         }
 

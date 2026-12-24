@@ -1,6 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Tracks;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -128,5 +130,201 @@ public class RightHandMenuTests
 
         Assert.False(result.Success);
         Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    private const string MarkedSong = "\\title \"T\" . \\track \"G\" :4 (5.6 5.5) 7.6 8.6 9.6 |";
+
+    private static EditorScreen MarkedScreen() => new(new EditorSong(TestSongs.FromAlphaTex(MarkedSong), "", SongPlace.New, [], []));
+
+    private static void AddNoteMarks(Beat beat)
+    {
+        beat.Tap = true;
+        beat.Slashed = true;
+        beat.Slap = true;
+        beat.Pop = true;
+        beat.TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+        beat.Vibrato = VibratoType.Slight;
+        beat.BrushType = BrushType.BrushDown;
+        beat.PickStroke = PickStroke.Up;
+        beat.Fade = FadeType.FadeIn;
+        beat.Golpe = GolpeType.Thumb;
+        beat.Rasgueado = Rasgueado.Ii;
+        beat.WahPedal = WahPedal.Open;
+        beat.BarreShape = BarreShape.Full;
+        beat.BarreFret = 3;
+        beat.DeadSlapped = true;
+        beat.WhammyBarType = WhammyType.Dive;
+        beat.WhammyBarPoints = [new BendPoint(0, 0), new BendPoint(60, -4)];
+    }
+
+    private static string NoteMarks(Beat beat)
+    {
+        (string Name, bool IsSet)[] marks =
+        [
+            ("tap", beat.Tap), ("slashed", beat.Slashed), ("slap", beat.Slap), ("pop", beat.Pop), ("tremolo", beat.TremoloPicking is not null),
+            ("vibrato", beat.Vibrato != VibratoType.None), ("brush", beat.BrushType != BrushType.None), ("pick", beat.PickStroke != PickStroke.None),
+            ("fade", beat.Fade != FadeType.None), ("golpe", beat.Golpe != GolpeType.None), ("rasgueado", beat.Rasgueado != Rasgueado.None),
+            ("wah", beat.WahPedal != WahPedal.None), ("barre", beat.BarreShape != BarreShape.None), ("dead slap", beat.DeadSlapped),
+            ("whammy", beat.WhammyBarType != WhammyType.None),
+        ];
+        return string.Join(",", marks.Where(mark => mark.IsSet).Select(mark => mark.Name));
+    }
+
+    private static string LostMarks(Score score) => Stage2Marks.Read(score).LostSentence(Stage2Marks.Read(TestSongs.RoundTrip(score)));
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("cut")]
+    [InlineData("rest")]
+    [InlineData("note by note")]
+    public void ABeatThatLosesItsLastNote_LosesTheMarksOfItsNotes_AndUndoPutsTheFileBack(string how)
+    {
+        var screen = MarkedScreen();
+        int index = how == "cut" ? 1 : 0;
+        var beat = BeatAt(screen.Score, 0, index);
+        var position = new BeatPosition(0, 0, 0, 0, index);
+        AddNoteMarks(beat);
+        beat.Text = "keep";
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        if (how == "delete")
+        {
+            Assert.True(screen.Apply(new DeleteSelectionCommand([new SelectedItem(position, null)])).Success);
+        }
+        else if (how == "cut")
+        {
+            screen.Selection.SelectNote(beat.Notes[0]);
+            Assert.True(new EditorKeyActions(screen, new EditorToolbar(screen)).Do(EditorAction.Cut).Success);
+        }
+        else if (how == "rest")
+        {
+            Assert.True(screen.Apply(RestCommand.ToRest([position], Duration.Quarter)).Success);
+        }
+        else
+        {
+            var marks = NoteMarks(beat);
+            Assert.True(screen.Apply(new RemoveNoteCommand(position, 1)).Success);
+            Assert.Equal(marks, NoteMarks(BeatAt(screen.Score, 0, index)));
+            Assert.True(screen.Apply(new RemoveNoteCommand(position, 2)).Success);
+        }
+
+        var rest = BeatAt(screen.Score, 0, index);
+        Assert.Empty(rest.Notes);
+        Assert.Equal("", NoteMarks(rest));
+        Assert.Equal("keep", rest.Text);
+        Assert.Equal("", LostMarks(screen.Score));
+        Assert.True(screen.Apply(new SetFretCommand(position, 1, 9)).Success);
+        Assert.Equal("", NoteMarks(BeatAt(screen.Score, 0, index)));
+        while (screen.History.UndoSteps > 0)
+        {
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATappedRestOfAnOpenedSong_Saves()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 r 7.6 8.6 9.6 |");
+        BeatAt(score, 0, 0).Tap = true;
+
+        Assert.Equal("", LostMarks(score));
+    }
+
+    [Fact]
+    public void ARestWithAMarkOfAnOpenedSong_KeepsIt_WhenAnotherBeatOfTheBarIsEdited()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 r 7.6 8.6 9.6 |");
+        BeatAt(score, 0, 0).WahPedal = WahPedal.Open;
+
+        Assert.True(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 1), 1, 9).Apply(score).Success);
+
+        Assert.Equal(WahPedal.Open, BeatAt(score, 0, 0).WahPedal);
+    }
+
+    [Theory]
+    [InlineData("fret")]
+    [InlineData("length")]
+    [InlineData("mark")]
+    public void ARestTheEditDidNotChange_KeepsItsSlashAndTap_AlsoAfterUndo(string edit)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 7.6 r 8.6 9.6 |");
+        var rest = BeatAt(score, 0, 1);
+        rest.Tap = true;
+        rest.Slashed = true;
+        var first = new BeatPosition(0, 0, 0, 0, 0);
+        IEditCommand command = edit switch
+        {
+            "fret" => new SetFretCommand(first, 1, 9),
+            "length" => new SetLengthCommand([first], Duration.Eighth),
+            _ => new PalmMuteCommand([new SelectedItem(first, null)]),
+        };
+
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        Assert.True(rest.Tap && rest.Slashed);
+        command.Undo(score);
+
+        Assert.Same(rest, BeatAt(score, 0, 1));
+        Assert.True(rest.Tap && rest.Slashed);
+    }
+
+    [Fact]
+    public void AFretTypedOverANote_KeepsTheMarksOfTheBeat()
+    {
+        var screen = MarkedScreen();
+        var beat = BeatAt(screen.Score, 0, 0);
+        beat.Tap = true;
+        beat.TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+
+        Assert.True(screen.Entry.EnterFret(1, 9).Success);
+
+        Assert.Equal("tap,tremolo", NoteMarks(BeatAt(screen.Score, 0, 0)));
+    }
+
+    [Fact]
+    public void Soloize_ThatEmptiesABeat_LeavesAPlainRest_AndUndoBringsNoteAndMarkBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :1 5.1 |");
+        var lower = new BeatPosition(0, 0, 0, 1, 0);
+        Assert.True(new AddSecondVoiceCommand(lower with { Voice = 0 }, 1).Apply(score).Success);
+        Assert.True(new SetFretCommand(lower, 1, 3).Apply(score).Success);
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0];
+        beat.TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+        var before = EditTestHelper.SavedContent(score);
+        var command = new SoloizeCommand([new SelectedItem(lower with { Voice = 0 }, null), new SelectedItem(lower, null)], SoloizeKeep.Highest);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Empty(beat.Notes);
+        Assert.Equal("", NoteMarks(beat));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SplittingByPitch_LeavesPlainRestsInTheOtherTrack(bool isRun)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 0.6 12.1 r r |");
+        BeatAt(score, 0, 0).Tap = true;
+        BeatAt(score, 0, 1).TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+
+        if (isRun)
+        {
+            var split = new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "All", SplitNote = "E3" };
+            TrackOperationRunner.Apply(score, [split], OperationTiming.BeforeSplit);
+        }
+        else
+        {
+            Assert.True(new SplitChordByPitchCommand(0, 52).Apply(score).Success);
+        }
+
+        var rests = score.Tracks.SelectMany(track => Enumerable.Range(0, 2).Select(index => BeatAt(score, (int)track.Index, index))).Where(beat => beat.Notes.Count == 0).ToList();
+        Assert.Equal(2, rests.Count);
+        Assert.All(rests, rest => Assert.Equal("", NoteMarks(rest)));
     }
 }

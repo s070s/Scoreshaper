@@ -476,7 +476,13 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         pasted.AddRange(written);
-        return hasSameStrings ? "" : PlaceOnStrings(written, barNumber);
+        if (hasSameStrings)
+        {
+            return "";
+        }
+
+        MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
+        return PlaceOnStrings(written, barNumber);
     }
 
     /// <summary>
@@ -532,7 +538,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
     }
 
-    /// <summary>Another tuning, capo or string count: every note goes on a free string that plays its pitch.</summary>
+    /// <summary>A trill's second note is stored as a written pitch, so a staff with another transposition writes it elsewhere to sound the same.</summary>
+    private static void MoveSecondNotes(List<(Beat Beat, int[] Pitches)> written, int semitones) =>
+        written.SelectMany(entry => entry.Beat.Notes).ToList().ForEach(note => StaffPitch.ShiftTrill(note, semitones));
+
+    /// <summary>Another tuning, capo or string count: every note goes on a free string that plays its pitch (and the second note of its trill).</summary>
     private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber)
     {
         foreach (var (beat, pitches) in written.Where(entry => entry.Beat.Notes.Count > 0))
@@ -543,7 +553,9 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             var staff = beat.Voice.Bar.Staff;
-            var strings = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int>(), StaffPitch.HandPositionBefore(beat));
+            bool HoldsTrill(int index, int stringNumber) =>
+                !beat.Notes[index].IsTrill || StaffPitch.FretFits(staff, (int)beat.Notes[index].TrillValue - StaffPitch.OpenPitch(staff, stringNumber));
+            var strings = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int>(), StaffPitch.HandPositionBefore(beat), HoldsTrill);
             for (int index = 0; index < pitches.Length; index++)
             {
                 if (strings[index] is null)

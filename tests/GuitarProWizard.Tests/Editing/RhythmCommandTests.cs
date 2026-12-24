@@ -247,16 +247,12 @@ public class RhythmCommandTests
     {
         AssertProven(Song(FullBar), () => DeleteBeatsCommand.LeaveRests(At(1)), "0.6 r 3.6 0.6 |");
         AssertProven(Song("(0.6 3.5) 2.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0)), "r 2.6 3.6 0.6 |");
-        AssertProven(Song(FullBar), () => DeleteBeatsCommand.CloseGap(At(1)), "0.6 3.6 0.6 r |");
-        AssertProven(Song(FullBar), () => DeleteBeatsCommand.CloseGap(At(0, 1)), "3.6 0.6 r r |");
-        AssertProven(Song("0.6.8 2.6.8 3.6.4 0.6.4 0.6.4 |"), () => DeleteBeatsCommand.CloseGap(At(0)), "2.6.8 3.6.4 0.6.4 0.6.4 r.8 |");
     }
 
     [Fact]
     public void Delete_ANoteInATupletTurnsIntoARestButTheTimeStaysInThatGroup()
     {
         AssertProven(Song(Triplet), () => DeleteBeatsCommand.LeaveRests(At(1)), "0.6.8 {tu 3} r.8 {tu 3} 3.6.8 {tu 3} 0.6.2 0.6.4 |");
-        AssertRefused(Song(Triplet), DeleteBeatsCommand.CloseGap(At(1)), "This beat is part of a tuplet, so its length cannot be changed here.");
     }
 
     [Fact]
@@ -265,7 +261,6 @@ public class RhythmCommandTests
         AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0)), "r 2.6 3.6 0.6 |");
         AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(1)), "2.6 r 3.6 0.6 |");
         AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.LeaveRests(At(0, 1)), "r r 3.6 0.6 |");
-        AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => DeleteBeatsCommand.CloseGap(At(0)), "2.6 3.6 0.6 r |");
     }
 
     [Fact]
