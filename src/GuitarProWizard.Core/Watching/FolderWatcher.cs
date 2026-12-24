@@ -42,7 +42,7 @@ public sealed class FolderWatcher : IDisposable
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
         };
         watcher.Created += (_, change) => Notice(change.FullPath);
-        watcher.Changed += (_, change) => Notice(change.FullPath);
+        watcher.Changed += (_, change) => NoticeChange(change.FullPath);
         watcher.Renamed += (_, change) => Renamed(change.OldFullPath, change.FullPath);
         watcher.Deleted += (_, change) => Forget(change.FullPath);
         // Too many changes at once overflow Windows' list of changes; the folder is then looked through again.
@@ -81,6 +81,18 @@ public sealed class FolderWatcher : IDisposable
         lock (watchLock)
         {
             watched.Notice(path, DateTime.Now);
+        }
+    }
+
+    /// <summary>
+    /// A folder also "changes" when a file in it is made, renamed or deleted. Those files report their own events, so the
+    /// folder is not looked through: its other songs are not new.
+    /// </summary>
+    private void NoticeChange(string path)
+    {
+        if (!Directory.Exists(path))
+        {
+            Notice(path);
         }
     }
 

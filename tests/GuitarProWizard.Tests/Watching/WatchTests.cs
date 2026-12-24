@@ -136,4 +136,37 @@ public class WatchTests
             Assert.Equal([Path.Combine("Album", "One.gp")], reported);
         }
     }
+
+    [Fact]
+    public async Task FolderWatcher_NewSongInASubfolder_ReportsOnlyThatSong()
+    {
+        using var folder = new TempFolder("gpw-watch-subfolder");
+        string rock = Path.Combine(folder.Path, "Rock");
+        Directory.CreateDirectory(rock);
+        byte[] song = TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 5.6 |"));
+        await File.WriteAllBytesAsync(Path.Combine(rock, "One.gp"), song);
+        await File.WriteAllBytesAsync(Path.Combine(rock, "Two.gp"), song);
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".gp"], IncludeSubfolders = true };
+        var reported = new List<string>();
+        using var watcher = new FolderWatcher(input, Path.Combine(folder.Path, "out"), songs =>
+        {
+            lock (reported)
+            {
+                reported.AddRange(songs);
+            }
+        });
+
+        await File.WriteAllBytesAsync(Path.Combine(rock, "Three.gp"), song);
+        File.Delete(Path.Combine(rock, "Two.gp"));
+        for (int wait = 0; wait < 100 && reported.Count == 0; wait++)
+        {
+            await Task.Delay(100);
+        }
+
+        await Task.Delay(1500);
+        lock (reported)
+        {
+            Assert.Equal([Path.Combine("Rock", "Three.gp")], reported);
+        }
+    }
 }
