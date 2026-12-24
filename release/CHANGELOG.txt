@@ -17,10 +17,20 @@ Piano roll
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
 - A piano song opened from MusicXML keeps its left hand when it is exported as MusicXML again.
+- Accented, Greek and other letters in Guitar Pro 3 to 5 songs are read correctly, and track rules saved with broken letters still find their tracks.
+- A MIDI song that slows down for a few beats goes back to its speed at the next bar line.
+- Drums opened from MusicXML show their note heads, and an open hi-hat is no longer taken for half open.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
 - A drum track that is only marked by MIDI channel 10 (some old Guitar Pro songs) now plays and prints as drums, not as a piano.
+
+Results
+- 'Skip same music' no longer leaves a song out for a song that was never saved.
+- A song is no longer lost when a copy of it lies in the same folder and both repeat checks are on.
+- Riff library: a riff is saved again when its file was written over with other music.
+- The watch folder no longer makes all songs of a subfolder again when one song is added there.
+- Write out repeats puts every bar down as often as it is played, also with repeats inside repeats and long endings.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
