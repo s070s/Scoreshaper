@@ -49,6 +49,8 @@ Editing
 - A new time signature takes a second voice along where it is silent in some bars, lays triplets and grace notes out as one piece, and refuses with the bar named when a new bar line would cut one.
 - Typing, rests, Insert mode, paste and Chord builder fill the whole of a bar a track did not play, so the next note no longer lands in the next bar.
 - A screen reader speaks every move to another string, staff line or drum, and stays quiet while the song plays.
+- Copied bars with two or more voices can be pasted into bars that have fewer, also past the end of the song and into another track; one Undo takes it all back.
+- Notes typed into new bars, new voices, in Insert mode or on newly made rests take the loudness of the music before them, so a soft song stays soft.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -100,6 +102,7 @@ Sound
 - Humanize, Randomize, Quantize and Change durations by percent keep palm-muted, dead, staccato, let-ring and legato-slid notes sounding as marked.
 - Deleting or moving a note of a slide no longer leaves the other note silent or sliding to a pitch that is gone.
 - A note no longer keeps an old bend or slide under a new curve, so only the new shape sounds and is saved.
+- Tremolo picking and drum rolls play and export at Guitar Pro's fixed speeds (1/8, 1/16, 1/32) on every note length, piano roll edits no longer change their speed, and grace notes get none.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
