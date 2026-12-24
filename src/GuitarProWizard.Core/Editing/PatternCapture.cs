@@ -40,7 +40,8 @@ public static class PatternCapture
             return null;
         }
 
-        if (beats.Select(entry => entry.Beat.Voice).Distinct().Count() > 1)
+        // alphaTab has Voice objects of its own in every bar, so the places are compared: one track, staff and voice number over any number of bars.
+        if (items.Select(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Distinct().Count() > 1)
         {
             problem = "Select the music of one track and one voice.";
             return null;
@@ -54,7 +55,7 @@ public static class PatternCapture
             AddStep(steps, beat, kept, (int)Math.Round(beat.AbsoluteDisplayStart - origin));
         }
 
-        int length = (int)Math.Round(beats[^1].Beat.AbsoluteDisplayStart + beats[^1].Beat.DisplayDuration - origin);
+        int length = (int)Math.Round(EndOf(beats[^1].Beat) - origin);
         if (steps.Count == 0)
         {
             problem = onlyRestsSentence.Length > 0 ? onlyRestsSentence : "The selection has only rests, so there is nothing to save.";
@@ -65,6 +66,18 @@ public static class PatternCapture
         var key = DiatonicStep.DefaultFor(KeyFinder.Find(score));
         problem = "";
         return new PatternNotes(length, isDrum, key.Root, MajorName, steps);
+    }
+
+    /// <summary>Where the beat ends, in song ticks. The stand-in beat of an empty bar counts as the whole bar.</summary>
+    private static double EndOf(Beat beat)
+    {
+        if (!beat.IsEmpty)
+        {
+            return beat.AbsoluteDisplayStart + beat.DisplayDuration;
+        }
+
+        var masterBar = beat.Voice.Bar.MasterBar;
+        return masterBar.Start + masterBar.CalculateDuration();
     }
 
     private static void AddStep(List<PatternStep> steps, Beat beat, List<Note> kept, int start)

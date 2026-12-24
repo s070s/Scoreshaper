@@ -87,9 +87,19 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
 
     private static string NotesProblem(PatternNotes notes)
     {
-        if (notes.LengthTicks is <= 0 or > LongestPattern || notes.Steps.Count is 0 or > MostSteps)
+        if (notes.LengthTicks > LongestPattern)
         {
-            return "A pattern is 1 to 16 bars long and has at least one note.";
+            return "The pattern is too long. It can last as long as 16 bars of 4/4.";
+        }
+
+        if (notes.Steps.Count > MostSteps)
+        {
+            return $"The pattern has too many notes. It can hold at most {MostSteps} beats with notes.";
+        }
+
+        if (notes.LengthTicks <= 0 || notes.Steps.Count == 0)
+        {
+            return "A pattern needs at least one note.";
         }
 
         if (notes.Root is < 0 or > 11 || ScaleCatalog.Find(notes.Scale) is null)

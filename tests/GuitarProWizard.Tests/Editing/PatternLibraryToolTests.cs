@@ -146,6 +146,100 @@ public class PatternLibraryToolTests
         });
     }
 
+    private static readonly string SaveAction = "Save the selection as the pattern";
+
+    private static EditorScreen OpenBars(string bars, int lastBar)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 " + bars), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, lastBar);
+        return screen;
+    }
+
+    private static EditResult SaveSelection(EditorScreen screen) =>
+        Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("action", SaveAction).With("name", "Mine"));
+
+    private static List<(int Length, int Pitch)> Written(EditorScreen screen, int bar) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => ((int)beat.DisplayDuration, beat.Notes.Count > 0 ? (int)beat.Notes[0].RealValue : -1))];
+
+    [Fact]
+    public void Save_TakesAPatternOfTwoBars_AndTheInsertWritesBothBarsElsewhere()
+    {
+        WithLibrary(_ =>
+        {
+            var screen = OpenBars("0.6 2.6 3.6 5.6 | 7.6.2 8.6.2 | 0.6.1 | 0.6.1 |", 1);
+
+            var saved = SaveSelection(screen);
+
+            Assert.True(saved.Success, saved.Message);
+            screen.Selection.SelectBars(screen.Score, 0, 0, 2, 2);
+            Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("name", "Mine").With("key", "Leave as saved")).Success);
+            Assert.Equal(Written(screen, 0), Written(screen, 2));
+            Assert.Equal(Written(screen, 1), Written(screen, 3));
+            Assert.True(screen.Undo().Success);
+            Assert.Equal([(3840, 40)], Written(screen, 2));
+        });
+    }
+
+    [Fact]
+    public void Save_ANoteHeldOverTheBarLine_StaysOneStep()
+    {
+        WithLibrary(store =>
+        {
+            var screen = OpenBars("r r r 5.6 | -.6 r r r |", 1);
+
+            Assert.True(SaveSelection(screen).Success);
+
+            var notes = store.Find(PatternKinds.Notes, "Mine")!.Notes!;
+            Assert.Equal([(2880, 1920)], notes.Steps.Select(step => (step.Start, step.Length)));
+            Assert.Equal(7680, notes.LengthTicks);
+        });
+    }
+
+    [Fact]
+    public void Save_AnEmptyLastBar_CountsAsAWholeBar()
+    {
+        WithLibrary(store =>
+        {
+            var screen = OpenBars("0.6 0.6 0.6 0.6 |", 0);
+            Assert.True(screen.Apply(new InsertBarsCommand(1, 1)).Success);
+            screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+            var saved = SaveSelection(screen);
+
+            Assert.True(saved.Success, saved.Message);
+            Assert.Equal(7680, store.Find(PatternKinds.Notes, "Mine")!.Notes!.LengthTicks);
+        });
+    }
+
+    [Fact]
+    public void Save_RefusesTwoTracks_TwoVoices_AndMoreThanSixteenBars()
+    {
+        WithLibrary(_ =>
+        {
+            var twoTracks = OpenBars("0.6 0.6 0.6 0.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 |", 0);
+            twoTracks.Selection.SelectBars(twoTracks.Score, 0, 1, 0, 0);
+            var twoVoices = OpenBars("0.6 0.6 0.6 0.6 |", 0);
+            Assert.True(twoVoices.Apply(new MoveToVoiceCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)], 2)).Success);
+            twoVoices.Selection.SelectBars(twoVoices.Score, 0, 0, 0, 0);
+            var tooLong = OpenBars(string.Concat(Enumerable.Repeat("0.6.1 | ", 17)), 16);
+
+            Assert.Equal("Select the music of one track and one voice.", SaveSelection(twoTracks).Message);
+            Assert.Equal("Select the music of one track and one voice.", SaveSelection(twoVoices).Message);
+            Assert.Equal("The pattern is too long. It can last as long as 16 bars of 4/4.", SaveSelection(tooLong).Message);
+        });
+    }
+
+    [Theory]
+    [InlineData(10, "")]
+    [InlineData(11, "The pattern is too long. It can last as long as 16 bars of 4/4.")]
+    public void Problem_TheLongestPatternIsALength_NotACountOfBars(int barsOfTwelveEight, string problem)
+    {
+        const int barOfTwelveEight = 5760;
+        var notes = new PatternNotes(barsOfTwelveEight * barOfTwelveEight, false, 0, "Major", [new PatternStep(0, 480, [60])]);
+
+        Assert.Equal(problem, new LibraryPattern("P", "", PatternKinds.Notes, new Dictionary<string, string>(), notes).Problem());
+    }
+
     [Fact]
     public void Insert_MovesIntoTheChosenKey_DegreeByDegree()
     {
