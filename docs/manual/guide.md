@@ -440,7 +440,7 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
-  note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the beat next to it.
+  note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the last note before it, also in a new bar, a new voice or a cleared bar, so a note typed there is as loud as the music around it.
 - Right-click a note, then **Accidental**, to write it with **Spell sharp**, **Spell flat** or **Spell natural**, or back to
   **Spell automatic**. The sound stays the same.
 - A note that cannot be played is refused with a plain sentence and nothing changes; a click on the music clears the
@@ -566,7 +566,7 @@ While you hold keys, the message line names the chord they make.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
-  is not possible the paste is refused.
+  is not possible the paste is refused. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
   Notes keep their time: where you left out notes or rests between them, the paste writes rests. A held (tied) note stays
   held when you copy both of its parts; a copy that starts on the second part writes a new note. The sound changes of a
   track are not copied, and the ones under the pasted music stay where they are.
@@ -955,7 +955,7 @@ In the **Tools** menu these five tools are in the **Timing** group (so the menu 
 - **To trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
   (1/16, 1/32 or 1/64) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
-- **Convert to tremolo**: **Speed** (**1/8**, **1/16** or **1/32**). A beat as short as the speed is skipped, and so is a note that is too long for it: a note must last 2, 4 or 8 strokes, so a whole note takes eighth notes at most (split it first). Tremolo never splits notes.
+- **Convert to tremolo**: **Speed** (**1/8**, **1/16** or **1/32**). The speed is fixed, as in Guitar Pro: a whole note in 1/16 is struck sixteen times, a quarter four times. A note a little longer than one stroke is struck twice; a beat no longer than one stroke is skipped, and so is a grace note. Tremolo never splits notes.
 - **Slides**: **Slide** (**Shift slide**, **Legato slide**, **Slide in from below**, **Slide in from above**, **Slide out down**,
   **Slide out up** or **Remove slides**). A shift or legato slide needs a note after it on the string.
 
@@ -1938,7 +1938,7 @@ is a small diamond.
 - **Flam** (**Tools**, **Drums and tracks**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
   as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
 - **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
-  Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. A hit as short as the speed (or too long for it: 2, 4 or 8 strokes) is skipped
+  Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. The grace hit of a flam gets no roll, and a hit no longer than one stroke is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
 - **Hi-hat state** (**Tools**, **Drums and tracks**) moves each selected hi-hat hit one step on: closed, half open, open, closed again. Half open is drawn as a circle with a half circle over the x. The pedal hi-hat has no state.
 - **Rim shot** (**Tools**, **Drums and tracks**) turns the selected snare hits into rim shots, or back into plain snare hits when every one is a rim shot. A rim shot still plays the snare.

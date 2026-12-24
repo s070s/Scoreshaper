@@ -256,6 +256,10 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private BarRebuild standIns = new();
     private readonly List<Bar> standInBars = [];
 
+    /// <summary>The voices the paste added, and the ones among them and the stand-ins that are new to the bar (their rests may be cut).</summary>
+    private readonly List<AddVoiceCommand> addedVoices = [];
+    private readonly HashSet<Voice> madeVoices = [];
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
 
@@ -268,6 +272,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         boxesNotKept = 0;
         standIns = new BarRebuild();
         standInBars.Clear();
+        addedVoices.Clear();
+        madeVoices.Clear();
         bars = [];
         var cursorBeat = Selection.Find(score, cursor);
         if (cursorBeat is null)
@@ -295,8 +301,14 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             addedBars = inserted;
         }
 
+        problem = MakeVoices(score);
+        if (problem.Length > 0)
+        {
+            return Fail(score, problem);
+        }
+
         var targets = new List<Target>();
-        var ids = new IdSource(score);
+        var ids = new IdSource(score); // after the voices: their rests have ids of their own
         problem = FindTargets(score, cursorBeat, ids, targets);
         if (problem.Length > 0)
         {
@@ -375,6 +387,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         standIns.Undo();
+        VoiceSlots.UndoAll(score, addedVoices);
         if (addedBars is not null)
         {
             addedBars.Undo(score);
@@ -458,10 +471,55 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return number >= 0 ? number : list.FindIndex(listed => string.Equals(KitMap.NameOf(listed), drum.Name, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>A bar the track does not play gets empty space of its length to paste into (voice 1 only).</summary>
+    /// <summary>A voice the bar does not use gets empty space of the bar's length to paste into.</summary>
     private void OpenUnusedBar(Voice voice, IdSource ids)
     {
         standIns.SetBeats(voice, BarRebuild.SpaceForUnused(voice, ids));
+        standInBars.Add(voice.Bar);
+        BarRules.Finish([voice.Bar]);
+    }
+
+    /// <summary>Gives every target bar the voices the copy needs, as typing into a missing voice does; "" or the refusal sentence.</summary>
+    private string MakeVoices(Score score)
+    {
+        foreach (var group in content.Groups)
+        {
+            var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[cursor.Bar + group.BarOffset];
+            int before = AddVoiceCommand.VoiceCount(bar);
+            if (group.Voice < before)
+            {
+                continue;
+            }
+
+            var added = VoiceSlots.Ensure(score, [bar], group.Voice, out string problem);
+            if (added is null)
+            {
+                return problem;
+            }
+
+            addedVoices.AddRange(added);
+            madeVoices.UnionWith(bar.Voices.Skip(before).Take(group.Voice + 1 - before));
+        }
+
+        return "";
+    }
+
+    /// <summary>A rest of a new voice that the paste would start inside is cut in two there.</summary>
+    private void SplitRestAt(Voice voice, double tick, IdSource ids)
+    {
+        var rest = voice.Beats.FirstOrDefault(beat => beat.DisplayStart < tick - TickTolerance && beat.DisplayStart + beat.DisplayDuration > tick + TickTolerance);
+        if (rest is null)
+        {
+            return;
+        }
+
+        int front = (int)Math.Round(tick - rest.DisplayStart);
+        var pieces = SplitBarCommand.Pieces(rest, front, ids);
+        pieces.AddRange(SplitBarCommand.Pieces(rest, (int)rest.DisplayDuration - front, ids));
+        BarRebuild.CarrySounds(rest, pieces[0]);
+        pieces[0].Text = rest.Text;
+        int at = voice.Beats.IndexOf(rest);
+        standIns.SetBeats(voice, [.. voice.Beats.Take(at), .. pieces, .. voice.Beats.Skip(at + 1)]);
         standInBars.Add(voice.Bar);
         BarRules.Finish([voice.Bar]);
     }
@@ -472,19 +530,19 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         {
             int barIndex = cursor.Bar + group.BarOffset;
             var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[barIndex];
-            var voice = bar.Voices.ElementAtOrDefault(group.Voice);
-            bool isUnusedBar = voice is not null && group.Voice == 0 && BarRebuild.IsUnused(voice);
-            if (voice is null || (voice.IsEmpty && !isUnusedBar))
-            {
-                return $"Bar {barIndex + 1} has no voice {group.Voice + 1} to paste into.";
-            }
-
-            if (isUnusedBar)
+            var voice = bar.Voices[group.Voice];
+            if (BarRebuild.IsUnused(voice))
             {
                 OpenUnusedBar(voice, ids);
+                madeVoices.Add(voice);
             }
 
             double startTick = cursorBeat.DisplayStart + group.LeadTicks;
+            if (group.BarOffset == 0 && madeVoices.Contains(voice))
+            {
+                SplitRestAt(voice, startTick, ids);
+            }
+
             int start = group.BarOffset == 0 ? voice.Beats.ToList().FindIndex(beat => Math.Abs(beat.DisplayStart - startTick) < TickTolerance) : 0;
             if (start < 0)
             {
