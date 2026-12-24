@@ -140,4 +140,18 @@ public class DuplicateSectionTests
 
         Assert.Equal(["Repeat…", "Ending", "Jump…", "Section…", "Duplicate section", "Renumber markers"], lines.Skip(repeat).Take(6));
     }
+
+    [Fact]
+    public void TheCopyOfASection_HasItsPedalMarks()
+    {
+        var score = Song();
+        var bar = score.Tracks[GuitarTrack].Staves[0].Bars[1];
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Down, RatioPosition = 0, Bar = bar });
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Up, RatioPosition = 0.5, Bar = bar });
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new DuplicateSectionCommand(1), changed =>
+            string.Join(" | ", changed.Tracks[GuitarTrack].Staves[0].Bars.Select(copy => string.Join(",", copy.SustainPedals.Select(pedal => pedal.PedalType)))));
+
+        Assert.Equal(" | Down,Up |  |  | Down,Up |  |  |  | ", applied);
+    }
 }

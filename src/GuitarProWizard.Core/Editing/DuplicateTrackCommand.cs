@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Duplicate track: a copy of the whole track goes right after it, named "… copy". It has the same sound, strings, capo, drum kit,
-/// volume and pan, and every bar, voice and beat of the music (ties, tuplets, chord diagrams too), with new ids and its own MIDI
+/// volume and pan, and every staff, bar, voice and beat of the music (ties, tuplets, chord diagrams, pedal marks too), with new ids and its own MIDI
 /// channels (a drum track stays on the drum channel). Refused when no MIDI channel is free. Undo takes the copy out again.
 /// </summary>
 public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
@@ -36,10 +36,20 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
         }
 
         var copy = score.Tracks[^1];
+        AddMissingStaves(score, source, copy, family);
         CopyTrackSettings(source, copy);
-        var copies = CopyMusic(score, source.Staves[0], copy.Staves[0]);
+        var copies = new List<Beat>();
+        foreach (var (from, to) in source.Staves.Zip(copy.Staves))
+        {
+            copies.AddRange(CopyMusic(score, from, to));
+            foreach (var (fromBar, toBar) in from.Bars.Zip(to.Bars))
+            {
+                BarContent.Copy(fromBar, toBar);
+            }
+        }
+
         NoteCommand.RenumberCopiedNotes(copies);
-        var bars = copy.Staves[0].Bars.ToList();
+        var bars = copy.Staves.SelectMany(staff => staff.Bars).ToList();
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
 
@@ -47,7 +57,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
         var order = score.Tracks.Where(track => track != copy).ToList();
         order.Insert(trackIndex + 1, copy);
         TrackLayout.SetOrder(score, order);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).Distinct().ToList());
     }
 
     public void Undo(Score score)
@@ -56,20 +66,26 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
         add = null;
     }
 
-    /// <summary>The copy plays and reads like the source: strings, capo, written pitch, staves shown, drum kit, volume and pan.</summary>
+    /// <summary>A new track has one staff; a piano track may have two.</summary>
+    private static void AddMissingStaves(Score score, Track source, Track copy, InstrumentFamily family)
+    {
+        while (copy.Staves.Count < source.Staves.Count)
+        {
+            var staff = new Staff();
+            copy.AddStaff(staff);
+            TrackLayout.AddBars(score, staff, family);
+        }
+    }
+
+    /// <summary>The copy plays and reads like the source: colour, drum kit, volume, pan and what each staff is set to.</summary>
     private static void CopyTrackSettings(Track source, Track copy)
     {
-        var from = source.Staves[0];
-        var to = copy.Staves[0];
-        if (from.IsStringed)
+        foreach (var (from, to) in source.Staves.Zip(copy.Staves))
         {
-            to.StringTuning = new Tuning(from.StringTuning.Name, [.. from.StringTuning.Tunings], from.StringTuning.IsStandard);
-            to.Capo = from.Capo;
+            CopyStaffSettings(from, to);
         }
 
-        to.DisplayTranspositionPitch = from.DisplayTranspositionPitch;
-        to.ShowTablature = from.ShowTablature;
-        to.ShowStandardNotation = from.ShowStandardNotation;
+        copy.Color = source.Color;
         copy.PlaybackInfo.Volume = source.PlaybackInfo.Volume;
         copy.PlaybackInfo.Balance = source.PlaybackInfo.Balance;
         if (source.IsPercussion)
@@ -81,7 +97,22 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
                 copy.PercussionArticulations.Add(articulation);
             }
         }
+    }
 
+    /// <summary>Strings, capo, written pitch, staves shown and chord diagrams.</summary>
+    private static void CopyStaffSettings(Staff from, Staff to)
+    {
+        if (from.IsStringed)
+        {
+            to.StringTuning = new Tuning(from.StringTuning.Name, [.. from.StringTuning.Tunings], from.StringTuning.IsStandard);
+            to.Capo = from.Capo;
+        }
+
+        to.IsPercussion = from.IsPercussion;
+        to.TranspositionPitch = from.TranspositionPitch;
+        to.DisplayTranspositionPitch = from.DisplayTranspositionPitch;
+        to.ShowTablature = from.ShowTablature;
+        to.ShowStandardNotation = from.ShowStandardNotation;
         if (from.Chords is not null)
         {
             foreach (var (chordId, chord) in from.Chords)
@@ -107,6 +138,16 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
         return copy;
     }
 
+    /// <summary>
+    /// Takes off what is written once for a moment of a track: chord name, text and lyrics. For a copied beat that stands beside its source in another staff.
+    /// </summary>
+    internal static void RemoveBeatWords(Beat beat)
+    {
+        beat.ChordId = null;
+        beat.Text = null;
+        beat.Lyrics = null;
+    }
+
     /// <summary>Every voice of every bar gets copies of the source beats with new ids. Ties stay marked and are linked again when the bars are finished.</summary>
     internal static List<Beat> CopyMusic(Score score, Staff source, Staff target)
     {
@@ -117,8 +158,6 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
         {
             var from = source.Bars[barIndex];
             var to = target.Bars[barIndex];
-            to.Clef = from.Clef;
-            to.ClefOttava = from.ClefOttava;
             while (to.Voices.Count < from.Voices.Count)
             {
                 to.AddVoice(new Voice { Id = nextVoiceId++ });

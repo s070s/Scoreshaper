@@ -411,4 +411,52 @@ public class Stage3VoiceTrackTests
 
         EditTestHelper.AssertUndoRestoresBytes(TrackOperationTests.LinkedNotesSong(difference), new MergeTracksAsVoicesCommand([0, 1]));
     }
+
+    private const string TwoHands = Header + "\\track \"P\" \\instrument 0 :4 c5 d3 e5 f2 | g4 g4 a2 b4 |";
+
+    /// <summary>A piano track with two staves, split at the pitch.</summary>
+    private static Score TwoStaffPiano(int splitPitch)
+    {
+        var score = Song(TwoHands);
+        Assert.True(new SetStavesCommand(0, true, splitPitch).Apply(score).Success);
+        return score;
+    }
+
+    private static List<int> Pitches(Track track) =>
+        [.. track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)];
+
+    [Fact]
+    public void SplitChordByPitch_OnATwoStaffPiano_SortsBothStaves_AndUndoGivesTheOldSong()
+    {
+        // Split at C5, so the lower staff has notes from C4 up too.
+        var score = TwoStaffPiano(72);
+        var sounding = Sounding(score);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SplitChordByPitchCommand(0, 60));
+
+        var result = new SplitChordByPitchCommand(0, 60).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(Pitches(score.Tracks[0]), pitch => Assert.True(pitch < 60));
+        Assert.All(Pitches(score.Tracks[1]), pitch => Assert.True(pitch >= 60));
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void SplitVoices_FindsAVoiceTwoInTheLowerStaff_AndUndoGivesTheOldSong()
+    {
+        var score = TwoStaffPiano(60);
+        Assert.True(new MoveToVoiceCommand([new SelectedItem(new BeatPosition(0, 1, 0, 0, 1), null)], 2).Apply(score).Success);
+        var sounding = Sounding(score);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SplitVoicesIntoTracksCommand(0));
+
+        var result = new SplitVoicesIntoTracksCommand(0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["P", "P voice 2"], score.Tracks.Select(track => track.Name));
+        Assert.Equal([50], Pitches(score.Tracks[1]));
+        Assert.All(score.Tracks[0].Staves[1].Bars, bar => Assert.All(bar.Voices.Skip(1), voice => Assert.True(voice.IsEmpty)));
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
 }

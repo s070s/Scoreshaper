@@ -48,7 +48,7 @@ internal static class TrackSplitting
 /// <summary>
 /// Split voices into tracks: each of the track's voices 2, 3 and 4 that holds notes goes to a new track of its own, placed after the track and named "name voice 2"
 /// and so on (voice 1 stays); the program counts the new tracks, the result names them, and renaming is the user's. The new tracks sound and are tuned like the
-/// track. A bar where a voice has no notes holds whole-bar rests in its new track. Every note stays at its time and pitch. Refused, with nothing changed: no voice
+/// track. A voice may be in either staff of a piano track. A bar where a voice has no notes holds whole-bar rests in its new track. Every note stays at its time and pitch. Refused, with nothing changed: no voice
 /// 2 to 4 with notes, no free MIDI channel for the new tracks. Undo takes the new tracks out and puts the voices back.
 /// </summary>
 public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
@@ -62,7 +62,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
         steps = [];
         string problem = TrackLayout.CheckTrack(score, trackIndex);
         var source = problem.Length == 0 ? score.Tracks[trackIndex] : null;
-        var voiceNumbers = source is null ? [] : VoicesWithNotes(source.Staves[0]);
+        var voiceNumbers = source is null ? [] : VoicesWithNotes(source);
         if (problem.Length == 0 && voiceNumbers.Count == 0)
         {
             problem = "The track has no voice 2, 3 or 4 with notes, so there is nothing to split.";
@@ -84,12 +84,14 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
             }
 
             steps.Add(duplicate);
-            KeepOnlyVoice(score.Tracks[trackIndex + 1].Staves[0], voiceNumber);
+            foreach (var staff in score.Tracks[trackIndex + 1].Staves)
+            {
+                KeepOnlyVoice(staff, voiceNumber);
+            }
         }
 
-        foreach (int voiceNumber in voiceNumbers.OrderDescending())
+        foreach (var remove in Removals(score, voiceNumbers))
         {
-            var remove = new RemoveVoiceCommand(new BeatPosition(trackIndex, 0, 0, 0, 0), score.MasterBars.Count, voiceNumber);
             var removed = remove.Apply(score);
             if (!removed.Success)
             {
@@ -106,10 +108,22 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
 
     public void Undo(Score score) => UndoSteps(score);
 
-    /// <summary>The voice numbers (2 to 4) that hold a note in some bar.</summary>
-    private static List<int> VoicesWithNotes(Staff staff) =>
+    /// <summary>The voice numbers (2 to 4) that hold a note in some bar of some staff.</summary>
+    private static List<int> VoicesWithNotes(Track track) =>
         [.. Enumerable.Range(2, AddVoiceCommand.MostVoices - 1).Where(number =>
-            staff.Bars.Any(bar => bar.Voices.Count >= number && bar.Voices[number - 1].Beats.Any(beat => beat.Notes.Count > 0)))];
+            track.Staves.SelectMany(staff => staff.Bars).Any(bar => bar.Voices.Count >= number && bar.Voices[number - 1].Beats.Any(beat => beat.Notes.Count > 0)))];
+
+    /// <summary>One "Remove voice" for each staff of the track that has the voice, the last voice first.</summary>
+    private List<RemoveVoiceCommand> Removals(Score score, List<int> voiceNumbers)
+    {
+        var staves = score.Tracks[trackIndex].Staves.ToList();
+        return
+        [
+            .. voiceNumbers.OrderDescending().SelectMany(number => Enumerable.Range(0, staves.Count)
+                .Where(staffIndex => staves[staffIndex].Bars.Any(bar => bar.Voices.Count >= number && !bar.Voices[number - 1].IsEmpty))
+                .Select(staffIndex => new RemoveVoiceCommand(new BeatPosition(trackIndex, staffIndex, 0, 0, 0), score.MasterBars.Count, number))),
+        ];
+    }
 
     /// <summary>Every bar of the staff holds only the voice, as its first voice; a bar where it has no music holds whole-bar rests.</summary>
     private static void KeepOnlyVoice(Staff staff, int voiceNumber)
@@ -162,8 +176,8 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
         duplicate = null;
         snapshot = null;
         string problem = TrackLayout.CheckPitched(score, trackIndex);
-        var staff = problem.Length == 0 ? score.Tracks[trackIndex].Staves[0] : null;
-        var notes = staff is null ? [] : staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+        List<Staff> staves = problem.Length == 0 ? [.. score.Tracks[trackIndex].Staves] : [];
+        var notes = staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
         if (problem.Length == 0)
         {
             problem = CheckSides(notes);
@@ -180,11 +194,14 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
             return EditResult.Refused(problem);
         }
 
-        bars = [.. staff!.Bars];
+        bars = [.. staves.SelectMany(staff => staff.Bars)];
         voiceBeats = [.. bars.SelectMany(bar => bar.Voices).Select(voice => (voice, VoiceSlots.Beats(voice)))];
         snapshot = BeatSnapshot.Take(voiceBeats.SelectMany(entry => entry.Beats).Where(beat => beat.Notes.Count > 0));
-        TrackSplitting.KeepNotes(staff, sounds => sounds < splitPitch);
-        TrackSplitting.KeepNotes(score.Tracks[trackIndex + 1].Staves[0], sounds => sounds >= splitPitch);
+        staves.ForEach(staff => TrackSplitting.KeepNotes(staff, sounds => sounds < splitPitch));
+        foreach (var staff in score.Tracks[trackIndex + 1].Staves)
+        {
+            TrackSplitting.KeepNotes(staff, sounds => sounds >= splitPitch);
+        }
         string made = $"Notes from {NoteNames.ToName(splitPitch)} up went to the new track {score.Tracks[trackIndex + 1].Name}.";
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
     }

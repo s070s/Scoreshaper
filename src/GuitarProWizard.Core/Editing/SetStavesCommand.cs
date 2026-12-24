@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Gives a keyboard track one staff or two (piano style). Two staves: a second staff with a bass clef is made, the notes from the split pitch up (middle C by default)
-/// stay in the first staff and the notes below it go to the second; each staff keeps a rest where its notes left, so both staves have the same beats and every note keeps
+/// stay in the first staff and the notes below it go to the second (chord names, text and lyrics stay with the first); each staff keeps a rest where its notes left, so both staves have the same beats and every note keeps
 /// its time and pitch. One staff: the notes of the second staff go back into the first, which works while both staves still have the same beats (a staff that was
 /// edited into other beats refuses with a sentence). A track that already has two staves and is asked for two again is merged and split again at the new pitch.
 /// Refused, with nothing changed: a track that is not a keyboard track, a pitch outside the MIDI range, a track that already has one staff when one is asked for.
@@ -196,15 +196,9 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             DisplayTranspositionPitch = first.DisplayTranspositionPitch,
         };
         track.AddStaff(second);
-        var allBars = Building.ScoreFacts.AllBars(score).ToList();
-        double firstBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
-        double firstVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
-        for (int barIndex = 0; barIndex < first.Bars.Count; barIndex++)
-        {
-            second.AddBar(TrackLayout.NewBar(score, barIndex, InstrumentFamily.Bass, firstBarId + barIndex, firstVoiceId + barIndex));
-        }
-
+        TrackLayout.AddBars(score, second, InstrumentFamily.Bass);
         var copies = DuplicateTrackCommand.CopyMusic(score, first, second);
+        copies.ForEach(DuplicateTrackCommand.RemoveBeatWords);
         NoteCommand.RenumberCopiedNotes(copies);
         foreach (var bar in second.Bars)
         {

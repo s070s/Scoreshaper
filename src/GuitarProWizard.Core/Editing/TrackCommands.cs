@@ -122,6 +122,19 @@ internal static class TrackLayout
         }
 
         track.AddStaff(staff);
+        AddBars(score, staff, family);
+
+        if (isDrums)
+        {
+            Loading.DrumKitFixer.GiveStandardKit(track);
+        }
+
+        return track;
+    }
+
+    /// <summary>Gives a staff without bars one new bar for every bar of the song.</summary>
+    internal static void AddBars(Score score, Staff staff, InstrumentFamily family)
+    {
         // The new bars are not in the song yet, so each takes the next id after the song's highest and the bars before it.
         var allBars = ScoreFacts.AllBars(score).ToList();
         double firstBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
@@ -130,13 +143,6 @@ internal static class TrackLayout
         {
             staff.AddBar(NewBar(score, barIndex, family, firstBarId + barIndex, firstVoiceId + barIndex));
         }
-
-        if (isDrums)
-        {
-            Loading.DrumKitFixer.GiveStandardKit(track);
-        }
-
-        return track;
     }
 
     /// <summary>The short name drawn at the start of the line: a name of up to 10 letters stays as it is, a longer one is cut on purpose and ends with "..." ("Lead Gu..."); the full name is in the track list and the side panel.</summary>

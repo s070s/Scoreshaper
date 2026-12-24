@@ -137,4 +137,47 @@ public class Stage3DoubleStaffTests
         Assert.Contains(MusicFontSymbol.FClef, Stage3Drawing.Symbols(two));
         Assert.DoesNotContain(MusicFontSymbol.FClef, Stage3Drawing.Symbols(one));
     }
+
+    private const string PianoWithChordName = Header + "\\track \"Piano\" \\instrument 0 :4 (c5 c3){ch \"C\"} e4 g2 b4 | :4 c4 b3 d5 c2 |";
+
+    /// <summary>Each staff of the first track: the chord name, text and lyrics of every beat that has one.</summary>
+    private static string Words(Score score) => string.Join(" || ", score.Tracks[0].Staves.Select(staff =>
+        string.Join(" | ", staff.Bars.SelectMany(bar => bar.Voices[0].Beats)
+            .Select(beat => $"{beat.ChordId},{beat.Text},{string.Join("-", beat.Lyrics ?? new List<string>())}")
+            .Where(words => words != ",,"))));
+
+    private static void AssertDraws(Score score)
+    {
+        using var page = new EditorPage(score, [0], EditorLayout.Page, 1200);
+        Assert.NotEmpty(page.DrawWindow(0));
+    }
+
+    [Fact]
+    public void TwoStaves_LeaveChordNameLyricsAndTextOnTheUpperStaff_AndTheEditorDrawsTheSong()
+    {
+        var score = Song(PianoWithChordName);
+        var first = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        first.Text = "soft";
+        first.Lyrics = new List<string> { "la" };
+        Assert.False(string.IsNullOrEmpty(first.ChordId));
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new SetStavesCommand(0, true), Words);
+
+        Assert.Equal($"{first.ChordId},soft,la || ", applied);
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        AssertDraws(score);
+        AssertDraws(TestSongs.RoundTrip(score));
+    }
+
+    [Fact]
+    public void AChordNameThatPointsToNoChord_IsTakenOffWhenTheSongIsRead()
+    {
+        var score = Song();
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].ChordId = "gone";
+
+        var reopened = TestSongs.RoundTrip(score);
+
+        Assert.Null(reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].ChordId);
+        AssertDraws(reopened);
+    }
 }

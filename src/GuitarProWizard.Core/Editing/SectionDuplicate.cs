@@ -114,7 +114,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand
         }
     }
 
-    /// <summary>Every staff's bars of the section are copied into the new bars: clef, key and the beats of every voice (new ids; ties inside the section stay).</summary>
+    /// <summary>Every staff's bars of the section are copied into the new bars: what belongs to the bar (see <see cref="BarContent"/>) and the beats of every voice (new ids; ties inside the section stay).</summary>
     private static void CopyMusic(Score score, int first, int last, int count)
     {
         var staves = BarLayout.StavesOf(score);
@@ -127,10 +127,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand
             {
                 var from = staff.Bars[first + step];
                 var to = staff.Bars[last + 1 + step];
-                to.Clef = from.Clef;
-                to.ClefOttava = from.ClefOttava;
-                to.KeySignature = from.KeySignature;
-                to.KeySignatureType = from.KeySignatureType;
+                BarContent.Copy(from, to);
                 while (to.Voices.Count < from.Voices.Count)
                 {
                     to.AddVoice(new Voice { Id = nextVoiceId++ });

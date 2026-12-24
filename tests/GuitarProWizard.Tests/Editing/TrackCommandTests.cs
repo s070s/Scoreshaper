@@ -760,4 +760,38 @@ public class TrackCommandTests
         int tenth = TrackChannel(score, 9);
         Assert.DoesNotContain(score.Tracks.Take(9), track => (int)track.PlaybackInfo.PrimaryChannel == tenth || (int)track.PlaybackInfo.SecondaryChannel == tenth);
     }
+
+    /// <summary>A piano track with two staves and a sustain pedal under the second bar of the left hand.</summary>
+    private static Score TwoStaffPiano()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"P\" \\instrument 0 :4 c5 e3 e5 g2 | c5 d5 c3 b2 |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var bar = score.Tracks[0].Staves[1].Bars[1];
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Down, RatioPosition = 0, Bar = bar });
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Up, RatioPosition = 0.5, Bar = bar });
+        return score;
+    }
+
+    /// <summary>Each staff: bar by bar its clef, its pitches and its pedal marks.</summary>
+    private static string StavesOfTrack(Track track) => string.Join(" || ", track.Staves.Select(staff => string.Join(" | ", staff.Bars.Select(bar =>
+        $"{bar.Clef} {string.Join(",", bar.Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue))} {string.Join(",", bar.SustainPedals.Select(pedal => pedal.PedalType))}"))));
+
+    [Fact]
+    public void DuplicateTrack_OfATwoStaffPiano_CopiesBothStavesAndThePedals_AndUndoTakesItOut()
+    {
+        var score = TwoStaffPiano();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DuplicateTrackCommand(0);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var reopened = Reopened(score);
+        Assert.Equal(2, reopened.Tracks[1].Staves.Count);
+        Assert.Equal(StavesOfTrack(reopened.Tracks[0]), StavesOfTrack(reopened.Tracks[1]));
+        Assert.Contains("52", StavesOfTrack(reopened.Tracks[1]));
+        Assert.Contains("Down,Up", StavesOfTrack(reopened.Tracks[1]));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

@@ -340,7 +340,7 @@ Nothing changes in a song file until you save.
   last and gets the cursor. **Sound…** in a track's menu (or the **Track** menu) opens the same list for that one track, without **Drums**: a pitched track never
   becomes a drum track or back, and a drum track has no **Sound…** line. **Change** sets only the sound, as one undo step; the notes, strings, tuning and staff stay. The chord
   you hear is on the middle note of the track's notes. A track's sound is also in the tooltip of its name in the track strip and in the **Instrument** box of the **Details panel**.
-  A .gp and a .mid file keep the sound. The **Track** menu also has **Duplicate track** (a full copy right after the track) and
+  A .gp and a .mid file keep the sound. The **Track** menu also has **Duplicate track** (a full copy right after the track, with both staves of a piano track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
   Mute and Solo last until the song is closed; they are not saved.
 
@@ -513,7 +513,8 @@ usual head of that drum.
   over the staff to see the drum and its MIDI number, for example "Snare, MIDI 38". A beat holds up to **6 hits** (one for each drum), and a drum hit cannot be tied.
 - **Kit map…** (**Track** menu and the track's menu, on a drum track) shows the drums of the kit in a list. Edit a cell to change a drum's **Name**, **MIDI number**,
   **Staff line** (0 to 12) or **Head**; **Used** says how many hits of the song play it. **Add piece** adds a General MIDI drum to the end, **Delete piece** takes the picked drum out
-  (a drum that has hits stays), and **Standard kit** sets the 18 drums with their usual numbers, lines and heads. **Save as my kit** keeps the list under a name and
+  (a drum that has hits stays), and **Standard kit** sets the 18 drums with their usual numbers, lines and heads. Two drums cannot be given the same MIDI number;
+  only playing styles of one drum (open and half-open hi-hat, snare and rim shot, and the styles a drum list already holds with one number) share it. **Save as my kit** keeps the list under a name and
   **Load kit** puts a saved kit in the list: the hits of the song follow their drums by name, and a drum the saved kit does not have stays as it is. **Delete kit** asks first.
   **OK** is one undo step; **Cancel** leaves the song as it was, and the staff shows the change while the window is open.
 
@@ -610,7 +611,7 @@ A piano, organ or synth-keys track can have **two staves**, as piano music is wr
 
 1. Put the cursor in the keyboard track and open **Tools** > **Drums and tracks** > **Double staff…** (or find it with **Find a tool…**).
 2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
-3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. One undo step.
+3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. Chord names, texts and lyrics stay with the upper staff. One undo step.
 4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
 
 Only keyboard tracks can have two staves, and never more than two. A Guitar Pro file keeps both staves and their notes, but not the split pitch; the sheets print both staves joined by a brace.
@@ -663,7 +664,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 - **Move to voice** (**Voice** menu, then **Voice 1** to **Voice 4**) moves the selected notes to that voice and leaves a rest of the same length; a tied note moves with its whole tie. It is refused, with a sentence, when the voice already has notes at that time.
 - **Copy voice to…** (**Voice** menu) copies one voice over another, or swaps the two, in the selected bars (the whole song when nothing is selected); the notes the target held are replaced, in one undo step.
 - **Split into voices** (**Voice** menu) puts the notes of the selection that overlap but do not start together into a new voice; a MIDI or MusicXML file is never split by itself. **Merge voices into chords** (**Voice** menu) does the opposite: notes at the same time become chords, and a note that cannot be joined is named in a warning.
-- **Merge tracks as voices…** (**Voice** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. Every note sounds as before, and tied, slid and hammered notes stay on one string; when that cannot be done, the message names the bar and nothing is merged. On a track without strings (piano, strings) harmonics become plain notes at the height they sounded, and hammer-ons, pull-offs, slides to a next note and circled string numbers are taken off; the message says how many. **Split into tracks…** (**Edit** menu) gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**).
+- **Merge tracks as voices…** (**Voice** menu) types the numbers of the tracks in the track list (for example 1 3): the first track keeps the others as voices of its staff and the others leave the song. Every note sounds as before, and tied, slid and hammered notes stay on one string; when that cannot be done, the message names the bar and nothing is merged. On a track without strings (piano, strings) harmonics become plain notes at the height they sounded, and hammer-ons, pull-offs, slides to a next note and circled string numbers are taken off; the message says how many. **Split into tracks…** (**Edit** menu) gives voices 2 to 4 a new track each (**Voices**) or the notes from a pitch up a new track (**Chord by pitch**). On a piano track with two staves both work on the two staves, and each new track has two staves too.
 - In the **View** menu **Colour voices** draws voices 2 to 4 in their own colours in the score and the piano roll, **Edit one voice** fades the other voices and keeps clicks on the active one, and **Hide empty rests** hides the whole-bar rests of voices 2 to 4 on the screen (the rests stay in the song). The sheets keep their own **Hide extra voice** setting. A Guitar Pro file with more than four voices opens as it is read.
 
 #### Clefs, pickup bar, barlines and bar numbers
