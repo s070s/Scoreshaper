@@ -161,7 +161,8 @@ public static class KitMap
             TechniqueSymbol = from?.TechniqueSymbol ?? MusicFontSymbol.None,
             TechniqueSymbolPlacement = from?.TechniqueSymbolPlacement ?? TechniqueSymbolPlacement.Outside,
         };
-        if (from is null || HeadOf(from) != piece.Head)
+        // A drum without any head counts as "Normal" in the list, so it needs one set here.
+        if (from is null || from.NoteHeadDefault == MusicFontSymbol.None || HeadOf(from) != piece.Head)
         {
             SetHead(drum, piece.Head);
         }
@@ -169,7 +170,7 @@ public static class KitMap
         return drum;
     }
 
-    private static void SetHead(InstrumentArticulation drum, KitHead head)
+    internal static void SetHead(InstrumentArticulation drum, KitHead head)
     {
         (drum.NoteHeadDefault, drum.NoteHeadHalf, drum.NoteHeadWhole) = head switch
         {

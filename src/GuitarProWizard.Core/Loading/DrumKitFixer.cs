@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -67,6 +68,7 @@ public static class DrumKitFixer
             }
             else
             {
+                GiveMissingHeads(track);
                 PointSoundlessNotesAtFirstDrum(track);
             }
         }
@@ -103,6 +105,27 @@ public static class DrumKitFixer
     }
 
     /// <summary>
+    /// The drum list of a MusicXML file holds only sound numbers and places: its drums have no note head, so nothing would
+    /// be drawn. Such a drum becomes the standard drum for its sound, on the file's own staff line.
+    /// </summary>
+    private static void GiveMissingHeads(Track track)
+    {
+        foreach (var drum in track.PercussionArticulations.Where(drum => drum.NoteHeadDefault == MusicFontSymbol.None))
+        {
+            var standard = StandardDrumPlaying((int)drum.OutputMidiNumber);
+            if (standard is null)
+            {
+                KitMap.SetHead(drum, KitHead.Normal);
+                continue;
+            }
+
+            (drum.NoteHeadDefault, drum.NoteHeadHalf, drum.NoteHeadWhole) = (standard.NoteHeadDefault, standard.NoteHeadHalf, standard.NoteHeadWhole);
+            (drum.TechniqueSymbol, drum.TechniqueSymbolPlacement) = (standard.TechniqueSymbol, standard.TechniqueSymbolPlacement);
+            (drum.ElementType, drum.Id) = (standard.ElementType, standard.Id);
+        }
+    }
+
+    /// <summary>
     /// A drum note without a sound in a file that has its own drum list is saved pointing at the list's first drum
     /// (that is how the Guitar Pro 7 writer stores it), so it gets that drum now and every output plays the same.
     /// </summary>
@@ -134,7 +157,9 @@ public static class DrumKitFixer
                 if (!positionById.TryGetValue(id, out int position))
                 {
                     // A sound outside the standard list gets its own entry at the end of the list.
-                    kit.Add(new InstrumentArticulation { Id = id, OutputMidiNumber = id, StaffLine = kit[0].StaffLine });
+                    var unlisted = new InstrumentArticulation { Id = id, OutputMidiNumber = id, StaffLine = kit[0].StaffLine };
+                    KitMap.SetHead(unlisted, KitHead.Normal);
+                    kit.Add(unlisted);
                     position = kit.Count - 1;
                     positionById[id] = position;
                 }
