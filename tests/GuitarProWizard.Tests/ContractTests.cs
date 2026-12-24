@@ -1,11 +1,27 @@
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests;
 
 public class ContractTests
 {
+    /// <summary>An emptied test file runs no test and fails none, so nothing else would notice it.</summary>
+    [Fact]
+    public void TestFiles_AreNeverEmpty()
+    {
+        string tests = RepositoryFile.Path("tests");
+        string[] buildFolders = ["bin", "obj"];
+
+        var emptyFiles = Directory.EnumerateFiles(tests, "*.cs", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(tests, path))
+            .Where(path => !path.Split(Path.DirectorySeparatorChar).Intersect(buildFolders).Any())
+            .Where(path => string.IsNullOrWhiteSpace(File.ReadAllText(Path.Combine(tests, path))));
+
+        Assert.Empty(emptyFiles);
+    }
+
     [Fact]
     public void FromBarFrets_BuildsOneBarPerFret()
     {
