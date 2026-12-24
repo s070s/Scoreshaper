@@ -83,7 +83,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         for (int position = 0; position < played.Count; position++)
         {
             var now = NotePerformances.Get(played[position]) ?? new NotePerformance();
-            NotePerformances.Set(played[position], now with { OffsetTicks = (int)Math.Round((double)position * SpeedTicks / (played.Count - 1)) });
+            NotePerformances.Set(played[position], now.WithOffset((int)Math.Round((double)position * SpeedTicks / (played.Count - 1))));
         }
     }
 
@@ -92,7 +92,7 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
     {
         foreach (var note in beat.Notes.Where(note => NotePerformances.Get(note) is { OffsetTicks: not 0 }))
         {
-            NotePerformances.Set(note, NotePerformances.Get(note)! with { OffsetTicks = 0 });
+            NotePerformances.Set(note, NotePerformances.Get(note)!.WithOffset(0));
         }
     }
 

@@ -900,8 +900,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         int? soundLength = Math.Abs(note.SoundTicks - (chainEnd - beat.Start)) <= tolerance ? null : note.SoundTicks;
         int offset = note.OffsetTicks == 0 && Math.Abs(note.Start - beat.Start) <= tolerance ? 0 : (int)(note.Start - beat.Start);
         var values = NotePerformances.Get(note.Template) ?? new NotePerformance();
-        var first = values with { OffsetTicks = offset, LengthTicks = soundLength };
-        var tied = first with { OffsetTicks = 0, LengthTicks = null, PitchWheel = null, Keyswitch = null };
+        var first = values.WithOffset(offset) with { LengthTicks = soundLength };
+        var tied = first with { OffsetTicks = 0, SwingTicks = 0, LengthTicks = null, PitchWheel = null, Keyswitch = null };
         string problem = first.Problem();
         if (problem.Length > 0)
         {

@@ -34,7 +34,7 @@ public sealed class ClearPlaybackCommand(IReadOnlyList<SelectedItem> items) : IE
             var now = NotePerformances.Get(note);
             if (now is not null)
             {
-                changes.Write(note, now with { Velocity = null, OffsetTicks = 0, LengthTicks = null });
+                changes.Write(note, now with { Velocity = null, OffsetTicks = 0, LengthTicks = null, SwingTicks = 0 });
             }
         }
 

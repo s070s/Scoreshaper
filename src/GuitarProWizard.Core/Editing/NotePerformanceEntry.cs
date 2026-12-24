@@ -18,7 +18,7 @@ public static class NotePerformanceEntry
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    private sealed record NoteValues(int Index, int? Velocity, int OffsetTicks, int? LengthTicks, int? Keyswitch, List<PitchWheelPoint> Wheel);
+    private sealed record NoteValues(int Index, int? Velocity, int OffsetTicks, int? LengthTicks, int? Keyswitch, List<PitchWheelPoint> Wheel, int SwingTicks);
 
     private sealed record SongValues(int NoteCount, List<NoteValues> Notes);
 
@@ -32,7 +32,7 @@ public static class NotePerformanceEntry
             var values = NotePerformances.Get(notes[index]);
             if (values is not null)
             {
-                valued.Add(new NoteValues(index, values.Velocity, values.OffsetTicks, values.LengthTicks, values.Keyswitch, [.. values.Wheel]));
+                valued.Add(new NoteValues(index, values.Velocity, values.OffsetTicks, values.LengthTicks, values.Keyswitch, [.. values.Wheel], values.SwingTicks));
             }
         }
 
@@ -69,7 +69,7 @@ public static class NotePerformanceEntry
         int given = 0;
         foreach (var note in stored.Notes.Where(note => note.Index >= 0 && note.Index < notes.Count))
         {
-            var values = new NotePerformance(note.Velocity, note.OffsetTicks, note.LengthTicks, note.Wheel, note.Keyswitch);
+            var values = new NotePerformance(note.Velocity, note.OffsetTicks, note.LengthTicks, note.Wheel, note.Keyswitch, note.SwingTicks);
             if (values.Problem().Length == 0)
             {
                 NotePerformances.Set(notes[note.Index], values);

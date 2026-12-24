@@ -138,7 +138,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
             length = NoteLength.StoredTicks(note, SoundLength(start + offset, oldEnd));
         }
 
-        changes.Write(note, now with { OffsetTicks = offset, LengthTicks = length });
+        changes.Write(note, now.WithOffset(offset) with { LengthTicks = length });
     }
 
     /// <summary>The sound length that puts the end toward the grid point after the start.</summary>

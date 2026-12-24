@@ -15,7 +15,7 @@ public enum GrooveFeel
 /// to <see cref="SwingMarks.Hardest"/> percent), the notes on a beat of the bar's time signature (a quarter in 4/4, a dotted quarter in 6/8) get <paramref name="accent"/> more
 /// velocity (kept to 1-127), and the feel moves every note <see cref="FeelTicks"/> ticks later (laid back) or earlier (pushing). All of it is MIDI timing and
 /// velocity (<see cref="NotePerformances"/>): the notation stays as it is, so no beat can be skipped, and a Guitar Pro save rounds the values and warns once.
-/// Refused when nothing would change. One undo step: undo puts every note's earlier values and every bar's earlier swing mark back.
+/// Refused when nothing would change. One undo step: undo puts every note's earlier values back.
 /// </summary>
 public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int swingAmount, int accent, GrooveFeel feel) : IEditCommand
 {

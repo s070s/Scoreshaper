@@ -1,7 +1,9 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 
@@ -143,6 +145,154 @@ public class SwingCommandTests
         var startsBefore = MidiFile.Read(before).GetTimedEvents().Where(timed => timed.Event is NoteOnEvent).Select(timed => timed.Time).Order().ToList();
         var startsAfter = MidiFile.Read(after).GetTimedEvents().Where(timed => timed.Event is NoteOnEvent).Select(timed => timed.Time).Order().ToList();
         Assert.Equal([0L, 96, 0, 96, 0, 96, 0, 96], startsAfter.Zip(startsBefore, (later, earlier) => later - earlier));
+    }
+
+    private const string TwoTracks = "\\title \"T\" . \\track \"A\" :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 5.6 | \\track \"B\" :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 5.6 |";
+
+    private static SwingCommand SwingSecondTrack(int amount) =>
+        new([.. Enumerable.Range(0, 8).Select(beat => new SelectedItem(new BeatPosition(1, 0, 0, 0, beat), null))], SwingUnit.Eighth, amount);
+
+    private static int[] Delayed(int delay) => [0, delay, 0, delay, 0, delay, 0, delay];
+
+    private static List<NotePerformance?> Values(Score score) => [.. ScoreFacts.AllNotes(score).Select(NotePerformances.Get)];
+
+    private static void AssertUndoRestoresValues(Score score, IEditCommand command)
+    {
+        var before = Values(score);
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        command.Undo(score);
+        Assert.Equal(before, Values(score));
+    }
+
+    private static Score Swung(string song)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.True(Swing(SwingUnit.Eighth, 66).Apply(score).Success);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(66, 153)]
+    [InlineData(60, 96)]
+    public void Swing_ASecondTrackOfASwungBar_GetsItsOwnDelay(int amount, int delay)
+    {
+        var score = Swung(TwoTracks);
+        AssertUndoRestoresValues(score, SwingSecondTrack(amount));
+
+        var result = SwingSecondTrack(amount).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([.. Delayed(153), .. Delayed(delay)], Offsets(score));
+    }
+
+    [Theory]
+    [InlineData(66, 153)]
+    [InlineData(60, 96)]
+    public void Swing_HalfABarAndThenTheWholeBar_SwingsEveryOffBeatOnce(int amount, int delay)
+    {
+        var score = TestSongs.FromAlphaTex(Eighths);
+        Assert.True(Swing(SwingUnit.Eighth, 66, 4).Apply(score).Success);
+
+        Assert.True(Swing(SwingUnit.Eighth, amount).Apply(score).Success);
+
+        Assert.Equal(Delayed(delay), Offsets(score));
+    }
+
+    [Fact]
+    public void Swing_AfterClearExactPlayback_TheFeelIsGoneAndTheNotesSwingAgain()
+    {
+        var score = Swung(Eighths);
+        var everything = Beats(8);
+        AssertUndoRestoresValues(score, new ClearPlaybackCommand(everything));
+
+        Assert.True(new ClearPlaybackCommand(everything).Apply(score).Success);
+
+        Assert.Null(SwingMarks.Get(score.MasterBars[0]));
+        Assert.True(Swing(SwingUnit.Eighth, 66).Apply(score).Success);
+        Assert.Equal(Delayed(153), Offsets(score));
+    }
+
+    [Fact]
+    public void Swing_AfterAFullQuantize_IsAddedToTheGrid_AndNoTripletFeelIsSaved()
+    {
+        using var folder = new TempFolder("swingquantize");
+        var score = Swung(Eighths);
+        var quantize = new QuantizeSettings(QuantizeGrid.Ticks("1/8"), 100);
+        AssertUndoRestoresValues(score, new QuantizeCommand(Beats(8), quantize));
+        Assert.True(new QuantizeCommand(Beats(8), quantize).Apply(score).Success);
+        string path = Path.Combine(folder.Path, "quantized.gp");
+
+        Assert.Equal("", SaveAs(score, path, out _));
+
+        Assert.Equal(TripletFeel.NoTripletFeel, ScoreReader.LoadFile(path).MasterBars[0].TripletFeel);
+        Assert.True(Swing(SwingUnit.Eighth, 60).Apply(score).Success);
+        Assert.Equal(Delayed(96), Offsets(score));
+    }
+
+    [Fact]
+    public void Swing_ASwungChordWithAStringOrder_KeepsTheSpreadAndSwingsOnce()
+    {
+        var score = Swung("\\title \"T\" . \\track \"A\" :8 r (0.6 2.5) r r r r r r |");
+        var settings = new StrumSettings(StrumDirection.Down, StrumSettings.MediumTicks, LetRingChoice.Leave, "", "6 5");
+        List<SelectedItem> chord = [new SelectedItem(NoteCommandTests.Beat(0, 1), null)];
+        AssertUndoRestoresValues(score, new StrumCommand(chord, settings));
+        Assert.True(new StrumCommand(chord, settings).Apply(score).Success);
+
+        Assert.True(Swing(SwingUnit.Eighth, 60).Apply(score).Success);
+
+        Assert.Equal([96, 96 + StrumSettings.MediumTicks], Offsets(score));
+    }
+
+    /// <summary>Moves the note of the given number to another eighth in the piano roll, with the delay it has.</summary>
+    private static RollChangeCommand Move(Score score, int noteNumber, int toTick)
+    {
+        var note = ScoreFacts.AllNotes(score).ElementAt(noteNumber);
+        var item = new SelectedItem(NoteCommandTests.Beat(0, (int)note.Beat.Index), (int)note.String);
+        int delay = NotePerformances.Get(note)?.OffsetTicks ?? 0;
+        var change = new RollNoteChange(toTick + delay, 480, 480, MusicReader.SoundingPitch(note), item, WrittenStart: toTick);
+        return new RollChangeCommand(0, 0, 0, [item], [change], "Move note", 240);
+    }
+
+    [Fact]
+    public void Swing_ANoteMovedOntoTheBeatAndBack_IsStillKnownAsSwung()
+    {
+        var score = Swung("\\title \"T\" . \\track \"A\" :8 r 0.6 r r r r r r |");
+        AssertUndoRestoresValues(score, Move(score, 0, 960));
+        Assert.True(Move(score, 0, 960).Apply(score).Success);
+        Assert.Null(SwingMarks.Get(score.MasterBars[0]));
+        Assert.True(Move(score, 0, 480).Apply(score).Success);
+        var movedBeat = NoteCommandTests.Beat(0, (int)ScoreFacts.AllNotes(score).Single().Beat.Index);
+
+        Assert.True(new SwingCommand([new SelectedItem(movedBeat, null)], SwingUnit.Eighth, 60).Apply(score).Success);
+
+        Assert.Equal([96], Offsets(score));
+    }
+
+    [Fact]
+    public void Swing_AnEditOfAnotherNoteInTheRoll_KeepsTheSwingAndTheFeel()
+    {
+        var score = Swung("\\title \"T\" . \\track \"A\" :8 r 0.6 2.6 r r r r r |");
+
+        Assert.True(Move(score, 1, 1440).Apply(score).Success);
+
+        Assert.Equal([153, 0], Offsets(score));
+        Assert.Equal(new SwingMark(SwingUnit.Eighth, 66), SwingMarks.Get(score.MasterBars[0]));
+    }
+
+    [Fact]
+    public void Swing_ARestoredBackupCopy_StillKnowsTheSwing()
+    {
+        using var folder = new TempFolder("swingbackup");
+        var score = Swung(Eighths);
+        string path = Path.Combine(folder.Path, "backup.gp");
+        File.WriteAllBytes(path, NotePerformanceEntry.AddTo(TestSongs.ToGuitarProBytes(score), score));
+        var restored = ScoreReader.LoadFile(path);
+        NotePerformanceEntry.ApplyTo(path, restored);
+
+        Assert.True(Swing(SwingUnit.Eighth, 60).Apply(restored).Success);
+
+        Assert.Equal(Delayed(96), Offsets(restored));
     }
 
     [Fact]

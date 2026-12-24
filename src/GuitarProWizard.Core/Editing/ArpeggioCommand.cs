@@ -167,7 +167,7 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
         var order = Order(pattern, lowestFirst.Count, slots, custom, random);
         int roundLength = RoundLength(pattern, lowestFirst.Count, custom.Count);
-        int swingDelay = SwingCommand.DelayTicks(noteTicks, swingAmount);
+        int swingDelay = SwingMarks.DelayTicks(noteTicks, swingAmount);
         return [.. order.Select((note, slot) => new BeatSlice([length], [lowestFirst[note]], Style: null,
             EveryPiece: piece => PlainNote(piece, slot % roundLength == 0, slot % 2 == 1 ? swingDelay : 0)))];
     }

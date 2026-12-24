@@ -20,12 +20,14 @@ public sealed record PitchWheelPoint(int Tick, int Value);
 /// <param name="LengthTicks">How long the sound lasts, even past the next note; null = the note's own length.</param>
 /// <param name="PitchWheel">Pitch-wheel points over the note, in time order; empty = no wheel movement.</param>
 /// <param name="Keyswitch">MIDI note 0-127 played just before the note to pick a sample articulation; null = none.</param>
+/// <param name="SwingTicks">The part of <paramref name="OffsetTicks"/> that Apply swing put on this note, so a new swing replaces just that; 0 = not swung.</param>
 public sealed record NotePerformance(
     int? Velocity = null,
     int OffsetTicks = 0,
     int? LengthTicks = null,
     IReadOnlyList<PitchWheelPoint>? PitchWheel = null,
-    int? Keyswitch = null)
+    int? Keyswitch = null,
+    int SwingTicks = 0)
 {
     public const int MinVelocity = 1;
     public const int MaxVelocity = 127;
@@ -40,7 +42,13 @@ public sealed record NotePerformance(
     public IReadOnlyList<PitchWheelPoint> Wheel => PitchWheel ?? [];
 
     /// <summary>True when no value is set (such a record is never stored).</summary>
-    public bool IsEmpty => Velocity is null && OffsetTicks == 0 && LengthTicks is null && Wheel.Count == 0 && Keyswitch is null;
+    public bool IsEmpty => Velocity is null && OffsetTicks == 0 && LengthTicks is null && Wheel.Count == 0 && Keyswitch is null && SwingTicks == 0;
+
+    /// <summary>
+    /// These values with a new delay in place of the old one, for a tool that does not add to the delay: another delay also ends what the note
+    /// remembers of its swing.
+    /// </summary>
+    public NotePerformance WithOffset(int offsetTicks) => offsetTicks == OffsetTicks ? this : this with { OffsetTicks = offsetTicks, SwingTicks = 0 };
 
     /// <summary>"" when every value is in range, else the sentence that names the first value that is not.</summary>
     public string Problem()
