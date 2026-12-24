@@ -113,9 +113,12 @@ public static class ScoreReader
             }
 
             MusicXmlVoiceFixer.Fix(score, bytes);
+            BeatLengthFixer.Fix(score);
+            MusicXmlInstrumentFixer.Fix(score, bytes);
             DrumKitFixer.Fix(score);
             ChannelFixer.Fix(score);
             BendSimplifier.Fix(score);
+            TempoFixer.MakeOldMarksJumps(score, bytes);
             ConcertKeyFixer.Fix(score, bytes);
             return score;
         }

@@ -74,6 +74,43 @@ public sealed class LoadFixTests
         Assert.False(reopened.Voices[1].IsEmpty);
     }
 
+    private static List<bool> GradualMarks(AlphaTab.Model.Score score) =>
+        score.MasterBars.SelectMany(bar => bar.TempoAutomations).Select(tempo => tempo.IsLinear).ToList();
+
+    private static List<string> LinearTextsOfTempos(byte[] guitarPro)
+    {
+        using var archive = new ZipArchive(new MemoryStream(guitarPro), ZipArchiveMode.Read);
+        using var entry = archive.GetEntry("Content/score.gpif")!.Open();
+        return System.Xml.Linq.XDocument.Load(entry).Descendants("Automation")
+            .Where(automation => automation.Element("Type")?.Value == "Tempo")
+            .Select(automation => automation.Element("Linear")!.Value)
+            .ToList();
+    }
+
+    [Fact]
+    public void TempoChangesOfAnOldSong_AreJumps_AlsoInItsGuitarProSave()
+    {
+        var score = ScoreReader.Load(OldGuitarPro5File.WithTempoChanges(90, 140, 100));
+
+        var linearTexts = LinearTextsOfTempos(GuitarProWriter.ToBytes(score));
+
+        Assert.All(GradualMarks(score), Assert.False);
+        Assert.All(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Automations).Where(automation => automation.Type == AlphaTab.Model.AutomationType.Tempo), automation => Assert.False(automation.IsLinear));
+        Assert.True(linearTexts.Count >= 3);
+        Assert.All(linearTexts, text => Assert.Equal("false", text));
+    }
+
+    [Fact]
+    public void AGradualTempoMarkOfAGuitarPro7Song_StaysGradual()
+    {
+        var score = TestSongs.FromBarFrets(3, 5);
+        score.MasterBars[1].TempoAutomations.Add(new AlphaTab.Model.Automation { Type = AlphaTab.Model.AutomationType.Tempo, Value = 90, IsLinear = true });
+
+        var reopened = TestSongs.RoundTrip(score);
+
+        Assert.True(Assert.Single(reopened.MasterBars[1].TempoAutomations).IsLinear);
+    }
+
     [Fact]
     public void StandardKit_IsFoundInAlphaTab() => Assert.True(DrumKitFixer.StandardKitSize > 0);
 

@@ -16,6 +16,10 @@ public static class FileSignatures
     /// <summary>Guitar Pro 6 (.gpx) packed container.</summary>
     public static bool IsPackedGpx(byte[] bytes) => StartsWith(bytes, "BCFZ");
 
+    /// <summary>Guitar Pro 6 to 8: a .gpx container or a zip with the song's score.gpif (other formats are zips too).</summary>
+    public static bool IsGuitarPro6To8(byte[] bytes) =>
+        IsPackedGpx(bytes) || StartsWith(bytes, "BCFS") || (IsZip(bytes) && HasZipEntry(bytes, "Content/score.gpif"));
+
     /// <summary>Standard MIDI File.</summary>
     public static bool IsMidi(byte[] bytes) => StartsWith(bytes, "MThd");
 
@@ -27,14 +31,14 @@ public static class FileSignatures
         bytes.Length >= RiffMidiHeaderLength && StartsWith(bytes, "RIFF") && bytes.AsSpan(8, 8).SequenceEqual("RMIDdata"u8);
 
     /// <summary>A MusicXML song: compressed (.mxl, a zip with its list of contents) or a text whose first element is a score.</summary>
-    public static bool IsMusicXml(byte[] bytes) => IsZip(bytes) ? HasMusicXmlContainer(bytes) : StartsWithScoreElement(bytes);
+    public static bool IsMusicXml(byte[] bytes) => IsZip(bytes) ? HasZipEntry(bytes, "META-INF/container.xml") : StartsWithScoreElement(bytes);
 
-    private static bool HasMusicXmlContainer(byte[] bytes)
+    private static bool HasZipEntry(byte[] bytes, string entryName)
     {
         try
         {
             using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-            return zip.GetEntry("META-INF/container.xml") is not null;
+            return zip.GetEntry(entryName) is not null;
         }
         catch (InvalidDataException)
         {

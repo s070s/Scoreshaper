@@ -4,7 +4,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Empty space is the editor's own state: a file holds rests there. alphaTab writes a gap inside a voice as rests of the right lengths, but a voice that is
+/// Empty space is the editor's own state: a file holds rests there. alphaTab writes each empty beat of a gap inside a voice as a rest of its note value, dots and tuplet (BeatLengthFixer gives the gaps of a loaded file such values), but a voice that is
 /// empty from end to end (a bar whose only rest was deleted) as a voice with no beats, which reopens as empty space. For the write such a voice is marked as
 /// one that has beats (its empty beats are then written as rests of their own lengths) and put back after, so the song in the editor never changes.
 /// The mark is alphaTab's private flag of the voice (its public property only reads it); only that flag changes, never a beat, because a backup is

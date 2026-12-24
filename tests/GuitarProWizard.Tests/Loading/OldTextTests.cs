@@ -87,7 +87,12 @@ internal static class OldGuitarPro5File
     private const int TrackSoundBytes = 16;
     private static readonly int[] Tuning = [64, 59, 55, 50, 45, 40, 0];
 
-    public static byte[] Make(Encoding encoding, string title, params string[] trackNames)
+    public static byte[] Make(Encoding encoding, string title, params string[] trackNames) => Build(encoding, title, trackNames, WriteRestBar);
+
+    /// <summary>One track whose bar has a quarter rest with a tempo change for each tempo given.</summary>
+    public static byte[] WithTempoChanges(params int[] tempos) => Build(Encoding.ASCII, "Tempo", ["Guitar"], writer => WriteTempoBar(writer, tempos));
+
+    private static byte[] Build(Encoding encoding, string title, string[] trackNames, Action<BinaryWriter> writeBar)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -122,7 +127,7 @@ internal static class OldGuitarPro5File
 
         for (int track = 0; track < trackNames.Length; track++)
         {
-            WriteRestBar(writer);
+            writeBar(writer);
         }
 
         writer.Flush();
@@ -192,6 +197,31 @@ internal static class OldGuitarPro5File
         writer.Write((sbyte)-2); // a whole
         writer.Write((byte)0); // no strings
         writer.Write((short)0);
+        writer.Write(0); // the second voice is empty
+    }
+
+    private static void WriteTempoBar(BinaryWriter writer, int[] tempos)
+    {
+        const byte statusAndMixTable = 0x50;
+        writer.Write((byte)0);
+        writer.Write(tempos.Length);
+        foreach (int tempo in tempos)
+        {
+            writer.Write(statusAndMixTable);
+            writer.Write((byte)0x02); // a rest
+            writer.Write((sbyte)0); // a quarter
+            writer.Write((sbyte)-1); // no new instrument
+            writer.Write(new byte[TrackSoundBytes]);
+            writer.Write(new byte[] { 255, 255, 255, 255, 255, 255 }); // volume, balance, chorus, reverb, phaser and tremolo stay
+            WriteText(writer, Encoding.ASCII, ""); // tempo words
+            writer.Write(tempo);
+            writer.Write((sbyte)0); // the change takes no bars
+            writer.Write((byte)0); // for this track only
+            writer.Write((sbyte)-1); // no wah pedal
+            writer.Write((byte)0); // no strings
+            writer.Write((short)0);
+        }
+
         writer.Write(0); // the second voice is empty
     }
 
