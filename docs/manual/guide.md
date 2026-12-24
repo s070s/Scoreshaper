@@ -110,7 +110,8 @@ ignored.
 - **Practise a part.** Mark bars by dragging across the notes strip, or press **Shift+Left** or **Shift+Right** to mark bars from the
   line; **Esc** (or a click in the strip) clears the mark. **Loop** repeats the marked bars. **Speed** (the same list as the Editor: 50 to 150% in tens, and 85%) is heard at once: a part that
   plays starts again at the same place. **Count-in** (one or two bars of clicks before the music, once before the loop's first bar when the loop
-  starts later) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says, in the sound and for the length that the Editor's **Metronome sound** and **Count-in length** (under **More**) say.
+  starts later) applies from the next **Play**; its clicks are the Editor's metronome clicks, as loud as **Metronome volume** says, in the sound and for the length that the Editor's **Metronome sound** and **Count-in length** (under **More**) say. A part that starts with a very short bar
+  (half a bar or less, and shorter than three quarter notes) is counted in with a full bar of the bar after it.
 - **Find a song or part.** Press **Ctrl+F** in the results area, or click the search box above the table, and type a song or part name (a part that
   matches shows even when its song is closed; clearing the search brings back the open and closed songs); the chips
   **All**, **Failed** and **Skipped** next to it narrow the table the same way. Right-click a row for **Play**, **Open in the Editor** (or press
@@ -1015,8 +1016,8 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   A note with no such values is left alone, and a run that changes no note is refused with a sentence. One undo step brings every value back. A Guitar Pro save keeps no exact values (it rounds them,
   see **What a Guitar Pro save keeps**); a MIDI save keeps them, so this is the way back to the grid before a save.
 - **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (%)** (50 is straight) up to 75 (about 67 is a
-  triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging a bar that was swung before replaces the earlier swing of the
-  same unit (the amount you set is the amount you hear), so 50 takes the swing away.
+  triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging notes that were swung before replaces their swing (the amount you
+  set is the amount you hear), so 50 takes the swing away. Other notes of the same bar, also of another track, simply get the amount you set.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
   grace notes and a tie out of the range are refused.

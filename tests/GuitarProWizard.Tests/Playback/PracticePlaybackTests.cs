@@ -114,6 +114,21 @@ public sealed class PracticePlaybackTests : IDisposable
     }
 
     [Theory]
+    [InlineData("\\ts 1 4 :4 0.6 | \\ts 4 4 :4 0.6 1.6 2.6 3.6 |", 4, 2.0)]
+    [InlineData("\\ts 2 4 :4 0.6 1.6 | \\ts 4 4 :4 0.6 1.6 2.6 3.6 |", 4, 2.0)]
+    [InlineData("\\ts 3 4 :4 0.6 1.6 2.6 | \\ts 4 4 :4 0.6 1.6 2.6 3.6 |", 3, 1.5)]
+    [InlineData("\\ts 2 4 :4 0.6 1.6 | 0.6 1.6 |", 2, 1.0)]
+    [InlineData("\\ts 4 4 :4 0.6 1.6 2.6 3.6 | \\ts 8 4 :4 0.6 1.6 2.6 3.6 0.6 1.6 2.6 3.6 |", 4, 2.0)]
+    [InlineData("\\ac :4 0.6 | 0.6 1.6 2.6 3.6 |", 4, 2.0)]
+    public void CountIn_AShortFirstBar_IsCountedAsAFullBarOfTheSecond(string bars, int clickCount, double seconds)
+    {
+        var result = Make(MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" {bars}"), new PracticeRequest(CountIn: true));
+
+        Assert.Equal(clickCount, DrumClicks(result).Count);
+        Assert.Equal(seconds, result.CountInLength.TotalSeconds, SecondsTolerance);
+    }
+
+    [Theory]
     [InlineData(100)]
     [InlineData(50)]
     public void CountIn_ClicksAreTheMetronomesAtTheChosenVolume(int volumePercent)

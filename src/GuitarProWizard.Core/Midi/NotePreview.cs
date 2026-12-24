@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Midi;
 
 /// <summary>Turns MIDI ticks into seconds and back with the song's tempo changes, so a picture of the notes lines up with the sound.</summary>
@@ -85,10 +87,28 @@ public sealed class TempoClock
         return new BarBeat(bar, beat);
     }
 
-    /// <summary>The length of one beat in ticks and the beats in a bar at the start of the part: what a count-in bar is made of.</summary>
-    public long FirstBeatTicks => BeatTicks(signatures[0]);
+    /// <summary>
+    /// The length of one beat in ticks and the beats in a bar at the start of the part: what a count-in bar is made of. A short first bar
+    /// (<see cref="ShortFirstBar"/>) with its own time signature is counted in as a full bar of the second one.
+    /// </summary>
+    public long FirstBeatTicks => BeatTicks(CountInSignature);
 
-    public int FirstBarBeats => signatures[0].Numerator;
+    public int FirstBarBeats => CountInSignature.Numerator;
+
+    private MidiTimeSignature CountInSignature
+    {
+        get
+        {
+            if (signatures.Length < 2)
+            {
+                return signatures[0];
+            }
+
+            long firstBarTicks = BarTicks(signatures[0]);
+            bool isOneShortBar = signatureTicks[1] == firstBarTicks && ShortFirstBar.IsShort(firstBarTicks, BarTicks(signatures[1]), ticksPerQuarter);
+            return isOneShortBar ? signatures[1] : signatures[0];
+        }
+    }
 
     /// <summary>The tick where a bar starts, bars counted from 1 as BarBeatAtTick counts them.</summary>
     public long TickAtBar(int bar)
@@ -99,6 +119,8 @@ public sealed class TempoClock
     }
 
     private long BeatTicks(MidiTimeSignature signature) => Math.Max(1, (long)ticksPerQuarter * QuartersPerWholeNote / signature.Denominator);
+
+    private long BarTicks(MidiTimeSignature signature) => BeatTicks(signature) * signature.Numerator;
 
     public double SecondsAt(long tick)
     {

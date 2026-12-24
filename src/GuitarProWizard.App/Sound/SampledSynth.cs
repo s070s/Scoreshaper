@@ -1,3 +1,5 @@
+using System.IO;
+using System.Runtime.InteropServices;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using MeltySynth;
@@ -19,6 +21,10 @@ public sealed record RenderedSound(float[] Left, float[] Right, int SampleRate)
 public sealed class SampledSynth : ISoundOutput
 {
     public const int DefaultSampleRate = 44100;
+
+    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in Settings, Sound.";
+
+    public const string SpeakersSentence = "ScoreShaper's sound could not reach your speakers, so Windows' sound plays.";
 
     private const int AllSoundOffController = 120;
     private const int AllNotesOffController = 123;
@@ -49,7 +55,14 @@ public sealed class SampledSynth : ISoundOutput
     }
 
     /// <summary>Reads a sound bank file; throws when it is not a readable SF2 (see <see cref="ProblemOf"/>).</summary>
-    public static SoundFont LoadBank(string path) => new(path);
+    public static SoundFont LoadBank(string path)
+    {
+        var bank = new SoundFont(path);
+        // MeltySynth checks each loop place on its own; a loop that ends before it starts would end the speakers' stream when the sound is played.
+        bool hasReversedLoop = bank.Instruments.SelectMany(instrument => instrument.Regions)
+            .Any(region => region.SampleModes != LoopMode.NoLoop && region.SampleEndLoop < region.SampleStartLoop);
+        return hasReversedLoop ? throw new InvalidDataException("A loop of the sound bank ends before it starts.") : bank;
+    }
 
     /// <summary>"" when the file loads as a sound bank, else a plain sentence. Reads the whole file, so call it on a pool thread.</summary>
     public static string ProblemOf(string path)
@@ -70,6 +83,14 @@ public sealed class SampledSynth : ISoundOutput
             // The loader throws different exceptions for each kind of damage; they all mean the same to the person.
             return SoundBankFile.NotABankSentence;
         }
+    }
+
+    /// <summary>The sentence for a sound that ended with <paramref name="error"/> while it played.</summary>
+    public static string StreamFailureSentence(Exception error, bool usesChosenBank)
+    {
+        // Windows reports the trouble of a sound device as a COM error; every other error comes from making the samples, so from the bank.
+        bool isFromTheBank = error is not ExternalException && usesChosenBank;
+        return isFromTheBank ? ChosenUnreadableSentence : SpeakersSentence;
     }
 
     public void Send(int message)

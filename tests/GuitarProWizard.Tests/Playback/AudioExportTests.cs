@@ -62,6 +62,22 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
     }
 
     [Fact]
+    public void ABankWithALoopThatEndsBeforeItStarts_IsRefused_AndMakesNoFile()
+    {
+        using var screen = OpenScreen(TwoBars);
+        using var transport = new EditorTransport(screen);
+        using var folder = new TempFolder("audio-loop");
+        string bankPath = Path.Combine(folder.Path, "reversed.sf2");
+        TinyBank.Write(bankPath, startLoop: 80, endLoop: 20);
+        string path = Path.Combine(folder.Path, "One.wav");
+
+        var result = AudioExportJob.Run(bankPath, [new AudioExportItem(path, StartOf(transport))], null, CancellationToken.None);
+
+        Assert.Equal(SoundBankFile.NotABankSentence, result.Problem);
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
     public void WholeSong_IsAValidWav_WithTheRightLength_NotSilent_AndNotAbove0dB()
     {
         using var screen = OpenScreen(TwoBars);

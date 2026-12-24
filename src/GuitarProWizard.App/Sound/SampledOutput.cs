@@ -28,8 +28,8 @@ internal sealed class SampledOutput : IDisposable
     /// <summary>How long a sound takes to reach the speakers, measured once by WASAPI when the stream was opened.</summary>
     public double DelayMilliseconds { get; private set; }
 
-    /// <summary>Raised on a pool thread when the speakers' stream ended by an error.</summary>
-    public event Action<SampledOutput>? Failed;
+    /// <summary>Raised on a pool thread when the speakers' stream ended by an error, with that error.</summary>
+    public event Action<SampledOutput, Exception>? Failed;
 
     /// <summary>Opens the speakers for the bank and starts the stream (it plays silence until a note comes). Throws when Windows has no usable sound device.</summary>
     public static SampledOutput Open(SoundFont bank)
@@ -68,7 +68,7 @@ internal sealed class SampledOutput : IDisposable
     {
         if (eventArgs.Exception is not null && !isDisposed)
         {
-            Failed?.Invoke(this);
+            Failed?.Invoke(this, eventArgs.Exception);
         }
     }
 

@@ -185,6 +185,37 @@ public sealed class SampledEngineTests(ITestOutputHelper output, SampledEngineTe
         Assert.Equal(SoundBankFile.NotABankSentence, SampledSynth.ProblemOf(""));
     }
 
+    [Theory]
+    [InlineData(80, 20, 1, false)]
+    [InlineData(80, 20, 3, false)]
+    [InlineData(50, 50, 1, true)]
+    [InlineData(20, 80, 1, true)]
+    [InlineData(80, 20, 0, true)]
+    public void ProblemOf_ALoopThatEndsBeforeItStarts_RefusesTheBank(int startLoop, int endLoop, int loopMode, bool isAccepted)
+    {
+        using var temp = new TempFolder("bank-loop");
+        string path = Path.Combine(temp.Path, "loop.sf2");
+        TinyBank.Write(path, startLoop, endLoop, loopMode);
+
+        Assert.Equal(isAccepted ? "" : SoundBankFile.NotABankSentence, SampledSynth.ProblemOf(path));
+    }
+
+    [Fact]
+    public void StreamFailureSentence_BlamesTheChosenBankForAnErrorThatIsNotTheDevices()
+    {
+        Exception index = Record.Exception(() => Array.Empty<float>()[0])!;
+        // AUDCLNT_E_DEVICE_INVALIDATED: the headphones were unplugged.
+        Exception device = System.Runtime.InteropServices.Marshal.GetExceptionForHR(unchecked((int)0x88890004))!;
+
+        string indexError = SampledSynth.StreamFailureSentence(index, usesChosenBank: true);
+        string deviceError = SampledSynth.StreamFailureSentence(device, usesChosenBank: true);
+        string builtInError = SampledSynth.StreamFailureSentence(index, usesChosenBank: false);
+
+        Assert.StartsWith("The sound bank you chose could not be read", indexError);
+        Assert.StartsWith("ScoreShaper's sound could not reach your speakers", deviceError);
+        Assert.Equal(deviceError, builtInError);
+    }
+
     [Fact]
     public void SoundBankFile_AcceptsTheHeaderOfASoundBank_InAnyLetterCase()
     {
@@ -214,6 +245,54 @@ public sealed class SampledEngineTests(ITestOutputHelper output, SampledEngineTe
         GC.Collect();
         return GC.GetTotalMemory(forceFullCollection: true);
     }
+}
+
+/// <summary>Writes the smallest sound bank MeltySynth reads: one preset with one instrument that plays one sample, looped as the test says.</summary>
+internal static class TinyBank
+{
+    private const int SampleCount = 200;
+    private const int SampleEnd = 100;
+    private const short SampleModesGenerator = 54;
+    private const short SampleIdGenerator = 53;
+    private const short InstrumentGenerator = 41;
+
+    public static void Write(string path, int startLoop, int endLoop, int loopMode = 1)
+    {
+        byte[] info = List("INFO", Chunk("ifil", Words(2, 1)));
+        byte[] samples = List("sdta", Chunk("smpl", new byte[SampleCount * sizeof(short)]));
+        byte[] parameters = List(
+            "pdta",
+            Chunk("phdr", [.. PresetHeader("One", 0), .. PresetHeader("EOP", 1)]),
+            Chunk("pbag", Words(0, 0, 1, 0)),
+            Chunk("pmod", new byte[10]),
+            Chunk("pgen", Words(InstrumentGenerator, 0, 0, 0)),
+            Chunk("inst", [.. Name("One"), .. Words(0), .. Name("EOI"), .. Words(1)]),
+            Chunk("ibag", Words(0, 0, 2, 0)),
+            Chunk("imod", new byte[10]),
+            Chunk("igen", Words(SampleModesGenerator, (short)loopMode, SampleIdGenerator, 0, 0, 0)),
+            Chunk("shdr", [.. SampleHeader("One", startLoop, endLoop), .. new byte[46]]));
+        File.WriteAllBytes(path, Chunk("RIFF", [.. "sfbk"u8, .. info, .. samples, .. parameters]));
+    }
+
+    private static byte[] Chunk(string id, byte[] content) =>
+        [.. System.Text.Encoding.ASCII.GetBytes(id), .. BitConverter.GetBytes(content.Length), .. content];
+
+    private static byte[] List(string kind, params byte[][] chunks) =>
+        Chunk("LIST", [.. System.Text.Encoding.ASCII.GetBytes(kind), .. chunks.SelectMany(chunk => chunk)]);
+
+    private static byte[] Words(params short[] values) => [.. values.SelectMany(value => BitConverter.GetBytes(value))];
+
+    private static byte[] Name(string text) => System.Text.Encoding.ASCII.GetBytes(text.PadRight(20, '\0'));
+
+    // Name, preset number, bank, first zone, then library, genre and morphology (all 0).
+    private static byte[] PresetHeader(string name, short firstZone) => [.. Name(name), .. Words(0, 0, firstZone), .. new byte[12]];
+
+    private static byte[] SampleHeader(string name, int startLoop, int endLoop) =>
+    [
+        .. Name(name),
+        .. BitConverter.GetBytes(0), .. BitConverter.GetBytes(SampleEnd), .. BitConverter.GetBytes(startLoop), .. BitConverter.GetBytes(endLoop),
+        .. BitConverter.GetBytes(SampledSynth.DefaultSampleRate), 60, 0, .. Words(0, 1),
+    ];
 }
 
 /// <summary>Finds a file of the repository from the test's folder (the folder with GuitarProWizard.sln is the root).</summary>

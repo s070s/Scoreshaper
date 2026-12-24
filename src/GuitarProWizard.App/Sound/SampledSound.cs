@@ -14,10 +14,6 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
 
     public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing, so Windows' sound plays. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.";
 
-    public const string ChosenUnreadableSentence = "The sound bank you chose could not be read, so Windows' sound plays. Choose another bank in Settings, Sound.";
-
-    public const string SpeakersSentence = "ScoreShaper's sound could not reach your speakers, so Windows' sound plays.";
-
     /// <summary>The bank that comes with the app: next to the program, in the Sounds folder (not inside the program, so it takes no memory until used).</summary>
     public static readonly string BuiltInBankPath = Path.Combine(AppContext.BaseDirectory, "Sounds", "GeneralUser-GS.sf2");
 
@@ -96,10 +92,10 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
     {
         string path = key.Length == 0 ? BuiltInBankPath : key;
         SampledOutput? opened = null;
-        string sentence = key.Length == 0 ? BuiltInMissingSentence : ChosenUnreadableSentence;
+        string sentence = key.Length == 0 ? BuiltInMissingSentence : SampledSynth.ChosenUnreadableSentence;
         if (SoundBankFile.Problem(path).Length == 0 && TryLoadBank(path) is { } bank)
         {
-            sentence = SpeakersSentence;
+            sentence = SampledSynth.SpeakersSentence;
             opened = TryOpen(bank);
         }
 
@@ -153,8 +149,9 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
     }
 
     /// <summary>The speakers' stream ended by an error while the sampled sound was in use: Windows' sound takes over.</summary>
-    private void OnFailed(SampledOutput failed)
+    private void OnFailed(SampledOutput failed, Exception error)
     {
+        bool usesChosenBank;
         lock (gate)
         {
             if (!ReferenceEquals(sampled, failed))
@@ -162,12 +159,14 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
                 return;
             }
 
+            // An empty key is the bank that comes with the app.
+            usesChosenBank = loadedKey?.Length > 0;
             failedKey = loadedKey;
             output.UseWindows();
             DisposeSampled();
         }
 
-        Notice?.Invoke(SpeakersSentence);
+        Notice?.Invoke(SampledSynth.StreamFailureSentence(error, usesChosenBank));
     }
 
     private void DisposeSampled()
