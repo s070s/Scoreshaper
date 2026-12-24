@@ -620,4 +620,22 @@ public class PianoRollSyncTests
         Assert.Equal((Quarter + 60, Quarter, 700, 90, 42), (note.Start, note.WrittenStart, note.SoundTicks, note.Velocity, note.Pitch));
         screen.Dispose();
     }
+
+    [Fact]
+    public void AWholeSongSelected_AndOneInsertedBar_KeepsTheSameBeats_InLittleTime()
+    {
+        const int Bars = 2500;
+        const double MostSeconds = 4;
+        string bar = ":16 " + string.Join(" ", Enumerable.Repeat("0.6", 16)) + " |";
+        using var rig = new Rig("\\track \"A\" " + string.Join(" ", Enumerable.Repeat(bar, Bars)));
+        rig.Screen.Selection.SelectSong(rig.Score);
+        var expected = rig.Screen.Selection.Items.Select(item => item with { Position = item.Position with { Bar = item.Position.Bar + 1 } }).ToList();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.True(rig.Run(new InsertBarsCommand(0, 1)).Success);
+
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, MostSeconds);
+        Assert.Equal(40000, expected.Count);
+        Assert.Equal(expected, rig.Screen.Selection.Items);
+    }
 }

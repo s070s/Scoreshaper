@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using Xunit.Abstractions;
@@ -32,7 +33,13 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
     ];
 
     [BudgetFact]
-    public void EveryScoreTool_AndItsUndoAndRedo_TakeUnderOneSecondOnTheThousandBarSong()
+    public void EveryScoreTool_AndItsUndoAndRedo_TakeUnderOneSecondOnTheThousandBarSong() => Measure(withRoll: false);
+
+    /// <summary>With the piano roll's keeper set, as in the window once the roll showed: every change also runs through it.</summary>
+    [BudgetFact]
+    public void EveryScoreTool_WithThePianoRollInStep_TakesUnderOneSecondOnTheThousandBarSong() => Measure(withRoll: true);
+
+    private void Measure(bool withRoll)
     {
         BudgetSupport.UseNormalPriority();
         using var folder = new TempFolder("budget-tools");
@@ -41,7 +48,7 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
         PerfLog.Configure(false, folder.Path);
         try
         {
-            RunAllTools(new ToolSettingsStore(folder.Path));
+            RunAllTools(new ToolSettingsStore(folder.Path), withRoll);
         }
         finally
         {
@@ -49,9 +56,11 @@ public sealed class ToolBudgetTests(ITestOutputHelper output)
         }
     }
 
-    private void RunAllTools(ToolSettingsStore store)
+    private void RunAllTools(ToolSettingsStore store, bool withRoll)
     {
         using var screen = new EditorScreen(new EditorSong(BudgetSupport.ThousandBarScore(), "", SongPlace.New, [], []));
+        using var sync = withRoll ? new RollSync(screen) : null;
+        screen.RollSync = sync;
         var runner = new ToolRunner(store, request => request.Values);
         var misses = new List<string>();
         int measured = 0;

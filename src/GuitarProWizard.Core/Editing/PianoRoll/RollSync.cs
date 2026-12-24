@@ -541,10 +541,12 @@ public sealed class RollSync : IDisposable
             }
 
             var items = new List<SelectedItem>();
+            // The set tells at once whether an item is in the list already (a search of the list for each item takes seconds for a whole song).
+            var seen = new HashSet<SelectedItem>();
             foreach (var (item, beat, note) in entries)
             {
                 var found = Relocated(score, item, beat, note);
-                if (found is not null && !items.Contains(found))
+                if (found is not null && seen.Add(found))
                 {
                     items.Add(found);
                 }
