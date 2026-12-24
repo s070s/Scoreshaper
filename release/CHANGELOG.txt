@@ -20,6 +20,18 @@ Editing
 - Deleting or inserting bars, New part and exporting a selection keep the tempo in force, and Delete bars also keeps the instrument, volume and pan.
 - A new time signature or Arrange into bars takes repeats, endings, jumps, tempo and key changes and double lines along, and names any that no longer fall on a bar line.
 - Bars can be inserted, deleted and duplicated when a tie lies inside one bar.
+- A bar that begins with a grace note can be edited again, and Check song no longer calls it too long.
+- Remove triplet takes only the time it needs from the rest behind a shuffle triplet.
+- A pickup bar keeps its length when you type or paste something longer; the rest goes on into bar 2, and added bars are full.
+- Deleting a grace note takes it away completely, so its bar can be edited again.
+- The Kit map of a new drum track accepts OK, the preview and Save as my kit again; only a drum you add or renumber can clash.
+- Pressing Standard kit again in the Kit map keeps every hit on its drum.
+- Duplicate track and Split into tracks work on both staves of a piano track, and copies of tracks and sections keep their pedal marks.
+- Double staff keeps chord names, lyrics and texts on the upper staff, and songs it left undrawable show again.
+- Merging tracks keeps the chord names of the joined tracks, so the music no longer disappears or shows the wrong chord.
+- A pattern of several bars can be saved to the Pattern library, and a pattern that cannot be saved says why.
+- The Jump window offers To Coda, To Double Coda and the D.S.S. forms, and says when an al Coda jump has no To Coda.
+- Changing From bar in the Lyrics window shows the words from that bar and no longer writes the old words over later bars.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
