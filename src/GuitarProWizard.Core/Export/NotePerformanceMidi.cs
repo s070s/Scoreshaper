@@ -2,6 +2,7 @@ using AlphaTab.Midi;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
 
@@ -74,9 +75,8 @@ internal static class NotePerformanceMidi
             indexes[trackIndex] = index;
         }
 
-        double key = note.CalculateRealValue(true, true);
         double window = Math.Max(note.Beat.PlaybackDuration, 1);
-        var candidates = note.IsPercussion ? index.AllOn : index.OnByKey.GetValueOrDefault(key) ?? [];
+        var candidates = index.OnByKey.GetValueOrDefault(KeyOf(note)) ?? [];
         var values = NotePerformances.Get(note)!;
         foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
         {
@@ -96,6 +96,9 @@ internal static class NotePerformanceMidi
 
         return found;
     }
+
+    /// <summary>The MIDI key alphaTab writes for the note: for a drum its sound number, not its place in the track's drum list.</summary>
+    internal static double KeyOf(Note note) => note.IsPercussion ? MusicReader.SoundingPitch(note) : note.CalculateRealValue(true, true);
 
     /// <summary>
     /// A trill that ends on its second note strikes the written note once more where a plain held part begins (<see cref="NoteStrokes.StopAtTies"/>), so that one
@@ -120,7 +123,7 @@ internal static class NotePerformanceMidi
     }
 
     /// <summary>The unclaimed note-on closest to the expected tick, within the window; the list is in time order.</summary>
-    private static NoteOnEvent? Nearest(List<NoteOnEvent> candidates, double expected, double window, HashSet<MidiEvent> claimed)
+    internal static NoteOnEvent? Nearest(List<NoteOnEvent> candidates, double expected, double window, HashSet<MidiEvent> claimed)
     {
         NoteOnEvent? nearest = null;
         for (int position = FirstAtOrAfter(candidates, expected - window); position < candidates.Count && candidates[position].Tick <= expected + window; position++)

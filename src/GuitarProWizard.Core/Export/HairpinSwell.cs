@@ -26,10 +26,10 @@ internal static class HairpinSwell
                 continue;
             }
 
-            var noteOns = midiFile.Tracks[(int)track.Index].Events.OfType<NoteOnEvent>().ToList();
+            var index = new NotePerformanceMidi.TrackIndex(midiFile.Tracks[(int)track.Index]);
             foreach (var hairpin in hairpins)
             {
-                Swell(hairpin, noteOns, lookup, tickShift, claimed);
+                Swell(hairpin, index, lookup, tickShift, claimed);
             }
         }
     }
@@ -72,7 +72,7 @@ internal static class HairpinSwell
         }
     }
 
-    private static void Swell((CrescendoType Type, List<Beat> Beats) hairpin, List<NoteOnEvent> noteOns, MidiTickLookup lookup, double tickShift, HashSet<MidiEvent> claimed)
+    private static void Swell((CrescendoType Type, List<Beat> Beats) hairpin, NotePerformanceMidi.TrackIndex index, MidiTickLookup lookup, double tickShift, HashSet<MidiEvent> claimed)
     {
         int change = hairpin.Type == CrescendoType.Crescendo ? HairpinCommand.LoudnessChange : -HairpinCommand.LoudnessChange;
         for (int position = 0; position < hairpin.Beats.Count; position++)
@@ -83,14 +83,15 @@ internal static class HairpinSwell
             {
                 foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == beat.Voice.Bar.MasterBar))
                 {
-                    var on = Nearest(noteOns, note, pass.Start + beat.PlaybackStart + tickShift, Math.Max(beat.PlaybackDuration, 1), claimed);
+                    var sameKey = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
+                    var on = NotePerformanceMidi.Nearest(sameKey, pass.Start + beat.PlaybackStart + tickShift, Math.Max(beat.PlaybackDuration, 1), claimed);
                     if (on is null)
                     {
                         continue;
                     }
 
                     double end = pass.Start + beat.PlaybackStart + tickShift + beat.PlaybackDuration + (NotePerformances.Get(note)?.OffsetTicks ?? 0);
-                    foreach (var stroke in NoteStrokes.After(note, on, noteOns, end, claimed).Prepend(on))
+                    foreach (var stroke in NoteStrokes.After(note, on, index.AllOn, end, claimed).Prepend(on))
                     {
                         claimed.Add(stroke);
                         stroke.NoteVelocity = Math.Clamp(stroke.NoteVelocity + Math.Round(change * share), LowestVelocity, HighestVelocity);
@@ -98,15 +99,5 @@ internal static class HairpinSwell
                 }
             }
         }
-    }
-
-    /// <summary>The unclaimed note-on of the note's key closest to the expected tick, within the window (a drum note matches any key).</summary>
-    private static NoteOnEvent? Nearest(List<NoteOnEvent> noteOns, Note note, double expected, double window, HashSet<MidiEvent> claimed)
-    {
-        double key = note.CalculateRealValue(true, true);
-        return noteOns
-            .Where(midiEvent => Math.Abs(midiEvent.Tick - expected) <= window && !claimed.Contains(midiEvent) && (note.IsPercussion || midiEvent.NoteKey == key))
-            .OrderBy(midiEvent => Math.Abs(midiEvent.Tick - expected))
-            .FirstOrDefault();
     }
 }

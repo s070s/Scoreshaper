@@ -65,6 +65,46 @@ public sealed class ScoreWritersTests : IDisposable
         Assert.All(notes.Where((_, index) => index != ValuedBeat).Zip(plain.Where((_, index) => index != ValuedBeat)), pair => Assert.Equal(pair.Second.Velocity, pair.First.Velocity));
     }
 
+    private const int KickKey = 36;
+    private const int HiHatKey = 42;
+    private const string DrumBeat = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 (36 38 42) r r r |";
+    private const string DrumVoices = "\\title \"T\" . \\track \"Drums\" \\instrument percussion \\voice :4 36 36 r r | \\voice :4 42 42 r r |";
+
+    private static List<(int Key, long Time, int Velocity)> DrumHits(Score score) =>
+        [.. NotesOf(MidiWriter.ToBytes(score)).Select(note => ((int)note.NoteNumber, note.Time, (int)note.Velocity)).OrderBy(hit => hit.Item1).ThenBy(hit => hit.Item2)];
+
+    [Theory]
+    [InlineData(DrumBeat, 0, 10, 0)]
+    [InlineData(DrumBeat, 0, null, 30)]
+    [InlineData(DrumVoices, 1, 10, 0)]
+    [InlineData(DrumVoices, 1, null, 30)]
+    public void OneDrumOfABeat_GetsItsOwnValues_AndNoOther(string song, int voice, int? velocity, int offset)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var plain = DrumHits(score);
+        var hiHat = score.Tracks[0].Staves[0].Bars[0].Voices[voice].Beats[0].Notes[^1];
+
+        NotePerformances.Set(hiHat, new NotePerformance(Velocity: velocity, OffsetTicks: offset));
+
+        var expected = plain.Select(hit => hit.Key == HiHatKey && hit.Time == 0 ? (hit.Key, hit.Time + offset, velocity ?? hit.Velocity) : hit);
+        Assert.Equal(expected, DrumHits(score));
+    }
+
+    [Fact]
+    public void AHairpinOfOneDrumVoice_LeavesTheDrumOfTheOtherVoiceAlone()
+    {
+        var score = TestSongs.FromAlphaTex(DrumVoices);
+        var plain = DrumHits(score);
+        var hairpinBeats = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats;
+        hairpinBeats[0].Crescendo = CrescendoType.Crescendo;
+        hairpinBeats[1].Crescendo = CrescendoType.Crescendo;
+
+        var swelled = DrumHits(score);
+
+        Assert.Equal(plain.Where(hit => hit.Key == KickKey), swelled.Where(hit => hit.Key == KickKey));
+        Assert.True(swelled[^1].Velocity > plain[^1].Velocity, "the second hi-hat of the hairpin is louder");
+    }
+
     [Theory]
     [InlineData(25)]
     [InlineData(-30)]
