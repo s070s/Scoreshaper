@@ -1,0 +1,324 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using System.Xml;
+
+namespace GuitarProWizard.Core.Loading;
+
+/// <summary>
+/// What an old Guitar Pro 7/8 file holds that a save over it cannot keep: alphaTab passes over it while reading, so the song in
+/// memory never had it and the check after a save cannot miss it. Only what is really in the file is named. A file that is
+/// damaged or locked gives what was found up to there, so this look never blocks a save.
+/// </summary>
+public static class GuitarProFileLosses
+{
+    private const string ScoreEntryName = "Content/score.gpif";
+    private const string StylesheetEntryName = "Content/BinaryStylesheet";
+    private const string PanAutomation = "DSPParam_11";
+    private const string VolumeAutomation = "DSPParam_12";
+    private const int TargetSlideFlags = 1 | 2; // shift and legato slides go to a next note
+    private const int MostBarsNamed = 5;
+
+    /// <summary>The kinds of loss, in the order the sentence names them.</summary>
+    private enum Loss
+    {
+        Sounds,
+        Effects,
+        VolumeChanges,
+        PanChanges,
+        AudioTrack,
+        PageSettings,
+        PartialCapo,
+    }
+
+    /// <summary>The style settings alphaTab reads (and writes back); any other one is lost.</summary>
+    private static readonly HashSet<string> KeptSettings =
+    [
+        "StandardNotation/hideDynamics", "System/bracketExtendMode", "Global/useSystemSignSeparator", "Global/DisplayTuning",
+        "Global/DrawChords", "System/drawChordInScore", "System/showTrackNameSingle", "System/showTrackNameMulti",
+        "System/trackNameModeSingle", "System/trackNameModeMulti", "System/shortTrackNameOnFirstSystem",
+        "System/shortTrackNameOnOtherSystems", "System/horizontalTrackNameOnFirstSystem", "System/horizontalTrackNameOnOtherSystems",
+        "System/ExtendedBarLines", "System/barIndexDrawType",
+        "Header/Title", "Header/TitleAlignment", "Header/drawTitle", "Header/Subtitle", "Header/SubtitleAlignment", "Header/drawSubtitle",
+        "Header/Artist", "Header/ArtistAlignment", "Header/drawArtist", "Header/Album", "Header/AlbumAlignment", "Header/drawAlbum",
+        "Header/Words", "Header/WordsAlignment", "Header/drawWords", "Header/Music", "Header/MusicAlignment", "Header/drawMusic",
+        "Header/WordsAndMusic", "Header/WordsAndMusicAlignment", "Header/drawWordsAndMusic", "Header/Tabber", "Header/TabberAlignment",
+        "Header/drawTabber", "Footer/Copyright", "Footer/CopyrightAlignment", "Footer/drawCopyright", "Footer/Copyright2",
+        "Footer/Copyright2Alignment", "Footer/drawCopyright2",
+    ];
+
+    /// <summary>One sentence naming what a save over this file cannot keep, or "" when there is nothing to name.</summary>
+    public static string Sentence(string path)
+    {
+        var losses = new SortedSet<Loss>();
+        var laterNotes = new LaterNoteMarks();
+        ReadAsFarAsPossible(() =>
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var zip = new ZipArchive(file, ZipArchiveMode.Read);
+            ReadAsFarAsPossible(() => ReadStylesheet(zip, losses));
+            ReadScore(zip, losses, laterNotes);
+        });
+        return SentenceOf(losses, laterNotes.BarNumbersOfLostMarks());
+    }
+
+    private static void ReadAsFarAsPossible(Action read)
+    {
+        try
+        {
+            read();
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or NotSupportedException)
+        {
+            // What was found before the problem stays; the save question is asked with it.
+        }
+    }
+
+    /// <summary>The style sheet is a count and then, for each setting, its name, the type of its value and the value (big-endian).</summary>
+    private static void ReadStylesheet(ZipArchive zip, SortedSet<Loss> losses)
+    {
+        var entry = zip.GetEntry(StylesheetEntryName);
+        if (entry is null)
+        {
+            return;
+        }
+
+        using var reader = new BinaryReader(entry.Open());
+        int count = BinaryPrimitives.ReverseEndianness(reader.ReadInt32());
+        for (int index = 0; index < count; index++)
+        {
+            string name = Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadByte()));
+            if (!KeptSettings.Contains(name))
+            {
+                losses.Add(Loss.PageSettings);
+                return;
+            }
+
+            SkipValue(reader);
+        }
+    }
+
+    private static void SkipValue(BinaryReader reader)
+    {
+        byte type = reader.ReadByte();
+        int length = type switch
+        {
+            0 => 1, // yes or no
+            3 => BinaryPrimitives.ReverseEndianness(reader.ReadUInt16()), // text
+            4 or 5 => 8, // point, size
+            6 => 16, // rectangle
+            _ => 4, // number, color
+        };
+        reader.ReadBytes(length);
+    }
+
+    /// <summary>Reads the score text node by node (real files unpack to 20 MB and more) and stops after the notes, the last part that matters.</summary>
+    private static void ReadScore(ZipArchive zip, SortedSet<Loss> losses, LaterNoteMarks laterNotes)
+    {
+        var entry = zip.GetEntry(ScoreEntryName);
+        if (entry is null)
+        {
+            return;
+        }
+
+        var score = new ScoreText(losses, laterNotes);
+        using var reader = XmlReader.Create(entry.Open(), new XmlReaderSettings { CloseInput = true });
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element)
+            {
+                score.Start(reader);
+            }
+            else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA)
+            {
+                score.Text(reader.Value);
+            }
+            else if (reader.NodeType == XmlNodeType.EndElement)
+            {
+                score.End(reader.LocalName);
+                if (reader.Depth == 1 && reader.LocalName == "Notes")
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    private static string SentenceOf(SortedSet<Loss> losses, IReadOnlyList<int> laterNoteBars)
+    {
+        var names = losses.Select(NameOf).ToList();
+        if (laterNoteBars.Count > 0)
+        {
+            names.Add($"slides, hammer-ons or pull-offs to a later note ({BarsText(laterNoteBars)})");
+        }
+
+        if (names.Count == 0)
+        {
+            return "";
+        }
+
+        string list = names.Count == 1 ? names[0] : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+        return $"{char.ToUpperInvariant(list[0])}{list[1..]} in this file cannot be kept.";
+    }
+
+    private static string NameOf(Loss loss) => loss switch
+    {
+        Loss.Sounds => "Guitar Pro's own sounds",
+        Loss.Effects => "effects",
+        Loss.VolumeChanges => "volume changes",
+        Loss.PanChanges => "pan changes",
+        Loss.AudioTrack => "the switched-off audio track",
+        Loss.PageSettings => "page settings",
+        _ => "the partial capo",
+    };
+
+    /// <summary>"bar 3" or "bars 3, 7"; a long list ends with "and more".</summary>
+    private static string BarsText(IReadOnlyList<int> bars)
+    {
+        string numbers = string.Join(", ", bars.Take(MostBarsNamed).Select(bar => bar.ToString(CultureInfo.InvariantCulture)));
+        string more = bars.Count > MostBarsNamed ? " and more" : "";
+        return $"{(bars.Count == 1 ? "bar" : "bars")} {numbers}{more}";
+    }
+
+    /// <summary>What the elements of score.gpif say, taken one at a time.</summary>
+    private sealed class ScoreText(SortedSet<Loss> losses, LaterNoteMarks laterNotes)
+    {
+        private string element = "";
+        private string property = "";
+        private string barId = "";
+        private string voiceId = "";
+        private string beatId = "";
+        private string noteId = "";
+        private string automationType = "";
+        private bool isAfterTheStart;
+        private bool isInAutomation;
+        private bool isInBackingTrack;
+        private bool hasPartialCapoFret;
+
+        public void Start(XmlReader reader)
+        {
+            element = reader.LocalName;
+            string id = reader.GetAttribute("id") ?? "";
+            switch (element)
+            {
+                case "EffectChain" when !reader.IsEmptyElement:
+                    losses.Add(Loss.Effects);
+                    break;
+                case "Automation":
+                    (isInAutomation, automationType, isAfterTheStart) = (true, "", false);
+                    break;
+                case "BackingTrack":
+                    isInBackingTrack = !reader.IsEmptyElement;
+                    break;
+                case "MasterBar":
+                    laterNotes.AddMasterBar();
+                    break;
+                case "Bar" when !isInAutomation:
+                    barId = id;
+                    break;
+                case "Voice":
+                    voiceId = id;
+                    break;
+                case "Beat":
+                    beatId = id;
+                    break;
+                case "Note":
+                    noteId = id;
+                    break;
+                case "Property":
+                    property = reader.GetAttribute("name") ?? "";
+                    break;
+                case "Enable" when property == "HopoOrigin":
+                    laterNotes.Mark(noteId);
+                    break;
+            }
+        }
+
+        public void End(string name)
+        {
+            element = "";
+            if (name == "Property")
+            {
+                property = "";
+            }
+            else if (name == "BackingTrack")
+            {
+                isInBackingTrack = false;
+            }
+            else if (name == "Automation")
+            {
+                EndAutomation();
+            }
+        }
+
+        public void Text(string value)
+        {
+            switch (element)
+            {
+                case "AudioEngineState" when value == "RSE":
+                    losses.Add(Loss.Sounds);
+                    break;
+                case "Enabled" when isInBackingTrack && value == "false":
+                    losses.Add(Loss.AudioTrack);
+                    break;
+                case "Type" when isInAutomation:
+                    automationType = value;
+                    break;
+                case "Bar" or "Position" when isInAutomation:
+                    isAfterTheStart = isAfterTheStart || NumberOf(value) > 0;
+                    break;
+                case "Fret" when property == "PartialCapoFret":
+                    hasPartialCapoFret = NumberOf(value) > 0;
+                    break;
+                case "Bitset" when property == "PartialCapoStringFlags" && hasPartialCapoFret && value.Contains('1', StringComparison.Ordinal):
+                    losses.Add(Loss.PartialCapo);
+                    break;
+                case "String" when property == "String":
+                    laterNotes.SetString(noteId, (int)NumberOf(value));
+                    break;
+                case "Flags" when property == "Slide" && ((int)NumberOf(value) & TargetSlideFlags) != 0:
+                    laterNotes.Mark(noteId);
+                    break;
+                case "Bars" or "Voices" or "Beats" or "Notes":
+                    SetIds(value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                    break;
+            }
+        }
+
+        private void SetIds(string[] ids)
+        {
+            if (element == "Bars")
+            {
+                laterNotes.SetBars(ids);
+            }
+            else if (element == "Voices")
+            {
+                laterNotes.SetVoices(barId, ids);
+            }
+            else if (element == "Beats")
+            {
+                laterNotes.SetBeats(voiceId, ids);
+            }
+            else
+            {
+                laterNotes.SetNotes(beatId, ids);
+            }
+        }
+
+        private void EndAutomation()
+        {
+            isInAutomation = false;
+            if (isAfterTheStart && automationType == VolumeAutomation)
+            {
+                losses.Add(Loss.VolumeChanges);
+            }
+            else if (isAfterTheStart && automationType == PanAutomation)
+            {
+                losses.Add(Loss.PanChanges);
+            }
+        }
+
+        private static double NumberOf(string text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : 0;
+    }
+}

@@ -2027,14 +2027,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 return ChooseFileAndSave(isCopy);
             case SaveStep.AskSaveOver:
                 var (songsFolder, saveFolder) = folders();
-                string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), RecycleBin.HasRecycleBin(path));
-                var answer = Dialogs.AskThreeWay(question, "Save over it", "Save as a new song");
+                // The old file is looked through now, so a file this app wrote itself gives no warning the second time.
+                string lost = GuitarProFileLosses.Sentence(path);
+                string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), RecycleBin.HasRecycleBin(path), lost);
+                var answers = EditorSaving.AnswersFor(lost);
+                var answer = Dialogs.AskThreeWay(question, answers.First, answers.Second);
                 if (answer == ThreeWayChoice.Cancel)
                 {
                     return false;
                 }
 
-                if (answer == ThreeWayChoice.Second)
+                var newSongAnswer = answers.IsNewSongFirst ? ThreeWayChoice.First : ThreeWayChoice.Second;
+                if (answer == newSongAnswer)
                 {
                     return ChooseFileAndSave(isCopy);
                 }
@@ -2076,6 +2080,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        // Read before the Editor moves on to the new file.
+        string lost = EditorSaving.LostFromOpenedFile(openSong!.FilePath, path);
         if (!isCopy)
         {
             // The copies of the new song (named by its id) and any of the file saved over go; the saved file has everything.
@@ -2094,9 +2100,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RefreshToolbar();
         }
 
-        // One notice per save: when a Guitar Pro save rounded MIDI-only values, the warning follows the saved line.
-        string savedLine = EditorSaving.SavedLine(path, isCopy);
-        ShowSaveNotice(roundedWarning.Length > 0 ? $"{savedLine} {roundedWarning}" : savedLine, roundedWarning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
+        // One notice per save: what a Guitar Pro save rounded or could not keep follows the saved line.
+        bool isWarning = roundedWarning.Length > 0 || lost.Length > 0;
+        ShowSaveNotice(EditorSaving.SavedNotice(path, isCopy, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
         return true;
     }
 

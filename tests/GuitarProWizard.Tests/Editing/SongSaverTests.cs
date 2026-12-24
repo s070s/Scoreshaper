@@ -47,6 +47,17 @@ public class SongSaverTests
     }
 
     [Fact]
+    public void Save_GuitarProOverAnOldFileThatIsNoProperXml_IsNotBlocked()
+    {
+        using var folder = new TempFolder("save");
+        // ScoreShaper up to 2.10.0 wrote control characters of a text into the file as they were.
+        string target = GuitarProFiles.Write(folder, "song.gp", "<Beats><Beat><FreeText>\u0011</FreeText></Beat></Beats>");
+
+        Assert.Equal("", GuitarProFileLosses.Sentence(target));
+        Assert.Equal("", Saver([]).Save(Song(), target));
+    }
+
+    [Fact]
     public void Save_MidiOverAnOldFileMovesTheOldOneAndWritesAMidiFile()
     {
         using var folder = new TempFolder("save");

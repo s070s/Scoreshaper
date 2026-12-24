@@ -182,7 +182,8 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   window and saved kits.
 > - **Song structure:** section markers, jumps and repeats checked on every save, Go to a section, Duplicate section.
 > - **Text:** free text on a beat, chord names and chord boxes, and lyrics with several verses.
-> - **Song information** window; every mark survives save and reopen, batch runs, transpose and paste.
+> - **Song information** window.
+> - These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.
 >
 > **New in 2.1.0: 58 score tools in the Editor**
 >
@@ -293,7 +294,9 @@ retune, midi to tab, batch, musicxml, windows.
 - *Does the Editor keep every value when I save as Guitar Pro?* A Guitar Pro file has no place for exact MIDI values,
   so a Guitar Pro save rounds them: loudness to the nearest dynamic, timing shifts and keyswitches are dropped, and a
   pitch wheel becomes the nearest bend or vibrato. One warning tells you what was rounded. Save a MIDI file to keep
-  every value.
+  every value. A file made in Guitar Pro also holds things a save cannot keep: Guitar Pro's own sounds and effects,
+  volume and pan changes, a switched-off audio track, page and style settings, a partial capo, and slides or hammer-ons
+  to a note far ahead. Before ScoreShaper saves over such a file, it names them and suggests saving as a new song.
 - *How do I get a song into my music program?* Select a song row (or one or several parts) and drag it into a track or
   a folder of your music program. You get MIDI files: one for a whole song, or the selected parts joined one after
   another. In All settings, Output page, "Gap between dragged parts" sets no gap or 1 to 4 bars between them.
@@ -630,7 +633,7 @@ After pasting, insert `release/images/demo-loop.gif` as an image right below the
 >   window and saved kits.
 > - **Song structure:** section markers, jumps and repeats checked on every save, Go to a section, and Duplicate section.
 > - **Text:** free text on a beat, chord names and chord boxes, and lyrics with several verses.
-> - **Marks stay:** they survive save and reopen, batch runs, transpose and paste.
+> - **Marks stay:** These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.
 >
 > Your settings, presets and song keys from earlier versions are kept. Buyers get it free (every update is free).
 > The free demo has every setting; its Editor never saves. I made ScoreShaper myself and answer every comment here.

@@ -146,6 +146,42 @@ public class EditorSavingTests
         Assert.Contains($"This song is in {place}.", EditorSaving.SaveOverQuestion(path, SongsFolder, SaveFolder, hasRecycleBin: true));
     }
 
+    private const string Lost = "Effects in this file cannot be kept.";
+
+    [Fact]
+    public void SaveOverQuestion_WithSomethingThatCannotBeKept_SaysSo()
+    {
+        string question = EditorSaving.SaveOverQuestion(Path.Combine(SongsFolder, "A.gp"), SongsFolder, SaveFolder, hasRecycleBin: true, Lost);
+
+        var (_, body) = DialogText.Split(question);
+        Assert.EndsWith($"get it back from there. {Lost}", body);
+    }
+
+    [Theory]
+    [InlineData("", "Save over it", "Save as a new song", false)]
+    [InlineData(Lost, "Save as a new song", "Save over it", true)]
+    public void SaveOverAnswers_SuggestTheNewSong_OnlyWhenSomethingCannotBeKept(string lost, string first, string second, bool isNewSongFirst)
+    {
+        Assert.Equal(new SaveOverAnswers(first, second, isNewSongFirst), EditorSaving.AnswersFor(lost));
+    }
+
+    [Fact]
+    public void SaveUnderANewName_PutsWhatTheOpenedFileHoldsBehindTheSavedLine()
+    {
+        using var folder = new TempFolder("lost");
+        string opened = GuitarProFiles.Write(folder, "old.gp", GuitarProFiles.RealisticSound);
+        string target = Path.Combine(folder.Path, "new.gp");
+
+        string lost = EditorSaving.LostFromOpenedFile(opened, target);
+
+        Assert.Equal("Guitar Pro's own sounds in this file cannot be kept.", lost);
+        Assert.Equal($"Saved new.gp. Rounded. {lost}", EditorSaving.SavedNotice(target, isCopy: false, "Rounded.", lost));
+        Assert.Equal($"Saved a copy as new.gp. {lost}", EditorSaving.SavedNotice(target, isCopy: true, "", lost));
+        Assert.Equal("", EditorSaving.LostFromOpenedFile(opened, opened));
+        Assert.Equal("", EditorSaving.LostFromOpenedFile(opened, Path.Combine(folder.Path, "new.mid")));
+        Assert.Equal("", EditorSaving.LostFromOpenedFile("", target));
+    }
+
     [Fact]
     public void LeaveQuestion_AsksToSaveChangesToTheFile()
     {

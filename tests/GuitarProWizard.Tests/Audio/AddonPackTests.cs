@@ -32,6 +32,18 @@ public sealed class AddonPackTests
         Assert.DoesNotContain("under 10 MB", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("itch-description.html")]
+    [InlineData("STORE-LISTING.md")]
+    public void TheStoreTexts_DoNotPromiseThatEveryMarkIsKept(string file)
+    {
+        string text = File.ReadAllText(RepositoryFile.Path("release", file));
+
+        Assert.DoesNotContain("every mark survives", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("they survive save and reopen", text, StringComparison.Ordinal);
+        Assert.Contains("hese marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheScript_WarnsAt40MB_FailsAt150MB_ReadsTheSizeText_AndPacksDeterministically()
     {
