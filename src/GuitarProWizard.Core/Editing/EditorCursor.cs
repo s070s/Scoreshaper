@@ -70,9 +70,12 @@ public sealed class EditorCursor
     /// <summary>The MIDI pitch for the standard staff; on a drum track the drum sound typing puts in or takes out (a drum of the kit).</summary>
     public int Pitch
     {
-        get => IsOnDrums ? DrumKit.ChosenSound(score.Tracks[Track].Staves[0], staffPitch) : staffPitch;
+        get => IsOnDrums && !IsHitOfTheBeat(staffPitch) ? DrumKit.ChosenSound(score.Tracks[Track].Staves[0], staffPitch) : staffPitch;
         private set => staffPitch = value;
     }
+
+    /// <summary>The cursor may stand on any drum the beat under it plays, also on one the kit pieces leave out.</summary>
+    private bool IsHitOfTheBeat(int sound) => CurrentBeat?.Notes.Any(note => SoundOf(note) == sound) == true;
 
     /// <summary>The cursor is in a drum track.</summary>
     public bool IsOnDrums => score.Tracks[Track].Staves[0].IsPercussion;
@@ -289,7 +292,7 @@ public sealed class EditorCursor
     public void PitchOctave(int direction) => Pitch = PitchInput.StepOctave(Pitch, direction) ?? Pitch;
 
     /// <summary>On a drum track: the next drum of the kit (direction 1) or the one before (-1).</summary>
-    public void DrumStep(int direction) => Pitch = DrumKit.StepFrom(score.Tracks[Track].Staves[0], Pitch, direction);
+    public void DrumStep(int direction) => Pitch = DrumKit.StepFrom(score.Tracks[Track].Staves[0], Pitch, direction, CurrentBeat);
 
     /// <summary>Moves the cursor to the nearest spot that still exists after a change or an undo. A cursor at the end stays at the (new) end.</summary>
     public void Refresh()

@@ -64,17 +64,22 @@ public static class DrumKit
         return pieces.Count == 0 || pieces.Any(piece => piece.Sound == sound) ? sound : pieces[0].Sound;
     }
 
-    /// <summary>The kit piece <paramref name="steps"/> places after (or before, when negative) the sound in the kit; stays at the first and the last.</summary>
-    public static int StepFrom(Staff staff, int sound, int steps)
+    /// <summary>
+    /// The drum <paramref name="steps"/> places after (or before, when negative) the sound; stays at the first and the last. The drums are the kit pieces,
+    /// then the drums <paramref name="beat"/> plays that are no piece, by their number.
+    /// </summary>
+    public static int StepFrom(Staff staff, int sound, int steps, Beat? beat = null)
     {
-        var pieces = PiecesOf(staff);
-        if (pieces.Count == 0)
+        var sounds = PiecesOf(staff).Select(piece => piece.Sound).ToList();
+        if (sounds.Count == 0)
         {
             return sound;
         }
 
-        int index = pieces.ToList().FindIndex(piece => piece.Sound == sound);
-        return pieces[Math.Clamp(index < 0 ? 0 : index + steps, 0, pieces.Count - 1)].Sound;
+        var hits = beat?.Notes.Select(MusicReader.SoundingPitch) ?? [];
+        sounds.AddRange(hits.Except(sounds).Order().ToList());
+        int index = sounds.IndexOf(sound);
+        return sounds[Math.Clamp(index < 0 ? 0 : index + steps, 0, sounds.Count - 1)];
     }
 
     /// <summary>The place of the drum on the drum staff, in half spaces below the top line; null when the track has no drum list.</summary>

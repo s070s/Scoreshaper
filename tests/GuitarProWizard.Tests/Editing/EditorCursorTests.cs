@@ -315,4 +315,53 @@ public class EditorCursorTests
         screen.Cursor.NextBeat();
         Assert.Equal("End of song", toolbar.Status().Spoken);
     }
+
+    // A kick with a high-mid tom (48, not one of the 18 pieces), then a snare, a hat and a snare.
+    private const string DrumsWithATom = "\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 (36 48) 38 42 38 |";
+    private const int Kick = 36;
+    private const int HighMidTom = 48;
+
+    [Fact]
+    public void ADrumOutsideThePieces_IsReachedOnItsBeat_AndNowhereElse()
+    {
+        var score = TestSongs.FromAlphaTex(DrumsWithATom);
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0);
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+        cursor.MoveTo(beat, StaffKind.Standard, null, HighMidTom);
+
+        Assert.Equal(HighMidTom, cursor.Pitch);
+        Assert.Equal(HighMidTom, EditorCursor.SoundOf(cursor.MatchingNote!));
+        cursor.NextBeat();
+        Assert.Equal(Kick, cursor.Pitch);
+    }
+
+    [Fact]
+    public void UpAndDown_AlsoStopAtTheOtherDrumsOfTheBeat()
+    {
+        var score = TestSongs.FromAlphaTex(DrumsWithATom);
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: Kick);
+
+        for (int step = 0; step < 4; step++)
+        {
+            cursor.DrumStep(1);
+        }
+
+        Assert.Equal(HighMidTom, cursor.Pitch);
+        cursor.DrumStep(-1);
+        Assert.NotEqual(HighMidTom, cursor.Pitch);
+        cursor.DrumStep(1);
+        Assert.Equal(HighMidTom, cursor.Pitch);
+    }
+
+    [Fact]
+    public void ACursorFromAGuitarTrack_StandsOnAPieceOfTheKit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"G\" :4 0.6 r r r | \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 40);
+
+        cursor.NextTrack();
+
+        Assert.Equal(Kick, cursor.Pitch);
+    }
 }
