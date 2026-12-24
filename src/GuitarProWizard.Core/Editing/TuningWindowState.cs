@@ -19,6 +19,10 @@ public sealed class TuningWindowState
     private readonly int capo;
     private readonly List<int> pitches;
 
+    // Strings added (plus) or taken off (minus) at the low end since the window opened. Null after a typed tuning with another
+    // number of strings: the command then matches the open pitches.
+    private int? lowEndStrings = 0;
+
     public TuningWindowState(Score score, int trackIndex)
     {
         this.trackIndex = trackIndex;
@@ -95,6 +99,11 @@ public sealed class TuningWindowState
             changed.RemoveAt(atLowEnd ? 0 : changed.Count - 1);
         }
 
+        if (atLowEnd)
+        {
+            lowEndStrings += changed.Count - pitches.Count;
+        }
+
         pitches.Clear();
         pitches.AddRange(changed);
         return EditResult.Done([]);
@@ -116,6 +125,11 @@ public sealed class TuningWindowState
         if (lowToHigh.Any(pitch => pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber))
         {
             return EditResult.Refused($"Every string must be tuned between {NoteNames.ToName(MusicLimits.LowestMidiNumber)} and {NoteNames.ToName(MusicLimits.HighestMidiNumber)}.");
+        }
+
+        if (lowToHigh.Count != pitches.Count)
+        {
+            lowEndStrings = null;
         }
 
         pitches.Clear();
@@ -160,7 +174,7 @@ public sealed class TuningWindowState
     /// </summary>
     public EditResult Apply(EditorScreen screen, Func<string, bool>? askKeepFrets)
     {
-        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep);
+        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep, lowEndStrings);
         var result = screen.Apply(command);
         if (!command.IsQuestion)
         {
@@ -172,7 +186,7 @@ public sealed class TuningWindowState
             return EditResult.Refused("The tuning was not changed.");
         }
 
-        return screen.Apply(new SetTuningCommand(trackIndex, pitches, capo, TuningKeep.Frets));
+        return screen.Apply(new SetTuningCommand(trackIndex, pitches, capo, TuningKeep.Frets, lowEndStrings));
     }
 
     /// <summary>
@@ -181,7 +195,7 @@ public sealed class TuningWindowState
     /// </summary>
     public EditResult ApplyWithoutQuestion(EditorScreen screen)
     {
-        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep);
+        var command = new SetTuningCommand(trackIndex, pitches, capo, Keep, lowEndStrings);
         var result = screen.Apply(command);
         return command.IsQuestion ? EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed; choose Keep the frets to write them anyway.") : result;
     }

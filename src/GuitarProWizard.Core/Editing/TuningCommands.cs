@@ -18,13 +18,16 @@ public static class TuningPitches
 /// Sets the number of strings (3 to 10), the tuning (lowest string first, MIDI pitches) and the capo (0 = off, else fret 1 to 12)
 /// of a stringed track together. Keep.Sound moves every note to a string and fret where it sounds exactly the same;
 /// when a note cannot, nothing changes and IsQuestion is true: the window asks whether to keep the frets, then runs the
-/// command again with Keep.Frets. Keep.Frets leaves every string and fret as it is (strings count from the lowest), so
-/// the notes sound different; a note on a string that no longer exists, or beyond the highest fret, refuses the change.
+/// command again with Keep.Frets. Keep.Frets leaves every note on its string and fret, so the notes sound different; a note
+/// on a string that is taken off, or beyond the highest fret, refuses the change. Strings count from the lowest, so strings
+/// added or taken off at the low end (<paramref name="lowEndStrings"/>: plus added, minus taken off) move every string number
+/// by that many, with either choice; null = work it out from the open pitches of the old and the new tuning.
 /// </summary>
-public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep) : IEditCommand
+public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep, int? lowEndStrings = null) : IEditCommand
 {
     private const int HighestCapo = 12;
     private const int MostPlacesListed = 8;
+    private const int MostRetuned = 4; // semitones a string may be retuned and still count as the same string
     private const string KeepFretsQuestion = "Keep the frets instead?";
 
     private readonly ChordBoxTuning boxes = new();
@@ -42,9 +45,10 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     {
         IsQuestion = false;
         string problem = Check(score);
+        int shift = problem.Length == 0 ? lowEndStrings ?? MatchedShift(Tunings.LowToHigh(score.Tracks[trackIndex].Staves[0]), lowToHigh) : 0;
         if (problem.Length == 0)
         {
-            problem = keep == TuningKeep.Frets ? CheckStrings(score.Tracks[trackIndex].Staves[0]) : "";
+            problem = keep == TuningKeep.Frets ? CheckStrings(score.Tracks[trackIndex].Staves[0], shift) : "";
         }
 
         if (problem.Length > 0)
@@ -55,7 +59,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         var track = score.Tracks[trackIndex];
         var staff = track.Staves[0];
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
-        var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name) : null;
+        var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name, shift) : null;
         if (keep == TuningKeep.Sound && placements is null)
         {
             IsQuestion = true;
@@ -69,6 +73,10 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         if (placements is not null)
         {
             Repitcher.ApplyPlacements(staff, placements, 0);
+        }
+        else
+        {
+            MoveStrings(beats, shift);
         }
 
         SetStaff(staff, NewTuning(track), capo);
@@ -87,7 +95,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         NoteCommand.RefreshBars(snapshot.Bars);
-        boxes.Write(staff);
+        boxes.Write(staff, shift);
         return result;
     }
 
@@ -131,11 +139,46 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         return unchanged ? "The tuning and the capo are already like this." : "";
     }
 
-    /// <summary>Keep frets: a note must still have its string (the sentence counts strings as Guitar Pro shows them, 1 = highest) and lists every note that does not.</summary>
-    private string CheckStrings(Staff staff)
+    /// <summary>
+    /// For a typed tuning: how many strings came at the low end (minus = went), found by laying the old open strings against the
+    /// new ones where their pitches differ least. The same number of strings gives 0, and so does another instrument's tuning,
+    /// where no place brings the strings close (then the strings count as added or taken off at the high end).
+    /// </summary>
+    private static int MatchedShift(int[] oldPitches, IReadOnlyList<int> newPitches)
     {
-        var lost = AllNotes(staff).Where(note => note.String > lowToHigh.Count).ToList();
-        return lost.Count == 0 ? "" : $"{Count(lost.Count, "note is", "notes are")} on a string the new tuning does not have ({PlacesOf(lost)}).";
+        int difference = newPitches.Count - oldPitches.Length;
+        IEnumerable<int> Differences(int shift) => oldPitches
+            .Select((pitch, index) => (Pitch: pitch, NewIndex: index + shift))
+            .Where(entry => entry.NewIndex >= 0 && entry.NewIndex < newPitches.Count)
+            .Select(entry => Math.Abs(newPitches[entry.NewIndex] - entry.Pitch));
+        int closest = Enumerable.Range(Math.Min(difference, 0), Math.Abs(difference) + 1).OrderBy(shift => Differences(shift).Sum()).ThenBy(Math.Abs).First();
+        return Differences(closest).All(semitones => semitones <= MostRetuned) ? closest : 0;
+    }
+
+    /// <summary>Keep frets: a note must still have its string (a place is named by bar and beat), and the second note of a trill a fret.</summary>
+    private string CheckStrings(Staff staff, int shift)
+    {
+        var lost = AllNotes(staff).Where(note => note.String + shift < 1 || note.String + shift > lowToHigh.Count).ToList();
+        if (lost.Count > 0)
+        {
+            return $"{Count(lost.Count, "note is", "notes are")} on a string the new tuning does not have ({PlacesOf(lost)}).";
+        }
+
+        // The second note keeps its fret too, so only a higher capo can take it away.
+        var trills = AllNotes(staff).Where(note => note.IsTrill && note.TrillValue - note.StringTuning > HighestFret).ToList();
+        return trills.Count == 0 ? "" : $"The second note of a trill would be above fret {HighestFret} ({PlacesOf(trills)}).";
+    }
+
+    /// <summary>Keep frets, before the staff gets its new tuning: every note moves along with its string, and a trill's second note with its pitch.</summary>
+    private void MoveStrings(List<Beat> beats, int shift)
+    {
+        var openPitches = Hear();
+        foreach (var beat in beats)
+        {
+            var moves = beat.Notes.Where(note => note.IsStringed).Select(note => (Note: note, String: (int)note.String + shift, Fret: (int)note.Fret)).ToList();
+            moves.ForEach(move => StaffPitch.ShiftTrill(move.Note, openPitches[move.String - 1] - (int)move.Note.StringTuning));
+            NoteCommand.PlaceNotes(beat, moves);
+        }
     }
 
     /// <summary>"1 note is", "3 notes are".</summary>
@@ -149,11 +192,11 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     }
 
     /// <summary>Where every note goes to keep its sound, or null when a note cannot be placed.</summary>
-    private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName)
+    private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName, int shift)
     {
         try
         {
-            return new StringPlacer(staff, trackName ?? "", 0, Hear(), HighestFret).PlaceAll();
+            return new StringPlacer(staff, trackName ?? "", 0, Hear(), HighestFret, shift).PlaceAll();
         }
         catch (PitchException)
         {
@@ -249,8 +292,8 @@ internal sealed class ChordBoxTuning
         }
     }
 
-    /// <summary>Writes the boxes after the tuning changed.</summary>
-    public void Write(Staff staff)
+    /// <summary>Writes the boxes after the tuning changed; <paramref name="shift"/> strings were added at the low end (minus = taken off).</summary>
+    public void Write(Staff staff, int shift)
     {
         before.Clear();
         addedChords.Clear();
@@ -261,16 +304,33 @@ internal sealed class ChordBoxTuning
         }
 
         var flaggedIds = new Dictionary<string, string>();
-        foreach (var beat in keptAsDrawing.Where(beat => !beat.ChordId!.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal)))
+        // A box flagged before stays as it is, unless its strings have to move.
+        foreach (var beat in keptAsDrawing.Where(beat => shift != 0 || !beat.ChordId!.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal)))
         {
             if (!flaggedIds.TryGetValue(beat.ChordId!, out string? flaggedId))
             {
-                flaggedId = ChordNaming.AddBoxChord(staff, ChordNaming.Renamed(beat.Chord!, beat.Chord!.Name), addedChords, ChordNaming.BoxTuningFlag);
+                var drawing = ChordNaming.Renamed(beat.Chord!, beat.Chord!.Name);
+                ShiftStrings(drawing, shift);
+                flaggedId = ChordNaming.AddBoxChord(staff, drawing, addedChords, ChordNaming.BoxTuningFlag);
                 flaggedIds[beat.ChordId!] = flaggedId;
             }
 
             before.Add((beat, beat.ChordId));
             beat.ChordId = flaggedId;
+        }
+    }
+
+    /// <summary>A drawn box lists the highest string first, so strings at the low end are at the end of the list.</summary>
+    private static void ShiftStrings(Chord chord, int shift)
+    {
+        for (int added = 0; added < shift; added++)
+        {
+            chord.Strings.Add(-1);
+        }
+
+        for (int gone = 0; gone < -shift && chord.Strings.Count > 0; gone++)
+        {
+            chord.Strings.RemoveAt(chord.Strings.Count - 1);
         }
     }
 

@@ -81,6 +81,25 @@ public class ChordBoxTuningTests
         Assert.False(new ChordBoxWindowState(beat).TuningChanged);
     }
 
+    [Theory]
+    [InlineData(TuningKeep.Frets)]
+    [InlineData(TuningKeep.Sound)]
+    public void AStringAddedAtTheLowEnd_MovesTheDotsOfADrawnBoxWithItsStrings_AndUndoPutsThemBack(TuningKeep keep)
+    {
+        var score = Song();
+        var beat = BeatOf(score, 0, 0);
+        var drawn = ChordBox.FromName(score.Tracks[0].Staves[0], "Am");
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], drawn).Apply(score).Success);
+        var tuning = new SetTuningCommand(0, [35, 40, 45, 50, 55, 59, 64], 0, keep);
+
+        var result = tuning.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("-1," + string.Join(",", drawn.Frets), FretsOf(beat));
+        tuning.Undo(score);
+        Assert.Equal(string.Join(",", drawn.Frets), FretsOf(beat));
+    }
+
     [Fact]
     public void ABeatWithOnlyAName_IsNotTouchedByATuningChange()
     {

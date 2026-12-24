@@ -105,7 +105,89 @@ public class TuningCommandTests
     [Fact]
     public void KeepFrets_ANoteOnAStringThatIsGone_IsRefusedNamingTheBar()
     {
-        AssertRefused(Song, new SetTuningCommand(0, [45, 50, 55, 59, 64], 0, TuningKeep.Frets), "2 notes are on a string the new tuning does not have (bar 1 beat 4, bar 2 beat 3).");
+        AssertRefused(Song, new SetTuningCommand(0, [45, 50, 55, 59, 64], 0, TuningKeep.Frets), "4 notes are on a string the new tuning does not have (bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 2 beat 1).");
+    }
+
+    private static (int String, int Fret, int Pitch)[] Places(Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Select(note => ((int)note.String, (int)note.Fret, (int)note.RealValue)).ToArray();
+
+    private static void AssertPlaces(string song, int[] lowToHigh, TuningKeep keep, params (int String, int Fret, int Pitch)[] expected)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new SetTuningCommand(0, lowToHigh, 0, keep).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Places(score));
+        Assert.Equal(expected, Places(TestSongs.RoundTrip(score)));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new SetTuningCommand(0, lowToHigh, 0, keep));
+    }
+
+    private const string SevenStringHeader = Header + "\\tuning E4 B3 G3 D3 A2 E2 B1 . ";
+    private static readonly int[] SevenStrings = [35, 40, 45, 50, 55, 59, 64];
+    private static readonly int[] SixStrings = [40, 45, 50, 55, 59, 64];
+
+    [Fact]
+    public void KeepFrets_AStringAddedAtEitherEnd_LeavesEveryNoteOnItsString()
+    {
+        const string song = Header + ":4 0.6 2.5 2.4 0.1 |";
+
+        AssertPlaces(song, SevenStrings, TuningKeep.Frets, (2, 0, 40), (3, 2, 47), (4, 2, 52), (7, 0, 64));
+        AssertPlaces(song, [.. SixStrings, 69], TuningKeep.Frets, (1, 0, 40), (2, 2, 47), (3, 2, 52), (6, 0, 64));
+        // A typed seven-string tuning a whole step down: no open pitch is the same, but the low string is still the new one.
+        AssertPlaces(song, [33, 38, 43, 48, 53, 57, 62], TuningKeep.Frets, (2, 0, 38), (3, 2, 45), (4, 2, 50), (7, 0, 62));
+    }
+
+    [Fact]
+    public void KeepFrets_AStringTakenOffAtEitherEnd_LeavesEveryNoteOnItsString()
+    {
+        AssertPlaces(SevenStringHeader + ":4 0.6 2.5 2.4 0.1 |", SixStrings, TuningKeep.Frets, (1, 0, 40), (2, 2, 47), (3, 2, 52), (6, 0, 64));
+        AssertPlaces(SevenStringHeader + ":4 0.6 2.5 2.4 0.2 |", SevenStrings[..6], TuningKeep.Frets, (2, 0, 40), (3, 2, 47), (4, 2, 52), (6, 0, 59));
+    }
+
+    [Fact]
+    public void KeepSound_StringsAddedOrTakenOffAtTheLowEnd_LeaveEveryNoteOnTheSameString()
+    {
+        const string bass = Header + "\\tuning G2 D2 A1 E1 . :4 3.4 5.3 7.2 9.1 |";
+        AssertPlaces(bass, [23, 28, 33, 38, 43], TuningKeep.Sound, (2, 3, 31), (3, 5, 38), (4, 7, 45), (5, 9, 52));
+
+        const string guitar = Header + ":4 0.6 2.5 2.4 0.1 |";
+        AssertPlaces(guitar, [30, 35, .. SixStrings], TuningKeep.Sound, (3, 0, 40), (4, 2, 47), (5, 2, 52), (8, 0, 64));
+
+        // The note of the low B string moves to the low E; every other note keeps its string.
+        AssertPlaces(SevenStringHeader + ":4 5.7 3.6 2.5 0.1 |", SixStrings, TuningKeep.Sound, (1, 0, 40), (1, 3, 43), (2, 2, 47), (6, 0, 64));
+    }
+
+    private static EditorScreen Open(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    [Fact]
+    public void TuningWindow_CountsTheStringsTakenOffAndAddedAtTheLowEnd()
+    {
+        using var screen = Open(Header + ":4 0.5 2.4 2.3 0.1 |");
+        var state = new TuningWindowState(screen.Score, 0) { Keep = TuningKeep.Frets };
+        Assert.True(state.SetStringCount(5, atLowEnd: true).Success);
+        Assert.True(state.SetStringCount(6, atLowEnd: false).Success);
+
+        var result = state.Apply(screen, null);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, 0, 45), (2, 2, 52), (3, 2, 57), (5, 0, 64)], Places(screen.Score));
+    }
+
+    [Fact]
+    public void TuningWindow_AStringTakenOffAndPutBackAtTheLowEnd_MovesNothing()
+    {
+        using var screen = Open(Header + ":4 0.6 2.5 2.4 0.1 |");
+        var state = new TuningWindowState(screen.Score, 0) { Keep = TuningKeep.Frets };
+        Assert.True(state.SetStringCount(5, atLowEnd: true).Success);
+        Assert.True(state.SetStringCount(6, atLowEnd: true).Success);
+        Assert.True(state.SetString(0, "D2").Success);
+
+        var result = state.Apply(screen, null);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, 0, 38), (2, 2, 47), (3, 2, 52), (6, 0, 64)], Places(screen.Score));
     }
 
     [Fact]

@@ -260,6 +260,67 @@ public sealed class RepitchTests
         Assert.Equal(KeySignature.Gb, changed.Tracks[0].Staves[0].Bars[0].KeySignature);
     }
 
+    private const string Title = "\\title \"T\" . ";
+    private const string EbStandard = "\\tuning D#4 A#3 F#3 C#3 G#2 D#2 . ";
+    private const string DStandard = "\\tuning D4 A3 F3 C3 G2 D2 . ";
+
+    /// <summary>The frets between the lowest and the highest fretted note of each beat that has notes.</summary>
+    private static IEnumerable<int> Stretches(Score score) =>
+        TrackSongs.Notes(score.Tracks[0]).GroupBy(note => note.Beat).Select(beat =>
+        {
+            var frets = beat.Where(note => note.Fret > 0).Select(note => (int)note.Fret).DefaultIfEmpty(0).ToList();
+            return frets.Max() - frets.Min();
+        });
+
+    private static void AssertInTheHand(string song, Action<Score> change, int semitones)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var expected = Notes(score).Select(note => (int)note.RealValue + semitones).Order().ToList();
+
+        change(score);
+
+        Assert.Equal(expected, Notes(score).Select(note => (int)note.RealValue).Order());
+        Assert.All(Stretches(score), stretch => Assert.InRange(stretch, 0, 4));
+        Assert.Equal(Notes(score).Count, Notes(score).Select(note => (int)note.String).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("(0.5 2.4 2.3 2.2 0.1)")]
+    [InlineData("(0.5 2.4 2.3 1.2 0.1)")]
+    [InlineData("(3.5 2.4 0.3 1.2 0.1)")]
+    public void OpenChords_ThatHaveToMove_StayInTheHand(string chord)
+    {
+        foreach (string tuning in new[] { EbStandard, DStandard })
+        {
+            AssertInTheHand(Title + tuning + chord, score => Repitcher.Apply(score, Retune(0, StandardSix, "Standard")), 0);
+        }
+
+        foreach (int semitones in new[] { -1, -2 })
+        {
+            AssertInTheHand(Title + chord, score => Repitcher.Apply(score, new PitchPlan { Semitones = semitones }), semitones);
+        }
+
+        AssertInTheHand(Title + chord, score => Assert.True(new Core.Editing.SetCapoCommand(0, 2, Core.Editing.TuningKeep.Sound).Apply(score).Success), 0);
+    }
+
+    [Fact]
+    public void AChordThatStretchesWiderOnItsOwnStrings_IsPlacedAgain()
+    {
+        // Every note fits on its own string in D standard, but the open E would stay at fret 2 next to fret 11.
+        AssertInTheHand(Title + "(0.1 9.4 9.5)", score => Repitcher.Apply(score, Retune(0, [38, 43, 48, 53, 57, 62], "D standard")), 0);
+    }
+
+    [Fact]
+    public void AChordThatNeedsTwoOtherNotesToMove_IsStillPlaced()
+    {
+        var score = TestSongs.FromAlphaTex(Title + "(0.3 12.5 18.4 7.6)");
+
+        Repitcher.Apply(score, new PitchPlan { Semitones = -7 });
+
+        Assert.Equal([40, 48, 50, 61], Notes(score).Select(note => (int)note.RealValue).Order());
+        Assert.Equal(4, Notes(score).Select(note => (int)note.String).Distinct().Count());
+    }
+
     [Fact]
     public void Trill_MovesWithItsNote()
     {

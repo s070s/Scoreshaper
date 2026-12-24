@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using ChordCost = (int HarmonicsLost, int Stretch, int HighestFret, int FretSum, int Distance);
 
 namespace GuitarProWizard.Core.Pitch;
 
@@ -12,7 +13,10 @@ public sealed record Placement(int String, int Fret, HarmonicType HarmonicType, 
 /// ("chain") always moves as a whole. A tie, slide or hammer-on joins a note to the next note on its string in the same
 /// voice, so a chain keeps its string to itself from its first to its last note: no other note of that voice may land on
 /// the string in between. Each note stays on its own string when it fits there; otherwise its chain moves to the free
-/// string with the lowest frets. When nothing fits, a PitchException names the note and bar.
+/// string with the lowest frets. Where a note has to move, or a chord the hand could hold (frets at most four apart) gets
+/// wider, the chains that start on that beat are placed again together: natural harmonics stay natural where they can, then
+/// the smallest stretch between the fretted notes, then the lowest frets. When a note finds no free string, the chains that
+/// overlap with it are placed again together; when that fails too, a PitchException names the note and bar.
 /// </summary>
 internal sealed class StringPlacer
 {
@@ -21,7 +25,11 @@ internal sealed class StringPlacer
     private readonly int semitones;
     private readonly int[] newOpenPitches;
     private readonly int fretLimit;
+    private readonly int stringShift;
     private readonly List<Chain> chains = [];
+    private readonly List<Beat> beatsInOrder = [];
+    /// <summary>The chain of every note and the note's place in it.</summary>
+    private readonly Dictionary<Note, (Chain Chain, int Index)> chainPlaces = [];
     private readonly Dictionary<Beat, Dictionary<int, Chain>> stringsInUse = [];
     /// <summary>The beats of each voice in time order, across all bars, and each beat's voice and place in that order.</summary>
     private readonly Dictionary<int, List<Beat>> beatsByVoice = [];
@@ -46,35 +54,38 @@ internal sealed class StringPlacer
     }
 
     private const int NoString = -1;
+    private const int HandStretch = 4;
+    // The search for strings stops here, so no song hangs.
+    private const int MostTries = 20_000;
+    private const int MostSearchedChains = 200;
 
     /// <param name="newOpenPitches">Open string pitches with the capo, lowest string first (index 0 = string 1).</param>
-    public StringPlacer(Staff staff, string trackName, int semitones, int[] newOpenPitches, int fretLimit)
+    /// <param name="stringShift">Strings added at the low end (minus = taken off): a note's own string now has that many more in its number.</param>
+    public StringPlacer(Staff staff, string trackName, int semitones, int[] newOpenPitches, int fretLimit, int stringShift = 0)
     {
         this.staff = staff;
         this.trackName = trackName;
         this.semitones = semitones;
         this.newOpenPitches = newOpenPitches;
         this.fretLimit = fretLimit;
+        this.stringShift = stringShift;
     }
 
     /// <summary>The new place of every note of the staff.</summary>
     public Dictionary<Note, Placement> PlaceAll()
     {
         BuildChains();
-        var waiting = new List<Chain>();
-        foreach (var chain in chains)
+        var waiting = chains.Where(chain => !TryAssign(chain, chain.OriginalString)).ToList();
+        foreach (var chain in waiting)
         {
-            if (!TryAssign(chain, chain.OriginalString))
+            // Placing one waiting chain together with its neighbours may have placed this one already.
+            if (chain.AssignedString == NoString)
             {
-                waiting.Add(chain);
+                PlaceMovedChain(chain);
             }
         }
 
-        foreach (var chain in waiting)
-        {
-            PlaceMovedChain(chain);
-        }
-
+        KeepChordsInTheHand();
         var result = new Dictionary<Note, Placement>();
         foreach (var chain in chains)
         {
@@ -110,6 +121,13 @@ internal sealed class StringPlacer
         }
 
         chains.ForEach(chain => chain.HeldBeats = HeldBeats(chain));
+        foreach (var chain in chains)
+        {
+            for (int index = 0; index < chain.Spots.Count; index++)
+            {
+                chainPlaces[chain.Spots[index].Note] = (chain, index);
+            }
+        }
     }
 
     private void RememberBeatPlace(Beat beat)
@@ -123,6 +141,7 @@ internal sealed class StringPlacer
 
         beatPlaces[beat] = (voice, beats.Count);
         beats.Add(beat);
+        beatsInOrder.Add(beat);
     }
 
     /// <summary>Every beat of the chain's voice from its first to its last note; just its own beats when it spans voices.</summary>
@@ -141,7 +160,7 @@ internal sealed class StringPlacer
 
     private Chain NewChain(Note note)
     {
-        var chain = new Chain { OriginalString = (int)note.String };
+        var chain = new Chain { OriginalString = (int)note.String + stringShift };
         chains.Add(chain);
         return chain;
     }
@@ -208,6 +227,11 @@ internal sealed class StringPlacer
             {
                 return;
             }
+        }
+
+        if (fittingStrings.Count > 0 && TryPlaceWithNeighbours(chain))
+        {
+            return;
         }
 
         throw new PitchException(Problem(chain, fittingStrings.Count > 0));
@@ -290,6 +314,168 @@ internal sealed class StringPlacer
 
         chain.AssignedString = NoString;
         chain.Placements = [];
+    }
+
+    // ----- Choosing the strings of several chains together -----
+
+    /// <summary>Places every chain that overlaps with this one, directly or through others, again; false leaves them as they were.</summary>
+    private bool TryPlaceWithNeighbours(Chain waiting)
+    {
+        var group = ConnectedChains(waiting);
+        var present = group.Where(chain => chain.AssignedString != NoString).Select(chain => (Chain: chain, String: chain.AssignedString)).ToList();
+        present.ForEach(entry => Release(entry.Chain));
+        var beats = group.SelectMany(chain => chain.Spots.Select(spot => spot.Note.Beat)).Distinct().ToList();
+        var best = BestStrings(group, beats);
+        if (best is null)
+        {
+            present.ForEach(entry => TryAssign(entry.Chain, entry.String));
+            return false;
+        }
+
+        AssignAll(group, best.Value.Strings);
+        return true;
+    }
+
+    /// <summary>The chains whose held beats overlap with this one or with each other, the earliest first.</summary>
+    private List<Chain> ConnectedChains(Chain start)
+    {
+        var group = new HashSet<Chain> { start };
+        var covered = new HashSet<Beat>(start.HeldBeats);
+        List<Chain> more;
+        do
+        {
+            more = chains.Where(chain => !group.Contains(chain) && chain.HeldBeats.Any(covered.Contains)).ToList();
+            group.UnionWith(more);
+            more.ForEach(chain => covered.UnionWith(chain.HeldBeats));
+        }
+        while (more.Count > 0);
+
+        return group.OrderBy(chain => beatPlaces[chain.HeldBeats[0]].Position).ToList();
+    }
+
+    /// <summary>
+    /// Beat by beat: a chord the chains starting there can hold closer to the hand is placed there. Chains held from earlier
+    /// beats stay, and so does every beat where nothing moved and the chord is no wider than the hand or than it was.
+    /// </summary>
+    private void KeepChordsInTheHand()
+    {
+        var startingAt = chains.ToLookup(chain => chain.HeldBeats[0]);
+        foreach (var beat in beatsInOrder)
+        {
+            var starting = startingAt[beat].ToList();
+            if (starting.Count > 0)
+            {
+                PlaceChordAgain(beat, starting);
+            }
+        }
+    }
+
+    private void PlaceChordAgain(Beat beat, List<Chain> starting)
+    {
+        bool hasMoved = starting.Any(chain => chain.AssignedString != chain.OriginalString);
+        var present = CostOf(starting, [beat]);
+        bool grewTooWide = present.Stretch > HandStretch && StretchOf(beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.Fret)) <= HandStretch;
+        if (!hasMoved && !grewTooWide)
+        {
+            return;
+        }
+
+        var presentStrings = starting.Select(chain => chain.AssignedString).ToArray();
+        starting.ForEach(Release);
+        var best = BestStrings(starting, [beat]);
+        bool isBetter = best is { } found && (hasMoved
+            ? Comparer<ChordCost>.Default.Compare(found.Cost, present) < 0
+            : (found.Cost.HarmonicsLost, found.Cost.Stretch).CompareTo((present.HarmonicsLost, present.Stretch)) < 0);
+        AssignAll(starting, isBetter ? best!.Value.Strings : presentStrings);
+    }
+
+    /// <summary>The best strings for these unplaced chains, judged on these beats; null when none were found. Leaves the chains unplaced.</summary>
+    private (ChordCost Cost, int[] Strings)? BestStrings(IReadOnlyList<Chain> free, IReadOnlyList<Beat> beats)
+    {
+        if (free.Count > MostSearchedChains)
+        {
+            return null;
+        }
+
+        var choices = free.Select(chain => StringsByPreference(chain).Select(number => (Number: number, Placements: PlacementsOn(chain, number)!)).ToList()).ToList();
+        (ChordCost Cost, int[] Strings)? best = null;
+        int tries = 0;
+        void Try(int index)
+        {
+            if (index == free.Count)
+            {
+                var cost = CostOf(free, beats);
+                if (best is null || Comparer<ChordCost>.Default.Compare(cost, best.Value.Cost) < 0)
+                {
+                    best = (cost, free.Select(chain => chain.AssignedString).ToArray());
+                }
+
+                return;
+            }
+
+            foreach (var (number, placements) in choices[index])
+            {
+                if (tries >= MostTries)
+                {
+                    return;
+                }
+
+                tries++;
+                if (IsFree(free[index], number))
+                {
+                    Take(free[index], number, placements);
+                    Try(index + 1);
+                    Release(free[index]);
+                }
+            }
+        }
+
+        Try(0);
+        return best;
+    }
+
+    private void AssignAll(IReadOnlyList<Chain> group, int[] strings)
+    {
+        for (int index = 0; index < group.Count; index++)
+        {
+            TryAssign(group[index], strings[index]);
+        }
+    }
+
+    /// <summary>How good the present strings are, smaller first: natural harmonics lost, widest stretch, highest fret of the chosen chains, all frets, strings moved.</summary>
+    private ChordCost CostOf(IReadOnlyList<Chain> chosen, IReadOnlyList<Beat> beats)
+    {
+        int harmonicsLost = 0;
+        int stretch = 0;
+        int fretSum = 0;
+        foreach (var beat in beats)
+        {
+            var frets = new List<int>();
+            foreach (var note in beat.Notes.Where(note => note.IsStringed))
+            {
+                var (chain, index) = chainPlaces[note];
+                var placement = chain.Placements[index];
+                harmonicsLost += note.HarmonicType == HarmonicType.Natural && placement.HarmonicType != HarmonicType.Natural ? 1 : 0;
+                if (!note.IsDead)
+                {
+                    frets.Add(placement.Fret);
+                }
+            }
+
+            stretch = Math.Max(stretch, StretchOf(frets));
+            fretSum += frets.Sum();
+        }
+
+        int highestFret = chosen.Max(chain => chain.Placements.Max(placement => placement.Fret));
+        int distance = chosen.Sum(chain => Math.Abs(chain.AssignedString - chain.OriginalString));
+        return (harmonicsLost, stretch, highestFret, fretSum, distance);
+    }
+
+    /// <summary>The frets between the lowest and the highest fretted note; open strings (fret 0) need no finger.</summary>
+    private static int StretchOf(IEnumerable<int> frets)
+    {
+        var fretted = frets.Where(fret => fret > 0).ToList();
+        return fretted.Count == 0 ? 0 : fretted.Max() - fretted.Min();
     }
 
     // ----- One note on one string -----
