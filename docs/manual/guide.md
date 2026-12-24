@@ -1707,6 +1707,8 @@ More ways to work:
 - A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
   The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
 - Editing another note leaves a tuplet as it is, also when a note is tied into it or out of it, or is held under its notes.
+- Editing another note leaves a tied note as it is written: every tied part keeps its value and dots, its bend or release, its vibrato,
+  its slides and its effects. A tied note that you move or copy slides out (fall, rise, pick scrape) from its last part.
 - A note that does not start on a written position keeps a small timing shift; see **What a Guitar Pro save keeps** under
   **The roll and your Guitar Pro file**.
 

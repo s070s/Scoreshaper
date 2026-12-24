@@ -559,6 +559,49 @@ public class PianoRollOperationsTests
         AssertTechniquesPasted(redone.Score);
     }
 
+    // ----- A slide out that stands before the last tied part (R1-C10-002) -----
+
+    /// <summary>A half note tied to a quarter, with a fall on the half.</summary>
+    private static EditorScreen OpenWithAFallOnTheFirstPart()
+    {
+        var screen = Open(":4 r :2 5.2 :4 -.2 | r r r r | r r r r |");
+        NoteOfBeat(screen.Score, 0, 1).SlideOutType = SlideOutType.OutDown;
+        return screen;
+    }
+
+    /// <summary>The slide out of every written note from the bar on, in time order.</summary>
+    private static List<SlideOutType> SlidesFrom(Score score, int firstBar) =>
+        [.. score.Tracks[0].Staves[0].Bars.Skip(firstBar).SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => note.SlideOutType)];
+
+    [Fact]
+    public void MovingAHeldNoteByABeat_PutsItsOneSlideOutOnItsLastPart()
+    {
+        var screen = OpenWithAFallOnTheFirstPart();
+        var model = ModelOf(screen.Score);
+        var context = new RollKeyContext(0, 0, 0, false, Quarter, false);
+        var command = RollKeyEdits.MoveInTime(model, PickAll(screen.Score), context, 1, false).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        Assert.True(screen.Apply(command).Success);
+
+        Assert.Equal($"{2 * Quarter}+{3 * Quarter}:64", Text(screen.Score));
+        // The note now goes over the bar line: two parts.
+        Assert.Equal([SlideOutType.None, SlideOutType.OutDown], SlidesFrom(screen.Score, 0));
+    }
+
+    [Fact]
+    public void PasteAt_OfAHeldNoteWithAFallOnItsFirstPart_PutsItsOneSlideOutOnItsLastPart()
+    {
+        var screen = OpenWithAFallOnTheFirstPart();
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        var command = RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks + (2 * Quarter)).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        Assert.True(screen.Apply(command).Success);
+
+        Assert.Equal([SlideOutType.None, SlideOutType.OutDown], SlidesFrom(screen.Score, 1));
+    }
+
     [Fact]
     public void PasteAt_NothingCopied_IsRefused()
     {

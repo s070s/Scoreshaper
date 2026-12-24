@@ -2,6 +2,7 @@ using System.Diagnostics;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Export;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -432,6 +433,158 @@ public class PianoRollReviewFixTests
         Assert.Equal([true, false, false, false], pieces.Select(note => note.HasBend));
         Assert.Equal([SlideInType.IntoFromBelow, SlideInType.None, SlideInType.None, SlideInType.None], pieces.Select(note => note.SlideInType));
         Assert.Equal([SlideOutType.None, SlideOutType.None, SlideOutType.None, SlideOutType.Shift], pieces.Select(note => note.SlideOutType));
+    }
+
+    // ----- An edit elsewhere keeps every written part of an untouched note (R1-C10-002) -----
+
+    private const int UntouchedString = 5; // "x.2" in alphaTex
+    private const string TiedInOneBar = "5.2 -.2 r 3.6 | r r r r |";
+
+    private static List<Note> PartsOfUntouched(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Where(note => (int)note.String == UntouchedString)];
+
+    /// <summary>One text per written part of the untouched note: its place, value, tie, marks and beat effects.</summary>
+    private static List<string> WrittenParts(Score score) => [.. PartsOfUntouched(score).Select(note =>
+    {
+        var beat = note.Beat;
+        string bend = string.Join("/", note.BendPoints?.Select(point => $"{(int)point.Offset},{(int)point.Value}") ?? []);
+        return $"{beat.Voice.Bar.Index}:{beat.DisplayStart}+{beat.DisplayDuration} {beat.Duration} dots={beat.Dots} tied={note.IsTieDestination} fret={note.Fret} "
+            + $"bend={note.BendType}:{bend} vibrato={note.Vibrato} in={note.SlideInType} out={note.SlideOutType} hammer={note.IsHammerPullOrigin} accent={note.Accentuated} "
+            + $"beatVibrato={beat.Vibrato} fade={beat.Fade}";
+    })];
+
+    private static void SetBend(Note note, BendType type, int from, int to)
+    {
+        note.BendType = type;
+        note.BendPoints = [new BendPoint(0, from), new BendPoint(ReleaseOffset, to)];
+    }
+
+    /// <summary>The song with the marks set on the parts of the untouched note, saved and opened again so it is finished as a file is.</summary>
+    private static EditorScreen MarkedScreen(string bars, Action<List<Note>> mark)
+    {
+        var score = Screen(bars).Score;
+        mark(PartsOfUntouched(score));
+        return new EditorScreen(new EditorSong(TestSongs.RoundTrip(score), "", SongPlace.New, [], []));
+    }
+
+    private static void MoveOtherNote(EditorScreen screen, int bar, int semitones)
+    {
+        var model = ModelOf(screen);
+        AssertDone(screen.Apply(RollKeyEdits.MoveInPitch(model, [ItemOfString(model, bar, LowString)], Context, semitones).Command!));
+    }
+
+    /// <summary>
+    /// Moves the other note of the bar up and then down again: both edits write the bar anew, so the untouched note must keep its written parts after the first
+    /// and the song must sound byte for byte as before after the second. One Undo of the first edit gives the saved song back.
+    /// </summary>
+    private static void AssertUntouchedByAnEditElsewhere(EditorScreen screen, int editedBar)
+    {
+        var score = screen.Score;
+        var parts = WrittenParts(score);
+        byte[] midi = MidiWriter.ToBytes(score);
+        var model = ModelOf(screen);
+        EditTestHelper.AssertUndoRestoresBytes(score, RollKeyEdits.MoveInPitch(model, [ItemOfString(model, editedBar, LowString)], Context, 1).Command!);
+
+        MoveOtherNote(screen, editedBar, 1);
+        Assert.Equal(parts, WrittenParts(score));
+        MoveOtherNote(screen, editedBar, -1);
+
+        Assert.Equal(parts, WrittenParts(score));
+        Assert.Equal(midi, MidiWriter.ToBytes(score));
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsABendAndItsRelease()
+    {
+        var screen = MarkedScreen(TiedInOneBar, parts =>
+        {
+            SetBend(parts[0], BendType.Bend, 0, FullBend);
+            SetBend(parts[1], BendType.Release, FullBend, 0);
+        });
+        Assert.Contains("bend=Release", WrittenParts(screen.Score)[1]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsABendAndItsHold()
+    {
+        var screen = MarkedScreen(TiedInOneBar, parts =>
+        {
+            SetBend(parts[0], BendType.Bend, 0, FullBend);
+            SetBend(parts[1], BendType.Hold, FullBend, FullBend);
+        });
+        Assert.Contains("bend=Hold", WrittenParts(screen.Score)[1]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsVibratoAndBeatEffectsOfTheTiedPartOnly()
+    {
+        var screen = MarkedScreen(TiedInOneBar, parts =>
+        {
+            parts[1].Vibrato = VibratoType.Slight;
+            parts[1].Beat.Vibrato = VibratoType.Wide;
+            parts[1].Beat.Fade = FadeType.FadeOut;
+        });
+        Assert.Contains("vibrato=Slight", WrittenParts(screen.Score)[1]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsASlideOutOnTheFirstPartOfATiedNote()
+    {
+        var screen = MarkedScreen(":2 5.2 :4 -.2 3.6 | r r r r |", parts => parts[0].SlideOutType = SlideOutType.OutDown);
+        Assert.Contains("out=OutDown", WrittenParts(screen.Score)[0]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsASlideOutOnTheMiddleOfThreePartsOverABarLine()
+    {
+        var screen = MarkedScreen("r r r 5.2 | :2 -.2 :4 -.2 3.6 |", parts => parts[1].SlideOutType = SlideOutType.OutDown);
+        Assert.Contains("out=OutDown", WrittenParts(screen.Score)[1]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 1);
+    }
+
+    [Fact]
+    public void EditElsewhere_KeepsASlideInOnTheSecondPart()
+    {
+        var screen = MarkedScreen(TiedInOneBar, parts => parts[1].SlideInType = SlideInType.IntoFromBelow);
+        Assert.Contains("in=IntoFromBelow", WrittenParts(screen.Score)[1]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Theory]
+    [InlineData("5.2{dd} :16 -.2 :4 3.6 r | r r r r |")]
+    [InlineData("5.2{dd} :16 r :4 3.6 r | r r r r |")]
+    public void EditElsewhere_KeepsADoubleDottedValue(string bars)
+    {
+        var screen = MarkedScreen(bars, _ => { });
+        Assert.Contains("dots=2", WrittenParts(screen.Score)[0]);
+
+        AssertUntouchedByAnEditElsewhere(screen, 0);
+    }
+
+    [Fact]
+    public void ABeatThatStartsInsideAPart_CutsOnlyThatPart_AndItsMarksStayOnItsFirstPiece()
+    {
+        var screen = MarkedScreen(":2 (5.2 3.6) :4 -.2 r | r r r r |", parts => parts[0].SlideOutType = SlideOutType.OutDown);
+        var score = screen.Score;
+        var model = ModelOf(screen);
+        var low = model.NotesInBar(0).Single(note => note.StringNumber == LowString);
+
+        AssertDone(screen.Apply(RollOperations.SplitAtGrid(score, model, [low.Item], Quarter).Command!));
+
+        var parts = PartsOfUntouched(score);
+        Assert.Equal([0, Quarter, 2 * Quarter], parts.Select(note => (int)note.Beat.DisplayStart));
+        Assert.Equal([false, true, true], parts.Select(note => note.IsTieDestination));
+        Assert.Equal([SlideOutType.OutDown, SlideOutType.None, SlideOutType.None], parts.Select(note => note.SlideOutType));
     }
 
     // ----- 7. Long songs -----

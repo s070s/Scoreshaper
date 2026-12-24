@@ -201,7 +201,7 @@ public sealed class VoiceLayout
         int pitch = MusicReader.SoundingPitch(first);
         int? stringNumber = first.Beat.Voice.Bar.Staff.IsStringed ? (int)first.String : null;
         int offset = NotePerformances.Get(first)?.OffsetTicks ?? 0;
-        var template = NoteCopies.Detach(first, chain[^1]);
+        var template = NoteCopies.Detach(chain);
         var pieces = chain.Select(piece => NoteCopies.Piece(piece, beatStart, cellOf.GetValueOrDefault(piece.Beat))).ToList();
         return new PlacedNote(beatStart + offset, NoteLength.WrittenTicks(first), NoteLength.SoundTicks(first), pitch, stringNumber, template)
         {

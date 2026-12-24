@@ -35,7 +35,7 @@ public static partial class RollOperations
                 continue;
             }
 
-            var template = NoteCopies.Detach(first, SkipRules.TieOf(first)[^1]);
+            var template = NoteCopies.Detach(SkipRules.TieOf(first));
             copied.Add(new RollClipboardNote(note.Start - earliest, note.WrittenTicks, note.SoundTicks, note.Pitch, template) { TimingOffset = (int)(note.Start - note.WrittenStart) });
         }
 

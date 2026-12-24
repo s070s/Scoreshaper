@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Makes the new beats of one bar from the planned <see cref="LayoutBeat"/>s: each beat cut at the bar line and into written values, tied pieces,
 /// rests in the gaps (<see cref="RestGrouping"/>), and the beat-level things of the old beat that started at the same tick. The things bound to a
 /// tick (dynamics, text, chord, lyrics, automations) stay at their tick: a rest or tied piece is split there when no beat starts there any more.
-/// The effects bound to a note (<see cref="BeatEffects"/>) go with the note. Makes beats only; <see cref="VoiceLayout"/> puts them in the song.
+/// The effects bound to a note (<see cref="BeatEffects"/>) go with the note. A note the edit left alone keeps its old tied parts. Makes beats only; <see cref="VoiceLayout"/> puts them in the song.
 /// </summary>
 internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats, double firstBeatId)
 {
@@ -62,7 +62,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             AddRests(pieces, bar, cursor, from, splits);
             if (beat.Cell is not null)
             {
-                AddTuplet(pieces, beat);
+                AddTuplet(pieces, beat, beat.Cell);
             }
             else
             {
@@ -163,17 +163,56 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     private static void AddNotePieces(List<Piece> pieces, BarSpan bar, LayoutBeat beat, int from, int to, IReadOnlyList<int> splits)
     {
-        foreach (var part in Parts(from, to, splits))
+        var oldPartCuts = PartBoundaries(beat).Select(tick => (int)(tick - bar.Start));
+        foreach (var part in Parts(from, to, splits.Concat(oldPartCuts).Distinct().Order().ToList()))
         {
-            int position = part.From;
-            foreach (var value in LayoutPieces.Cut(part.From, part.To - part.From))
+            var whole = WholePart(beat, bar.Start + part.From, bar.Start + part.To);
+            if (whole is not null)
             {
-                long start = bar.Start + position;
-                pieces.Add(new Piece(start, value.Duration, value.Dots, beat, start == beat.Start, start + value.Ticks == beat.End));
-                position += value.Ticks;
+                // The old value and dots, also where Cut would write them otherwise (a double dot, a note of odd length).
+                long start = bar.Start + part.From;
+                pieces.Add(new Piece(start, whole.Duration, whole.Dots, beat, start == beat.Start, bar.Start + part.To == beat.End));
+                continue;
             }
+
+            AddCutPieces(pieces, bar, beat, part.From, part.To);
         }
     }
+
+    private static void AddCutPieces(List<Piece> pieces, BarSpan bar, LayoutBeat beat, int from, int to)
+    {
+        int position = from;
+        foreach (var value in LayoutPieces.Cut(from, to - from))
+        {
+            long start = bar.Start + position;
+            pieces.Add(new Piece(start, value.Duration, value.Dots, beat, start == beat.Start, start + value.Ticks == beat.End));
+            position += value.Ticks;
+        }
+    }
+
+    // ----- The old parts of untouched notes -----
+
+    private static IEnumerable<BeatNote> KeptNotes(LayoutBeat beat) => beat.Notes.Where(planned => planned.KeepsParts);
+
+    private static long PartStart(BeatNote planned, ChainPiece part) => planned.ChainStart + part.RelativeStart;
+
+    private static bool IsNear(long first, long second) => Math.Abs(first - second) <= LayoutPlanner.OnPlaceTolerance;
+
+    /// <summary>The ticks where an old part of an untouched note starts or ends, of the parts written as the beat is (plain, or in its tuplet group).</summary>
+    private static IEnumerable<long> PartBoundaries(LayoutBeat beat) =>
+        KeptNotes(beat).SelectMany(planned => planned.Note.Pieces!
+            .Where(part => part.Cell == beat.Cell)
+            .SelectMany(part => new[] { PartStart(planned, part), PartStart(planned, part) + part.SoundingTicks }));
+
+    /// <summary>The old part of an untouched note of the beat that is exactly the stretch; null when there is none.</summary>
+    private static ChainPiece? WholePart(LayoutBeat beat, long from, long to) =>
+        KeptNotes(beat).SelectMany(planned => planned.Note.Pieces!
+            .Where(part => part.Cell == beat.Cell && IsNear(PartStart(planned, part), from) && IsNear(PartStart(planned, part) + part.SoundingTicks, to)))
+            .FirstOrDefault();
+
+    /// <summary>The old part an untouched note is in at the tick; null for a note that changed.</summary>
+    private static ChainPiece? KeptPartAt(BeatNote planned, long tick) =>
+        planned.KeepsParts ? planned.Note.Pieces!.Last(part => PartStart(planned, part) <= tick + LayoutPlanner.OnPlaceTolerance) : null;
 
     /// <summary>
     /// Where the old beats of the bar had marks that belong to their tick (text, chord name, lyrics, automations, a change of dynamics), as offsets from
@@ -204,18 +243,41 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// A beat of a tuplet group is its places written as the note values of the group (the places times the place value, tied when no one value shows it:
     /// five sixteenths of a 7:4 group are a quarter tied to a sixteenth), and a beat without notes is a tuplet rest.
     /// </summary>
-    private static void AddTuplet(List<Piece> pieces, LayoutBeat beat)
+    private static void AddTuplet(List<Piece> pieces, LayoutBeat beat, TupletCell cell)
     {
-        var cell = beat.Cell!;
-        var holder = beat.Notes.Count > 0 ? beat : null;
-        int done = 0;
-        while (done < beat.Places)
+        int endPlace = beat.FirstPlace + beat.Places;
+        var oldPartCuts = PartBoundaries(beat).Select(cell.PlaceAt).Distinct().Order().ToList();
+        foreach (var part in Parts(beat.FirstPlace, endPlace, oldPartCuts))
         {
-            var written = LayoutPieces.Cut(0, (beat.Places - done) * cell.PlaceTicks)[0];
-            int places = written.Ticks / cell.PlaceTicks;
-            pieces.Add(new Piece(cell.PlaceStart(beat.FirstPlace + done), written.Duration, written.Dots, holder, IsFirst: done == 0, IsLast: done + places == beat.Places, cell));
-            done += places;
+            var whole = WholePart(beat, cell.PlaceStart(part.From), cell.PlaceStart(part.To));
+            if (whole is not null)
+            {
+                pieces.Add(TupletPiece(beat, cell, part.From, part.To, whole.Duration, whole.Dots));
+                continue;
+            }
+
+            AddCutTuplet(pieces, beat, cell, part.From, part.To);
         }
+    }
+
+    private static void AddCutTuplet(List<Piece> pieces, LayoutBeat beat, TupletCell cell, int fromPlace, int toPlace)
+    {
+        int place = fromPlace;
+        while (place < toPlace)
+        {
+            var written = LayoutPieces.Cut(0, (toPlace - place) * cell.PlaceTicks)[0];
+            int places = written.Ticks / cell.PlaceTicks;
+            pieces.Add(TupletPiece(beat, cell, place, place + places, written.Duration, written.Dots));
+            place += places;
+        }
+    }
+
+    private static Piece TupletPiece(LayoutBeat beat, TupletCell cell, int fromPlace, int toPlace, Duration duration, int dots)
+    {
+        var holder = beat.Notes.Count > 0 ? beat : null;
+        bool isFirst = fromPlace == beat.FirstPlace;
+        bool isLast = toPlace == beat.FirstPlace + beat.Places;
+        return new Piece(cell.PlaceStart(fromPlace), duration, dots, holder, isFirst, isLast, cell);
     }
 
     // ----- Beats -----
@@ -278,9 +340,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     {
         foreach (var planned in piece.Beat?.Notes ?? [])
         {
-            bool opensChain = piece.IsFirst && !planned.IsContinuation;
-            // A tied piece with no original piece (a note now written as tied values) goes on with the effects of the first beat, without their attack.
-            var effects = opensChain ? planned.Note.BeatEffects : PieceOf(planned, piece, ClosesChain(planned, piece))?.Effects ?? planned.Note.BeatEffects?.WithoutAttack();
+            var part = KeptPartAt(planned, piece.Start);
+            var effects = part is null ? CutChainEffects(planned, piece) : KeptPartEffects(planned, piece, part);
             if (effects is not null)
             {
                 return effects;
@@ -289,6 +350,16 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
         return null;
     }
+
+    private static BeatEffects? CutChainEffects(BeatNote planned, Piece piece)
+    {
+        bool opensChain = piece.IsFirst && !planned.IsContinuation;
+        // A tied piece with no original piece (a note now written as tied values) goes on with the effects of the first beat, without their attack.
+        return opensChain ? planned.Note.BeatEffects : PieceOf(planned, piece, ClosesChain(planned, piece))?.Effects ?? planned.Note.BeatEffects?.WithoutAttack();
+    }
+
+    private static BeatEffects KeptPartEffects(BeatNote planned, Piece piece, ChainPiece part) =>
+        IsNear(PartStart(planned, part), piece.Start) ? part.Effects : part.Effects.WithoutAttack();
 
     private static bool ClosesChain(BeatNote planned, Piece piece) => piece.IsLast && !planned.Continues;
 
@@ -327,34 +398,84 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     }
 
     /// <summary>
-    /// A note of the template: tied from the piece before unless it opens the chain, no slide in on a tied piece, no slide or hammer out
-    /// unless it closes the chain (a piece that goes on tied does not slide into the next beat), its place and its MIDI values. The first piece
-    /// is a copy of the chain's first note; a tied piece is a copy of the original piece it stands for (the last one keeps its own release), else
-    /// of the first note without its attack (bend, accent, staccato, harmonic, slide in).
+    /// A note of an untouched note's old part, else of the template: tied from the piece before unless it opens the chain, with its place and its
+    /// MIDI values. A piece that starts an old part keeps the values it was read with.
     /// </summary>
     private Note MakeNote(BeatNote planned, Piece piece)
+    {
+        bool opensChain = piece.IsFirst && !planned.IsContinuation;
+        var part = KeptPartAt(planned, piece.Start);
+        var note = part is null ? CutChainNote(planned, piece) : KeptPartNote(planned, piece, part);
+        note.IsTieDestination = !opensChain;
+        note.TieOrigin = null;
+        note.TieDestination = null;
+        PlaceNote(note, planned);
+
+        bool keepsOwnValues = !opensChain && part is not null && IsNear(PartStart(planned, part), piece.Start);
+        if (!keepsOwnValues)
+        {
+            NotePerformances.Set(note, opensChain ? planned.FirstPerformance : planned.TiedPerformance);
+        }
+
+        return note;
+    }
+
+    /// <summary>
+    /// A note of a changed note: no slide in on a tied piece, no slide or hammer out unless it closes the chain (a piece that goes on tied does not
+    /// slide into the next beat). The first piece is a copy of the chain's first note; a tied piece is a copy of the original piece it stands for
+    /// (the last one keeps its own release), else of the first note without its attack (bend, accent, staccato, harmonic, slide in).
+    /// </summary>
+    private static Note CutChainNote(BeatNote planned, Piece piece)
     {
         bool opensChain = piece.IsFirst && !planned.IsContinuation;
         bool closesChain = ClosesChain(planned, piece);
         var template = opensChain ? planned.Note.Template : PieceOf(planned, piece, closesChain)?.Template ?? NoteCopies.TiedPiece(planned.Note.Template);
         var note = NoteCopies.Clone(template);
-        note.IsTieDestination = !opensChain;
-        note.TieOrigin = null;
-        note.TieDestination = null;
         if (!opensChain)
         {
             note.SlideInType = SlideInType.None;
         }
 
+        // The template has the chain's slide out, which may come from a part before the last one.
+        note.SlideOutType = closesChain ? planned.Note.Template.SlideOutType : SlideOutType.None;
         if (!closesChain)
+        {
+            note.IsHammerPullOrigin = false;
+        }
+
+        return note;
+    }
+
+    /// <summary>
+    /// The piece that starts an old part is an exact copy of it. When the part has to be cut again its marks stay on that first piece, except a
+    /// shift or legato slide or a hammer-on of the last part: those lead to the next note, so they go on the piece that closes the chain.
+    /// </summary>
+    private static Note KeptPartNote(BeatNote planned, Piece piece, ChainPiece part)
+    {
+        bool startsPart = IsNear(PartStart(planned, part), piece.Start);
+        var note = startsPart ? NoteCopies.Clone(part.Template) : NoteCopies.TiedPiece(part.Template);
+        if (!startsPart)
         {
             note.SlideOutType = SlideOutType.None;
             note.IsHammerPullOrigin = false;
         }
 
-        PlaceNote(note, planned);
-        NotePerformances.Set(note, opensChain ? planned.FirstPerformance : planned.TiedPerformance);
+        if (ReferenceEquals(part, planned.Note.Pieces![^1]))
+        {
+            MoveLeadingMarks(note, part.Template, ClosesChain(planned, piece));
+        }
+
         return note;
+    }
+
+    private static void MoveLeadingMarks(Note note, Note oldPart, bool closesChain)
+    {
+        if (oldPart.SlideOutType is SlideOutType.Shift or SlideOutType.Legato)
+        {
+            note.SlideOutType = closesChain ? oldPart.SlideOutType : SlideOutType.None;
+        }
+
+        note.IsHammerPullOrigin = closesChain && oldPart.IsHammerPullOrigin;
     }
 
     /// <summary>Gives the note its string and fret (or written pitch). A note that moved loses a harmonic: its sound would no longer be the pitch asked for.</summary>

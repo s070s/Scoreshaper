@@ -44,6 +44,9 @@ internal sealed record BeatNote(PlacedNote Note, int StringNumber, int Fret, Not
     public bool IsContinuation { get; init; }
 
     public bool Continues { get; init; }
+
+    /// <summary>True for a note the edit left alone: it is written again with its old tied parts (<see cref="PlacedNote.Pieces"/>).</summary>
+    public bool KeepsParts { get; init; }
 }
 
 /// <summary>A note that sounds on into a beat that starts after it: the note and the beat it started in.</summary>
@@ -83,7 +86,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     internal const int GridTicks = 60; // a 64th note
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
-    private const int OnPlaceTolerance = 2;
+    internal const int OnPlaceTolerance = 2;
 
     /// <summary>The notes that start together: the first note's start, the 64th they are written on, and the notes.</summary>
     private sealed record StartGroup(long FirstKey, long Slot, List<PlacedNote> Notes);
@@ -888,8 +891,17 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return $"The note {Describe(note)}: {problem}";
         }
 
-        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied) { ChainStart = beat.Start });
+        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied) { ChainStart = beat.Start, KeepsParts = KeepsWrittenParts(beat, note, chainEnd) });
         return "";
+    }
+
+    /// <summary>True when the note did not change and was neither cut nor moved here: it still starts and ends where it was read.</summary>
+    private bool KeepsWrittenParts(LayoutBeat beat, PlacedNote note, long chainEnd)
+    {
+        bool isUnchanged = unchangedNotes.Contains(note) && note.Pieces is not null;
+        bool staysPut = Math.Abs(beat.Start - note.WrittenStart) <= OnPlaceTolerance && Math.Abs(chainEnd - (note.WrittenStart + note.WrittenTicks)) <= OnPlaceTolerance;
+        // A plain part off the 64th grid would leave stretches around it that cannot be written.
+        return isUnchanged && staysPut && note.Pieces!.All(part => part.Cell is not null || part.SoundingTicks % GridTicks == 0);
     }
 
     // ----- Names -----

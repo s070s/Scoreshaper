@@ -20,15 +20,15 @@ internal static class NoteCopies
     }
 
     /// <summary>
-    /// The template of a tie chain: a copy of its first note, without tie flags, that slides or hammers out as the last note of the chain does
-    /// (that is where the chain's last piece will be written).
+    /// The template of a tie chain: a copy of its first note, without tie flags, that slides out as the last note of the chain that slides does and
+    /// hammers on as the last note does (the chain's last piece will be written with both).
     /// </summary>
-    internal static Note Detach(Note first, Note last)
+    internal static Note Detach(IReadOnlyList<Note> chain)
     {
-        var template = Clone(first);
+        var template = Clone(chain[0]);
         template.IsTieDestination = false;
-        template.SlideOutType = last.SlideOutType;
-        template.IsHammerPullOrigin = last.IsHammerPullOrigin;
+        template.SlideOutType = chain.LastOrDefault(note => note.SlideOutType != SlideOutType.None)?.SlideOutType ?? SlideOutType.None;
+        template.IsHammerPullOrigin = chain[^1].IsHammerPullOrigin;
         return template;
     }
 
