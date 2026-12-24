@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The piano roll's lane and ghost-note tools as score tools (<see cref="EditorTools"/>): Copy lane values and Paste lane values (FR-K19) and Ghost note (FR-L02).
-/// Each works on the selected notes of the active track as the roll edits it and is one undo step; the lane values are exact MIDI velocities, which a
+/// The lane values work on the selected notes the roll edits, Ghost note on every selected note; each is one undo step; the lane values are exact MIDI velocities, which a
 /// Guitar Pro save rounds with one warning.
 /// </summary>
 public static class RollLaneTools
@@ -20,15 +20,14 @@ public static class RollLaneTools
     /// <summary>Ghost note: the selected notes become ghost notes, or lose the mark when every one of them is a ghost note already.</summary>
     public static EditResult GhostNote(EditorScreen screen, ToolValues values)
     {
-        var model = RollNoteTools.ModelOf(screen);
-        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model));
-        if (notes.Count == 0)
+        var marked = MarkedNotes.Of(screen, TiePiece.First, MarkStaff.Any);
+        if (marked.Refusal.Length > 0)
         {
-            return EditResult.Refused(RollOperationSupport.NoneSelected);
+            return EditResult.Refused(marked.Refusal);
         }
 
-        bool isOn = notes.Any(note => !note.IsGhost);
-        return screen.Apply(new RollGhostNoteCommand([.. notes.Select(note => note.Item)], isOn));
+        bool isOn = marked.Notes.Any(note => !note.IsGhost);
+        return marked.Apply(screen, new RollGhostNoteCommand(MarkedNotes.ItemsOf(marked.Notes), isOn));
     }
 
     /// <summary>Copy lane values: keeps the velocities of the selected notes, in time order, for Paste lane values.</summary>

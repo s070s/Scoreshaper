@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
 /// Move to track (FR-S08) as one undo step: the notes leave the edited voice (<see cref="RollChangeCommand"/> with only removals) and are
-/// written into the first voice of the other track (the roll's paste, <see cref="RollOperations.PasteAt"/>, so every note keeps its techniques and exact
+/// written into the same voice of the other track (the roll's paste, <see cref="RollOperations.PasteAt"/>, so every note keeps its techniques and exact
 /// values). If the second half is refused, the first is taken back and the song is as it was. <see cref="Placed"/> names the notes in their new track.
 /// Every moved note must sound as it did (<paramref name="pitches"/>, in the order of the notes written), or the move is taken back and refused.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
 }
 
 /// <summary>
-/// Copy to tracks as one undo step: the notes stay where they are and a copy of them is written into the first voice of each chosen track (the same paste as
+/// Copy to tracks as one undo step: the notes stay where they are and a copy of them is written into the same voice of each chosen track (the same paste as
 /// Move to track). <paramref name="tracks"/> are the tracks (0-based) of <paramref name="additions"/>. If one track refuses, or a note would not sound as
 /// it did (<paramref name="pitches"/>), the tracks written before it are taken back and the song is as it was.
 /// </summary>
@@ -96,7 +96,7 @@ public static partial class RollOperations
     public sealed record CopyResult(CopyNotesToTracksCommand? Command, string Refusal);
 
     /// <summary>
-    /// Copy to tracks: the selected notes are copied to the first voice of every track in <paramref name="targetTracks"/> (0-based), at the same time and the same
+    /// Copy to tracks: the selected notes are copied to their own voice of every track in <paramref name="targetTracks"/> (0-based), at the same time and the same
     /// sounding pitch, with the same refusals as <see cref="MoveToTrack"/> for each track. The notes themselves stay.
     /// </summary>
     public static CopyResult CopyToTracks(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, IReadOnlyList<int> targetTracks, int stepTicks = 0, GridTuplet tripletGrid = default)
@@ -124,7 +124,7 @@ public static partial class RollOperations
         var pitches = new List<IReadOnlyList<int>>();
         foreach (int track in targetTracks.Distinct())
         {
-            var pasted = PasteAt(RollModel.Build(score, track, 0, 0), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+            var pasted = PasteAt(RollModel.Build(score, track, 0, model.EditedVoice), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
             if (pasted.IsAllThere)
             {
                 continue;
@@ -146,7 +146,7 @@ public static partial class RollOperations
     }
 
     /// <summary>
-    /// Move to another track (FR-S08): the selected notes go to the first voice of the track <paramref name="targetTrack"/> (0-based), at the same time and
+    /// Move to another track (FR-S08): the selected notes go to their own voice of the track <paramref name="targetTrack"/> (0-based), at the same time and
     /// the same sounding pitch; on a stringed track a note keeps its string when its pitch plays there, else the nearest fret is chosen. Refused for a drum
     /// track (either side), the same track, a track that is not in the song, and when the notes do not fit the other track (a tuplet in its bars, no string for
     /// a pitch). Tuplet and grace notes of the selection stay where they are and are named.
@@ -166,7 +166,7 @@ public static partial class RollOperations
         }
 
         var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
-        var target = RollModel.Build(score, targetTrack, 0, 0);
+        var target = RollModel.Build(score, targetTrack, 0, model.EditedVoice);
         var pasted = PasteAt(target, clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
         if (pasted.Command is null && !pasted.IsAllThere)
         {

@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The piano roll's guitar techniques and marks as score tools (<see cref="EditorTools"/>): natural, artificial, pinch and tapped harmonics, tapping, tremolo
 /// picking, trills, accents, staccato, pick strokes, slap and pop (FR-Q15 to Q25), and "show only notes with a technique" (FR-Q31). Like
-/// <see cref="RollGuitarTools"/> each works on the selected notes of the active track as the roll edits it and is one undo step. The rules are in
+/// the marks of <see cref="RollGuitarTools"/> each works on every selected note (<see cref="MarkedNotes"/>) and is one undo step. The rules are in
 /// <see cref="RollMarkCommand"/>, <see cref="TrillCommand"/> and <see cref="TremoloCommand"/>; the roll shows every mark as small letters over the note
 /// (<see cref="RollMarks"/>). A drum track refuses them all, and a track without strings refuses the ones that need strings.
 /// </summary>
@@ -18,12 +18,13 @@ public static class RollMarkTools
     private const string FretKey = "fret";
     private const string SpeedKey = "speed";
     private const string TechniqueKey = "technique";
-    private const int RollStaff = 0;
     private const int DefaultTrillFret = 7;
     public const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
-    private const string NoStrings = "This track has no strings.";
     private const string NoRoll = RollViewTools.ShowRollFirst;
     private const string NoTrillWords = "No trill";
+
+    // These belong to the whole beat, so they go on the beat of the selected note itself, not on the first of its tie.
+    private const RollMark BeatMarks = RollMark.Tapping | RollMark.AnyPickStroke | RollMark.AnySlapPop | RollMark.Tremolo;
 
     private static readonly (string Words, RollMark Mark)[] OtherHarmonics =
     [
@@ -116,7 +117,7 @@ public static class RollMarkTools
     public static EditResult TremoloPicking(EditorScreen screen, ToolValues values)
     {
         var speed = Array.Find(TremoloSpeeds, entry => entry.Words == values.Text(SpeedKey)).Speed;
-        return Apply(screen, needsStrings: false, items => speed is { } chosen ? new TremoloCommand(items, chosen) : new RollMarkCommand(items, RollMark.Tremolo, false));
+        return Apply(screen, needsStrings: false, TiePiece.Selected, items => speed is { } chosen ? new TremoloCommand(items, chosen) : new RollMarkCommand(items, RollMark.Tremolo, false));
     }
 
     /// <summary>A trill of the chosen second note and speed (the Editor's own <see cref="TrillCommand"/>), or none.</summary>
@@ -125,7 +126,7 @@ public static class RollMarkTools
         var second = Array.Find(TrillSeconds, entry => entry.Words == values.Text(SecondKey)).Second;
         var speed = Array.Find(TrillSpeeds, entry => entry.Words == values.Text(SpeedKey)).Speed;
         var settings = new TrillSettings(second ?? TrillSecond.SemitoneUp, speed, Fret: values.Int(FretKey));
-        return Apply(screen, needsStrings: true, items => second is null ? new RollMarkCommand(items, RollMark.Trill, false) : new TrillCommand(items, settings));
+        return Apply(screen, needsStrings: true, TiePiece.First, items => second is null ? new RollMarkCommand(items, RollMark.Trill, false) : new TrillCommand(items, settings));
     }
 
     /// <summary>Lights the notes that carry the chosen technique and dims the others (FR-Q31). The song does not change, so there is no undo step.</summary>
@@ -142,35 +143,28 @@ public static class RollMarkTools
     /// <summary>Turns the mark off (the whole <paramref name="family"/>) when every selected note has it, else on (the roll's menu line is one toggle).</summary>
     private static EditResult Toggle(EditorScreen screen, RollMark mark, RollMark family, bool needsStrings)
     {
-        var model = RollNoteTools.ModelOf(screen);
-        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model));
-        bool isOn = !notes.All(note => (note.Marks & mark) != RollMark.None);
-        return Apply(screen, needsStrings, items => new RollMarkCommand(items, isOn ? mark : family, isOn));
+        var marked = Pick(screen, needsStrings, PieceFor(mark));
+        bool isOn = !marked.Notes.All(note => (RollMarks.Of(note) & mark) != RollMark.None);
+        return Apply(screen, marked, items => new RollMarkCommand(items, isOn ? mark : family, isOn));
     }
 
     /// <summary>Sets the chosen mark, or takes the whole <paramref name="family"/> off for the entry that has no mark.</summary>
     private static EditResult Choose(EditorScreen screen, (string Words, RollMark Mark)[] entries, ToolValues values, RollMark family)
     {
         var chosen = Array.Find(entries, entry => entry.Words == values.Text(TypeKey)).Mark;
-        return Apply(screen, needsStrings: (family & (RollMark.AnyHarmonic | RollMark.AnyPickStroke | RollMark.AnySlapPop)) != RollMark.None,
+        return Apply(screen, needsStrings: (family & (RollMark.AnyHarmonic | RollMark.AnyPickStroke | RollMark.AnySlapPop)) != RollMark.None, PieceFor(family),
             items => chosen == RollMark.None ? new RollMarkCommand(items, family, false) : new RollMarkCommand(items, chosen, true));
     }
 
-    /// <summary>Checks the track can take the mark, then applies the command for the selected notes as one undo step.</summary>
-    private static EditResult Apply(EditorScreen screen, bool needsStrings, Func<IReadOnlyList<SelectedItem>, IEditCommand> make)
-    {
-        var staff = screen.Score.Tracks[screen.ActiveTrack].Staves[RollStaff];
-        if (staff.IsPercussion)
-        {
-            return EditResult.Refused(DrumRefusal);
-        }
+    private static TiePiece PieceFor(RollMark mark) => (mark & BeatMarks) != RollMark.None ? TiePiece.Selected : TiePiece.First;
 
-        if (needsStrings && !staff.IsStringed)
-        {
-            return EditResult.Refused(NoStrings);
-        }
+    private static MarkedNotes Pick(EditorScreen screen, bool needsStrings, TiePiece piece) =>
+        MarkedNotes.Of(screen, piece, needsStrings ? MarkStaff.Stringed : MarkStaff.Pitched);
 
-        var items = RollCurveTools.SelectedItems(screen);
-        return items.Count == 0 ? EditResult.Refused(RollOperationSupport.NoneSelected) : screen.Apply(make(items));
-    }
+    private static EditResult Apply(EditorScreen screen, bool needsStrings, TiePiece piece, Func<IReadOnlyList<SelectedItem>, IEditCommand> make) =>
+        Apply(screen, Pick(screen, needsStrings, piece), make);
+
+    /// <summary>Applies the command for the picked notes as one undo step, or says why none can take the mark.</summary>
+    private static EditResult Apply(EditorScreen screen, MarkedNotes marked, Func<IReadOnlyList<SelectedItem>, IEditCommand> make) =>
+        marked.Refusal.Length > 0 ? EditResult.Refused(marked.Refusal) : marked.Apply(screen, make(MarkedNotes.ItemsOf(marked.Notes)));
 }

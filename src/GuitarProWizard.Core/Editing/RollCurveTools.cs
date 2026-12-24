@@ -5,8 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The piano roll's pitch-curve commands as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat last tool and the key list cover them:
 /// remove bends, turn a bent note into a plain one, copy and paste a curve, ramp into or out of a note, apply a saved bend preset, the tension curve between two
-/// notes, and vibrato (quick key, settings, delete). Like <see cref="RollNoteTools"/> each works on the selected notes of the active track as the roll edits it
-/// (staff 0, voice 0), is one undo step, and says "Select notes first" with nothing selected. All of them are refused on a drum staff, which has no pitch curve.
+/// notes, and vibrato (quick key, settings, delete). The tension curve works like <see cref="RollNoteTools"/> on the notes the roll edits (it joins two of them);
+/// the others change no timing and work on every selected note (<see cref="MarkedNotes"/>). Each is one undo step, and says "Select notes first" with nothing selected. All of them are refused on a drum staff, which has no pitch curve.
 /// The commands are in <see cref="RollCurveCommand"/>, <see cref="RollCurveClearCommand"/> and <see cref="RollTension"/>.
 /// </summary>
 public static class RollCurveTools
@@ -180,11 +180,16 @@ public static class RollCurveTools
 
     private static EditResult CopyCurve(EditorScreen screen)
     {
-        var items = SelectedItems(screen);
-        string problem = VelocityNotes.Collect(screen.Score, items, out var notes);
-        if (problem.Length > 0 || items.Count == 0)
+        var marked = Pick(screen);
+        if (marked.Refusal.Length > 0)
         {
-            return EditResult.Refused(items.Count == 0 ? RollOperationSupport.NoneSelected : problem);
+            return EditResult.Refused(marked.Refusal);
+        }
+
+        string problem = VelocityNotes.Collect(screen.Score, MarkedNotes.ItemsOf(marked.Notes), out var notes);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
         }
 
         if (notes.Count != 1)
@@ -212,19 +217,17 @@ public static class RollCurveTools
         return Apply(screen, items => new RollCurvePasteCommand(items, copied));
     }
 
-    /// <summary>The notes the roll edits that are selected, as the items a command takes; none: "Select notes first".</summary>
-    internal static List<SelectedItem> SelectedItems(EditorScreen screen)
-    {
-        var model = RollNoteTools.ModelOf(screen);
-        return [.. RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Select(note => note.Item)];
-    }
+    /// <summary>The selected pitched notes, as the items a command takes (the sentences under the settings count them).</summary>
+    private static List<SelectedItem> SelectedItems(EditorScreen screen) => MarkedNotes.ItemsOf(Pick(screen).Notes);
+
+    private static MarkedNotes Pick(EditorScreen screen) => MarkedNotes.Of(screen, TiePiece.First, MarkStaff.Pitched, RollCurveCommand.DrumRefusal);
 
     private static int SelectedCount(EditorScreen screen) => SelectedItems(screen).Count;
 
     private static EditResult Apply(EditorScreen screen, Func<IReadOnlyList<SelectedItem>, IEditCommand> make)
     {
-        var items = SelectedItems(screen);
-        return items.Count == 0 ? EditResult.Refused(RollOperationSupport.NoneSelected) : screen.Apply(make(items));
+        var marked = Pick(screen);
+        return marked.Refusal.Length > 0 ? EditResult.Refused(marked.Refusal) : marked.Apply(screen, make(MarkedNotes.ItemsOf(marked.Notes)));
     }
 
     private static RampCurve ShapeOf(ToolValues values) => values.Text(ShapeKey) switch

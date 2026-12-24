@@ -49,6 +49,52 @@ public class PianoRollTracksTests
 
     private static RollModel ModelOf(EditorScreen screen, int track = 0) => RollModel.Build(screen.Score, track, 0);
 
+    // Voice 2 of track A has a note; track B has a voice 2 with rests only, track C none.
+    private const string SecondVoices =
+        Header + "\\track \"A\" :4 0.6 r r r | r.1 | \\voice :4 3.5 r r r | r.1 | \\track \"B\" :4 0.4 r r r | r.1 | \\voice r.1 | r.1 | \\track \"C\" :4 r r r r | r.1 |";
+
+    private static List<double> FretsOf(EditorScreen screen, int track, int voice) =>
+        [.. screen.Score.Tracks[track].Staves[0].Bars[0].Voices[voice].Beats.SelectMany(beat => beat.Notes).Select(note => note.RealValue)];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NotesOfVoiceTwo_MovedOrCopiedToAnotherTrack_KeepTheirVoice(bool isCopy)
+    {
+        var screen = Open(SecondVoices);
+        var saved = Content(screen);
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes[0]);
+        var model = RollModel.Build(screen.Score, 0, 0, 1);
+        var sounding = FretsOf(screen, 0, 1);
+        var firstVoiceThere = FretsOf(screen, 1, 0);
+
+        IEditCommand command = isCopy
+            ? RollOperations.CopyToTracks(screen.Score, model, screen.Selection.Items, [1]).Command!
+            : RollOperations.MoveToTrack(screen.Score, model, screen.Selection.Items, 1).Command!;
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(sounding, FretsOf(screen, 1, 1));
+        Assert.Equal(firstVoiceThere, FretsOf(screen, 1, 0));
+        screen.Undo();
+        Assert.Equal(saved, Content(screen));
+    }
+
+    [Fact]
+    public void NotesOfVoiceTwo_ToATrackWithoutThatVoice_AreRefused()
+    {
+        var screen = Open(SecondVoices);
+        var saved = Content(screen);
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes[0]);
+        var model = RollModel.Build(screen.Score, 0, 0, 1);
+
+        var command = RollOperations.MoveToTrack(screen.Score, model, screen.Selection.Items, 2).Command;
+        bool isRefused = command is null || !screen.Apply(command).Success;
+
+        Assert.True(isRefused);
+        Assert.Equal(saved, Content(screen));
+    }
+
     private static List<RollNote> AllNotes(RollModel model) =>
         [.. Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).OrderBy(note => note.Start).ThenBy(note => note.Pitch)];
 

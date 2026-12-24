@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The piano roll's guitar and bass operations as score tools (<see cref="EditorTools"/>): change string, move to a string, set a fret, the playing
-/// techniques, slides and ties (FR-Q03, Q04, Q09, Q10, Q12, Q13, Q14, Q29, Q30). Like <see cref="RollNoteTools"/> each works on the selected notes of the
-/// active track as the roll edits it (staff 0, voice 0) and is one undo step. The rules are in <see cref="RollStrings"/>, <see cref="RollTechniqueCommand"/>
+/// techniques, slides and ties (FR-Q03, Q04, Q09, Q10, Q12, Q13, Q14, Q29, Q30). The string, fret and tie tools work like <see cref="RollNoteTools"/> on the
+/// selected notes the roll edits; the technique marks work on every selected note (<see cref="MarkedNotes"/>). Each is one undo step. The rules are in <see cref="RollStrings"/>, <see cref="RollTechniqueCommand"/>
 /// and <see cref="RollTies"/>. The track's own fret limit (FR-Q35) is not stored by the Editor, so the song's own highest fret rules.
 /// </summary>
 public static class RollGuitarTools
@@ -17,8 +17,6 @@ public static class RollGuitarTools
     private const int DefaultStringNumber = 1;
     private const int MostStrings = 12;
     private const int RollStaff = 0;
-    private const int RollVoice = 0;
-    private const string NoStrings = "This track has no strings.";
 
     /// <summary>The setting of Move to string: the string as Guitar Pro numbers it (1 is the highest string).</summary>
     public static IReadOnlyList<ToolField> StringFields { get; } = [ToolField.Number(StringKey, "String", DefaultStringNumber, 1, MostStrings)];
@@ -78,51 +76,36 @@ public static class RollGuitarTools
     /// <summary>Turns the technique off when every selected note has it, else on (the roll's menu line is one toggle).</summary>
     private static EditResult Toggle(EditorScreen screen, RollTechnique technique)
     {
-        var staff = StaffOf(screen);
-        if (staff.IsPercussion)
+        bool isHammerOn = technique == RollTechnique.HammerOnPullOff;
+        var marked = MarkedNotes.Of(screen, isHammerOn ? TiePiece.Last : TiePiece.First, MarkStaff.Stringed);
+        if (marked.Refusal.Length > 0)
         {
-            return EditResult.Refused(RollMarkTools.DrumRefusal);
+            return EditResult.Refused(marked.Refusal);
         }
 
-        if (!staff.IsStringed)
-        {
-            return EditResult.Refused(NoStrings);
-        }
-
-        var model = RollNoteTools.ModelOf(screen);
-        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model));
-        if (notes.Count == 0)
-        {
-            return EditResult.Refused(RollOperationSupport.NoneSelected);
-        }
-
-        if (technique == RollTechnique.HammerOnPullOff)
-        {
-            notes = NotesWithANextSelectedOneOnTheirString(notes);
-        }
-
+        var notes = isHammerOn ? NotesWithANextSelectedOneOnTheirString(marked.Notes) : marked.Notes;
         bool isOn = !notes.All(note => Has(note, technique));
-        return screen.Apply(new RollTechniqueCommand(notes.Select(note => note.Item).ToList(), technique, isOn));
+        return marked.Apply(screen, new RollTechniqueCommand(MarkedNotes.ItemsOf(notes), technique, isOn));
     }
 
     /// <summary>
     /// Several selected notes in a row on one string link to each other (5h7p5): the last of each run gets no mark, so it is left out and the on/off test
     /// looks at the others only. A string with one selected note keeps it, so that note links to the next note of the song as before.
     /// </summary>
-    private static List<RollNote> NotesWithANextSelectedOneOnTheirString(IReadOnlyList<RollNote> notes) =>
+    private static List<Note> NotesWithANextSelectedOneOnTheirString(IReadOnlyList<Note> notes) =>
     [
-        .. notes.GroupBy(note => (note.Voice, note.StringNumber)).SelectMany(onOneString =>
+        .. notes.GroupBy(note => (note.Beat.Voice.Bar.Staff, note.Beat.Voice.Index, note.String)).SelectMany(onOneString =>
         {
-            var inTimeOrder = onOneString.OrderBy(note => note.Start).ToList();
+            var inTimeOrder = onOneString.OrderBy(note => note.Beat.Voice.Bar.Index).ThenBy(note => note.Beat.Index).ToList();
             return inTimeOrder.Count == 1 ? inTimeOrder : inTimeOrder[..^1];
         }),
     ];
 
-    private static bool Has(RollNote note, RollTechnique technique) => technique switch
+    private static bool Has(Note note, RollTechnique technique) => technique switch
     {
         RollTechnique.HammerOnPullOff => note.IsHammerPullOrigin,
         RollTechnique.PalmMute => note.IsPalmMute,
-        RollTechnique.LetRing => note.IsLetRing,
+        RollTechnique.LetRing => note.IsLetRing || note.Beat.IsLetRing,
         _ => note.IsDead,
     };
 
@@ -137,7 +120,7 @@ public static class RollGuitarTools
     {
         var staff = StaffOf(screen);
         var strings = RollStrings.ViewOf(staff);
-        var context = new RollKeyContext(screen.ActiveTrack, RollStaff, RollVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
+        var context = new RollKeyContext(screen.ActiveTrack, RollStaff, screen.Cursor.ActiveVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
         return RollNoteTools.Run(screen, (model, selection) =>
         {
             var edit = build(model, strings, selection, context);
