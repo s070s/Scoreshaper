@@ -117,13 +117,19 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand
         int kept = 0;
         foreach (var beat in voice.Beats)
         {
-            end += beat.PlaybackDuration;
+            end += BarRules.WrittenLength(beat);
             if (end - newTicks > TickTolerance)
             {
                 break;
             }
 
             kept++;
+        }
+
+        // A grace note belongs to the note behind it: it goes when that note is cut.
+        while (kept > 0 && kept < voice.Beats.Count && voice.Beats[kept - 1].GraceType != GraceType.None)
+        {
+            kept--;
         }
 
         return kept;

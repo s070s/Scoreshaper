@@ -415,4 +415,20 @@ public class Stage3PickupTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Theory]
+    [InlineData(":4 1.6.8{gr} 3.6.4 5.6 6.6 7.6", "1,3,5")]
+    [InlineData(":4 3.6 5.6 1.6.8{gr} 6.6.4 7.6", "3,5")] // the grace note goes with the note it belongs to
+    public void APickup_OverABarWithAGraceNote_KeepsExactlyTheNotesThatFit(string firstBar, string frets)
+    {
+        var screen = new EditorScreen(new EditorSong(
+            TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" {firstBar} | :4 5.6 6.6 7.6 8.6 |"), "", SongPlace.New, [], []));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(screen.Apply(new PickupBarCommand(8)).Success);
+
+        Assert.Equal(frets, string.Join(",", Frets(FirstBar(screen.Score))));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }
