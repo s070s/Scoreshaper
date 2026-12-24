@@ -184,7 +184,11 @@ public class RollTrackCopyTests
         Apply(score, PasteCommandFor(score, 1, CopyAll(score)));
 
         AssertPianoNotes(score);
-        AssertPianoNotes(TestSongs.RoundTrip(score));
+
+        // A .gp file has no place for a sounding transposition (alphaTab's writer drops it), so only the written notes, an octave down, come back.
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(0, reopened.Tracks[1].Staves[0].TranspositionPitch);
+        Assert.Equal([31, 38], Notes(reopened, 1).Select(note => (int)note.RealValue));
     }
 
     private static void SetKit(Score score, int track, params (int Id, int Sound)[] drums)
