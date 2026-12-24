@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Validation;
 
@@ -64,17 +65,26 @@ internal static class BarLayout
         return StavesOf(score).SelectMany(staff => Enumerable.Range(from, to - from + 1).Select(index => staff.Bars[index])).ToList();
     }
 
-    /// <summary>"" when no note of the bars <paramref name="first"/> to <paramref name="last"/> and the bar after is tied to the note before it (such a tie would be cut).</summary>
+    /// <summary>
+    /// "" when no tie crosses an edge of the bars <paramref name="first"/> to <paramref name="last"/> (such a tie would be cut). For an insert before a bar
+    /// there are no bars in between: <paramref name="first"/> is that bar and <paramref name="last"/> the bar before it.
+    /// </summary>
     public static string CheckNoTies(Score score, int first, int last)
     {
         var bars = StavesOf(score).SelectMany(staff => Enumerable.Range(first, Math.Min(last + 1, score.MasterBars.Count - 1) - first + 1).Select(index => staff.Bars[index]));
-        bool hasTie = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Any(note => note.IsTieDestination);
-        return hasTie ? TieProblem : "";
+        var tied = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination);
+        return tied.Any(note => IsCut(note, first, last)) ? TieProblem : "";
+    }
+
+    /// <summary>Whether the tied note and the note it continues are on different sides of an edge (a tie with no known first note counts as cut).</summary>
+    private static bool IsCut(Note note, int first, int last)
+    {
+        int SideOf(double barIndex) => barIndex < first ? -1 : barIndex <= last ? 0 : 1;
+        return note.TieOrigin is null || SideOf(note.TieOrigin.Beat.Voice.Bar.Index) != SideOf(note.Beat.Voice.Bar.Index);
     }
 
     public static void Relink(Score score)
     {
-        double start = 0;
         MasterBar? previous = null;
         for (int index = 0; index < score.MasterBars.Count; index++)
         {
@@ -88,8 +98,6 @@ internal static class BarLayout
                 previous.NextMasterBar = masterBar;
             }
 
-            masterBar.Start = start;
-            start += masterBar.IsAnacrusis ? 0 : masterBar.CalculateDuration();
             previous = masterBar;
         }
 
@@ -112,7 +120,47 @@ internal static class BarLayout
             }
         }
 
+        SetStarts(score);
         score.RebuildRepeatGroups();
+    }
+
+    /// <summary>
+    /// The tick every bar starts at, as alphaTab sets it when it opens a file. A pickup bar is as long as its notes, so this is done again after they change.
+    /// </summary>
+    public static void SetStarts(Score score)
+    {
+        double start = 0;
+        foreach (var masterBar in score.MasterBars)
+        {
+            masterBar.Start = start;
+            start += masterBar.CalculateDuration();
+        }
+    }
+
+    /// <summary>The tempo in effect where the bar starts (the song's tempo, changed by every tempo mark of the bars before it).</summary>
+    public static double TempoBefore(Score score, int barIndex)
+    {
+        double tempo = score.Tempo;
+        foreach (var masterBar in score.MasterBars.Take(barIndex))
+        {
+            tempo = BarInfoReader.TempoAtEnd(masterBar) ?? tempo;
+        }
+
+        return tempo;
+    }
+
+    /// <summary>Gives the bar a tempo mark at its start unless it sets one itself; returns the mark that was added, else null.</summary>
+    public static Automation? KeepTempo(MasterBar masterBar, double tempo)
+    {
+        if (BarInfoReader.TempoSetAtStart(masterBar) is not null)
+        {
+            return null;
+        }
+
+        // Visible: alphaTab draws only the tempo marks that are, and a Guitar Pro file keeps the flag.
+        var mark = new Automation { Type = AutomationType.Tempo, Value = tempo, RatioPosition = 0, IsLinear = false, IsVisible = true };
+        masterBar.TempoAutomations.Insert(0, mark);
+        return mark;
     }
 }
 
@@ -120,6 +168,9 @@ internal static class BarLayout
 public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
 {
     private int added;
+
+    /// <summary>The tempo marks the old first bar had, when bars went in before it; null when they did not.</summary>
+    private List<Automation>? oldFirstTempos;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => count == 1 ? "Insert 1 bar" : $"Insert {count} bars";
@@ -159,6 +210,12 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
         }
 
         added = count;
+        oldFirstTempos = null;
+        if (beforeBar == 0)
+        {
+            MoveTempoToNewFirstBar(score);
+        }
+
         BarLayout.Relink(score);
         var newBars = BarLayout.StavesOf(score).SelectMany(staff => Enumerable.Range(beforeBar, count).Select(index => staff.Bars[index])).ToList();
         FillWithRests(newBars);
@@ -173,7 +230,38 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
             BarLayout.Take(score, beforeBar);
         }
 
+        RestoreFirstTempos(score);
         BarLayout.Settle(score, beforeBar, 0);
+    }
+
+    /// <summary>
+    /// The song's first tempo belongs to whatever bar comes first: the mark at the start of the old first bar moves to the new one, so a tempo typed there
+    /// later holds for the old music too. A song without a mark gets one with its own tempo.
+    /// </summary>
+    private void MoveTempoToNewFirstBar(Score score)
+    {
+        var newFirst = score.MasterBars[0];
+        var oldFirst = score.MasterBars[count];
+        oldFirstTempos = oldFirst.TempoAutomations.ToList();
+        foreach (var mark in oldFirstTempos.Where(mark => mark.RatioPosition <= 0))
+        {
+            oldFirst.TempoAutomations.Remove(mark);
+            newFirst.TempoAutomations.Add(mark);
+        }
+
+        BarLayout.KeepTempo(newFirst, score.Tempo);
+    }
+
+    private void RestoreFirstTempos(Score score)
+    {
+        if (oldFirstTempos is null)
+        {
+            return;
+        }
+
+        var first = score.MasterBars[0];
+        first.TempoAutomations.Clear();
+        oldFirstTempos.ForEach(first.TempoAutomations.Add);
     }
 
     /// <summary>An empty column whose bars copy clef and key from the bar before (the first bar when the new bars come first); the ids are the next free ones.</summary>
@@ -232,6 +320,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
 /// <summary>
 /// Deletes the bars (0-based, ends included) in every track. A repeat sign goes with its bar, so a start must not be left without its end.
 /// Deleting every bar keeps the first one, cleared to one whole-bar rest in voice 1 of every track (the other voices empty) with its time signature, key and tempo.
+/// The tempo, instrument, volume and pan in force at the end of the deleted bars are carried to the bar that follows them.
 /// </summary>
 public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
 {
@@ -248,6 +337,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
     /// first an instrument automation of its own, which would stay on that bar after Undo, so Undo puts the lists back.
     /// </summary>
     private List<(Beat Beat, List<Automation> Automations)> automationsBefore = [];
+
+    /// <summary>The tempo mark given to the bar after the deleted ones; null when none was needed.</summary>
+    private (MasterBar MasterBar, Automation Mark)? addedTempo;
+
+    private CarriedSounds? carriedSounds;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
@@ -268,6 +362,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
         bool isEveryBar = firstBar == 0 && last == score.MasterBars.Count - 1;
         removedFrom = isEveryBar ? 1 : firstBar;
         firstBarBefore = null;
+        addedTempo = null;
+        carriedSounds = null;
+        bool hasBarAfter = last < score.MasterBars.Count - 1;
+        double tempoInForce = BarLayout.TempoBefore(score, last + 1);
+        var soundsInForce = hasBarAfter ? CarriedSounds.Read(score, last + 1) : [];
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
         {
@@ -280,8 +379,29 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
             return EditResult.Refused("A repeat start would be left without its end: delete the whole repeat.");
         }
 
+        if (hasBarAfter)
+        {
+            CarryTempo(score, tempoInForce);
+            carriedSounds = CarriedSounds.Carry(score, removedFrom, soundsInForce);
+        }
+
         BarLayout.Settle(score, removedFrom, 0);
         return new EditResult(true, DependentJumps(score, jumpsFailingBefore), [firstBar]);
+    }
+
+    /// <summary>
+    /// The bar after the deleted ones keeps the tempo it was played at. A bar that becomes the first one always shows it: a song without a mark plays at 120
+    /// but shows no tempo.
+    /// </summary>
+    private void CarryTempo(Score score, double tempoInForce)
+    {
+        if (removedFrom > 0 && BarLayout.TempoBefore(score, removedFrom) == tempoInForce)
+        {
+            return;
+        }
+
+        var next = score.MasterBars[removedFrom];
+        addedTempo = BarLayout.KeepTempo(next, tempoInForce) is { } mark ? (next, mark) : null;
     }
 
     /// <summary>
@@ -311,6 +431,12 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
 
     public void Undo(Score score)
     {
+        if (addedTempo is var (markedBar, mark))
+        {
+            markedBar.TempoAutomations.Remove(mark);
+        }
+
+        carriedSounds?.Undo(score);
         for (int step = 0; step < removed.Count; step++)
         {
             BarLayout.Put(score, removedFrom + step, removed[step]);
@@ -416,7 +542,6 @@ public sealed class TimeSignatureCommand : IEditCommand
     private List<(MasterBar MasterBar, double Beats, double Unit, bool IsCommon)> oldSignatures = [];
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private ArrangeIntoBarsCommand? arrange;
-    private List<(MasterBar MasterBar, SectionMarker Marker)> markersBefore = [];
 
     public TimeSignatureCommand(int barIndex, int beats, int unit)
     {
@@ -464,7 +589,6 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
-        var markerStarts = MarkerStarts(run);
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
         foreach (var masterBar in run)
         {
@@ -481,8 +605,6 @@ public sealed class TimeSignatureCommand : IEditCommand
             changedBars = [.. changedBars.Union(arrangeResult.ChangedBars)];
         }
 
-        KeepMarkersAtTheirMusic(score, run, markerStarts, newTicks);
-
         // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
         // too long stays as it is: the red over-full mark shows it, as for an opened song.
         var arranged = arrangeResult.Success ? AllVoicesOf(run).Where(voice => IsWholeRun(voice, run)).ToHashSet() : [];
@@ -494,7 +616,8 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         BarLayout.Settle(score, barIndex, run.Count);
         var result = EditResult.Done(changedBars);
-        return arrangeResult.Success ? result : result with { Message = $"The notes stay where they were: {arrangeResult.Message}" };
+        string message = arrangeResult.Success ? arrange?.MarksMessage ?? "" : $"The notes stay where they were: {arrangeResult.Message}";
+        return result with { Message = message };
     }
 
     public void Undo(Score score)
@@ -508,7 +631,6 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         arrange?.Undo(score);
         arrange = null;
-        markersBefore.ForEach(old => old.Marker.WriteTo(old.MasterBar));
         foreach (var (voice, oldBeats) in oldVoices)
         {
             voice.Beats.Clear();
@@ -521,55 +643,6 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         BarLayout.Settle(score, barIndex, oldSignatures.Count);
-    }
-
-    /// <summary>The markers of the run's bars and where in the run (in ticks) each one's bar started, before the time signature changes; remembered for Undo.</summary>
-    private List<(SectionMarker Marker, double Start)> MarkerStarts(List<MasterBar> run)
-    {
-        double start = 0;
-        var starts = new List<(SectionMarker Marker, double Start)>();
-        markersBefore = [];
-        foreach (var masterBar in run)
-        {
-            var marker = SectionMarker.Of(masterBar);
-            markersBefore.Add((masterBar, marker));
-            starts.Add((marker, start));
-            start += masterBar.CalculateDuration();
-        }
-
-        return starts;
-    }
-
-    /// <summary>
-    /// A marker stays at the same musical position (E2-0267): when the music was laid out again, each marker goes to the new bar that holds the start of its old bar.
-    /// Two markers that fall in one bar keep their order (the later goes to the next bar); when they do not fit the new bars the markers stay on their bars.
-    /// </summary>
-    private void KeepMarkersAtTheirMusic(Score score, List<MasterBar> run, List<(SectionMarker Marker, double Start)> starts, int newTicks)
-    {
-        var marked = starts.Where(entry => !entry.Marker.IsEmpty).ToList();
-        if (arrange is null || marked.Count == 0)
-        {
-            return;
-        }
-
-        int available = Math.Min(run.Count + arrange.AddedBars, score.MasterBars.Count - barIndex);
-        var targets = new List<int>();
-        foreach (var (_, start) in marked)
-        {
-            int target = Math.Max((int)(start / newTicks), targets.Count == 0 ? 0 : targets[^1] + 1);
-            if (target >= available)
-            {
-                return;
-            }
-
-            targets.Add(target);
-        }
-
-        score.MasterBars.Skip(barIndex).Take(available).ToList().ForEach(masterBar => SectionMarker.None.WriteTo(masterBar));
-        for (int index = 0; index < marked.Count; index++)
-        {
-            marked[index].Marker.WriteTo(score.MasterBars[barIndex + targets[index]]);
-        }
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>

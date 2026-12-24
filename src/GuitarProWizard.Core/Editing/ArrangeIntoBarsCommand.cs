@@ -9,6 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// line is cut there into tied pieces (a note's pitch, string and fret stay on every piece); the order of the music, its length and every rest between
 /// notes stay. The rests after the last note of a voice are made again to fill the bars. When the music is longer than the bars, empty bars with the time
 /// signature of the last selected bar are added after it (in every track) as far as needed; when it is shorter, the bars at the end are left empty.
+/// Section markers, repeats, endings, jumps, tempo and key changes and double lines go with their music (<see cref="MovedMarks"/>).
 /// Refused: a voice with a tuplet or a grace note in the range, a tie that reaches out of it, a bar of the range that has no notes or rests in one of
 /// its voices, a length that cannot be written. Built on <see cref="DisplaceCommand"/>; undo takes the added bars out and puts every beat back.
 /// </summary>
@@ -16,9 +17,10 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 {
     private InsertBarsCommand? insertedBars;
     private int addedBars;
+    private MovedMarks? marks;
 
-    /// <summary>How many bars the last Apply added after the selected bars (0 when none).</summary>
-    internal int AddedBars => addedBars;
+    /// <summary>After Apply: "" or the marks that stayed on their bars because no new bar line is where they were.</summary>
+    internal string MarksMessage => marks?.Message ?? "";
 
     public override string Description => "Arrange into bars";
 
@@ -32,11 +34,13 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     {
         insertedBars = null;
         addedBars = 0;
+        marks = null;
         if (Items.Count == 0)
         {
             return base.Apply(score);
         }
 
+        double[] oldLengths = MusicLengths(score);
         int barsNeeded = BarsNeeded(score);
         if (barsNeeded > 0)
         {
@@ -60,11 +64,19 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             insertedBars = null;
         }
 
-        return result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        marks = MovedMarks.Move(score, FirstBar, oldLengths, oldLengths.Length + addedBars);
+        string message = string.Join(" ", new[] { result.Message, marks.Message }.Where(sentence => sentence.Length > 0));
+        return result with { Message = message };
     }
 
     public override void Undo(Score score)
     {
+        marks?.Undo(score);
         if (insertedBars is null)
         {
             base.Undo(score);
@@ -118,6 +130,14 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
         AddRest(spans, start, total);
         return spans;
+    }
+
+    /// <summary>How long the music of each bar of the range is before it is laid out again (the longest of the arranged voices), in ticks.</summary>
+    private double[] MusicLengths(Score score)
+    {
+        var voices = Items.Select(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Distinct().ToList();
+        return [.. Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(barIndex => voices.Max(place =>
+            score.Tracks[place.Track].Staves[place.Staff].Bars[barIndex].Voices.ElementAtOrDefault(place.Voice)?.Beats.Sum(beat => beat.DisplayDuration) ?? 0))];
     }
 
     /// <summary>How many bars have to be added after the last selected bar so that the music of every selected voice fits.</summary>

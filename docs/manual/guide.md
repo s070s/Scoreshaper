@@ -644,7 +644,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   track right after it, with its time signatures, keys, tempos and repeat signs. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
   of its own. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
 - A marker stays with its music: when bars are added, deleted or laid out again (a new time signature, **Arrange into bars**), each marker goes to the bar that
-  holds the start of its old bar, and a deleted bar takes its marker with it.
+  holds the start of its old bar, and a deleted bar takes its marker with it. When a new time signature or **Arrange into bars** lays the music out again, tempo changes go with their notes, and repeats, endings, jumps, key changes and double lines move to the new bar lines; one that would fall inside a bar stays on its bar number, and the status line names it.
 - **Jump…** (**Bar** menu) gives a bar a **jump** (**Instruction**: **D.C.**, **D.S.**, **D.S.S.**, each also **al Coda**, **al Double Coda** or **al Fine**, **To Coda** or **To Double Coda**) and
   sets the **Target** sign of the bar (**Segno**, **Segno Segno**, **Coda**, **Double Coda** or **Fine**). **Keep as it is** leaves a choice alone and **None** takes it off. A bar has
   one jump, and the jump is always taken once, even without a repeat. A jump needs its places: a **D.S.** needs its **Segno** in an earlier bar, a **To Coda** its **Coda** in a later
@@ -1070,7 +1070,7 @@ These tools change how long a note sounds or is written.
 | Bar time signature… | no key | Sets a time signature from a bar on, until the next change. |
 | Bar key signature… | no key | Sets a key signature from a bar on, until the next change. |
 | Insert bars… | no key | Puts empty bars in every track before or after a bar. |
-| Delete bars… | no key | Takes bars out of every track. |
+| Delete bars… | no key | Takes bars out of every track. The bar that follows keeps the tempo, instrument, volume and pan that were in force. |
 | Join bars | no key | Makes the selected bars one bar, in every track. |
 | Split bar | no key | Cuts the cursor's bar in two, in front of the cursor's beat, in every track. |
 

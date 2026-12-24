@@ -94,6 +94,22 @@ public class DuplicateSectionTests
     }
 
     [Fact]
+    public void ATieInsideTheFirstBarOfTheSection_IsCopied()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 1.6 -.6 3.6 4.6 | 5.6 5.6 5.6 5.6 |");
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "")).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DuplicateSectionCommand(0);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[2].Voices[0].Beats[1].Notes[0].IsTieDestination);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
     public void RenumberMarkers_PutsTheLettersInOrder_KeepsTheNames_AndIsOneUndoStep()
     {
         var score = TestSongs.FromAlphaTex(SixBars);

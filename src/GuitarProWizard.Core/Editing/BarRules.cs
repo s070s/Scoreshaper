@@ -31,6 +31,13 @@ public static class BarRules
         {
             voice.Finish(settings);
         }
+
+        // A pickup bar is as long as its notes: when they changed, every later bar starts at another tick.
+        var pickup = barList.FirstOrDefault(bar => bar.Index == 0 && bar.MasterBar.IsAnacrusis);
+        if (pickup is not null)
+        {
+            BarLayout.SetStarts(pickup.Staff.Track.Score);
+        }
     }
 
     /// <summary>

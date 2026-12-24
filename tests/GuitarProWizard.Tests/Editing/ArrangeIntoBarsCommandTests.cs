@@ -47,6 +47,34 @@ public class ArrangeIntoBarsCommandTests
     }
 
     [Fact]
+    public void RepeatsTemposKeysAndSectionsGoWithTheirMusic_AndUndoPutsThemBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars + " 1.6 2.6 3.6 4.6 |");
+        score.MasterBars[1].IsRepeatStart = true;
+        score.MasterBars[1].RepeatCount = 2;
+        score.RebuildRepeatGroups();
+        Assert.True(new TempoCommand(2, 90).Apply(score).Success);
+        Assert.True(new KeySignatureCommand(2, new GuitarProWizard.Core.Pitch.MusicalKey(2, 2)).Apply(score).Success);
+        Assert.True(new SetSectionCommand(2, new SectionMarker("B", "Chorus")).Apply(score).Success);
+        score.MasterBars.ToList().ForEach(masterBar => masterBar.TimeSignatureNumerator = 2);
+        var before = EditTestHelper.SavedContent(score);
+        var command = Arrange(0, 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([2], score.MasterBars.Where(masterBar => masterBar.IsRepeatStart).Select(masterBar => (int)masterBar.Index));
+        Assert.Equal([3], score.MasterBars.Where(masterBar => masterBar.RepeatCount > 0).Select(masterBar => (int)masterBar.Index));
+        Assert.Equal(90, score.MasterBars[4].TempoAutomations.Single().Value);
+        Assert.Empty(score.MasterBars[2].TempoAutomations);
+        Assert.Equal([0, 0, 0, 0, 2, 2], score.MasterBars.Select(masterBar => (int)masterBar.KeySignature));
+        Assert.Equal("B", SectionMarker.Of(score.MasterBars[4]).Letter);
+        Assert.True(SectionMarker.Of(score.MasterBars[2]).IsEmpty);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
     public void ANoteOverANewBarLineIsCutAndTied_WithItsPitchAndMidiValuesOnBothPieces()
     {
         var score = Open(Header + "\\track \"A\" :2 1.6 2.6 | 3.6 4.6 |", ThreeQuarters);

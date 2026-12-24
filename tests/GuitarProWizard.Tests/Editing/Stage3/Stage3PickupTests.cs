@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -227,5 +228,50 @@ public class Stage3PickupTests
         Assert.True(history.Undo().Success);
 
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private const string PickupSong = "\\title \"T\" . \\track \"G\" :4 1.6 r r r | 2.6 3.6 4.6 5.6 |";
+
+    private static List<double> Starts(Score score) => [.. score.MasterBars.Select(masterBar => masterBar.Start)];
+
+    /// <summary>The bars start where they start after a save and reopen, after the command and after its undo.</summary>
+    private static void AssertStartsAsReopened(Score score, IEditCommand command)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Starts(TestSongs.RoundTrip(score)), Starts(score));
+        command.Undo(score);
+        Assert.Equal(Starts(TestSongs.RoundTrip(score)), Starts(score));
+        Assert.True(command.Apply(score).Success);
+    }
+
+    [Fact]
+    public void BarsStartAfterThePickup_WhenItIsMadeAnInsertedBarAndAnEditChangesItsLength()
+    {
+        var score = TestSongs.FromAlphaTex(PickupSong);
+
+        AssertStartsAsReopened(score, new PickupBarCommand(4));
+        Assert.Equal([0, 960], Starts(score));
+        AssertStartsAsReopened(score, new InsertBarsCommand(1, 1));
+        AssertStartsAsReopened(score, new TestEditCommand(0, 0, 0, beat => beat.Duration = Duration.Eighth, "Shorter pickup"));
+        Assert.Equal([0, 480, 4320], Starts(score));
+        AssertStartsAsReopened(score, new PickupBarCommand(0));
+    }
+
+    [Fact]
+    public void ARollEditInBarTwo_LeavesThePickupAndTheOtherNotesAsTheyWere()
+    {
+        var score = TestSongs.FromAlphaTex(PickupSong);
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+        var last = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[3].Notes[0];
+        var item = new SelectedItem(new BeatPosition(0, 0, 1, 0, 3), (int)last.String);
+        int pitch = (int)last.RealValue;
+        var move = new RollChangeCommand(0, 0, 0, [item], [new RollNoteChange(960 + 2880, 960, 960, pitch + 2, item)], "Move note", 240);
+
+        var result = move.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var bars = score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue - pitch).ToList()).ToList();
+        Assert.Equal([[-4], [-3, -2, -1, 2]], bars);
     }
 }

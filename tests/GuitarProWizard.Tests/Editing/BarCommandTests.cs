@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Validation;
@@ -106,7 +107,262 @@ public class BarCommandTests
     [Fact]
     public void InsertBars_ThroughATieIsRefused()
     {
-        AssertRefused(Song("0.6 2.6 3.6 0.6 | 0.6 -.6 3.6 0.6 |"), new InsertBarsCommand(1, 1), "A tied note reaches into or out of these bars: remove the tie first.");
+        AssertRefused(Song(TieOverTheBarLine), new InsertBarsCommand(1, 1), TieProblem);
+        AssertRefused(Song(TieOverTheBarLine), new DeleteBarsCommand(1, 1), TieProblem);
+        AssertRefused(Song(TieOverTheBarLine), new DeleteBarsCommand(0, 0), TieProblem);
+    }
+
+    private const string TieOverTheBarLine = "0.6 2.6 3.6 0.6 | -.6 2.6 3.6 0.6 |";
+    private const string TieInsideBarTwo = "0.6 2.6 3.6 0.6 | 0.6 -.6 3.6 0.6 |";
+    private const string TieProblem = "A tied note reaches into or out of these bars: remove the tie first.";
+
+    [Fact]
+    public void InsertAndDeleteBars_ATieInsideABarIsNoReasonToRefuse()
+    {
+        Prove(Song(TieInsideBarTwo), () => new InsertBarsCommand(1, 1), Song("0.6.4 2.6.4 3.6.4 0.6.4 | r.1 | 0.6.4 -.6.4 3.6.4 0.6.4 |"));
+        Prove(Song(TieInsideBarTwo), () => new DeleteBarsCommand(1, 1), Song("0.6.4 2.6.4 3.6.4 0.6.4 |"));
+        Prove(Song(TieInsideBarTwo), () => new DeleteBarsCommand(0, 0), Song("0.6.4 -.6.4 3.6.4 0.6.4 |"));
+    }
+
+    [Fact]
+    public void PrintableBytes_OfBarsBeforeATieInsideALaterBar_GivesThoseBars()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 1.6 1.6 1.6 1.6 | 0.6 -.6 3.6 0.6 |"));
+
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null, (1, 2)));
+
+        Assert.Equal(2, printed.MasterBars.Count);
+    }
+
+    private const string ThreeTempoBars = "0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |";
+
+    private static double? StartTempo(Score score, int bar) => BarInfoReader.TempoSetAtStart(score.MasterBars[bar]);
+
+    private static Score WithTempos(params (int Bar, double Tempo)[] tempos)
+    {
+        var score = TestSongs.FromAlphaTex(Song(ThreeTempoBars));
+        foreach (var (bar, tempo) in tempos)
+        {
+            Assert.True(new TempoCommand(bar, tempo).Apply(score).Success);
+        }
+
+        return score;
+    }
+
+    /// <summary>Applies the command, then undo gives the same bytes and redo the same song.</summary>
+    private static Score AssertUndoable(Func<Score> song, Func<IEditCommand> command)
+    {
+        EditTestHelper.AssertUndoRestoresBytes(song(), command());
+        EditTestHelper.AssertRedoRepeatsApply(song(), command());
+        var score = song();
+        Assert.True(command().Apply(score).Success);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(90)]
+    [InlineData(120)]
+    public void DeleteBars_TheNewFirstBarShowsTheTempoInForce(double tempo)
+    {
+        var score = AssertUndoable(() => WithTempos((0, tempo)), () => new DeleteBarsCommand(0, 0));
+
+        Assert.Equal(tempo, StartTempo(score, 0));
+        Assert.True(score.MasterBars[0].TempoAutomations.Single().IsVisible);
+        Assert.Equal(tempo, Reopened(score).MasterBars[0].TempoAutomations.Single().Value);
+    }
+
+    [Fact]
+    public void DeleteBars_ATempoChangeInADeletedBarIsKeptOnTheBarThatFollows()
+    {
+        var one = AssertUndoable(() => WithTempos((1, 60)), () => new DeleteBarsCommand(1, 1));
+        Assert.Equal(60, StartTempo(one, 1));
+        Assert.True(one.MasterBars[1].TempoAutomations.Single().IsVisible);
+
+        var two = AssertUndoable(() => WithTempos((1, 60), (2, 90)), () => new DeleteBarsCommand(1, 2));
+        Assert.Equal(90, StartTempo(two, 1));
+
+        var own = AssertUndoable(() => WithTempos((1, 60), (2, 80)), () => new DeleteBarsCommand(1, 1));
+        Assert.Equal(80, StartTempo(own, 1));
+        Assert.Single(own.MasterBars[1].TempoAutomations);
+
+        Func<Score> midBar = () =>
+        {
+            var score = WithTempos();
+            score.MasterBars[1].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 75, RatioPosition = 0.5 });
+            return score;
+        };
+        Assert.Equal(75, StartTempo(AssertUndoable(midBar, () => new DeleteBarsCommand(1, 1)), 1));
+    }
+
+    [Fact]
+    public void DeleteBars_NoTempoMarkIsAddedWhenTheTempoStaysTheSame()
+    {
+        var score = AssertUndoable(() => WithTempos(), () => new DeleteBarsCommand(1, 1));
+
+        Assert.Empty(score.MasterBars[1].TempoAutomations);
+    }
+
+    [Fact]
+    public void DeleteBarsOfThePianoRoll_KeepsTheTempoToo()
+    {
+        using var screen = new EditorScreen(new EditorSong(WithTempos((1, 60)), "", SongPlace.New, [], []));
+        var values = new ToolValues(new Dictionary<string, string> { [RollBarTools.DeleteFields[0].Key] = "2", [RollBarTools.DeleteFields[1].Key] = "1" });
+
+        Assert.True(RollBarTools.DeleteBars(screen, values).Success);
+
+        Assert.Equal(60, StartTempo(screen.Score, 1));
+    }
+
+    [Fact]
+    public void NewPart_OfBarsAfterATempoChange_PlaysThatTempo()
+    {
+        var score = WithTempos((1, 60));
+        var lastBar = Enumerable.Range(0, 4).Select(beat => new SelectedItem(new BeatPosition(0, 0, 2, 0, beat), null)).ToList();
+
+        var part = NewPart.Build(score, lastBar, out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal(60, StartTempo(part!, 0));
+    }
+
+    [Fact]
+    public void InsertBars_BeforeTheFirstBar_TheTempoMarkMovesToTheNewFirstBar()
+    {
+        var score = AssertUndoable(() => WithTempos((0, 90)), () => new InsertBarsCommand(0, 1));
+
+        Assert.Equal(90, StartTempo(score, 0));
+        Assert.True(score.MasterBars[0].TempoAutomations.Single().IsVisible);
+        Assert.Empty(score.MasterBars[1].TempoAutomations);
+        Assert.True(new TempoCommand(0, 120).Apply(score).Success);
+        Assert.Empty(score.MasterBars[1].TempoAutomations);
+    }
+
+    private const int DistortionGuitar = 30;
+
+    /// <summary>Four bars; the second one changes to the distortion guitar, a volume of 8 and a pan of 4.</summary>
+    private static Score WithSoundChange()
+    {
+        var score = TestSongs.FromAlphaTex(Song(ThreeTempoBars));
+        Assert.True(new SetSoundChangeCommand(0, 1, DistortionGuitar).Apply(score).Success);
+        var beat = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0];
+        beat.Automations.Add(new Automation { Type = AutomationType.Volume, Value = 8 });
+        beat.Automations.Add(new Automation { Type = AutomationType.Balance, Value = 4 });
+        return score;
+    }
+
+    private static double? FirstBeatValue(Score score, int bar, AutomationType type) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Automations.FirstOrDefault(automation => automation.Type == type)?.Value;
+
+    [Fact]
+    public void DeleteBars_TheSoundVolumeAndPanOfADeletedBarAreCarriedToTheBarThatFollows()
+    {
+        var score = AssertUndoable(WithSoundChange, () => new DeleteBarsCommand(1, 1));
+
+        Assert.Equal(DistortionGuitar, FirstBeatValue(score, 1, AutomationType.Instrument));
+        Assert.Equal(8, FirstBeatValue(score, 1, AutomationType.Volume));
+        Assert.Equal(4, FirstBeatValue(score, 1, AutomationType.Balance));
+        Assert.Equal(InstrumentFamilies.SoundName(DistortionGuitar), score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Text);
+    }
+
+    [Fact]
+    public void DeleteBars_FromTheStart_TheSoundInForceBecomesTheTracksOwn_AndPrintedBarsGetNoWords()
+    {
+        var score = AssertUndoable(WithSoundChange, () => new DeleteBarsCommand(0, 1));
+
+        Assert.Equal(DistortionGuitar, score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(DistortionGuitar, FirstBeatValue(score, 0, AutomationType.Instrument));
+        Assert.Equal(8, FirstBeatValue(score, 0, AutomationType.Volume));
+        Assert.True(string.IsNullOrEmpty(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Text));
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(WithSoundChange(), null, (3, 3)));
+        Assert.Equal(DistortionGuitar, printed.Tracks[0].PlaybackInfo.Program);
+        Assert.True(string.IsNullOrEmpty(printed.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Text));
+    }
+
+    /// <summary>Quarter notes in four bars, a repeat around bars 1 and 2, and on bar 3 a tempo, a key, a section and (at its end) a double line.</summary>
+    private static Score Marked()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 | 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |"));
+        Assert.True(new[] { RepeatCommand.End(1, 2), RepeatCommand.Start(0, true) }.All(command => command.Apply(score).Success));
+        Assert.True(new TempoCommand(2, 90).Apply(score).Success);
+        Assert.True(new KeySignatureCommand(2, new MusicalKey(2, 2)).Apply(score).Success);
+        Assert.True(new SetSectionCommand(2, new SectionMarker("B", "Chorus")).Apply(score).Success);
+        Assert.True(new SetBarlineCommand(2, true).Apply(score).Success);
+        return score;
+    }
+
+    /// <summary>The bar numbers that carry each mark.</summary>
+    private static string Marks(Score score)
+    {
+        string Bars(Func<MasterBar, bool> has) => string.Join(",", score.MasterBars.Where(has).Select(masterBar => masterBar.Index + 1));
+        string tempos = string.Join(",", score.MasterBars.SelectMany(masterBar => masterBar.TempoAutomations
+            .Where(mark => mark.Value == 90).Select(mark => FormattableString.Invariant($"{masterBar.Index + 1}@{Math.Round(mark.RatioPosition, 2)}"))));
+        string keys = Bars(masterBar => (int)masterBar.KeySignature == 2);
+        string barKeys = string.Join(",", score.Tracks[0].Staves[0].Bars.Where(bar => (int)bar.KeySignature == 2).Select(bar => bar.Index + 1));
+        return $"start {Bars(bar => bar.IsRepeatStart)}; end {Bars(bar => bar.RepeatCount > 0)}; ending {Bars(bar => bar.AlternateEndings != 0)}; tempo {tempos}; " +
+            $"key {keys}/{barKeys}; section {Bars(bar => SectionMarker.Of(bar).HasSection)}; double {Bars(SetBarlineCommand.IsDouble)}";
+    }
+
+    [Fact]
+    public void TimeSignature_Shorter_EveryMarkGoesWithItsMusic()
+    {
+        var score = Marked();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TimeSignatureCommand(0, 2, 4);
+
+        var result = command.Apply(score);
+
+        Assert.Equal("", result.Message);
+        Assert.Equal("start 1; end 4; ending ; tempo 5@0; key 5,6,7,8/5,6,7,8; section 5; double 6", Marks(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TimeSignature_Longer_EveryMarkGoesWithItsMusic()
+    {
+        var score = Marked();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TimeSignatureCommand(0, 8, 4);
+
+        var result = command.Apply(score);
+
+        Assert.Equal("The double line of bar 3 no longer falls on a bar line.", result.Message);
+        Assert.Equal("start 1; end 1; ending ; tempo 2@0; key 2,3,4/2,3,4; section 2; double 3", Marks(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TimeSignature_AMarkThatFallsInsideABar_StaysOnItsBarAndIsNamed()
+    {
+        var score = Marked();
+
+        var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
+
+        Assert.Equal("The repeat end of bar 2 no longer falls on a bar line. The key change of bar 3 no longer falls on a bar line.", result.Message);
+        Assert.Equal("start 1; end 2; ending ; tempo 3@0.67; key 3,4,5,6/3,4,5,6; section 3; double 4", Marks(score));
+    }
+
+    [Fact]
+    public void TimeSignature_ASecondEndingGoesWithItsMusic()
+    {
+        Func<Score> song = () =>
+        {
+            var score = Marked();
+            score.MasterBars[1].AlternateEndings = 1;
+            score.MasterBars[2].AlternateEndings = 2;
+            return score;
+        };
+        var changed = song();
+        var before = EditTestHelper.SavedContent(changed);
+        var command = new TimeSignatureCommand(0, 2, 4);
+
+        Assert.True(command.Apply(changed).Success);
+
+        Assert.StartsWith("start 1; end 4; ending 3,4,5,6;", Marks(changed));
+        Assert.Equal([1, 1, 2, 2], changed.MasterBars.Skip(2).Take(4).Select(masterBar => (int)masterBar.AlternateEndings));
+        command.Undo(changed);
+        Assert.Equal(before, EditTestHelper.SavedContent(changed));
     }
 
     [Fact]

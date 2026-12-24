@@ -33,7 +33,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand
         int last = LastBarOfSection(score, first);
         var marker = SectionMarker.Of(bars[first]);
         string tooLong = marker.Name.Length + NameAddition.Length > SectionMarker.MostNameCharacters ? $"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters." : "";
-        string tied = BarLayout.StavesOf(score).Any(staff => staff.Bars[first].Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Any(note => note.IsTieDestination))
+        string tied = BarLayout.StavesOf(score).Any(staff => staff.Bars[first].Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Any(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index != first))
             ? "A tie reaches into the section from the bar before it: remove the tie first." : "";
         string problem = tooLong.Length > 0 ? tooLong : tied;
         if (problem.Length > 0)
