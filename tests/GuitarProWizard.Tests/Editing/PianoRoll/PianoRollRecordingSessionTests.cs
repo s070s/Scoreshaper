@@ -359,4 +359,81 @@ public class PianoRollRecordingSessionTests
         Assert.Null(command);
         Assert.NotEqual("", problem);
     }
+
+    /// <summary>A take over a song that plays: it starts at tick 0 with the music, the clock at 1000, and follows the song's own time map.</summary>
+    private static (EditorTransport Transport, RollRecordingSession Session) RecordingOver(EditorScreen screen)
+    {
+        var transport = new EditorTransport(screen);
+        transport.Begin();
+        var session = new RollRecordingSession();
+        var target = new RollRecordingTarget(0, 0, 0, Step, false, screen.Score.Tracks[0]);
+        session.Start(RollTempoMap.Steady(120), 0, 0, 0, ClockAtStart, 100, target, 0, RollTidying.Off, transport.PlayOrderForTake());
+        return (transport, session);
+    }
+
+    private static List<(long Start, int Pitch)> Written(EditorScreen screen, RollRecordingResult result)
+    {
+        var (command, problem) = result.CommandIn(screen.Score);
+        Assert.True(command is not null, $"{problem} {result.Message}");
+        Assert.True(screen.Apply(command).Success);
+        return [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0)).Select(note => (note.Start, note.Pitch)).OrderBy(note => note.Start)];
+    }
+
+    [Fact]
+    public void AVolumeChangeDuringATake_KeepsTheNotesBeforeAndAfterIt()
+    {
+        var screen = Open(TwoEmptyBars);
+        var (transport, session) = RecordingOver(screen);
+        Play(session, 52, ClockAtStart + 500, ClockAtStart + 900);
+        Assert.True(screen.Apply(new SetTrackVolumeCommand(screen.Mixer, 0, 50)).Success);
+        Play(session, 54, ClockAtStart + 1000, ClockAtStart + 1400);
+
+        var result = session.Stop(ClockAtStart + 1500);
+
+        Assert.Equal([(1L * Quarter, 52), (2L * Quarter, 54)], Written(screen, result));
+        transport.Dispose();
+    }
+
+    [Fact]
+    public void AFretTypedDuringATake_KeepsTheNotesPlayedBeforeIt()
+    {
+        var screen = Open(TwoEmptyBars);
+        var (transport, session) = RecordingOver(screen);
+        Play(session, 52, ClockAtStart + 500, ClockAtStart + 900);
+        Assert.True(screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 1, 3)).Success);
+
+        var result = session.Stop(ClockAtStart + 1500);
+
+        Assert.Equal([(1L * Quarter, 52), (4L * Quarter, 43)], Written(screen, result));
+        transport.Dispose();
+    }
+
+    [Fact]
+    public void ABarInsertedBeforeATake_MovesTheTakeByOneBar()
+    {
+        var screen = Open(TwoEmptyBars);
+        var (transport, session) = RecordingOver(screen);
+        Play(session, 52, ClockAtStart + 500, ClockAtStart + 900);
+        Assert.True(screen.Apply(new InsertBarsCommand(0, 1)).Success);
+
+        var result = session.Stop(ClockAtStart + 1500);
+
+        Assert.Equal([(5L * Quarter, 52)], Written(screen, result));
+        transport.Dispose();
+    }
+
+    [Fact]
+    public void ADeletedBar_TakesItsNotesOfTheTakeWithIt_AndTheLaterOnesMoveUp()
+    {
+        var screen = Open(TwoEmptyBars);
+        var (transport, session) = RecordingOver(screen);
+        Play(session, 52, ClockAtStart + 500, ClockAtStart + 900);
+        Play(session, 54, ClockAtStart + 2500, ClockAtStart + 2900);
+        Assert.True(screen.Apply(new DeleteBarsCommand(0, 0)).Success);
+
+        var result = session.Stop(ClockAtStart + 3000);
+
+        Assert.Equal([(1L * Quarter, 54)], Written(screen, result));
+        transport.Dispose();
+    }
 }

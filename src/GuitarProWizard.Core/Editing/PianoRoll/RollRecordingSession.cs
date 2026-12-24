@@ -13,13 +13,16 @@ public readonly record struct RollRecordingTarget(int TrackIndex, int StaffIndex
 /// What ended a recording: the command that writes the take (null when nothing was played, so there is no undo step) and one plain line for the status
 /// (why it stopped, and what happened to the take). <paramref name="NoteCount"/> is the number of notes of the take.
 /// </summary>
-public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0, Track? Track = null)
+public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string Message, int NoteCount = 0, Track? Track = null, RollTakeBars? Bars = null)
 {
+    private const string BarsGoneSentence = "The bars of the take are no longer in this song, so the take was not written.";
+
     public const string TrackGoneSentence = "The track of the take is no longer in this song, so the take was not written.";
 
     /// <summary>
     /// The command that writes the take into <paramref name="score"/>, with the track looked up again by the track itself (an edit during the take may have moved
-    /// it to another index). Command is null, with a plain sentence, when the song has no such track: it was deleted, or another song is open now.
+    /// it to another index), and with its bars where they are now (<see cref="RollTakeBars"/>). Command is null, with a plain sentence, when the song has no such
+    /// track (it was deleted, or another song is open now) or none of the bars the notes were played in.
     /// With no command to write, or no track kept, the command is returned as it is.
     /// </summary>
     public (RollRecordTakeCommand? Command, string Problem) CommandIn(Score score)
@@ -35,7 +38,14 @@ public sealed record RollRecordingResult(RollRecordTakeCommand? Command, string 
             return (null, TrackGoneSentence);
         }
 
-        return (index == Command.TrackIndex ? Command : Command.ForTrack(index), "");
+        var take = Bars?.Move(Command.Take, score) ?? Command.Take;
+        if (take.Notes.Count == 0)
+        {
+            return (null, BarsGoneSentence);
+        }
+
+        bool isAsRecorded = index == Command.TrackIndex && ReferenceEquals(take, Command.Take);
+        return (isAsRecorded ? Command : Command.For(index, take), "");
     }
 }
 
@@ -60,6 +70,7 @@ public sealed class RollRecordingSession
 
     private readonly RollTakeRecorder recorder = new();
     private RollRecordingTarget target;
+    private RollTakeBars? bars;
     private double startClock;
     private double speedFactor = 1;
     private int offsetMilliseconds;
@@ -79,6 +90,7 @@ public sealed class RollRecordingSession
         speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
         startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
         target = recordingTarget;
+        bars = RollTakeBars.Of(recordingTarget.Track);
         this.offsetMilliseconds = RollTakeRecorder.ClampOffset(offsetMilliseconds);
         recorder.Start(tempoMap, startTick, startClock, recordingTarget.GridStepTicks, offsetMilliseconds, tidying, playOrder, startSongMilliseconds, speedFactor);
     }
@@ -120,7 +132,7 @@ public sealed class RollRecordingSession
         }
 
         var command = new RollRecordTakeCommand(target.TrackIndex, target.StaffIndex, target.VoiceIndex, take, target.GridStepTicks, target.TripletGrid);
-        return new RollRecordingResult(command, reason, take.Notes.Count, target.Track);
+        return new RollRecordingResult(command, reason, take.Notes.Count, target.Track, bars);
     }
 
     /// <summary>Drops the take without a result (the song was closed).</summary>

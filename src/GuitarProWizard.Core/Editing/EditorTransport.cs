@@ -245,15 +245,17 @@ public sealed class EditorTransport : IDisposable
             return new PlayPosition(Math.Max(0, cursor.Bar - 1), 0);
         }
 
-        var place = new PlayPosition(cursor.Bar, cursor.Beat);
+        var place = CursorPlayPosition();
         if (!fromFirstNote || playback.FirstNote(cursor.Track) is not { } first)
         {
             return place;
         }
 
-        bool isBeforeFirstNote = (place.Bar, place.Beat).CompareTo((first.Bar, first.Beat)) < 0;
-        return isBeforeFirstNote ? first : place;
+        return playback.StartsBefore(cursor.Track, place, first) ? first : place;
     }
+
+    /// <summary>The cursor's beat, counted in the voice the cursor is in.</summary>
+    private PlayPosition CursorPlayPosition() => new(screen.Cursor.Bar, screen.Cursor.Beat, screen.Cursor.VoiceIndex);
 
     /// <summary>
     /// Plays a stretch of written time from the piano roll's ruler (FR-M02, FR-M05, FR-M29): from its start (<paramref name="fromRangeStart"/>) or from the cursor's beat,
@@ -278,7 +280,7 @@ public sealed class EditorTransport : IDisposable
         double from = span.From;
         if (!fromRangeStart)
         {
-            var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+            var starts = playback.StartsInMilliseconds(cursor.Track, CursorPlayPosition());
             if (starts.Count == 0)
             {
                 return (null, "This place cannot be played.");
@@ -320,7 +322,7 @@ public sealed class EditorTransport : IDisposable
         }
 
         long tick = (long)Math.Round(screen.Score.MasterBars[cursor.Bar].Start + beat.PlaybackStart);
-        var starts = playback.StartsInMilliseconds(cursor.Track, new PlayPosition(cursor.Bar, cursor.Beat));
+        var starts = playback.StartsInMilliseconds(cursor.Track, CursorPlayPosition());
         return CounterOf(TimeMap, screen.Score, tick, starts.Count == 0 ? 0 : starts[0], speedPercent);
     }
 
@@ -341,6 +343,9 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>The written tick (alphaTab ticks) that sounds at the time, in milliseconds into the song; null when none does (FR-M03).</summary>
     public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
+
+    /// <summary>How the song plays its bars now, for a take: a fixed copy, so a later change of the song cannot empty it.</summary>
+    public RollPlayOrder PlayOrderForTake() => new(playback.FixedWrittenTickMap(), playback.PlayedBars());
 
     /// <summary>The bars in the order they play, in milliseconds (a repeated bar is there once per time it plays); empty before the song is prepared.</summary>
     public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
@@ -435,11 +440,11 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public bool Tick(double milliseconds)
     {
-        var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds);
-        var beats = screen.ShownTracks.Select(track => (Track: track, Place: playback.PositionAt(track, milliseconds)))
-            .Where(item => item.Place is not null).Select(item => new BeatPosition(item.Track, 0, item.Place!.Bar, 0, item.Place.Beat)).ToList();
-        var lead = beats.FirstOrDefault(beat => beat.Track == screen.Cursor.Track) ?? beats.FirstOrDefault();
-        var current = cursorPlace is null ? null : Selection.Find(screen.Score, new BeatPosition(screen.Cursor.Track, 0, cursorPlace.Bar, 0, cursorPlace.Beat));
+        var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds, screen.Cursor.ActiveVoice);
+        var cursorBeat = cursorPlace is null ? null : BeatPositionOf(screen.Cursor.Track, cursorPlace);
+        var beats = screen.ShownTracks.SelectMany(track => playback.PositionsAt(track, milliseconds).Select(place => BeatPositionOf(track, place))).ToList();
+        var lead = cursorBeat is not null && beats.Contains(cursorBeat) ? cursorBeat : beats.FirstOrDefault();
+        var current = cursorBeat is null ? null : Selection.Find(screen.Score, cursorBeat);
         if (current is not null)
         {
             screen.Cursor.MoveTo(current, screen.Cursor.Kind, null, null);
@@ -455,6 +460,8 @@ public sealed class EditorTransport : IDisposable
 
         return !next.Beats.SequenceEqual(previous.Beats) || next.Style != previous.Style;
     }
+
+    private static BeatPosition BeatPositionOf(int track, PlayPosition place) => new(track, place.Staff, place.Bar, place.Voice, place.Beat);
 
     /// <summary>Scrolls to the cursor when following is on; true when the window moved (it must be drawn again).</summary>
     public bool Follow() => IsPlaying && !IsFollowPaused && screen.ShowCursor();
@@ -546,7 +553,16 @@ public sealed class EditorTransport : IDisposable
 
     private void OnSongChanged()
     {
-        playback.MarkChanged();
+        // A volume or pan change moves no time, so only the sound is made again.
+        if (screen.History.ChangeKeepsPlaying)
+        {
+            playback.MarkSoundChanged();
+        }
+        else
+        {
+            playback.MarkChanged();
+        }
+
         timeMap = null;
         // A volume or pan change is sounded at once by the player (it sends the controllers); the song's sound is made again for the next play.
         if (IsPlaying && !screen.History.ChangeKeepsPlaying)

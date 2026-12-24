@@ -53,8 +53,7 @@ public sealed partial class EditorViewModel
             return (null, CannotRecordHere);
         }
 
-        var playOrder = new RollPlayOrder(transport.WrittenTickAt, transport.PlayedBars());
-        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent, playOrder), "");
+        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent, transport.PlayOrderForTake()), "");
     }
 
     private void StartPlayAtCursor()

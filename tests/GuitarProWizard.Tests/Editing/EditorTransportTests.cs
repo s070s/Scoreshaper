@@ -458,4 +458,92 @@ public class EditorTransportTests : IDisposable
         Assert.StartsWith("Bar 2 beat 1  ", transport.CounterAtCursor(100).Text);
         Assert.Equal("60 BPM", transport.CounterAtCursor(100).Tempo);
     }
+
+    // One whole note a bar in voice 1 over eighth notes (250 ms each) in voice 2.
+    private const string TwoVoices =
+        "\\tempo 120 . \\track \"G\" :1 5.6 | 5.6 | \\voice :8 1.1 2.1 3.1 4.1 5.1 6.1 7.1 8.1 | 1.1 2.1 3.1 4.1 5.1 6.1 7.1 8.1 |";
+
+    [Fact]
+    public void Play_WithTheCursorInVoiceTwo_StartsAtThatBeat_FollowsItsBeats_AndGoesOnFromThere()
+    {
+        var (screen, transport) = Open(TwoVoices);
+        screen.Cursor.SetVoice(2);
+        screen.Cursor.GoToBar(0);
+        for (int step = 0; step < 5; step++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        var (start, problem) = transport.Begin();
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - 1250), 0, TheSameMillisecond);
+
+        // Bar 2 starts at 2000 ms: its fourth eighth sounds from 2750 ms.
+        transport.Tick(2760);
+
+        Assert.Equal(new BeatPosition(0, 0, 1, 1, 3), screen.Cursor.Position);
+        Assert.Equal(new BeatPosition(0, 0, 1, 1, 3), transport.Highlight!.LineBeat);
+        Assert.Contains(new BeatPosition(0, 0, 1, 0, 0), transport.Highlight.Beats);
+        Assert.Contains(new BeatPosition(0, 0, 1, 1, 3), transport.Highlight.Beats);
+
+        transport.Pause();
+        var (again, _) = transport.Begin();
+
+        Assert.InRange(Math.Abs(again!.Milliseconds - 2750), 0, TheSameMillisecond);
+    }
+
+    [Theory]
+    [InlineData("\\tempo 120 . \\track \"G\" :4 r r r r | 5.6 r r r | \\voice :4 r r 3.5 r | r r r r |", 1000)]
+    [InlineData("\\tempo 120 . \\track \"G\" :4 r r r r | 5.6 r r r |", 2000)]
+    public void Play_FromTheFirstNote_TakesTheEarliestNoteOfAnyVoice(string song, double milliseconds)
+    {
+        var (_, transport) = Open(song);
+
+        var (start, problem) = transport.Begin(fromFirstNote: true);
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - milliseconds), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Play_FromTheFirstNote_AlsoFindsTheLowerStaff()
+    {
+        // Split at middle C: the low note of bar 1 goes to the lower staff, the high one of bar 3 stays in the upper.
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . \\track \"P\" \\instrument 0 :4 r r c3 r | r r r r | c5 r r r |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        var transport = new EditorTransport(screen);
+        opened.Add(transport);
+        opened.Add(screen);
+
+        var (start, problem) = transport.Begin(fromFirstNote: true);
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - 1000), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void AVolumeChangeAndItsUndoWhilePlaying_KeepThePlayLineAndTheTimes()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+        long? tick = transport.WrittenTickAt(3100);
+        var counter = transport.CounterAt(3100, 100);
+
+        Assert.True(screen.Apply(new SetTrackVolumeCommand(screen.Mixer, 0, 50)).Success);
+        AssertSamePlace();
+        Assert.True(screen.Undo().Success);
+        AssertSamePlace();
+
+        void AssertSamePlace()
+        {
+            Assert.True(transport.IsPlaying);
+            Assert.NotNull(tick);
+            Assert.Equal(tick, transport.WrittenTickAt(3100));
+            Assert.Equal(counter, transport.CounterAt(3100, 100));
+            transport.Tick(3100);
+            Assert.Equal(new BeatPosition(0, 0, 1, 0, 1), transport.Highlight?.LineBeat);
+        }
+    }
 }

@@ -13,7 +13,7 @@ using DryWetFile = Melanchall.DryWetMidi.Core.MidiFile;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>A beat of the edited song: the bar index and the beat's index in the first voice of the track's first staff.</summary>
-public sealed record PlayPosition(int Bar, int Beat);
+public sealed record PlayPosition(int Bar, int Beat, int Voice = 0, int Staff = 0);
 
 /// <summary>
 /// The edited song as a timeline of sound, and the map between cursor positions and song time, so the cursor can follow
@@ -69,15 +69,24 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// <summary>True when the song's sound and time map are made (the times of the bars can be asked without waiting).</summary>
     public bool IsPrepared => clock is not null;
 
-    /// <summary>Forget the made sound: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
+    /// <summary>Forget the made sound and the time map: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
+    {
+        MarkSoundChanged();
+        clock = null;
+        playedBars = [];
+    }
+
+    /// <summary>
+    /// Forget the made sound only, after a change that moves no time (volume, pan): the time map and the played bars stay until the next
+    /// <see cref="TryPrepare"/> takes new ones over, so the play line and a recording go on.
+    /// </summary>
+    public void MarkSoundChanged()
     {
         inFlight?.Cancel.Cancel();
         inFlight = null;
         timeline = null;
         withClicks = null;
-        clock = null;
-        playedBars = [];
     }
 
     private static string CannotPlay(Exception error) => ErrorText.Describe(error, "This song cannot be played", ErrorText.TryAgainOrSupport);
@@ -232,21 +241,29 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>
-    /// The first beat of the track's first voice that has a note, or null when it has none (FR-M21). It is a place of the same kind the cursor has,
-    /// so the two can be compared bar first, then beat.
+    /// The earliest beat with a note of the track (any voice of any staff, FR-M21), or null when it has none.
     /// </summary>
     public PlayPosition? FirstNote(int track)
     {
-        for (int bar = 0; BarOf(track, bar) is { } found; bar++)
+        for (int bar = 0; BarOf(track, bar) is not null; bar++)
         {
-            int beat = found.Voices[0].Beats.ToList().FindIndex(candidate => candidate.Notes.Count > 0);
-            if (beat >= 0)
+            var beats = score.Tracks[track].Staves.SelectMany(staff => staff.Bars[bar].Voices).SelectMany(voice => voice.Beats);
+            var first = beats.Where(beat => beat.Notes.Count > 0).MinBy(beat => beat.PlaybackStart);
+            if (first is not null)
             {
-                return new PlayPosition(bar, beat);
+                return PlaceOf(first);
             }
         }
 
         return null;
+    }
+
+    /// <summary>Whether the first of the two beats of the track starts before the second one: bar first, then the time inside the bar.</summary>
+    public bool StartsBefore(int track, PlayPosition place, PlayPosition other)
+    {
+        double placeStart = FindBeat(track, place)?.PlaybackStart ?? 0;
+        double otherStart = FindBeat(track, other)?.PlaybackStart ?? 0;
+        return (place.Bar, placeStart).CompareTo((other.Bar, otherStart)) < 0;
     }
 
     /// <summary>The bars in play order, in milliseconds, with their time signatures: what the metronome and the count-in click.</summary>
@@ -285,23 +302,37 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// A repeat pass maps back to its written bar; the MIDI ticks of the played bar are scaled to the written bar's length. Null before
     /// <see cref="TryPrepare"/>, before the start or past the end.
     /// </summary>
-    public long? WrittenTickAt(double milliseconds)
+    public long? WrittenTickAt(double milliseconds) => WrittenTickIn(clock, playedBars.Select(SpanOf), milliseconds);
+
+    /// <summary><see cref="WrittenTickAt"/> as the song is now, for a recording: a fixed copy, which no later change of the song alters.</summary>
+    public Func<double, long?> FixedWrittenTickMap()
     {
-        if (clock is null || milliseconds < 0)
+        var tempoClock = clock;
+        var spans = playedBars.Select(SpanOf).ToList();
+        return milliseconds => WrittenTickIn(tempoClock, spans, milliseconds);
+    }
+
+    /// <summary>One played bar: its MIDI ticks, and the written ticks of the bar that is played.</summary>
+    private sealed record PlayedSpan(double StartTick, double EndTick, double WrittenStart, double WrittenLength);
+
+    private static PlayedSpan SpanOf(PlayedMasterBar played) => new(played.StartTick, played.EndTick, played.Bar.Start, played.Bar.CalculateDuration());
+
+    private static long? WrittenTickIn(TempoClock? tempoClock, IEnumerable<PlayedSpan> spans, double milliseconds)
+    {
+        if (tempoClock is null || milliseconds < 0)
         {
             return null;
         }
 
-        long midiTick = clock.TickAt(milliseconds / MillisecondsPerSecond);
-        var played = playedBars.FirstOrDefault(candidate => midiTick >= candidate.StartTick && midiTick < candidate.EndTick);
-        if (played is null)
+        long midiTick = tempoClock.TickAt(milliseconds / MillisecondsPerSecond);
+        var span = spans.FirstOrDefault(candidate => midiTick >= candidate.StartTick && midiTick < candidate.EndTick);
+        if (span is null)
         {
             return null;
         }
 
-        double playedLength = played.EndTick - played.StartTick;
-        double fraction = (midiTick - played.StartTick) / playedLength;
-        return (long)Math.Round(played.Bar.Start + (fraction * played.Bar.CalculateDuration()));
+        double fraction = (midiTick - span.StartTick) / (span.EndTick - span.StartTick);
+        return (long)Math.Round(span.WrittenStart + (fraction * span.WrittenLength));
     }
 
     /// <summary>
@@ -410,8 +441,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => played.StartTick + beat.PlaybackStart).ToList();
     }
 
-    /// <summary>The beat that sounds at the time (milliseconds from the start of the MIDI) in the track, or null before the start or after the end.</summary>
-    public PlayPosition? PositionAt(int track, double milliseconds)
+    /// <summary>The beats of all voices that sound at the time in the track.</summary>
+    public IReadOnlyList<PlayPosition> PositionsAt(int track, double milliseconds) =>
+        [.. Enumerable.Range(0, AddVoiceCommand.MostVoices).Select(voice => PositionAt(track, milliseconds, voice)).OfType<PlayPosition>().Distinct()];
+
+    /// <summary>
+    /// The beat that sounds at the time (milliseconds from the start of the MIDI) in the voice of the track (voice 1 in a bar without it), or null before the
+    /// start or after the end.
+    /// </summary>
+    public PlayPosition? PositionAt(int track, double milliseconds, int voiceIndex = 0)
     {
         if (clock is null || milliseconds < 0)
         {
@@ -425,9 +463,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return null;
         }
 
-        var voice = BarOf(track, (int)played.Bar.Index)?.Voices[0];
+        var voice = VoiceOf(BarOf(track, (int)played.Bar.Index), voiceIndex);
         var beat = voice?.Beats.LastOrDefault(candidate => played.StartTick + candidate.PlaybackStart <= tick);
-        return beat is null ? null : new PlayPosition((int)played.Bar.Index, (int)beat.Index);
+        return beat is null ? null : PlaceOf(beat);
     }
 
     /// <summary>
@@ -538,18 +576,32 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
     private Beat? FindBeat(int track, PlayPosition position)
     {
-        var voice = BarOf(track, position.Bar)?.Voices[0];
+        var voice = VoiceOf(BarOf(track, position.Bar, position.Staff), position.Voice);
         return voice is not null && position.Beat >= 0 && position.Beat < voice.Beats.Count ? voice.Beats[position.Beat] : null;
     }
 
-    private Bar? BarOf(int track, int bar)
+    private static PlayPosition PlaceOf(Beat beat) =>
+        new((int)beat.Voice.Bar.Index, (int)beat.Index, (int)beat.Voice.Index, (int)beat.Voice.Bar.Staff.Index);
+
+    /// <summary>The voice of the bar, or voice 1 when the bar does not have it (as the cursor counts its beats).</summary>
+    private static Voice? VoiceOf(Bar? bar, int index)
+    {
+        if (bar is null)
+        {
+            return null;
+        }
+
+        return index < bar.Voices.Count && !bar.Voices[index].IsEmpty ? bar.Voices[index] : bar.Voices[0];
+    }
+
+    private Bar? BarOf(int track, int bar, int staff = 0)
     {
         if (track < 0 || track >= score.Tracks.Count)
         {
             return null;
         }
 
-        var bars = score.Tracks[track].Staves[0].Bars;
+        var bars = score.Tracks[track].Staves[staff].Bars;
         return bar >= 0 && bar < bars.Count ? bars[bar] : null;
     }
 }
