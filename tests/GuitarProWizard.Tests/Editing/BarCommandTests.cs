@@ -652,15 +652,16 @@ public class BarCommandTests
     }
 
     [Fact]
-    public void TimeSignature_WhenTheNotesCannotBeLaidOut_ATupletForExample_TheyStayWhereTheyWereAndTheMessageSaysWhy()
+    public void TimeSignature_ATripletAtTheStartOfABar_IsLaidOut_AndTheBarIsFull()
     {
         var score = TestSongs.FromAlphaTex(Song("1.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |"));
 
         var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
 
-        Assert.True(result.Success);
-        Assert.Equal("The notes stay where they were: A tuplet in bar 1 cannot be arranged, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
         Assert.Single(score.MasterBars);
+        Assert.Empty(BarRules.FindLengthProblems(score));
     }
 
     [Fact]

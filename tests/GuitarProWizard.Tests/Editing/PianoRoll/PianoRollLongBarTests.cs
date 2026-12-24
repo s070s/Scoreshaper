@@ -10,20 +10,13 @@ public class PianoRollLongBarTests
     private const int Eighth = 480;
     private const int AddedPitch = 52;
 
-    private const string Triplet = ":8 3.6{tu 3} 5.6{tu 3} 7.6{tu 3} :4 3.6 5.6 7.6 | r.1 |";
+    private const string Triplet = ":8 3.6{tu 3} 5.6{tu 3} 7.6{tu 3} :4 3.6 5.6 7.6 7.6 | r.1 |";
     private const string FiveQuartersBetweenGoodBars = "0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 7.6 | 5.6 5.6 5.6 5.6 |";
 
     private static Score Song(string bars)
     {
         string withDuration = bars.StartsWith(':') ? bars : ":4 " + bars;
-        var score = TestSongs.FromAlphaTex($"\\title \"T\" . {withDuration}");
-        if (bars == Triplet)
-        {
-            // Three quarters of time are too little for the triplet and the three quarters, so the notes stay where they are.
-            Assert.True(new TimeSignatureCommand(0, 3, 4).Apply(score).Success);
-        }
-
-        return score;
+        return TestSongs.FromAlphaTex($"\\title \"T\" . {withDuration}");
     }
 
     private static IList<Beat> BeatsOf(Score score, int bar) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats;

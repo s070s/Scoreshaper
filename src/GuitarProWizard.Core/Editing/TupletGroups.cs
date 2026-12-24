@@ -35,6 +35,14 @@ internal static class TupletGroups
         return groups.Select(group => WithGraceBeats(beats, group)).ToList();
     }
 
+    /// <summary>Whether the beats of one group (grace notes apart) fill it: false for a group that lacks notes.</summary>
+    public static bool IsComplete(IReadOnlyList<Beat> group)
+    {
+        var lengths = group.Select(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)).ToList();
+        int notes = (int)group[0].TupletNumerator;
+        return SizeByShortest(lengths, notes) > 0 || SizeByPlainValue(lengths, notes, group[0].Dots > 0) > 0;
+    }
+
     private static List<Beat> WithGraceBeats(List<Beat> beats, List<Beat> group)
     {
         int first = beats.IndexOf(group[0]);

@@ -18,7 +18,7 @@ public enum DisplaceEdge
 /// of each staff is moved on its own, from its first to its last selected beat (the beats between them move too); music outside the range, and the bar lines,
 /// stay. The space that opens (the start for a later shift, the end for an earlier one) is filled with rests. What passes the edge wraps round to the
 /// other side (a note that crosses the edge is split there into two notes) or is cut off, as the edge choice says. A beat that crosses a bar line is cut
-/// at it into tied pieces. Pitch, string and fret never change, so no beat can be skipped. Refused: a range with a tuplet or a grace note, a tie that
+/// at it into tied pieces. Pitch, string and fret never change, so no beat can be skipped. Refused: a range with a tuplet or a grace note (Arrange into bars moves them whole), a tie that
 /// reaches out of the range, a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
 /// A slide, hammer-on or pull-off whose next note is no longer the next note is dropped and counted in the message. Undo puts every beat back.
 /// </summary>
@@ -27,8 +27,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>The displaced music of one voice: its bars, and its beats in their original order.</summary>
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
 
-    /// <summary>A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks.</summary>
-    protected sealed record Span(Beat? Source, int Start, int Length);
+    /// <summary>
+    /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
+    /// holds the beats that move as one piece, each with the length it has.
+    /// </summary>
+    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null);
 
     /// <summary>A beat of the new order: the beat it comes from (null = a new rest), its written length, and whether it continues a beat cut at a bar line (tied to the piece before).</summary>
     private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation);
@@ -52,6 +55,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>The word the refusals use for what happens to the music.</summary>
     protected virtual string Verb => "displaced";
 
+    /// <summary>True for a command that lays a tuplet group, and a grace note with its main note, as one piece; the others refuse them.</summary>
+    protected virtual bool MovesGroupsWhole => false;
+
+    /// <summary>"" or why the groups of these beats cannot move whole into these bars. Changes nothing.</summary>
+    protected virtual string GroupProblem(List<Beat> beats, List<Bar> rangeBars) => "";
+
     public virtual EditResult Apply(Score score)
     {
         Note = "";
@@ -64,6 +73,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         var ranges = new List<VoiceRange>();
         string problem = FindRanges(score, ranges);
+        // Asked for every voice first: a group that cannot move refuses the change, whatever else a voice would refuse.
+        for (int index = 0; index < ranges.Count && problem.Length == 0; index++)
+        {
+            problem = GroupProblem(ranges[index].Beats, ranges[index].Bars);
+        }
+
         var plans = new List<List<List<Piece>>>();
         for (int index = 0; index < ranges.Count && problem.Length == 0; index++)
         {
@@ -213,14 +228,10 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>Refuses what cannot move whole: tuplets, grace notes, and a tie to a note outside the range.</summary>
     private string CheckRange(VoiceRange range)
     {
-        if (range.Beats.FirstOrDefault(beat => beat.TupletNumerator > 1 || beat.TupletDenominator > 1) is { } tuplet)
+        string groupProblem = MovesGroupsWhole ? "" : PlainBeatsProblem(range);
+        if (groupProblem.Length > 0)
         {
-            return $"A tuplet in bar {tuplet.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or make its notes plain first.";
-        }
-
-        if (range.Beats.FirstOrDefault(beat => beat.GraceType != GraceType.None) is { } grace)
-        {
-            return $"A grace note in bar {grace.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or delete the grace note first.";
+            return groupProblem;
         }
 
         var inside = range.Beats.ToHashSet();
@@ -229,6 +240,19 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return reaching is null
             ? ""
             : $"A tied note in bar {reaching.Beat.Voice.Bar.Index + 1} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).";
+    }
+
+    /// <summary>"" or the refusal of the first tuplet or grace note of the range.</summary>
+    private string PlainBeatsProblem(VoiceRange range)
+    {
+        if (range.Beats.FirstOrDefault(beat => beat.TupletNumerator > 1 || beat.TupletDenominator > 1) is { } tuplet)
+        {
+            return $"A tuplet in bar {tuplet.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or make its notes plain first.";
+        }
+
+        return range.Beats.FirstOrDefault(beat => beat.GraceType != GraceType.None) is { } grace
+            ? $"A grace note in bar {grace.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or delete the grace note first."
+            : "";
     }
 
     /// <summary>
@@ -258,6 +282,19 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         int left = capacities[0];
         foreach (var span in allSpans)
         {
+            if (span.Whole is not null)
+            {
+                // No bar line falls inside it (GroupProblem), so it goes into the bar that has room.
+                while (left == 0 && barIndex < capacities.Count - 1)
+                {
+                    left = capacities[++barIndex];
+                }
+
+                perBar[barIndex].AddRange(span.Whole.Select(beat => new Piece(beat, beat.Duration, (int)beat.Dots, false)));
+                left -= span.Length;
+                continue;
+            }
+
             bool isFirst = true;
             for (int remaining = span.Length; remaining > 0;)
             {

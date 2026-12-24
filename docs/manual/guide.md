@@ -594,7 +594,7 @@ sound changes.
   other notes of its chord along when that keeps the chord within reach of the hand, and a trill's second note moves with its note; a change that would leave
   that second note no fret is refused.
 - **Bar**: **Time signature** (for example 3/4 or 6/8), **Key** (the root note) and **Major or minor**, **Repeat** (**None**, **Starts here**, **Ends here** or
-  **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into bars**, see **Score tools**). Only a bar that cannot be laid out again, for example one with a tuplet, keeps the red over-full mark and has rests at its end cut. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
+  **Starts and ends here**) and **Tempo**. A new time signature also works on a bar that has notes: the music of that bar and of the bars after it with the same signature is laid out again in the new bars. Notes keep their order, a note across a new bar line is cut and tied, and bars are added after them when the music is longer now (the same as **Arrange into bars**, see **Score tools**). A second to fourth voice goes along, also when it is silent in some of these bars. A tuplet, and a grace note with its note, move as one piece; when a new bar line would fall inside one, or a tuplet is not complete, the time signature stays as it was and the status line names the track and the bar. When a tie reaches out of these bars, the notes stay where they are. **Previous bar** and **Next bar** move through the song. A click on a tempo, time,
   key, capo, tuning or repeat mark in the music opens its box.
 
 Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
@@ -735,7 +735,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
   to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
-  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. The verse is
+  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. The words of an old Guitar Pro song (.gp3, .gp4, .gp5) are laid the same way when it is opened, so no held note or grace note takes a syllable. The verse is
   replaced from that bar to the end of the song, an empty box clears it, and the other verses stay. When you change **From bar**, each **Verse** box you have not typed in shows the words from the new bar, and a verse you leave as it is stays as it is.
 
 ![The Lyrics window: the From bar box, a Verse box with words typed, the empty boxes of the other verses and a line that says how many syllables it writes](images/guide-2.10.0-lyrics.png)
@@ -1087,7 +1087,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 
 - **Arrange into bars** lays the music of the selected bars out again in the bars as they are now, so bar lines fall where the time
   signatures say. A note across a new bar line is cut and tied; the order, lengths and rests stay; bars are added after the last
-  selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. Tuplets, grace notes and a tie out of the range are refused.
+  selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a tuplet that is not complete and a tie out of the range are refused.
 - **Fill with rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
   signature (beats end on beats). Full bars and bars that are too long are left.
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their

@@ -134,15 +134,27 @@ public class ArrangeIntoBarsCommandTests
     }
 
     [Fact]
-    public void ATupletRefusesTheWholeChange_AndTheBarsAddedBeforeAreTakenOutAgain()
+    public void ATripletInsideABarMovesWhole()
     {
         var score = Open(Header + "\\track \"A\" :8 1.6 {tu 3} 2.6 {tu 3} 3.6 {tu 3} r.4 r.2 | 4.6.1 |", ThreeQuarters);
+
+        var result = Arrange(0, 1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["1/8", "2/8", "3/8"], Bars(score)[0].Take(3));
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void ATripletOverANewBarLineRefusesTheWholeChange_AndTheBarsAddedBeforeAreTakenOutAgain()
+    {
+        var score = Open(Header + "\\track \"A\" :4 1.6 2.6 3.6 {tu 3} 4.6 {tu 3} 5.6 {tu 3} | 4.6.1 |", ThreeQuarters);
         var before = EditTestHelper.SavedContent(score);
 
         var result = Arrange(0, 1).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("A tuplet in bar 1 cannot be arranged, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
+        Assert.Equal("A tuplet in bar 1 of A would be cut by a new bar line, so nothing was changed: move or delete it first.", result.Message);
         Assert.Equal(2, score.MasterBars.Count);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         AssertRefused(TwoBars, new ArrangeIntoBarsCommand([]), "Select notes or rests first.");

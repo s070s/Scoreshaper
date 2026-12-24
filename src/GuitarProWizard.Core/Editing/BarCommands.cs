@@ -529,8 +529,9 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 /// Sets, replaces or removes (the bar takes the signature before it) the time signature at a bar, for every track. It
 /// holds from that bar until the next bar with another signature. The music of every voice that has notes or rests in all bars of that run is laid
 /// out again in the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes keep their order, cross the new bar lines tied, and bars are added after the
-/// run when the music is longer now. A voice that cannot be laid out (empty in a bar of the run, or all voices when the arranging is refused, for example
-/// for a tuplet) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
+/// run when the music is longer now. Voices 2 to 4 go along also where they are silent (<see cref="SilentVoiceBars"/>). The whole change is refused when a
+/// new bar line would cut a tuplet or a grace note. A voice that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is
+/// refused for a tie) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
 public sealed class TimeSignatureCommand : IEditCommand
 {
@@ -547,6 +548,7 @@ public sealed class TimeSignatureCommand : IEditCommand
     private List<(MasterBar MasterBar, double Beats, double Unit, bool IsCommon)> oldSignatures = [];
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private ArrangeIntoBarsCommand? arrange;
+    private SilentVoiceBars? silent;
 
     public TimeSignatureCommand(int barIndex, int beats, int unit)
     {
@@ -594,6 +596,11 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
+        // Silent bars get rests of the length they have now, so this is measured before the signature changes.
+        var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
+        silent = SilentVoiceBars.OfLaterVoices(score, run);
+        // Also filled before the change: a whole rest alone in its bar counts as long as the bar is when the bar is finished.
+        silent.Fill(run, barTicks);
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
         foreach (var masterBar in run)
         {
@@ -604,7 +611,25 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         BarLayout.Relink(score);
         var changedBars = run.Select(masterBar => (int)masterBar.Index).ToList();
-        var arrangeResult = ArrangeRun(score, run);
+        var (arrangeResult, cutsAGroup, arranged) = ArrangeRun(score, run);
+        if (cutsAGroup)
+        {
+            RestoreSignatures();
+        }
+
+        if (!arrangeResult.Success)
+        {
+            silent.UndoFilling();
+            BarRules.Finish(silent.FilledBars);
+        }
+
+        if (cutsAGroup)
+        {
+            BarLayout.Relink(score);
+            silent.RecountVoices();
+            return EditResult.Refused(arrangeResult.Message);
+        }
+
         if (arrangeResult.Success)
         {
             changedBars = [.. changedBars.Union(arrangeResult.ChangedBars)];
@@ -612,7 +637,6 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
         // too long stays as it is: the red over-full mark shows it, as for an opened song.
-        var arranged = arrangeResult.Success ? AllVoicesOf(run).Where(voice => IsWholeRun(voice, run)).ToHashSet() : [];
         oldVoices = VoicesOf(run).Where(voice => !arranged.Contains(voice)).Select(voice => (voice, voice.Beats.ToList())).ToList();
         foreach (var (voice, _) in oldVoices)
         {
@@ -620,12 +644,19 @@ public sealed class TimeSignatureCommand : IEditCommand
         }
 
         BarLayout.Settle(score, barIndex, run.Count);
+        if (arrangeResult.Success)
+        {
+            silent.EmptyRestBars(barIndex, run.Count + (arrange?.AddedBars ?? 0));
+        }
+
+        silent.RecountVoices();
+
         var result = EditResult.Done(changedBars);
         string message = arrangeResult.Success ? arrange?.MarksMessage ?? "" : $"The notes stay where they were: {arrangeResult.Message}";
         return result with { Message = message };
     }
 
-    public void Undo(Score score)
+    private void RestoreSignatures()
     {
         foreach (var (masterBar, oldBeats, oldUnit, isCommon) in oldSignatures)
         {
@@ -633,7 +664,12 @@ public sealed class TimeSignatureCommand : IEditCommand
             masterBar.TimeSignatureDenominator = oldUnit;
             masterBar.TimeSignatureCommon = isCommon;
         }
+    }
 
+    public void Undo(Score score)
+    {
+        RestoreSignatures();
+        silent?.UndoEmptying();
         arrange?.Undo(score);
         arrange = null;
         foreach (var (voice, oldBeats) in oldVoices)
@@ -647,7 +683,10 @@ public sealed class TimeSignatureCommand : IEditCommand
             RhythmCommand.Renumber(voice, 0);
         }
 
+        silent?.UndoFilling();
+
         BarLayout.Settle(score, barIndex, oldSignatures.Count);
+        silent?.RecountVoices();
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>
@@ -672,8 +711,9 @@ public sealed class TimeSignatureCommand : IEditCommand
     /// <summary>
     /// Lays the music of every voice that has notes or rests in all bars of the run into the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes
     /// keep their order and cross the new bar lines tied; bars are added after the run when the music is longer now. Success with no change when no voice qualifies.
+    /// Also says whether a tuplet or grace note refused it, and which voices of the run were laid out.
     /// </summary>
-    private EditResult ArrangeRun(Score score, List<MasterBar> run)
+    private (EditResult Result, bool CutsAGroup, HashSet<Voice> Arranged) ArrangeRun(Score score, List<MasterBar> run)
     {
         arrange = null;
         var items = new List<SelectedItem>();
@@ -689,13 +729,16 @@ public sealed class TimeSignatureCommand : IEditCommand
 
         if (items.Count == 0)
         {
-            return EditResult.Done([]);
+            return (EditResult.Done([]), false, []);
         }
 
         var command = new ArrangeIntoBarsCommand(items);
         var result = command.Apply(score);
         arrange = result.Success ? command : null;
-        return result;
+        var arranged = result.Success
+            ? items.Select(item => score.Tracks[item.Position.Track].Staves[item.Position.Staff].Bars[item.Position.Bar].Voices[item.Position.Voice]).ToHashSet()
+            : [];
+        return (result, command.CutsAGroup, arranged);
     }
 
     /// <summary>Whether the voice has notes or rests in every bar of the run (a voice that is empty in a bar cannot be laid out across the bars).</summary>
@@ -704,9 +747,6 @@ public sealed class TimeSignatureCommand : IEditCommand
         var staff = voice.Bar.Staff;
         return run.All(masterBar => staff.Bars[(int)masterBar.Index].Voices.ElementAtOrDefault((int)voice.Index) is { IsEmpty: false });
     }
-
-    private static IEnumerable<Voice> AllVoicesOf(List<MasterBar> run) =>
-        run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices);
 
     private static IEnumerable<Voice> VoicesOf(List<MasterBar> run) =>
         run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty);
