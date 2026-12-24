@@ -557,12 +557,16 @@ While you hold keys, the message line names the chord they make.
 - Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
   beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
   to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
+  A drag, **Shift** and a click and **Invert selection** take only the tracks that are shown, never a hidden track between them.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
   is not possible the paste is refused.
+  Notes keep their time: where you left out notes or rests between them, the paste writes rests. A held (tied) note stays
+  held when you copy both of its parts; a copy that starts on the second part writes a new note. The sound changes of a
+  track are not copied, and the ones under the pasted music stay where they are.
 - **Delete** turns the selected beats into rests and takes selected notes out of their chord.
 - **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** repeats the last change. The two arrows in the toolbar do the same, and their tooltip says
   what the step is. The cursor goes to the place of the change and the music scrolls to it.

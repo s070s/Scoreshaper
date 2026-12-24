@@ -509,9 +509,13 @@ internal static class SoundChangeSpot
             return "This bar has no beat to hold a sound change.";
         }
 
-        change = beat.Automations.FirstOrDefault(automation => automation.Type == AutomationType.Instrument && !SoundCarrier.IsEmptyInstrumentChange(automation));
+        change = beat.Automations.FirstOrDefault(IsSoundChange);
         return "";
     }
+
+    /// <summary>True for an automation that changes the instrument.</summary>
+    public static bool IsSoundChange(Automation automation) =>
+        automation.Type == AutomationType.Instrument && !SoundCarrier.IsEmptyInstrumentChange(automation);
 
     /// <summary>The sound name above the bar is the beat's text; a text the musician wrote there is not ours and stays.</summary>
     public static bool IsOurText(Beat beat, Automation? change) =>
