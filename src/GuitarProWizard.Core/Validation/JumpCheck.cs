@@ -16,6 +16,7 @@ public sealed record JumpProblem(MasterBar Bar, string Sentence)
 /// <summary>
 /// The jumps of a song (Guitar Pro's directions: D.C., D.S., To Coda): a bar carries one jump instruction, and the jump needs its places. A D.S. needs its Segno in an
 /// earlier bar, a "to" jump its Coda in a later bar, and an "al" jump its Fine or Coda somewhere in the song; a D.C. goes back to bar 1, so a D.C. in bar 1 would loop for ever.
+/// The Coda that an "al Coda" jump reaches through its To Coda must stand after the bar with the jump, else the song would come to the same jump again and again.
 /// </summary>
 public static class JumpCheck
 {
@@ -110,8 +111,57 @@ public static class JumpCheck
             return new JumpProblem(bar, $"{rule.Words} needs a {SignWords[later]} later in the song");
         }
 
-        return rule.AnySign is { } any && !Has(bars, 0, bars.Count, any) ? new JumpProblem(bar, $"{rule.Words} needs a {SignWords[any]} in the song") : null;
+        if (rule.AnySign is { } any && !Has(bars, 0, bars.Count, any))
+        {
+            return new JumpProblem(bar, $"{rule.Words} needs a {SignWords[any]} in the song");
+        }
+
+        return EndlessCoda(bars, index, rule);
     }
+
+    /// <summary>
+    /// The first "al Coda" jump that would make the song go round for ever, as a sentence, or "". alphaTab's MIDI writer would never end on it,
+    /// so it is asked before any MIDI is made.
+    /// </summary>
+    public static string EndlessProblem(Score score)
+    {
+        var bars = score.MasterBars;
+        var endless = Enumerable.Range(0, bars.Count)
+            .SelectMany(index => Rules.Where(rule => bars[index].Directions?.Has(rule.Key) == true).Select(rule => EndlessCoda(bars, index, rule.Value)))
+            .OfType<JumpProblem>();
+        return endless.FirstOrDefault()?.Text ?? "";
+    }
+
+    /// <summary>
+    /// Goes the way alphaTab's player goes: back to the sign (the nearest one before the jump, else after it), on to the first To Coda, then to the first
+    /// Coda from there on, else the nearest one before. A Coda at or before the jump's bar leads to the jump again.
+    /// </summary>
+    private static JumpProblem? EndlessCoda(IList<MasterBar> bars, int index, JumpRule rule)
+    {
+        if (rule.AnySign is not (Direction.TargetCoda or Direction.TargetDoubleCoda))
+        {
+            return null;
+        }
+
+        var coda = rule.AnySign.Value;
+        var toCoda = coda == Direction.TargetCoda ? Direction.JumpDaCoda : Direction.JumpDaDoubleCoda;
+        int? start = rule.EarlierSign is { } sign ? LastUpTo(bars, index, sign) ?? FirstFrom(bars, index, sign) : 0;
+        if (start is not { } from || FirstFrom(bars, from, toCoda) is not { } leaves)
+        {
+            return null;
+        }
+
+        int? target = FirstFrom(bars, leaves, coda) ?? LastUpTo(bars, leaves, coda);
+        return target <= index
+            ? new JumpProblem(bars[index], $"{rule.Words} would play for ever, because its {SignWords[coda]} does not stand after the bar with the jump")
+            : null;
+    }
+
+    private static int? FirstFrom(IList<MasterBar> bars, int from, Direction sign) =>
+        Enumerable.Range(from, bars.Count - from).Where(index => bars[index].Directions?.Has(sign) == true).Cast<int?>().FirstOrDefault();
+
+    private static int? LastUpTo(IList<MasterBar> bars, int to, Direction sign) =>
+        Enumerable.Range(0, to + 1).Where(index => bars[index].Directions?.Has(sign) == true).Cast<int?>().LastOrDefault();
 
     private static bool Has(IList<MasterBar> bars, int from, int to, Direction sign) =>
         Enumerable.Range(from, Math.Max(to - from, 0)).Any(index => bars[index].Directions?.Has(sign) == true);

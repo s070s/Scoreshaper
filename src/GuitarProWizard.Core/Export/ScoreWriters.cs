@@ -136,6 +136,13 @@ public static class MidiWriter
 
     private static MidiDraft Draft(Score score, bool playsRepeats = true)
     {
+        // Asked first: on such jumps the writer below would go round until the time limit and keep a core busy after it.
+        string endless = Validation.JumpCheck.EndlessProblem(score);
+        if (endless.Length > 0)
+        {
+            throw new InvalidDataException(endless);
+        }
+
         RemoveEmptyInstrumentChanges(score);
         var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
         // SMF1 mode: MIDI 2.0 note-bend events cannot be stored in a standard MIDI file.

@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Validation;
 using GuitarProWizard.Tests.Tracks;
 
@@ -60,6 +61,45 @@ public class JumpCheckTests
 
         Assert.StartsWith("A bar can carry one jump, but this one has", OutputValidator.CheckRepeats(two));
         Assert.Equal("", OutputValidator.CheckRepeats(Song((1, Direction.JumpDaCapo), (1, Direction.TargetFine))));
+    }
+
+    private const string EndlessSentence = "D.S. al Coda would play for ever, because its Coda does not stand after the bar with the jump (bar 4).";
+
+    private static Score CodaBeforeTheJump() =>
+        Song((0, Direction.TargetSegno), (1, Direction.JumpDaCoda), (2, Direction.TargetCoda), (3, Direction.JumpDalSegnoAlCoda));
+
+    [Fact]
+    public void ACodaBeforeItsAlCodaJump_IsRefusedByTheRepeatsCheck()
+    {
+        Assert.Equal(EndlessSentence, OutputValidator.CheckRepeats(CodaBeforeTheJump()));
+        Assert.Equal(
+            "D.C. al Coda would play for ever, because its Coda does not stand after the bar with the jump (bar 4).",
+            OutputValidator.CheckRepeats(Song((1, Direction.JumpDaCoda), (2, Direction.TargetCoda), (3, Direction.JumpDaCapoAlCoda))));
+        Assert.Equal(
+            "D.S. al Double Coda would play for ever, because its Double Coda does not stand after the bar with the jump (bar 4).",
+            OutputValidator.CheckRepeats(Song((0, Direction.TargetSegno), (1, Direction.JumpDaDoubleCoda), (2, Direction.TargetDoubleCoda), (3, Direction.JumpDalSegnoAlDoubleCoda))));
+    }
+
+    [Fact]
+    public void ACodaAfterItsAlCodaJump_OrAJumpWithNoToCodaToReach_IsFine()
+    {
+        Assert.Equal("", OutputValidator.CheckRepeats(Song((0, Direction.TargetSegno), (1, Direction.JumpDaCoda), (2, Direction.JumpDalSegnoAlCoda), (3, Direction.TargetCoda))));
+        Assert.Equal("", OutputValidator.CheckRepeats(Song((1, Direction.JumpDaCoda), (2, Direction.JumpDaCapoAlCoda), (3, Direction.TargetCoda))));
+        Assert.Equal("", OutputValidator.CheckRepeats(Song((0, Direction.TargetSegno), (1, Direction.JumpDaDoubleCoda), (2, Direction.JumpDalSegnoAlDoubleCoda), (3, Direction.TargetDoubleCoda))));
+        Assert.Equal("", OutputValidator.CheckRepeats(Song((0, Direction.TargetSegno), (1, Direction.TargetCoda), (3, Direction.JumpDalSegnoAlCoda))));
+    }
+
+    [Fact]
+    public void AnEndlessJump_IsRefusedAtOnceForMidiAndPlayback()
+    {
+        using var folder = new TempFolder("jumpcheck-endless");
+        var score = CodaBeforeTheJump();
+
+        var error = Assert.Throws<InvalidDataException>(() => MidiWriter.ToBytes(score));
+        string saved = VelocityTestSong.SaveAs(score, Path.Combine(folder.Path, "song.mid"), out _);
+
+        Assert.Equal(EndlessSentence, error.Message);
+        Assert.Contains(EndlessSentence, saved);
     }
 
     [Fact]
