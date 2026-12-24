@@ -225,7 +225,7 @@ public class PianoRollKeysScalesTests
     }
 
     // Guitar: a chord with two notes outside C major, three out-of-scale notes on one string, a tied pair, and the highest frets.
-    private const string MessyGuitar = Header + ":4 (4.5 4.4).4 4.5 5.5 4.5 | 4.5 {t} -.5 1.3 1.3 1.3 | 23.1 21.1 18.1 24.1 |";
+    private const string MessyGuitar = Header + ":4 (4.5 4.4).4 4.5 5.5 4.5 | 4.5 {t} -.5 1.3 1.3 | 23.1 21.1 18.1 24.1 |";
 
     [Fact]
     public void SnapToScale_AllListedNotesOfAGuitarTrackWithTheSongsKey_MoveInOneUndoStepAndTheListEmpties()

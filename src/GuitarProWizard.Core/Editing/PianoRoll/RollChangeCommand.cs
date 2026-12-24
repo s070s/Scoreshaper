@@ -194,7 +194,8 @@ public sealed class RollChangeCommand(
 
         SetPlacedAndDynamics(score, plans, written, startsWithNotes);
         BarRules.Finish(bars);
-        problem = BarRules.Check(bars);
+        // The bars beside the written ones are read for ties only, so an old fault in one of them is no reason to refuse.
+        problem = BarRules.Check(bars.Where(bar => written.ChangedBars.Contains((int)bar.Index)));
         if (problem.Length > 0)
         {
             UndoNotes(score);

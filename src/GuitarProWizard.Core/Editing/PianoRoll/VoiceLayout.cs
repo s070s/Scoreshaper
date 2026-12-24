@@ -23,6 +23,13 @@ public sealed class VoiceLayout
     private readonly Dictionary<Beat, TupletCell> cellOf = new(ReferenceEqualityComparer.Instance);
     private string refusalSentence = "";
 
+    // Bars that hold more music than their time signature: the notes read from them, those of them that reach past the end of their bar, and
+    // the bars that must not be written again (by bar index, to the long bar to name; a tie carries its music into later bars).
+    private readonly List<PlacedNote> notesOfLongBars = [];
+    private readonly HashSet<PlacedNote> notesPastTheEnd = [];
+    private readonly Dictionary<int, int> longBarBehind = [];
+    private readonly Dictionary<PlacedNote, int> longBarOf = [];
+
     private VoiceLayout(int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
     {
         this.trackIndex = trackIndex;
@@ -87,16 +94,32 @@ public sealed class VoiceLayout
             return Failure(refusalSentence);
         }
 
+        var notesNow = Notes.ToHashSet();
+        var lost = notesOfLongBars.FirstOrDefault(note => !notesNow.Contains(note));
+        if (lost is not null)
+        {
+            return Failure(LongBarSentence(longBarOf[lost]));
+        }
+
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
         var planner = new LayoutPlanner(staff, bars) { GridStepTicks = GridStepTicks, GridTuplet = TripletGrid };
-        string problem = planner.Plan(Notes, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), notesAsRead);
+        // Music past the end of a long bar stays where it is written, so it is no part of the bars after it.
+        var before = notesAsRead.Where(note => !notesPastTheEnd.Contains(note)).ToList();
+        var now = Notes.Where(note => !notesPastTheEnd.Contains(note)).ToList();
+        string problem = planner.Plan(now, VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), before);
         if (problem.Length > 0)
         {
             return Failure(problem);
         }
 
-        var changed = planner.ChangedBars(notesAsRead, RewriteEveryBar);
+        var changed = planner.ChangedBars(before, RewriteEveryBar);
+        var locked = changed.FirstOrDefault(bar => longBarBehind.ContainsKey(bar.Index));
+        if (locked is not null)
+        {
+            return Failure(LongBarSentence(longBarBehind[locked.Index]));
+        }
+
         problem = changed.Count > 0 ? Rewrite(staff, planner, changed) : "";
         if (problem.Length > 0)
         {
@@ -108,6 +131,10 @@ public sealed class VoiceLayout
     }
 
     private static LayoutWriteResult Failure(string problem) => new(false, problem, [], []);
+
+    private static string LongBarSentence(int barIndex) =>
+        $"Bar {barIndex + 1} holds more music than its time signature, so its notes cannot be changed in the piano roll. "
+        + "Give the bar a longer time signature, or take the extra notes out in the score first.";
 
     // ----- Read -----
 
@@ -175,10 +202,56 @@ public sealed class VoiceLayout
                 continue;
             }
 
+            int notesBefore = Notes.Count;
             foreach (var (beat, beatStart) in BeatStarts(voice, (long)Math.Round(bar.MasterBar.Start)))
             {
                 ReadBeatNotes(beat, beatStart);
             }
+
+            if (HoldsMusicPastItsEnd(voice))
+            {
+                RememberLongBar(voice, Notes.Skip(notesBefore));
+            }
+        }
+    }
+
+    /// <summary>True when a beat with notes ends after its bar does; rests past the end are no music.</summary>
+    private static bool HoldsMusicPastItsEnd(Voice voice)
+    {
+        double latestEnd = voice.Bar.MasterBar.CalculateDuration() + BarRules.TickTolerance;
+        double end = 0;
+        foreach (var beat in voice.Beats)
+        {
+            end += TupletTime.ExactDuration(beat);
+            if (beat.Notes.Count > 0 && end > latestEnd)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RememberLongBar(Voice voice, IEnumerable<PlacedNote> notes)
+    {
+        var bar = voice.Bar;
+        int barIndex = (int)bar.Index;
+        double barEnd = bar.MasterBar.Start + bar.MasterBar.CalculateDuration() + BarRules.TickTolerance;
+        foreach (var note in notes)
+        {
+            notesOfLongBars.Add(note);
+            longBarOf[note] = barIndex;
+            if (note.WrittenStart + note.WrittenTicks > barEnd)
+            {
+                notesPastTheEnd.Add(note);
+            }
+        }
+
+        longBarBehind[barIndex] = barIndex;
+        var tiedOn = voice.Beats.SelectMany(beat => beat.Notes).Where(StartsChain).SelectMany(SkipRules.TieOf);
+        foreach (var piece in tiedOn)
+        {
+            longBarBehind.TryAdd((int)piece.Beat.Voice.Bar.Index, barIndex);
         }
     }
 

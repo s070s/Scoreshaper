@@ -1682,6 +1682,8 @@ More ways to work:
   that no string can play is refused and the status line says why. A chord never puts two notes on one string.
 - A change that does not fit (a bar that would become too full, a note outside the 0 to 127 range, a bar with a tuplet that is not whole groups) is
   refused and the song is left as it was; the status line names the reason.
+- A bar that holds more music than its time signature cannot be changed in the piano roll, so that nothing past its end is
+  lost; the bars beside it can. Give the bar a longer time signature, or take the extra notes out in the score first.
 
 ### Select notes
 
@@ -2143,6 +2145,8 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 ![A song made from audio in the Editor: the check bar with Previous unsure note, Next unsure note and Accept all unsure notes, and the unsure notes with a dotted outline](images/guide-2.10.0-audio-check.png)
 
 - **Next unsure note** (**F8**) jumps to the next note to check; **Previous unsure note** (**Shift+F8**) goes back.
+  Both go on from where the cursor is.
+- **Keep note** and **Delete note** work on the unsure note under the cursor. With the cursor anywhere else they are off.
 - **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
