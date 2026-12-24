@@ -66,6 +66,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Asks a question (the first paragraph is its title) with the words of the main button; the window supplies it. Unset, every question is answered yes.</summary>
     public Func<string, string, bool> Confirm { get; set; } = (_, _) => true;
 
+    /// <summary>
+    /// Runs before a tool that can show its change opens its dialog (and before the Kit map window). The shown change is taken back as the
+    /// last undo steps, so the window finishes what still waits to be written (a recorded take, a tapped tempo) under it.
+    /// </summary>
+    public Action? BeforeTrial { get; set; }
+
     private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
 
     /// <summary>
@@ -161,6 +167,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         if (tool.Fields.Count == 0)
         {
             return RunWith(tool, screen, values);
+        }
+
+        if (!tool.NoTrial)
+        {
+            BeforeTrial?.Invoke();
         }
 
         var trial = new ToolTrial(screen, tool);

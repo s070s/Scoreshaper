@@ -331,6 +331,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             return EditResult.Refused("The kit map belongs to a drum track.");
         }
 
+        // The window shows its change too, and counts the hits of the song when it opens.
+        tools?.BeforeTrial?.Invoke();
         var state = new KitMapWindowState(screen, track);
         if (showKitMap(state))
         {

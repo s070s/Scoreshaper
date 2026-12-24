@@ -342,6 +342,15 @@ public sealed partial class PianoRollViewModel
         tapTempo.Reset();
     }
 
+    /// <summary>Taps that wait for the tapping to stop are set at once.</summary>
+    public void SetPendingTapsNow()
+    {
+        if (tapSettleTimer?.IsEnabled == true)
+        {
+            SetTappedTempo(tapSettleTimer, EventArgs.Empty);
+        }
+    }
+
     private void SetTappedTempo(object? sender, EventArgs e)
     {
         tapSettleTimer?.Stop();

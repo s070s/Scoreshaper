@@ -49,6 +49,8 @@ public sealed class KitMapWindowState
     private readonly IReadOnlyList<KitPiece> openedWith;
     private IReadOnlyList<IEditCommand>? heldRedo;
     private int shownSteps;
+    private IEditCommand? lastBeforeShown;
+    private IEditCommand? shownCommand;
 
     public KitMapWindowState(EditorScreen screen, int trackIndex)
     {
@@ -185,9 +187,11 @@ public sealed class KitMapWindowState
         }
 
         heldRedo ??= screen.History.HoldRedo();
+        lastBeforeShown = screen.History.LastCommand;
         int stepsBefore = screen.History.UndoSteps;
         var result = screen.Apply(new SetKitMapCommand(trackIndex, Pieces));
         shownSteps = screen.History.UndoSteps - stepsBefore;
+        shownCommand = screen.History.LastCommand;
         return result.Success ? "" : result.Message;
     }
 
@@ -223,19 +227,23 @@ public sealed class KitMapWindowState
 
     private void TakeBack()
     {
-        if (shownSteps > 0)
+        // Only while the shown kit is still the last step: a step made after it is never taken away.
+        if (shownSteps > 0 && ReferenceEquals(screen.History.LastCommand, shownCommand))
         {
             screen.Withdraw(shownSteps);
-            shownSteps = 0;
         }
+
+        shownSteps = 0;
     }
 
     private void Restore()
     {
-        if (heldRedo is not null)
+        // After a step of somebody else the old redo list no longer fits the song.
+        if (heldRedo is not null && ReferenceEquals(screen.History.LastCommand, lastBeforeShown))
         {
             screen.History.RestoreRedo(heldRedo);
-            heldRedo = null;
         }
+
+        heldRedo = null;
     }
 }

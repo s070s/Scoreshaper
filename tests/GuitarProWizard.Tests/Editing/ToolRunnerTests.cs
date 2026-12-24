@@ -258,4 +258,25 @@ public class ToolRunnerTests
 
         Assert.Equal(["bar", null, null], focus);
     }
+
+    [Fact]
+    public void BeforeTrial_RunsBeforeTheDialog_AndNotForAToolThatShowsNoChange()
+    {
+        using var folder = new TempFolder("toolsbefore");
+        var screen = OpenSelected();
+        var order = new List<string>();
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ =>
+        {
+            order.Add("dialog");
+            return null;
+        })
+        {
+            BeforeTrial = () => order.Add("before"),
+        };
+
+        runner.Run(Sample, screen);
+        runner.Run(Sample with { NoTrial = true }, screen);
+
+        Assert.Equal(["before", "dialog", "dialog"], order);
+    }
 }

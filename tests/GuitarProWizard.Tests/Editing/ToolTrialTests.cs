@@ -148,4 +148,33 @@ public class ToolTrialTests
         Assert.Equal("", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void Cancel_LeavesAStepMadeAfterTheShownChange()
+    {
+        var screen = OpenSelected();
+        var trial = new ToolTrial(screen, Sample);
+        trial.Try(Bar(1));
+        screen.Apply(new InsertBarsCommand(0, 1));
+
+        trial.Cancel();
+
+        Assert.Equal(4, screen.Score.MasterBars.Count);
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Cancel_AfterAStepOfItsOwnCameAfterTheTrial_DoesNotBringBackTheOldRedoList()
+    {
+        var screen = OpenSelected();
+        screen.Apply(new InsertBarsCommand(0, 1));
+        screen.Undo();
+        var trial = new ToolTrial(screen, Sample);
+        trial.Try(Bar(1));
+        screen.Apply(new InsertBarsCommand(0, 1));
+
+        trial.Cancel();
+
+        Assert.Equal(0, screen.History.RedoSteps);
+    }
 }

@@ -273,4 +273,40 @@ public partial class Stage2WindowRulesTests
         Assert.Contains("ResizeMode=\"NoResize\"", AppFile("ChordBoxWindow.xaml"));
         Assert.Contains("restoreSize: false", AppFile("ChordBoxWindow.xaml.cs"));
     }
+
+    /// <summary>The text of the method that starts with this declaration, up to its closing brace.</summary>
+    private static string MethodText(string file, string declaration)
+    {
+        string source = AppFile(file).ReplaceLineEndings("\n");
+        int start = source.IndexOf(declaration, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"{declaration} is not in {file}.");
+        return source[start..source.IndexOf("\n    }\n", start, StringComparison.Ordinal)];
+    }
+
+    [Fact]
+    public void AKeyThatChangesTheNumberOfTracks_MakesTheTrackListAgainBeforeItShowsTheStates()
+    {
+        string pressKey = MethodText("ViewModels/EditorViewModel.cs", "public bool PressKey(");
+
+        Assert.Contains("RefreshTrackChoices();", pressKey);
+        Assert.DoesNotContain("ShowTrackStates();", pressKey);
+    }
+
+    [Fact]
+    public void TheTuningWindow_HandsOverAllBoxesAtOnce_AndALeftBoxWritesBackOnlyItself()
+    {
+        Assert.Contains("state.SetAll(", MethodText("TuningWindow.xaml.cs", "private bool CommitAll()"));
+        Assert.DoesNotContain("ShowTuning();", MethodText("TuningWindow.xaml.cs", "private bool Commit(int index)"));
+        Assert.Contains("CountBox.SelectedItem = state.StringCount;", MethodText("TuningWindow.xaml.cs", "private void OnCountChanged("));
+    }
+
+    [Fact]
+    public void TheEditor_FinishesTheTakesAndTheTaps_BeforeAWindowShowsItsChange()
+    {
+        Assert.Contains("toolRunner.BeforeTrial = FinishWhatIsWaiting;", AppFile("ViewModels/EditorViewModel.cs"));
+        string finish = MethodText("ViewModels/EditorViewModel.cs", "private void FinishWhatIsWaiting()");
+        Assert.Contains("PianoRoll.FinishRecordingNow();", finish);
+        Assert.Contains("FinishScoreTakeNow();", finish);
+        Assert.Contains("PianoRoll.SetPendingTapsNow();", finish);
+    }
 }

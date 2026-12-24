@@ -300,4 +300,43 @@ public class KitMapWindowTests
 
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void Cancel_LeavesAStepMadeAfterTheShownKit()
+    {
+        var screen = Open();
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.Add(Cowbell);
+        Assert.Equal("", state.Show());
+        screen.Apply(new InsertBarsCommand(0, 1));
+
+        state.Cancel();
+
+        Assert.Equal(2, screen.Score.MasterBars.Count);
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TheKitMapLine_FinishesWhatIsWaiting_BeforeTheWindowReadsTheKit()
+    {
+        using var folder = new TempFolder("kitbefore");
+        var screen = Open();
+        screen.ActiveTrack = DrumTrack;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null)
+        {
+            // What a finished take does: it adds hits, which the window's used counts must hold.
+            BeforeTrial = () => screen.Apply(new InsertBarsCommand(0, 1)),
+        };
+        int barsInWindow = 0;
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), tools: runner, showKitMap: _ =>
+        {
+            barsInWindow = screen.Score.MasterBars.Count;
+            return false;
+        });
+
+        menu.Items(MenuTarget.Track).Single(entry => entry.Label == EditorMenuBar.KitMapLine).Run!();
+
+        Assert.Equal(2, barsInWindow);
+    }
 }

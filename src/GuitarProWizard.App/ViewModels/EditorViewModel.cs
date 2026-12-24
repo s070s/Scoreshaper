@@ -95,6 +95,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             saveSettings();
         };
         toolRunner.TrialChanged = Redraw;
+        toolRunner.BeforeTrial = FinishWhatIsWaiting;
         toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
         toolRunner.ShowChordBox = Dialogs.AskChordBox;
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
@@ -878,7 +879,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bool isTrackShownAgain = screen.ShownTracks.Count != shownTracksBefore;
         if (isTrackShownAgain)
         {
-            ShowTrackStates();
+            // Undo and redo can change the number of tracks, so the list is made again before its states are shown.
+            RefreshTrackChoices();
             UpdateSilentTracks();
         }
 
@@ -1984,6 +1986,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Save a copy: a new file, while the Editor stays on the song it has.</summary>
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void SaveCopy() => ChooseFileAndSave(isCopy: true);
+
+    /// <summary>
+    /// Before a window that shows its change opens: a running take and waiting taps become undo steps of their own, so that window's
+    /// Cancel takes back only what it showed.
+    /// </summary>
+    private void FinishWhatIsWaiting()
+    {
+        PianoRoll.FinishRecordingNow();
+        FinishScoreTakeNow();
+        PianoRoll.SetPendingTapsNow();
+    }
 
     /// <summary>
     /// Before the song is left (another song, the rail, closing): true when it may go on. Changes that are not saved are asked about:

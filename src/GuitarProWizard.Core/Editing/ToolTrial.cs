@@ -15,6 +15,8 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     private readonly BeatPosition? anchor = screen.Selection.Anchor;
     private IReadOnlyList<IEditCommand>? heldRedo;
     private int shownSteps;
+    private IEditCommand? lastBeforeShown;
+    private IEditCommand? shownCommand;
 
     /// <summary>The settings of the change shown now (null: none is shown).</summary>
     public ToolValues? Shown { get; private set; }
@@ -40,11 +42,13 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         }
 
         heldRedo ??= screen.History.HoldRedo();
+        lastBeforeShown = screen.History.LastCommand;
         int stepsBefore = screen.History.UndoSteps;
         // The roll draws the notes of before the change faintly (FR-L07); only a screen that has a roll needs them read.
         var notesBefore = screen.RollView is null ? null : RollNoteTools.ModelOf(screen);
         var result = tool.Run(screen, values);
         shownSteps = screen.History.UndoSteps - stepsBefore;
+        shownCommand = screen.History.LastCommand;
         Shown = result.Success ? values : null;
         shownResult = result.Success ? result : null;
         screen.TrialOriginal = result.Success && shownSteps > 0 ? notesBefore : null;
@@ -78,20 +82,24 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     public void Cancel()
     {
         TakeBack();
-        if (heldRedo is not null)
+        // After a step of somebody else the old redo list no longer fits the song.
+        if (heldRedo is not null && ReferenceEquals(screen.History.LastCommand, lastBeforeShown))
         {
             screen.History.RestoreRedo(heldRedo);
-            heldRedo = null;
         }
+
+        heldRedo = null;
     }
 
     private void TakeBack()
     {
-        if (shownSteps > 0)
+        // Only while the shown change is still the last step: a step made after it (a recorded take) is never taken away.
+        if (shownSteps > 0 && ReferenceEquals(screen.History.LastCommand, shownCommand))
         {
             screen.Withdraw(shownSteps);
-            shownSteps = 0;
         }
+
+        shownSteps = 0;
 
         Shown = null;
         screen.TrialOriginal = null;
