@@ -20,10 +20,14 @@ Files
 - Accented, Greek and other letters in Guitar Pro 3 to 5 songs are read correctly, and track rules saved with broken letters still find their tracks.
 - A MIDI song that slows down for a few beats goes back to its speed at the next bar line.
 - Drums opened from MusicXML show their note heads, and an open hi-hat is no longer taken for half open.
+- Notes after a pause in a MusicXML song keep their place in the saved Guitar Pro file, and lengthening, shortening or splitting notes works right after opening it.
+- Tempo changes of old Guitar Pro songs are saved as jumps, not as gradual changes; convert songs that ScoreShaper made from them again.
+- A MusicXML part with two instruments, such as flute and piccolo, keeps its pitches.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
 - A drum track that is only marked by MIDI channel 10 (some old Guitar Pro songs) now plays and prints as drums, not as a piano.
+- A song whose Coda stands before its D.S. al Coda is refused at once with the bar, instead of playback and MIDI hanging for a minute.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -31,6 +35,9 @@ Results
 - Riff library: a riff is saved again when its file was written over with other music.
 - The watch folder no longer makes all songs of a subfolder again when one song is added there.
 - Write out repeats puts every bar down as often as it is played, also with repeats inside repeats and long endings.
+- Repeats, riffs and songs that only differ in ties, swing, bend height, strums, fades, drum strikes or repeat signs are no longer left out as the same music.
+- The riff library saves the riffs of a corrected song again after a track was renamed or the song was saved as .gp.
+- With Which repeats = Last and Overwrite, a saved riff file is no longer deleted by the run that just wrote it.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
