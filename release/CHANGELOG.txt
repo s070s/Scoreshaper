@@ -1,5 +1,20 @@
 SCORESHAPER - VERSION HISTORY
 
+2.11.0 (unreleased)
+
+Editing
+- Undoing several steps gives the song back exactly: no change stays behind, no undone fret returns and no bar ends up with a beat too many.
+- Before it saves over a Guitar Pro file, the Editor names what in it cannot be kept (Guitar Pro's own sounds, effects, volume changes, page settings and more) and suggests saving as a new song.
+
+Piano roll
+- Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
+- Editing a note no longer changes other tied notes of the bar: bends and releases, vibrato, slides and double dots stay as written, and a moved or copied tied note keeps its slide out.
+- Editing a note in a bar with empty space no longer moves the other notes.
+
+Files
+- A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
+- A piano song opened from MusicXML keeps its left hand when it is exported as MusicXML again.
+
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
 

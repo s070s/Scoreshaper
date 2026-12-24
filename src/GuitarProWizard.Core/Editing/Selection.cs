@@ -2,7 +2,7 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>Where a beat is in the song, by 0-based indexes. Indexes (not the beat object) so it survives undo, which puts copies of beats back.</summary>
+/// <summary>Where a beat is in the song, by 0-based indexes. Indexes (not the beat object) so it survives a command that puts a copy in a beat's place.</summary>
 public sealed record BeatPosition(int Track, int Staff, int Bar, int Voice, int Beat)
 {
     public static BeatPosition Of(Beat beat)

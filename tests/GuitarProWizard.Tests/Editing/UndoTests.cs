@@ -36,6 +36,9 @@ public class UndoTests(ITestOutputHelper output)
     private static readonly int[] DropD = [38, 45, 50, 55, 59, 64];
     private static readonly int[] ReviewBeatIndexes = [0, 1];
 
+    /// <summary>The drums of <see cref="DrumSong"/>'s kit that the second edit of the two-step sweep tries.</summary>
+    private static readonly int[] SweepDrums = [38, 42];
+
     /// <summary>One command to sweep: the song, what must be done to the song first, and the command (made for the song).</summary>
     private sealed record Case(string Song, Func<Score, IEditCommand> Make, Action<Score>? Setup = null);
 
@@ -414,6 +417,273 @@ public class UndoTests(ITestOutputHelper output)
             history.Undo();
             Assert.True(before.SequenceEqual(EditTestHelper.SavedContent(score)), $"{name}: undo after redo");
         }
+    }
+
+    /// <summary>One run of the two-step sweep: a case of <see cref="AllCases"/> and the beat the second edit changes.</summary>
+    private sealed record Pair(Case Entry, BeatPosition Position);
+
+    /// <summary>The song opened for one run, with the case's command not yet made.</summary>
+    private static (Score Score, EditHistory History) Open(Case entry)
+    {
+        var score = TestSongs.FromAlphaTex(entry.Song);
+        entry.Setup?.Invoke(score);
+        return (score, new EditHistory(score));
+    }
+
+    /// <summary>Everything one Undo must give back: the saved bytes, the beats of every voice and the drum of every hit (the MIDI values are in the saved content).</summary>
+    private static string Everything(Score score)
+    {
+        var voices = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).ToList();
+        string beatCounts = string.Join(",", voices.Select(voice => voice.Beats.Count));
+        string drums = string.Join(",", ScoreFacts.AllNotes(score).Select(note => note.PercussionArticulation));
+        string saved = string.Join("|", EditTestHelper.SavedContent(score).Select(pair => pair.Key + pair.Value));
+        return $"{beatCounts};{drums};{saved}";
+    }
+
+    /// <summary>
+    /// Every beat of the given bars, in every track, staff and voice: the beats the command may have touched. All bars when the song has
+    /// none of them (no bar is named, or the command adds or removes them).
+    /// </summary>
+    private static List<BeatPosition> BeatsIn(Score score, IReadOnlyList<int> bars)
+    {
+        var allBars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        var named = allBars.Where(bar => bars.Contains((int)bar.Index)).ToList();
+        var beats = (named.Count > 0 ? named : allBars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+        return beats.Select(beat => new BeatPosition(
+            (int)beat.Voice.Bar.Staff.Track.Index, (int)beat.Voice.Bar.Staff.Index, (int)beat.Voice.Bar.Index, (int)beat.Voice.Index, (int)beat.Index)).ToList();
+    }
+
+    /// <summary>A small edit of the beat that fits its staff (fret, drum hit or key); false when the beat takes none.</summary>
+    private static bool DoSecondEdit(Score score, EditHistory history, BeatPosition position)
+    {
+        var beat = score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar].Voices[position.Voice].Beats[position.Beat];
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return SweepDrums.Any(drum => history.Do(new AddDrumHitCommand(position, drum)).Success)
+                || SweepDrums.Any(drum => history.Do(new RemoveDrumHitCommand(position, drum)).Success);
+        }
+
+        if (!staff.IsStringed)
+        {
+            return history.Do(new SetPitchCommand(position, 61, 1)).Success || history.Do(new SetPitchCommand(position, 63, 1)).Success;
+        }
+
+        var note = beat.Notes.FirstOrDefault();
+        int stringNumber = note is null ? 1 : (int)note.String;
+        int fret = note is null || note.Fret != 9 ? 9 : 10;
+        return history.Do(new SetFretCommand(position, stringNumber, fret)).Success;
+    }
+
+    /// <summary>
+    /// Command, then the second edit: two undos, two redos, two undos, and once more with Withdraw in place of the second undo.
+    /// "" when the song is right every time, else the first step that is not; null when the beat takes no second edit.
+    /// </summary>
+    private static string? CommandThenEdit(Pair pair)
+    {
+        var (score, history) = Open(pair.Entry);
+        var command = pair.Entry.Make(score);
+        string start = Everything(score);
+        Assert.True(history.Do(command).Success);
+        if (!DoSecondEdit(score, history, pair.Position))
+        {
+            return null;
+        }
+
+        string afterBoth = Everything(score);
+        history.Undo();
+        history.Undo();
+        if (Everything(score) != start)
+        {
+            return "two undos";
+        }
+
+        if (!history.Redo().Success || !history.Redo().Success || Everything(score) != afterBoth)
+        {
+            return "two redos";
+        }
+
+        history.Undo();
+        history.Withdraw(1);
+        return Everything(score) == start ? "" : "undo and withdraw";
+    }
+
+    /// <summary>The same the other way round: the edit first, then the command.</summary>
+    private static string? EditThenCommand(Pair pair)
+    {
+        var (score, history) = Open(pair.Entry);
+        var command = pair.Entry.Make(score);
+        string start = Everything(score);
+        if (!DoSecondEdit(score, history, pair.Position) || !history.Do(command).Success)
+        {
+            return null;
+        }
+
+        string afterBoth = Everything(score);
+        history.Undo();
+        history.Undo();
+        if (Everything(score) != start)
+        {
+            return "two undos";
+        }
+
+        if (!history.Redo().Success || !history.Redo().Success || Everything(score) != afterBoth)
+        {
+            return "two redos";
+        }
+
+        history.Undo();
+        history.Withdraw(1);
+        return Everything(score) == start ? "" : "undo and withdraw";
+    }
+
+    /// <summary>Runs one order over one case and one beat; an exception other than a failed check counts as a failure.</summary>
+    private static string? Attempt(Pair pair, Func<Pair, string?> run)
+    {
+        try
+        {
+            return run(pair);
+        }
+        catch (Exception exception) when (exception is not Xunit.Sdk.XunitException)
+        {
+            return exception.GetType().Name;
+        }
+    }
+
+    /// <summary>
+    /// Tries the case on the first, middle and last of one track's touched beats (all of them would take minutes), and on the others only until
+    /// one takes the second edit. The failure is "" when none was found.
+    /// </summary>
+    private static (bool WasEdited, string Failure) SweepTrack(Case entry, List<BeatPosition> beats, Func<Pair, string?> run)
+    {
+        var sample = new[] { beats[0], beats[beats.Count / 2], beats[^1] }.Distinct().ToList();
+        bool wasEdited = false;
+        foreach (var position in sample.Concat(beats.Except(sample)))
+        {
+            if (wasEdited && !sample.Contains(position))
+            {
+                break;
+            }
+
+            string? problem = Attempt(new Pair(entry, position), run);
+            wasEdited |= problem is not null;
+            if (!string.IsNullOrEmpty(problem))
+            {
+                return (true, $"{problem} ({position})");
+            }
+        }
+
+        return (wasEdited, "");
+    }
+
+    /// <summary>The first failure of one case, or "" when it is right on every track.</summary>
+    private static string SweepCase(Case entry, Func<Pair, string?> run, bool commandFirst)
+    {
+        var (score, history) = Open(entry);
+        var command = entry.Make(score);
+        var result = history.Do(command);
+        Assert.True(result.Success, result.Message);
+        var positions = BeatsIn(commandFirst ? score : Open(entry).Score, result.ChangedBars);
+
+        string name = command.GetType().Name;
+        bool wasEdited = false;
+        foreach (var trackBeats in positions.GroupBy(position => position.Track))
+        {
+            var (trackWasEdited, failure) = SweepTrack(entry, trackBeats.ToList(), run);
+            wasEdited |= trackWasEdited;
+            if (failure.Length > 0)
+            {
+                return $"{name}: {failure}";
+            }
+        }
+
+        // A case in which no beat takes the second edit would pass without having been tried.
+        return wasEdited ? "" : $"{name}: no beat took the second edit";
+    }
+
+    /// <summary>
+    /// Runs one order over every case; the failures are listed with each case's number in <see cref="AllCases"/>. One case after the other:
+    /// alphaTab counts the ids of beats and notes for all songs together, so two songs made at the same time can get the same id twice.
+    /// </summary>
+    private void SweepTwoSteps(Func<Pair, string?> run, bool commandFirst)
+    {
+        var failures = AllCases().Select(entry => SweepCase(entry, run, commandFirst)).ToList();
+        var found = failures.Select((failure, number) => failure.Length == 0 ? "" : $"case {number} {failure}").Where(line => line.Length > 0).ToList();
+        output.WriteLine(string.Join(Environment.NewLine, found));
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void Sweep_CommandThenEditOfATouchedBeat_UndoneInTwoStepsGivesTheFirstSong() => SweepTwoSteps(CommandThenEdit, commandFirst: true);
+
+    [Fact]
+    public void Sweep_EditOfABeatThenCommand_UndoneInTwoStepsGivesTheFirstSong() => SweepTwoSteps(EditThenCommand, commandFirst: false);
+
+    /// <summary>The frets of a bar of the first track's first voice, in playing order.</summary>
+    private static List<int> FretsOfBar(Score score, int bar) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.Fret).ToList();
+
+    [Fact]
+    public void Undo_AVelocityAndThenAFretEditInTwoStepsTakesBothBack()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"));
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new SetVelocityCommand([new SelectedItem(Beat(0, 0), null)], 40)).Success);
+        Assert.True(history.Do(new SetFretCommand(Beat(0, 0), 1, 9)).Success);
+        history.Undo();
+        history.Undo();
+
+        Assert.Equal([0, 2, 3, 5], FretsOfBar(score, 0));
+        Assert.Null(NotePerformances.Get(ScoreFacts.AllNotes(score).First()));
+        Assert.False(history.IsModified);
+    }
+
+    [Fact]
+    public void Undo_AFretEditAfterALongerNoteMovedTheMusicInTwoStepsGivesTheFirstFrets()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | r.1 |"));
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetLengthCommand(At(0), Duration.Half)).Success);
+        Assert.True(history.Do(new SetFretCommand(Beat(0, 2), 1, 9)).Success);
+        Assert.Equal([0, 2, 9], FretsOfBar(score, 0));
+        history.Undo();
+        history.Undo();
+
+        Assert.Equal([0, 2, 3, 5], FretsOfBar(score, 0));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Undo_AFretEditOnATremoloHalfNoteKeepsTheNumberOfStrokes()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("5.6.2 7.6.2 |"));
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetFretCommand(Beat(0, 0), 1, 9)).Success);
+        history.Undo();
+
+        Assert.Equal(2, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].TremoloPicking!.Marks);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Undo_AFretEditOnABeatWithAFadeOutKeepsTheFadeOut()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("5.6.2 7.6.2 |"));
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Fade = FadeType.FadeOut;
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetFretCommand(Beat(0, 0), 1, 9)).Success);
+        history.Undo();
+
+        Assert.Equal(FadeType.FadeOut, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Fade);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
     [Fact]

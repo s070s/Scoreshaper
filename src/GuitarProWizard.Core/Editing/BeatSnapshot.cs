@@ -4,9 +4,10 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Copies of the beats a command will change, taken before the change. Restore puts the copies back in their voices
-/// and positions. Only those beats are kept, so the undo history needs no limit. It is for changes inside a beat
-/// (notes, duration); a command that adds or removes beats keeps its own record of that.
+/// The saved values of the beats a command will change, taken before the change. Restore puts the same beat, note and
+/// automation objects back in their places and gives them those values, because older undo steps still hold the objects.
+/// Only those beats are kept, so the undo history needs no limit. It is for changes inside a beat (notes, duration);
+/// a command that adds or removes beats keeps its own record of that.
 /// </summary>
 public sealed class BeatSnapshot
 {
@@ -15,7 +16,17 @@ public sealed class BeatSnapshot
 
     private static readonly MethodInfo CloneMethod = FindCloneMethod();
 
-    private readonly List<(Voice Voice, int Index, double Id, double[] NoteIds, Beat Copy)> saved = [];
+    // What is not given back as a plain value: the places, ids and lists are put back by hand, a beat or note keeps its
+    // own Style object, and TremoloSpeed and FadeIn are computed (TremoloPicking and Fade hold the real values).
+    private static readonly PropertyInfo[] BeatValues = SettableProperties(
+        typeof(Beat),
+        nameof(Beat.Voice), nameof(Beat.Notes), nameof(Beat.Automations), nameof(Beat.Index), nameof(Beat.Id), nameof(Beat.Style), nameof(Beat.TremoloSpeed), nameof(Beat.FadeIn));
+
+    private static readonly PropertyInfo[] NoteValues = SettableProperties(typeof(Note), nameof(Note.Beat), nameof(Note.Index), nameof(Note.Id), nameof(Note.Style));
+
+    private static readonly PropertyInfo[] AutomationValues = SettableProperties(typeof(Automation));
+
+    private readonly List<SavedBeat> saved = [];
 
     private BeatSnapshot()
     {
@@ -27,35 +38,36 @@ public sealed class BeatSnapshot
     /// <summary>The 0-based indexes of <see cref="Bars"/>.</summary>
     public IReadOnlyList<int> BarIndexes => Bars.Select(bar => (int)bar.Index).ToList();
 
-    /// <summary>Copies the beats; each must be in a voice of the song.</summary>
+    /// <summary>Saves the beats; each must be in a voice of the song.</summary>
     public static BeatSnapshot Take(IEnumerable<Beat> beats)
     {
         var snapshot = new BeatSnapshot();
         foreach (var beat in beats)
         {
-            snapshot.saved.Add((beat.Voice, (int)beat.Index, beat.Id, beat.Notes.Select(note => note.Id).ToArray(), Copy(beat)));
+            var notes = beat.Notes.ToArray();
+            var noteIds = notes.Select(note => note.Id).ToArray();
+            snapshot.saved.Add(new SavedBeat(beat.Voice, (int)beat.Index, beat.Id, beat, notes, noteIds, beat.Automations.ToArray(), Copy(beat)));
         }
 
         return snapshot;
     }
 
-    /// <summary>Puts a copy of every saved beat back where it was. The bars need BarRules.Finish afterwards.</summary>
+    /// <summary>Puts every saved beat back where it was, with the values it had. The bars need BarRules.Finish afterwards.</summary>
     public void Restore()
     {
-        foreach (var (voice, index, id, noteIds, copy) in saved)
+        foreach (var entry in saved)
         {
-            // A new copy each time, so the snapshot can restore again after the command ran again.
-            var beat = Copy(copy);
-            beat.Voice = voice;
-            beat.Index = index;
+            // A new copy each time, so no list of values is shared with the snapshot and it can restore again.
+            var values = Copy(entry.Values);
+            var beat = entry.Beat;
+            GiveValues(values, beat, BeatValues);
+            beat.Voice = entry.Voice;
+            beat.Index = entry.Index;
             // The saved file numbers beats and notes by id, so the old ids keep the file the same.
-            beat.Id = id;
-            for (int noteIndex = 0; noteIndex < noteIds.Length; noteIndex++)
-            {
-                beat.Notes[noteIndex].Id = noteIds[noteIndex];
-            }
-
-            voice.Beats[index] = beat;
+            beat.Id = entry.Id;
+            RestoreNotes(entry, values);
+            RestoreAutomations(entry, values);
+            entry.Voice.Beats[entry.Index] = beat;
         }
     }
 
@@ -67,9 +79,51 @@ public sealed class BeatSnapshot
         return copy;
     }
 
+    private static void RestoreNotes(SavedBeat entry, Beat values)
+    {
+        var beat = entry.Beat;
+        // AddNote fills the two lookups of the beat again, which have no setter.
+        beat.Notes.Clear();
+        beat.NoteStringLookup.Clear();
+        beat.NoteValueLookup.Clear();
+        for (int index = 0; index < entry.Notes.Length; index++)
+        {
+            var note = entry.Notes[index];
+            GiveValues(values.Notes[index], note, NoteValues);
+            NotePerformances.Copy(values.Notes[index], note);
+            note.Id = entry.NoteIds[index];
+            beat.AddNote(note);
+        }
+    }
+
+    private static void RestoreAutomations(SavedBeat entry, Beat values)
+    {
+        var automations = entry.Beat.Automations;
+        automations.Clear();
+        for (int index = 0; index < entry.Automations.Length; index++)
+        {
+            GiveValues(values.Automations[index], entry.Automations[index], AutomationValues);
+            automations.Add(entry.Automations[index]);
+        }
+    }
+
+    private static PropertyInfo[] SettableProperties(Type type, params string[] leftOut) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.CanWrite && !leftOut.Contains(property.Name)).ToArray();
+
+    private static void GiveValues(object from, object to, PropertyInfo[] properties)
+    {
+        foreach (var property in properties)
+        {
+            property.SetValue(to, property.GetValue(from));
+        }
+    }
+
     private static MethodInfo FindCloneMethod()
     {
         var method = Type.GetType(BeatClonerType)?.GetMethod("Clone", BindingFlags.Public | BindingFlags.Static);
         return method ?? throw new InvalidOperationException("alphaTab's beat copy was not found; the editor needs alphaTab 1.8.4.");
     }
+
+    /// <summary>One beat of the snapshot: where it was, the objects it held, and a copy that keeps their values.</summary>
+    private sealed record SavedBeat(Voice Voice, int Index, double Id, Beat Beat, Note[] Notes, double[] NoteIds, Automation[] Automations, Beat Values);
 }
