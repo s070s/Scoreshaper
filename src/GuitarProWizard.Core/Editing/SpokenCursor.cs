@@ -3,11 +3,21 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
+/// <summary>Where the cursor is, as far as the spoken sentence cares: <paramref name="Spot"/> is the string on the tab, else the pitch or the drum.</summary>
+public sealed record SpokenPlace(int Track, int Voice, StaffKind Kind, int Bar, int Beat, bool IsAtEnd, int Spot)
+{
+    public static SpokenPlace Of(EditorCursor cursor) =>
+        new(cursor.Track, cursor.ActiveVoice, cursor.Kind, cursor.Bar, cursor.Beat, cursor.IsAtEnd, cursor.Kind == StaffKind.Tab ? cursor.StringNumber : cursor.Pitch);
+
+    /// <summary>Only the string, pitch or drum is another one than in <paramref name="earlier"/>.</summary>
+    public bool HasOnlyChangedItsSpot(SpokenPlace earlier) => Spot != earlier.Spot && this with { Spot = earlier.Spot } == earlier;
+}
+
 /// <summary>
 /// The sentence a screen reader says when the cursor moves (the status line's live region): "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
-/// A rest says its length ("Bar 3, beat 2, quarter rest"), and so does empty space ("quarter of empty space"); a track without strings leaves out the string and
-/// the fret; a spot with no note says so.
-/// The strings are counted as Guitar Pro does (1 = the highest), like the status line.
+/// The order is place (bar, beat, which of the beat's notes, voice, then string, pitch or drum), fret, length, name and extras. A rest says its length, and
+/// so does empty space ("quarter of empty space"); a staff says the pitch with its octave instead of a string, a drum track the drum. When only the string,
+/// pitch or drum changed, that comes first and bar and beat come last. The strings are counted as Guitar Pro does (1 = the highest), like the status line.
 /// </summary>
 public static class SpokenCursor
 {
@@ -15,59 +25,120 @@ public static class SpokenCursor
 
     private const string NoNoteHere = "no note here";
 
-    /// <summary>The words for the spot the cursor is on; "End of song" after the last beat.</summary>
-    public static string Sentence(Score score, EditorCursor cursor)
+    /// <summary>The words for the spot the cursor is on; "End of song" after the last beat. <paramref name="earlier"/> is where it was before its last move.</summary>
+    public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null)
     {
         if (cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
         {
-            return EndOfSong;
+            return cursor.ActiveVoice == 0 ? EndOfSong : $"{EndOfSong}, voice {cursor.ActiveVoice + 1}";
         }
 
-        var parts = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {EditorToolbar.BeatNumber(beat)}" };
+        var when = WhenWords(cursor, beat);
+        var what = WhatWords(score, cursor, beat);
+        bool isOnlySpotChanged = earlier is not null && SpokenPlace.Of(cursor).HasOnlyChangedItsSpot(earlier);
+        if (!isOnlySpotChanged)
+        {
+            return string.Join(", ", when.Concat(what));
+        }
+
+        return $"{string.Join(", ", what)}, bar {string.Join(", ", when)["Bar ".Length..]}";
+    }
+
+    /// <summary>Bar, beat, "2 of 4" when more beats of the voice start in that beat, and the voice.</summary>
+    private static List<string> WhenWords(EditorCursor cursor, Beat beat)
+    {
+        int number = EditorToolbar.BeatNumber(beat);
+        var words = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {number}" };
+        // Counted from the beats of the voice, not from the time: grace notes share one start time.
+        var sharing = beat.Voice.Beats.Where(other => EditorToolbar.BeatNumber(other) == number).ToList();
+        if (sharing.Count > 1)
+        {
+            words.Add($"{sharing.IndexOf(beat) + 1} of {sharing.Count}");
+        }
+
+        int voiceNumber = cursor.ActiveVoice + 1;
+        if (cursor.ActiveVoice > 0)
+        {
+            words.Add(cursor.HasActiveVoiceIn(cursor.Bar) ? $"voice {voiceNumber}" : $"voice {voiceNumber}, not in this bar yet");
+        }
+        else if (beat.Voice.Bar.Voices.Skip(1).Any(voice => !voice.IsEmpty))
+        {
+            words.Add("voice 1");
+        }
+
+        return words;
+    }
+
+    /// <summary>The string, pitch or drum of the cursor and what stands there.</summary>
+    private static List<string> WhatWords(Score score, EditorCursor cursor, Beat beat)
+    {
+        var words = new List<string> { PlaceWords(score, cursor, beat) };
         if (BarRebuild.IsUnused(beat.Voice))
         {
-            parts.Add("empty bar");
-            return string.Join(", ", parts);
+            words.Add("empty bar");
+            return words;
         }
 
         // Empty space (left by Delete on a rest) has no rest sign, so it is not called a rest.
         if (beat.IsEmpty)
         {
-            parts.Add($"{LengthWords(beat)} of empty space");
-            return string.Join(", ", parts);
+            words.Add($"{LengthWords(beat)} of empty space");
+            return words;
         }
 
         if (beat.Notes.Count == 0)
         {
-            parts.Add($"{LengthWords(beat)} rest");
-            return string.Join(", ", parts);
+            words.Add($"{LengthWords(beat)} rest");
+            return words;
         }
 
-        int stringCount = score.Tracks[cursor.Track].Staves[0].Tuning.Count;
-        if (stringCount > 0)
+        AddNoteWords(words, cursor, beat);
+        if (beat.Notes.Count > 1)
         {
-            parts.Add($"string {stringCount - cursor.StringNumber + 1}");
+            words.Add($"chord of {beat.Notes.Count}");
         }
 
+        return words;
+    }
+
+    private static void AddNoteWords(List<string> words, EditorCursor cursor, Beat beat)
+    {
         if (cursor.MatchingNote is not { } note)
         {
-            parts.Add(NoNoteHere);
-            parts.Add($"{LengthWords(beat)} note");
-            return string.Join(", ", parts);
+            words.Add(NoNoteHere);
+            words.Add($"{LengthWords(beat)} note");
+            return;
         }
 
-        if (stringCount > 0)
+        bool isOnTab = cursor.Kind == StaffKind.Tab;
+        if (isOnTab)
         {
-            parts.Add($"fret {note.Fret}");
+            words.Add($"fret {note.Fret}");
         }
 
-        parts.Add($"{LengthWords(beat)} note");
-        if (!note.IsPercussion)
+        string held = note.IsTieDestination ? "held " : "";
+        words.Add($"{held}{LengthWords(beat)} note");
+        if (note.IsDead)
         {
-            parts.Add(NameWords(EditorCursor.SoundOf(note), beat.Voice.Bar));
+            words.Add("dead note");
+        }
+        else if (isOnTab)
+        {
+            // A staff has said the name already, as its place.
+            words.Add(NameWords(EditorCursor.SoundOf(note), beat.Voice.Bar));
+        }
+    }
+
+    /// <summary>The string on the tab, the pitch with its octave on a staff, the drum on a drum track.</summary>
+    private static string PlaceWords(Score score, EditorCursor cursor, Beat beat)
+    {
+        var staff = score.Tracks[cursor.Track].Staves[0];
+        if (cursor.IsOnDrums)
+        {
+            return DrumKit.NameOf(staff, cursor.Pitch);
         }
 
-        return string.Join(", ", parts);
+        return cursor.Kind == StaffKind.Tab ? $"string {staff.Tuning.Count - cursor.StringNumber + 1}" : OctaveName(cursor.Pitch, beat.Voice.Bar);
     }
 
     /// <summary>"quarter", "dotted eighth", "triplet sixteenth": the beat's length as it is said.</summary>
@@ -91,6 +162,9 @@ public static class SpokenCursor
         bool isTriplet = beat.HasTuplet && beat.TupletNumerator == 3 && beat.TupletDenominator == 2;
         return $"{(isTriplet ? "triplet " : "")}{dots}{length}";
     }
+
+    /// <summary>A note name with its octave as it is said: "C sharp 4". The bar spellings have no B sharp or C flat, so the octave is the pitch's own.</summary>
+    private static string OctaveName(int pitch, Bar bar) => $"{NameWords(pitch, bar)} {KeySpelling.OctaveOf(pitch)}";
 
     /// <summary>The note name as it is said, spelled for the bar's key: "C sharp", "B flat", "A".</summary>
     private static string NameWords(int pitch, Bar bar) =>

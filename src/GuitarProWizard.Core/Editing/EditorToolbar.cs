@@ -24,6 +24,12 @@ public sealed class EditorToolbar(EditorScreen screen)
     public static readonly IReadOnlyList<Duration> Lengths =
         [Duration.Whole, Duration.Half, Duration.Quarter, Duration.Eighth, Duration.Sixteenth, Duration.ThirtySecond];
 
+    // Where the cursor was spoken last and before that; the sentence says first what changed.
+    private SpokenPlace? spokenPlace;
+    private SpokenPlace? earlierPlace;
+    private bool wasPlaying;
+    private bool namesTrack;
+
     /// <summary>The selected beat, else the beat under the cursor; null at the end of the song.</summary>
     private Beat? Current
     {
@@ -144,8 +150,11 @@ public sealed class EditorToolbar(EditorScreen screen)
         return screen.Apply(DeleteBeatsCommand.LeaveRests(Targets()));
     }
 
-    /// <summary>Bar and beat, track, string and fret, where typing goes, the number of undo steps and the active voice (the voice box).</summary>
-    public StatusLine Status()
+    /// <summary>
+    /// Bar and beat, track, string and fret, where typing goes, the number of undo steps and the active voice (the voice box). While the song plays the
+    /// spoken sentence is empty; it comes once at pause or stop.
+    /// </summary>
+    public StatusLine Status(bool isPlaying = false)
     {
         var cursor = screen.Cursor;
         var score = screen.Score;
@@ -156,10 +165,33 @@ public sealed class EditorToolbar(EditorScreen screen)
         string voice = $"Voice {cursor.ActiveVoice + 1}";
         if (cursor.IsAtEnd)
         {
-            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice, Spoken: SpokenCursor.Sentence(score, cursor));
+            return new StatusLine("End of song", "", score.Tracks[cursor.Track].Name, "", typing, mode, undo, Voice: voice, Spoken: SpokenSentence(isPlaying));
         }
 
-        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenCursor.Sentence(score, cursor));
+        return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenSentence(isPlaying));
+    }
+
+    /// <summary>The sentence of the cursor's place; a second call without a move gives the same sentence.</summary>
+    private string SpokenSentence(bool isPlaying)
+    {
+        if (isPlaying)
+        {
+            wasPlaying = true;
+            return "";
+        }
+
+        var place = SpokenPlace.Of(screen.Cursor);
+        if (place != spokenPlace)
+        {
+            // A track changed while the song played was not heard yet.
+            namesTrack = wasPlaying && spokenPlace is not null && spokenPlace.Track != place.Track;
+            earlierPlace = spokenPlace;
+            spokenPlace = place;
+        }
+
+        wasPlaying = false;
+        string sentence = SpokenCursor.Sentence(screen.Score, screen.Cursor, earlierPlace);
+        return namesTrack ? $"{screen.Score.Tracks[place.Track].Name}, {sentence}" : sentence;
     }
 
     /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>

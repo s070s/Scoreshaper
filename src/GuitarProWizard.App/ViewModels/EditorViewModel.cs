@@ -1826,7 +1826,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var history = screen.History;
-        Status = toolbar.Status();
+        Status = toolbar.Status(transport?.IsPlaying == true);
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
@@ -2432,6 +2432,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             transport.Pause();
             playTimer.Stop();
             ShowPlayState();
+            ShowSpokenPlace();
             return;
         }
 
@@ -2442,6 +2443,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio);
         playTimer.Start();
         ShowPlayState();
+        ShowSpokenPlace();
     }
 
     private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor)
@@ -2483,6 +2485,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         ShowCursorMove();
+        ShowSpokenPlace();
+    }
+
+    /// <summary>The status line's spoken sentence follows playing: nothing while it plays, the cursor's place once at pause or stop.</summary>
+    private void ShowSpokenPlace()
+    {
+        if (toolbar is not null)
+        {
+            Status = toolbar.Status(transport?.IsPlaying == true);
+        }
     }
 
     /// <summary>Stops the sound and the timer without touching the cursor (a song change, closing the song).</summary>

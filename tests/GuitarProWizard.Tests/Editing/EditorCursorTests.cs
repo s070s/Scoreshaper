@@ -271,7 +271,7 @@ public class EditorCursorTests
         var atEnd = new EditorCursor(score, 0, StaffKind.Tab, 2, 3);
         atEnd.NextBeat();
 
-        Assert.Equal("Bar 1, beat 3, quarter rest", SpokenCursor.Sentence(score, atRest));
+        Assert.Equal("Bar 1, beat 3, string 6, quarter rest", SpokenCursor.Sentence(score, atRest));
         Assert.Equal("End of song", SpokenCursor.Sentence(score, atEnd));
     }
 
@@ -282,7 +282,7 @@ public class EditorCursorTests
         var score = Song();
         score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsEmpty = true;
 
-        Assert.Equal("Bar 1, beat 3, quarter of empty space", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 2)));
+        Assert.Equal("Bar 1, beat 3, string 6, quarter of empty space", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 2)));
     }
 
     [Fact]
@@ -290,16 +290,16 @@ public class EditorCursorTests
     {
         var score = Song();
 
-        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 1)));
-        Assert.Equal("Bar 1, beat 1, string 5, fret 2, quarter note, B", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 2)));
-        Assert.Equal("Bar 1, beat 1, string 4, no note here, quarter note", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 3)));
+        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E, chord of 2", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 1)));
+        Assert.Equal("Bar 1, beat 1, string 5, fret 2, quarter note, B, chord of 2", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 2)));
+        Assert.Equal("Bar 1, beat 1, string 4, no note here, quarter note, chord of 2", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, stringNumber: 3)));
     }
 
     [Fact]
     public void Spoken_SaysDottedAndTripletLengths_AndSpellsAFlatKeyWithFlats()
     {
-        Assert.Equal("Bar 1, beat 1, string 3, fret 3, dotted eighth note, B flat", Spoken("\\ks F :8 3.3 {d} 3.3 |", 0, 0, stringNumber: 4));
-        Assert.Equal("Bar 1, beat 1, string 3, fret 3, triplet eighth note, A sharp", Spoken(":8 3.3 {tu 3} 3.3 {tu 3} 3.3 {tu 3} |", 0, 0, stringNumber: 4));
+        Assert.Equal("Bar 1, beat 1, 1 of 2, string 3, fret 3, dotted eighth note, B flat", Spoken("\\ks F :8 3.3 {d} 3.3 |", 0, 0, stringNumber: 4));
+        Assert.Equal("Bar 1, beat 1, 1 of 3, string 3, fret 3, triplet eighth note, A sharp", Spoken(":8 3.3 {tu 3} 3.3 {tu 3} 3.3 {tu 3} |", 0, 0, stringNumber: 4));
     }
 
     [Fact]
@@ -308,12 +308,118 @@ public class EditorCursorTests
         var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
         var toolbar = new EditorToolbar(screen);
 
-        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E", toolbar.Status().Spoken);
+        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E, chord of 2", toolbar.Status().Spoken);
         screen.Cursor.NextBeat();
         Assert.Equal("Bar 1, beat 2, string 6, no note here, quarter note", toolbar.Status().Spoken);
         screen.Cursor.LastItem();
         screen.Cursor.NextBeat();
         Assert.Equal("End of song", toolbar.Status().Spoken);
+    }
+
+    private static string SentenceAt(Score score, int beat, int stringNumber = 1, StaffKind kind = StaffKind.Tab, int voice = 1, int pitch = 60)
+    {
+        var cursor = new EditorCursor(score, 0, kind, 0, beat, stringNumber, pitch);
+        cursor.SetVoice(voice);
+        return SpokenCursor.Sentence(score, cursor);
+    }
+
+    [Fact]
+    public void Spoken_OnARestOfAStaff_NamesThePitchWithItsOctave_AndNoString()
+    {
+        var score = TestSongs.FromAlphaTex(":4 r r r r |");
+
+        Assert.Equal("Bar 1, beat 1, C 4, quarter rest", SentenceAt(score, 0, kind: StaffKind.Standard, pitch: 60));
+        Assert.Equal("Bar 1, beat 1, D 4, quarter rest", SentenceAt(score, 0, kind: StaffKind.Standard, pitch: 62));
+    }
+
+    [Fact]
+    public void Spoken_OnASharpOfAPianoStaff_SaysTheNameInWordsWithItsOctave()
+    {
+        var score = TestSongs.FromAlphaTex("\\tuning piano :4 c#4 r r r |");
+
+        Assert.Equal("Bar 1, beat 1, C sharp 4, quarter note", SentenceAt(score, 0, kind: StaffKind.Standard, pitch: 61));
+    }
+
+    [Fact]
+    public void Spoken_OnADrumTrack_NamesTheDrum_OnARestAndOnAHit()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"D\" \\instrument percussion :4 38 36 r r |");
+        var staff = score.Tracks[0].Staves[0];
+
+        string hit = SentenceAt(score, 0, kind: StaffKind.Standard, pitch: 38);
+        string restOnSnare = SentenceAt(score, 2, kind: StaffKind.Standard, pitch: 38);
+        string restOnKick = SentenceAt(score, 2, kind: StaffKind.Standard, pitch: 36);
+
+        Assert.Contains(DrumKit.NameOf(staff, 38), hit);
+        Assert.NotEqual(restOnSnare, restOnKick);
+        Assert.Contains(DrumKit.NameOf(staff, 36), restOnKick);
+    }
+
+    [Theory]
+    [InlineData(":16 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 5.6 |")]
+    [InlineData(":8 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} 5.6 {tu 3} |")]
+    [InlineData(":4 5.6 :8 5.6 {gr} :4 5.6 5.6 {gr} 5.6 5.6 5.6 |")]
+    public void Spoken_OfNeighbouringEqualNotes_DiffersFromBeatToBeat(string alphaTex)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        int beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count;
+
+        var sentences = Enumerable.Range(0, beats).Select(beat => SentenceAt(score, beat)).ToList();
+
+        Assert.All(Enumerable.Range(1, beats - 1), beat => Assert.NotEqual(sentences[beat - 1], sentences[beat]));
+    }
+
+    [Fact]
+    public void Spoken_SaysHeldForATiedNote_AndDeadNoteInPlaceOfTheName()
+    {
+        var score = TestSongs.FromAlphaTex(":4 5.6 -.6 x.6 r |");
+
+        Assert.Equal("Bar 1, beat 2, string 6, fret 5, held quarter note, A", SentenceAt(score, 1));
+        Assert.Equal("Bar 1, beat 3, string 6, fret 0, quarter note, dead note", SentenceAt(score, 2));
+    }
+
+    [Fact]
+    public void Spoken_NamesTheVoice_WhenItIsNotVoiceOneOrTheBarHasMore()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" :4 5.6 r r r | 5.6 r r r | \\voice :4 3.5 r r r | r.1 |");
+        var onlyOneVoice = Song();
+        var atEnd = new EditorCursor(score, 0, StaffKind.Tab, 2, 0);
+        atEnd.SetVoice(2);
+
+        Assert.Equal("Bar 1, beat 1, voice 2, string 6, no note here, quarter note", SentenceAt(score, 0, voice: 2));
+        Assert.Equal("Bar 1, beat 1, voice 1, string 6, fret 5, quarter note, A", SentenceAt(score, 0));
+        Assert.Contains("voice 2, not in this bar yet", SentenceAt(onlyOneVoice, 0, voice: 2));
+        Assert.Equal("End of song, voice 2", SpokenCursor.Sentence(score, atEnd));
+    }
+
+    [Fact]
+    public void Status_SaysThePlaceFirst_WhenOnlyTheStringChanged_AndTheSameWhenNothingMoved()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        toolbar.Status();
+
+        screen.Cursor.StringUp();
+
+        const string Expected = "string 5, fret 2, quarter note, B, chord of 2, bar 1, beat 1";
+        Assert.Equal(Expected, toolbar.Status().Spoken);
+        Assert.Equal(Expected, toolbar.Status().Spoken);
+    }
+
+    [Fact]
+    public void Status_SaysNoPlaceWhileTheSongPlays_AndAtThePauseTheTrackWhenItChanged()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        toolbar.Status();
+
+        screen.Cursor.NextTrack();
+        string whilePlaying = toolbar.Status(isPlaying: true).Spoken;
+        string paused = toolbar.Status().Spoken;
+
+        Assert.Equal("", whilePlaying);
+        Assert.StartsWith("B, Bar 1, beat 1, ", paused);
+        Assert.Equal(paused, toolbar.Status().Spoken);
     }
 
     // A kick with a high-mid tom (48, not one of the 18 pieces), then a snare, a hat and a snare.
@@ -424,6 +530,6 @@ public class EditorCursorTests
         var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 r r r r |");
         NoteEntryTests.MakeUnused(score, 0, Duration.Sixteenth);
 
-        Assert.Equal("Bar 1, beat 1, empty bar", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0)));
+        Assert.Equal("Bar 1, beat 1, string 6, empty bar", SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0)));
     }
 }
