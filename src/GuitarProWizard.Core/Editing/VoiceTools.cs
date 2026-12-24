@@ -135,6 +135,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
     private readonly List<(Bar Bar, Voice Voice)> removedVoices = [];
     private List<(Bar Bar, Voice Voice)> paddedVoices = [];
     private List<Bar> changedBars = [];
+    private NoteMarks? marks;
 
     public string Description => $"Remove voice {number}";
 
@@ -161,6 +162,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
             return EditResult.Refused($"The selected bars have no voice {number}.");
         }
 
+        marks = NoteMarks.Take(changedBars);
         foreach (var bar in withVoice)
         {
             removedVoices.Add((bar, bar.Voices[index]));
@@ -187,6 +189,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
             Renumber(bar);
         }
 
+        marks?.Restore();
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
     }
 

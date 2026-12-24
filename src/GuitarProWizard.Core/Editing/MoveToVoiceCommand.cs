@@ -111,8 +111,9 @@ internal static class VoiceSlots
 }
 
 /// <summary>
-/// Move to voice: the selected notes (a chord moves whole) go to voice <paramref name="voiceNumber"/> (1 to 4) of their staff, in the same bars and at the same
-/// times. A rest of the same length stays where each beat was. A tied note moves with its whole tie chain, also into the bars the selection does not reach. Where
+/// Move to voice: the selected notes go to voice <paramref name="voiceNumber"/> (1 to 4) of their staff, in the same bars and at the same times. A rest of the
+/// same length stays where a beat lost all its notes; of a chord only the selected notes leave, and the beat keeps its text, chord name, lyrics, fermata and
+/// sound changes. A tied note moves with its whole tie chain, also into the bars the selection does not reach. Where
 /// the target voice has rests, they give way; the voice is made with rests where the bar does not have it yet. Refused, with nothing changed: no note selected,
 /// a grace note, notes already in that voice, and notes in the target voice at the same time. Undo puts every voice back as it was.
 /// </summary>
@@ -122,6 +123,8 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private List<AddVoiceCommand> addedVoices = [];
     private List<Bar> changedBars = [];
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
+    private BeatSnapshot? dividedBefore;
+    private NoteMarks? marks;
 
     public string Description => $"Move to voice {voiceNumber}";
 
@@ -131,22 +134,30 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         addedVoices = [];
         changedBars = [];
         automations = [];
+        dividedBefore = null;
         if (voiceNumber < 1 || voiceNumber > AddVoiceCommand.MostVoices)
         {
             return EditResult.Refused("Choose voice 1, 2, 3 or 4.");
         }
 
-        var moving = new List<Beat>();
-        string problem = ChordWriting.CollectBeats(score, items, moving);
-        moving = [.. moving.Where(beat => beat.Notes.Count > 0)];
-        if (problem.Length == 0 && moving.Count == 0)
+        var beats = new List<Beat>();
+        var selected = new Dictionary<Beat, List<Note>>();
+        string problem = ChordWriting.CollectBeats(score, items, beats);
+        if (problem.Length == 0 && beats.All(beat => beat.Notes.Count == 0))
         {
             problem = "Select the notes to move first.";
         }
 
         if (problem.Length == 0)
         {
-            moving = WithTieChains(moving);
+            problem = MovePlanner.CollectNotes(score, items, selected);
+        }
+
+        var leaving = WithTieChains(selected.Values.SelectMany(notes => notes));
+        var moving = leaving.Select(note => note.Beat).Distinct()
+            .OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Index).ToList();
+        if (problem.Length == 0)
+        {
             problem = Check(moving);
         }
 
@@ -155,33 +166,36 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             return EditResult.Refused(problem);
         }
 
-        return Move(score, moving);
+        return Move(score, moving, leaving);
     }
 
     public void Undo(Score score)
     {
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
+        dividedBefore?.Restore();
         VoiceSlots.RestoreAutomations(automations);
+        marks?.Restore();
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
     }
 
-    /// <summary>The beats and every beat tied to them, before and after, in the beats' own voice; the beats already in the target voice are left out.</summary>
-    private List<Beat> WithTieChains(List<Beat> beats)
+    /// <summary>The notes and every note tied to them, before and after; the notes already in the target voice are left out.</summary>
+    private HashSet<Note> WithTieChains(IEnumerable<Note> notes)
     {
-        var all = new HashSet<Beat>(beats, ReferenceEqualityComparer.Instance);
-        var queue = new Queue<Beat>(beats);
+        var all = new HashSet<Note>(notes, ReferenceEqualityComparer.Instance);
+        var queue = new Queue<Note>(all);
         while (queue.Count > 0)
         {
-            var beat = queue.Dequeue();
-            var partners = beat.Notes.SelectMany(note => new[] { note.TieOrigin, note.TieDestination }).OfType<Note>().Select(note => note.Beat);
+            var note = queue.Dequeue();
+            var partners = new[] { note.TieOrigin, note.TieDestination }.OfType<Note>();
             foreach (var partner in partners.Where(all.Add))
             {
                 queue.Enqueue(partner);
             }
         }
 
-        return [.. all.Where(beat => beat.Voice.Index != voiceNumber - 1).OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Index)];
+        all.RemoveWhere(note => note.Beat.Voice.Index == voiceNumber - 1);
+        return all;
     }
 
     /// <summary>"" when the beats can go, else the sentence that says why not. Changes nothing.</summary>
@@ -213,10 +227,11 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         return "";
     }
 
-    private EditResult Move(Score score, List<Beat> moving)
+    private EditResult Move(Score score, List<Beat> moving, HashSet<Note> leaving)
     {
         var bars = moving.Select(beat => beat.Voice.Bar).Distinct().ToList();
         int index = voiceNumber - 1;
+        marks = NoteMarks.Take(bars);
         var ensured = VoiceSlots.Ensure(score, bars, index, out string problem);
         if (ensured is null)
         {
@@ -227,20 +242,31 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         changedBars = bars;
         var ids = new IdSource(score);
         var plan = new List<(Voice Voice, List<Beat> Beats)>();
+        // A chord of which only some notes leave stays in its voice; a new beat takes those notes to the target voice.
+        var divided = moving.Where(beat => beat.Notes.Any(note => !leaving.Contains(note)))
+            .ToDictionary(beat => beat, beat => BeatWithoutNotes(beat, ids));
         foreach (var bar in bars)
         {
-            var moved = moving.Where(beat => beat.Voice.Bar == bar).ToList();
-            var stays = moved.Select(beat => beat.Voice).Distinct().SelectMany(voice => voice.Beats).Where(beat => !moved.Contains(beat)).ToList();
-            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], moved, stays, ids)));
-            foreach (var source in moved.GroupBy(beat => beat.Voice))
+            var sources = moving.Where(beat => beat.Voice.Bar == bar).ToList();
+            var arriving = sources.Select(source => (Span: VoiceSlots.Span(source), Beat: divided.GetValueOrDefault(source, source))).ToList();
+            var whole = sources.Where(source => !divided.ContainsKey(source)).ToList();
+            var stays = sources.Select(beat => beat.Voice).Distinct().SelectMany(voice => voice.Beats).Where(beat => !whole.Contains(beat)).ToList();
+            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, stays, ids)));
+            foreach (var voice in sources.Select(source => source.Voice).Distinct())
             {
-                plan.Add((source.Key, SourceBeats(source.Key, source.ToList(), ids)));
+                plan.Add((voice, SourceBeats(voice, whole, ids)));
             }
         }
 
         saved.AddRange(plan.Select(entry => (entry.Voice, VoiceSlots.Beats(entry.Voice))));
         automations = VoiceSlots.CaptureAutomations(bars);
         var oldStart = VoiceSlots.StartBeat(bars);
+        dividedBefore = BeatSnapshot.Take(divided.Keys);
+        foreach (var (source, target) in divided)
+        {
+            MoveNotes(source, target, leaving);
+        }
+
         plan.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         VoiceSlots.HandOverStart(oldStart, bars);
         AddVoiceCommand.Finish(bars);
@@ -259,12 +285,42 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         return EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
     }
 
-    /// <summary>The target voice with the moved beats in their places; the rests they cover give way, the rest of those rests is made again.</summary>
-    private static List<Beat> TargetBeats(Voice target, List<Beat> moved, List<Beat> stays, IdSource ids)
+    /// <summary>A beat of the same rhythm and effects with no notes yet; the words, chord name, fermata and sound changes stay on the beat it comes from.</summary>
+    private static Beat BeatWithoutNotes(Beat source, IdSource ids)
     {
-        var movedSpans = moved.Select(VoiceSlots.Span).ToList();
-        var parts = target.Beats.Where(beat => !movedSpans.Any(span => VoiceSlots.Overlap(span, VoiceSlots.Span(beat)))).Concat(moved)
-            .Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat)).OrderBy(part => part.Span.Start).ToList();
+        var copy = BeatSnapshot.Copy(source);
+        foreach (var note in copy.Notes.ToList())
+        {
+            copy.RemoveNote(note);
+        }
+
+        copy.Automations.Clear();
+        copy.Text = null;
+        copy.ChordId = null;
+        copy.Lyrics = null;
+        copy.Fermata = null;
+        copy.Id = ids.TakeBeatId();
+        return copy;
+    }
+
+    private static void MoveNotes(Beat source, Beat target, HashSet<Note> leaving)
+    {
+        foreach (var note in source.Notes.Where(leaving.Contains).ToList())
+        {
+            source.RemoveNote(note);
+            target.AddNote(note);
+        }
+
+        NoteCommand.NumberNotes(source);
+        NoteCommand.NumberNotes(target);
+    }
+
+    /// <summary>The target voice with the arriving beats in their places; the rests they cover give way, the rest of those rests is made again.</summary>
+    private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> stays, IdSource ids)
+    {
+        var kept = target.Beats.Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat))
+            .Where(part => !arriving.Any(other => VoiceSlots.Overlap(other.Span, part.Span)));
+        var parts = kept.Concat(arriving).OrderBy(part => part.Span.Start).ToList();
         int barTicks = (int)BarRules.LengthOf(target.Bar.MasterBar);
         var result = new List<Beat>();
         int position = 0;
@@ -279,7 +335,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         return result;
     }
 
-    /// <summary>The source voice with a rest of the same length where each moved beat was.</summary>
+    /// <summary>The source voice with a rest of the same length where each wholly moved beat was.</summary>
     private static List<Beat> SourceBeats(Voice source, List<Beat> moved, IdSource ids) =>
     [
         .. source.Beats.Select(beat => moved.Contains(beat)

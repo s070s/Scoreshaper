@@ -265,4 +265,80 @@ public class Stage3VoiceMoveTests
         Assert.NotNull(EditorTools.Registry.ForId("move-to-voice-3"));
         Assert.Equal(VoiceMoveTool.Fields, EditorTools.Registry.ForId("copy-voice")!.Fields);
     }
+
+    // A chord of three notes (strings 1, 2 and 3 as alphaTab counts them, lowest first) and three single notes.
+    private const string Chord = "\\title \"T\" . \\track \"G\" :4 (5.6 7.5 9.4) 6.6 7.6 8.6 |";
+
+    private static SelectedItem NoteItem(int bar, int beat, int stringNumber) => new(new BeatPosition(0, 0, bar, 0, beat), stringNumber);
+
+    /// <summary>Every beat with notes as "bar, voice, start in ticks: frets".</summary>
+    private static List<string> ByVoice(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).Select(beat =>
+            $"{beat.Voice.Bar.Index} v{beat.Voice.Index + 1} {Math.Round(beat.DisplayStart)}:{string.Join("+", beat.Notes.Select(note => (int)note.Fret).Order())}{(beat.Notes.Any(note => note.IsTieDestination) ? "~" : "")}")];
+
+    [Fact]
+    public void Move_OfOneNoteOfAChord_LeavesTheOtherNotes_KeptByASave_UndoneByUndo_AndRedoneTheSame()
+    {
+        var score = Song(Chord);
+        var command = new MoveToVoiceCommand([NoteItem(0, 0, 1)], 2);
+
+        Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, command, Read);
+        EditTestHelper.AssertRedoRepeatsApply(score, command);
+
+        Assert.Equal(["0 v1 0:7+9", "0 v1 960:6", "0 v1 1920:7", "0 v1 2880:8", "0 v2 0:5"], ByVoice(score));
+    }
+
+    [Fact]
+    public void Move_OfTwoNotesOfAChordOfThree_TakesJustThese()
+    {
+        var score = Song(Chord);
+        var command = new MoveToVoiceCommand([NoteItem(0, 0, 2), NoteItem(0, 0, 3)], 2);
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(["0 v1 0:5", "0 v1 960:6", "0 v1 1920:7", "0 v1 2880:8", "0 v2 0:7+9"], ByVoice(score));
+    }
+
+    [Fact]
+    public void Move_OfATiedNoteOfAChord_TakesItsTieChainAndLeavesTheRestOfBothChords()
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" :2 (5.6 7.5) (-.6 9.4) |");
+        var command = new MoveToVoiceCommand([NoteItem(0, 0, 1)], 2);
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(["0 v1 0:7", "0 v1 1920:9", "0 v2 0:5", "0 v2 1920:5~"], ByVoice(score));
+        Assert.Equal(ByVoice(score), ByVoice(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void Move_OfOneNoteOfAChordWithWords_LeavesTheWordsAndTheSoundChangeOnTheNotesThatStay()
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" :4 6.6 (5.6 7.5 9.4) 7.6 8.6 |");
+        var item = new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null);
+        Assert.True(new SetBeatTextCommand(item.Position, "rit.").Apply(score).Success);
+        Assert.True(new SetChordNameCommand([item], "Am7").Apply(score).Success);
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Lyrics = ["la"];
+        // Read back from a save, so the song is finished as an opened one is. The sound change comes after: a save reopens it on beat 1 of its bar.
+        score = TestSongs.RoundTrip(score);
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 27, RatioPosition = 0.25 });
+        var command = new MoveToVoiceCommand([NoteItem(0, 1, 1)], 2);
+        var before = EditTestHelper.SavedContent(score);
+        Assert.True(command.Apply(score).Success);
+        command.Undo(score);
+        var undone = EditTestHelper.SavedContent(score);
+        Assert.All(before, entry => Assert.Equal(entry.Value, undone[entry.Key]));
+
+        Assert.True(command.Apply(score).Success);
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices.SelectMany(voice => voice.Beats).ToList();
+        var texted = Assert.Single(beats, beat => !string.IsNullOrEmpty(beat.Text));
+        Assert.Same(texted, Assert.Single(beats, beat => beat.ChordId is not null));
+        Assert.Same(texted, Assert.Single(beats, beat => beat.Lyrics is not null));
+        Assert.Same(texted, Assert.Single(beats, beat => beat.Automations.Any(change => change.Value == 27)));
+        Assert.Equal(0, texted.Voice.Index);
+        Assert.Equal(2, texted.Notes.Count);
+    }
 }

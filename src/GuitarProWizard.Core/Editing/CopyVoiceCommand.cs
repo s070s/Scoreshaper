@@ -14,6 +14,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private List<AddVoiceCommand> addedVoices = [];
     private List<Bar> changedBars = [];
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
+    private NoteMarks? marks;
 
     public string Description => swap ? "Swap voices" : "Copy voice";
 
@@ -43,6 +44,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
             return EditResult.Refused(swap ? $"The bars have neither voice {fromVoice} nor voice {toVoice}." : $"The bars have no voice {fromVoice} to copy.");
         }
 
+        marks = NoteMarks.Take(worked);
         var ensured = VoiceSlots.Ensure(score, worked, Math.Max(from, to), out problem);
         if (ensured is null)
         {
@@ -84,6 +86,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     {
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         VoiceSlots.RestoreAutomations(automations);
+        marks?.Restore();
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
     }

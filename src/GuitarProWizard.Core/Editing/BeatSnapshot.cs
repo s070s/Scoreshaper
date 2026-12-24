@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The saved values of the beats a command will change, taken before the change. Restore puts the same beat, note and
 /// automation objects back in their places and gives them those values, because older undo steps still hold the objects.
-/// Only those beats are kept, so the undo history needs no limit. It is for changes inside a beat (notes, duration);
+/// Only those beats are kept (and the <see cref="NoteMarks"/> of the bars around them), so the undo history needs no limit. It is for changes inside a beat (notes, duration);
 /// a command that adds or removes beats keeps its own record of that.
 /// </summary>
 public sealed class BeatSnapshot
@@ -27,6 +27,7 @@ public sealed class BeatSnapshot
     private static readonly PropertyInfo[] AutomationValues = SettableProperties(typeof(Automation));
 
     private readonly List<SavedBeat> saved = [];
+    private NoteMarks? marks;
 
     private BeatSnapshot()
     {
@@ -53,6 +54,7 @@ public sealed class BeatSnapshot
             snapshot.saved.Add(new SavedBeat(beat.Voice, (int)beat.Index, beat.Id, beat, notes, noteIds, beat.Automations.ToArray(), Copy(beat)));
         }
 
+        snapshot.marks = NoteMarks.Take(snapshot.Bars);
         return snapshot;
     }
 
@@ -73,6 +75,8 @@ public sealed class BeatSnapshot
             RestoreAutomations(entry, values);
             entry.Voice.Beats[entry.Index] = beat;
         }
+
+        marks?.Restore();
     }
 
     /// <summary>A detached copy of the beat; the copy's notes carry the same per-note MIDI values (<see cref="NotePerformances"/>).</summary>

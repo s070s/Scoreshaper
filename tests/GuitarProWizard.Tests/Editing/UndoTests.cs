@@ -855,4 +855,54 @@ public class UndoTests(ITestOutputHelper output)
         Assert.True(used < MemoryLimitBytes, $"history holds {used} bytes");
         GC.KeepAlive(history);
     }
+
+    // The only hammer-on of the song stands in its last bar, so nothing behind it holds the mark when the second note goes.
+    private const string HammerOnAtTheEnd = Header + "\\track \"G\" :4 5.3{h} 7.3 5.1 r |";
+    private const string HammerOnLastOfTheSong = Header + "\\track \"G\" :4 r r 5.3{h} 7.3 |";
+    private const int GString = 4;
+
+    // Voice 2 holds a note in bar 1 that is tied into bar 2.
+    private const string TieIntoBarTwo = Header + "\\track \"G\" :1 5.6 | 5.6 | \\voice :1 7.5 | -.5 |";
+
+    // Voice 3 holds the tie and voice 2 only rests, so taking the empty rests of bar 1 moves voice 3 to another number there.
+    private const string TieInVoiceThree = Header + "\\track \"G\" :1 5.6 | 5.6 | \\voice r.1 | r.1 | \\voice :1 7.5 | -.5 |";
+
+    public static TheoryData<string> SecondNoteEdits => ["remove", "other string", "transpose", "refret"];
+
+    private static IEditCommand SecondNoteEdit(string edit)
+    {
+        var item = new SelectedItem(Beat(0, 1), null);
+        return edit switch
+        {
+            "remove" => new RemoveNoteCommand(Beat(0, 1), GString),
+            "other string" => new MoveToStringCommand(Beat(0, 1), GString, toHigherString: true),
+            "transpose" => new TransposeSelectionCommand([item], 2),
+            _ => new RefretCommand([item], 2, 2, 0, 24),
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(SecondNoteEdits))]
+    public void Undo_OfAnEditOfTheSecondNoteOfAHammerOn_GivesTheHammerOnBack(string edit) =>
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(HammerOnAtTheEnd), SecondNoteEdit(edit));
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Undo_OfMoveToVoiceOfOneNoteOfAHammerOn_GivesTheHammerOnBack(int beat) =>
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(HammerOnLastOfTheSong), new MoveToVoiceCommand([new SelectedItem(Beat(0, beat), null)], 2));
+
+    [Fact]
+    public void Undo_OfRemoveVoice_GivesTheTieIntoTheNextBarBack() =>
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TieIntoBarTwo), new RemoveVoiceCommand(Beat(0, 0), 1, 2));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Undo_OfCopyOrSwapVoice_GivesTheTieIntoTheNextBarBack(bool swap) =>
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TieIntoBarTwo), new CopyVoiceCommand(0, 0, 0, 0, 1, 2, swap));
+
+    [Fact]
+    public void Undo_OfDeleteEmptyRests_GivesTheTieOfTheRenumberedVoiceBack() =>
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TieInVoiceThree), new DeleteEmptyRestsCommand(Beat(0, 0), 1));
 }

@@ -19,6 +19,7 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
     private readonly List<(Bar Bar, int Index, Voice Voice)> removedVoices = [];
     private List<(Bar Bar, Voice Voice)> paddedVoices = [];
     private List<Bar> changedBars = [];
+    private NoteMarks? marks;
 
     public string Description => "Delete empty rests";
 
@@ -33,6 +34,7 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
 
         var staff = source.Voice.Bar.Staff;
         changedBars = [.. staff.Bars.Skip(start.Bar).Take(barCount)];
+        marks = NoteMarks.Take(changedBars);
         foreach (var bar in changedBars)
         {
             // Last voice first, so the numbers of the voices still to look at do not move.
@@ -71,6 +73,7 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
         }
 
         changedBars.ForEach(Renumber);
+        marks?.Restore();
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
     }
 
