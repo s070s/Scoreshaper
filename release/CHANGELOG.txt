@@ -35,6 +35,11 @@ Editing
 - Move to voice now moves only the selected notes of a chord; the others stay, with their text, chord name and lyrics.
 - Undo brings back hammer-ons, slides and ties that an edit took off a neighbouring note.
 - Pickup bar keeps every note that fits when the first bar has a grace note.
+- Pasting music no longer changes a track's sound, and sound changes under the pasted music stay where they are.
+- Copied notes keep their place in time when rests or unselected notes lie between them.
+- A held note stays held when you copy and paste or cut both of its parts.
+- Dragging, Shift and click and Invert selection no longer select hidden tracks.
+- Previous section and Next section work from the View menu and from Find a tool.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -55,6 +60,8 @@ Files
 - Songs from MusicXML keep their ties and hammer-ons, a typed fret replaces the note on its string, and a circled string number no longer breaks a part without tab.
 - Parts of a song with a pickup bar that are dragged together keep their last beat and stay on the grid.
 - Bend and vibrato and drawn curves no longer stop a Guitar Pro save; each becomes a simpler bend and the warning says so, also on tied notes.
+- A second ScoreShaper window no longer overwrites saved tunings, patterns, presets, kits or maps, and an unreadable or damaged list file is no longer lost.
+- Old Guitar Pro 3 and 4 songs no longer get a heavy accent on dotted notes.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -79,6 +86,7 @@ Results
 - Repeats, riffs and songs that only differ in ties, swing, bend height, strums, fades, drum strikes or repeat signs are no longer left out as the same music.
 - The riff library saves the riffs of a corrected song again after a track was renamed or the song was saved as .gp.
 - With Which repeats = Last and Overwrite, a saved riff file is no longer deleted by the run that just wrote it.
+- Undo after Delete results brings the files back on PCs whose clock differs from world time.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
