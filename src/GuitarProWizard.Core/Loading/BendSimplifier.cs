@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -42,6 +43,16 @@ public static class BendSimplifier
                 kept.ForEach(note.AddBendPoint);
             }
         }
+    }
+
+    /// <summary>
+    /// The points a saved file keeps of one bend: flat ends left out first (so a delay or a hold before the move stays where it was), then the rule of a loaded song, and once more
+    /// the flat ends, which that rule can leave behind.
+    /// </summary>
+    internal static List<BendPoint> Reduced(IReadOnlyList<BendPoint> points)
+    {
+        var trimmed = BendGraph.WithoutFlatEnds(points, point => point.Value);
+        return BendGraph.WithoutFlatEnds(KeptBend(trimmed) ?? trimmed, point => point.Value);
     }
 
     /// <summary>The reduced bend, or null when the bend can be saved as it is.</summary>

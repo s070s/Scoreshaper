@@ -266,7 +266,8 @@ public class PianoRollMidiExportTests
 
         // The writer also puts a centre event at the note start; the same value twice is one position of the wheel.
         var inside = wheel.Where(point => point.Time >= Quarter).Distinct().ToList();
-        Assert.Equal([(Quarter, WheelCentre), (Quarter + 240L, WheelCentre + 2048), (2 * Quarter - 1L, WheelCentre)], inside);
+        var line = Enumerable.Range(0, 25).Select(step => (Quarter + (10L * step), WheelCentre + (int)Math.Round(2048 * step / 24.0, MidpointRounding.AwayFromZero)));
+        Assert.Equal([.. line, (2 * Quarter - 1L, WheelCentre)], inside);
     }
 
     // ----- FR-O21 and the tool: the window keeps its choices -----

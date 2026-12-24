@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -129,7 +130,8 @@ internal sealed class NotePerformanceRounding
 
         if (values.Wheel.Count > 0)
         {
-            RoundWheel(note, values, values.LengthTicks ?? note.Beat.DisplayDuration);
+            // The curve runs over the whole sound, so a tied note is measured with the notes tied to it.
+            RoundWheel(note, values, NoteLength.SoundTicks(note));
         }
     }
 
@@ -204,7 +206,8 @@ internal sealed class NotePerformanceRounding
         var (oldType, oldStyle, oldPoints) = (note.BendType, note.BendStyle, note.BendPoints);
         note.BendType = BendType.Custom;
         note.BendStyle = BendStyle.Default;
-        note.BendPoints = bend;
+        // A file holds only a few points of a bend; alphaTab's writer leaves a longer one out.
+        note.BendPoints = BendSimplifier.Reduced(bend);
         undo.Add(() =>
         {
             note.BendType = oldType;

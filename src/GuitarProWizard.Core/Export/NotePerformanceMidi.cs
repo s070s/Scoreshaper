@@ -2,6 +2,7 @@ using AlphaTab.Midi;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
@@ -12,7 +13,7 @@ namespace GuitarProWizard.Core.Export;
 /// each valued note is found in the generated events (same track, same key, nearest to where the note starts in each
 /// bar it is played, so a repeat gives every pass the values) and its events are changed:
 /// velocity = the note-on and note-off velocity; offset = the whole note moves by it; length = the note-off comes this long
-/// after the note-on; wheel = pitch-bend events over the note (centre again just before its end); keyswitch = a short
+/// after the note-on; wheel = pitch-bend events over the note, along the straight line between its points (centre again just before its end); keyswitch = a short
 /// note-on/off of that key just before the note, on the note's channel. A note played in strokes (tremolo picking, trill, <see cref="NoteStrokes"/>) is one note here: all
 /// its strokes get the velocity and move by the offset, and the length cuts or ends the last one. All notes of a track share one channel and so one wheel: when a newer bent note
 /// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13).
@@ -23,6 +24,10 @@ internal static class NotePerformanceMidi
     // The keyswitch starts the track's lead time before the note (KeyswitchMaps, 11 ticks unless the track's map says otherwise) and ends one tick before it.
     private const int KeyswitchVelocity = 100;
     private const int WheelCentre = 8192;
+
+    // The line between two curve points is written as small steps, so the pitch glides: at most one every 10 ticks, and none finer than 32 wheel positions.
+    private const int TicksPerWheelStep = 10;
+    private const int PositionsPerWheelStep = 32;
 
     // Order of events that share a tick: a note-off first (a repeated key must end before it starts again), a note-on last.
     private const int NoteOffRank = 0;
@@ -285,11 +290,39 @@ internal static class NotePerformanceMidi
             return;
         }
 
-        var events = points.Select(point => new PitchBendEvent(match.Strokes[0].On.Track, start + point.Tick, match.Strokes[0].On.Channel, point.Value + WheelCentre)).ToList();
+        var events = AlongTheLine(points).Select(point => new PitchBendEvent(match.Strokes[0].On.Track, start + point.Tick, match.Strokes[0].On.Channel, point.Value + WheelCentre)).ToList();
 
         // The wheel belongs to the channel, so it goes back to the centre before the next note on that channel.
         double reset = Math.Max(end - 1, start + points[^1].Tick);
         events.Add(new PitchBendEvent(match.Strokes[0].On.Track, reset, match.Strokes[0].On.Channel, WheelCentre));
         wheelRuns.Add(new WheelRun(match.Strokes[0].On.Channel, start, events));
+    }
+
+    /// <summary>The curve's points with the steps between them. A MIDI wheel holds its position until the next event, so points without steps are jumps.</summary>
+    private static IEnumerable<PitchWheelPoint> AlongTheLine(IReadOnlyList<PitchWheelPoint> points)
+    {
+        for (int index = 0; index < points.Count; index++)
+        {
+            yield return points[index];
+            if (index + 1 < points.Count)
+            {
+                foreach (var between in StepsBetween(points, points[index], points[index + 1]))
+                {
+                    yield return between;
+                }
+            }
+        }
+    }
+
+    /// <summary>The steps inside one piece of the line, none for points close together (a tick apart stays a jump, so a square keeps its shape).</summary>
+    private static IEnumerable<PitchWheelPoint> StepsBetween(IReadOnlyList<PitchWheelPoint> points, PitchWheelPoint from, PitchWheelPoint to)
+    {
+        int ticks = to.Tick - from.Tick;
+        int steps = Math.Min(ticks / TicksPerWheelStep, Math.Abs(to.Value - from.Value) / PositionsPerWheelStep);
+        for (int step = 1; step < steps; step++)
+        {
+            int tick = from.Tick + (int)((long)ticks * step / steps);
+            yield return new PitchWheelPoint(tick, RollCurves.ValueAt(points, tick));
+        }
     }
 }

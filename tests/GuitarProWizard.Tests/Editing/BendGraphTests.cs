@@ -1,6 +1,9 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -12,6 +15,9 @@ public class BendGraphTests
 {
     private const string Song = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 |";
     private const int WideLimitUp = 6;
+    private const string WholeNote = "\\title \"T\" . \\track \"G\" :1 5.6 |";
+    private const int Centre = 8192;
+    private const int TwoSemitones = 2 * BendCurve.WheelPerSemitone;
 
     public static TheoryData<string, string> PresetsAtOneTone => new()
     {
@@ -249,19 +255,19 @@ public class BendGraphTests
         Assert.Contains(expectedWord, problem);
     }
 
-    /// <summary>What the note keeps of each preset, in the song and in a saved file: a middle point that only repeats the start or the end height is dropped (the Bend dialog's own kinds are the same).</summary>
+    /// <summary>What the note keeps of each preset, in the song and in a saved file: a flat end or start is left out and the point before or after it has its own place.</summary>
     public static TheoryData<string, string> PresetsInTheSong => new()
     {
-        { "Bend", "0:0 60:4" },
+        { "Bend", "0:0 15:4" },
         { "Bend and release", "0:0 30:4 60:0" },
         { "Release", "0:4 60:0" },
         { "Pre-bend", "0:4 60:4" },
-        { "Pre-bend and release", "0:4 60:0" },
-        { "Pre-bend and bend", "0:2 60:4" },
+        { "Pre-bend and release", "30:4 60:0" },
+        { "Pre-bend and bend", "0:2 15:4" },
     };
 
     [Theory]
-    [MemberData(nameof(PresetsInTheSong))]
+    [MemberData(nameof(PresetsAtOneTone))]
     public void EachPreset_IsWrittenAsTheNotesBendPoints_ReadBack_KeptBySave_AndUndone(string name, string expected) => WithWideLimit(() =>
     {
         var score = TestSongs.FromAlphaTex(Song);
@@ -285,8 +291,8 @@ public class BendGraphTests
     [InlineData("0:0 20:6 60:2", "0:0 20:6 60:2")]
     [InlineData("0:2 20:4 40:4 60:2", "0:2 60:2")]
     [InlineData("0:0 20:4 40:4 60:2", "0:0 20:4 40:4 60:2")]
-    [InlineData("0:0 15:4 30:6 60:6", "0:0 60:6")]
-    [InlineData("0:3 20:3 40:5 60:5", "0:3 60:5")]
+    [InlineData("0:0 15:4 30:6 60:6", "0:0 30:6")]
+    [InlineData("0:3 20:3 40:5 60:5", "0:3 40:5")]
     public void ForFile_KeepsWhatAGuitarProFileKeeps(string curve, string expected)
     {
         Assert.True(BendGraph.TryParse(curve, out var points));
@@ -359,7 +365,7 @@ public class BendGraphTests
 
         Assert.True(history.Do(new GuitarBendCommand(Beats(GuitarTrack, 0, 1), GuitarBendSettings.ForCurve(PresetNamed("Pre-bend and bend").Points(4)))).Success);
         Assert.Equal("Undo Add bend", history.UndoText);
-        Assert.Equal("0:2 60:4", ReadBack(score, 1));
+        Assert.Equal("0:2 15:4 60:4", ReadBack(score, 1));
 
         history.Undo();
 
@@ -380,6 +386,126 @@ public class BendGraphTests
 
         command.Undo(score);
 
-        Assert.Equal("0:0 60:4", ReadBack(score));
+        Assert.Equal("0:0 15:4 60:4", ReadBack(score));
     });
+
+    // ----- A bend that arrives early and is held keeps its shape -----
+
+    private static string Stored(Score score) => string.Join(' ', (NoteAt(score, GuitarTrack, 0).BendPoints ?? [])
+        .Select(point => FormattableString.Invariant($"{point.Offset:0.#}:{point.Value:0.#}")));
+
+    private static int WheelAt(Score score, long tick) => BendCurveTests.WheelOf(score).Last(wheel => wheel.Time <= tick).Value;
+
+    [Fact]
+    public void TheBendKind_ReachesItsTopAfterAQuarterOfTheNote_AlsoAfterASave()
+    {
+        var score = TestSongs.FromAlphaTex(WholeNote);
+
+        AssertKeptByASaveAndUndoneByUndo(score, new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default), Stored);
+        Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default).Apply(score).Success);
+
+        foreach (var song in new[] { score, TestSongs.RoundTrip(score) })
+        {
+            Assert.InRange(WheelAt(song, 480), Centre + 400, Centre + 624);
+            Assert.Equal(Centre + TwoSemitones, WheelAt(song, 960));
+            Assert.Equal(Centre + TwoSemitones, WheelAt(song, 3700));
+        }
+    }
+
+    [Fact]
+    public void ThePreBendAndReleaseKind_HoldsHalfOfTheNote_ThenFalls_AlsoAfterASave()
+    {
+        var score = TestSongs.FromAlphaTex(WholeNote);
+        var command = new GuitarBendCommand(Beats(GuitarTrack, 0), new GuitarBendSettings(GuitarBendKind.PreBendAndRelease, 4));
+
+        AssertKeptByASaveAndUndoneByUndo(score, command, Stored);
+        Assert.True(command.Apply(score).Success);
+
+        foreach (var song in new[] { score, TestSongs.RoundTrip(score) })
+        {
+            Assert.Equal(Centre + TwoSemitones, WheelAt(song, 0));
+            Assert.Equal(Centre + TwoSemitones, WheelAt(song, 1900));
+            Assert.InRange(WheelAt(song, 2880), Centre + 448, Centre + 576);
+        }
+
+        var roll = RollCurves.Of(NoteAt(score, GuitarTrack, 0))!.Points.Select(point => (point.Tick, point.Value));
+        Assert.Equal([(0, TwoSemitones), (1920, TwoSemitones), (3840, 0)], roll);
+    }
+
+    /// <summary>A Guitar Pro file of one whole note whose bend has these values (25 for a quarter tone) and places (percent of the note), as Guitar Pro writes them.</summary>
+    private static byte[] FileWithBend(int start, int middle, int end, int firstMiddlePlace, int secondMiddlePlace, int endPlace)
+    {
+        var score = TestSongs.FromAlphaTex(WholeNote);
+        var note = NoteAt(score, GuitarTrack, 0);
+        note.BendType = AlphaTab.Model.BendType.Custom;
+        note.AddBendPoint(new AlphaTab.Model.BendPoint(0, 0));
+        note.AddBendPoint(new AlphaTab.Model.BendPoint(60, 4));
+
+        var file = new MemoryStream();
+        file.Write(TestSongs.ToGuitarProBytes(score));
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = zip.GetEntry("Content/score.gpif")!;
+            XDocument document;
+            using (var reading = entry.Open())
+            {
+                document = XDocument.Load(reading, LoadOptions.PreserveWhitespace);
+            }
+
+            var properties = document.Descendants("Property").First(property => (string?)property.Attribute("name") == "BendOriginValue").Parent!;
+            var values = new (string Name, int Value)[]
+            {
+                ("BendOriginValue", start), ("BendOriginOffset", 0), ("BendMiddleValue", middle), ("BendMiddleOffset1", firstMiddlePlace),
+                ("BendMiddleOffset2", secondMiddlePlace), ("BendDestinationValue", end), ("BendDestinationOffset", endPlace),
+            };
+            foreach (var (name, value) in values)
+            {
+                properties.Elements("Property").Where(property => (string?)property.Attribute("name") == name).Remove();
+                properties.Add(new XElement("Property", new XAttribute("name", name), new XElement("Float", value)));
+            }
+
+            entry.Delete();
+            using var writing = zip.CreateEntry("Content/score.gpif").Open();
+            document.Save(writing, System.Xml.Linq.SaveOptions.DisableFormatting);
+        }
+
+        return file.ToArray();
+    }
+
+    [Theory]
+    [InlineData(0, 100, 100, 25, 50, 100, "0:0 15:4")]
+    [InlineData(100, 100, 0, 25, 50, 100, "30:4 60:0")]
+    [InlineData(0, 50, 100, 12, 12, 100, "0:0 60:4")]
+    [InlineData(0, 100, 0, 25, 50, 40, "0:0 15:4 30:4 60:0")]
+    public void OpeningAFile_TakesThePlaceOfTheEndOrTheStartFromTheMiddlePoints(int start, int middle, int end, int firstMiddlePlace, int secondMiddlePlace, int endPlace, string expected)
+    {
+        var score = ScoreReader.Load(FileWithBend(start, middle, end, firstMiddlePlace, secondMiddlePlace, endPlace));
+
+        Assert.Equal(expected, Stored(score));
+        Assert.Equal(expected, Stored(TestSongs.RoundTrip(score)));
+    }
+
+    [Theory]
+    [InlineData("0:0 15:4")]
+    [InlineData("0:0 12:4")]
+    [InlineData("30:4 60:0")]
+    [InlineData("0:0 30:4 30:4 60:0")]
+    public void OpeningTheBendWindowOnABend_AndPressingOk_ChangesNothing(string bend)
+    {
+        var score = TestSongs.FromAlphaTex(WholeNote);
+        var note = NoteAt(score, GuitarTrack, 0);
+        note.BendType = AlphaTab.Model.BendType.Custom;
+        Assert.True(BendGraph.TryParse(bend, out var points));
+        points.ForEach(point => note.AddBendPoint(new AlphaTab.Model.BendPoint(point.Offset, point.Value)));
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Selection.SelectNote(note);
+        var tool = EditorTools.Registry.ForId("guitar-bend")!;
+        var values = GuitarBendTool.StartWith(screen).Aggregate(ToolValues.Defaults(tool.Fields), (current, setting) => current.With(setting.Key, setting.Text));
+
+        var result = tool.Run(screen, values);
+
+        Assert.False(result.Success);
+        Assert.Contains("have this bend already", result.Message);
+        Assert.Equal(bend, Stored(score));
+    }
 }

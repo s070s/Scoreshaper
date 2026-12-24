@@ -149,7 +149,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             BendSlideExclusion.ClearBend(note);
             BendSlideExclusion.ClearSlides(note);
             note.BendType = BendType.Custom;
-            foreach (var (offset, value) in settings.Kind!.Points(HeightFor(note)!.Value))
+            foreach (var (offset, value) in BendGraph.WithoutFlatEnds(settings.Kind!.Points(HeightFor(note)!.Value), point => point.Value))
             {
                 note.AddBendPoint(new BendPoint(offset, value));
             }
@@ -221,10 +221,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     }
 
 
-    private bool IsAsAsked(Note note, int height)
-    {
-        var have = note.BendPoints ?? [];
-        var want = settings.Kind!.Points(height);
-        return have.Count == want.Count && have.Zip(want).All(pair => pair.First.Offset == pair.Second.Offset && pair.First.Value == pair.Second.Value);
-    }
+    // Both sides are compared as the window draws them, so a bend that only stands on the note with other points (a file's, or a plain two-point one) is not written again.
+    private bool IsAsAsked(Note note, int height) =>
+        BendGraph.ReadPoints(note).SequenceEqual(BendGraph.AsDrawn(BendGraph.ForFile(settings.Kind!.Points(height))));
 }

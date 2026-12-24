@@ -108,7 +108,8 @@ public static class ScoreReader
             Score score;
             using (BigLoadMemory.StartFor(bytes))
             {
-                score = ScoreLoader.LoadScoreFromBytes(bytes, CreateAlphaTabSettings());
+                // alphaTab cuts the middle points of a bend while it reads, so their places are moved to the start or end before.
+                score = ScoreLoader.LoadScoreFromBytes(BendPlaceFixer.Fix(bytes), CreateAlphaTabSettings());
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 

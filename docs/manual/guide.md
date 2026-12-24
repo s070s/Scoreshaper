@@ -472,7 +472,7 @@ The groups of the **Technique** submenu:
   where that bend ended. A **Unison bend** needs two selected notes of one chord on neighbouring strings: the lower one bends up to
   the pitch of the other. A bend higher than the track's bend limit (see **Pitch curves** in the roll chapter), a note shorter than 1/16 and a
   drum or piano track are refused. A new bend is played once so you hear it (when **Hear notes while entering them** is on). **Shape in piano roll** opens the roll on the note with the **Point** tool, so you
-  can drag the points of its bend. The top of the **Bend** window is a **bend graph**: the time across the note, the height up. Drag a point to move it (it snaps to a quarter tone), click the line to add a point, right-click a point to delete it, or pick a curve from the preset list (**Bend**, **Bend and release**, **Release**, **Pre-bend**, **Pre-bend and release**, **Pre-bend and bend**); the boxes under the graph follow it. A Guitar Pro file keeps at most four points of a bend, so the graph allows four. **Bend and vibrato** and **Pitch bend ramp** are the score tools of the same names (exact pitch-wheel curves, see **Pitch bend**). **Hammer-on/pull-off**,
+  can drag the points of its bend. The top of the **Bend** window is a **bend graph**: the time across the note, the height up. Drag a point to move it (it snaps to a quarter tone), click the line to add a point, right-click a point to delete it, or pick a curve from the preset list (**Bend**, **Bend and release**, **Release**, **Pre-bend**, **Pre-bend and release**, **Pre-bend and bend**); the boxes under the graph follow it. A Guitar Pro file keeps at most four points of a bend, so the graph allows four. A bend that arrives early and is then held (**Bend**), and a pre-bend that is held before it moves, keep that shape; a bend with another kink in its way up or down becomes a straight move, as do such bends of old **.gp3** to **.gp5** and **.gpx** songs. **Bend and vibrato** and **Pitch bend ramp** are the score tools of the same names (exact pitch-wheel curves, see **Pitch bend**). **Hammer-on/pull-off**,
   **Slide** (the **Slides** lines below), **Vibrato** (slight, then wide, then none, one press after another) and **Vibrato settings** work as in the roll.
   **Whammy bar…** gives the beat a **Type** (**Dive**, **Dip**, **Rise**, **Scoop**, **Slack**, **Continue** or **None**) and a **Height**, from 3 tones down to 1 tone up, over the whole beat. The same kind of graph sits at the top of its window, with dips below the middle line and the presets **Dive**, **Dip**, **Release (up)**, **Inverted dip**, **Return** and **Release (down)**; it also keeps at most four points, and a middle point that lies between the first and last heights is refused, because the Guitar Pro file would straighten it.
 - **Slides**: **Shift slide** (to the next note on the string, played again), **Legato slide** (to the next note on the string, not played again),
@@ -967,8 +967,9 @@ In the **Tools** menu these five tools are in the **Timing** group (so the menu 
 - **Pitch bend ramp**: **Start bend (cents)**, **End bend (cents)**, **Curve** (**Straight**, **Slow start**, **Fast start**) and **Influence
   percent** (0 leaves the notes as they are, 100 is the pure ramp, between blends). A note that already bends keeps its shape at the new amount.
 
-The pitch and the written rhythm stay as they are. The bend plays in a **MIDI** file and when you drag; see the limits below for a
-Guitar Pro save.
+The pitch and the written rhythm stay as they are. The pitch glides along the line between the points of the curve; it jumps only where
+the shape does (**Square**, and the turn of an **Up and down** **Saw**). The bend plays in a **MIDI** file and when you drag; see the
+limits below for a Guitar Pro save.
 
 #### Velocity
 
@@ -1214,7 +1215,7 @@ Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro
 - **Velocity** becomes the nearest dynamic (ppp to fff).
 - **Timing shifts** (Humanize, Quantize, Randomize, Swing) are dropped.
 - A **sound length** longer than the written note becomes Let ring; a shorter one is dropped.
-- A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways. **A curve that only goes down (below the note) is dropped.**
+- A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways. A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**
 - A **keyswitch** is dropped. (A technique mark such as palm mute stays.)
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
 - A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.

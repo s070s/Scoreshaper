@@ -102,7 +102,7 @@ public class GuitarBendMenuTests
         Assert.False(onTied.Success);
         Assert.Contains("first", onTied.Message);
         Assert.True(onFirst.Success, onFirst.Message);
-        Assert.Equal("0:0 60:4 peak 4,none,none,none", Bends(score));
+        Assert.Equal("0:0 15:4 peak 4,none,none,none", Bends(score));
         Assert.Contains("bar 1 beat 2", onFirst.Message);
     }
 
@@ -178,7 +178,7 @@ public class GuitarBendMenuTests
         var result = tool.Run(screen, ToolValues.Defaults(tool.Fields));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("none,none,0:0 60:4 peak 4,none", Bends(screen.Score));
+        Assert.Equal("none,none,0:0 15:4 peak 4,none", Bends(screen.Score));
         Assert.Equal("guitar-bend", TechniqueMenu.Groups[0].ToolIds[0]);
         Assert.Equal("Bend", tool.Label);
     }

@@ -244,8 +244,13 @@ public class PianoRollSaveRulesTests
         var wheel = WheelOf(MidiOf(rig));
 
         var afterNewest = wheel.Where(point => point.Time >= Quarter).ToList();
-        Assert.Equal([(Quarter, WheelCentre), (Quarter, WheelCentre + 1000), (Quarter + 240, WheelCentre + 2000), (2 * Quarter - 1, WheelCentre)], afterNewest);
-        Assert.All(wheel.Where(point => point.Time < Quarter), point => Assert.Equal(WheelCentre, point.Value));
+        var line = Enumerable.Range(0, 25).Select(step => ((long)Quarter + (10 * step), WheelCentre + 1000 + (int)Math.Round(1000 * step / 24.0, MidpointRounding.AwayFromZero)));
+        Assert.Equal([(Quarter, WheelCentre), .. line, (2 * Quarter - 1, WheelCentre)], afterNewest);
+
+        // Before it, the older note follows its own line (3 wheel steps a tick) until the newest one starts.
+        var older = wheel.Where(point => point.Time < Quarter).ToList();
+        Assert.All(older, point => Assert.InRange(point.Value - WheelCentre - (3 * point.Time), -1, 1));
+        Assert.Contains(older, point => point.Value > WheelCentre + 2800);
     }
 
     // ----- Nothing is saved by itself, the Demo, a read-only file (BR-GG10, GG24, GG30) -----

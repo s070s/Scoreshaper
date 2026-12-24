@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// The first point is always at position 0 and the last at the note's end (<see cref="GuitarBendKind.EndOffset"/>), so a curve always spans the whole note; only their height moves.
 /// A Guitar Pro 7 file keeps at most four points, and with four the two middle ones at one height (alphaTab's writer drops a longer bend and bends the heights of unequal middle points), so a curve has at most
 /// four points: a point added to a three-point curve takes the height of its middle point, and the two middle points of a four-point curve move up and down together.
-/// The height range is a parameter (bend: 0 to 3 tones, so a whammy bar can use a range below zero). The points are the ones <see cref="GuitarBendCommand"/> writes as the note's bend points.
+/// The height range is a parameter (bend: 0 to 3 tones, so a whammy bar can use a range below zero). <see cref="GuitarBendCommand"/> writes these points as the note's bend points, without a flat end or start (<see cref="WithoutFlatEnds"/>).
 /// </summary>
 public sealed class BendGraph
 {
@@ -74,12 +74,39 @@ public sealed class BendGraph
     }
 
     /// <summary>
-    /// The points a note keeps of this curve, the same in the song and in a saved file (alphaTab drops what a Guitar Pro file cannot hold, when the bar is finished): a curve that starts raised keeps its start and end,
-    /// any other keeps only the middle points that rise above both its start and end. Two curves with the same result are the same bend, so a bend read from a note is matched with a kind and height by this.
+    /// The curve without a flat end or a flat start, the form of Guitar Pro's own standard bend: the point before a flat end is the end and keeps its own place (0:0 15:4 for a bend that
+    /// arrives after a quarter), and the same at the start. A bend holds its first height until the first point and its last height after the last. alphaTab would cut the middle point
+    /// of a flat piece and stretch the move over the whole note. At least two points stay.
+    /// </summary>
+    public static List<T> WithoutFlatEnds<T>(IReadOnlyList<T> curve, Func<T, double> heightOf)
+    {
+        var kept = curve.ToList();
+        if (kept.Count > 2 && kept.All(point => heightOf(point) == heightOf(kept[0])))
+        {
+            return [kept[0], kept[^1]];
+        }
+
+        while (kept.Count > 2 && heightOf(kept[^1]) == heightOf(kept[^2]))
+        {
+            kept.RemoveAt(kept.Count - 1);
+        }
+
+        while (kept.Count > 2 && heightOf(kept[0]) == heightOf(kept[1]))
+        {
+            kept.RemoveAt(0);
+        }
+
+        return kept;
+    }
+
+    /// <summary>
+    /// The points a note keeps of this curve, the same in the song and in a saved file: without a flat end or start, and without what alphaTab drops when the bar is finished
+    /// (a curve that starts raised keeps only its start and end, any other only the middle points that rise above both). Two curves with the same result are the same bend,
+    /// so a bend read from a note is matched with a kind and height by this.
     /// </summary>
     public static List<(int Offset, int Value)> ForFile(IReadOnlyList<(int Offset, int Value)> curve)
     {
-        var fitted = FitToFile([.. curve]);
+        var fitted = WithoutFlatEnds(FitToFile([.. curve]), point => point.Value);
         int ceiling = Math.Max(fitted[0].Value, fitted[^1].Value);
         bool startsRaised = fitted[0].Value > 0;
         return [fitted[0], .. fitted[1..^1].Where(point => !startsRaised && point.Value > ceiling), fitted[^1]];
@@ -183,12 +210,29 @@ public sealed class BendGraph
         return curve.Count >= 2;
     }
 
-    /// <summary>The note's bend points as grid points (position 0 to 60, height in quarter tones), as <see cref="GuitarBendCommand"/> wrote them; none for a note with no bend.</summary>
-    public static IReadOnlyList<(int Offset, int Value)> ReadPoints(Note note)
+    /// <summary>The note's bend as the window draws it (position 0 to 60, height in quarter tones), over the whole note; none for a note with no bend.</summary>
+    public static IReadOnlyList<(int Offset, int Value)> ReadPoints(Note note) =>
+        note.BendPoints is { Count: >= 2 } points ? AsDrawn([.. points.Select(point => ((int)Math.Round(point.Offset), (int)Math.Round(point.Value)))]) : [];
+
+    /// <summary>A note's points as the window draws them: the flat start and end that a note leaves out are put back.</summary>
+    public static IReadOnlyList<(int Offset, int Value)> AsDrawn(IReadOnlyList<(int Offset, int Value)> notePoints)
     {
         var graph = new BendGraph();
-        graph.Load((note.BendPoints ?? []).Select(point => ((int)Math.Round(point.Offset), (int)Math.Round(point.Value))));
-        return note.BendPoints is { Count: >= 2 } ? graph.Points : [];
+        var curve = notePoints.ToList();
+
+        // A curve that has four points has no room for one more; its first or last point then moves to the edge of the note.
+        if (curve[0].Offset > 0 && curve.Count < MostPoints)
+        {
+            curve.Insert(0, (0, curve[0].Value));
+        }
+
+        if (curve[^1].Offset < GuitarBendKind.EndOffset && curve.Count < MostPoints)
+        {
+            curve.Add((GuitarBendKind.EndOffset, curve[^1].Value));
+        }
+
+        graph.Load(curve);
+        return graph.Points;
     }
 
     /// <summary>"" when the points are a curve of the grid that can be written as a bend, else the sentence that says why not.</summary>

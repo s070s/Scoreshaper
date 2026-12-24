@@ -296,7 +296,8 @@ public sealed class Stage2Marks
     {
         if (note.BendPoints is { Count: > 0 } points)
         {
-            Put($"{key}.bend", "bend", bar, Points(points));
+            // A flat end or start and the same bend without it sound alike; a saved file is read back without it (see BendPlaceFixer).
+            Put($"{key}.bend", "bend", bar, Points(BendGraph.WithoutFlatEnds([.. points], point => point.Value)));
             if (note.BendStyle == BendStyle.Fast)
             {
                 Put($"{key}.bendfast", FastBendName, bar, note.BendStyle.ToString());

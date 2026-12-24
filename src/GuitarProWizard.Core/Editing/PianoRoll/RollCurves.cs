@@ -116,12 +116,12 @@ public static class RollCurves
 
         if (note.BendPoints is { Count: > 0 } bend)
         {
-            return Make(FromBendPoints(bend, ticks), RollCurveSource.Bend);
+            return Make(FromBendPoints(bend, ticks, holdsFirstHeight: true), RollCurveSource.Bend);
         }
 
         if (note.Beat.WhammyBarPoints is { Count: > 0 } whammy)
         {
-            return Make(FromBendPoints(whammy, ticks), RollCurveSource.Whammy);
+            return Make(FromBendPoints(whammy, ticks, holdsFirstHeight: false), RollCurveSource.Whammy);
         }
 
         var vibrato = note.Vibrato != VibratoType.None ? note.Vibrato : note.Beat.Vibrato;
@@ -325,8 +325,11 @@ public static class RollCurves
     private static RollCurve? Make(IReadOnlyList<PitchWheelPoint> points, RollCurveSource source) =>
         points.Count == 0 ? null : new RollCurve(points, KindOf(points), source);
 
-    /// <summary>A Guitar Pro bend or whammy bar as wheel points: its position 0 to 60 along the note's length, its value in quarter tones (half a semitone, 256 wheel units); it starts at the note's pitch when its first point is later.</summary>
-    private static List<PitchWheelPoint> FromBendPoints(IEnumerable<BendPoint> bend, int noteTicks)
+    /// <summary>
+    /// A Guitar Pro bend or whammy bar as wheel points: its position 0 to 60 along the note's length, its value in quarter tones (half a semitone, 256 wheel units). When its first
+    /// point is later than the note start, a bend holds that height from the start (a held pre-bend) and a whammy bar starts at the note's pitch.
+    /// </summary>
+    private static List<PitchWheelPoint> FromBendPoints(IEnumerable<BendPoint> bend, int noteTicks, bool holdsFirstHeight)
     {
         var points = new List<PitchWheelPoint>();
         foreach (var point in bend)
@@ -335,7 +338,7 @@ public static class RollCurves
             int value = (int)Math.Clamp(Math.Round(point.Value * QuarterToneWheel), NotePerformance.MinWheel, NotePerformance.MaxWheel);
             if (points.Count == 0 && tick > 0)
             {
-                points.Add(new PitchWheelPoint(0, 0));
+                points.Add(new PitchWheelPoint(0, holdsFirstHeight ? value : 0));
             }
 
             if (points.Count > 0 && points[^1].Tick == tick)

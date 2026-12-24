@@ -2,6 +2,8 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -9,6 +11,109 @@ public class BendCurveTests
 {
     private const int Quarter = 960;
     private const int Semitone = BendCurve.WheelPerSemitone;
+    private const int Centre = 8192;
+    private const string OneQuarter = "\\title \"T\" . \\track \"A\" :4 5.6 r r r |";
+    private const string QuarterTiedToAWhole = "\\title \"T\" . \\track \"A\" :4 r r r 5.6 | -.6.1 |";
+
+    /// <summary>The pitch-wheel events of the song's MIDI file, as (tick, wheel position).</summary>
+    internal static List<(long Time, int Value)> WheelOf(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetTimedEvents().Where(timed => timed.Event is PitchBendEvent)
+            .Select(timed => (timed.Time, (int)((PitchBendEvent)timed.Event).PitchValue))];
+
+    private static List<(long Time, int Value)> WheelOfAQuarterWith(params PitchWheelPoint[] points)
+    {
+        var score = TestSongs.FromAlphaTex(OneQuarter);
+        NotePerformances.Set(ScoreFacts.AllNotes(score).First(), new NotePerformance(PitchWheel: points));
+
+        // alphaTab puts its own centre event at the note start; the same position twice is one position of the wheel.
+        return [.. WheelOf(score).Distinct()];
+    }
+
+    [Fact]
+    public void MidiSave_WritesTheLineBetweenTwoPoints_EveryTenTicks_SoTheBendGlides()
+    {
+        var wheel = WheelOfAQuarterWith(new PitchWheelPoint(0, 0), new PitchWheelPoint(80, 1024));
+
+        var line = Enumerable.Range(0, 9).Select(step => (10L * step, Centre + (128 * step)));
+        Assert.Equal([.. line, (959L, Centre)], wheel);
+    }
+
+    [Fact]
+    public void MidiSave_OfAFlatSlope_WritesOneEventForEvery32WheelSteps()
+    {
+        var wheel = WheelOfAQuarterWith(new PitchWheelPoint(0, 0), new PitchWheelPoint(320, 128));
+
+        Assert.Equal([(0L, Centre), (80L, Centre + 32), (160L, Centre + 64), (240L, Centre + 96), (320L, Centre + 128), (959L, Centre)], wheel);
+    }
+
+    [Fact]
+    public void MidiSave_OfPointsOneTickApart_KeepsTheJump_SoASquareStaysSquare()
+    {
+        var wheel = WheelOfAQuarterWith(new PitchWheelPoint(0, 512), new PitchWheelPoint(399, 512), new PitchWheelPoint(400, 0), new PitchWheelPoint(799, 0));
+
+        Assert.Equal([(0L, Centre), (0L, Centre + 512), (399L, Centre + 512), (400L, Centre), (799L, Centre), (959L, Centre)], wheel);
+    }
+
+    private static List<SelectedItem> NoteOfBeat(int beat) => [new SelectedItem(new BeatPosition(0, 0, 0, 0, beat), null)];
+
+    /// <summary>Saves as Guitar Pro (the save must succeed and warn of one rounded curve), reopens and gives the first note's bend as "position:height".</summary>
+    private static string SavedBend(Score score)
+    {
+        using var folder = new TempFolder("bendfile");
+        string path = Path.Combine(folder.Path, "bend.gp");
+
+        string problem = new SongSaver(file => { File.Delete(file); return ""; }, _ => true, null, false).Save(score, path, null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Contains("pitch wheel became bend or vibrato (1 note)", warning, StringComparison.Ordinal);
+        var points = ScoreFacts.AllNotes(ScoreReader.LoadFile(path)).First().BendPoints;
+        Assert.NotNull(points);
+        return string.Join(' ', points.Select(point => FormattableString.Invariant($"{point.Offset:0.#}:{point.Value:0.#}")).Distinct());
+    }
+
+    // A quarter gets the whole cycle of the dialog's first settings; a dotted eighth ends while the curve is still near its top.
+    [Theory]
+    [InlineData(":4 5.6 r r r |", "8:0 22:2 38:2 52:0")]
+    [InlineData("5.6.8{d} r.16 r.4 r.2 |", "10:0 30:2")]
+    public void GuitarProSave_OfTheFirstSettingsOfBendAndVibrato_SavesTheNearestBend(string bar, string expected)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" " + bar);
+        Assert.True(new BendCommand(NoteOfBeat(0), new BendSettings()).Apply(score).Success);
+
+        Assert.Equal(expected, SavedBend(score));
+    }
+
+    [Theory]
+    [InlineData("0:0 160:256 320:512 480:1024 640:512 800:0", "0:0 30:4 50:0")]
+    [InlineData("0:0 240:512 480:1024 720:0", "0:0 30:4 45:0")]
+    public void GuitarProSave_OfADrawnCurveWithTooManyPoints_KeepsItsStartPeakAndEnd(string wheel, string expected)
+    {
+        var score = TestSongs.FromAlphaTex(OneQuarter);
+        var points = wheel.Split(' ').Select(pair => pair.Split(':'))
+            .Select(parts => new PitchWheelPoint(int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture)));
+        NotePerformances.Set(ScoreFacts.AllNotes(score).First(), new NotePerformance(PitchWheel: [.. points]));
+
+        Assert.Equal(expected, SavedBend(score));
+    }
+
+    [Fact]
+    public void GuitarProSave_OfARampOnATiedNote_MeasuresTheCurveAgainstTheWholeTie()
+    {
+        var score = TestSongs.FromAlphaTex(QuarterTiedToAWhole);
+        Assert.True(new BendRampCommand(NoteOfBeat(3), 200, 200, RampCurve.Straight, 100).Apply(score).Success);
+
+        Assert.Equal("0:0 30:4", SavedBend(score));
+    }
+
+    [Fact]
+    public void GuitarProSave_OfAnEnvelopeOnATiedNote_SavesABendThatRisesAndFalls()
+    {
+        var score = TestSongs.FromAlphaTex(QuarterTiedToAWhole);
+        var envelope = new BendSettings(BendDirection.Up, 2, 200, BendShape.Envelope, 3840, 1);
+        Assert.True(new BendCommand(NoteOfBeat(3), envelope).Apply(score).Success);
+
+        Assert.Equal("0:0 12:4 36:4 48:0", SavedBend(score));
+    }
 
     private static IReadOnlyList<(int Tick, int Value)> Curve(BendSettings settings, int noteTicks = Quarter) =>
         [.. BendCurve.Points(settings, noteTicks).Select(point => (point.Tick, point.Value))];

@@ -159,8 +159,7 @@ public class BendGraphEditorTests
     [InlineData("0:0 30:6 60:0", "Bend and release", "1 1/2 tones")]
     [InlineData("0:2 60:2", "Pre-bend", "1/2 tone")]
     [InlineData("0:6 30:6 60:0", "Pre-bend and release", "1 1/2 tones")]
-    [InlineData("0:4 60:0", "Pre-bend and release", "1 tone")]
-    [InlineData("0:0 60:4", "Bend", "1 tone")]
+    [InlineData("0:4 30:4 60:0", "Pre-bend and release", "1 tone")]
     public void ACurveThatIsAKindAtAListedHeight_ShowsAsThatKindAndHeight(string curve, string type, string height)
     {
         Assert.Equal([(TypeKey, type), (HeightKey, height)], Field(CurveKey).SettingsFollowingCurve!(curve));
@@ -170,6 +169,8 @@ public class BendGraphEditorTests
     [InlineData("0:0 15:5 60:5")]
     [InlineData("0:0 10:3 60:5")]
     [InlineData("0:3 60:3")]
+    [InlineData("0:0 60:4")]
+    [InlineData("0:4 60:0")]
     [InlineData("0:0 20:8 40:8 60:2")]
     public void AnyOtherCurve_ShowsAsCustomCurve_WithTheHeightLeftAlone(string curve)
     {
