@@ -135,6 +135,12 @@ internal sealed record OldTrack(string Name, int Channel, int EffectChannel, int
     /// <summary>Every beat is dotted.</summary>
     public bool IsDotted { get; init; }
 
+    /// <summary>The track's own mark "show the tuning" (songs without it hid their tuning).</summary>
+    public bool ShowsTuning { get; init; }
+
+    /// <summary>The pitch of the lowest string; 38 is drop D.</summary>
+    public int LowestString { get; init; } = 40;
+
     public bool IsOnDrumChannel => Channel == 10 || EffectChannel == 10;
 }
 
@@ -254,10 +260,10 @@ internal static class OldGuitarProFile
 
     private static void WriteTrack(BinaryWriter writer, OldTrack track)
     {
-        writer.Write((byte)(track.IsMarked ? 0x01 : 0)); // the drum mark
+        writer.Write((byte)((track.IsMarked ? 0x01 : 0) | (track.ShowsTuning ? 0x80 : 0))); // the drum mark and the tuning mark
         WriteByteSized(writer, track.Name, StringNameBytes);
         writer.Write(GuitarStrings);
-        foreach (int pitch in Tuning)
+        foreach (int pitch in Tuning.Select((pitch, index) => index == GuitarStrings - 1 ? track.LowestString : pitch))
         {
             writer.Write(track.IsOnDrumChannel ? 0 : pitch);
         }

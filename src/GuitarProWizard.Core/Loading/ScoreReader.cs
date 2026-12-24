@@ -126,6 +126,7 @@ public static class ScoreReader
             TempoFixer.MakeOldMarksJumps(score, bytes);
             ConcertKeyFixer.Fix(score, bytes);
             MissingChordFixer.Fix(score);
+            TrackViewFixer.Fix(score);
             return score;
         }
     }

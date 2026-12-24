@@ -1,5 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Tests.Editing.Stage2;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Tests.Tracks;
@@ -89,6 +91,35 @@ public class Stage3StaffNamesTests
 
         Assert.True(new StaffNamesCommand(StaffNameChoice.Short, true).Apply(score).Success);
         Assert.Equal(shownTexts.Count, EditorTexts(score).Count);
+    }
+
+    // Two guitars in drop D in an old file; only the marked ones carry the file's "show the tuning".
+    private static Score OldSong(bool marksFirst, bool marksSecond) => ScoreReader.Load(OldGuitarProFile.Make(true,
+        new OldTrack("Lead", 1, 2, 25) { ShowsTuning = marksFirst, LowestString = 38 },
+        new OldTrack("Second", 3, 4, 25) { ShowsTuning = marksSecond, LowestString = 38 }));
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AnOldGuitarProSong_ShowsEveryTuning_AndTheSongsChoiceDecidesIt(bool marksFirst, bool marksSecond)
+    {
+        var score = OldSong(marksFirst, marksSecond);
+        Assert.Null(score.Stylesheet.PerTrackDisplayTuning);
+        Assert.Null(score.Stylesheet.PerTrackChordDiagramsOnTop);
+        Assert.True(score.Stylesheet.GlobalDisplayTuning);
+        int shown = EditorTexts(score).Count;
+        // A save keeps the song's choice only, so the saved song draws what the opened one must draw.
+        Assert.Equal(EditorTexts(TestSongs.RoundTrip(score)).Count, shown);
+
+        Assert.True(new StaffNamesCommand(StaffNameChoice.Short, false).Apply(score).Success);
+        var hidden = EditorTexts(score).Count;
+        Assert.True(new StaffNamesCommand(StaffNameChoice.Short, true).Apply(score).Success);
+        var shownAgain = EditorTexts(score).Count;
+        Assert.True(hidden < shownAgain);
+
+        Assert.True(new MoveTrackCommand(0, 1).Apply(score).Success);
+        Assert.Equal(shownAgain, EditorTexts(score).Count);
     }
 
     [Fact]
