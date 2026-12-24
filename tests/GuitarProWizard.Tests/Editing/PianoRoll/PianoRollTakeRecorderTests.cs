@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Playback;
 
@@ -241,17 +242,17 @@ public class PianoRollTakeRecorderTests
     }
 
     [Fact]
-    public void The_same_key_on_two_devices_is_two_notes()
+    public void The_same_key_on_two_devices_at_one_place_is_one_note_with_the_louder_velocity()
     {
+        // No finer step down to 1/64 can tell hits 5 ms apart.
         var recorder = Started();
-        recorder.Feed(MidiInputEvent.NoteOn(C4, 90, StartClock + 500, "A"));
-        recorder.Feed(MidiInputEvent.NoteOn(C4, 80, StartClock + 500, "B"));
+        recorder.Feed(MidiInputEvent.NoteOn(C4, 80, StartClock + 500, "A"));
+        recorder.Feed(MidiInputEvent.NoteOn(C4, 90, StartClock + 505, "B"));
         recorder.Feed(MidiInputEvent.NoteOff(C4, StartClock + 1000, "A"));
 
-        var take = recorder.Stop(StartClock + 1500);
+        var note = Assert.Single(recorder.Stop(StartClock + 1500).Notes);
 
-        Assert.Equal([90, 80], take.Notes.Select(note => note.Velocity));
-        Assert.Equal([960, 1920], take.Notes.Select(note => note.ExactLengthTicks));
+        Assert.Equal((90, 960L), (note.Velocity, note.WrittenStartTick));
     }
 
     [Fact]
@@ -326,6 +327,62 @@ public class PianoRollTakeRecorderTests
     public void An_event_with_a_pitch_or_velocity_out_of_range_is_refused(int pitch, int velocity)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => MidiInputEvent.NoteOn(pitch, velocity, 0));
+    }
+
+    /// <summary>A take on the grid with hits of one key at these ticks, each held for 50 ticks.</summary>
+    private static RollTake Hits(int gridStep, params (long Tick, int Velocity)[] hits)
+    {
+        var recorder = new RollTakeRecorder();
+        recorder.Start(RollTempoMap.Steady(120), 0, StartClock, gridStep);
+        foreach (var (tick, velocity) in hits)
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(C4, velocity, StartClock + Ms(tick)));
+            recorder.Feed(MidiInputEvent.NoteOff(C4, StartClock + Ms(tick + 50)));
+        }
+
+        return recorder.Stop(StartClock + Ms(4000));
+    }
+
+    [Fact]
+    public void Faster_hits_of_one_key_than_the_grid_are_written_finer()
+    {
+        var take = Hits(480, (0, 90), (240, 90), (480, 90), (720, 90));
+
+        Assert.Equal([0L, 240, 480, 960], take.Notes.Select(note => note.WrittenStartTick));
+        Assert.Equal([0L, 240, 480, 720], take.Notes.Select(note => note.ExactStartTick));
+    }
+
+    [Fact]
+    public void Two_eighths_on_one_key_with_a_quarter_grid_are_both_written()
+    {
+        var take = Hits(960, (480, 90), (960, 90));
+
+        Assert.Equal([480L, 960], take.Notes.Select(note => note.WrittenStartTick));
+    }
+
+    [Theory]
+    [InlineData("\\title \"T\" . :4 r r r r |")]
+    [InlineData("\\title \"T\" . \\track \"K\" \\instrument 0 :4 r r r r |")]
+    [InlineData("\\title \"T\" . \\track \"D\" \\instrument percussion :4 r r r r |")]
+    public void A_take_faster_than_the_grid_is_not_refused(string alphaTex)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        // Sixteenths on one key with a grid of an eighth; 38 is the snare on a drum track.
+        var recorder = new RollTakeRecorder();
+        recorder.Start(RollTempoMap.Steady(120), 0, StartClock, 480);
+        foreach (long tick in new long[] { 0, 240, 480, 720 })
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(screen.Score.Tracks[0].Staves[0].IsPercussion ? 38 : C4, 90, StartClock + Ms(tick)));
+            recorder.Feed(MidiInputEvent.NoteOff(screen.Score.Tracks[0].Staves[0].IsPercussion ? 38 : C4, StartClock + Ms(tick + 200)));
+        }
+
+        var result = screen.Apply(new RollRecordTakeCommand(0, 0, 0, recorder.Stop(StartClock + Ms(1000)), 480));
+
+        Assert.True(result.Success, result.Message);
+        var written = RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0));
+        Assert.Equal(4, written.Count);
+        Assert.Equal(4, written.Select(note => note.WrittenStart).Distinct().Count());
+        Assert.DoesNotContain(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes), note => note.IsTieDestination);
     }
 
     [Fact]

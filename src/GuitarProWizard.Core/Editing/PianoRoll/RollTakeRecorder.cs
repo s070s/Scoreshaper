@@ -21,6 +21,9 @@ public readonly record struct RecordedNote(int Pitch, int Velocity, long ExactSt
     /// <summary>How far the exact start is from the written start, in ticks: negative when played early, positive when late.</summary>
     public int StartOffsetTicks => (int)(ExactStartTick - WrittenStartTick);
 
+    /// <summary>How far light tidying moved the exact start: the key went down at <see cref="ExactStartTick"/> plus this.</summary>
+    public int TidiedTicks { get; init; }
+
     /// <summary>How much longer the exact note is than the written one, in ticks (negative when shorter).</summary>
     public int LengthOffsetTicks => ExactLengthTicks - WrittenLengthTicks;
 }
@@ -54,6 +57,7 @@ public sealed class RollTakeRecorder
     public const int CloseFraction = 4;
 
     private const int DefaultStepTicks = 240;
+    private const int FinestStepTicks = 60; // a 64th note
 
     private readonly Dictionary<(string Device, int Pitch), HeldNote> heldNotes = [];
     private readonly List<(double On, double Off, int Pitch, int Velocity)> finishedNotes = [];
@@ -151,7 +155,7 @@ public sealed class RollTakeRecorder
         PedalUp(clockMilliseconds);
         IsRecording = false;
         var runs = RunsUntil(clockMilliseconds);
-        var notes = NotesOf(runs).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
+        var notes = SeparateSharedPlaces([.. NotesOf(runs)]).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
         var pedals = finishedPedals.Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
         var spans = playOrder is null ? null : RollPlayOrder.SpansOf(runs);
         return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals, spans);
@@ -292,10 +296,42 @@ public sealed class RollTakeRecorder
             return null;
         }
 
-        long writtenStart = RoundToGrid(exactStart);
-        int writtenLength = (int)Math.Max(stepTicks, RoundToGrid(exactLength));
-        bool tidyStart = tidying == RollTidying.Light && Math.Abs(exactStart - writtenStart) * CloseFraction <= stepTicks;
-        return new RecordedNote(note.Pitch, note.Velocity, tidyStart ? writtenStart : exactStart, exactLength, writtenStart, writtenLength);
+        return NoteOnStep(note.Pitch, note.Velocity, exactStart, exactLength, stepTicks);
+    }
+
+    /// <summary>The note written on the grid of this step.</summary>
+    private RecordedNote NoteOnStep(int pitch, int velocity, long playedStart, int playedLength, int step)
+    {
+        long writtenStart = RoundToGrid(playedStart, step);
+        int writtenLength = (int)Math.Max(step, RoundToGrid(playedLength, step));
+        bool tidyStart = tidying == RollTidying.Light && Math.Abs(playedStart - writtenStart) * CloseFraction <= step;
+        long exactStart = tidyStart ? writtenStart : playedStart;
+        return new RecordedNote(pitch, velocity, exactStart, playedLength, writtenStart, writtenLength) { TidiedTicks = (int)(playedStart - exactStart) };
+    }
+
+    /// <summary>
+    /// Hits of one key that are rounded to the same place (played faster than the grid) are written finer, half a step at a time down to a 64th, until
+    /// their places differ. Two that still share a place then are one, the louder.
+    /// </summary>
+    private List<RecordedNote> SeparateSharedPlaces(List<RecordedNote> notes)
+    {
+        int step = stepTicks;
+        while (step > FinestStepTicks)
+        {
+            step = Math.Max(step / 2, FinestStepTicks);
+            var shared = Enumerable.Range(0, notes.Count)
+                .GroupBy(index => (notes[index].Pitch, notes[index].WrittenStartTick))
+                .Where(place => place.Count() > 1)
+                .SelectMany(place => place)
+                .ToList();
+            foreach (int index in shared)
+            {
+                var note = notes[index];
+                notes[index] = NoteOnStep(note.Pitch, note.Velocity, note.ExactStartTick + note.TidiedTicks, note.ExactLengthTicks, step);
+            }
+        }
+
+        return [.. notes.GroupBy(note => (note.Pitch, note.WrittenStartTick)).Select(place => place.MaxBy(note => note.Velocity))];
     }
 
     private RecordedPedal? ToRecordedPedal((double Down, double Up) pedal)
@@ -319,5 +355,5 @@ public sealed class RollTakeRecorder
     }
 
     /// <summary>The nearest grid line (half a step rounds up); the grid counts from tick 0, as the roll's grid does.</summary>
-    private long RoundToGrid(long ticks) => (ticks + stepTicks / 2) / stepTicks * stepTicks;
+    private static long RoundToGrid(long ticks, int step) => (ticks + step / 2) / step * step;
 }
