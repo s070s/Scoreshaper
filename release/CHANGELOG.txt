@@ -57,6 +57,8 @@ Editing
 - Deleting the last track, or undoing Add track, while the song plays no longer ends in the "unexpected problem" box; the same for Undo and Redo from the keyboard after adding, duplicating or deleting a track.
 - In the Tuning window, Enter keeps the notes you typed, and a wrong note is refused instead of being replaced.
 - Opening a tool window or the Kit map during a recording ends the take first, so Cancel no longer throws it away.
+- Length keys, ties, new time signatures and the voice tools are much faster on long songs: Move to voice on a whole 1,000-bar song takes seconds instead of minutes.
+- Length changes leave grace notes as they are, and the status line says so when only grace notes are selected.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
