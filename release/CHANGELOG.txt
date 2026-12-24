@@ -54,6 +54,9 @@ Editing
 - Selecting a whole bar, track or song leaves out voices that have nothing in them, so length, rest, Clear bar, Chord builder and other tools work on Guitar Pro songs with several voice places.
 - Words under held notes and rests show in the Lyrics window and are no longer deleted when you change another word.
 - A line with more tracks than fit the window can be scrolled through (wheel, Page up and Page down, a new scroll bar in the line view), and the music follows the cursor's track.
+- Deleting the last track, or undoing Add track, while the song plays no longer ends in the "unexpected problem" box; the same for Undo and Redo from the keyboard after adding, duplicating or deleting a track.
+- In the Tuning window, Enter keeps the notes you typed, and a wrong note is refused instead of being replaced.
+- Opening a tool window or the Kit map during a recording ends the take first, so Cancel no longer throws it away.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
