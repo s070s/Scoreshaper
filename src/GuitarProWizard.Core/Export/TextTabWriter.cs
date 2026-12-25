@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Export;
@@ -168,16 +169,14 @@ public static class TextTabWriter
         int stringCount = bar.Staff.Tuning.Count;
         int nominalColumns = (int)Math.Round(bar.MasterBar.CalculateDuration() / TicksPerEighth * ColumnsPerEighth);
         // A bar marked "repeat the previous bar" shows the notes it plays; its width stays its own.
-        var beats = SimileWriter.PlayedBar(bar).Voices.SelectMany(voice => voice.Beats).ToList();
+        var played = SimileWriter.PlayedBar(bar);
+        // A voice nobody plays in can hold a placeholder beat (Guitar Pro 7 and 8 files do), which is no empty space.
+        var beats = played.Voices.Where(voice => !voice.IsEmpty).SelectMany(voice => voice.Beats).ToList();
         var groups = NoteGroups(bar, beats, stringCount);
         var placed = Place(groups);
         int width = LeadingFillers + Math.Max(nominalColumns, placed.Count == 0 ? 0 : placed[^1].Column + placed[^1].Width + NoteGap);
         var lines = Enumerable.Range(0, stringCount).Select(_ => Enumerable.Repeat(Filler, width).ToArray()).ToArray();
-        foreach (var beat in beats.Where(beat => beat.IsEmpty))
-        {
-            BlankOut(lines, beat);
-        }
-
+        BlankEmptySpace(lines, played, beats);
         foreach (var (column, _, tokens) in placed)
         {
             foreach (var (line, token) in tokens)
@@ -231,17 +230,35 @@ public static class TextTabWriter
 
     private static int ColumnOf(double ticks) => (int)Math.Round(ticks / TicksPerEighth * ColumnsPerEighth);
 
-    private static void BlankOut(char[][] lines, Beat beat)
+    /// <summary>
+    /// Writes empty space as blanks, only where no other voice has a beat. A bar in which no voice has anything is blank only when its first voice
+    /// is empty space from start to end; a shorter beat there is a placeholder.
+    /// </summary>
+    private static void BlankEmptySpace(char[][] lines, Bar bar, List<Beat> beats)
     {
-        int from = LeadingFillers + ColumnOf(beat.PlaybackStart);
-        int to = Math.Min(LeadingFillers + ColumnOf(beat.PlaybackStart + beat.PlaybackDuration), lines[0].Length);
-        foreach (var line in lines)
+        int width = lines[0].Length;
+        var gaps = beats.Where(beat => beat.IsEmpty);
+        if (beats.Count == 0 && bar.Voices.Count > 0 && EmptySpaceFile.IsWholeBarGap(bar.Voices[0]))
         {
-            for (int column = from; column < to; column++)
+            gaps = bar.Voices[0].Beats;
+        }
+
+        var taken = beats.Where(beat => !beat.IsEmpty).SelectMany(beat => ColumnsOf(beat, width)).ToHashSet();
+        foreach (int column in gaps.SelectMany(beat => ColumnsOf(beat, width)).Where(column => !taken.Contains(column)))
+        {
+            foreach (var line in lines)
             {
                 line[column] = Blank;
             }
         }
+    }
+
+    /// <summary>The columns of a bar's lines that the beat lasts over.</summary>
+    private static IEnumerable<int> ColumnsOf(Beat beat, int width)
+    {
+        int from = LeadingFillers + ColumnOf(beat.PlaybackStart);
+        int to = Math.Min(LeadingFillers + ColumnOf(beat.PlaybackStart + beat.PlaybackDuration), width);
+        return Enumerable.Range(from, Math.Max(0, to - from));
     }
 
     private static List<(int Column, string Text)> ChordNamesOf(List<Beat> beats) =>

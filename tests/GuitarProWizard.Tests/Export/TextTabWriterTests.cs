@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Export;
@@ -103,6 +104,63 @@ public sealed class TextTabWriterTests : IDisposable
 
         Assert.Contains($"E|-5-----      7-----------|", text);
         Assert.Contains($"e|-------      ------------|", text);
+    }
+
+    /// <summary>True when a string line of the tab has a blank.</summary>
+    private static bool HasHole(string tab) => tab.Split("\r\n").Any(line => line.Contains('|') && line[2..].Contains(' '));
+
+    /// <summary>A voice nobody plays in, as alphaTab reads it from a Guitar Pro 7 file: one empty quarter at the bar's start.</summary>
+    private static void AddUnusedVoice(Bar bar)
+    {
+        var voice = new Voice();
+        bar.AddVoice(voice);
+        voice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter });
+    }
+
+    [Fact]
+    public void Write_ASongThroughAGuitarProFile_HasNoHoleForItsUnusedVoices()
+    {
+        var score = Song(":4 0.6 2.6 3.6 0.6 | r r r r |");
+        string oneVoice = TabOf(score);
+        // Every bar of a staff has the same number of voices.
+        foreach (var bar in score.Tracks[0].Staves[0].Bars)
+        {
+            AddUnusedVoice(bar);
+            AddUnusedVoice(bar);
+            AddUnusedVoice(bar);
+        }
+
+        score.Finish(new AlphaTab.Settings());
+
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal(4, reopened.Tracks[0].Staves[0].Bars[0].Voices.Count);
+        Assert.Equal(oneVoice, TabOf(score));
+        Assert.Equal(oneVoice, TabOf(reopened));
+    }
+
+    [Fact]
+    public void Write_ABarWhoseVoicesAreAllUnused_HasOnlyDashes()
+    {
+        var score = Song(":4 5.6 r r r | r |");
+        var second = score.Tracks[0].Staves[0].Bars[1];
+        second.Voices.RemoveAt(0);
+        AddUnusedVoice(second);
+        score.Finish(new AlphaTab.Settings());
+
+        Assert.False(HasHole(TabOf(score)));
+    }
+
+    [Fact]
+    public void Write_EmptySpaceUnderTheNotesOfAnotherVoice_KeepsItsDashes()
+    {
+        var score = Song("\\voice :4 5.6 r 7.6 r | \\voice :4 r 3.5 r r |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].IsEmpty = true;
+
+        string tab = TabOf(score);
+
+        Assert.False(HasHole(tab));
+        Assert.Contains("A|-------3---", tab);
     }
 
     [Fact]
