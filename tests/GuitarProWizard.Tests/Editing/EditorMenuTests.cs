@@ -479,6 +479,64 @@ public class EditorMenuTests
         Assert.Null(EditorKeys.Find("F10", false, false));
     }
 
+    // Ten bars of four quarter notes at 120 beats per minute (2000 ms a bar); the frets of a bar are its number.
+    private static readonly string TenBars =
+        "\\title \"Ten\" . \\tempo 120 :4 " + string.Join(" | ", Enumerable.Range(1, 10).Select(bar => $"{bar}.6 {bar}.6 {bar}.6 {bar}.6")) + " |";
+
+    private const double InBarNine = 8 * 2000 + 10;
+
+    private static EditorScreen OpenTenBars()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TenBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    /// <summary>A right-click in bar 3 beside the note heads: the cursor goes there and nothing is selected.</summary>
+    private static Hit BesideTheNotesOfBarThree(EditorScreen screen) => new(0, StaffKind.Tab, BeatAt(screen, 2, 0), null, 1, 43);
+
+    private static List<double> FirstFrets(EditorScreen screen) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats[0].Notes[0].Fret)];
+
+    [Fact]
+    public void DeleteBar_DeletesTheClickedBar_AlsoAfterTheCursorWentOn()
+    {
+        var screen = OpenTenBars();
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+        var items = menu.Items(menu.Select(BesideTheNotesOfBarThree(screen), 0)!.Value);
+        screen.Cursor.GoToBar(8);
+
+        Assert.True(Find(items, "Bar", "Delete bar").Run!().Success);
+
+        Assert.Equal([1d, 2d, 4d, 5d, 6d, 7d, 8d, 9d, 10d], FirstFrets(screen));
+    }
+
+    [Fact]
+    public void TheTempoWindow_OpensForTheClickedBar_WhileTheSongPlaysAndTheCursorIsHeld()
+    {
+        using var folder = new TempFolder("menuhold");
+        var screen = OpenTenBars();
+        using var transport = new EditorTransport(screen);
+        var toolbar = new EditorToolbar(screen);
+        string asked = "";
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            asked = request.Preview(request.Values);
+            return null;
+        });
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, runner);
+        transport.Begin();
+
+        using var hold = transport.HoldCursor();
+        var items = menu.Items(menu.Select(BesideTheNotesOfBarThree(screen), 0)!.Value);
+        transport.Tick(InBarNine);
+        Assert.True(Find(items, "Bar", "Tempo…").Run!().Success);
+
+        Assert.StartsWith("Bar 3:", asked);
+    }
+
     [Fact]
     public void ToolsSubmenu_ListsTheToolsByGroupWithTheirKeys_AndRunsOneAsOneUndoStep()
     {

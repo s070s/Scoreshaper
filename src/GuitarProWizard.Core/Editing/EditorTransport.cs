@@ -118,6 +118,36 @@ public sealed class EditorTransport : IDisposable
     private IReadOnlyList<PlayedBar> playedBars = [];
     private CountIn? countInAtFullVolume;
 
+    private int openHolds;
+
+    /// <summary>True while a menu, a box or a window works on the cursor's place: the player leaves the cursor alone then.</summary>
+    private bool IsCursorHeld => openHolds > 0;
+
+    /// <summary>
+    /// Keeps the playing song from moving the cursor until the result is disposed (a click or a menu may still move it). Holds are counted,
+    /// so the cursor follows again only when the last one is given back; while the song is stopped a hold changes nothing.
+    /// </summary>
+    public IDisposable HoldCursor()
+    {
+        openHolds++;
+        return new CursorHold(this);
+    }
+
+    private sealed class CursorHold(EditorTransport transport) : IDisposable
+    {
+        private EditorTransport? held = transport;
+
+        public void Dispose()
+        {
+            if (held is { openHolds: > 0 })
+            {
+                held.openHolds--;
+            }
+
+            held = null;
+        }
+    }
+
     /// <summary>The user scrolled, so the window stays where it is until <see cref="ResumeFollowing"/>.</summary>
     public bool IsFollowPaused { get; private set; }
 
@@ -131,6 +161,7 @@ public sealed class EditorTransport : IDisposable
     public void Dispose()
     {
         screen.History.Changed -= OnSongChanged;
+        openHolds = 0; // the song is closed: a hold given back later does nothing
     }
 
     /// <summary>Makes the song's sound now, while nothing happens (a short wait after the last edit), so Play starts at once. False with no change when it cannot be made.</summary>
@@ -423,20 +454,20 @@ public sealed class EditorTransport : IDisposable
         Highlight = null;
     }
 
-    /// <summary>The sound stopped for good: the cursor goes back to where playing began.</summary>
+    /// <summary>The sound stopped for good: the cursor goes back to where playing began, unless it is held.</summary>
     public void Stop()
     {
         Pause();
         var beat = origin is null ? null : Selection.Find(screen.Score, origin);
         origin = null;
-        if (beat is not null)
+        if (beat is not null && !IsCursorHeld)
         {
             screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
         }
     }
 
     /// <summary>
-    /// Moves the cursor and the highlight to the beats that sound at the time (milliseconds into the sound). True when
+    /// Moves the cursor (unless it is held) and the highlight to the beats that sound at the time (milliseconds into the sound). True when
     /// they changed since the last call, so the overlay is drawn again only then.
     /// </summary>
     public bool Tick(double milliseconds)
@@ -446,7 +477,7 @@ public sealed class EditorTransport : IDisposable
         var beats = screen.ShownTracks
             .SelectMany(track => playback.PositionsAt(track, milliseconds, StaffHeardIn(track)).Select(place => BeatPositionOf(track, place))).ToList();
         var lead = cursorBeat is not null && beats.Contains(cursorBeat) ? cursorBeat : beats.FirstOrDefault();
-        var current = cursorBeat is null ? null : Selection.Find(screen.Score, cursorBeat);
+        var current = cursorBeat is null || IsCursorHeld ? null : Selection.Find(screen.Score, cursorBeat);
         if (current is not null)
         {
             screen.Cursor.MoveTo(current, screen.Cursor.Kind, null, null);
@@ -468,8 +499,24 @@ public sealed class EditorTransport : IDisposable
 
     private static BeatPosition BeatPositionOf(int track, PlayPosition place) => new(track, place.Staff, place.Bar, place.Voice, place.Beat);
 
-    /// <summary>Scrolls to the cursor when following is on; true when the window moved (it must be drawn again).</summary>
-    public bool Follow() => IsPlaying && !IsFollowPaused && screen.ShowCursor();
+    /// <summary>
+    /// Scrolls to the cursor when following is on, or to the bar of the play line while the cursor is held; true when the window moved
+    /// (it must be drawn again).
+    /// </summary>
+    public bool Follow()
+    {
+        if (!IsPlaying || IsFollowPaused)
+        {
+            return false;
+        }
+
+        if (!IsCursorHeld)
+        {
+            return screen.ShowCursor();
+        }
+
+        return Highlight is not null && screen.ShowBar(Highlight.Bar);
+    }
 
     /// <summary>The user scrolled the music: following stops while playing.</summary>
     public void UserScrolled() => IsFollowPaused = IsPlaying;

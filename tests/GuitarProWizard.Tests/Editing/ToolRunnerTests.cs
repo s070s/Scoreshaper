@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -257,6 +258,90 @@ public class ToolRunnerTests
         runner.Run(Sample, screen);
 
         Assert.Equal(["bar", null, null], focus);
+    }
+
+    // Ten bars of four quarter notes at 120 beats per minute (2000 ms a bar).
+    private static readonly string TenBars = "\\title \"Ten\" . \\tempo 120 :4 " + string.Join(" | ", Enumerable.Repeat("3.6 3.6 3.6 3.6", 10)) + " |";
+
+    private const double InBarNine = 8 * 2000 + 10;
+
+    /// <summary>A playing song of ten bars with the cursor in bar 3 and nothing selected.</summary>
+    private static (EditorScreen Screen, EditorTransport Transport) PlayingWithTheCursorInBarThree()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TenBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var transport = new EditorTransport(screen);
+        transport.Begin();
+        screen.Cursor.GoToBar(2);
+        return (screen, transport);
+    }
+
+    private static Beat FirstBeatOfBar(EditorScreen screen, int bar) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0];
+
+    [Fact]
+    public void TheTextWindow_WritesWhereItWasOpened_WhileTheSongPlays()
+    {
+        using var folder = new TempFolder("toolhold");
+        var (screen, transport) = PlayingWithTheCursorInBarThree();
+        using var playing = transport;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            transport.Tick(InBarNine);
+            return request.Values.With("text", "Here");
+        })
+        {
+            HoldCursor = transport.HoldCursor,
+        };
+
+        var result = runner.Run(EditorTools.Registry.ForId("beat-text")!, screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Here", FirstBeatOfBar(screen, 2).Text);
+        Assert.Null(FirstBeatOfBar(screen, 8).Text);
+    }
+
+    [Fact]
+    public void TheChordBoxWindow_WritesWhereItWasOpened_WhileTheSongPlays()
+    {
+        using var folder = new TempFolder("chordhold");
+        var (screen, transport) = PlayingWithTheCursorInBarThree();
+        using var playing = transport;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => null)
+        {
+            HoldCursor = transport.HoldCursor,
+            ShowChordBox = state =>
+            {
+                state.Name = "G5";
+                transport.Tick(InBarNine);
+                return true;
+            },
+        };
+
+        var result = runner.Run(EditorTools.Registry.ForId(ChordBoxTool.Id)!, screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotNull(FirstBeatOfBar(screen, 2).Chord);
+        Assert.Null(FirstBeatOfBar(screen, 8).Chord);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheCursorFollowsAgain_AfterAWindowWasCancelledOrFailed(bool fails)
+    {
+        using var folder = new TempFolder("toolrelease");
+        var (screen, transport) = PlayingWithTheCursorInBarThree();
+        using var playing = transport;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => fails ? throw new InvalidOperationException("window") : null)
+        {
+            HoldCursor = transport.HoldCursor,
+        };
+
+        Record.Exception(() => runner.Run(Sample, screen));
+        transport.Tick(InBarNine);
+
+        Assert.Equal(8, screen.Cursor.Bar);
     }
 
     [Fact]

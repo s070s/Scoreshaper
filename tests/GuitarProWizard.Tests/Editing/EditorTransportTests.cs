@@ -258,6 +258,82 @@ public class EditorTransportTests : IDisposable
     }
 
     [Fact]
+    public void Tick_WhileTheCursorIsHeld_MovesTheHighlightOnly_AndAfterwardsTheCursorFollowsAgain()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+        var hold = transport.HoldCursor();
+
+        Assert.True(transport.Tick(2000 + 1000 + 10));
+
+        Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Equal(1, transport.Highlight!.Bar);
+
+        hold.Dispose();
+        transport.Tick(2000 + 2000 + 10);
+        Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void Tick_WithTwoHoldsAndOneGivenBackTwice_StillLeavesTheCursor()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+        var first = transport.HoldCursor();
+        var second = transport.HoldCursor();
+
+        first.Dispose();
+        first.Dispose();
+        transport.Tick(2000 + 1000 + 10);
+        Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+
+        second.Dispose();
+        transport.Tick(2000 + 2000 + 10);
+        Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void Stop_WhileTheCursorIsHeld_LeavesTheCursorWhereItWasPut()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+        var hold = transport.HoldCursor();
+        screen.Cursor.GoToBar(3);
+
+        transport.Stop();
+        hold.Dispose();
+
+        Assert.Equal(3, screen.Cursor.Bar);
+        Assert.False(transport.IsPlaying);
+    }
+
+    [Fact]
+    public void Follow_WhileTheCursorIsHeld_ShowsTheBarThatSounds()
+    {
+        var (screen, transport) = Open(string.Join(" | ", Enumerable.Repeat(":4 1.6 1.6 1.6 1.6", 45)) + " |");
+        transport.Begin();
+        screen.Cursor.GoToBar(2);
+        using var hold = transport.HoldCursor();
+
+        transport.Tick(39 * 2000 + 10);
+
+        Assert.True(transport.Follow());
+        Assert.InRange(screen.FirstBar, 20, 39);
+        Assert.Equal(2, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void AHoldGivenBackAfterTheSongIsClosed_DoesNothing()
+    {
+        var (_, transport) = Open();
+        var hold = transport.HoldCursor();
+
+        transport.Dispose();
+
+        Assert.Null(Record.Exception(hold.Dispose));
+    }
+
+    [Fact]
     public void Stop_PutsTheCursorBackWhereItStartedButPauseLeavesItWhereItIs()
     {
         var (screen, transport) = Open();

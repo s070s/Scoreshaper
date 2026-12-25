@@ -592,9 +592,11 @@ public sealed class EditorScreen : IDisposable
     /// Scrolls so the cursor's bar and the staff of its track can be seen (a key can move the cursor out of view). True when the window must be
     /// drawn again: it moved, or nothing of it is drawn yet (a new size or zoom, or an undo).
     /// </summary>
-    public bool ShowCursor()
+    public bool ShowCursor() => ShowBar(Math.Min(Cursor.Bar, score.MasterBars.Count - 1));
+
+    /// <summary>The same for a bar that need not be the cursor's (the sounding bar while the cursor is held), with the staff of the cursor's track.</summary>
+    public bool ShowBar(int bar)
     {
-        int bar = Math.Min(Cursor.Bar, score.MasterBars.Count - 1);
         bool isNotDrawnYet = placed.Count == 0;
         if (isNotDrawnYet)
         {

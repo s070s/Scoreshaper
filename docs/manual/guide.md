@@ -1278,6 +1278,8 @@ that continue a tie carry no values of their own. A negative timing shift on the
 
 ### Play
 
+While the song plays, a right-click menu, a box of **Details** you type in, and a tool's window work on the place they were opened for: the cursor waits there until they are closed, and the music goes on following the sound.
+
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick

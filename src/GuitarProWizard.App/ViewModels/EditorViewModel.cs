@@ -50,6 +50,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorSidePanel? sidePanel;
     private EditorTransport? transport;
     private EditorMenu? menu;
+    private IDisposable? menuHold;
+    private IDisposable? detailsHold;
     private readonly ToolRunner toolRunner = new(new ToolSettingsStore(), Dialogs.AskTool);
     private SongOverview? songOverview;
     private (double X, double Y)? pointer;
@@ -80,7 +82,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         this.backupMinutes = backupMinutes;
         backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
-        SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), Dialogs.AskTuning,
+        SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), AskTuningWithCursorHeld,
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane, HearPaneSound);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
@@ -96,6 +98,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         };
         toolRunner.TrialChanged = Redraw;
         toolRunner.BeforeTrial = FinishWhatIsWaiting;
+        toolRunner.HoldCursor = () => transport?.HoldCursor();
         toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
         toolRunner.ShowChordBox = Dialogs.AskChordBox;
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
@@ -599,6 +602,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         if (mark is not null && sidePanel is not null)
         {
+            // Held before the cursor goes to the mark's bar; a tuning window holds it on its own.
+            if (!EditorSidePanel.IsChangedInWindow(EditorSidePanel.FieldOf(mark.Kind)))
+            {
+                HoldForDetails();
+            }
+
             var field = sidePanel.Open(mark, track);
             IsSidePanelShown = true;
             UpdateOverlay();
@@ -935,6 +944,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         pointer = null;
+        HoldForMenu(); // before the cursor goes to what was hit
         var target = menu.Select(screen.HitAt(x, y), track);
         UpdateOverlay();
         return target is null ? [] : menu.Items(target.Value);
@@ -948,6 +958,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return ([], 0, 0);
         }
 
+        HoldForMenu(); // before the lines are made
         var spot = OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorNote) ?? OverlayShapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorColumn);
         return (menu.Items(menu.TargetAtCursor()), spot?.X ?? 0, spot is null ? 0 : spot.Y + spot.Height);
     }
@@ -962,6 +973,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         if (entry.Opens is { } field)
         {
+            if (!EditorSidePanel.IsChangedInWindow(field))
+            {
+                HoldForDetails();
+            }
+
             IsSidePanelShown = true;
             UpdateOverlay();
             if (EditorSidePanel.IsChangedInWindow(field))
@@ -974,7 +990,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var result = entry.Run?.Invoke() ?? EditResult.Done([]);
+        var result = RunWithCursorHeld(entry.Run);
         ShowResult(result); // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
         ShowPartNotes();
         if (!result.Success)
@@ -996,6 +1012,48 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             HearBend(screen.Selection.Items.FirstOrDefault(item => !item.IsWholeBeat)?.Position);
         }
+    }
+
+    /// <summary>Runs a menu line; a window it asks with (bar count, sound, kit map, a yes or no question) works on the place the menu meant.</summary>
+    private EditResult RunWithCursorHeld(Func<EditResult>? run)
+    {
+        using var hold = transport?.HoldCursor();
+        return run?.Invoke() ?? EditResult.Done([]);
+    }
+
+    private bool AskTuningWithCursorHeld(TuningWindowState state)
+    {
+        using var hold = transport?.HoldCursor();
+        return Dialogs.AskTuning(state);
+    }
+
+    /// <summary>The playing song leaves the cursor alone from now until the menu that opens next is closed.</summary>
+    private void HoldForMenu()
+    {
+        menuHold?.Dispose();
+        menuHold = transport?.HoldCursor();
+    }
+
+    /// <summary>The menu that is about to open takes over the hold and gives it back when it is closed; null when none was taken.</summary>
+    public IDisposable? TakeMenuHold()
+    {
+        var hold = menuHold;
+        menuHold = null;
+        return hold;
+    }
+
+    /// <summary>The playing song leaves the cursor alone while a box of Details is in use (<see cref="ReleaseDetailsHold"/>).</summary>
+    public void HoldForDetails()
+    {
+        detailsHold?.Dispose(); // one of an earlier song does nothing any more
+        detailsHold = transport?.HoldCursor();
+    }
+
+    /// <summary>The box of Details lost the keyboard, or never got it.</summary>
+    public void ReleaseDetailsHold()
+    {
+        detailsHold?.Dispose();
+        detailsHold = null;
     }
 
     /// <summary>The tooltip of the red bar mark under the pointer, else the drum and its MIDI number on a drum staff, or "".</summary>

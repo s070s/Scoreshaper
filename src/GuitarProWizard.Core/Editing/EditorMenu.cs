@@ -231,7 +231,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
             Key(EditorAction.InsertBar, () => screen.Apply(new InsertBarsCommand(bar, 1))),
             Key(EditorAction.InsertBarAfter, () => InsertBarsAfter(bar)),
-            Key(EditorAction.DeleteBar, DeleteBars),
+            Key(EditorAction.DeleteBar, () => DeleteBars(bar)),
             Key(EditorAction.ClearBar),
             EndingItem(bar),
             Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
@@ -370,12 +370,12 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return count is { } howMany ? screen.Apply(new InsertBarsCommand(bar + 1, howMany)) : EditResult.Done([]);
     }
 
-    /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the cursor's bar.</summary>
-    private EditResult DeleteBars()
+    /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the bar the menu was opened for.</summary>
+    private EditResult DeleteBars(int bar)
     {
         var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
-        int first = selectedBars.Count > 0 ? selectedBars.Min() : Bar;
-        int last = selectedBars.Count > 0 ? selectedBars.Max() : Bar;
+        int first = selectedBars.Count > 0 ? selectedBars.Min() : bar;
+        int last = selectedBars.Count > 0 ? selectedBars.Max() : bar;
         return screen.Apply(new DeleteBarsCommand(first, last));
     }
 

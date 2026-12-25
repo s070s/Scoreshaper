@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 
@@ -452,6 +453,23 @@ public class EditorSidePanelTests
 
         Assert.Equal("40", panel.Value(PanelField.Velocity));
         Assert.Equal(kickVelocity, VelocityNotes.Of(beat.Notes.Single(note => MusicReader.SoundingPitch(note) == 36)));
+    }
+
+    [Fact]
+    public void SetTempo_AfterAClickOnAMarkWhileTheSongPlays_WritesTheBarOfTheMark()
+    {
+        var bars = string.Join(" | ", Enumerable.Repeat("3.6 3.6 3.6 3.6", 10));
+        var (screen, panel) = Open($"\\title \"Ten\" . \\tempo 120 :4 {bars} |");
+        using var transport = new EditorTransport(screen);
+        transport.Begin();
+        using var hold = transport.HoldCursor();
+
+        panel.Open(new FieldHit(FieldKind.Tempo, 2), 0);
+        transport.Tick(8 * 2000 + 10);
+        Assert.True(panel.Set(PanelField.Tempo, "90").Success);
+
+        Assert.Equal(120, RollPlayLine.TempoAt(screen.Score, 1));
+        Assert.Equal(90, RollPlayLine.TempoAt(screen.Score, 2));
     }
 
     [Fact]

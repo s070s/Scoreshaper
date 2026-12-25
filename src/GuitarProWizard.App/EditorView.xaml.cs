@@ -40,6 +40,8 @@ public partial class EditorView : UserControl
     public EditorView()
     {
         InitializeComponent();
+        SidePanel.GotKeyboardFocus += OnPanelGotKeyboardFocus;
+        SidePanel.IsKeyboardFocusWithinChanged += (_, _) => ReleaseDetailsHoldUnlessInUse();
         BuildMenuBar();
         BuildChoiceMenu(LineDelayMenu, EditorViewModel.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
         BuildChoiceMenu(MetronomeVolumeMenu, EditorViewModel.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
@@ -230,6 +232,35 @@ public partial class EditorView : UserControl
             var box = FindFieldControl(SidePanel, field);
             box?.Focus();
             (box as TextBox)?.SelectAll();
+            ReleaseDetailsHoldUnlessInUse(); // no box took the keyboard: nothing to hold the cursor for
+        });
+
+    /// <summary>The keyboard came into a box or a list of Details, however it got there: the playing song leaves the cursor alone while it is used.</summary>
+    private void OnPanelGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs eventArgs)
+    {
+        if (IsDetailsBox(eventArgs.NewFocus))
+        {
+            Model?.HoldForDetails();
+            return;
+        }
+
+        ReleaseDetailsHoldUnlessInUse();
+    }
+
+    /// <summary>A text box or a list (the Technique menu too). Not a button: one pressed with Enter or Space keeps the keyboard, and the cursor would stay held.</summary>
+    private static bool IsDetailsBox(IInputElement? element) => element is TextBox or ComboBox or ComboBoxItem or MenuItem;
+
+    /// <summary>
+    /// Gives the cursor back to the playing song once no box of Details has the keyboard. Looked at afterwards, when what the box committed on
+    /// leaving is written and when a move to another box of Details has arrived.
+    /// </summary>
+    private void ReleaseDetailsHoldUnlessInUse() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (!SidePanel.IsKeyboardFocusWithin || !IsDetailsBox(Keyboard.FocusedElement))
+            {
+                Model?.ReleaseDetailsHold();
+            }
         });
 
     private static Control? FindFieldControl(DependencyObject parent, PanelField field)
@@ -1147,8 +1178,10 @@ public partial class EditorView : UserControl
     /// <summary>Shows the lines as a menu at the pointer, or at the point (in the units of <paramref name="target"/>) when one is given.</summary>
     private void ShowMenu(IReadOnlyList<MenuEntry> entries, Point? at, FrameworkElement target)
     {
+        var hold = Model?.TakeMenuHold();
         if (entries.Count == 0)
         {
+            hold?.Dispose();
             return;
         }
 
@@ -1165,6 +1198,8 @@ public partial class EditorView : UserControl
             menu.Placement = PlacementMode.MousePoint;
         }
 
+        // Windows closes the menu before it raises the line's Click, so the hold is given back afterwards, not in Closed itself.
+        menu.Closed += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => hold?.Dispose());
         menu.IsOpen = true;
     }
 

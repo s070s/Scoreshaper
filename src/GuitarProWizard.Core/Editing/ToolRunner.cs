@@ -72,6 +72,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// </summary>
     public Action? BeforeTrial { get; set; }
 
+    /// <summary>
+    /// Keeps the playing song from moving the cursor while a tool runs, so its windows work on the place they were opened for; the window
+    /// supplies it (<see cref="EditorTransport.HoldCursor"/>). Unset, nothing is held.
+    /// </summary>
+    public Func<IDisposable?> HoldCursor { get; set; } = () => null;
+
     private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
 
     /// <summary>
@@ -108,6 +114,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// </summary>
     public EditResult Run(EditorTool tool, EditorScreen screen)
     {
+        using var hold = HoldCursor();
         lastChosen = null;
         var result = RunOnce(tool, screen);
         while (result.Success && lastChosen is { } chosen && tool.Continue?.Invoke(screen, chosen) is { } start)
@@ -220,8 +227,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     }
 
     /// <summary>Runs a tool at once with the settings it was last given in its dialog (its defaults before that), with no dialog: the piano roll's Q and G keys.</summary>
-    public EditResult RunSaved(EditorTool tool, EditorScreen screen) =>
-        IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool));
+    public EditResult RunSaved(EditorTool tool, EditorScreen screen)
+    {
+        using var hold = HoldCursor(); // a tool can ask a question in the middle of its run
+        return IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool));
+    }
 
     /// <summary>The settings a tool opens with: its own saved ones, or those of the tool it borrows them from (<see cref="EditorTool.SettingsFromTool"/>).</summary>
     public ToolValues SavedValues(EditorTool tool) =>
