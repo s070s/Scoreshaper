@@ -7,8 +7,8 @@
 // librosa builds the full (2 x bins)^2 matrix; here the moves are looked up in the band of the local transition only.
 namespace GuitarProWizard.AudioAddon;
 
-/// <summary>The pitch of every frame: <see cref="Hertz"/> is meaningful only where <see cref="Voiced"/> is true.</summary>
-public sealed record PitchTrack(double[] Hertz, bool[] Voiced, int HopLength, int SampleRate)
+/// <summary>The pitch of every frame: <see cref="Hertz"/> is meaningful only where <see cref="Voiced"/> is true. <see cref="VoicedChance"/> is how sure the finder is of a tone there.</summary>
+public sealed record PitchTrack(double[] Hertz, bool[] Voiced, double[] VoicedChance, int HopLength, int SampleRate)
 {
     public int FrameCount => Hertz.Length;
 
@@ -55,7 +55,8 @@ public static class PyinViterbi
             hertz[index] = candidates.BinToHertz(states[index] % candidates.BinCount);
         }
 
-        return new PitchTrack(hertz, voiced, candidates.HopLength, candidates.SampleRate);
+        double[] voicedChance = [.. candidates.Frames.Select(frame => frame.VoicedProbability)];
+        return new PitchTrack(hertz, voiced, voicedChance, candidates.HopLength, candidates.SampleRate);
     }
 
     // The log of the observation matrix column of one frame: the voiced states hold the candidates' chances (0 elsewhere),

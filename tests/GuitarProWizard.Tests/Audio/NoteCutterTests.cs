@@ -11,6 +11,8 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
     private const double Amplitude = 0.5;
     private const double OneHopSeconds = (double)NoteCutter.HopLength / SampleRate;
     private const double ToneSeconds = 0.5;
+    private static readonly int[] PlayedBars = [0, 1, 3, 4];
+    private static readonly int[] RestBars = [2, 5];
     private const double GapSeconds = 0.3;
     private const double GlideSeconds = 0.4;
     private const int SemitonesPerOctave = 12;
@@ -107,6 +109,70 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
         Assert.Empty(NoteCutter.Transcribe(Silence(2), SampleRate, TestRange));
     }
 
+    // The add-on searches this range for every instrument, so hiss could give notes down to its lowest one.
+    private static readonly PitchRange JobRange = new(LowestMidi: 28, HighestMidi: 96);
+
+    private static float[] Hiss(double seconds, double decibels, int seed)
+    {
+        var random = new Random(seed);
+        double rootMeanSquare = Math.Pow(10, decibels / 20);
+        // Even noise between -peak and peak has a root mean square of peak / sqrt(3).
+        double peak = rootMeanSquare * Math.Sqrt(3);
+        return [.. Enumerable.Range(0, (int)(seconds * SampleRate)).Select(_ => (float)(peak * ((2 * random.NextDouble()) - 1)))];
+    }
+
+    // A plucked note: a tone with two overtones that dies away, its loudness at the start as a root mean square in decibels.
+    private static float[] Pluck(int midi, double seconds, double decibels)
+    {
+        double peak = Math.Pow(10, decibels / 20) * Math.Sqrt(2);
+        double hertz = PitchRange.MidiToHertz(midi);
+        return [.. Enumerable.Range(0, (int)(seconds * SampleRate)).Select(index =>
+        {
+            double time = (double)index / SampleRate;
+            double phase = 2 * Math.PI * hertz * time;
+            double wave = Math.Sin(phase) + (0.5 * Math.Sin(2 * phase)) + (0.25 * Math.Sin(3 * phase));
+            return (float)(peak * wave * Math.Exp(-time / seconds));
+        })];
+    }
+
+    [Theory]
+    [InlineData(-66)]
+    [InlineData(-46)]
+    public void Hiss_GivesNoNotes(double decibels)
+    {
+        Assert.Empty(NoteCutter.Transcribe(Hiss(8, decibels, seed: 1), SampleRate, JobRange));
+    }
+
+    [Theory]
+    [InlineData(-20, -66)]
+    [InlineData(-36, -46)]
+    public void PluckedNotesWithRestsInHiss_KeepEveryNote_AndGetNoNoteFromThePauses(double noteDecibels, double hissDecibels)
+    {
+        // A guitar line in eighths at 100 BPM, four bars of it with a bar of rest in the middle.
+        const double eighth = 0.3;
+        int[] line = [40, 47, 52, 55, 57, 55, 52, 47];
+        float[] bar = Join([.. line.Select(midi => Pluck(midi, eighth, noteDecibels))]);
+        float[] rest = Silence(line.Length * eighth);
+        float[] music = Join(bar, bar, rest, bar, bar, rest);
+        float[] hiss = Hiss((double)music.Length / SampleRate, hissDecibels, seed: 2);
+        float[] samples = [.. music.Select((sample, index) => sample + hiss[index])];
+
+        var notes = MergeSamePitchNeighbours(NoteCutter.Transcribe(samples, SampleRate, JobRange));
+
+        output.WriteLine(string.Join("; ", notes.Select(note => $"{note.Pitch} {note.StartSeconds:F2}")));
+        // Not the whole list: 10 dB above the hiss the low E can be heard as F for a moment, inside the playing.
+        double barSeconds = line.Length * eighth;
+        var played = PlayedBars.SelectMany(number => line.Select((pitch, index) => (Pitch: pitch, Start: (number * barSeconds) + (index * eighth))));
+        Assert.All(played, one => Assert.Contains(notes, note => note.Pitch == one.Pitch && Math.Abs(note.StartSeconds - one.Start) < eighth / 2));
+        Assert.DoesNotContain(notes, note => IsInABarOfRest(note.StartSeconds, barSeconds, eighth / 4));
+        // The lowest note decides the tuning.
+        Assert.Equal(line.Min(), notes.Min(note => note.Pitch));
+    }
+
+    /// <summary>The third and the sixth bar are rests; the margin allows a start that is heard a little off its time.</summary>
+    private static bool IsInABarOfRest(double seconds, double barSeconds, double margin) =>
+        RestBars.Any(number => seconds > (number * barSeconds) + margin && seconds < ((number + 1) * barSeconds) - margin);
+
     [Fact]
     public void ATrackShorterThanTheShortestNote_GivesNoNote()
     {
@@ -149,7 +215,7 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
     }
 
     private static PitchTrack VoicedTrack(double[] midi) =>
-        new(midi.Select(note => 440 * Math.Pow(2, (note - 69) / SemitonesPerOctave)).ToArray(), Enumerable.Repeat(true, midi.Length).ToArray(), NoteCutter.HopLength, SampleRate);
+        new(midi.Select(note => 440 * Math.Pow(2, (note - 69) / SemitonesPerOctave)).ToArray(), Enumerable.Repeat(true, midi.Length).ToArray(), Enumerable.Repeat(1.0, midi.Length).ToArray(), NoteCutter.HopLength, SampleRate);
 
     // The same search as PyinViterbi.Decode, written the way librosa does it: the full matrix of chances between all states
     // (local triangle window, kron with the kind-switch matrix), logarithms with tiny added, moves below the minimum skipped.

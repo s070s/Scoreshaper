@@ -10,6 +10,12 @@ public static class NoteCutter
     /// <summary>The shortest note kept, in seconds (a 16th at 140 BPM is 0.107 s).</summary>
     public const double MinNoteSeconds = 0.058;
 
+    /// <summary>
+    /// A piece is a note only when the finder is this sure of a tone in one of its frames. A moment of hiss gives its best bad match a chance a hair above
+    /// 0.01; real notes, soft ones in hiss too, reach 0.2 and more.
+    /// </summary>
+    public const double MinVoicedChance = 0.02;
+
     /// <summary>The research ran pYIN with a hop of 256 samples (11.6 ms at 22,050 Hz), half of librosa's default.</summary>
     public const int HopLength = 256;
 
@@ -57,7 +63,8 @@ public static class NoteCutter
             // The research ends the last note at the time of the last frame.
             double start = track.FrameToSeconds(segment.StartFrame);
             double end = track.FrameToSeconds(Math.Min(segment.EndFrame, track.FrameCount - 1));
-            if (end - start >= MinNoteSeconds)
+            // The whole piece is judged, not single frames, so a real note is not cut into parts.
+            if (end - start >= MinNoteSeconds && HoldsATone(track, segment))
             {
                 notes.Add(new FoundNote(segment.Pitch, start, end, Sure: true, HeardAsPitch: segment.Pitch, AfterBend: glided));
             }
@@ -65,6 +72,9 @@ public static class NoteCutter
 
         return notes;
     }
+
+    private static bool HoldsATone(PitchTrack track, Segment segment) =>
+        track.VoicedChance.Take(segment.StartFrame..segment.EndFrame).Any(chance => chance >= MinVoicedChance);
 
     // The track frame of each onset: the first frame at or after its time (numpy.searchsorted), found in whole samples.
     private static List<int> OnsetFrames(float[] samples, int sampleRate, CancellationToken cancellation)
