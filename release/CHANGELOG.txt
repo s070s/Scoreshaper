@@ -61,6 +61,7 @@ Editing
 - Length changes leave grace notes as they are, and the status line says so when only grace notes are selected.
 - The left-hand staff of a piano can be typed in: click it or press Ctrl+Down, and typing, paste, recording, playback and the side panel work there.
 - Pasting two staves into a track with one staff now says that the track has only one staff.
+- The cursor and the selection stay with their track and notes when tracks or bars are moved, added or deleted or a tool moves notes, and Undo gives the selection back.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -135,6 +136,7 @@ Sound
 - Loops, the speed trainer and recordings no longer stop in closing rests, and a recording goes on past the last bar until you stop it.
 - A recording that is the first sound of the session waits for the sounds, and the cursor no longer jumps to bar 1 while they load.
 - A stretch of a recording with no clear beat is counted at the speed around it instead of being squeezed into one beat, and the page says so.
+- The mixer's volume goes above 100 up to Guitar Pro's loudest level, so a track saved quieter or silent can be turned up again.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
