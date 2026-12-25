@@ -25,7 +25,8 @@ public sealed record FileOutcome(FileOutcomeKind Kind, string Message = "", stri
 /// <summary>
 /// Rename, Delete and Show in folder for a song of the files panel (ED-FILES): the words of the questions, the order of asking and what
 /// the Editor must do afterwards. Nothing changes before the musician said yes; <see cref="SongFiles"/> does the change and the Recycle Bin move.
-/// A renamed or deleted song loses its backup copies (<paramref name="backups"/>; none in tests that do not look at them).
+/// A renamed song keeps its backup copies under the new name, a deleted or replaced one loses them (<paramref name="backups"/>; none in tests
+/// that do not look at them).
 /// </summary>
 public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songFiles = null, Func<string, bool>? hasRecycleBin = null, bool? isDemo = null,
     EditorBackups? backups = null)
@@ -39,18 +40,27 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         $"Rename {Path.GetFileName(path)}?\n\nType the new name. The ending {Path.GetExtension(path)} stays.";
 
     /// <summary>"Replace Test Track 05.gp?": a song has the new name already; its fate depends on the drive.</summary>
-    public static string ReplaceQuestion(string newPath, bool hasBin)
+    public static string ReplaceQuestion(string newPath, bool hasBin, bool hasWaitingCopy = false)
     {
         string fate = hasBin
             ? "The old song goes to the Recycle Bin, so you can get it back from there."
             : "This drive has no Recycle Bin, so the old song is deleted for good.";
-        return $"Replace {Path.GetFileName(newPath)}?\n\nA song with this name is already there. {fate}";
+        return $"Replace {Path.GetFileName(newPath)}?\n\nA song with this name is already there. {fate}{WaitingCopyWarning(hasWaitingCopy)}";
     }
 
     /// <summary>"Move Test Track 04.gp to the Recycle Bin?"; on a drive without one it says "for good".</summary>
-    public static string DeleteQuestion(string path, bool hasBin) => hasBin
-        ? $"Move {Path.GetFileName(path)} to the Recycle Bin?\n\nYou can get it back from there."
-        : $"Delete {Path.GetFileName(path)} for good?\n\nThis drive has no Recycle Bin, so the song cannot be got back.";
+    public static string DeleteQuestion(string path, bool hasBin, bool hasWaitingCopy = false)
+    {
+        string question = hasBin
+            ? $"Move {Path.GetFileName(path)} to the Recycle Bin?\n\nYou can get it back from there."
+            : $"Delete {Path.GetFileName(path)} for good?\n\nThis drive has no Recycle Bin, so the song cannot be got back.";
+        return question + WaitingCopyWarning(hasWaitingCopy);
+    }
+
+    /// <summary>The extra paragraph when unsaved changes that nobody answered for go with the song.</summary>
+    private static string WaitingCopyWarning(bool hasWaitingCopy) => hasWaitingCopy
+        ? "\n\nScoreShaper still keeps unsaved changes of this song from before it closed. They are deleted for good."
+        : "";
 
     private static string DeletedLine(string path, bool hasBin) =>
         hasBin ? $"Moved {Path.GetFileName(path)} to the Recycle Bin." : $"Deleted {Path.GetFileName(path)} for good.";
@@ -85,7 +95,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         bool replaces = !SongFiles.SamePath(path, newPath) && File.Exists(newPath);
         bool hasBin = !replaces || driveHasRecycleBin(newPath);
-        if (replaces && !questions.Confirm(ReplaceQuestion(newPath, hasBin), "Replace"))
+        if (replaces && !questions.Confirm(ReplaceQuestion(newPath, hasBin, HasWaitingCopy(newPath)), "Replace"))
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
@@ -105,8 +115,13 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
             return new FileOutcome(FileOutcomeKind.Failed, change.Problem);
         }
 
-        // Backup copies are named after the old path, so they would never be found again.
-        backups?.RemoveFor(path);
+        // The copies of a replaced song would be offered for the wrong music.
+        if (replaces)
+        {
+            backups?.RemoveFor(change.Path);
+        }
+
+        backups?.MoveTo(path, change.Path);
         return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: openSongRenamed);
     }
 
@@ -124,7 +139,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         }
 
         bool hasBin = driveHasRecycleBin(path);
-        if (!questions.Confirm(DeleteQuestion(path, hasBin), DeleteButtonText(hasBin)))
+        if (!questions.Confirm(DeleteQuestion(path, hasBin, HasWaitingCopy(path)), DeleteButtonText(hasBin)))
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
@@ -179,6 +194,8 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         new TrackColourStore(storeFolder).Remove(path);
         new BackingAudioStore(storeFolder).Remove(path);
     }
+
+    private bool HasWaitingCopy(string path) => backups?.HasWaiting(path) == true;
 
     private static bool IsOpenSong(string openSongPath, string path) => openSongPath.Length > 0 && SongFiles.SamePath(openSongPath, path);
 }

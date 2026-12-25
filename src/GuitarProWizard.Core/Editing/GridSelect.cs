@@ -85,13 +85,12 @@ public static class GridSelect
     {
         var picked = new List<SelectedItem>();
         var clock = new GridClock(score, unit);
-        double firstTick = RangeStart(score, selection) + offsetTicks - GridToleranceTicks;
         // The first grid point at or after the offset is point 0; a range that starts between two points starts counting at the next one.
-        double firstPoint = Math.Ceiling(clock.PointAt(firstTick));
+        var (rangeBar, rangePlace) = clock.Advance(RangeStart(score, selection), offsetTicks);
+        long firstPoint = clock.FirstPointFrom(rangeBar, rangePlace);
         foreach (var item in PointsFrom(score, selection, activeTrack, unit, target, offsetTicks))
         {
-            double start = Selection.Find(score, item.Position)?.AbsoluteDisplayStart ?? 0;
-            long point = (long)Math.Round(clock.PointAt(start) - firstPoint);
+            long point = clock.PointOf(item.Position.Bar, PlaceOf(score, item)) - firstPoint;
             if (point >= 0 && point % every == first % every)
             {
                 picked.Add(item);
@@ -132,56 +131,65 @@ public static class GridSelect
             return points;
         }
 
-        double firstTick = RangeStart(score, selection) + offsetTicks - GridToleranceTicks;
-        return points.Where(item => (Selection.Find(score, item.Position)?.AbsoluteDisplayStart ?? 0) >= firstTick).ToList();
+        var (firstBar, firstPlace) = new GridClock(score, unit).Advance(RangeStart(score, selection), offsetTicks);
+        return points.Where(item => item.Position.Bar > firstBar
+            || (item.Position.Bar == firstBar && PlaceOf(score, item) >= firstPlace - GridToleranceTicks)).ToList();
     }
 
-    /// <summary>The tick where the selection starts (the song start with nothing selected).</summary>
-    private static double RangeStart(Score score, Selection selection) =>
-        selection.IsEmpty ? 0 : selection.Items.Min(item => Selection.Find(score, item.Position)?.AbsoluteDisplayStart ?? 0);
+    // Bar and place, not the time from the song start: right after Pickup bar the first two bars still have the same start.
+    private static (int Bar, double Place) RangeStart(Score score, Selection selection) =>
+        selection.IsEmpty ? (0, 0) : selection.Items.Min(item => (item.Position.Bar, PlaceOf(score, item)));
+
+    /// <summary>Where the item's beat starts in its bar, in ticks.</summary>
+    private static double PlaceOf(Score score, SelectedItem item) => Selection.Find(score, item.Position)?.DisplayStart ?? 0;
 
     private const double GridToleranceTicks = 0.5;
 
-    /// <summary>Numbers the grid points of the whole song by time: each bar has as many as its length holds of its own grid (a beat is the note of its time signature).</summary>
+    /// <summary>
+    /// Numbers the grid points of the whole song, bar by bar: a point stands at the start of every bar, so each bar has a whole number of them
+    /// (its length divided by its own grid, rounded up; a beat is the note of its time signature).
+    /// </summary>
     private sealed class GridClock
     {
-        private readonly double[] barStarts;
+        private readonly double[] barLengths;
         private readonly int[] barGridTicks;
-        private readonly double[] barFirstPoints;
+        private readonly long[] barFirstPoints;
 
         public GridClock(Score score, GridUnit unit)
         {
             int count = score.MasterBars.Count;
-            barStarts = new double[count];
+            barLengths = new double[count];
             barGridTicks = new int[count];
-            barFirstPoints = new double[count];
-            double points = 0;
+            barFirstPoints = new long[count];
+            long points = 0;
             for (int index = 0; index < count; index++)
             {
                 var bar = score.MasterBars[index];
-                barStarts[index] = bar.Start;
+                barLengths[index] = bar.CalculateDuration();
                 barGridTicks[index] = TicksOf(unit, (int)bar.TimeSignatureDenominator);
                 barFirstPoints[index] = points;
-                points += bar.CalculateDuration() / (double)barGridTicks[index];
+                points += (long)Math.Ceiling((barLengths[index] - GridToleranceTicks) / barGridTicks[index]);
             }
         }
 
-        /// <summary>The number of the grid point at the tick, from the song start (fractional between two points).</summary>
-        public double PointAt(double tick)
-        {
-            int bar = BarAt(tick);
-            return barFirstPoints[bar] + (tick - barStarts[bar]) / barGridTicks[bar];
-        }
+        /// <summary>The number of the grid point at this place of the bar.</summary>
+        public long PointOf(int bar, double place) => barFirstPoints[bar] + (long)Math.Round(place / barGridTicks[bar]);
 
-        private int BarAt(double tick)
+        /// <summary>The number of the first grid point at or after this place of the bar.</summary>
+        public long FirstPointFrom(int bar, double place) => barFirstPoints[bar] + (long)Math.Ceiling((place - GridToleranceTicks) / barGridTicks[bar]);
+
+        /// <summary>The bar and place this many ticks later.</summary>
+        public (int Bar, double Place) Advance((int Bar, double Place) start, int ticks)
         {
-            int bar = 0;
-            while (bar + 1 < barStarts.Length && barStarts[bar + 1] <= tick + GridToleranceTicks)
+            var (bar, place) = start;
+            place += ticks;
+            while (bar + 1 < barLengths.Length && place >= barLengths[bar] - GridToleranceTicks)
             {
+                place -= barLengths[bar];
                 bar++;
             }
 
-            return bar;
+            return (bar, place);
         }
     }
 

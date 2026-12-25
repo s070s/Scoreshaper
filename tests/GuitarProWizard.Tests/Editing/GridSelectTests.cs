@@ -346,4 +346,60 @@ public class GridSelectTests
         Assert.Equal(["1:7"], Describe(screen, screen.Selection.Items));
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    // A pickup of one eighth (fret 0), then two 4/4 bars of quarters (frets 1-4 and 5-8).
+    private const string PickupFromFile = "\\ac :8 0.6 | :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |";
+    private const string BeforeThePickupTool = ":8 0.6 r r r r r r r | :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static EditorScreen OpenWithPickup(bool madeWithTheTool)
+    {
+        var screen = Open(madeWithTheTool ? BeforeThePickupTool : PickupFromFile);
+        if (madeWithTheTool)
+        {
+            Assert.True(screen.Apply(new PickupBarCommand(2)).Success);
+        }
+
+        return screen;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryNth_AfterAnEighthPickup_CountsEveryBarStartAsAPoint(bool madeWithTheTool)
+    {
+        var screen = OpenWithPickup(madeWithTheTool);
+
+        Assert.Equal(["0:0", "1:2", "1:4", "2:6", "2:8"], FoundEvery(screen, GridUnit.Beat, 2));
+        Assert.Equal(["1:1", "1:3", "2:5", "2:7"], FoundEvery(screen, GridUnit.Beat, 2, NoteFilterTarget.Notes, 1));
+        Assert.Equal(["0:0", "1:4", "2:8"], FoundEvery(screen, GridUnit.Beat, 4));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryNth_OfASelectionAfterThePickup_StartsAtItsFirstBeat(bool madeWithTheTool)
+    {
+        var screen = OpenWithPickup(madeWithTheTool);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 2);
+
+        Assert.Equal(["1:1", "1:3", "2:5", "2:7"], FoundEvery(screen, GridUnit.Beat, 2));
+        Assert.Equal(["1:3", "1:4", "2:5", "2:6", "2:7", "2:8"], FoundOffset(screen, GridUnit.Beat, 1, 0, 1920));
+    }
+
+    [Fact]
+    public void EveryNth_AfterABarOfTenAndAHalfTripletSteps_CountsTheNextBarFromAWholeNumber()
+    {
+        var screen = Open("\\ts 7 8 :8 0.6 1.6 2.6 3.6 4.6 5.6 6.6 | 0.6 1.6 2.6 3.6 4.6 5.6 6.6 |");
+
+        // The even frets sit on the triplet grid: points 0, 3, 6, 9 and, after the eleven points of bar 1, 11, 14, 17, 20.
+        Assert.Equal(["0:0", "0:4", "1:2", "1:6"], FoundEvery(screen, GridUnit.EighthTriplet, 2));
+    }
+
+    [Fact]
+    public void EveryNth_AfterABarOfThreeAndAHalfEighths_CountsTheNextBarFromAWholeNumber()
+    {
+        var screen = Open("\\ts 7 16 :8 0.6 1.6 2.6 :16 3.6 | :8 4.6 5.6 6.6 :16 7.6 |");
+
+        Assert.Equal(["0:0", "0:2", "1:4", "1:6"], FoundEvery(screen, GridUnit.Eighth, 2));
+    }
 }

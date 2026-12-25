@@ -296,7 +296,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Rename_DropsTheCopiesOfTheOldPathSoNoneIsOfferedForASongThatIsGone()
+    public void Rename_MovesTheCopiesToTheNewNameSoNoneIsOfferedForASongThatIsGone()
     {
         using var folder = new TempFolder("backup");
         var backups = new EditorBackups(Path.Combine(folder.Path, "backups"), isDemo: false);
@@ -310,7 +310,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
 
         Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
         Assert.False(File.Exists(songFile));
-        Assert.Empty(backups.LeftOver());
+        Assert.Equal("Renamed.gp", Assert.Single(backups.LeftOver()).Info.Name);
         Assert.Null(backups.For(songFile));
     }
 

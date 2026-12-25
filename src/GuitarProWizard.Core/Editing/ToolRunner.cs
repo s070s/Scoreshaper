@@ -78,6 +78,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// </summary>
     public Func<IDisposable?> HoldCursor { get; set; } = () => null;
 
+    /// <summary>A tool that goes on moved the cursor before its window opens again: the window scrolls to it and draws the music.</summary>
+    public Action CursorMoved { get; set; } = () => { };
+
     private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
 
     /// <summary>
@@ -119,6 +122,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         var result = RunOnce(tool, screen);
         while (result.Success && lastChosen is { } chosen && tool.Continue?.Invoke(screen, chosen) is { } start)
         {
+            CursorMoved();
             lastChosen = null;
             nextRunStart = start;
             result = RunOnce(tool, screen);

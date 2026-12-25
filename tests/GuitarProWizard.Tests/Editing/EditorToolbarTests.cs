@@ -374,4 +374,90 @@ public class EditorToolbarTests
 
         Assert.Equal("Track 2, Bass", toolbar.Status(isPlaying: true).Spoken);
     }
+
+    // Beat 1 has one note (string 1 in alphaTab's count), so only that string of beat 2 has a note before it; beat 3 has both.
+    private static EditorScreen OpenChords()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Tie\" . \\track \"G\" :4 2.6 (5.6 4.5) (7.6 4.5) 0.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static Note StringNote(EditorScreen screen, int beat, int stringNumber) => BeatAt(screen, 0, beat).Notes.Single(note => (int)note.String == stringNumber);
+
+    private static bool[] Ties(EditorScreen screen, int beat) => [StringNote(screen, beat, 1).IsTieDestination, StringNote(screen, beat, 2).IsTieDestination];
+
+    [Fact]
+    public void Tie_OfAClickedNoteOfAChord_TiesThatNoteOnly_AlsoWhenTheOtherStringHasNoNoteBefore()
+    {
+        var screen = OpenChords();
+        var toolbar = new EditorToolbar(screen);
+        var plain = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.ClickNote(StringNote(screen, 1, 1));
+
+        var result = toolbar.Tie();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([true, false], Ties(screen, 1));
+        Assert.True(toolbar.IsTied);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(plain, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Tie_OfASecondNoteOfAChord_KeepsTheFirstTied_AndUntieTakesTheChosenOneOnly()
+    {
+        var screen = OpenChords();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.ClickNote(StringNote(screen, 2, 1));
+        Assert.True(toolbar.Tie().Success);
+        var oneTied = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.ClickNote(StringNote(screen, 2, 2));
+        Assert.False(toolbar.IsTied);
+
+        Assert.True(toolbar.Tie().Success);
+        Assert.Equal([true, true], Ties(screen, 2));
+        var bothTied = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(toolbar.Tie().Success);
+        Assert.Equal([true, false], Ties(screen, 2));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(bothTied, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(oneTied, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Tie_OfAWholeSelectedChord_TiesTheRestOfItsNotes_AndTakesAllTiesOffWhenAllAreTied()
+    {
+        var screen = OpenChords();
+        var toolbar = new EditorToolbar(screen);
+        screen.Selection.ClickNote(StringNote(screen, 2, 1));
+        Assert.True(toolbar.Tie().Success);
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 2));
+        Assert.False(toolbar.IsTied);
+
+        Assert.True(toolbar.Tie().Success);
+        Assert.Equal([true, true], Ties(screen, 2));
+        Assert.True(toolbar.IsTied);
+        Assert.True(toolbar.Tie().Success);
+        Assert.Equal([false, false], Ties(screen, 2));
+    }
+
+    [Fact]
+    public void Tie_WithTheCursorOnAChordNote_IsLitForThatNoteOnly()
+    {
+        var screen = OpenChords();
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.MoveTo(BeatAt(screen, 0, 2), StaffKind.Tab, 1, null);
+        Assert.True(toolbar.Tie().Success);
+        Assert.True(toolbar.IsTied);
+
+        screen.Cursor.MoveTo(BeatAt(screen, 0, 2), StaffKind.Tab, 2, null);
+
+        Assert.False(toolbar.IsTied);
+        Assert.True(toolbar.Tie().Success);
+        Assert.Equal([true, true], Ties(screen, 2));
+    }
 }

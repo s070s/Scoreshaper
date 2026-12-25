@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using GuitarProWizard.Core.Editing;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Audio;
 
@@ -20,7 +21,7 @@ public sealed class FileGroup(string name) : FileNode
 {
     public string Name { get; } = name;
 
-    public ObservableCollection<FileNode> Items { get; } = [];
+    public ObservableCollection<FileNode> Items { get; } = new RowCollection<FileNode>();
 }
 
 /// <summary>A song file of the tree; Path is its full path (the tooltip). <paramref name="toCheck"/> is how many notes of a song made from audio are still to check. The pin and the check count change in place.</summary>

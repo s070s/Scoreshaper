@@ -143,7 +143,7 @@ public sealed partial class EditorViewModel
         NoteBackupResult(backups.Write(info, copy));
     }
 
-    /// <summary>The song is closed or replaced by another: its backup copies are not needed any more, and the timer stops.</summary>
+    /// <summary>The song is closed or replaced by another: the copies made or restored here are not needed any more, and the timer stops.</summary>
     private void ForgetBackups()
     {
         backupTimer.Stop();
@@ -154,7 +154,7 @@ public sealed partial class EditorViewModel
     {
         if (openSong is not null)
         {
-            backups.Remove(CurrentBackupInfo);
+            backups.RemoveOwn(CurrentBackupInfo);
         }
 
         changedSinceBackup = false;
@@ -235,6 +235,7 @@ public sealed partial class EditorViewModel
         }
 
         Show(result);
+        backups.Claim(backup);
 
         // A restored new song goes on under the id its copies already have.
         newSongId = backup.Info.NewSongId;

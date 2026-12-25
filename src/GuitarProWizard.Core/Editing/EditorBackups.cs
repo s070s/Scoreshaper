@@ -88,6 +88,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
 
     private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
 
+    // The copy files this window wrote or restored: closing a song removes these and no others, so the copies a crash left stay.
+    private readonly HashSet<string> ownCopies = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Why the last copy could not be written, for the log; null after one that worked.</summary>
     public Exception? LastError { get; private set; }
 
@@ -158,8 +161,12 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             WriteInfo(Path.Combine(folder, baseName + InfoEnding), JsonSerializer.Serialize(info));
             var copies = CopiesOf(baseName);
             int nextNumber = copies.Count == 0 ? 1 : NumberOf(copies[^1]) + 1;
-            SafeFile.WriteAllBytes(Path.Combine(folder, $"{baseName}.{nextNumber:D6}{CopyEnding}"), copy.Bytes);
-            copies.Take(copies.Count - (KeepPerSong - 1)).ToList().ForEach(TryDelete);
+            string copyFile = Path.Combine(folder, $"{baseName}.{nextNumber:D6}{CopyEnding}");
+            SafeFile.WriteAllBytes(copyFile, copy.Bytes);
+            ownCopies.Add(copyFile);
+            // Only this window's copies make room: one that waits for an answer is never removed for a newer one.
+            var own = OwnCopiesOf(baseName);
+            own.Take(own.Count - KeepPerSong).ToList().ForEach(DeleteCopy);
             return "";
         }
         catch (Exception error)
@@ -182,27 +189,125 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         }
     }
 
-    /// <summary>Deletes every backup copy of the song (it was saved, closed, renamed or deleted).</summary>
+    /// <summary>Deletes every backup copy of the song: it was saved or deleted, or the musician chose Discard. The Demo removes none.</summary>
     public void Remove(BackupInfo info)
     {
-        if (!Directory.Exists(folder))
+        if (demo || !Directory.Exists(folder))
         {
             return;
         }
 
         string baseName = BaseNameOf(info);
-        string infoFile = Path.Combine(folder, baseName + InfoEnding);
-        // Copies whose ".song" file is damaged were never offered, so they stay until a backup writes the file anew.
-        if (File.Exists(infoFile) && ReadInfo(infoFile) is null)
+        if (IsInfoDamaged(baseName))
         {
             return;
         }
 
         foreach (string file in Directory.GetFiles(folder, baseName + ".*").Where(file => IsPartOf(file, baseName)))
         {
-            TryDelete(file);
+            DeleteCopy(file);
         }
     }
+
+    // Copies whose ".song" file is damaged were never offered, so they stay until a backup writes the file anew.
+    private bool IsInfoDamaged(string baseName)
+    {
+        string infoFile = Path.Combine(folder, baseName + InfoEnding);
+        return File.Exists(infoFile) && ReadInfo(infoFile) is null;
+    }
+
+    /// <summary>The song is closed without a save: removes the copies this window wrote or restored. Those a crash left are offered again.</summary>
+    public void RemoveOwn(BackupInfo info)
+    {
+        string baseName = BaseNameOf(info);
+        if (demo || IsInfoDamaged(baseName))
+        {
+            return;
+        }
+
+        OwnCopiesOf(baseName).ForEach(DeleteCopy);
+        if (CopiesOf(baseName).Count == 0)
+        {
+            Remove(info);
+        }
+    }
+
+    /// <summary>The restored copy and the older ones of its song are this window's from now on: closing the song removes them.</summary>
+    public void Claim(Backup backup)
+    {
+        int restored = NumberOf(backup.FilePath);
+        foreach (string copy in CopiesOf(BaseNameOf(backup.Info)).Where(copy => NumberOf(copy) <= restored))
+        {
+            ownCopies.Add(copy);
+        }
+    }
+
+    /// <summary>Whether the song with this file has a copy that this window did not write or restore: it still waits for an answer.</summary>
+    public bool HasWaiting(string songPath) => !demo && CopiesOf(BaseNameOf(new BackupInfo(songPath, "", ""))).Any(copy => !ownCopies.Contains(copy));
+
+    /// <summary>
+    /// A renamed song keeps its copies: they take the new name with their numbers, and the ".song" file is written for the new path. A copy
+    /// that cannot be renamed stays under the old name.
+    /// </summary>
+    public void MoveTo(string oldPath, string newPath)
+    {
+        string oldBase = BaseNameOf(new BackupInfo(oldPath, "", ""));
+        var copies = CopiesOf(oldBase);
+        if (demo || copies.Count == 0 || IsInfoDamaged(oldBase))
+        {
+            return;
+        }
+
+        var newInfo = new BackupInfo(newPath, "", Path.GetFileName(newPath));
+        string newBase = BaseNameOf(newInfo);
+        try
+        {
+            WriteInfo(Path.Combine(folder, newBase + InfoEnding), JsonSerializer.Serialize(newInfo));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        // Only the capitals changed: the files are the same ones.
+        if (string.Equals(oldBase, newBase, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        copies.ForEach(copy => TryMove(copy, Path.Combine(folder, newBase + Path.GetFileName(copy)[oldBase.Length..])));
+        if (CopiesOf(oldBase).Count == 0)
+        {
+            TryDelete(Path.Combine(folder, oldBase + InfoEnding));
+        }
+    }
+
+    private void TryMove(string from, string to)
+    {
+        try
+        {
+            File.Move(from, to);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // It stays under the old name; the rename of the song counts as done all the same.
+            return;
+        }
+
+        if (ownCopies.Remove(from))
+        {
+            ownCopies.Add(to);
+        }
+    }
+
+    private void DeleteCopy(string file)
+    {
+        TryDelete(file);
+        ownCopies.Remove(file);
+    }
+
+    /// <summary>The copies of the song that this window wrote or restored, the oldest first.</summary>
+    private List<string> OwnCopiesOf(string baseName) => [.. CopiesOf(baseName).Where(ownCopies.Contains)];
 
     /// <summary>Deletes every backup copy of the song with this file.</summary>
     public void RemoveFor(string songPath) => Remove(new BackupInfo(songPath, "", ""));
@@ -323,8 +428,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         ? [.. Directory.GetFiles(folder, baseName + ".*" + CopyEnding).Where(file => IsPartOf(file, baseName) && NumberOf(file) > 0).OrderBy(NumberOf)]
         : [];
 
-    // A name like "Song-1A2B3C4D.000007.gp" or "Song-1A2B3C4D.song"; another song's name cannot start with this song's code.
-    private static bool IsPartOf(string file, string baseName) => Path.GetFileName(file).StartsWith(baseName + ".", StringComparison.Ordinal);
+    // A name like "Song-1A2B3C4D.000007.gp" or "Song-1A2B3C4D.song"; another song's name cannot start with this song's code. Capitals do not count:
+    // a rename that changes only them leaves the old files.
+    private static bool IsPartOf(string file, string baseName) => Path.GetFileName(file).StartsWith(baseName + ".", StringComparison.OrdinalIgnoreCase);
 
     private static int NumberOf(string copyFile) =>
         int.TryParse(Path.GetExtension(Path.GetFileNameWithoutExtension(copyFile)).TrimStart('.'), out int number) ? number : 0;

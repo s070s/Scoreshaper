@@ -339,4 +339,9 @@ public class KitMapWindowTests
 
         Assert.Equal(2, barsInWindow);
     }
+
+    [Theory]
+    [InlineData("MIDI number", "Type the MIDI number as a whole number from 0 to 127.")]
+    [InlineData("Staff line", "Type the staff line as a whole number from 0 to 12.")]
+    public void NumberNeeded_SaysWhichNumberTheCellNeeds(string column, string sentence) => Assert.Equal(sentence, KitMapWindowState.NumberNeeded(column));
 }

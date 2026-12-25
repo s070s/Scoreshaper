@@ -595,6 +595,9 @@ public sealed class EditorScreen : IDisposable
     /// </summary>
     public bool ShowCursor() => ShowBar(Math.Min(Cursor.Bar, score.MasterBars.Count - 1));
 
+    /// <summary><see cref="ShowCursor"/> after an action that may have moved the cursor: one that left it alone does not scroll back to it.</summary>
+    public bool ShowCursorIfMoved(CursorPlace before) => Cursor.Place != before && ShowCursor();
+
     /// <summary>The same for a bar that need not be the cursor's (the sounding bar while the cursor is held), with the staff of the cursor's track.</summary>
     public bool ShowBar(int bar)
     {

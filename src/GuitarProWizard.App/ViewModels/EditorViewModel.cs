@@ -101,6 +101,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             saveSettings();
         };
         toolRunner.TrialChanged = Redraw;
+        toolRunner.CursorMoved = () =>
+        {
+            // The window opens again over the music, so the name just written is drawn too.
+            screen?.ShowCursor();
+            Redraw();
+        };
         toolRunner.BeforeTrial = FinishWhatIsWaiting;
         toolRunner.HoldCursor = () => transport?.HoldCursor();
         toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
@@ -932,7 +938,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             ShowWarningAgain(result);
         }
 
-        if (result.Success && (isPaging || isTrackShownAgain || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
+        // Asked first, so a track shown again does not keep the cursor out of view; the page keys scroll away from it on purpose.
+        bool isScrolled = result.Success && !isPaging && screen.ShowCursor();
+        if (result.Success && (isScrolled || isPaging || isTrackShownAgain || key.Action is EditorAction.Undo or EditorAction.Redo))
         {
             Redraw();
             return true;
@@ -1203,6 +1211,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var cursorBefore = screen?.Cursor.Place;
         var result = action(toolbar);
         ShowResult(result);
         ShowPartNotes();
@@ -1214,6 +1223,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (redrawsAll && result.Success)
         {
             screen?.ShowCursor();
+            Redraw();
+            return;
+        }
+
+        // A button can move the cursor on (Rest, a triplet at the end of the song): the music follows it.
+        if (result.Success && cursorBefore is not null && screen?.ShowCursorIfMoved(cursorBefore) == true)
+        {
             Redraw();
             return;
         }
@@ -2217,7 +2233,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         string lost = EditorSaving.LostFromOpenedFile(openSong!.FilePath, path);
         if (!isCopy)
         {
-            // The copies of the new song (named by its id) and any of the file saved over go; the saved file has everything.
+            // The copies made here (a new song's are named by its id) and all of the file saved over go; the saved file has everything.
             RemoveBackups();
             backups.RemoveFor(path);
             var (songsFolder, saveFolder) = folders();

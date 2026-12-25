@@ -61,7 +61,15 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     public bool HasDot => Current?.Dots > 0;
 
-    public bool IsTied => Current?.Notes.Any(note => note.IsTieDestination) == true;
+    /// <summary>Every note the tie button works on is tied: the button is lit and takes those ties off.</summary>
+    public bool IsTied
+    {
+        get
+        {
+            var notes = ChosenNotes().SelectMany(chosen => chosen.Notes).ToList();
+            return notes.Count > 0 && notes.All(note => note.IsTieDestination);
+        }
+    }
 
     public bool IsTuplet => Current is { } beat && (beat.TupletNumerator > 1 || beat.TupletDenominator > 1);
 
@@ -158,14 +166,62 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// <summary>The bars of the selection (or the cursor's bar) become whole-bar rests.</summary>
     public EditResult ClearBar() => OnTargets(targets => new ClearBarsCommand(targets));
 
-    /// <summary>A toggle: ties the beat to the note before (the note takes its string and fret), or takes the tie off. On a chord with nothing selected only the cursor's note is tied.</summary>
-    public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets) : new TieCommand(targets, CursorChordString()));
+    /// <summary>A toggle: ties the chosen notes to the notes before (each takes their string and fret), or takes their ties off.</summary>
+    public EditResult Tie() => OnTargets(targets => IsTied ? new UntieCommand(targets, ChosenItems()) : TieOfChosen());
 
-    /// <summary>The string of the cursor's note when it is in a chord and nothing is selected, else null (every note of the beat).</summary>
-    private int? CursorChordString()
+    /// <summary>
+    /// The notes of each beat the tie button works on: the selected notes, else the cursor's note, else (a whole beat selected, or no note under the
+    /// cursor) all notes of the beat.
+    /// </summary>
+    private IEnumerable<(BeatPosition Position, Beat Beat, List<Note> Notes)> ChosenNotes()
     {
-        var note = screen.Selection.IsEmpty ? screen.Cursor.MatchingNote : null;
-        return note is not null && note.Beat.Notes.Count > 1 ? (int)note.String : null;
+        var selected = screen.Selection.Items.ToLookup(item => item.Position);
+        foreach (var position in Targets())
+        {
+            if (Selection.Find(screen.Score, position) is { } beat)
+            {
+                yield return (position, beat, NotesChosenIn(beat, selected[position]));
+            }
+        }
+    }
+
+    private List<Note> NotesChosenIn(Beat beat, IEnumerable<SelectedItem> selected)
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            var atCursor = screen.Cursor.MatchingNote;
+            return atCursor is null ? [.. beat.Notes] : [atCursor];
+        }
+
+        var keys = selected.Select(item => item.NoteKey).ToList();
+        return keys.Contains(null) ? [.. beat.Notes] : [.. beat.Notes.Where(note => keys.Contains(Selection.NoteKey(note)))];
+    }
+
+    private List<SelectedItem> ChosenItems() =>
+        [.. ChosenNotes().SelectMany(chosen => chosen.Notes.Select(note => new SelectedItem(chosen.Position, Selection.NoteKey(note))))];
+
+    /// <summary>Ties the chosen notes that are not tied yet; a tie that is there (also one to a note further back) stays as it is.</summary>
+    private TieCommand TieOfChosen()
+    {
+        var positions = new List<BeatPosition>();
+        var strings = new Dictionary<BeatPosition, IReadOnlyCollection<int>>();
+        foreach (var (position, beat, notes) in ChosenNotes())
+        {
+            var untied = notes.Where(note => !note.IsTieDestination).ToList();
+            bool isTiedAlready = beat.Notes.Count > 0 && untied.Count == 0;
+            if (isTiedAlready)
+            {
+                continue;
+            }
+
+            positions.Add(position);
+            if (untied.Count < beat.Notes.Count)
+            {
+                strings[position] = [.. untied.Select(note => (int)note.String)];
+            }
+        }
+
+        return new TieCommand(positions, null, strings);
     }
 
     /// <summary>

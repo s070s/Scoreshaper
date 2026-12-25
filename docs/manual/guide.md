@@ -483,7 +483,8 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   **Shorten by**, **Lengthen by** and **Split**) touches it: with other notes selected it stays as it is, and with only
   grace notes selected the status line says so.
   **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
-  takes that note's string and fret; on a chord, only the note on the cursor's string is tied) and **Rest** puts a rest
+  takes that note's string and fret; on a chord only the note you chose, by a click or with the cursor, is tied or untied, and a chord selected as a whole
+  takes all its notes) and **Rest** puts a rest
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
   one note; a grace note takes no time, so it adds nothing to the joined note, and one between two joined notes goes with
@@ -576,7 +577,7 @@ usual head of that drum.
   a second click takes it away (each button shows, small beside its name, the General MIDI key that plays the drum, for example **Kick 36 C2**); you hear the drum first (when **Hear notes while entering them** is on). **Up** and **Down** choose the drum on the staff (the
   cursor sits on its line) and a number key puts its hit in or takes it out. Hold the pointer
   over the staff to see the drum and its MIDI number, for example "Snare, MIDI 38". A beat holds up to **6 hits** (one for each drum), and a drum hit cannot be tied.
-- **Kit map…** (**Track** menu and the track's menu, on a drum track) shows the drums of the kit in a list. Edit a cell to change a drum's **Name**, **MIDI number**,
+- **Kit map…** (**Track** menu and the track's menu, on a drum track) shows the drums of the kit in a list. **OK** and **Save as my kit** wait while a number cell holds something that is no whole number, and say which number is needed. Edit a cell to change a drum's **Name**, **MIDI number**,
   **Staff line** (0 to 12) or **Head**; **Used** says how many hits of the song play it. **Add piece** adds a General MIDI drum to the end, **Delete piece** takes the picked drum out
   (a drum that has hits stays), and **Standard kit** sets the 18 drums with their usual numbers, lines and heads. Two drums cannot be given the same MIDI number;
   only playing styles of one drum (open and half-open hi-hat, snare and rim shot, and the styles a drum list already holds with one number) share it. **Save as my kit** keeps the list under a name and
@@ -808,7 +809,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
   the notes of the selected beats, spelled with the key's sharps or flats; muted (**x**) notes do not count, and a beat with fewer than three different notes, or notes that fit no chord, is left as it is. Chord names move with **Transpose**, and
   **Copy**, **Paste** and **New part** carry them, with the texts, boxes and lyrics.
 - **Chord box…** (**Note** menu) draws a chord diagram: the chord's name stands above the beat, the diagram in the row above the first line of the music. Give it a **Chord name**, then click a cell of the grid to set a dot on a string, and again to remove it; click above the
-  nut for an open or a muted string; the arrow keys move and **Space** clicks. **First fret** (1 to 24) is the top row of the grid, and a **barre** is one finger across the strings on a fret shown; it needs a dot on that fret on at least two strings.
+  nut for an open or a muted string; the arrow keys move and **Space** clicks. **First fret** (1 to 24; **OK** waits until it is such a number) is the top row of the grid, and a **barre** is one finger across the strings on a fret shown; it needs a dot on that fret on at least two strings.
   **From notes** fills the dots from the strings and frets of the beat's notes (a muted **x** note shows the string as muted), **From name** fills them with a common shape of the typed name on this track's tuning, and **Hear** plays the shape.
   When the tuning changes after a box was drawn, the window says the box was drawn for other strings; it stays a drawing until you edit it. A box needs a name.
 
@@ -1393,8 +1394,10 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 - Leaving a song with unsaved changes asks whether to save them.
 - **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings** > **Songs and files** > **Minutes between backups**,
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
-  saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. A song that is saved,
-  closed, renamed or deleted loses its copies. When a copy cannot be written, the message line says so once.
+  saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. **Cancel** keeps the copy: closing that song
+  again without saving removes only the copies made or restored since ScoreShaper started, so the kept one is offered at the next start. A song
+  that is saved or deleted loses its copies, and a renamed song keeps them under its new name. When a copy cannot be written, the message line
+  says so once.
 - **Demo**: the Demo Editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
   backups. Closing a song there says that the changes are lost. The full version saves.
 

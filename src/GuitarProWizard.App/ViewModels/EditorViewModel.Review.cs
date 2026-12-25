@@ -127,6 +127,8 @@ public sealed partial class EditorViewModel
         MoveToCurrentUnsure();
         if (result.ChangedBars.Count > 0)
         {
+            // The next unsure note can be far below: the music goes to it before it is drawn.
+            screen.ShowCursor();
             Redraw();
             return;
         }

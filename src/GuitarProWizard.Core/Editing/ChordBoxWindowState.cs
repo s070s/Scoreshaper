@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -134,6 +135,11 @@ public sealed class ChordBoxWindowState
         FirstFret = fret;
         return EditResult.Done([]);
     }
+
+    /// <summary>The same for the typed text: refused when it is no whole number from 1 to 24.</summary>
+    public EditResult SetFirstFretText(string text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int fret)
+        ? SetFirstFret(fret)
+        : EditResult.Refused($"Type the first fret as a whole number from {ChordBox.LowestFirstFret} to {ChordBox.MostFirstFret}.");
 
     /// <summary>The frets the barre can be on: the frets the grid shows.</summary>
     public IReadOnlyList<int> BarreChoices => [.. Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= ChordBox.MostFirstFret)];

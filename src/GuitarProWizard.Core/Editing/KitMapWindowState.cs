@@ -44,6 +44,8 @@ public sealed class KitRow(KitPiece piece, int used)
 /// </summary>
 public sealed class KitMapWindowState
 {
+    private const string StaffLineHeading = "Staff line";
+
     private readonly EditorScreen screen;
     private readonly int trackIndex;
     private readonly IReadOnlyList<KitPiece> openedWith;
@@ -71,6 +73,11 @@ public sealed class KitMapWindowState
 
     /// <summary>"" when the rows can be a kit, else the sentence that says why not (two pieces on one number name both).</summary>
     public string Problem => IsUnchanged ? "" : KitMap.Check(Pieces, openedWith);
+
+    /// <summary>The sentence for a number cell that could not take the typed text; <paramref name="column"/> is its heading.</summary>
+    public static string NumberNeeded(string column) => column == StaffLineHeading
+        ? $"Type the staff line as a whole number from 0 to {KitMap.HighestStaffLine}."
+        : $"Type the MIDI number as a whole number from 0 to {KitMap.HighestSound}.";
 
     /// <summary>Adds a piece for a General MIDI number (or any number 0 to 127) at the end; refused naming the piece that has the number.</summary>
     public EditResult Add(int sound)

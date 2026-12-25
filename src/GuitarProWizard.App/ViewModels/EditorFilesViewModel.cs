@@ -150,12 +150,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         ListMerge.Sync(
             shown,
             wanted,
-            (current, next) => current switch
-            {
-                FileGroup group => next is FileGroup nextGroup && group.Name == nextGroup.Name,
-                SongEntry song => next is SongEntry nextSong && song.Path == nextSong.Path,
-                _ => false,
-            },
+            KeyOf,
             (current, next) =>
             {
                 if (current is FileGroup group && next is FileGroup nextGroup)
@@ -168,6 +163,8 @@ public sealed partial class EditorFilesViewModel : ObservableObject
                     song.ToCheck = nextSong.ToCheck;
                 }
             });
+
+    private static string KeyOf(FileNode node) => node is FileGroup group ? group.Name : ((SongEntry)node).Path;
 
     /// <summary>The row that was selected stays selected: the same row when it is still there, else the same song's first row.</summary>
     private void SelectAgain(SongEntry? selected)

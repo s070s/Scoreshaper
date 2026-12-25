@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
@@ -14,6 +15,7 @@ public partial class KitMapWindow : Window
 
     private readonly KitMapWindowState state;
     private readonly Action changed;
+    private DispatcherOperation? waitingShow;
 
     public KitMapWindow(KitMapWindowState state, Action changed)
     {
@@ -56,8 +58,23 @@ public partial class KitMapWindow : Window
     {
         if (eventArgs.EditAction == DataGridEditAction.Commit)
         {
-            Dispatcher.BeginInvoke(ShowKit);
+            waitingShow = Dispatcher.BeginInvoke(ShowKit);
         }
+    }
+
+    /// <summary>Writes the cell being edited into its row. False when its text is no number: the window says which number is needed.</summary>
+    private bool CommitTable()
+    {
+        string column = KitGrid.CurrentColumn?.Header as string ?? "";
+        if (KitGrid.CommitEdit(DataGridEditingUnit.Row, true))
+        {
+            return true;
+        }
+
+        // CellEditEnding came before the text was checked: the drawing it asked for would empty the sentence at once.
+        waitingShow?.Abort();
+        ProblemText.Text = KitMapWindowState.NumberNeeded(column);
+        return false;
     }
 
     private void ShowKit()
@@ -102,7 +119,11 @@ public partial class KitMapWindow : Window
     /// <summary>Keeps the rows under the typed name; an existing name asks the Replace question first.</summary>
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
-        KitGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        if (!CommitTable())
+        {
+            return;
+        }
+
         string name = SaveNameBox.Text.Trim();
         if (KitMapWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the kit {name}?\n\nA saved kit with this name already exists.", "Replace"))
         {
@@ -152,7 +173,11 @@ public partial class KitMapWindow : Window
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)
     {
-        KitGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        if (!CommitTable())
+        {
+            return;
+        }
+
         string problem = state.Problem;
         ProblemText.Text = problem;
         if (problem.Length == 0)

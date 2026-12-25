@@ -55,21 +55,47 @@ public partial class EditorView : UserControl
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
+        MusicArea.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Score;
+        RollView.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Roll;
         PerfProbes.WatchInput(this, "Editor");
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
 
-    /// <summary>Gives the keyboard to the music: the score, or the piano roll when that is all the music area shows.</summary>
-    private void FocusMusic()
+    // The part of the music that had the keyboard last.
+    private MusicPart lastMusicPart = MusicPart.Score;
+
+    /// <summary>Gives the keyboard back to the music: the score or the piano roll, whichever had it (<see cref="MusicFocus"/>).</summary>
+    private void FocusMusic() => FocusMusicFrom(null);
+
+    /// <summary>The same after a click: a button of the piano roll gives the keys to the roll.</summary>
+    private void FocusMusicFrom(object? source)
     {
-        if (Model?.MusicView == MusicViewKind.Roll)
+        var musicView = Model?.MusicView ?? MusicViewKind.Score;
+        if (MusicFocus.PartFor(musicView, lastMusicPart, IsInRoll(source as DependencyObject)) == MusicPart.Roll)
         {
             RollView.Focus();
             return;
         }
 
         MusicArea.Focus();
+    }
+
+    /// <summary>Whether the element is a part of the piano roll, a list that dropped out of it too.</summary>
+    private bool IsInRoll(DependencyObject? element)
+    {
+        while (element is not null and not EditorView)
+        {
+            if (element == RollView)
+            {
+                return true;
+            }
+
+            var visualParent = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : null;
+            element = visualParent ?? LogicalTreeHelper.GetParent(element);
+        }
+
+        return false;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs eventArgs)
@@ -425,7 +451,7 @@ public partial class EditorView : UserControl
         bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton;
         if (source is ButtonBase button && !takesKeyboardItself && !IsPartOfAControl(button))
         {
-            FocusMusic();
+            FocusMusicFrom(source);
         }
     }
 

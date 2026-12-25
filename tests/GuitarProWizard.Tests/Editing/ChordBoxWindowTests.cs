@@ -205,4 +205,29 @@ public class ChordBoxWindowTests
         screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1]);
         Assert.Equal("A chord box goes on a beat with notes. Select a beat with notes.", runner.Run(tool, screen).Message);
     }
+
+    [Theory]
+    [InlineData("30")]
+    [InlineData("abc")]
+    [InlineData("")]
+    public void SetFirstFretText_RefusesWhatIsNoFretFrom1To24_AndKeepsTheOldOne(string typed)
+    {
+        var state = Blank();
+
+        var result = state.SetFirstFretText(typed);
+
+        Assert.False(result.Success);
+        Assert.Contains("from 1 to 24", result.Message);
+        Assert.Equal(1, state.FirstFret);
+    }
+
+    [Fact]
+    public void SetFirstFretText_TakesATypedNumber()
+    {
+        var state = Blank();
+
+        Assert.True(state.SetFirstFretText("7").Success);
+
+        Assert.Equal(7, state.FirstFret);
+    }
 }

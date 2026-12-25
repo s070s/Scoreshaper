@@ -80,19 +80,27 @@ public partial class ChordBoxWindow : Window, IDisposable
         }
     }
 
-    /// <summary>The typed first fret: a number from 1 to 24, else the sentence is shown and the old fret comes back.</summary>
-    private void OnFirstFretCommit(object sender, RoutedEventArgs eventArgs)
+    private void OnFirstFretCommit(object sender, RoutedEventArgs eventArgs) => CommitFirstFret();
+
+    /// <summary>
+    /// The typed first fret: a number from 1 to 24, else the sentence is shown and false. The refused text stays in the box, so OK cannot close
+    /// the window with the old fret.
+    /// </summary>
+    private bool CommitFirstFret()
     {
         if (isRefreshing)
         {
-            return;
+            return true;
         }
 
-        var result = int.TryParse(FirstFretBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int fret)
-            ? state.SetFirstFret(fret)
-            : EditResult.Refused("Type the first fret as a whole number from 1 to 24.");
+        var result = state.SetFirstFretText(FirstFretBox.Text);
         ProblemText.Text = result.Success ? "" : result.Message;
-        Refresh();
+        if (result.Success)
+        {
+            Refresh();
+        }
+
+        return result.Success;
     }
 
     private void OnBarreChanged(object sender, SelectionChangedEventArgs eventArgs)
@@ -136,7 +144,11 @@ public partial class ChordBoxWindow : Window, IDisposable
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)
     {
-        OnFirstFretCommit(sender, eventArgs);
+        if (!CommitFirstFret())
+        {
+            return;
+        }
+
         string problem = state.Problem();
         ProblemText.Text = problem;
         if (problem.Length == 0)
