@@ -6,6 +6,8 @@ namespace GuitarProWizard.Core.Loading;
 public static class SourceScanner
 {
     private const string OfficeTempPrefix = "~$";
+    // A Mac packs a small companion file of this name beside each file of a zip; it holds no music.
+    private const string MacCompanionPrefix = "._";
 
     // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: reading the file fetches it from the cloud. .NET has no name for it.
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
@@ -86,7 +88,7 @@ public static class SourceScanner
             {
                 skipped?.CountOfficeTemp();
             }
-            else if (IsSongFile(extension, info.Attributes, allowedTypes))
+            else if (IsSongFile(name, info.Attributes, allowedTypes))
             {
                 files.Add(file);
             }
@@ -97,9 +99,13 @@ public static class SourceScanner
         }
     }
 
-    /// <summary>Which files are songs, for a run and for the watch folder: a chosen type that is neither hidden nor a system file.</summary>
-    public static bool IsSongFile(string extension, FileAttributes attributes, HashSet<string> allowedTypes) =>
-        IsReadableType(extension, allowedTypes) && !IsHiddenOrSystem(attributes);
+    /// <summary>
+    /// Which files are songs, for a run and for the watch folder: a chosen type that is neither hidden, nor a system
+    /// file, nor a Mac's companion file.
+    /// </summary>
+    public static bool IsSongFile(string fileName, FileAttributes attributes, HashSet<string> allowedTypes) =>
+        IsReadableType(Path.GetExtension(fileName), allowedTypes) && !IsHiddenOrSystem(attributes)
+        && !fileName.StartsWith(MacCompanionPrefix, StringComparison.Ordinal);
 
     /// <summary>True when the file is shown in its folder but its content is only in the cloud (OneDrive).</summary>
     public static bool IsOnlyInTheCloud(string path)

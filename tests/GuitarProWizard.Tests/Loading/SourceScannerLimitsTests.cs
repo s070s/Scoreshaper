@@ -47,4 +47,19 @@ public sealed class SourceScannerLimitsTests : IDisposable
 
         Assert.Throws<OperationCanceledException>(() => SourceScanner.Scan(input, Path.Combine(temp.Path, "out"), cancel: cancel.Token));
     }
+
+    [Fact]
+    public void Scan_MacCompanionFilesAreNoSongs_AndAreCountedWithTheHiddenFiles()
+    {
+        Directory.CreateDirectory(Path.Combine(temp.Path, "__MACOSX"));
+        File.WriteAllText(Path.Combine(temp.Path, "Song.gp"), "x");
+        File.WriteAllText(Path.Combine(temp.Path, "._Song.gp"), "x");
+        File.WriteAllText(Path.Combine(temp.Path, "__MACOSX", "._Song.gp"), "x");
+        var skipped = new SkippedFiles();
+
+        List<string> files = SourceScanner.Scan(new InputSettings { InputFolder = temp.Path }, Path.Combine(temp.Path, "out"), skipped: skipped);
+
+        Assert.Equal([Path.Combine(temp.Path, "Song.gp")], files);
+        Assert.Equal("Not read: 2 hidden files.", skipped.Describe());
+    }
 }

@@ -491,7 +491,7 @@
               </StackPanel>
             </app:InfoBar.Action>
             <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
-              <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{x:Static viewModels:MainViewModel.WatchingDetail}" />
+              <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding WatchingDetailText, Mode=OneWay}" />
             </TextBlock>
           </app:InfoBar>
           <app:InfoBar Kind="Info" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">

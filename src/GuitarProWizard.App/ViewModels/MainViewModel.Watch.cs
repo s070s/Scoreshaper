@@ -33,6 +33,14 @@ public sealed partial class MainViewModel : IDisposable
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isWatching;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WatchingDetailText))]
+    private bool isSongsFolderMissing;
+
+    public string WatchingDetailText => IsSongsFolderMissing ? SongsFolderMissingText : WatchingDetail;
+
+    private const string SongsFolderMissingText = "The songs folder is not reachable. Watching goes on when it is back.";
+
     public string WatchButtonText => IsWatching ? StopWatchingText : WatchFolderText;
 
     /// <summary>The bold sentence of the green strip that shows while watching: what is watched.</summary>
@@ -71,7 +79,7 @@ public sealed partial class MainViewModel : IDisposable
         var settings = Settings.ToSettings();
         try
         {
-            folderWatcher = new FolderWatcher(settings.Input, settings.Output.OutputFolder, OnSongsReady);
+            folderWatcher = new FolderWatcher(settings.Input, settings.Output.OutputFolder, OnSongsReady, OnSongsFolderReachable);
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
@@ -89,6 +97,7 @@ public sealed partial class MainViewModel : IDisposable
         }
 
         ShowEmptySession();
+        IsSongsFolderMissing = false;
         IsWatching = true;
         AddLog(WatchingNotice);
     }
@@ -133,6 +142,24 @@ public sealed partial class MainViewModel : IDisposable
     /// <summary>Called by the watcher on a background thread; the songs are handed to the window's thread.</summary>
     private void OnSongsReady(IReadOnlyList<string> songs) =>
         Application.Current.Dispatcher.BeginInvoke(() => _ = ProcessWaitingSongsAsync(songs));
+
+    /// <summary>Called by the watcher on a background thread when the songs folder goes away or comes back.</summary>
+    private void OnSongsFolderReachable(bool isReachable) =>
+        Application.Current.Dispatcher.BeginInvoke(() => ShowSongsFolderReachable(isReachable));
+
+    private void ShowSongsFolderReachable(bool isReachable)
+    {
+        if (!IsWatching)
+        {
+            return;
+        }
+
+        IsSongsFolderMissing = !isReachable;
+        if (!isReachable)
+        {
+            AddLog(SongsFolderMissingText);
+        }
+    }
 
     /// <summary>One run at a time: songs that become ready during a run wait for the next one.</summary>
     private async Task ProcessWaitingSongsAsync(IReadOnlyList<string> songs)

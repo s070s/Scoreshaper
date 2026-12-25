@@ -193,4 +193,198 @@ public class WatchTests
             Assert.Equal([Path.Combine("Rock", "Three.gp")], reported);
         }
     }
+
+    [Fact]
+    public void FolderWatcher_AMacCompanionFile_IsNotASongFile()
+    {
+        using var folder = new TempFolder("gpw-watch-mac");
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".gp"] };
+        using var watcher = new FolderWatcher(input, Path.Combine(folder.Path, "out"), _ => { });
+
+        Assert.False(watcher.IsSongFile(Path.Combine(folder.Path, "._Song.gp")));
+    }
+
+    /// <summary>Watched files with one song that was handed over complete: 100 bytes, written at Start.</summary>
+    private static WatchedFiles WithAHandedOverSong()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, Start);
+        watched.TakeSettled(Start.AddSeconds(3), _ => Present(100));
+        watched.TakeSettled(Start.AddSeconds(4), _ => Present(100));
+        return watched;
+    }
+
+    [Theory]
+    [InlineData(100, 0, false)]
+    [InlineData(100, 2, false)]
+    [InlineData(100, 3600, false)]
+    [InlineData(100, -3602, false)]
+    [InlineData(100, 600, true)]
+    [InlineData(101, 0, true)]
+    [InlineData(101, 3600, true)]
+    public void WatchedFiles_ASecondLook_NoticesOnlyAChangedSong(long size, int secondsLater, bool isNoticed)
+    {
+        var watched = WithAHandedOverSong();
+
+        watched.NoticeIfChanged(Song, size, Start.AddSeconds(secondsLater), Start.AddMinutes(20));
+
+        Assert.Equal(isNoticed ? 1 : 0, watched.Count);
+    }
+
+    [Fact]
+    public void WatchedFiles_ASecondLook_NoticesANewSongAndOneThatWasDeletedAndPutBack_ButNotOneFromTheStart()
+    {
+        var watched = WithAHandedOverSong();
+        watched.Remember(@"C:\Songs\There.gp", 50, Start);
+
+        watched.NoticeIfChanged(@"C:\Songs\There.gp", 50, Start, Start);
+        Assert.Equal(0, watched.Count);
+        watched.NoticeIfChanged(@"C:\Songs\Old.gp", 100, Start.AddDays(-30), Start);
+        Assert.Equal(1, watched.Count);
+        watched.Forget(Song);
+        watched.NoticeIfChanged(Song, 100, Start, Start);
+        Assert.Equal(2, watched.Count);
+    }
+
+    /// <summary>A watcher whose error the test can raise.</summary>
+    private sealed class TestWatcher(string path) : FileSystemWatcher(path)
+    {
+        public void Fail(Exception error) => OnError(new ErrorEventArgs(error));
+    }
+
+    /// <summary>A folder watcher with a clock of the test's own, so no test waits for the quiet time.</summary>
+    private sealed class WatchRig : IDisposable
+    {
+        private DateTime now = Start;
+
+        public WatchRig(TempFolder folder, Func<string, IEnumerable<string>>? listFolder = null)
+        {
+            Input = Path.Combine(folder.Path, "songs");
+            Directory.CreateDirectory(Input);
+            var settings = new InputSettings { InputFolder = Input, FileTypes = [".gp"], IncludeSubfolders = true };
+            Watcher = new FolderWatcher(settings, Path.Combine(folder.Path, "out"), Reported.AddRange, Reachable.Add,
+                Make, () => now, listFolder);
+        }
+
+        public string Input { get; }
+        public FolderWatcher Watcher { get; }
+        public List<string> Reported { get; } = [];
+        public List<bool> Reachable { get; } = [];
+        public List<TestWatcher> Made { get; } = [];
+        public bool RefusesANewWatcher { get; set; }
+
+        private FileSystemWatcher Make(string path)
+        {
+            if (RefusesANewWatcher)
+            {
+                throw new IOException("The drive is not ready.");
+            }
+
+            Made.Add(new TestWatcher(path));
+            return Made[^1];
+        }
+
+        public void Look(int secondsLater = 3)
+        {
+            now = now.AddSeconds(secondsLater);
+            Watcher.LookNow();
+        }
+
+        /// <summary>Looks until a song is reported, giving Windows a moment to send its changes; then a few times more.</summary>
+        public async Task LookUntilReported()
+        {
+            for (int tries = 0; tries < 40 && Reported.Count == 0; tries++)
+            {
+                await Task.Delay(20);
+                Look();
+            }
+
+            Look();
+            Look();
+        }
+
+        public void Dispose() => Watcher.Dispose();
+    }
+
+    [Fact]
+    public void FolderWatcher_AfterMissedChanges_FindsASongWithAnOldWriteTime()
+    {
+        using var folder = new TempFolder("gpw-watch-rescan");
+        // There before watching starts, so it has no change of its own.
+        Directory.CreateDirectory(Path.Combine(folder.Path, "songs"));
+        File.WriteAllBytes(Path.Combine(folder.Path, "songs", "There.gp"), [1]);
+        using var rig = new WatchRig(folder);
+        rig.Look(0);
+        // No change reaches the watcher: only the look through the folder can find the song.
+        rig.Made[0].EnableRaisingEvents = false;
+        string song = Path.Combine(rig.Input, "Old.gp");
+        File.WriteAllBytes(song, [1, 2]);
+        File.SetLastWriteTime(song, new DateTime(2020, 1, 1));
+
+        rig.Made[0].Fail(new InternalBufferOverflowException());
+        rig.Look();
+        rig.Look();
+        rig.Look();
+
+        Assert.Equal(["Old.gp"], rig.Reported);
+    }
+
+    [Fact]
+    public void FolderWatcher_AfterAnError_StartsANewWatcher_AndTriesAgainEveryFewSeconds()
+    {
+        using var folder = new TempFolder("gpw-watch-error");
+        using var rig = new WatchRig(folder);
+        rig.Look(0);
+        rig.RefusesANewWatcher = true;
+
+        rig.Made[0].Fail(new IOException("The network name is no longer available."));
+        rig.Look();
+        rig.Look();
+
+        Assert.Equal([false], rig.Reachable);
+        rig.RefusesANewWatcher = false;
+        rig.Look(6);
+        Assert.Equal(2, rig.Made.Count);
+        Assert.Equal([false, true], rig.Reachable);
+    }
+
+    [Fact]
+    public async Task FolderWatcher_SongsFolderRenamed_SaysSoOnce_AndGoesOnWhenItIsBack()
+    {
+        using var folder = new TempFolder("gpw-watch-gone");
+        using var rig = new WatchRig(folder);
+        rig.Look(0);
+        string away = rig.Input + "-away";
+
+        Directory.Move(rig.Input, away);
+        rig.Look();
+        rig.Look();
+        Assert.Equal([false], rig.Reachable);
+        Directory.Move(away, rig.Input);
+        rig.Look(6);
+        File.WriteAllBytes(Path.Combine(rig.Input, "Back.gp"), [1]);
+        await rig.LookUntilReported();
+
+        Assert.Equal([false, true], rig.Reachable);
+        Assert.Equal(["Back.gp"], rig.Reported);
+    }
+
+    [Fact]
+    public async Task FolderWatcher_FolderMovedIn_TakesItsSongsFromTheListing()
+    {
+        using var folder = new TempFolder("gpw-watch-listing");
+        using var outside = new TempFolder("gpw-watch-listing-source");
+        string album = Path.Combine(outside.Path, "Album");
+        Directory.CreateDirectory(Path.Combine(album, "Locked"));
+        File.WriteAllBytes(Path.Combine(album, "One.gp"), [1]);
+        File.WriteAllBytes(Path.Combine(album, "Locked", "Two.gp"), [1]);
+        // The listing leaves out what it cannot open, as the listing of a run does.
+        using var rig = new WatchRig(folder, moved => [Path.Combine(moved, "One.gp")]);
+        rig.Look(0);
+
+        Directory.Move(album, Path.Combine(rig.Input, "Album"));
+        await rig.LookUntilReported();
+
+        Assert.Equal([Path.Combine("Album", "One.gp")], rig.Reported);
+    }
 }

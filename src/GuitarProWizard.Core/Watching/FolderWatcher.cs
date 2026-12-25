@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -6,12 +7,14 @@ namespace GuitarProWizard.Core.Watching;
 /// <summary>
 /// Watches the songs folder and reports new or changed song files once they are complete (see WatchedFiles), as paths
 /// inside the songs folder, ready for a run of only those files. Files in the save folder and temporary download or
-/// copy files are never reported, so the program never processes its own results.
+/// copy files are never reported, so the program never processes its own results. A songs folder that goes away (a
+/// drive pulled out, a folder renamed) is watched again when it is back.
 /// </summary>
 public sealed class FolderWatcher : IDisposable
 {
     private static readonly TimeSpan QuietTime = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LookInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
     private const int EventBufferBytes = 64 * 1024;
     private static readonly string[] TemporaryEndings = [".partial", ".crdownload", ".tmp", ".part", ".download"];
 
@@ -20,35 +23,72 @@ public sealed class FolderWatcher : IDisposable
     private readonly HashSet<string> fileTypes;
     private readonly bool includeSubfolders;
     private readonly Action<IReadOnlyList<string>> onReady;
+    private readonly Action<bool>? onReachable;
+    private readonly Func<string, FileSystemWatcher> makeWatcher;
+    private readonly Func<DateTime> clock;
+    private readonly Func<string, IEnumerable<string>> listFolder;
     private readonly WatchedFiles watched = new(QuietTime);
     private readonly Lock watchLock = new();
-    private readonly DateTime startedAt = DateTime.Now;
-    private readonly FileSystemWatcher watcher;
+    /// <summary>Held for one look: the next one never starts while a slow drive still holds up the last.</summary>
+    private readonly Lock lookLock = new();
     private readonly Timer timer;
-    private bool rescanNeeded;
+    /// <summary>Null while the songs folder cannot be watched.</summary>
+    private FileSystemWatcher? watcher;
+    private volatile bool rescanNeeded;
+    private volatile bool watcherStopped;
+    private volatile bool isDisposed;
+    private bool isReachable = true;
+    private bool isListFilled;
+    private DateTime nextTry = DateTime.MinValue;
 
     /// <param name="onReady">Called (on a background thread) with the songs that are complete.</param>
-    public FolderWatcher(InputSettings input, string outputFolder, Action<IReadOnlyList<string>> onReady)
+    /// <param name="onReachable">Called (on a background thread) when the songs folder can no longer be watched, and when it is again.</param>
+    /// <param name="makeWatcher">Makes Windows' watcher of a folder; a test hands in one whose error it can raise.</param>
+    /// <param name="clock">The time now; a test hands in its own.</param>
+    /// <param name="listFolder">The song files of a folder; null = found the way a run finds them.</param>
+    public FolderWatcher(InputSettings input, string outputFolder, Action<IReadOnlyList<string>> onReady,
+        Action<bool>? onReachable = null, Func<string, FileSystemWatcher>? makeWatcher = null, Func<DateTime>? clock = null,
+        Func<string, IEnumerable<string>>? listFolder = null)
     {
         inputFolder = Path.GetFullPath(input.InputFolder);
         this.outputFolder = outputFolder.Length > 0 ? Path.GetFullPath(outputFolder) : "";
         fileTypes = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
         includeSubfolders = input.IncludeSubfolders;
         this.onReady = onReady;
-        watcher = new FileSystemWatcher(inputFolder)
-        {
-            IncludeSubdirectories = includeSubfolders,
-            InternalBufferSize = EventBufferBytes,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
-        };
-        watcher.Created += (_, change) => Notice(change.FullPath);
-        watcher.Changed += (_, change) => NoticeChange(change.FullPath);
-        watcher.Renamed += (_, change) => Renamed(change.OldFullPath, change.FullPath);
-        watcher.Deleted += (_, change) => Forget(change.FullPath);
+        this.onReachable = onReachable;
+        this.makeWatcher = makeWatcher ?? (folder => new FileSystemWatcher(folder));
+        this.clock = clock ?? (() => DateTime.Now);
+        this.listFolder = listFolder ?? ListSongs;
+        watcher = StartWatcher();
+        timer = new Timer(_ => LookUnlessBusy(), null, LookInterval, LookInterval);
+    }
+
+    private FileSystemWatcher StartWatcher()
+    {
+        var started = makeWatcher(inputFolder);
+        started.IncludeSubdirectories = includeSubfolders;
+        started.InternalBufferSize = EventBufferBytes;
+        started.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
+        started.Created += (_, change) => Notice(change.FullPath);
+        started.Changed += (_, change) => NoticeChange(change.FullPath);
+        started.Renamed += (_, change) => Renamed(change.OldFullPath, change.FullPath);
+        started.Deleted += (_, change) => Forget(change.FullPath);
+        started.Error += (_, problem) => NoteError(problem.GetException());
+        started.EnableRaisingEvents = true;
+        return started;
+    }
+
+    private void NoteError(Exception error)
+    {
         // Too many changes at once overflow Windows' list of changes; the folder is then looked through again.
-        watcher.Error += (_, _) => rescanNeeded = true;
-        watcher.EnableRaisingEvents = true;
-        timer = new Timer(_ => LookForCompleteFiles(), null, LookInterval, LookInterval);
+        if (error is InternalBufferOverflowException)
+        {
+            rescanNeeded = true;
+            return;
+        }
+
+        // After any other error the watcher sends nothing more.
+        watcherStopped = true;
     }
 
     /// <summary>A song file of a chosen type, outside the save folder, and not a temporary copy or download file.</summary>
@@ -65,7 +105,13 @@ public sealed class FolderWatcher : IDisposable
         // A file that is not there (any more) has no attributes to go by.
         var info = new FileInfo(path);
         var attributes = info.Exists ? info.Attributes : FileAttributes.Normal;
-        return !isTemporary && SourceScanner.IsSongFile(info.Extension, attributes, fileTypes);
+        return !isTemporary && SourceScanner.IsSongFile(name, attributes, fileTypes);
+    }
+
+    private List<string> ListSongs(string folder)
+    {
+        var input = new InputSettings { InputFolder = folder, FileTypes = [.. fileTypes], IncludeSubfolders = includeSubfolders };
+        return SourceScanner.Scan(input, outputFolder);
     }
 
     private void Notice(string path)
@@ -83,7 +129,7 @@ public sealed class FolderWatcher : IDisposable
 
         lock (watchLock)
         {
-            watched.Notice(path, DateTime.Now);
+            watched.Notice(path, clock());
         }
     }
 
@@ -105,19 +151,12 @@ public sealed class FolderWatcher : IDisposable
     /// </summary>
     private void NoticeFolderContent(string folder)
     {
-        try
+        foreach (string path in listFolder(folder).Where(IsSongFile))
         {
-            foreach (string path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(IsSongFile))
+            lock (watchLock)
             {
-                lock (watchLock)
-                {
-                    watched.Notice(path, DateTime.Now);
-                }
+                watched.Notice(path, clock());
             }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The folder is gone or not reachable right now; the songs inside it are noticed by their own events.
         }
     }
 
@@ -135,42 +174,164 @@ public sealed class FolderWatcher : IDisposable
         Notice(newPath);
     }
 
-    private void LookForCompleteFiles()
+    internal void LookNow()
+    {
+        lock (lookLock)
+        {
+            Examine();
+        }
+    }
+
+    private void LookUnlessBusy()
+    {
+        if (!lookLock.TryEnter())
+        {
+            return;
+        }
+
+        try
+        {
+            Examine();
+        }
+        finally
+        {
+            lookLock.Exit();
+        }
+    }
+
+    private void Examine()
+    {
+        // While the folder is away, the noticed songs stay noticed.
+        if (!KeepWatching())
+        {
+            return;
+        }
+
+        LookThroughTheFolder();
+        HandOverCompleteFiles();
+    }
+
+    /// <summary>True when the songs folder is being watched; a watcher that stopped, or a folder that was away, is started anew.</summary>
+    private bool KeepWatching()
+    {
+        // Asked for first: after a rename of the songs folder Windows goes on sending changes, with the old path.
+        bool isThere = Directory.Exists(inputFolder);
+        if (!isThere || watcherStopped)
+        {
+            SayReachable(false);
+            StopWatcher();
+        }
+
+        if (!isThere)
+        {
+            return false;
+        }
+
+        if (watcher != null)
+        {
+            return true;
+        }
+
+        if (clock() < nextTry || !TryStartAgain())
+        {
+            return false;
+        }
+
+        SayReachable(true);
+        rescanNeeded = true;
+        return true;
+    }
+
+    private bool TryStartAgain()
+    {
+        // Also after a start that worked: a watcher that stops again at once is not restarted every second.
+        nextTry = clock() + RetryInterval;
+        try
+        {
+            var started = StartWatcher();
+            lock (watchLock)
+            {
+                watcher = started;
+                // Watching was stopped while the new watcher was made.
+                if (isDisposed)
+                {
+                    StopWatcher();
+                }
+            }
+
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    private void StopWatcher()
+    {
+        lock (watchLock)
+        {
+            watcher?.Dispose();
+            watcher = null;
+            watcherStopped = false;
+        }
+    }
+
+    private void SayReachable(bool reachable)
+    {
+        if (reachable == isReachable || isDisposed)
+        {
+            return;
+        }
+
+        isReachable = reachable;
+        onReachable?.Invoke(reachable);
+    }
+
+    /// <summary>
+    /// The first look lists the songs that are there; a later one, after changes were missed, notices those that are new
+    /// or changed since. It runs here and not in the constructor, which runs on the thread of the window.
+    /// </summary>
+    private void LookThroughTheFolder()
+    {
+        if (isListFilled && !rescanNeeded)
+        {
+            return;
+        }
+
+        rescanNeeded = false;
+        var found = listFolder(inputFolder).Where(IsSongFile).Select(path => new FileInfo(path)).Where(info => info.Exists)
+            .Select(info => (Path: info.FullName, info.Length, info.LastWriteTimeUtc))
+            .ToList();
+        lock (watchLock)
+        {
+            foreach (var (path, size, writeTime) in found)
+            {
+                if (isListFilled)
+                {
+                    watched.NoticeIfChanged(path, size, writeTime, clock());
+                }
+                else
+                {
+                    watched.Remember(path, size, writeTime);
+                }
+            }
+        }
+
+        isListFilled = true;
+    }
+
+    private void HandOverCompleteFiles()
     {
         List<string> ready;
         lock (watchLock)
         {
-            if (rescanNeeded)
-            {
-                rescanNeeded = false;
-                NoticeFilesChangedSinceStart();
-            }
-
-            ready = watched.TakeSettled(DateTime.Now, Look);
+            ready = watched.TakeSettled(clock(), Look);
         }
 
         if (ready.Count > 0)
         {
             onReady(ready.Select(path => Path.GetRelativePath(inputFolder, path)).ToList());
-        }
-    }
-
-    private void NoticeFilesChangedSinceStart()
-    {
-        var option = includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-        try
-        {
-            foreach (string path in Directory.EnumerateFiles(inputFolder, "*", option).Where(IsSongFile))
-            {
-                if (File.GetLastWriteTime(path) >= startedAt)
-                {
-                    watched.Notice(path, DateTime.Now);
-                }
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The folder is not reachable right now (a drive was removed); the next overflow or change tries again.
         }
     }
 
@@ -201,8 +362,12 @@ public sealed class FolderWatcher : IDisposable
 
     public void Dispose()
     {
-        watcher.EnableRaisingEvents = false;
-        watcher.Dispose();
+        lock (watchLock)
+        {
+            isDisposed = true;
+            StopWatcher();
+        }
+
         timer.Dispose();
     }
 }

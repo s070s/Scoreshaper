@@ -71,12 +71,12 @@ ScoreShaper cannot read Capella files (`.capx`): in Capella, export the song as 
 Guitar Pro 3 to 5 files do not say which alphabet their texts use. Accented, Greek and other such letters are read in the
 alphabet of this Windows PC, as Guitar Pro 5 did (Western when that would mix two alphabets inside words).
 
-Other files (documents, pictures, hidden files, Office temporary files starting with `~$`) are not songs and are
-ignored.
+Other files (documents, pictures, hidden files, Office temporary files starting with `~$`, and the small companion files
+starting with `._` that a Mac puts into a zip) are not songs and are ignored.
 
 ## The results
 
-- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says "Process takes about 2 minutes for 40 songs on this PC", which Preview is faster than, and after a run it uses the speed measured for that preset; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says "Process takes about 2 minutes for 40 songs on this PC", which Preview is faster than, and after a run it uses the speed measured for that preset; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
   **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalog of all songs, no new song files").
@@ -280,6 +280,8 @@ written like C/Am (a major key and its relative minor share the notes, so both m
    the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
    Songs that arrive later in a linked folder (a folder that only points to another place) are not noticed while
    watching; press **Process** for them.
+   When the songs folder cannot be reached (a drive pulled out, the folder renamed), the green notice says so, and watching
+   goes on when the folder is back.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**. The run before watching counts only for the songs of the watched folder that have files in the present save folder, so a song of another folder with the same name never has its files written over.
