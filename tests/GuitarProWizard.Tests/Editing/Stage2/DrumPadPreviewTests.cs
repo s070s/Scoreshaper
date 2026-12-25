@@ -68,7 +68,7 @@ public class DrumPadPreviewTests
     }
 
     [Fact]
-    public void AMutedTrack_IsSilent_WhetherMutedInTheMixerOrInTheSong()
+    public void AMutedTrack_IsSilent_AndTheMixerDecides()
     {
         using var screen = Open();
         using var transport = new EditorTransport(screen);
@@ -77,9 +77,9 @@ public class DrumPadPreviewTests
         screen.Mixer.SetMuted(0, true);
         Assert.Null(transport.PadSound(Snare));
 
+        // A mute of the file is taken over when the song is opened; after that the mixer alone says (TrackMixerFileStateTests).
         screen.Mixer.SetMuted(0, false);
-        screen.Score.Tracks[0].PlaybackInfo.IsMute = true;
-        Assert.Null(transport.PadSound(Snare));
+        Assert.NotNull(transport.PadSound(Snare));
     }
 
     [Fact]

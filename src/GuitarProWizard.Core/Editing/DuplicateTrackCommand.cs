@@ -89,6 +89,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         copy.PlaybackInfo.Volume = source.PlaybackInfo.Volume;
         copy.PlaybackInfo.Balance = source.PlaybackInfo.Balance;
         TrackOwnLevels.HandOver(source, copy);
+        KeyswitchMaps.Set(copy, KeyswitchMaps.Of(source));
         if (source.IsPercussion)
         {
             // Drum notes name a place in the track's drum list, so the copy needs the same list.

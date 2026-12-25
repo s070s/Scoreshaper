@@ -187,11 +187,11 @@ public sealed class SongPlayer : IDisposable
     }
 
     /// <summary>A track's volume or pan moved while playing: the channel's controller changes at once.</summary>
-    public void SetChannelController(int channel, int controller, int value)
+    public void SetChannelController(int channel, int controller, int value, int chunk)
     {
         if (state.HasStarted)
         {
-            SoundDevice.Engine.SetChannelController(channel, controller, value);
+            SoundDevice.Engine.SetChannelController(channel, controller, value, chunk);
         }
     }
 

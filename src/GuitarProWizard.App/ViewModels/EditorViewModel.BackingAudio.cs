@@ -288,6 +288,11 @@ public sealed partial class EditorViewModel
         {
             WaveformBars = bars;
             waveformTimer.Stop();
+            // The counter's time was 0:00 until now.
+            if (transport.IsPlaying != true)
+            {
+                ShowCounter(transport.CounterAtCursor(PlaySpeedPercent));
+            }
         }
         else if (!HasBackingAudio || waveformChecks >= MostWaveformChecks)
         {

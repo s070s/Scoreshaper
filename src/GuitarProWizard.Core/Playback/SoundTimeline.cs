@@ -45,6 +45,8 @@ public sealed class SoundTimeline
     private const int MaxDataValue = 0x7F;
     private const int DataBits = 7;
 
+    private DrumMix? drums;
+
     private SoundTimeline(List<SoundEvent> events)
     {
         Events = events;
@@ -55,6 +57,9 @@ public sealed class SoundTimeline
 
     /// <summary>The time of the last message (normally the end of the last note).</summary>
     public double LengthMilliseconds { get; }
+
+    /// <summary>How the drum channel is sounded; worked out the first time it is asked for.</summary>
+    public DrumMix Drums => drums ??= DrumMix.Of(Events);
 
     /// <summary>Reads Standard MIDI File bytes. Throws what the MIDI reader throws for bytes that are not a MIDI file.</summary>
     public static SoundTimeline From(byte[] midi)

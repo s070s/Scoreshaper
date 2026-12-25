@@ -127,6 +127,8 @@ public static class ScoreReader
                 ChannelFixer.KeepOldTrackMarks(score, oldSong);
             }
 
+            // Guitar Pro 6 to 8: the song's text, read once for the repairs below; null for any other file.
+            string? scoreText = ScoreText.Of(bytes);
             DottedAccentFixer.Fix(score, bytes);
             OldLyricsFixer.Fix(score, bytes);
             if (oldSong is not null)
@@ -168,7 +170,7 @@ public static class ScoreReader
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);
-            ConcertKeyFixer.Fix(score, bytes, musicXml);
+            ConcertKeyFixer.Fix(score, FileSignatures.IsZip(bytes) ? scoreText : null, musicXml);
             if (musicXml is not null)
             {
                 // After every repair that finishes the song again.
@@ -180,6 +182,8 @@ public static class ScoreReader
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
             NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
+            // Before the start volume repair, which sees the volume changes it adds.
+            MixChangeFixer.Fix(score, scoreText);
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);

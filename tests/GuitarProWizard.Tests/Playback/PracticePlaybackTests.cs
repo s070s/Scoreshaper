@@ -137,9 +137,9 @@ public sealed class PracticePlaybackTests : IDisposable
 
         var clicks = DrumClicks(result);
         Assert.Equal(4, clicks.Count);
-        // The song sets no drum channel volume, so the General MIDI default (100 of 127) is taken off and added back.
-        int accent = ClickTrack.VelocityOnChannel(ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, volumePercent), ClickTrack.DefaultChannelVolume);
-        int beat = ClickTrack.VelocityOnChannel(ClickTrack.VelocityAt(ClickTrack.BeatVelocity, volumePercent), ClickTrack.DefaultChannelVolume);
+        // The player keeps the drum channel at full, so the clicks have the metronome's own loudness.
+        int accent = ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, volumePercent);
+        int beat = ClickTrack.VelocityAt(ClickTrack.BeatVelocity, volumePercent);
         Assert.Equal((ClickTrack.FirstBeatKey, accent), clicks[0]);
         Assert.All(clicks.Skip(1), click => Assert.Equal((ClickTrack.BeatKey, beat), click));
     }
@@ -205,11 +205,13 @@ public sealed class PracticePlaybackTests : IDisposable
 
         var result = Make(stream.ToArray(), new PracticeRequest(CountIn: true));
 
-        var clicks = DrumClicks(result);
-        // 50 of 127 is a share of 0.39 of the loudness: the accent (110) and the beat (85) would need more than 127, so both are held at the MIDI most.
-        Assert.Equal(ClickTrack.VelocityOnChannel(ClickTrack.FirstBeatVelocity, 50), clicks[0].Velocity);
-        Assert.Equal(127, clicks[0].Velocity);
-        Assert.Equal(127, clicks[1].Velocity);
+        // What the player sends: the drum channel stays at full and the clicks keep their own loudness.
+        var sent = GuitarProWizard.App.Sound.AudioRender.MessagesOf(new GuitarProWizard.Core.Editing.PlayStart(SoundTimeline.From(result.Midi), 0, []))
+            .Select(message => (Kind: message.Packed & 0xFF, Data1: (message.Packed >> 8) & 0x7F, Data2: (message.Packed >> 16) & 0x7F)).ToList();
+        var clicks = sent.Where(message => message.Kind == 0x99).ToList();
+        Assert.Equal(ClickTrack.FirstBeatVelocity, clicks[0].Data2);
+        Assert.Equal(ClickTrack.BeatVelocity, clicks[1].Data2);
+        Assert.All(sent.Where(message => message.Kind == 0xB9 && message.Data1 == 7), message => Assert.Equal(127, message.Data2));
     }
 
     private static List<(int Pitch, int Velocity)> DrumClicks(PracticeResult result)

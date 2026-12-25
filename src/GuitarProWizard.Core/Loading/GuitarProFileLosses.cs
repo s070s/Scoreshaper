@@ -20,6 +20,7 @@ public static class GuitarProFileLosses
     private const int VolumeParameter = 12; // its place in the channel strip's list of numbers
     private const double StandardVolume = 0.8; // what a save writes for the audio track
     private const double VolumeTolerance = 0.001;
+    private const string MasterVolumeAutomation = "DSPParam_00";
     private const string PanAutomation = "DSPParam_11";
     private const string VolumeAutomation = "DSPParam_12";
     private const int TargetSlideFlags = 1 | 2; // shift and legato slides go to a next note
@@ -355,7 +356,7 @@ public static class GuitarProFileLosses
         private void EndAutomation()
         {
             isInAutomation = false;
-            if (isAfterTheStart && automationType == VolumeAutomation)
+            if (isAfterTheStart && automationType is VolumeAutomation or MasterVolumeAutomation)
             {
                 losses.Add(Loss.VolumeChanges);
             }

@@ -48,7 +48,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private PreparationInFlight? inFlight;
 
     /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
-    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, double TickShift = 0, SoundTimeline? WithClicks = null, int ClicksVolume = 0, ClickSound ClicksSound = ClickSound.Click, bool HasEarlyNotes = false);
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, double TickShift = 0, SoundTimeline? WithClicks = null, int ClicksVolume = 0, ClickSound ClicksSound = ClickSound.Click, bool HasEarlyNotes = false, int TouchesAfterReading = 0);
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
     private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
@@ -70,8 +70,49 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
     }
 
-    /// <summary>True when the song's sound and time map are made (the times of the bars can be asked without waiting).</summary>
-    public bool IsPrepared => clock is not null;
+    /// <summary>
+    /// True when the song's sound and time map are made (the times of the bars can be asked without waiting). A preparation that has finished in the background
+    /// is taken over here.
+    /// </summary>
+    public bool IsPrepared
+    {
+        get
+        {
+            TryAdoptPrepared();
+            return clock is not null;
+        }
+    }
+
+    /// <summary>
+    /// Takes a finished background result over without waiting, when the song was not touched while it was read. A touch after the reading (a drawing) does not
+    /// spoil it. Anything else is left for <see cref="TryPrepare"/>.
+    /// </summary>
+    private void TryAdoptPrepared()
+    {
+        if (inFlight is not { Work.IsCompletedSuccessfully: true } finished)
+        {
+            return;
+        }
+
+        var made = finished.Work.Result;
+        if (made.Sound is not null && made.Clock is not null && made.TouchesAfterReading == finished.TouchesAtStart)
+        {
+            inFlight = null;
+            Adopt(made);
+        }
+    }
+
+    private void Adopt(Made made)
+    {
+        clock = made.Clock;
+        playedBars = made.PlayedBars;
+        tickShift = made.TickShift;
+        hasEarlyNotes = made.HasEarlyNotes;
+        timeline = made.Sound;
+        withClicks = made.WithClicks;
+        withClicksVolume = made.ClicksVolume;
+        withClicksSound = made.ClicksSound;
+    }
 
     /// <summary>Forget the made sound and the time map: the next <see cref="TryPrepare"/> writes the song again. A preparation still running is cancelled and never used.</summary>
     public void MarkChanged()
@@ -128,14 +169,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
                 return false;
             }
 
-            clock = made.Clock;
-            playedBars = made.PlayedBars;
-            tickShift = made.TickShift;
-            hasEarlyNotes = made.HasEarlyNotes;
-            timeline = made.Sound;
-            withClicks = made.WithClicks;
-            withClicksVolume = made.ClicksVolume;
-            withClicksSound = made.ClicksSound;
+            Adopt(made);
             sound = timeline;
             return true;
         }
@@ -191,15 +225,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         try
         {
             long started = Stopwatch.GetTimestamp();
-            var (draft, early) = gate.Read(() =>
+            var (draft, early, touches) = gate.Read(() =>
             {
                 // A change that came before this thread got the score makes the writing pointless.
                 cancelled.ThrowIfCancellationRequested();
                 // Looked up once here, so that a Play of a song without early notes does not walk its notes.
-                return (MidiWriter.ToBytesInTwoSteps(score, withRepeats), ScoreFacts.AllNotes(score).Any(StretchNotes.IsEarly));
+                return (MidiWriter.ToBytesInTwoSteps(score, withRepeats), ScoreFacts.AllNotes(score).Any(StretchNotes.IsEarly), gate.Touches);
             });
             PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            return MakeFrom(draft, clickVolumePercent, clickSound, cancelled) with { HasEarlyNotes = early };
+            return MakeFrom(draft, clickVolumePercent, clickSound, cancelled) with { HasEarlyNotes = early, TouchesAfterReading = touches };
         }
         catch (OperationCanceledException)
         {
@@ -631,12 +665,11 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
     /// <summary>
     /// The short MIDI of one pad of a drum track as playback sounds it: the drum on the drum channel at the beat's velocity (null: the usual preview loudness),
-    /// with the track's volume as the channel volume. Null for a muted track and for a sound that is no MIDI key.
+    /// with the track's volume as the channel volume. Null for a sound that is no MIDI key; whether the track is muted, the mixer says before.
     /// </summary>
     public static byte[]? PadMidi(Track track, int sound, int? velocity)
     {
-        bool isSilent = track.PlaybackInfo.IsMute || sound is < 0 or > MaxKey;
-        return isSilent ? null : PreviewOf(track, isDrums: true, [(byte)sound], velocity, withTrackVolume: true);
+        return sound is < 0 or > MaxKey ? null : PreviewOf(track, isDrums: true, [(byte)sound], velocity, withTrackVolume: true);
     }
 
     /// <summary>The channel volume (controller 7) the song's MIDI gives the track: its Guitar Pro volume (0 to 16) on the 0 to 127 scale of the writer.</summary>

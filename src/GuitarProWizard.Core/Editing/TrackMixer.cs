@@ -6,7 +6,7 @@ using GuitarProWizard.Core.Playback;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The Editor's mixer. Mute and Solo are for this session only: nothing is saved in the song or the settings. A track keeps its
+/// The Editor's mixer. Mute and Solo start as the song file has them and are for this session only: nothing is saved in the song or the settings. A track keeps its
 /// state when the track list changes (moved, deleted and put back by undo). While any track is soloed only soloed tracks are heard;
 /// otherwise every track that is not muted is heard. Volume and pan are in the song's track (its Guitar Pro volume and balance, which
 /// the .gp and the .mid files hold): the volume is a percent of the volume the track had when the mixer first saw it (100 = the
@@ -15,7 +15,7 @@ namespace GuitarProWizard.Core.Editing;
 /// file holds, so what plays is what is saved. Mute keeps the volume. Volume and pan changes later in the song follow in the MIDI
 /// (<see cref="MixerChanges"/>).
 /// </summary>
-public sealed class TrackMixer(Score score)
+public sealed class TrackMixer
 {
     public const int OwnVolumePercent = 100;
     public const int LeftPan = -100;
@@ -31,8 +31,16 @@ public sealed class TrackMixer(Score score)
     private const int VolumeController = 7;
     private const int PanController = 10;
 
-    private readonly HashSet<Track> muted = [];
-    private readonly HashSet<Track> soloed = [];
+    private readonly Score score;
+    private readonly HashSet<Track> muted;
+    private readonly HashSet<Track> soloed;
+
+    public TrackMixer(Score score)
+    {
+        this.score = score;
+        muted = [.. score.Tracks.Where(track => track.PlaybackInfo.IsMute)];
+        soloed = [.. score.Tracks.Where(track => track.PlaybackInfo.IsSolo)];
+    }
 
     /// <summary>Raised after a Mute or Solo changed.</summary>
     public event EventHandler? Changed;
@@ -128,10 +136,12 @@ public sealed class TrackMixer(Score score)
         int volume = ControllerValue(info.Volume);
         int pan = ControllerValue(info.Balance);
         var channels = new[] { (int)info.PrimaryChannel, (int)info.SecondaryChannel }.Distinct();
+        // The MIDI track too: drum tracks share their channel, and each keeps its own volume (DrumMix).
+        int chunk = PlaybackMix.ChunkOf(track);
         return [.. channels.SelectMany(channel => new[]
         {
-            SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, VolumeController, volume),
-            SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, PanController, pan),
+            SoundEvent.Of(0, chunk, SoundEvent.ControllerKind, channel, VolumeController, volume),
+            SoundEvent.Of(0, chunk, SoundEvent.ControllerKind, channel, PanController, pan),
         })];
     }
 

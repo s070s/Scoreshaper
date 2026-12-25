@@ -670,7 +670,8 @@ public class PlaybackEngineTests
         output.Take();
         engine.ChangeTimeline(Song(60, 62).With(clicks));
         PumpAt(engine, clock, 1510);
-        Assert.Equal(["off 60", "on 62", "on 77 ch9"], output.Take());
+        // The clicks join on the drum channel, which is set to full before them.
+        Assert.Equal(["cc 7=127 ch9", "off 60", "on 62", "on 77 ch9"], output.Take());
     }
 
     [Fact]

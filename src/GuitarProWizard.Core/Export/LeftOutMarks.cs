@@ -232,20 +232,8 @@ internal static class LeftOutMarks
         foreach (var (tick, value) in values)
         {
             var bend = new PitchBendEvent(midiTrack, tick, played.Channel, value);
-            Add(played.Track, bend);
+            TrackEvents.AddBeforeNotes(played.Track, bend);
             lines.WheelKeys[bend] = played.Key;
         }
-    }
-
-    // In front of a note struck on the same tick, so the note starts at its pitch.
-    private static void Add(MidiTrack midiTrack, PitchBendEvent bend)
-    {
-        int index = TrackEvents.FirstAt(midiTrack, bend.Tick);
-        while (index < midiTrack.Events.Count && midiTrack.Events[index].Tick == bend.Tick && midiTrack.Events[index] is not NoteOnEvent)
-        {
-            index++;
-        }
-
-        midiTrack.Events.Insert(index, bend);
     }
 }

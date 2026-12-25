@@ -65,15 +65,16 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     public const double ShortestLoopMilliseconds = 50;
 
     private const int ChannelCount = 16;
-    private const int KeyCount = 128;
     private const int ResetAllControllers = 121;
     private const int AllNotesOff = 123;
     private const double PercentPerWhole = 100;
 
     private readonly object gate = new();
-    private readonly int[,] sounding = new int[ChannelCount, KeyCount];
-    private readonly int[,] soundingChunk = new int[ChannelCount, KeyCount];
+    private readonly SoundingKeys sounding = new();
     private readonly Dictionary<(int Channel, int Controller), int> liveControllers = [];
+    private readonly Dictionary<int, int> liveDrumVolumes = [];
+    private readonly Dictionary<int, int> liveDrumPans = [];
+    private int? drumPanChunk;
     private HashSet<int> silentChunks = [];
     private IReadOnlyList<SoundEvent> countInClicks = [];
     private int countInNext;
@@ -175,6 +176,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
             report = new PlayReport(0, 0, 0);
             liveControllers.Clear();
+            liveDrumVolumes.Clear();
+            liveDrumPans.Clear();
+            drumPanChunk = song.Drums.PanChunk(silentChunks);
             loopPass = 0;
             timeline = song;
             rangeEnd = until;
@@ -190,6 +194,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 countInClicks = countIn.Clicks;
                 countInStart = start - countIn.LengthMilliseconds;
                 songStart = countInStart;
+                // The count-in clicks on the drum channel, which the song itself may not use.
+                SendFullDrumVolume();
             }
         }
     }
@@ -219,8 +225,14 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         {
             double songTime = IsPlaying ? SongTimeAt(clock.Milliseconds) : 0;
             timeline = song;
+            drumPanChunk = song.Drums.PanChunk(silentChunks);
             endAt = EndOf(song);
             next = song.IndexAt(Math.Max(songTime, floor));
+            if (IsPlaying && song.Drums.HasNotes)
+            {
+                // The clicks may just have been switched on in a song without drums.
+                SendFullDrumVolume();
+            }
         }
     }
 
@@ -228,15 +240,42 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     /// Sets a controller of a channel now (a track's volume or pan moved while playing) and keeps the value for what is sent later of the song (the chase after a
     /// seek, a loop or a reopened device, and the song's own messages of that controller), until the next <see cref="Play"/> brings a song that holds it.
     /// </summary>
-    public void SetChannelController(int channel, int controller, int value)
+    public void SetChannelController(int channel, int controller, int value, int chunk = ClickTrack.ClickChunk)
     {
         lock (gate)
         {
-            liveControllers[(channel, controller)] = value;
-            if (output.IsOpen)
+            if (channel == DrumMix.Channel && chunk != ClickTrack.ClickChunk && controller is DrumMix.VolumeController or DrumMix.PanController)
             {
-                output.Send(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, value).Packed);
+                SetDrumTrackLevel(chunk, controller, value);
+                return;
             }
+
+            liveControllers[(channel, controller)] = value;
+            SendWhenOpen(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, value));
+        }
+    }
+
+    // A drum track's volume is worked into its next hits; its pan is the channel's only while it is the track that counts.
+    private void SetDrumTrackLevel(int chunk, int controller, int value)
+    {
+        if (controller == DrumMix.VolumeController)
+        {
+            liveDrumVolumes[chunk] = value;
+            return;
+        }
+
+        liveDrumPans[chunk] = value;
+        if (chunk == drumPanChunk)
+        {
+            SendWhenOpen(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, DrumMix.Channel, controller, value));
+        }
+    }
+
+    private void SendWhenOpen(SoundEvent message)
+    {
+        if (output.IsOpen)
+        {
+            output.Send(message.Packed);
         }
     }
 
@@ -246,17 +285,48 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lock (gate)
         {
             silentChunks = [.. chunks];
-            for (int channel = 0; channel < ChannelCount; channel++)
+            foreach (var (channel, key, offs) in sounding.EndTracks(silentChunks))
             {
-                for (int key = 0; key < KeyCount; key++)
-                {
-                    if (silentChunks.Contains(soundingChunk[channel, key]))
-                    {
-                        EndNote(channel, key);
-                    }
-                }
+                SendNoteOffs(channel, key, offs);
+            }
+
+            ChooseDrumPan();
+        }
+    }
+
+    // Mute or Solo may leave another drum track as the one whose pan counts.
+    private void ChooseDrumPan()
+    {
+        int? chosen = timeline?.Drums.PanChunk(silentChunks);
+        if (chosen == drumPanChunk)
+        {
+            return;
+        }
+
+        drumPanChunk = chosen;
+        if (IsPlaying && chosen is { } chunk && PanOfDrumTrack(chunk) is { } pan)
+        {
+            SendWhenOpen(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, DrumMix.Channel, DrumMix.PanController, pan));
+        }
+    }
+
+    private int? PanOfDrumTrack(int chunk)
+    {
+        if (liveDrumPans.TryGetValue(chunk, out int live))
+        {
+            return live;
+        }
+
+        for (int index = next - 1; index >= 0; index--)
+        {
+            var message = timeline!.Events[index];
+            if (message.Chunk == chunk && DrumMix.IsTrackSetting(message, DrumMix.PanController))
+            {
+                return message.Data2;
             }
         }
+
+        return null;
     }
 
     /// <summary>Stops the sound: every sounding note ends at once.</summary>
@@ -450,21 +520,31 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     }
 
     /// <summary>The device is gone: what sounded is gone with it, so only the engine's own count of sounding notes is cleared (nothing is sent).</summary>
-    private void SilenceNotesWithoutOutput()
-    {
-        Array.Clear(sounding);
-        Array.Clear(soundingChunk);
-    }
+    private void SilenceNotesWithoutOutput() => sounding.Clear();
 
     /// <summary>Sends the settings of the place that plays now (not the ones the device already holds); no note is ended and no controller reset.</summary>
     private void SendChase()
     {
-        foreach (var setting in ChannelState.ChaseBefore(timeline!, next).Select(WithLiveValue))
+        var drums = timeline!.Drums;
+        if (drums.HasNotes)
         {
-            if (!output.HasSetting(setting.Packed))
-            {
-                output.Send(setting.Packed);
-            }
+            SendFullDrumVolume();
+        }
+
+        var chase = ChannelState.ChaseBefore(timeline, next, message => DrumMix.IsOtherPan(message, drumPanChunk));
+        foreach (var setting in chase.Select(message => WithLiveValue(drums.AsSent(-1, message, drumPanChunk) ?? message)))
+        {
+            SendSetting(setting);
+        }
+    }
+
+    private void SendFullDrumVolume() => SendSetting(DrumMix.FullVolumeSetting);
+
+    private void SendSetting(SoundEvent setting)
+    {
+        if (!output.HasSetting(setting.Packed))
+        {
+            output.Send(setting.Packed);
         }
     }
 
@@ -557,8 +637,13 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 continue;
             }
 
-            Send(events[next], events[next].Milliseconds < lateBefore);
-            Count(events[next], lateBefore + LateLimitMilliseconds - events[next].Milliseconds);
+            if (timeline.Drums.AsSent(next, events[next], drumPanChunk, liveDrumVolumes) is not { } message)
+            {
+                continue;
+            }
+
+            Send(message, message.Milliseconds < lateBefore);
+            Count(message, lateBefore + LateLimitMilliseconds - message.Milliseconds);
         }
     }
 
@@ -575,7 +660,10 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             : report with { Played = report.Played + 1, MostLateMilliseconds = Math.Max(report.MostLateMilliseconds, lateness) };
     }
 
-    /// <summary>Sends one message; a late note-on or one of a silent chunk is left out, and so is the note-off of a note that is not sounding.</summary>
+    /// <summary>
+    /// Sends one message; a late note-on or one of a silent chunk is left out, and so is the note-off of a note that is not sounding. A note-off waits while
+    /// another note of its key sounds (<see cref="SoundingKeys"/>).
+    /// </summary>
     private void Send(SoundEvent message, bool isLate)
     {
         if (message.IsNoteOn)
@@ -585,17 +673,17 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 return;
             }
 
-            sounding[message.Channel, message.Data1]++;
-            soundingChunk[message.Channel, message.Data1] = message.Chunk;
+            SendNoteOffs(message.Channel, message.Data1, sounding.Start(message));
         }
         else if (message.IsNoteOff)
         {
-            if (sounding[message.Channel, message.Data1] == 0)
+            int offs = sounding.End(message);
+            if (offs == 0)
             {
                 return;
             }
 
-            sounding[message.Channel, message.Data1]--;
+            SendNoteOffs(message.Channel, message.Data1, offs - 1);
         }
 
         isQuiet = false;
@@ -607,24 +695,28 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     }
 
     /// <summary>A controller message of the song with the value a live change (<see cref="SetChannelController"/>) gave that channel's controller; any other message as it is.</summary>
-    private SoundEvent WithLiveValue(SoundEvent message) =>
-        message.Kind == SoundEvent.ControllerKind && liveControllers.TryGetValue((message.Channel, message.Data1), out int value) ? message with { Data2 = (byte)value } : message;
+    private SoundEvent WithLiveValue(SoundEvent message)
+    {
+        if (DrumMix.IsTrackSetting(message, DrumMix.PanController) && liveDrumPans.TryGetValue(message.Chunk, out int pan))
+        {
+            return message with { Data2 = (byte)pan };
+        }
+
+        return message.Kind == SoundEvent.ControllerKind && liveControllers.TryGetValue((message.Channel, message.Data1), out int value) ? message with { Data2 = (byte)value } : message;
+    }
 
     /// <summary>Ends every note the engine started (a note struck twice gets two note-offs).</summary>
     private void SilenceNotes()
     {
-        for (int channel = 0; channel < ChannelCount; channel++)
+        foreach (var (channel, key, offs) in sounding.EndAll())
         {
-            for (int key = 0; key < KeyCount; key++)
-            {
-                EndNote(channel, key);
-            }
+            SendNoteOffs(channel, key, offs);
         }
     }
 
-    private void EndNote(int channel, int key)
+    private void SendNoteOffs(int channel, int key, int count)
     {
-        for (; sounding[channel, key] > 0; sounding[channel, key]--)
+        for (int sent = 0; sent < count; sent++)
         {
             output.Send(SoundEvent.Of(0, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed);
         }

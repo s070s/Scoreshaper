@@ -17,15 +17,16 @@ public static class ChannelState
     /// The settings messages before the message at <paramref name="index"/> (from <see cref="SoundTimeline.IndexAt"/>), in
     /// song order: the last value of each controller (every parameter-number message, in order), the last instrument, bend
     /// and pressure of each channel. Their times are those of the song; the engine sends them all at once before it starts.
+    /// Messages that <paramref name="isLeftOut"/> names count as not there.
     /// </summary>
-    public static IReadOnlyList<SoundEvent> ChaseBefore(SoundTimeline timeline, int index)
+    public static IReadOnlyList<SoundEvent> ChaseBefore(SoundTimeline timeline, int index, Func<SoundEvent, bool>? isLeftOut = null)
     {
         var lastOf = new Dictionary<(int Status, int Controller), int>();
         int end = Math.Clamp(index, 0, timeline.Events.Count);
         for (int position = 0; position < end; position++)
         {
             var message = timeline.Events[position];
-            if (KeyOf(message) is { } key)
+            if (KeyOf(message) is { } key && isLeftOut?.Invoke(message) != true)
             {
                 lastOf[key] = position;
             }
@@ -35,7 +36,7 @@ public static class ChannelState
         for (int position = 0; position < end; position++)
         {
             var message = timeline.Events[position];
-            bool isKept = KeyOf(message) is { } key && (lastOf[key] == position || IsParameterMessage(message));
+            bool isKept = KeyOf(message) is { } key && isLeftOut?.Invoke(message) != true && (lastOf[key] == position || IsParameterMessage(message));
             if (isKept)
             {
                 kept.Add(message);

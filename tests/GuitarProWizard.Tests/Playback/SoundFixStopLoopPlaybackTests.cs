@@ -352,7 +352,9 @@ public sealed class SoundFixStopLoopPlaybackTests(ITestOutputHelper output)
         probe.Advance(PlaybackEngine.LeadMilliseconds + result.CountInLength.TotalMilliseconds, engine);
 
         var clicks = probe.Notes().Where(note => note.Channel == ClickTrack.DrumChannel).ToList();
-        double Loudness(ProbeNote click) => click.Velocity * DrumVolume / 127.0;
+        // What the synth hears: the velocity at the drum channel volume that is in force when the click comes.
+        int VolumeAt(ProbeNote click) => probe.Messages.Last(message => message is { Kind: 0xB0, Channel: ClickTrack.DrumChannel, Data1: 7 } && message.Milliseconds <= click.StartMilliseconds).Data2;
+        double Loudness(ProbeNote click) => click.Velocity * VolumeAt(click) / 127.0;
         Assert.Equal(4, clicks.Count);
         Assert.InRange(Loudness(clicks[0]), ClickTrack.FirstBeatVelocity - 1, ClickTrack.FirstBeatVelocity + 1);
         Assert.All(clicks.Skip(1), click => Assert.InRange(Loudness(click), ClickTrack.BeatVelocity - 1, ClickTrack.BeatVelocity + 1));

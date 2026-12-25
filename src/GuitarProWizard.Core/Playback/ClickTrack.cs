@@ -147,19 +147,6 @@ public static class ClickTrack
     public static SoundTimeline WithClicks(SoundTimeline song, IEnumerable<PlayedBar> bars, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click) =>
         song.With(For(bars, volumePercent, sound));
 
-    /// <summary>
-    /// The channel volume (controller 7) a synth has before a song sets one: General MIDI says 100. The results' count-in clicks play on the song's drum
-    /// channel, so their velocity is raised by what that volume takes off.
-    /// </summary>
-    public const int DefaultChannelVolume = 100;
-
-    /// <summary>
-    /// The velocity that sounds as <paramref name="wantedVelocity"/> on a channel whose volume is <paramref name="channelVolume"/> (of 127): the channel volume scales the
-    /// loudness, so the velocity is divided by its share; never above the MIDI most.
-    /// </summary>
-    public static int VelocityOnChannel(int wantedVelocity, int channelVolume) =>
-        Math.Clamp((int)Math.Round(wantedVelocity / (Math.Clamp(channelVolume, 1, MostVelocity) / (double)MostVelocity)), 1, MostVelocity);
-
     /// <summary>The loudness of a click: the usual one scaled by the volume, never silent (a velocity of 0 would end the note) and never above the MIDI most.</summary>
     public static int VelocityAt(int usualVelocity, int volumePercent) =>
         Math.Clamp((int)Math.Round(usualVelocity * Math.Clamp(volumePercent, SilentVolumePercent, LoudestVolumePercent) / PercentDivisor), 1, MostVelocity);

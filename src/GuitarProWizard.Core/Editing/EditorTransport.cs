@@ -296,9 +296,11 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>
     /// Plays a stretch of written time from the piano roll's ruler (FR-M02, FR-M05, FR-M29): from its start (<paramref name="fromRangeStart"/>) or from the cursor's beat,
-    /// once up to its end, or round and round between its two ends when <paramref name="loops"/>. Start is null, with a plain sentence, when it cannot be played.
+    /// once up to its end, or round and round between its two ends when <paramref name="loops"/>. A loop whose end lies at or before the cursor's time starts at the
+    /// loop's start, or with <paramref name="playsFromCursor"/> (Play from bar) the song plays from the cursor to its end without the loop.
+    /// Start is null, with a plain sentence, when it cannot be played.
     /// </summary>
-    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false)
+    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false, bool playsFromCursor = false)
     {
         if (!playback.TryPrepare(out var sound, out string problem))
         {
@@ -315,15 +317,21 @@ public sealed class EditorTransport : IDisposable
 
         var cursor = screen.Cursor;
         double from = span.From;
+        bool isLooped = loops;
         if (!fromRangeStart)
         {
-            var starts = playback.StartsInMilliseconds(cursor.Track, CursorPlayPosition());
+            var starts = playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote: false));
             if (starts.Count == 0)
             {
                 return (null, "This place cannot be played.");
             }
 
             from = starts[0];
+            if (loops && from >= span.Until - PlaybackEngine.EdgeToleranceMilliseconds)
+            {
+                isLooped = !playsFromCursor;
+                from = playsFromCursor ? from : span.From;
+            }
         }
 
         origin = IsPlaying ? origin : cursor.Position;
@@ -331,9 +339,11 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
-        var loop = loops ? span : ((double, double)?)null;
-        playingStretch = StretchOf(from, loop, span.Until);
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
+        var loop = isLooped ? span : ((double, double)?)null;
+        // A range played once stops at its end; a loop that was left out leaves the song to play to its own end.
+        double? until = loops ? null : span.Until;
+        playingStretch = StretchOf(from, loop, until);
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), until, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
         return (start, "");
     }

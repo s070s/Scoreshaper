@@ -189,6 +189,9 @@ public static class MidiWriter
         // After the gradual changes, so no tick gets two tempos.
         JumpBackChanges.RestoreTempo(score, midiFile, generator.TickLookup, tickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
+        SustainPedalMidi.Apply(score, midiFile, generator.TickLookup, tickShift);
+        // Before the mixer, which takes the later of two values at a tick for a change of the song.
+        ReplacedStartVolume.Apply(score, midiFile);
         // Before the hairpins and the fades, which work on the volumes as they sound.
         MixerChanges.Apply(score, midiFile, generator.TickLookup, tickShift);
         // After the mixer, whose levels it writes itself, and before the hairpins.

@@ -181,7 +181,10 @@ public static class PracticePlayback
                 SetCountInTempo(chunks, ScaledMicroseconds(meter.Tempo, request.SpeedPercent), ScaledMicroseconds(meter.StartTempo, request.SpeedPercent), shift);
             }
 
-            AddClicks(chunks[0], meter.BeatTicks, meter.Beats, ClickSounds.CountInBarsOf(request.CountInBars), request.ClickVolumePercent, request.Sound, DrumChannelVolume(chunks));
+            // A track of their own: the player works each track's drum volume into its hits, and this one sets none.
+            var clickTrack = new TrackChunk();
+            file.Chunks.Add(clickTrack);
+            AddClicks(clickTrack, meter.BeatTicks, meter.Beats, ClickSounds.CountInBarsOf(request.CountInBars), request.ClickVolumePercent, request.Sound);
         }
 
         using var output = new MemoryStream();
@@ -252,30 +255,11 @@ public static class PracticePlayback
         first.Objects.Add(new TimedEvent(new SetTempoEvent(startTempo), shift));
     }
 
-    /// <summary>The drum channel's volume at the start of the part (its last controller 7 there), or the General MIDI default when the part sets none.</summary>
-    private static int DrumChannelVolume(List<TrackChunk> chunks)
-    {
-        int volume = ClickTrack.DefaultChannelVolume;
-        foreach (var chunk in chunks)
-        {
-            using var manager = chunk.ManageTimedEvents();
-            foreach (var timed in manager.Objects.Where(timed => timed.Time == 0))
-            {
-                if (timed.Event is ControlChangeEvent control && (int)control.Channel == DrumChannel && (int)control.ControlNumber == VolumeController)
-                {
-                    volume = control.ControlValue;
-                }
-            }
-        }
-
-        return volume;
-    }
-
     /// <summary>
     /// One click per beat on the drum channel for each bar of the count-in, the first beat of each bar louder (and higher for the Click sound): the metronome's keys and loudness (<see cref="ClickTrack"/>)
-    /// at the chosen volume, with the velocity raised by what the drum channel's own volume takes off, so the clicks keep their loudness. No clicks at volume 0.
+    /// at the chosen volume. The player keeps the drum channel at full (<see cref="DrumMix"/>), so the song's drum volume does not change them. No clicks at volume 0.
     /// </summary>
-    private static void AddClicks(TrackChunk chunk, long beatTicks, int beatsPerBar, int bars, int volumePercent, ClickSound sound, int channelVolume)
+    private static void AddClicks(TrackChunk chunk, long beatTicks, int beatsPerBar, int bars, int volumePercent, ClickSound sound)
     {
         if (volumePercent <= ClickTrack.SilentVolumePercent)
         {
@@ -290,7 +274,7 @@ public static class PracticePlayback
             bool isAccent = beat % beatsPerBar == 0;
             var key = (SevenBitNumber)(isAccent ? ClickSounds.FirstBeatKeyOf(sound) : ClickSounds.BeatKeyOf(sound));
             int wanted = ClickTrack.VelocityAt(isAccent ? ClickTrack.FirstBeatVelocity : ClickTrack.BeatVelocity, volumePercent);
-            var velocity = (SevenBitNumber)ClickTrack.VelocityOnChannel(wanted, channelVolume);
+            var velocity = (SevenBitNumber)wanted;
             long start = beat * beatTicks;
             manager.Objects.Add(new TimedEvent(new NoteOnEvent(key, velocity) { Channel = channel }, start));
             manager.Objects.Add(new TimedEvent(new NoteOffEvent(key, (SevenBitNumber)0) { Channel = channel }, start + clickLength));

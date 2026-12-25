@@ -1642,7 +1642,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         foreach (var message in screen.Mixer.LiveMessages(track))
         {
-            player.SetChannelController(message.Channel, message.Data1, message.Data2);
+            player.SetChannelController(message.Channel, message.Data1, message.Data2, message.Chunk);
         }
     }
 
@@ -2628,7 +2628,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var loop = ShowsRoll ? PianoRoll.EffectiveLoop() : started.LoopToPlay();
         if (!selectionOnly && started.Loops && loop is not null)
         {
-            return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart);
+            return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart, playsFromCursor: atCursor);
         }
 
         return started.Begin(selectionOnly, fromFirstNote: ShowsRoll && !atCursor);

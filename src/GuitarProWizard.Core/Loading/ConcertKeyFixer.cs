@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 using AlphaTab.Model;
@@ -14,11 +13,10 @@ namespace GuitarProWizard.Core.Loading;
 /// </summary>
 public static class ConcertKeyFixer
 {
-    private const string ScoreEntryName = "Content/score.gpif";
     private const string NominalKeyTag = "<NominalKey>";
 
-    /// <summary><paramref name="musicXml"/> is the XML of a MusicXML file, null for any other file.</summary>
-    public static void Fix(Score score, byte[] fileBytes, XDocument? musicXml)
+    /// <summary><paramref name="scoreText"/> is the score.gpif of a .gp file and <paramref name="musicXml"/> the XML of a MusicXML file, each null for any other file.</summary>
+    public static void Fix(Score score, string? scoreText, XDocument? musicXml)
     {
         if (musicXml is not null)
         {
@@ -27,7 +25,7 @@ public static class ConcertKeyFixer
             return;
         }
 
-        FixNominalKeys(score, fileBytes);
+        FixNominalKeys(score, scoreText);
         FixMovedKeys(score);
     }
 
@@ -49,14 +47,9 @@ public static class ConcertKeyFixer
         }
     }
 
-    private static void FixNominalKeys(Score score, byte[] fileBytes)
+    private static void FixNominalKeys(Score score, string? scoreText)
     {
-        if (!FileSignatures.IsZip(fileBytes))
-        {
-            return;
-        }
-
-        XElement? root = ReadScoreRoot(fileBytes);
+        XElement? root = ReadScoreRoot(scoreText);
         if (root is null)
         {
             return;
@@ -74,23 +67,19 @@ public static class ConcertKeyFixer
         }
     }
 
-    /// <summary>The file's score text as XML, or null when the file has no nominal key (the usual case, found without parsing) or cannot be read as XML.</summary>
-    private static XElement? ReadScoreRoot(byte[] fileBytes)
+    /// <summary>The score text as XML, or null when it has no nominal key (the usual case, found without parsing) or cannot be read as XML.</summary>
+    private static XElement? ReadScoreRoot(string? scoreText)
     {
+        if (scoreText is null || !scoreText.Contains(NominalKeyTag, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
         try
         {
-            using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
-            var entry = zip.GetEntry(ScoreEntryName);
-            if (entry is null)
-            {
-                return null;
-            }
-
-            using var reader = new StreamReader(entry.Open());
-            string text = reader.ReadToEnd();
-            return text.Contains(NominalKeyTag, StringComparison.Ordinal) ? XDocument.Parse(text).Root : null;
+            return XDocument.Parse(scoreText).Root;
         }
-        catch (Exception problem) when (problem is InvalidDataException or XmlException)
+        catch (XmlException)
         {
             // alphaTab read the file, so it is a song; only the key repair is skipped.
             return null;

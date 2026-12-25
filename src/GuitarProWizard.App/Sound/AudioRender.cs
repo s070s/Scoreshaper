@@ -17,8 +17,6 @@ public static class AudioRender
     /// <summary>The seconds after the last note that the file goes on, so the sound rings out (two seconds).</summary>
     public const int TailMilliseconds = 2000;
 
-    private const int ChannelCount = 16;
-    private const int KeyCount = 128;
     private const int BlockSamples = 4096;
     private const int KindMask = 0xF0;
     private const int DataMask = 0x7F;
@@ -38,17 +36,27 @@ public static class AudioRender
         var silent = start.SilentChunks.ToHashSet();
         var settings = new List<TimedMessage>();
         var song = new List<TimedMessage>();
-        var sounding = new int[ChannelCount, KeyCount];
+        var sounding = new SoundingKeys();
+        var drums = start.Sound.Drums;
+        int? drumPan = drums.PanChunk(silent);
+        // As the player does: the drum channel is at full when something sounds on it.
+        if (drums.HasNotes || start.CountIn is not null)
+        {
+            settings.Add(new TimedMessage(0, DrumMix.FullVolumeSetting.Packed));
+        }
+
         // The player's tolerance at both edges: the note times are whole microseconds, a start worked out from the tempo is not.
         double stretchStart = from - PlaybackEngine.EdgeToleranceMilliseconds;
         double noteOnsBefore = (start.Until ?? double.PositiveInfinity) - PlaybackEngine.EdgeToleranceMilliseconds;
-        foreach (SoundEvent message in start.Sound.Events)
+        var events = start.Sound.Events;
+        for (int index = 0; index < events.Count; index++)
         {
+            SoundEvent message = events[index];
             if (message.Milliseconds < stretchStart)
             {
-                if (message.Kind is not (SoundEvent.NoteOnKind or SoundEvent.NoteOffKind))
+                if (message.Kind is not (SoundEvent.NoteOnKind or SoundEvent.NoteOffKind) && drums.AsSent(index, message, drumPan) is { } setting)
                 {
-                    settings.Add(new TimedMessage(0, message.Packed));
+                    settings.Add(new TimedMessage(0, setting.Packed));
                 }
 
                 continue;
@@ -60,61 +68,54 @@ public static class AudioRender
             }
 
             bool belongsAfterTheEnd = message.IsNoteOn && message.Milliseconds >= noteOnsBefore;
-            if (belongsAfterTheEnd || IsLeftOut(message, silent, sounding))
+            if (belongsAfterTheEnd || drums.AsSent(index, message, drumPan) is not { } sounded)
             {
                 continue;
             }
 
-            song.Add(new TimedMessage(lead + Math.Max(0, message.Milliseconds - from), message.Packed));
+            Add(song, sounded, lead + Math.Max(0, message.Milliseconds - from), silent, sounding);
         }
 
         if (start.Until is { } end)
         {
-            song.AddRange(EndsOfSoundingNotes(sounding, lead + end - from));
+            song.AddRange(sounding.EndAll().SelectMany(ended => NoteOffs(ended.Channel, ended.Key, ended.Offs, lead + end - from)));
         }
 
         var clicks = start.CountIn?.Clicks.Select(click => new TimedMessage(click.Milliseconds, click.Packed)) ?? [];
         return [.. settings, .. clicks, .. song];
     }
 
-    /// <summary>True when the message has no place in the file: a note-on of a silent track, or the note-off of a note that was left out. Counts the notes that sound.</summary>
-    private static bool IsLeftOut(SoundEvent message, HashSet<int> silent, int[,] sounding)
+    /// <summary>
+    /// Adds the message unless it has no place in the file: a note-on of a silent track, or the note-off of a note that was left out. A note-off waits while
+    /// another note of its key sounds (<see cref="SoundingKeys"/>).
+    /// </summary>
+    private static void Add(List<TimedMessage> song, SoundEvent message, double milliseconds, HashSet<int> silent, SoundingKeys sounding)
     {
         if (message.IsNoteOn)
         {
             if (silent.Contains(message.Chunk))
             {
-                return true;
+                return;
             }
 
-            sounding[message.Channel, message.Data1]++;
+            song.AddRange(NoteOffs(message.Channel, message.Data1, sounding.Start(message), milliseconds));
         }
         else if (message.IsNoteOff)
         {
-            if (sounding[message.Channel, message.Data1] == 0)
+            int offs = sounding.End(message);
+            if (offs == 0)
             {
-                return true;
+                return;
             }
 
-            sounding[message.Channel, message.Data1]--;
+            song.AddRange(NoteOffs(message.Channel, message.Data1, offs - 1, milliseconds));
         }
 
-        return false;
+        song.Add(new TimedMessage(milliseconds, message.Packed));
     }
 
-    private static IEnumerable<TimedMessage> EndsOfSoundingNotes(int[,] sounding, double milliseconds)
-    {
-        for (int channel = 0; channel < ChannelCount; channel++)
-        {
-            for (int key = 0; key < KeyCount; key++)
-            {
-                for (int count = 0; count < sounding[channel, key]; count++)
-                {
-                    yield return new TimedMessage(milliseconds, SoundEvent.Of(milliseconds, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed);
-                }
-            }
-        }
-    }
+    private static IEnumerable<TimedMessage> NoteOffs(int channel, int key, int count, double milliseconds) =>
+        Enumerable.Repeat(new TimedMessage(milliseconds, SoundEvent.Of(milliseconds, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed), count);
 
     /// <summary>True when the file would hold at least one note (a song or a track with no notes in the stretch makes no file).</summary>
     public static bool HasNotes(IReadOnlyList<TimedMessage> messages) => messages.Any(message => (message.Packed & KindMask) == SoundEvent.NoteOnKind && ((message.Packed >> VelocityShift) & DataMask) > 0);

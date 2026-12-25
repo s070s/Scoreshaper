@@ -17,6 +17,18 @@ internal static class TrackEvents
         }
     }
 
+    /// <summary>Puts an event in its place, in front of a note struck on the same tick, so the note sounds with it.</summary>
+    public static void AddBeforeNotes(MidiTrack midiTrack, MidiEvent midiEvent)
+    {
+        int index = FirstAt(midiTrack, midiEvent.Tick);
+        while (index < midiTrack.Events.Count && midiTrack.Events[index].Tick == midiEvent.Tick && midiTrack.Events[index] is not NoteOnEvent)
+        {
+            index++;
+        }
+
+        midiTrack.Events.Insert(index, midiEvent);
+    }
+
     /// <summary>The place of the first event at this tick or later; the number of events when there is none.</summary>
     public static int FirstAt(MidiTrack midiTrack, double tick)
     {

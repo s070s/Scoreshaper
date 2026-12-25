@@ -148,7 +148,7 @@ public static class NestingGuard
     /// Unpacks a Guitar Pro 6 (.gpx) file: "BCFZ", the unpacked length, then bit-packed chunks that either hold up to 3
     /// new bytes or copy earlier bytes (the same steps as alphaTab's own reader).
     /// </summary>
-    private static byte[] UnpackGpx(byte[] bytes)
+    internal static byte[] UnpackGpx(byte[] bytes)
     {
         const int HeaderLength = 8;
         if (bytes.Length < HeaderLength)

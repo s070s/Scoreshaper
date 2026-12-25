@@ -384,7 +384,7 @@ Nothing changes in a song file until you save.
   you hear is on the middle note of the track's notes. A track's sound is also in the tooltip of its name in the track strip and in the **Instrument** box of the **Details panel**.
   A .gp and a .mid file keep the sound. The **Track** menu also has **Duplicate track** (a full copy right after the track, with both staves of a piano track) and
   **Mute track** and **Solo track**: a muted track is silent, and while any track is soloed only soloed tracks are heard.
-  Mute and Solo last until the song is closed; they are not saved.
+  Mute and Solo last until the song is closed; they are not saved. A mute or solo that the song file holds is on when you open the song, and stays in the file as it was.
 
 ![The Sound window of a track: "nylon" typed in the Sound box, the list narrowed to Acoustic guitar (nylon) under Guitar, and the Change and Cancel buttons](images/guide-2.10.0-sound.png)
 
@@ -395,7 +395,7 @@ Nothing changes in a song file until you save.
   **Left 100** over **Centre** (0) to **Right 100**. Both are narrow until the mouse is over them or the keyboard is in them, then they open to full size, and the pan says
   **C**, **L** or **R** with its number. Click and drag, or click a slider and use the arrow keys; they move in the steps Guitar Pro has (16 levels), so what you hear is what is saved.
   The sound changes at once, also while the song plays, and the play line and a recording go on. One drag is one undo step. **Mute** only silences the track: its slider keeps its value.
-  **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. A volume or pan change later in the song follows the sliders: it is scaled with the volume and moved with the pan, in what you hear and in an exported .mid, while the change in the song stays as it is. The volume and pan are saved in
+  **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. A volume or pan change later in the song follows the sliders: it is scaled with the volume and moved with the pan, in what you hear and in an exported .mid, while the change in the song stays as it is. The volume and pan changes of a Guitar Pro 6, 7 or 8 song (a fade-out, too) are played in this way and written into MIDI and audio files; a **.gp** save cannot keep them, and over a .gp file the save question names them. Each drum track has its own volume; drum tracks which play together share one pan, that of the last one you hear. The volume and pan are saved in
   the song: a .gp file keeps them, and a .mid file gets them as controller 7 (volume) and 10 (pan) at the start of the track's channel. The **Mixer**
   line of the **View** menu (**Ctrl+Shift+B**) shows or hides the two sliders in every track. The Demo has them too; it only does not save.
 
@@ -2076,7 +2076,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   where the pedal goes down and where it comes up. **Sustain pedal down** (**Tools**, **Edit**) puts the pedal down over the time selection, or
   over the selected notes from the first one to the end of the last one; a stretch that touches a pedal that is down already joins it.
   **Remove sustain pedal** takes away every pedal stretch that overlaps the time selection or the selected notes. Each is one undo step, and
-  Guitar Pro keeps the pedal.
+  Guitar Pro keeps the pedal. The pedal is heard when the song plays, and it is written into MIDI and audio files.
 - **Written pitch rows** (**Tools**, **Piano roll view**, or the roll's menu) switches the names of the keys and the notes between the sounding pitch
   (the usual) and the pitch as the staff of the track writes it, for a transposing instrument. Only the names move; the notes stay where they
   sound.
@@ -2204,7 +2204,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Edit**: **Remove duplicate notes** (on the selected notes, or on the whole track when none is selected), **Merge MIDI**, **Sustain pedal down**, **Remove sustain pedal**, **Copy lane values** and **Paste lane values**.
 - **Selection**: **Select note underneath**.
 - **Piano roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
-  starts at its first beat), **Metronome volume** (0 to 100% of the usual click, for
+  starts at its first beat; with a loop on, a bar behind the loop plays to the end of the song without it), **Metronome volume** (0 to 100% of the usual click, for
   the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap to
   the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
