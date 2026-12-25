@@ -1231,7 +1231,7 @@ All of them (except the **Pattern library** itself) have **Saved patterns**: pic
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with
   **Density** and the **Random pattern number**, or the **First selected bar**, which brings its own notes, so **Pitch of a hit** and **Drum sound** are shown only for the other two) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
   repeats without regard to the bar lines, so it shifts against the bar: a cycle of 5 steps in 4/4 comes back to the bar's start only after five bars.
-- **Polyrhythm**: **Line A notes in the span**, **Line B notes in the span** and **Span** (**One beat** or **One bar**), so 3 against 2 is a triplet over two
+- **Polyrhythm**: **Line A notes in the span**, **Line B notes in the span** and **Span** (**One beat** or **One bar**; a beat is a dotted quarter in 6/8, 9/8 and 12/8), so 3 against 2 is a triplet over two
   notes. **Write into** (**Line A only**, **Line B only**, **Both lines: two voices of the track** or **Both lines: line B on a new track**) and the pitches or drum sounds of each line. A line that is not a written note value is written as tuplets
   (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio no tuplet can write is refused.
 - **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale**, **Root note**, **Custom notes**, **Chords per

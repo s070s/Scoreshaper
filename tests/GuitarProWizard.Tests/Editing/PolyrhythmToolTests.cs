@@ -39,6 +39,26 @@ public class PolyrhythmToolTests
     }
 
     [Theory]
+    [InlineData(6, "3", 6, 480)]
+    [InlineData(6, "2", 4, 720)]
+    [InlineData(6, "4", 8, 360)]
+    [InlineData(9, "3", 9, 480)]
+    [InlineData(9, "2", 6, 720)]
+    [InlineData(9, "4", 12, 360)]
+    [InlineData(12, "3", 12, 480)]
+    [InlineData(12, "2", 8, 720)]
+    [InlineData(12, "4", 16, 360)]
+    public void OneBeat_InCompoundTime_IsADottedQuarter(int eighths, string perBeat, int count, int ticks)
+    {
+        var screen = Open($"\\title \"T\" . \\track \"A\" \\ts {eighths} 8 :8 {string.Join(" ", Enumerable.Repeat("0.6", eighths))} |");
+
+        var result = PolyrhythmTool.Run(screen, Values(("notesA", perBeat)));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Enumerable.Repeat(("1:1", ticks), count), Bar(screen, 0, 0).Select(beat => (beat.Tuplet, beat.Ticks)));
+    }
+
+    [Theory]
     [InlineData("3", "2", "One beat", 12, "3:2", 320, 8, "1:1", 480)]
     [InlineData("4", "3", "One beat", 16, "1:1", 240, 12, "3:2", 320)]
     [InlineData("5", "4", "One beat", 20, "5:4", 192, 16, "1:1", 240)]

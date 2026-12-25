@@ -34,7 +34,6 @@ public static class PolyrhythmTool
     private const string DrumBKey = "drumB";
     private const string BeatSpan = "One beat";
     private const string BarSpan = "One bar";
-    private const int BeatTicks = 960;
     private const int MostNotes = 12;
     private const int ClosedHiHat = 4;
 
@@ -173,10 +172,10 @@ public static class PolyrhythmTool
         for (int index = 0; index < barTicks.Count; index++)
         {
             int ticks = barTicks[index];
-            int unit = perBeat ? BeatTicks : ticks;
-            if (perBeat && ticks % BeatTicks != 0)
+            var masterBar = score.MasterBars[firstBar + index];
+            int unit = perBeat ? BeatChunker.BeatTicksFor((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator) : ticks;
+            if (perBeat && ticks % unit != 0)
             {
-                var masterBar = score.MasterBars[firstBar + index];
                 problem = $"A {masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator} bar is not a whole number of beats: choose one bar as the span.";
                 return null;
             }
