@@ -328,6 +328,22 @@ public class EditorSongsTests
     }
 
     [Fact]
+    public void Open_ACheckListWithAnEmptyNote_OpensTheSongWithTheSameWarning()
+    {
+        using var folder = new TempFolder("holelist");
+        string path = Write(folder, "audio.gp", TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0)));
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            using var entry = zip.CreateEntry(Core.Audio.AudioCheckFile.EntryName).Open();
+            entry.Write("{\"checked\":false,\"unsureNotes\":[null]}"u8);
+        }
+
+        var song = Created(EditorSongs.Open(path, "", ""));
+
+        Assert.Equal("The list of notes to check in this file cannot be read, so the song opens as an ordinary song.", song.Notice);
+    }
+
+    [Fact]
     public void Open_ACheckListThatCannotBeRead_SaysSoInTheNotice()
     {
         using var folder = new TempFolder("badlist");

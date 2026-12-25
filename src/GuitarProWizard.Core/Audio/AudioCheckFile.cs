@@ -72,7 +72,13 @@ public static class AudioCheckFile
         try
         {
             using var entryStream = entry.Open();
-            return JsonSerializer.Deserialize<AudioCheck>(entryStream, JsonOptions) ?? throw new InvalidDataException("The check list is empty.");
+            var check = JsonSerializer.Deserialize<AudioCheck>(entryStream, JsonOptions) ?? throw new InvalidDataException("The check list is empty.");
+            if (check.UnsureNotes is null || check.UnsureNotes.Any(note => note is null))
+            {
+                throw new InvalidDataException("The check list in the file has no list of notes, or an empty note in it.");
+            }
+
+            return check;
         }
         catch (JsonException error)
         {
@@ -88,7 +94,7 @@ public static class AudioCheckFile
             var check = Read(path);
             return check is null || check.Checked ? 0 : check.UnsureNotes.Count;
         }
-        catch (Exception error) when (error is InvalidDataException or IOException)
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             return 0;
         }
@@ -97,6 +103,7 @@ public static class AudioCheckFile
     /// <summary>
     /// "" when the song may enter a run; otherwise the skip reason ("needs checking: 12 notes"). A file without an entry is normal input.
     /// A damaged entry skips the song: the file says it came from audio, so its unsure notes cannot be ruled out.
+    /// A file that cannot be opened throws, so the run reports it like every other file it cannot read.
     /// </summary>
     public static string SkipReason(string path)
     {
@@ -111,7 +118,7 @@ public static class AudioCheckFile
             int count = check.UnsureNotes.Count;
             return $"{NeedsCheckingStart}{count} {(count == 1 ? "note" : "notes")}";
         }
-        catch (Exception error) when (error is InvalidDataException or IOException)
+        catch (InvalidDataException)
         {
             return $"{NeedsCheckingStart}the check list in this file cannot be read.";
         }

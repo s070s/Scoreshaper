@@ -162,6 +162,51 @@ public sealed class AudioCheckFileTests : IDisposable
         Assert.StartsWith("needs checking: the check list", AudioCheckFile.SkipReason(PathOf("damaged.gp")), StringComparison.Ordinal);
     }
 
+    /// <summary>A song file whose check list is exactly this text.</summary>
+    private string WriteWithList(string name, string json)
+    {
+        File.WriteAllBytes(PathOf(name), SongBytes(0, 2));
+        using var zip = ZipFile.Open(PathOf(name), ZipArchiveMode.Update);
+        using var writer = new StreamWriter(zip.CreateEntry(AudioCheckFile.EntryName).Open());
+        writer.Write(json);
+        return PathOf(name);
+    }
+
+    [Theory]
+    [InlineData("{\"checked\":false}")]
+    [InlineData("{\"checked\":false,\"unsureNotes\":[{\"track\":0,\"bar\":0,\"tickInBar\":960,\"pitch\":40,\"string\":3},null]}")]
+    public void ACheckListWithoutItsNotes_CountsAsDamaged(string json)
+    {
+        string path = WriteWithList("holes.gp", json);
+
+        Assert.Equal(0, AudioCheckFile.CountToCheck(path));
+        Assert.Equal("needs checking: the check list in this file cannot be read.", AudioCheckFile.SkipReason(path));
+    }
+
+    [Fact]
+    public void CountToCheck_AFileThatMayNotBeOpened_IsZero()
+    {
+        // Windows refuses to open a folder as a file, the same answer as for a file without the right to read it.
+        Directory.CreateDirectory(PathOf("locked.gp"));
+
+        Assert.Equal(0, AudioCheckFile.CountToCheck(PathOf("locked.gp")));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASongHeldByAnotherProgram_FailsWithThatReason_AndIsNotCalledNeedsChecking(bool previewOnly)
+    {
+        File.WriteAllBytes(PathOf("held.gp"), SongBytes(0, 1, 2, 3, 4, 5, 6, 7));
+        using var holder = new FileStream(PathOf("held.gp"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var result = await new BatchProcessor().RunAsync(RunSettings(), previewOnly, null, CancellationToken.None);
+
+        var song = result.Files.Single();
+        Assert.Equal(FileStatus.Failed, song.Status);
+        Assert.Contains("held.gp is being used by another program.", song.Reason);
+    }
+
     [Fact]
     public void SkipReason_AFileThatIsNoZipIsLeftToTheNormalReader()
     {

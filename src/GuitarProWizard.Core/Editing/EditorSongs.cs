@@ -183,7 +183,7 @@ public static class EditorSongs
         {
             return AudioCheckFile.Read(path);
         }
-        catch (Exception error) when (error is InvalidDataException or IOException)
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             warnings.Add("The list of notes to check in this file cannot be read, so the song opens as an ordinary song.");
             return null;

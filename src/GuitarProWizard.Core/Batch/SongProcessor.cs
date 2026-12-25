@@ -311,17 +311,17 @@ public sealed partial class SongProcessor
 
     private LoadedSong? LoadSong(FileReport report)
     {
-        // Only the check entry of the file is read here, so a song waiting to be checked costs almost nothing to leave out.
-        string needsChecking = AudioCheckFile.SkipReason(report.SourcePath);
-        if (needsChecking.Length > 0)
-        {
-            Skip(report, needsChecking);
-            return null;
-        }
-
         LoadedSong song;
         try
         {
+            // Only the check entry of the file is read here, so a song waiting to be checked costs almost nothing to leave out.
+            string needsChecking = AudioCheckFile.SkipReason(report.SourcePath);
+            if (needsChecking.Length > 0)
+            {
+                Skip(report, needsChecking);
+                return null;
+            }
+
             song = ReadSong(report);
         }
         catch (Exception error)
