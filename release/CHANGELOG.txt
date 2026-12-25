@@ -149,6 +149,7 @@ Editing
 - Chord to strum keeps the swing and timing of the chords and leaves held notes quiet.
 - No bend takes the bend off a held note or grace note and leaves the bend of the note before alone.
 - A typed chord name is the name on the sheet, also in a transposed song.
+- The bend and whammy graphs work with the keyboard and say which point is chosen.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -198,6 +199,7 @@ Piano roll
 - The split view keeps rows of notes in the piano roll on a small screen.
 - The piano roll's side buttons and track list scroll, and long track names end in dots.
 - Bend and vibrato finishes its shape at the end of the note.
+- The Stamp tool's chord preview button shows its loudspeaker picture again.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -368,6 +370,10 @@ Windows
 - Find a tool says the chosen line, its place in the list and why it cannot run.
 - Screen readers read the value of the preview, tuning name, tempo and other changing lines and buttons.
 - Tool windows open on the same screen as ScoreShaper and stay on it when they grow.
+- Small windows fit the screen: their content scrolls and the buttons stay in reach.
+- The keyboard focus is clearly visible on the toolbar toggles, the left rail, the chips and the notes strip.
+- Screen readers read the red message when a window refuses what you typed.
+- Screen readers name the note drop-downs correctly, and Tab no longer stops on empty list frames.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
