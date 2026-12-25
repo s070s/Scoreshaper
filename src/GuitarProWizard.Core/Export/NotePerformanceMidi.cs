@@ -379,7 +379,8 @@ internal static class NotePerformanceMidi
         double start = on.Tick;
         var last = strokes.LastOrDefault(stroke => !removed.Contains(stroke.On)) ?? strokes[0];
         double end = last.Off?.Tick ?? start + (values.LengthTicks ?? 0);
-        AddWheel(match, start, end, wheelRuns);
+        // Without a note-off the end is a guess, and then every point must stay.
+        AddWheel(match, start, end, last.Off is not null, wheelRuns);
         if (values.Keyswitch is { } keyswitch)
         {
             double keyswitchOn = Math.Max(start - leadTicks, 0);
@@ -390,7 +391,7 @@ internal static class NotePerformanceMidi
         }
     }
 
-    private static void AddWheel(Match match, double start, double end, List<WheelRun> wheelRuns)
+    private static void AddWheel(Match match, double start, double end, bool isEndKnown, List<WheelRun> wheelRuns)
     {
         var points = match.Values.Wheel;
         if (points.Count == 0)
@@ -400,13 +401,15 @@ internal static class NotePerformanceMidi
 
         double slideOutStart = SlideOutStartUnderVibrato(match, start);
         double slideInEnd = SlideInEndUnderVibrato(match, start);
+        // A curve longer than its note would bend the next note of the channel.
+        double latest = isEndKnown ? end : double.MaxValue;
         var events = AlongTheLine(points)
-            .Where(point => start + point.Tick < slideOutStart && start + point.Tick >= slideInEnd)
+            .Where(point => start + point.Tick < slideOutStart && start + point.Tick >= slideInEnd && start + point.Tick <= latest)
             .Select(point => new PitchBendEvent(match.Strokes[0].On.Track, start + point.Tick, match.Strokes[0].On.Channel, point.Value + WheelCentre)).ToList();
 
         // The wheel belongs to the channel, so it goes back to the centre before the next note on that channel; never inside a legato slide, whose
         // target is not struck again.
-        double reset = Math.Max(end - 1, start + points[^1].Tick);
+        double reset = Math.Max(end - 1, Math.Min(start + points[^1].Tick, latest));
         bool isInLegatoSlide = match.Note.SlideOutType == SlideOutType.Legato && slideOutStart < double.MaxValue && end <= start + match.Note.Beat.PlaybackDuration;
         if (!isInLegatoSlide)
         {

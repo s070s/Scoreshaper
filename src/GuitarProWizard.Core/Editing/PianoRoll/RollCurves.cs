@@ -205,6 +205,51 @@ public static class RollCurves
         return points[^1].Value;
     }
 
+    /// <summary>
+    /// The part of a curve from tick <paramref name="from"/> for <paramref name="ticks"/> ticks, counted from the part's start: what a note that is
+    /// made shorter or cut keeps. The speed stays as it was; where the part starts or ends inside the curve it gets a point with the curve's value there.
+    /// </summary>
+    public static List<PitchWheelPoint> Part(IReadOnlyList<PitchWheelPoint> points, int from, int ticks)
+    {
+        // Past the last point the wheel is back in the centre.
+        bool isPastTheCurve = points.Count == 0 || (from > 0 && from >= points[^1].Tick);
+        if (isPastTheCurve)
+        {
+            return [];
+        }
+
+        int end = from + ticks;
+        var part = points.Where(point => point.Tick >= from && point.Tick <= end).Select(point => point with { Tick = point.Tick - from }).ToList();
+        if (from > points[0].Tick && (part.Count == 0 || part[0].Tick > 0))
+        {
+            part.Insert(0, new PitchWheelPoint(0, ValueAt(points, from)));
+        }
+
+        bool goesOn = points[^1].Tick > end && end > points[0].Tick;
+        if (goesOn && (part.Count == 0 || part[^1].Tick < ticks))
+        {
+            part.Add(new PitchWheelPoint(ticks, ValueAt(points, end)));
+        }
+
+        return part;
+    }
+
+    /// <summary>Keeps the first <paramref name="ticks"/> of the note's Guitar Pro bend, which was drawn over <paramref name="oldTicks"/>.</summary>
+    public static void CutBend(Note note, int ticks, int oldTicks)
+    {
+        if (note.BendPoints is not { Count: > 0 } bend || ticks >= oldTicks)
+        {
+            return;
+        }
+
+        var points = bend.Select(point => new PitchWheelPoint(
+            (int)Math.Round(point.Offset * oldTicks / BendPoint.MaxPosition), (int)Math.Round(point.Value * QuarterToneWheel))).ToList();
+        note.BendPoints = Part(points, 0, ticks)
+            .Select(point => new BendPoint(Math.Round((double)point.Tick * BendPoint.MaxPosition / ticks), Math.Round((double)point.Value / QuarterToneWheel)))
+            .ToList();
+        note.BendType = BendType.Custom;
+    }
+
     /// <summary>The curve stretched or squeezed from a note <paramref name="fromTicks"/> long to one <paramref name="toTicks"/> long: every tick scales, the values stay; points that land on the same tick keep the last.</summary>
     public static List<PitchWheelPoint> Stretch(IReadOnlyList<PitchWheelPoint> points, int fromTicks, int toTicks)
     {

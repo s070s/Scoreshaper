@@ -33,6 +33,29 @@ internal sealed class BeatEffects
     private BeamDirection? stemDirection;
     private BeatBeamingMode beamingMode;
 
+    /// <summary>
+    /// True when there is no mark at all: a plain note that joins a beat brings none, so it does not take the marks of the others off. The stem
+    /// direction and the beam break are no marks, only how the beat is drawn.
+    /// </summary>
+    public bool IsEmpty =>
+        whammyType == WhammyType.None && tremolo is null && vibrato == VibratoType.None && brushType == BrushType.None && pickStroke == PickStroke.None
+        && !isSlap && !isPop && !isTap && fade == FadeType.None && golpe == GolpeType.None && rasgueado == Rasgueado.None && wahPedal == WahPedal.None
+        && !HasBarre && !isSlashed && !isDeadSlapped;
+
+    public bool HasBarre => barreShape != BarreShape.None;
+
+    /// <summary>These effects with the barre line of <paramref name="other"/>.</summary>
+    public BeatEffects WithBarreOf(BeatEffects other)
+    {
+        var copy = (BeatEffects)MemberwiseClone();
+        copy.barreShape = other.barreShape;
+        copy.barreFret = other.barreFret;
+        return copy;
+    }
+
+    /// <summary>These effects without a barre line: for a note that leaves its hand position behind.</summary>
+    public BeatEffects WithoutBarre() => WithBarreOf(new BeatEffects());
+
     /// <summary>The effects of the beat, as values (the beat may change or go away later).</summary>
     public static BeatEffects Of(Beat beat) => new()
     {

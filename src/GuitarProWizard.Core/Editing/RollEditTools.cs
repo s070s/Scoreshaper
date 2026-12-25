@@ -161,7 +161,7 @@ public static class RollEditTools
         }
 
         var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
-        double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.Start)));
+        double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.WrittenStart)));
         ticks = RollOperations.MillisecondsToTicks(amount, tempo);
         return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} BPM. Type a bigger number." : "";
     }

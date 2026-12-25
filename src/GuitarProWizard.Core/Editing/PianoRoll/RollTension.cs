@@ -50,10 +50,12 @@ public static class RollTension
             return Refused(limit.Sentence);
         }
 
-        int length = (int)(Math.Max(first.Start + first.WrittenTicks, second.Start + second.WrittenTicks) - first.Start);
+        long soundEnd = Math.Max(first.Start + first.SoundTicks, second.Start + second.SoundTicks);
+        long writtenEnd = Math.Max(first.WrittenStart + first.WrittenTicks, second.WrittenStart + second.WrittenTicks);
+        int length = (int)(soundEnd - first.Start);
         var join = new RollChangeCommand(
             model.TrackIndex, model.StaffIndex, model.EditedVoice, [first.Item, second.Item],
-            [new RollNoteChange(first.Start, length, length, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart)], "Tension curve");
+            [RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd)], "Tension curve");
         var curve = CurveOf(slide, (int)(second.Start - first.Start), Math.Min(second.WrittenTicks, MostGlideTicks), length);
         return new RollTensionResult(new RollTensionCommand(join, curve, length), "");
     }

@@ -38,6 +38,9 @@ public sealed record RollNoteChange(
     internal BeatEffects? BeatEffects { get; init; }
 
     internal CopySource? CopiedFrom { get; init; }
+
+    /// <summary>For a part of a cut note, how many ticks after the note's start it begins: its curve is the old one from there on.</summary>
+    internal int CurveFrom { get; init; }
 }
 
 /// <summary>
@@ -360,12 +363,38 @@ public sealed class RollChangeCommand(
             plans.Add(plan);
         }
 
-        var moved = plans.Select(plan => plan.Note).ToList();
+        var moved = LeaveBarreLines(plans.Select(plan => plan.Note).ToList(), sources, notesAsRead, layout.Notes);
         RollTupletMoves.Apply(moved, notesAsRead, time, gridStepTicks, tripletGrid);
         plans = plans.Select((plan, index) => plan with { Note = moved[index] }).ToList();
         layout.Notes.AddRange(plans.Select(plan => plan.Note));
         return "";
     }
+
+    /// <summary>
+    /// A barre line belongs to the hand on its beat: a moved or copied note takes it along only when its whole beat goes, or when it lands where no
+    /// other note is. <paramref name="staying"/> are the notes the change does not remove.
+    /// </summary>
+    private static List<PlacedNote> LeaveBarreLines(List<PlacedNote> added, List<PlacedNote?> sources, List<PlacedNote> notesAsRead, List<PlacedNote> staying)
+    {
+        var taken = sources.OfType<PlacedNote>().ToHashSet();
+        var partlyTaken = notesAsRead.Where(note => !taken.Contains(note)).Select(note => note.WrittenStart).ToHashSet();
+        var occupied = staying.Select(note => note.WrittenStart).ToHashSet();
+        return added.Select((note, index) =>
+        {
+            var source = sources[index];
+            bool leavesIt = source is not null && partlyTaken.Contains(source.WrittenStart) && occupied.Contains(note.WrittenStart);
+            return leavesIt ? WithoutBarre(note) : note;
+        }).ToList();
+    }
+
+    /// <summary>The note without the barre line of its beat; the same note when it has none.</summary>
+    private static PlacedNote WithoutBarre(PlacedNote note) => note.BeatEffects is not { HasBarre: true }
+        ? note
+        : note with
+        {
+            BeatEffects = note.BeatEffects.WithoutBarre(),
+            Pieces = note.Pieces?.Select(piece => piece with { Effects = piece.Effects.WithoutBarre() }).ToList(),
+        };
 
     /// <summary>The placed note of an addition, and the velocity its beat's dynamic follows (null = leave the beat as it is).</summary>
     private static Plan PlanAddition(Staff staff, RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow)
@@ -397,6 +426,7 @@ public sealed class RollChangeCommand(
                 NoteCopies.KeepPartOnly(copy.Template, piece == NotePiece.First, piece == NotePiece.Last);
             }
 
+            CutCurve(copy.Template, source, change);
             if (change.Velocity is { } exact)
             {
                 SetExactVelocity(copy.Template, exact);
@@ -429,6 +459,26 @@ public sealed class RollChangeCommand(
         }
 
         return new Plan(fresh, NoteFilter.VelocityOf(before.Template));
+    }
+
+    /// <summary>A note that got shorter, or is a later part of a cut note, keeps the part of its curve and bend that falls inside it.</summary>
+    private static void CutCurve(Note template, PlacedNote source, RollNoteChange change)
+    {
+        if (change.CurveFrom == 0 && change.SoundTicks >= source.SoundTicks)
+        {
+            return;
+        }
+
+        if (NotePerformances.Get(template) is { PitchWheel: { } curve } values)
+        {
+            NotePerformances.Set(template, values with { PitchWheel = RollCurves.Part(curve, change.CurveFrom, change.SoundTicks) });
+        }
+
+        bool isStartOfOnePart = change.CurveFrom == 0 && source.Pieces is null or { Count: 1 };
+        if (isStartOfOnePart)
+        {
+            RollCurves.CutBend(template, change.SoundTicks, source.SoundTicks);
+        }
     }
 
     /// <summary>A note made from a detached template (a pasted clipboard note): a fresh copy of it, with the velocity the template carries.</summary>

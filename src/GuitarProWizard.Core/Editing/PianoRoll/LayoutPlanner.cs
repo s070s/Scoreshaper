@@ -47,6 +47,11 @@ internal sealed record BeatNote(PlacedNote Note, int StringNumber, int Fret, Not
 
     /// <summary>True for a note the edit left alone: it is written again with its old tied parts (<see cref="PlacedNote.Pieces"/>).</summary>
     public bool KeepsParts { get; init; }
+
+    /// <summary>How long the note sounded when it was read; 0 for a note the change made or changed. A note the change only cut short is still as read.</summary>
+    public int ReadSoundTicks { get; init; }
+
+    public bool IsAsRead => ReadSoundTicks > 0;
 }
 
 /// <summary>A note that sounds on into a beat that starts after it: the note and the beat it started in.</summary>
@@ -94,6 +99,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     private HashSet<PlacedNote> unchangedNotes = [];
 
+    // The unchanged notes by their template, which a cut keeps: how long each sounded when it was read.
+    private Dictionary<Note, int> readSoundTicks = new(ReferenceEqualityComparer.Instance);
+
     // The changed notes that may stay held (by their template), and where a held note must end because a later note needs its string.
     private readonly HashSet<Note> heldChangedNotes = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Note, long> forcedEnds = new(ReferenceEqualityComparer.Instance);
@@ -111,6 +119,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     public List<LayoutBeat> Beats { get; private set; } = [];
 
+    /// <summary>The tuplet groups of the range that hold a dead slap: one no changed note touches is kept, also without a note.</summary>
+    public IReadOnlyCollection<TupletCell> SlapCells { get; init; } = [];
+
     private long RangeStart => bars[0].Start;
 
     private long RangeEnd => bars[^1].End;
@@ -122,6 +133,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     public string Plan(IEnumerable<PlacedNote> notes, Beat? firstBeat, IEnumerable<PlacedNote>? notesAsRead = null)
     {
         unchangedNotes = [.. notesAsRead ?? []];
+        readSoundTicks = unchangedNotes.ToDictionary(note => note.Template, note => note.SoundTicks, (IEqualityComparer<Note>)ReferenceEqualityComparer.Instance);
         string problem = CheckBarLengths();
         if (problem.Length > 0)
         {
@@ -621,7 +633,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// </summary>
     private List<TupletCell> FindTupletCells(List<PlacedNote> notes)
     {
-        var cells = KeptCells(WithTheirRealEnds(notes));
+        var cells = KeptCells(WithTheirRealEnds(notes), SlapCells);
         cells.AddRange(GridCells(notes, cells));
         return [.. cells.OrderBy(cell => cell.Start)];
     }
@@ -665,16 +677,19 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return notes.Any(note => IsInside(StartKeyOf(note)) || IsInside(StartKeyOf(note) + note.WrittenTicks));
     }
 
-    /// <summary>The groups the notes were read from that they still sit in, without the groups another note touches or that overlap an earlier group.</summary>
-    private static List<TupletCell> KeptCells(List<PlacedNote> notes)
+    /// <summary>
+    /// The groups the notes were read from that they still sit in, and the groups with a dead slap, without the groups another note touches or
+    /// that overlap an earlier group.
+    /// </summary>
+    private static List<TupletCell> KeptCells(List<PlacedNote> notes, IReadOnlyCollection<TupletCell> slapCells)
     {
         var kept = new List<TupletCell>();
-        var candidates = notes.SelectMany(note => CellsReadFor(note).Where(cell => StaysInCell(note, cell))).Distinct().OrderBy(cell => cell.Start);
+        var candidates = notes.SelectMany(note => CellsReadFor(note).Where(cell => StaysInCell(note, cell))).Concat(slapCells).Distinct().OrderBy(cell => cell.Start);
         foreach (var cell in candidates)
         {
             bool isTouched = notes.Any(note => !StaysInCell(note, cell) && StartKeyOf(note) < cell.End && StartKeyOf(note) + note.WrittenTicks > cell.Start);
             bool overlaps = kept.Count > 0 && kept[^1].End > cell.Start;
-            if (!isTouched && !overlaps && IsDivided(cell, notes))
+            if (!isTouched && !overlaps && (slapCells.Contains(cell) || IsDivided(cell, notes)))
             {
                 kept.Add(cell);
             }
@@ -1051,6 +1066,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         int? soundLength = Math.Abs(note.SoundTicks - (chainEnd - beat.Start)) <= tolerance ? null : note.SoundTicks;
         int offset = note.OffsetTicks == 0 && Math.Abs(note.Start - beat.Start) <= tolerance ? 0 : (int)(note.Start - beat.Start);
         var values = NotePerformances.Get(note.Template) ?? new NotePerformance();
+        int readTicks = readSoundTicks.GetValueOrDefault(note.Template);
+        if (note.SoundTicks < readTicks && values.PitchWheel is { } curve)
+        {
+            values = values with { PitchWheel = RollCurves.Part(curve, 0, note.SoundTicks) };
+        }
+
         var first = values.WithOffset(offset) with { LengthTicks = soundLength };
         var tied = first with { OffsetTicks = 0, SwingTicks = 0, LengthTicks = null, PitchWheel = null, Keyswitch = null };
         string problem = first.Problem();
@@ -1059,7 +1080,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return $"The note {Describe(note)}: {problem}";
         }
 
-        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied) { ChainStart = beat.Start, KeepsParts = KeepsWrittenParts(beat, note, chainEnd) });
+        bool keepsParts = KeepsWrittenParts(beat, note, chainEnd);
+        beat.Notes.Add(new BeatNote(note, stringNumber, fret, first, tied) { ChainStart = beat.Start, KeepsParts = keepsParts, ReadSoundTicks = readTicks });
         return "";
     }
 

@@ -1859,6 +1859,8 @@ More ways to work:
   inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
 - A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
   The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
+- Texts, chord names, lyrics and sound changes stay at their time when notes move. A dead slap (a beat that sounds without notes) stays
+  too, until a note covers it.
 - When you move or copy **all** notes of a tuplet group by whole beats (drag, arrow keys, **Duplicate after** or **before**, the repeat
   button), the group moves with them and stays the same tuplet. A copy tool still leaves a single tuplet note out and names it.
 - A held note keeps its length when you only change its pitch, string or fret, and when you move or paste it together with the notes
@@ -2105,6 +2107,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   where its string rings it (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named. Turning a harmonic off, here or in **Harmonic…**, leaves the note on its fret.
   **Other harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
   **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
+  such marks go along when you move the note, and a barre line goes along when the whole beat moves or the note lands where no other note is.
   slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at a 1/8, 1/16 or 1/32 speed, and **Trill**
   gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
   tapping, pick strokes, slap, pop and trills need a track with strings, and every one of these tools is refused on a drum track.
@@ -2130,6 +2133,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. **Double-click** or
   **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
+- A note that you make shorter keeps the start of its curve, up to its new end. Each part of a cut note keeps its own part of the curve.
 - **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve
   of the notes, a vibrato too. **Copy curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and

@@ -65,7 +65,7 @@ public static class RollKeyEdits
             return RollKeyEdit.Nothing;
         }
 
-        long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].Start)) : GridMove(model.Time, notes[0], context, direction);
+        long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].WrittenStart)) : GridMove(model.Time, notes[0], context, direction);
         return Move(model, notes, context, ticks, 0);
     }
 

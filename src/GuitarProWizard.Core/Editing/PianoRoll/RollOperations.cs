@@ -134,7 +134,7 @@ public static partial class RollOperations
 
     /// <summary>
     /// Legato (FR-E40): each selected note is lengthened to the start of the next note of the voice (any pitch), but never past the end of the bar
-    /// that holds the last selected note; the last note of the voice is lengthened to that bar end, never past the end of the song. A note that
+    /// the last selected note is written in; the last note of the voice is lengthened to that bar end, never past the end of the song. A note that
     /// already reaches that far is left.
     /// </summary>
     public static RollOperationResult Legato(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
@@ -148,19 +148,20 @@ public static partial class RollOperations
         var voiceNotes = RollOperationSupport.EditedNotes(model);
         var removals = new List<SelectedItem>();
         var lengthened = new List<RollNoteChange>();
-        long mostTick = Math.Min(model.Time.BarEnd(model.Time.BarAt(chosen.Notes.Select(note => note.Start).DefaultIfEmpty(0).Max())), model.Time.SongEnd);
+        long mostTick = Math.Min(model.Time.BarEnd(model.Time.BarAt(chosen.Notes.Select(note => note.WrittenStart).DefaultIfEmpty(0).Max())), model.Time.SongEnd);
         foreach (var note in chosen.Notes)
         {
             var next = RollOperationSupport.FirstInLaterBeat(voiceNotes, note);
-            long reachesTo = Math.Min(next?.Start ?? mostTick, mostTick);
-            int length = (int)(reachesTo - note.Start);
-            if (length <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            long soundEnd = Math.Min(next?.Start ?? mostTick, mostTick);
+            long writtenEnd = Math.Min(next?.WrittenStart ?? mostTick, mostTick);
+            var longer = RollOperationSupport.Resized(note, note.Start, soundEnd, note.WrittenStart, writtenEnd);
+            if (RollOperationSupport.ReachTicks(longer.WrittenTicks, longer.SoundTicks) <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
             {
                 continue;
             }
 
             removals.Add(note.Item);
-            lengthened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
+            lengthened.Add(longer);
         }
 
         if (lengthened.Count == 0)
@@ -171,7 +172,10 @@ public static partial class RollOperations
         return RollOperationSupport.Make(model, chosen, removals, lengthened, "Legato");
     }
 
-    /// <summary>Shorten overlaps (FR-E41): a selected note that runs into the next note of the same pitch ends where that note starts.</summary>
+    /// <summary>
+    /// Shorten overlaps (FR-E41): a selected note that runs into the next note of the same pitch ends where that note starts, in sound and as
+    /// written. The next note is the next one written; notes written together never shorten each other.
+    /// </summary>
     public static RollOperationResult ShortenOverlaps(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
@@ -185,15 +189,16 @@ public static partial class RollOperations
         var shortened = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            var next = voiceNotes.FirstOrDefault(other => other.Pitch == note.Pitch && other.Start > note.Start);
-            if (next is null || next.Start >= note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            var next = voiceNotes.FirstOrDefault(other => other.Pitch == note.Pitch && other.WrittenStart > note.WrittenStart);
+            long soundEnd = note.Start + note.SoundTicks;
+            long writtenEnd = note.WrittenStart + note.WrittenTicks;
+            if (next is null || (soundEnd <= next.Start && writtenEnd <= next.WrittenStart))
             {
                 continue;
             }
 
-            int length = (int)(next.Start - note.Start);
             removals.Add(note.Item);
-            shortened.Add(new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart));
+            shortened.Add(RollOperationSupport.Resized(note, note.Start, Math.Min(soundEnd, next.Start), note.WrittenStart, Math.Min(writtenEnd, next.WrittenStart)));
         }
 
         if (shortened.Count == 0)
@@ -250,7 +255,7 @@ public static partial class RollOperations
         var changes = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            double tempo = RollPlayLine.TempoAt(score, model.Time.BarAt(note.Start));
+            double tempo = RollPlayLine.TempoAt(score, model.Time.BarAt(note.WrittenStart));
             int ticks = LengthByCommand.TicksAfter(note.SoundTicks, longer, unit, amount, tempo);
             if (note.WrittenTicks == ticks && note.SoundTicks == ticks)
             {
@@ -378,28 +383,45 @@ public static partial class RollOperations
     private static RollNoteChange JoinedNote(List<RollNote> group)
     {
         var first = group[0];
-        int writtenTicks = (int)(group.Max(note => note.Start + note.WrittenTicks) - first.Start);
-        int soundTicks = (int)(group.Max(note => note.Start + note.SoundTicks) - first.Start);
-        return new RollNoteChange(first.Start, writtenTicks, soundTicks, first.Pitch, first.Item, first.StringNumber, WrittenStart: first.WrittenStart) { MayStayHeld = true };
+        long writtenEnd = group.Max(note => note.WrittenStart + note.WrittenTicks);
+        long soundEnd = group.Max(note => note.Start + note.SoundTicks);
+        return RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd) with { MayStayHeld = true };
     }
 
     /// <summary>
     /// The pieces of a note cut at the points (the note's start, the cuts, the note's end), also used by the Cut tool. Every piece starts from the note,
     /// so it keeps the note's techniques and exact values (a copy of the note); the slide in and the bend belong to the first piece, the slide out and
-    /// the hammer-on to the last (as tied pieces of one note have them).
+    /// the hammer-on to the last (as tied pieces of one note have them). The first piece is written from the note's written start and the last to
+    /// its written end; between them a piece is written at its cuts, or where <paramref name="writtenCut"/> puts a cut that no note can show.
     /// </summary>
-    internal static List<RollNoteChange> PiecesOf(RollNote note, IReadOnlyList<long> cutPoints)
+    internal static List<RollNoteChange> PiecesOf(RollNote note, IReadOnlyList<long> cutPoints, Func<long, long>? writtenCut = null)
     {
+        var written = writtenCut ?? (tick => tick);
         var pieces = new List<RollNoteChange>();
         for (int index = 0; index < cutPoints.Count - 1; index++)
         {
-            int length = (int)(cutPoints[index + 1] - cutPoints[index]);
-            var part = index == 0 ? NotePiece.First : index == cutPoints.Count - 2 ? NotePiece.Last : NotePiece.Middle;
-            pieces.Add(new RollNoteChange(cutPoints[index], length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: index == 0 ? note.WrittenStart : cutPoints[index], Piece: part));
+            bool isFirst = index == 0;
+            bool isLast = index == cutPoints.Count - 2;
+            long writtenStart = isFirst ? note.WrittenStart : written(cutPoints[index]);
+            long writtenEnd = isLast ? note.WrittenStart + note.WrittenTicks : written(cutPoints[index + 1]);
+            var part = isFirst ? NotePiece.First : isLast ? NotePiece.Last : NotePiece.Middle;
+            var piece = RollOperationSupport.Resized(note, cutPoints[index], cutPoints[index + 1], writtenStart, writtenEnd);
+            pieces.Add(piece with { Piece = part, CurveFrom = (int)(cutPoints[index] - note.Start) });
         }
 
         return pieces;
     }
+
+    /// <summary>The nearest 64th, the shortest place a note can be written at.</summary>
+    internal static long On64th(long tick) => (long)Math.Floor((tick / (double)LayoutPlanner.GridTicks) + 0.5) * LayoutPlanner.GridTicks;
+
+    /// <summary>
+    /// The one rule for Split at grid, Chop notes and the Cut tool: a cut counts only when it lies inside the sound of the note, and on the 64th
+    /// grid after its written start and before its written end. So a note that sounds a little early or late gets no stray short piece.
+    /// </summary>
+    internal static bool CutCounts(RollNote note, long tick) =>
+        tick > note.Start && tick < note.Start + note.SoundTicks
+        && On64th(tick) > On64th(note.WrittenStart) && On64th(tick) < On64th(note.WrittenStart + note.WrittenTicks);
 
     /// <summary>The note's start, every grid line inside the note, and its end.</summary>
     private static List<long> CutPoints(RollTimeMap time, RollNote note, double stepTicks)
@@ -408,7 +430,7 @@ public static partial class RollOperations
         var points = new List<long> { note.Start };
         for (int bar = time.BarAt(note.Start); bar <= time.BarAt(end - 1); bar++)
         {
-            points.AddRange(time.GridSteps(bar, stepTicks).Where(line => line > note.Start && line < end));
+            points.AddRange(time.GridSteps(bar, stepTicks).Where(line => CutCounts(note, line)));
         }
 
         points.Add(end);

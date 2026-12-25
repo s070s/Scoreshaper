@@ -602,15 +602,18 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     }
 
     /// <summary>
-    /// Where the resized note is written. On the grid the written note is the sound. Placed freely (Alt, FR-B03) the sound is exact and the written note
+    /// Where the resized note is written. On the grid the dragged edge is written on its line and the other stays where it was written. Placed freely (Alt, FR-B03) the sound is exact and the written note
     /// is the nearest grid place, so the exact length is kept as a MIDI value and a Guitar Pro save rounds it.
     /// </summary>
     private void SetDraftWritten(RollNote note, long pointerTick)
     {
         if (SnapsNow)
         {
-            draftWrittenStart = note.WrittenStart + (draftStart - note.Start);
-            draftWrittenTicks = draftTicks;
+            // A start that moved is on a grid line, and so is a dragged end; a tuplet note has both its edges on the grid.
+            draftWrittenStart = draftStart == note.Start ? note.WrittenStart : draftStart;
+            bool hasGridEnd = dragKind == DragKind.ResizeEnd || note.InTuplet;
+            long snappedEnd = hasGridEnd ? draftStart + draftTicks : note.WrittenStart + note.WrittenTicks;
+            draftWrittenTicks = (int)Math.Max(MinimumTicks, snappedEnd - draftWrittenStart);
             return;
         }
 

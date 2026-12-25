@@ -129,7 +129,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars) { GridStepTicks = GridStepTicks, GridTuplet = TripletGrid };
+        var planner = new LayoutPlanner(staff, bars) { GridStepTicks = GridStepTicks, GridTuplet = TripletGrid, SlapCells = SlapCellsOfRange(staff) };
         // Music past the end of a long bar stays where it is written, so it is no part of the bars after it.
         var before = notesAsRead.Where(note => !notesPastTheEnd.Contains(note)).ToList();
         var now = Notes.Where(note => !notesPastTheEnd.Contains(note)).ToList();
@@ -215,6 +215,11 @@ public sealed class VoiceLayout
     // ----- Read -----
 
     private Voice? VoiceOf(Bar bar) => bar.Voices.ElementAtOrDefault(voiceIndex);
+
+    private List<TupletCell> SlapCellsOfRange(Staff staff) =>
+        [.. VoicesOfRange(staff).SelectMany(voice => voice.Beats)
+            .Where(beat => beat.DeadSlapped && beat.Notes.Count == 0 && cellOf.ContainsKey(beat))
+            .Select(beat => cellOf[beat]).Distinct()];
 
     private IEnumerable<Voice> VoicesOfRange(Staff staff) =>
         staff.Bars.Skip(FirstBar).Take(LastBar - FirstBar + 1).Select(VoiceOf).OfType<Voice>();

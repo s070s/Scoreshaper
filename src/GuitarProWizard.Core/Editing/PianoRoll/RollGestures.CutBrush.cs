@@ -74,10 +74,10 @@ public sealed partial class RollGestures
         pathFromY = y;
     }
 
-    /// <summary>The cuts that can be made: the touched notes with the snapped tick of the cut. A cut on an edge of the note, or in a tuplet or grace note, is left out (D-skip).</summary>
+    /// <summary>The cuts that can be made: the touched notes with the snapped tick of the cut. A cut that does not count (<see cref="RollOperations.CutCounts"/>), or in a tuplet or grace note, is left out (D-skip).</summary>
     private List<(RollNote Note, long Tick)> CutsNow() => cutPlaces
         .Select(place => (place.Note, Tick: SnapTick(place.Tick, roundToNearest: true)))
-        .Where(cut => !cut.Note.InTuplet && !cut.Note.IsGrace && cut.Tick > cut.Note.Start && cut.Tick < cut.Note.Start + cut.Note.SoundTicks)
+        .Where(cut => !cut.Note.InTuplet && !cut.Note.IsGrace && RollOperations.CutCounts(cut.Note, cut.Tick))
         .ToList();
 
     private RollEdit? CutResult()
@@ -89,7 +89,8 @@ public sealed partial class RollGestures
         }
 
         var keeps = CutKeepsNow();
-        var additions = cuts.SelectMany(cut => PiecesKept(cut.Note, cut.Tick, keeps)).ToList();
+        // With free placing the cut can be anywhere: the written notes meet on the nearest 64th.
+        var additions = cuts.SelectMany(cut => PiecesKept(cut.Note, cut.Tick, SnapsNow ? cut.Tick : RollOperations.On64th(cut.Tick), keeps)).ToList();
         return Edit(cuts.Select(cut => cut.Note.Item).ToList(), additions, cuts.Count == 1 ? "Cut note" : "Cut notes");
     }
 
@@ -97,22 +98,21 @@ public sealed partial class RollGestures
     /// Both halves come from the splitting of Split at the grid, so each keeps the note's velocity, offsets and techniques (FR-B35). A half that is kept alone
     /// is the note shortened or moved later, with all its own settings.
     /// </summary>
-    private static List<RollNoteChange> PiecesKept(RollNote note, long cutTick, CutKeeps keeps)
+    private static List<RollNoteChange> PiecesKept(RollNote note, long cutTick, long writtenCut, CutKeeps keeps)
     {
         long end = note.Start + note.SoundTicks;
         if (keeps == CutKeeps.Both)
         {
-            return RollOperations.PiecesOf(note, [note.Start, cutTick, end]);
+            return RollOperations.PiecesOf(note, [note.Start, cutTick, end], _ => writtenCut);
         }
 
         if (keeps == CutKeeps.Before)
         {
-            int length = (int)(cutTick - note.Start);
-            return [new RollNoteChange(note.Start, length, length, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart)];
+            return [RollOperationSupport.Resized(note, note.Start, cutTick, note.WrittenStart, writtenCut)];
         }
 
-        int laterLength = (int)(end - cutTick);
-        return [new RollNoteChange(cutTick, laterLength, laterLength, note.Pitch, note.Item, note.StringNumber, WrittenStart: cutTick)];
+        var later = RollOperationSupport.Resized(note, cutTick, end, writtenCut, note.WrittenStart + note.WrittenTicks);
+        return [later with { CurveFrom = (int)(cutTick - note.Start) }];
     }
 
     /// <summary>A thin mark at each cut, and the part that will be deleted drawn as erased.</summary>

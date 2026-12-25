@@ -36,8 +36,14 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"A note this short cannot be cut into {parts} parts: each part would be shorter than the shortest note the piano roll writes (a 1/64 note). Choose fewer parts.");
         }
 
-        var removals = chosen.Notes.Select(note => note.Item).ToList();
-        var pieces = chosen.Notes.SelectMany(note => PiecesOf(note, EvenCutPoints(note, parts))).ToList();
+        var cut = chosen.Notes.Select(note => (Note: note, Points: EvenCutPoints(note, parts))).Where(entry => entry.Points.Count > 2).ToList();
+        if (cut.Count == 0)
+        {
+            return RollOperationResult.Refused("Nothing to chop. No cut falls inside a selected note.");
+        }
+
+        var removals = cut.Select(entry => entry.Note.Item).ToList();
+        var pieces = cut.SelectMany(entry => PiecesOf(entry.Note, entry.Points)).ToList();
         var (stepTicks, tripletGrid) = TripletPartsOf(chosen.Notes, parts);
         return RollOperationSupport.Make(model, chosen, removals, pieces, "Chop notes", stepTicks, tripletGrid);
     }
@@ -54,7 +60,14 @@ public static partial class RollOperations
         return isPlainValue && isTripletParts ? (ticks / parts, GridTuplet.Triplet) : (0, default);
     }
 
-    /// <summary>The note's start, the points that cut it into even parts, and its end.</summary>
-    private static List<long> EvenCutPoints(RollNote note, int parts) =>
-        [.. Enumerable.Range(0, parts + 1).Select(part => note.Start + ((long)note.SoundTicks * part / parts))];
+    /// <summary>
+    /// The note's start, the points that cut it into even parts, and its end. The parts are counted from the written start, so a note that sounds a
+    /// little early or late is cut into plain values; of a note that sounds longer than it is written, the written length is cut.
+    /// </summary>
+    private static List<long> EvenCutPoints(RollNote note, int parts)
+    {
+        long length = Math.Min(note.SoundTicks, note.WrittenTicks);
+        var cuts = Enumerable.Range(1, parts - 1).Select(part => note.WrittenStart + (length * part / parts)).Where(tick => CutCounts(note, tick));
+        return [note.Start, .. cuts, note.Start + note.SoundTicks];
+    }
 }

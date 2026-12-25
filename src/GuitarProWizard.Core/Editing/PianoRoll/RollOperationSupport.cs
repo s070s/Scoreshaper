@@ -174,6 +174,18 @@ internal static class RollOperationSupport
     /// <summary>How long a note is drawn and counted: its written or its sound length, whichever is longer.</summary>
     public static int ReachTicks(int writtenTicks, int soundTicks) => Math.Max(writtenTicks, soundTicks);
 
+    /// <summary>
+    /// The note with a new sound and a new written value. The two have their own start and end, because a note can sound a little before or after
+    /// its written place: the sound runs from <paramref name="start"/> to <paramref name="soundEnd"/>, the written note from
+    /// <paramref name="writtenStart"/> to <paramref name="writtenEnd"/> (at least a 64th). The caller names a written end that can be written.
+    /// </summary>
+    public static RollNoteChange Resized(RollNote note, long start, long soundEnd, long writtenStart, long writtenEnd)
+    {
+        int writtenTicks = (int)Math.Max(LayoutPlanner.GridTicks, writtenEnd - writtenStart);
+        int soundTicks = (int)Math.Max(1, soundEnd - start);
+        return new RollNoteChange(start, writtenTicks, soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
+    }
+
     /// <summary>"The notes would last past the end of the song. Add 2 bars at the end first (GL17)."</summary>
     public static string PastSongEnd(RollModel model, long endTick)
     {
@@ -208,9 +220,11 @@ internal static class RollOperationSupport
     }
 
     /// <summary>One note while overlaps are looked for: a note of the change (AdditionIndex 0 or more) or a note the change leaves alone (-1).</summary>
-    private sealed class Span(long start, int writtenTicks, int soundTicks, int pitch, RollNote? existing, int additionIndex)
+    private sealed class Span(long start, long writtenStart, int writtenTicks, int soundTicks, int pitch, RollNote? existing, int additionIndex)
     {
         public long Start { get; } = start;
+
+        public long WrittenStart { get; } = writtenStart;
 
         public int WrittenTicks { get; set; } = writtenTicks;
 
@@ -227,22 +241,22 @@ internal static class RollOperationSupport
 
     /// <summary>
     /// Where a changed or new note runs into a later note of the same pitch, the earlier of the two ends where the later starts. Notes with the same
-    /// start are not shortened (exact duplicates stay, GL60). An untouched note that is shortened joins the change as a resize; such notes come
+    /// written start are not shortened (exact duplicates stay, GL60). An untouched note that is shortened joins the change as a resize; such notes come
     /// after the notes of the caller in the additions.
     /// </summary>
     private static void ShortenEarlierOverlaps(RollModel model, List<SelectedItem> removals, List<RollNoteChange> additions)
     {
         var removed = removals.ToHashSet();
-        var spans = additions.Select((change, index) => new Span(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, null, index)).ToList();
+        var spans = additions.Select((change, index) => new Span(change.Start, change.WrittenStart ?? change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, null, index)).ToList();
         spans.AddRange(EditedNotes(model).Where(note => !removed.Contains(note.Item))
-            .Select(note => new Span(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note, -1)));
+            .Select(note => new Span(note.Start, note.WrittenStart, note.WrittenTicks, note.SoundTicks, note.Pitch, note, -1)));
 
         foreach (var samePitch in spans.GroupBy(span => span.Pitch))
         {
-            var ordered = samePitch.OrderBy(span => span.Start).ToList();
+            var ordered = samePitch.OrderBy(span => span.WrittenStart).ThenBy(span => span.Start).ToList();
             for (int index = 0; index < ordered.Count; index++)
             {
-                var later = ordered.Skip(index + 1).FirstOrDefault(span => span.Start > ordered[index].Start);
+                var later = ordered.Skip(index + 1).FirstOrDefault(span => span.WrittenStart > ordered[index].WrittenStart);
                 ShortenIfOverlapping(ordered[index], later);
             }
         }
@@ -263,14 +277,21 @@ internal static class RollOperationSupport
     private static void ShortenIfOverlapping(Span earlier, Span? later)
     {
         bool isInTheChange = earlier.AdditionIndex >= 0 || later?.AdditionIndex >= 0;
-        if (later is null || !isInTheChange || earlier.Start + ReachTicks(earlier.WrittenTicks, earlier.SoundTicks) <= later.Start)
+        if (later is null || !isInTheChange)
         {
             return;
         }
 
-        int shortened = (int)(later.Start - earlier.Start);
-        earlier.WrittenTicks = Math.Min(earlier.WrittenTicks, shortened);
-        earlier.SoundTicks = Math.Min(earlier.SoundTicks, shortened);
+        // The written note ends where the later one is written, the sound where it starts to sound; neither gets longer.
+        int writtenRoom = (int)(later.WrittenStart - earlier.WrittenStart);
+        int soundRoom = (int)Math.Max(1, later.Start - earlier.Start);
+        if (earlier.WrittenTicks <= writtenRoom && earlier.SoundTicks <= soundRoom)
+        {
+            return;
+        }
+
+        earlier.WrittenTicks = Math.Min(earlier.WrittenTicks, writtenRoom);
+        earlier.SoundTicks = Math.Min(earlier.SoundTicks, soundRoom);
         earlier.IsChanged = true;
     }
 }

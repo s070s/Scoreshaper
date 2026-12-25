@@ -173,7 +173,7 @@ public sealed partial class PianoRollViewModel
     {
         var selection = SelectedNotes();
         var first = selection.Select(Model!.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
-        var scale = first is null ? null : ScaleLockAt(first.Start);
+        var scale = first is null ? null : ScaleLockAt(first.WrittenStart);
         if (scale is null)
         {
             return RollKeyEdits.MoveInPitch(Model, selection, KeyContext(), semitones);
@@ -324,7 +324,7 @@ public sealed partial class PianoRollViewModel
                 return "";
             }
 
-            long start = found.Min(note => note.Start);
+            long start = found.Min(note => note.WrittenStart);
             string selectionName = RollChordNames.NameOfSelection(Model, selected, KeySignatureAt(start));
             return selectionName.Length == 0 ? "" : ChordNameStart + selectionName + SelectionChordEnd;
         }

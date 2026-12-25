@@ -7,6 +7,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Makes the new beats of one bar from the planned <see cref="LayoutBeat"/>s: each beat cut at the bar line and into written values, tied pieces,
 /// rests in the gaps (<see cref="RestGrouping"/>), and the beat-level things of the old beat that started at the same tick. The things bound to a
 /// tick (dynamics, text, chord, lyrics, automations) stay at their tick: a rest or tied piece is split there when no beat starts there any more.
+/// A dead slap, a beat that sounds without notes, keeps its place and length until a note covers it.
 /// The effects bound to a note (<see cref="BeatEffects"/>) go with the note. A note the edit left alone keeps its old tied parts. Makes beats only; <see cref="VoiceLayout"/> puts them in the song.
 /// </summary>
 internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats, double firstBeatId)
@@ -20,14 +21,19 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
     private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, TupletCell? InCell = null);
 
-    /// <summary>The new beats of the bar, in order. <paramref name="oldBeats"/> are the bar's beats now, by their start tick.</summary>
-    public List<Beat> BuildBar(BarSpan bar, Voice voice, IReadOnlyDictionary<long, Beat> oldBeats)
+    /// <summary>A dead slap of the bar: where it starts and ends (offsets from the bar start) and how it is written.</summary>
+    private sealed record DeadSlap(int From, int To, Duration Duration, int Dots);
+
+    /// <summary>The new beats of the bar, in order. <paramref name="beatsNow"/> are the bar's beats now, by their start tick.</summary>
+    public List<Beat> BuildBar(BarSpan bar, Voice voice, IReadOnlyDictionary<long, Beat> beatsNow)
     {
-        var pieces = PiecesOf(bar, TickMarkOffsets(bar, oldBeats));
+        var oldBeats = AtNewTicks(bar, beatsNow);
+        var slaps = DeadSlapsOf(bar, beatsNow);
+        var pieces = PiecesOf(bar, TickMarkOffsets(bar, oldBeats), slaps);
         bool hasNotes = pieces.Any(piece => piece.Beat is not null);
-        if (!hasNotes && voice.Index > 0)
+        if (!hasNotes && slaps.Count == 0 && voice.Index > 0)
         {
-            // A voice after the first with no notes is an empty voice, as alphaTab and the Editor make it.
+            // A voice after the first with no notes (and no slaps) is an empty voice, as alphaTab and the Editor make it.
             return [NewBeat(voice, new Beat { IsEmpty = true }, Duration.Quarter, 0)];
         }
 
@@ -45,6 +51,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             // A rest keeps the marks it had (a golpe or dead slap on a rest); a rest where notes were gets none of theirs.
             var restEffects = old is { Notes.Count: 0 } ? BeatEffects.Of(old) : null;
             BeatEffects.Apply(style, EffectsOf(piece) ?? restEffects);
+            // The notes are heard instead of a slap: a beat cannot play both.
+            style.DeadSlapped &= piece.Beat is null;
             var beat = NewBeat(voice, style, piece.Duration, piece.Dots);
             AddNotes(beat, piece);
             // The style is a copy of the old beat at this tick, so a plain piece must not keep the tuplet the old beat had.
@@ -57,6 +65,69 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         lastBuilt = made;
         return made;
     }
+
+    // ----- Old beats that are written at another tick -----
+
+    /// <summary>
+    /// The old beats by the tick they are written at now. It differs from the tick they were read at only off the 64th grid, on a place of a
+    /// tuplet group that is not written any more: the beat of an untouched note goes with its note, any other beat with marks to the nearest 64th.
+    /// </summary>
+    private Dictionary<long, Beat> AtNewTicks(BarSpan bar, IReadOnlyDictionary<long, Beat> beatsNow)
+    {
+        var inBar = BeatsInBar(bar).ToList();
+        var groups = inBar.Select(beat => beat.Cell).OfType<TupletCell>().Distinct().ToList();
+        var noteTicks = NewTicksOfUntouched(inBar);
+        var moved = new Dictionary<long, Beat>(beatsNow);
+        foreach (var (tick, old) in beatsNow.OrderBy(entry => entry.Key))
+        {
+            long? wanted = NewTickOf(bar, tick, old, noteTicks);
+            if (wanted is not { } newTick || newTick == tick || groups.Any(group => group.IsOnPlace(tick)))
+            {
+                continue;
+            }
+
+            bool isTaken = moved.TryGetValue(newTick, out var there) && HasTickMarks(there);
+            if (!isTaken)
+            {
+                moved.Remove(tick);
+                moved[newTick] = old;
+            }
+        }
+
+        return moved;
+    }
+
+    /// <summary>Where the untouched notes of the bar were read from, and the tick their beat starts at now.</summary>
+    private static Dictionary<long, long> NewTicksOfUntouched(IEnumerable<LayoutBeat> inBar)
+    {
+        var ticks = new Dictionary<long, long>();
+        var untouched = inBar.SelectMany(beat => beat.Notes.Where(planned => planned.IsAsRead && !planned.IsContinuation).Select(planned => (planned.Note, beat.Start)));
+        foreach (var (note, start) in untouched)
+        {
+            ticks.TryAdd(note.WrittenStart, start);
+        }
+
+        return ticks;
+    }
+
+    private static long? NewTickOf(BarSpan bar, long tick, Beat old, Dictionary<long, long> noteTicks)
+    {
+        if (noteTicks.TryGetValue(tick, out long noteTick))
+        {
+            return noteTick;
+        }
+
+        long steps = (long)Math.Round((tick - bar.Start) / (double)LayoutPlanner.GridTicks, MidpointRounding.AwayFromZero);
+        return HasTickMarks(old) ? bar.Start + (steps * LayoutPlanner.GridTicks) : null;
+    }
+
+    private static List<DeadSlap> DeadSlapsOf(BarSpan bar, IReadOnlyDictionary<long, Beat> beatsNow) =>
+        [.. beatsNow.Where(entry => entry.Value.DeadSlapped && entry.Value.Notes.Count == 0).OrderBy(entry => entry.Key).Select(entry =>
+        {
+            int from = (int)(entry.Key - bar.Start);
+            int length = (int)Math.Round(TupletTime.ExactDuration(entry.Value));
+            return new DeadSlap(from, from + length, entry.Value.Duration, (int)entry.Value.Dots);
+        })];
 
     // ----- What goes on through time -----
 
@@ -106,18 +177,21 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     // ----- Pieces -----
 
-    private List<Piece> PiecesOf(BarSpan bar, IReadOnlyList<int> splits)
+    private List<Piece> PiecesOf(BarSpan bar, IReadOnlyList<int> marks, IReadOnlyList<DeadSlap> slaps)
     {
         var pieces = new List<Piece>();
+        // A plain beat can only be split on the 64th grid; a tuplet group is split at its own places.
+        var splits = marks.Where(IsOnGrid).ToList();
+        var placeMarks = marks.Concat(slaps.SelectMany(slap => new[] { slap.From, slap.To })).Select(offset => bar.Start + offset).ToList();
         int cursor = 0;
         foreach (var beat in BeatsInBar(bar))
         {
             int from = (int)(Math.Max(beat.Start, bar.Start) - bar.Start);
             int to = (int)(Math.Min(beat.End, bar.End) - bar.Start);
-            AddRests(pieces, bar, cursor, from, splits);
+            AddRests(pieces, bar, cursor, from, splits, slaps);
             if (beat.Cell is not null)
             {
-                AddTuplet(pieces, beat, beat.Cell);
+                AddTuplet(pieces, beat, beat.Cell, placeMarks);
             }
             else
             {
@@ -127,9 +201,11 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             cursor = to;
         }
 
-        AddRests(pieces, bar, cursor, bar.Length, splits);
+        AddRests(pieces, bar, cursor, bar.Length, splits, slaps);
         return pieces;
     }
+
+    private static bool IsOnGrid(int offset) => offset % LayoutPlanner.GridTicks == 0;
 
     /// <summary>
     /// The beats that overlap the bar, in the order of the list. The planner gives the beats by start tick, so the first and last candidates are found by
@@ -203,10 +279,19 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         yield return (cursor, to);
     }
 
-    private static void AddRests(List<Piece> pieces, BarSpan bar, int from, int to, IReadOnlyList<int> splits)
+    /// <summary>The free stretch as rests, cut where the marks are and where a dead slap starts or ends; a slap that stays whole keeps its written value.</summary>
+    private static void AddRests(List<Piece> pieces, BarSpan bar, int from, int to, IReadOnlyList<int> splits, IReadOnlyList<DeadSlap> slaps)
     {
-        foreach (var part in Parts(from, to, splits))
+        var slapEnds = slaps.SelectMany(slap => new[] { slap.From, slap.To }).Where(IsOnGrid);
+        foreach (var part in Parts(from, to, splits.Concat(slapEnds).Distinct().Order().ToList()))
         {
+            var whole = slaps.FirstOrDefault(slap => slap.From == part.From && slap.To == part.To);
+            if (whole is not null)
+            {
+                pieces.Add(new Piece(bar.Start + part.From, whole.Duration, whole.Dots, null, IsFirst: true, IsLast: true));
+                continue;
+            }
+
             int position = part.From;
             foreach (var (duration, dots) in RestGrouping.Pieces(bar.Master, part.From, part.To - part.From))
             {
@@ -281,7 +366,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             bool dynamicsChanged = old.Notes.Count > 0 && previous is not null && old.Dynamics != previous;
             previous = old.Notes.Count > 0 ? old.Dynamics : previous;
-            bool isInside = start > bar.Start && start < bar.End && (start - bar.Start) % LayoutPlanner.GridTicks == 0;
+            bool isInside = start > bar.Start && start < bar.End;
             if (isInside && (HasTickMarks(old) || dynamicsChanged))
             {
                 offsets.Add((int)(start - bar.Start));
@@ -299,11 +384,11 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// A beat of a tuplet group is its places written as the note values of the group (the places times the place value, tied when no one value shows it:
     /// five sixteenths of a 7:4 group are a quarter tied to a sixteenth), and a beat without notes is a tuplet rest.
     /// </summary>
-    private static void AddTuplet(List<Piece> pieces, LayoutBeat beat, TupletCell cell)
+    private static void AddTuplet(List<Piece> pieces, LayoutBeat beat, TupletCell cell, IReadOnlyList<long> markTicks)
     {
         int endPlace = beat.FirstPlace + beat.Places;
-        var oldPartCuts = PartBoundaries(beat).Select(cell.PlaceAt).Distinct().Order().ToList();
-        foreach (var part in Parts(beat.FirstPlace, endPlace, oldPartCuts))
+        var cuts = PartBoundaries(beat).Concat(markTicks.Where(cell.IsOnPlace)).Select(cell.PlaceAt).Distinct().Order().ToList();
+        foreach (var part in Parts(beat.FirstPlace, endPlace, cuts))
         {
             var whole = WholePart(beat, cell.PlaceStart(part.From), cell.PlaceStart(part.To));
             if (whole is not null)
@@ -391,20 +476,22 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     // ----- Notes -----
 
-    /// <summary>The effects the beat of the piece gets from its notes: those of the first note that brings some; none for a rest or a note without any.</summary>
+    /// <summary>
+    /// The effects the beat of the piece gets from its notes: those of the first note that brings a mark (else of the first note), with the barre
+    /// line of any note that has one; none for a rest or a new note.
+    /// </summary>
     private static BeatEffects? EffectsOf(Piece piece)
     {
-        foreach (var planned in piece.Beat?.Notes ?? [])
-        {
-            var part = KeptPartAt(planned, piece.Start);
-            var effects = part is null ? CutChainEffects(planned, piece) : KeptPartEffects(planned, piece, part);
-            if (effects is not null)
-            {
-                return effects;
-            }
-        }
+        var brought = (piece.Beat?.Notes ?? []).Select(planned => EffectsOf(planned, piece)).OfType<BeatEffects>().ToList();
+        var chosen = brought.FirstOrDefault(effects => !effects.IsEmpty) ?? brought.FirstOrDefault();
+        var barre = brought.FirstOrDefault(effects => effects.HasBarre);
+        return barre is null ? chosen : chosen!.WithBarreOf(barre);
+    }
 
-        return null;
+    private static BeatEffects? EffectsOf(BeatNote planned, Piece piece)
+    {
+        var part = KeptPartAt(planned, piece.Start);
+        return part is null ? CutChainEffects(planned, piece) : KeptPartEffects(planned, piece, part);
     }
 
     private static BeatEffects? CutChainEffects(BeatNote planned, Piece piece)
@@ -466,6 +553,12 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         note.TieOrigin = null;
         note.TieDestination = null;
         PlaceNote(staff, note, planned);
+        // A note that something cut short keeps the start of its bend; the bend of a changed note is cut where the change is made.
+        bool isCutShort = opensChain && planned.IsAsRead && planned.Note.Pieces!.Count == 1 && planned.Note.SoundTicks < planned.ReadSoundTicks;
+        if (isCutShort)
+        {
+            RollCurves.CutBend(note, planned.Note.SoundTicks, planned.ReadSoundTicks);
+        }
 
         bool keepsOwnValues = !opensChain && part is not null && IsNear(PartStart(planned, part), piece.Start);
         if (!keepsOwnValues)

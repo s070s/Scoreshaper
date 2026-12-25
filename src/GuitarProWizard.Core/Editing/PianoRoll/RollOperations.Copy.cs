@@ -61,9 +61,9 @@ public static partial class RollOperations
             return RollOperationResult.Refused("The time selection is outside the song.");
         }
 
-        long selectionStart = chosen.Notes.Min(note => note.Start);
+        long selectionStart = WrittenStartOf(chosen.Notes);
         // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars.
-        long end = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        long end = WrittenEnd(chosen.Notes);
         long span = RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart;
         long rounds = (windowEnd - windowStart + span - 1) / span;
         if (rounds * chosen.Notes.Count > MostNotesIntoTime)
@@ -219,19 +219,21 @@ public static partial class RollOperations
     private static RollNoteChange CopyMovedBy(RollNote note, long ticks) =>
         new(note.Start + ticks, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, WrittenStart: note.WrittenStart + ticks);
 
-    /// <summary>A copy of the note moved by ticks and cut at the end tick; null when it would start at or after that tick.</summary>
+    /// <summary>A copy of the note moved by ticks and cut at the end tick; null when it would be written at or after that tick.</summary>
     private static RollNoteChange? CopyCutAt(RollNote note, long ticks, long endTick)
     {
         var copy = CopyMovedBy(note, ticks);
-        if (copy.Start >= endTick)
+        long writtenStart = note.WrittenStart + ticks;
+        if (writtenStart >= endTick)
         {
             return null;
         }
 
-        int room = (int)(endTick - copy.Start);
-        return copy with { WrittenTicks = Math.Min(copy.WrittenTicks, room), SoundTicks = Math.Min(copy.SoundTicks, room) };
+        int writtenTicks = (int)Math.Min(copy.WrittenTicks, endTick - writtenStart);
+        int soundTicks = (int)Math.Clamp(endTick - copy.Start, 1, copy.SoundTicks);
+        return copy with { WrittenTicks = writtenTicks, SoundTicks = soundTicks };
     }
 
     private static bool IsOnASelectedNote(RollNoteChange copy, IReadOnlyList<RollNote> notes) =>
-        notes.Any(note => note.Start == copy.Start && note.Pitch == copy.Pitch);
+        notes.Any(note => note.WrittenStart == copy.WrittenStart && note.Pitch == copy.Pitch);
 }
