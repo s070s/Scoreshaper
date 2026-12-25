@@ -375,7 +375,7 @@ Nothing changes in a song file until you save.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
-  **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name). **+ Add track…** opens **Add track**
+  **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name; it is also a line of the **View** menu). The keyboard moves into the box when it opens, and **Esc** closes it. **+ Add track…** opens **Add track**
   (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any of the 128 General MIDI sounds, listed in their 16 families, or **Drums**; type in
   **Find a sound** to narrow the list, and click a line to hear a short chord with that sound), the
   **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes
@@ -811,7 +811,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
   the notes of the selected beats, spelled with the key's sharps or flats; muted (**x**) notes do not count, and a beat with fewer than three different notes, or notes that fit no chord, is left as it is. Chord names move with **Transpose**, and
   **Copy**, **Paste** and **New part** carry them, with the texts, boxes and lyrics.
 - **Chord box…** (**Note** menu) draws a chord diagram: the chord's name stands above the beat, the diagram in the row above the first line of the music. Give it a **Chord name**, then click a cell of the grid to set a dot on a string, and again to remove it; click above the
-  nut for an open or a muted string; the arrow keys move and **Space** clicks. **First fret** (1 to 24; **OK** waits until it is such a number) is the top row of the grid, and a **barre** is one finger across the strings on a fret shown; it needs a dot on that fret on at least two strings.
+  nut for an open or a muted string; the arrow keys move and **Space** clicks. A line under the grid says the string, the fret and whether there is a dot, and a screen reader reads it. **First fret** (1 to 24; **OK** waits until it is such a number) is the top row of the grid, and a **barre** is one finger across the strings on a fret shown; it needs a dot on that fret on at least two strings.
   **From notes** fills the dots from the strings and frets of the beat's notes (a muted **x** note shows the string as muted), **From name** fills them with a common shape of the typed name on this track's tuning, and **Hear** plays the shape.
   When the tuning changes after a box was drawn, the window says the box was drawn for other strings; it stays a drawing until you edit it. A box needs a name.
 
@@ -2640,10 +2640,11 @@ details, nothing personal). Comments there are public, so please do not paste lo
 ## Keyboard and screen readers
 
 - **F5** runs **Preview**, **Ctrl+Enter** runs **Process**, and **F1** opens this guide.
-- **Keyboard shortcuts** in the Help menu, and in the Editor's **View** menu, lists every key and lets you search it. Menu lines
+- **Keyboard shortcuts** in the Help menu, and in the Editor's **View** menu, lists every key and lets you search it. **Up**, **Down**, **Page up** and **Page down** scroll the list, also while you type in the search box. Menu lines
   show their key at the right, and buttons show it in their tooltip.
 - **Tab** and **Shift+Tab** move through the boxes and buttons in the order you read them: each box comes before its **Change…** button.
 - **Space** plays the selected part, also when the notes strip has the keyboard focus.
+- In **All settings** a screen reader also reads what a setting does, why it is greyed and what is wrong with its value.
 - Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
   The notice above the results and the count at the end of a run are announced.
 - Every key of the main window and of the Editor is listed under [All the keys](#all-the-keys).

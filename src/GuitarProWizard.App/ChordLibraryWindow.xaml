@@ -31,7 +31,7 @@
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel Margin="2,2">
-              <Button DockPanel.Dock="Right" Content="Hear" Click="OnHearClick" Margin="8,0,0,0" AutomationProperties.Name="Hear fingering" ToolTip="Strum this fingering with the sound of the track." />
+              <Button DockPanel.Dock="Right" Content="Hear" Click="OnHearClick" Margin="8,0,0,0" AutomationProperties.Name="{Binding Label, StringFormat='Hear fingering {0}'}" ToolTip="Strum this fingering with the sound of the track." />
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" MouseLeftButtonUp="OnLineClick" />
             </DockPanel>
           </DataTemplate>

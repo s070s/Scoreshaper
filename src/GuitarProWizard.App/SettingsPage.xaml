@@ -110,7 +110,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSongs, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultSongs, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSongs, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
 
               <TextBlock Text="Your songs" Style="{StaticResource GroupTitle}" />
@@ -203,7 +203,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSplit, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultSplit, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSplit, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
 
               <TextBlock Text="How each song is cut" Style="{StaticResource GroupTitle}" />
@@ -369,7 +369,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
                          Text="Music that comes back is a repeat (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
@@ -452,7 +452,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultTracks, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultTracks, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultTracks, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
 
               <TextBlock Text="Which tracks" Style="{StaticResource GroupTitle}" />
@@ -461,7 +461,7 @@
                 <StackPanel>
                   <TextBlock Text="Tracks of the first song" />
                   <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Check the tracks that go into the new files." />
-                  <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource SettingsHint}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource SettingsHint}" FontWeight="SemiBold" app:LiveText.Announces="True" />
                   <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
@@ -525,22 +525,22 @@
                           <TextBlock Text="{Binding Number, StringFormat={}{0}.}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,6" MinWidth="20" />
                           <ComboBox Width="150" Margin="0,0,8,6" HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationKinds}"
                                     DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
-                                    ToolTip="What to do with the tracks." AutomationProperties.Name="Track change" />
+                                    ToolTip="What to do with the tracks." AutomationProperties.Name="{Binding Number, StringFormat='Kind of change {0}'}" />
                           <StackPanel Orientation="Horizontal" Margin="0,0,8,6" Visibility="{Binding ShowRule, Converter={StaticResource ShowWhenTrue}}">
                             <TextBlock Text="tracks" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox Width="200" Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tracks this change applies to"
+                            <TextBox Width="200" Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Number, StringFormat='Tracks of change {0}'}"
                                      ToolTip="Which tracks this change applies to: All, a family, track numbers like #2 or name text in quotes." />
                           </StackPanel>
                           <Button Content="&#xE74A;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
-                                  Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="Up"
+                                  Margin="0,0,4,6" ToolTip="Do this change earlier." AutomationProperties.Name="{Binding Number, StringFormat='Move change {0} up'}"
                                   Command="{Binding DataContext.Settings.MoveOperationUpCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
                                   CommandParameter="{Binding}" />
                           <Button Content="&#xE74B;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
-                                  Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="Down"
+                                  Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="{Binding Number, StringFormat='Move change {0} down'}"
                                   Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
                                   CommandParameter="{Binding}" />
                           <Button Content="&#xE74D;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
-                                  Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="Delete"
+                                  Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="{Binding Number, StringFormat='Delete change {0}'}"
                                   Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
                                   CommandParameter="{Binding}" />
                         </WrapPanel>
@@ -550,7 +550,7 @@
                                    ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed.">
                           <TextBlock Text="When" Style="{StaticResource FieldLabel}" />
                           <ComboBox HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationTimings}"
-                                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}" AutomationProperties.Name="When it is done" />
+                                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding When}" AutomationProperties.Name="{Binding Number, StringFormat='When change {0} is done'}" />
                         </DockPanel>
                         <DockPanel Style="{StaticResource Field}" Visibility="{Binding ShowCopies, Converter={StaticResource ShowWhenTrue}}"
                                    ToolTip="How many copies of each track to add.">
@@ -608,7 +608,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultPitch, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Change the key or the tuning." />
 
@@ -669,7 +669,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultNotation, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultNotation, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultNotation, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Notes, tuning and tempo are always kept." />
 
@@ -768,7 +768,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultOutput, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultOutput, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultOutput, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="File type and file names of the new files. Folders inside your songs folder are made again in the save folder." />
 
@@ -835,7 +835,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLibrary, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Find copies, make a list of all songs (catalogue), and choose which songs are processed." />
 
@@ -858,9 +858,9 @@
               <DockPanel Margin="0,0,0,8" Visibility="{Binding Settings.Songs.IsReadingSongs, Converter={StaticResource ShowWhenTrue}}">
                 <Button DockPanel.Dock="Right" Content="Stop" MinWidth="64" Command="{Binding Settings.Songs.StopReadingSongsCommand}"
                         AutomationProperties.Name="Stop reading songs" ToolTip="Stop reading the songs; the lists keep what was found." />
-                <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" FontWeight="SemiBold" VerticalAlignment="Center" app:LiveText.Announces="True" />
               </DockPanel>
-              <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" Style="{StaticResource SettingsHint}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"
+              <TextBlock Text="{Binding Settings.Songs.ReadingSongsText}" Style="{StaticResource SettingsHint}" Margin="0,0,0,8" app:LiveText.Announces="True"
                          Visibility="{Binding Settings.Songs.IsNotReadingSongs, Converter={StaticResource ShowWhenTrue}}" />
               <app:SettingRow Title="Tunings" Description="For example: Standard, Drop D, Eb standard. A song matches when a guitar or bass track has one of them.">
                 <app:FilterListBox ListName="tunings" Text="{Binding Settings.FilterTunings, UpdateSourceTrigger=PropertyChanged}"
@@ -896,7 +896,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,16,16">
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
-                <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLook, Mode=OneWay}" /></TextBlock>
+                <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultLook, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultLook, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
               <app:SettingRow Title="Theme" Description="Light or dark window. Windows follows the Windows setting.">
                 <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="{Binding Settings.ThemeIndex}" AutomationProperties.Name="Theme">
@@ -933,7 +933,7 @@
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
                          Text="Every connected MIDI keyboard can play in the piano roll. A keyboard plugged in later is listed here; switch it on to use it." />
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Midi.EmptyText}"
-                         AutomationProperties.LiveSetting="Polite" />
+                         app:LiveText.Announces="True" />
               <ItemsControl ItemsSource="{Binding Midi.Devices}" Focusable="False" AutomationProperties.Name="MIDI keyboards">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -944,7 +944,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Midi.Notice}"
-                         AutomationProperties.LiveSetting="Polite" />
+                         app:LiveText.Announces="True" />
 
               <TextBlock Text="Recording" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Timing offset" Description="If your recorded notes land late, move this below 0; if they land early, above 0. In milliseconds.">
@@ -998,7 +998,7 @@
                 </Grid>
               </DockPanel>
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding EditorKeyList.Message}"
-                         AutomationProperties.LiveSetting="Polite" />
+                         app:LiveText.Announces="True" />
               <ItemsControl ItemsSource="{Binding EditorKeyList.Rows}" Focusable="False" AutomationProperties.Name="Editor keys">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -1046,7 +1046,7 @@
                 </StackPanel>
               </app:SettingRow>
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding SoundPage.Message}"
-                         AutomationProperties.LiveSetting="Polite" />
+                         app:LiveText.Announces="True" />
               </StackPanel>
             </Grid>
           </ScrollViewer>

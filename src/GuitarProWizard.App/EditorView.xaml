@@ -360,8 +360,8 @@
           <ListBoxItem Content="Subtract" Focusable="False" AutomationProperties.Name="Subtract from selection" />
         </ListBox>
         <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
-        <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
-          <Border PreviewKeyDown="OnTracksListKeyDown" Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+        <Popup x:Name="TracksPopup" IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
+          <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
             <StackPanel>
               <CheckBox Content="Hide empty staves" IsChecked="{Binding HideEmptyStaves}" Margin="0,0,0,10"
@@ -428,7 +428,7 @@
               <Button x:Name="DismissSaveNoticeButton" Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
             </StackPanel>
           </local:InfoBar.Action>
-          <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" local:LiveText.Announces="True" />
         </local:InfoBar>
       </StackPanel>
 

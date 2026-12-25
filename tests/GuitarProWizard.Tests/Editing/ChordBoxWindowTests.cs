@@ -67,6 +67,30 @@ public class ChordBoxWindowTests
     }
 
     [Fact]
+    public void TheCellSentence_SaysStringFretAndWhatIsThere()
+    {
+        // The strings are numbered as on the tab: 1 is the highest, so the grid's left column is string 6.
+        var state = Blank();
+        Assert.Equal("String 6, above the nut, no mark", state.CellSentence());
+        state.ToggleCursorCell();
+        Assert.Equal("String 6, above the nut, open", state.CellSentence());
+        state.ToggleCursorCell();
+        Assert.Equal("String 6, above the nut, muted", state.CellSentence());
+
+        state.MoveCursor(3, 2);
+        Assert.Equal("String 3, fret 2, no dot", state.CellSentence());
+        state.ToggleCursorCell();
+        Assert.Equal("String 3, fret 2, dot", state.CellSentence());
+    }
+
+    [Fact]
+    public void TheWindow_SaysTheCellInALiveLine()
+    {
+        Assert.Contains("x:Name=\"CellText\"", AppSource.File("ChordBoxWindow.xaml"));
+        Assert.Contains("LiveText.SayAgain(CellText, state.CellSentence())", AppSource.File("ChordBoxWindow.xaml.cs"));
+    }
+
+    [Fact]
     public void ArrowKeysMoveTheCell_StopAtTheEdges_AndSpaceTogglesADot()
     {
         var state = Blank();

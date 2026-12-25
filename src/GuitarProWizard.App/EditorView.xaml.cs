@@ -43,6 +43,7 @@ public partial class EditorView : UserControl
         SidePanel.GotKeyboardFocus += OnPanelGotKeyboardFocus;
         SidePanel.IsKeyboardFocusWithinChanged += (_, _) => ReleaseDetailsHoldUnlessInUse();
         BuildMenuBar();
+        PopupKeyboard.Watch(TracksPopup, FocusMusic);
         BuildChoiceMenu(LineDelayMenu, EditorViewModel.LineDelayChoices, EditorMenuBar.LineDelayLabel, model => model.LineDelayMilliseconds, (model, value) => model.LineDelayMilliseconds = value);
         BuildChoiceMenu(MetronomeVolumeMenu, EditorViewModel.MetronomeVolumeChoices, EditorMenuBar.MetronomeVolumeLabel, model => model.MetronomeVolumePercent, (model, value) => model.MetronomeVolumePercent = value);
         BuildChoiceMenu(MetronomeSoundMenu, EditorViewModel.MetronomeSoundChoices, choice => ClickSounds.Label((ClickSound)choice), model => (int)model.MetronomeSound, (model, value) => model.MetronomeSound = (ClickSound)value);
@@ -1243,15 +1244,6 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>Esc in the Tracks list closes it and gives the keyboard back to the music.</summary>
-    private void OnTracksListKeyDown(object sender, KeyEventArgs eventArgs)
-    {
-        if (eventArgs.Key == Key.Escape)
-        {
-            TracksButton.IsChecked = false;
-            FocusMusic();
-            eventArgs.Handled = true;
-        }
-    }
 
     /// <summary>A right-click opens the menu of the note, bar or track under the pointer.</summary>
     private void OnMusicRightClick(object sender, MouseButtonEventArgs eventArgs)

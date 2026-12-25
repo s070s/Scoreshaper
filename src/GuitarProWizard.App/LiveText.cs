@@ -18,6 +18,10 @@ public static class LiveText
     public static readonly DependencyProperty AnnouncesProperty = DependencyProperty.RegisterAttached(
         "Announces", typeof(bool), typeof(LiveText), new PropertyMetadata(false, OnAnnouncesChanged));
 
+    /// <summary>The bound text of a line made of several runs: such a line's Text stays empty, so this is watched in its place.</summary>
+    public static readonly DependencyProperty WatchedProperty = DependencyProperty.RegisterAttached(
+        "Watched", typeof(string), typeof(LiveText), new PropertyMetadata("", OnWatchedChanged));
+
     // At most one announcement waits for a line, so a text emptied and set again is spoken once.
     private static readonly DependencyProperty IsWaitingProperty = DependencyProperty.RegisterAttached(
         "IsWaiting", typeof(bool), typeof(LiveText), new PropertyMetadata(false));
@@ -37,6 +41,18 @@ public static class LiveText
     public static bool GetAnnounces(DependencyObject element) => (bool)element.GetValue(AnnouncesProperty);
 
     public static void SetAnnounces(DependencyObject element, bool value) => element.SetValue(AnnouncesProperty, value);
+
+    public static string GetWatched(DependencyObject element) => (string)element.GetValue(WatchedProperty);
+
+    public static void SetWatched(DependencyObject element, string value) => element.SetValue(WatchedProperty, value);
+
+    private static void OnWatchedChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (sender is TextBlock { IsLoaded: true } block && GetAnnounces(block))
+        {
+            Announce(block);
+        }
+    }
 
     private static void OnAnnouncesChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs)
     {
@@ -103,7 +119,7 @@ public static class LiveText
         block.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             block.SetValue(IsWaitingProperty, false);
-            if (block.IsVisible && block.Text.Length > 0)
+            if (block.IsVisible && (block.Text.Length > 0 || !string.IsNullOrEmpty(GetWatched(block))))
             {
                 UIElementAutomationPeer.CreatePeerForElement(block)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             }

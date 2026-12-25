@@ -33,7 +33,7 @@
               Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
         <StackPanel>
           <TextBlock Text="{Binding StatusText, ElementName=Root}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="4,0,4,6"
-                     AutomationProperties.LiveSetting="Polite" />
+                     app:LiveText.Announces="True" />
           <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="ChoiceItems" IsTabStop="False" ItemsSource="{Binding Choices, ElementName=Root}" AutomationProperties.Name="{Binding ListName, ElementName=Root, StringFormat=Found {0}}">
               <ItemsControl.ItemTemplate>

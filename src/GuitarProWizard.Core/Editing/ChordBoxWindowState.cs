@@ -90,6 +90,21 @@ public sealed class ChordBoxWindowState
         CursorString = Math.Min(CursorString, StringCount - 1);
     }
 
+    /// <summary>What a screen reader is told about the cell the keyboard is on.</summary>
+    public string CellSentence()
+    {
+        // Strings are numbered as on the tab: 1 is the highest, and the grid has the lowest at the left.
+        string place = $"String {StringCount - CursorString}";
+        if (CursorRow == NutRow)
+        {
+            string mark = MarkOf(CursorString) switch { NutMark.Open => "open", NutMark.Muted => "muted", _ => "no mark" };
+            return $"{place}, above the nut, {mark}";
+        }
+
+        string dot = DotRow(CursorString) == CursorRow ? "dot" : "no dot";
+        return $"{place}, fret {FretOfRow(CursorRow)}, {dot}";
+    }
+
     /// <summary>A click on a cell: above the nut it goes on to the next mark (none, open, muted); on a fret it sets the dot of the string there, and a click on that dot takes it off.</summary>
     public void Click(int stringIndex, int row)
     {

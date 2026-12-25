@@ -14,6 +14,14 @@ public class EditorMenuBarTests
     private static IEnumerable<MenuBarItem> AllItems() => EditorMenuBar.Menus.SelectMany(menu => menu.Lines);
 
     [Fact]
+    public void TheViewMenu_SwitchesHideEmptyStaves()
+    {
+        var view = EditorMenuBar.Menus.Single(menu => menu.Title == "View");
+
+        Assert.Contains(view.Items, item => item.Label == "Hide empty staves" && item.Setting == MenuSetting.HideEmptyStaves);
+    }
+
+    [Fact]
     public void Menus_HaveEveryActionOfTheKeyListOnce_AndEachShowsItsKey()
     {
         var actions = AllItems().Where(item => item.Action is not null).Select(item => item.Action!.Value).ToList();

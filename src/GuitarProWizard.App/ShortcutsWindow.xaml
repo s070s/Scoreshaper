@@ -18,13 +18,15 @@
       </Grid.ColumnDefinitions>
       <TextBlock Text="Keyboard shortcuts" Style="{StaticResource AppTitle}" />
       <Grid Grid.Column="1" Width="240">
-        <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" AutomationProperties.Name="Find a shortcut" />
+        <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" PreviewKeyDown="OnSearchKeyDown" AutomationProperties.Name="Find a shortcut" />
         <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
         <TextBlock x:Name="SearchHint" Text="Find a shortcut" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
       </Grid>
     </Grid>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <!-- The lines are plain text, so the list itself takes the keyboard to be scrolled. -->
+    <ScrollViewer x:Name="LinesScroll" VerticalScrollBarVisibility="Auto" Focusable="True" FocusVisualStyle="{StaticResource ListFocus}"
+                  AutomationProperties.Name="Keyboard shortcuts list">
       <StackPanel x:Name="Lines" Margin="0,0,16,0" />
     </ScrollViewer>
   </DockPanel>

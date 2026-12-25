@@ -57,7 +57,7 @@
       <!-- The three likeliest keys of the notes, with how sure each is; a click lights that key's scale. -->
       <ToggleButton x:Name="KeysButton" Style="{StaticResource TextToggle}" Content="Keys" IsChecked="{Binding IsKeyListOpen}" IsEnabled="{Binding CanUseScale}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="Show the three likeliest keys of the notes (of the time chosen on the ruler, else the whole track) and pick one." AutomationProperties.Name="Likeliest keys" />
-      <Popup IsOpen="{Binding IsKeyListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=KeysButton}" Placement="Bottom" StaysOpen="False">
+      <Popup x:Name="KeysPopup" IsOpen="{Binding IsKeyListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=KeysButton}" Placement="Bottom" StaysOpen="False">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="220">
@@ -81,7 +81,7 @@
       <!-- The notes outside the lit scale, each with a button that snaps it to the nearest scale note. -->
       <ToggleButton x:Name="OffScaleButton" Style="{StaticResource TextToggle}" Content="{Binding OutOfScaleText}" IsChecked="{Binding IsOutOfScaleListOpen}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="List the notes outside the lit scale and snap them into it." />
-      <Popup IsOpen="{Binding IsOutOfScaleListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OffScaleButton}" Placement="Bottom" StaysOpen="False">
+      <Popup x:Name="OffScalePopup" IsOpen="{Binding IsOutOfScaleListOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=OffScaleButton}" Placement="Bottom" StaysOpen="False">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="260">

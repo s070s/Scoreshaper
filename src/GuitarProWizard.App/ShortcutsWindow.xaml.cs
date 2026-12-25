@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.App;
@@ -25,6 +26,26 @@ public partial class ShortcutsWindow : Window
     {
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowRows(AppKeys.Filter(allRows, SearchBox.Text));
+    }
+
+    /// <summary>Up, Down, Page up and Page down scroll the list, so the keyboard need not leave the search box.</summary>
+    private void OnSearchKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        Action? scroll = eventArgs.Key switch
+        {
+            Key.Up => LinesScroll.LineUp,
+            Key.Down => LinesScroll.LineDown,
+            Key.PageUp => LinesScroll.PageUp,
+            Key.PageDown => LinesScroll.PageDown,
+            _ => null,
+        };
+        if (scroll is null)
+        {
+            return;
+        }
+
+        scroll();
+        eventArgs.Handled = true;
     }
 
     /// <summary>Shows the groups in their fixed order; a group with no line left is not shown.</summary>

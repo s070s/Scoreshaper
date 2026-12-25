@@ -2278,6 +2278,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void ShowSaveNotice(string text, NoticeKind kind)
     {
         SaveNoticeKind = kind;
+        // Emptied first, so the same sentence after a second save is spoken again.
+        SaveNoticeText = "";
         SaveNoticeText = text;
         SaveNoticeFolder = "";
     }

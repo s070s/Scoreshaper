@@ -34,6 +34,7 @@ public partial class ChordBoxWindow : Window, IDisposable
         NameBox.Text = state.Name;
         BoxGrid.State = state;
         BoxGrid.Changed += Refresh;
+        BoxGrid.Changed += () => LiveText.SayAgain(CellText, state.CellSentence());
         player.Finished += _ => player.Stop();
         Closed += (sender, eventArgs) => Dispose();
         Loaded += (sender, eventArgs) => NameBox.Focus();

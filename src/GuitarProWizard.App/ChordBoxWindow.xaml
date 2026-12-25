@@ -27,6 +27,8 @@
         <app:ChordBoxGrid x:Name="BoxGrid" AutomationProperties.Name="Chord box grid"
                           ToolTip="Click a cell to set a dot, and again to remove it. Click above the nut for an open or a muted string. Arrow keys move, Space clicks." />
       </Border>
+      <!-- The cell of the grid the keyboard is on, said by a screen reader after each key and click. -->
+      <TextBlock x:Name="CellText" Style="{StaticResource Caption}" Margin="0,8,0,0" app:LiveText.Announces="True" />
       <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Looks like: {0}'}" />
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button Content="From notes" MinWidth="90" Click="OnFromNotesClick" AutomationProperties.Name="From notes"

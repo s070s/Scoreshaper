@@ -686,7 +686,8 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="MenuItem">
-              <Border x:Name="Surface" MinHeight="32" Margin="4,1" CornerRadius="{StaticResource ControlRadius}" Background="Transparent" SnapsToDevicePixels="True">
+              <!-- The clear border keeps the place of the chosen line's frame, so the lines do not jump. -->
+              <Border x:Name="Surface" MinHeight="32" Margin="4,1" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" SnapsToDevicePixels="True">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="IconColumn" Width="36" />
@@ -726,6 +727,7 @@
                 </Trigger>
                 <Trigger Property="IsHighlighted" Value="True">
                   <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
@@ -808,6 +810,7 @@
               <ControlTemplate.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
                   <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                  <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
                 </Trigger>
                 <Trigger Property="IsSubmenuOpen" Value="True">
                   <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />

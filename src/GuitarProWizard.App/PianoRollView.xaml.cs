@@ -20,6 +20,8 @@ public partial class PianoRollView : UserControl
     public PianoRollView()
     {
         InitializeComponent();
+        PopupKeyboard.Watch(KeysPopup, () => Focus());
+        PopupKeyboard.Watch(OffScalePopup, () => Focus());
         DataContextChanged += OnDataContextChanged;
         KeyUp += OnRollKeyUp;
         Loaded += OnLoaded;

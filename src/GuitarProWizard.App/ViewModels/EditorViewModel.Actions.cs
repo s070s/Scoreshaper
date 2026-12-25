@@ -221,6 +221,7 @@ public sealed partial class EditorViewModel
         MenuSetting.ColourVoices => ColourVoices,
         MenuSetting.EditOneVoice => EditOneVoice,
         MenuSetting.HideEmptyRests => HideEmptyRests,
+        MenuSetting.HideEmptyStaves => HideEmptyStaves,
         MenuSetting.MultiBarRests => MultiBarRests,
         MenuSetting.ConcertPitch => ConcertPitch,
         MenuSetting.ShowDynamics => screen is not null && !screen.Score.Stylesheet.HideDynamics,
@@ -284,6 +285,9 @@ public sealed partial class EditorViewModel
                 break;
             case MenuSetting.HideEmptyRests:
                 HideEmptyRests = !HideEmptyRests;
+                break;
+            case MenuSetting.HideEmptyStaves:
+                HideEmptyStaves = !HideEmptyStaves;
                 break;
             case MenuSetting.MultiBarRests:
                 MultiBarRests = !MultiBarRests;

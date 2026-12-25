@@ -104,6 +104,9 @@ public enum MenuSetting
 
     /// <summary>The Play menu's Add audio file…: a recording that plays along with the song (no key). Works with a song open, also in the Demo.</summary>
     BackingAudio,
+
+    /// <summary>A track with nothing to play on a line leaves that line (the Editor's own setting, also in the Tracks box).</summary>
+    HideEmptyStaves,
 }
 
 /// <summary>
@@ -470,6 +473,7 @@ public static class EditorMenuBar
             new("Colour voices", Setting: MenuSetting.ColourVoices),
             new("Edit one voice", Setting: MenuSetting.EditOneVoice),
             new("Hide empty rests", Setting: MenuSetting.HideEmptyRests),
+            new("Hide empty staves", Setting: MenuSetting.HideEmptyStaves),
             new("Multi-bar rests", Setting: MenuSetting.MultiBarRests),
             new("Concert pitch", Setting: MenuSetting.ConcertPitch),
             new("Show dynamics", Setting: MenuSetting.ShowDynamics),

@@ -194,6 +194,8 @@ public class ContrastTests
         yield return ("Demo amber bar on window", theme.Caution.Colour, window, graphic);
         yield return ("Demo amber bar on card", theme.Caution.Colour, card, graphic);
         yield return ("rail item text", Flat(theme.TextSecondary, window), window, text);
+        yield return ("frame of the chosen menu line", Flat(theme.StrongStroke, flyout), flyout, graphic);
+        yield return ("frame of the chosen menu bar title", Flat(theme.StrongStroke, window), window, graphic);
         yield return ("menu key text on flyout", Flat(theme.TextSecondary, flyout), flyout, text);
     }
 
