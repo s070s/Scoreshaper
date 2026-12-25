@@ -111,6 +111,13 @@ Editing
 - Chord progression writes flats where they belong: Bb Eb F stays Bb Eb F.
 - Apply swing leaves runs shorter than the swung notes and tuplets straight, and the swing of Chord to arpeggio is known as swing.
 - Harmonize leaves muted hits alone and gives true fourths, fifths and sixths in every scale.
+- Copy takes empty bars with it, so pasted music lands in the right bar and on the right track, and old notes go where silence was copied.
+- Undo of a paste past the end, and a refused paste, leave every bar as it was.
+- Pasting part of a triplet or another tuplet fills the group up with rests, or says why it cannot.
+- Several tracks can be pasted when one of them starts inside a rest; a note that is still sounding there is named with its track and bar.
+- Paste after the last bar adds the bars it needs.
+- Shift with an arrow or a click makes a selection made with the mouse longer or shorter.
+- A right-click on a note of another voice takes the cursor there.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -209,6 +216,7 @@ Files
 - When Save over, Replace or Rename fails at the last step, the message says where the old and the new version are.
 - The Editor says once when backup copies cannot be written.
 - Parts, track colours, pitch ranges, added audio, views and pins follow your songs when you move them and choose the new songs folder.
+- A MIDI file saved without the hidden tracks keeps volume changes, trill speeds and the mixer's levels.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
