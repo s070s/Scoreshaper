@@ -89,11 +89,25 @@ public static class RandomPatternTool
         int count = plan.Value.Pattern.Steps.Count;
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
-        return $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")} go into {where}.";
+        var (onChords, note) = ChordSentences(screen, values, plan.Value.Chords);
+        return $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")}{onChords} go into {where}. {note}".TrimEnd();
+    }
+
+    /// <summary>For chord tones: the words that name the chords, and the sentence about a numeral with "b" (both "" for the other sources).</summary>
+    private static (string OnChords, string Note) ChordSentences(EditorScreen screen, ToolValues values, IReadOnlyList<ChordSpec?>? chords)
+    {
+        if (chords is null)
+        {
+            return ("", "");
+        }
+
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), DiatonicStep.SongScaleOf(screen.Score), useFlats);
+        return ($" on the chords {BarChords.Names(chords, useFlats)}", note);
     }
 
     /// <summary>The pattern the settings make over the selected bars and a sentence about chords that are no chords, or null with the sentence that says why not.</summary>
-    private static (PatternNotes Pattern, GeneratorSpan Span, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?>? Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -128,12 +142,13 @@ public static class RandomPatternTool
         var source = values.Text(SourceKey) switch { ChordNotes => PitchSource.ChordTones, AnyNotes => PitchSource.AnyNote, _ => PitchSource.Scale };
         var unknown = new List<string>();
         var chords = source == PitchSource.ChordTones
-            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root)
+            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.SongScaleOf(screen.Score))
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
         string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
-        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, notes);
+        var named = source == PitchSource.ChordTones ? chords : null;
+        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, named, notes);
     }
 }

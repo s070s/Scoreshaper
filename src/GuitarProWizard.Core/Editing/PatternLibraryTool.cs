@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -19,7 +20,9 @@ public static class PatternLibraryTool
     private const string NewNameKey = "newName";
     private const string SearchKey = "search";
     private const string KeyKey = "key";
-    private const string ScaleKey = "scale";
+    // Not "scale": version 2.10.0 remembered "Major" there, which would now move every insert in a minor song to the major key.
+    private const string ScaleKey = "targetScale";
+    private const int MajorAboveRelativeMinor = 3;
     private const string AsSaved = "Leave as saved";
     private const string InsertAction = "Insert the pattern";
     private const string SaveAction = "Save the selection as the pattern";
@@ -46,7 +49,7 @@ public static class PatternLibraryTool
         ToolField.Text(NewNameKey, "New name", "").ShownOnlyWhen(ActionKey, RenameAction),
         ToolField.Text(SearchKey, "Search the library", "").ShownOnlyWhen(ActionKey, InsertAction),
         ToolField.Choice(KeyKey, "Root note", ScaleRemapTool.SongKeyChoice, [AsSaved, .. ScaleRemapTool.RootChoices]).WithKeys(["as-saved", .. ScaleRemapTool.RootKeys]).ShownOnlyWhen(ActionKey, InsertAction),
-        ToolField.Choice(ScaleKey, "Scale", "Major", ScaleCatalog.Names).NamesAreData().ShownOnlyWhen(ActionKey, InsertAction),
+        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleCatalog.Listed([ScaleRemapTool.SongKeyChoice], [])).NamesAreData().ShownOnlyWhen(ActionKey, InsertAction),
     ];
 
     /// <summary>The Action is not remembered: the dialog opens on "Insert the pattern" every time, so a plain OK never deletes or overwrites a pattern.</summary>
@@ -87,7 +90,7 @@ public static class PatternLibraryTool
         if (action == InsertAction)
         {
             return Store.Find(PatternKinds.Notes, name) is { } pattern
-                ? screen.Apply(new InsertPatternCommand(pattern, screen.Selection.Items, Target(screen, values)))
+                ? screen.Apply(new InsertPatternCommand(pattern, screen.Selection.Items, Target(screen, values, pattern.Notes)))
                 : EditResult.Refused($"There is no saved pattern called {name.Trim()}.");
         }
 
@@ -119,9 +122,10 @@ public static class PatternLibraryTool
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         string name = values.Text(NameKey).Trim();
+        var saved = Store.Find(PatternKinds.Notes, name)?.Notes;
         string what = values.Text(ActionKey) switch
         {
-            InsertAction => $"Inserts {(name.Length == 0 ? "the pattern" : name)} at the selection, {(Target(screen, values) is null ? "as saved" : "moved into the key")}.",
+            InsertAction => $"Inserts {(name.Length == 0 ? "the pattern" : name)} at the selection, {(Target(screen, values, saved) is null ? "as saved" : "moved into the key")}.",
             SaveAction => $"Saves the selected notes as {(name.Length == 0 ? "a pattern" : name)}.",
             RenameAction => $"Renames {name} to {values.Text(NewNameKey).Trim()}.",
             MoveAction => $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
@@ -142,15 +146,24 @@ public static class PatternLibraryTool
     }
 
     /// <summary>The key a pattern moves into, or null to keep it as saved.</summary>
-    private static ScaleChoice? Target(EditorScreen screen, ToolValues values)
+    private static ScaleChoice? Target(EditorScreen screen, ToolValues values, PatternNotes? saved)
     {
-        string root = values.Text(KeyKey);
-        if (root == AsSaved)
+        if (values.Text(KeyKey) == AsSaved)
         {
             return null;
         }
 
-        int rootClass = root == ScaleRemapTool.SongKeyChoice ? DiatonicStep.DefaultFor(KeyFinder.Find(screen.Score)).Root : Array.IndexOf(ScaleRemapTool.RootChoices, root) - 1;
-        return new ScaleChoice(ScaleCatalog.Find(values.Text(ScaleKey)) ?? ScaleTable.All[0], rootClass);
+        // The list has no "Custom", so no custom notes are ever read.
+        var target = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, KeyKey, ScaleKey);
+        return IsSavedAsRelativeMajor(values, saved, target) ? null : target;
     }
+
+    /// <summary>
+    /// Earlier versions saved a pattern of a minor song as the relative major (C major for A minor). Its notes are the song's scale already, so with
+    /// "Song key" in both rows it goes in unchanged.
+    /// </summary>
+    private static bool IsSavedAsRelativeMajor(ToolValues values, PatternNotes? saved, ScaleChoice target) =>
+        values.Text(KeyKey) == ScaleRemapTool.SongKeyChoice && values.Text(ScaleKey) == ScaleRemapTool.SongKeyChoice
+            && target.Scale.Name == DiatonicStep.NaturalMinorName && saved is { Scale: "Major" }
+            && saved.Root == KeyNames.Modulo(target.Root + MajorAboveRelativeMinor, MusicLimits.SemitonesPerOctave);
 }

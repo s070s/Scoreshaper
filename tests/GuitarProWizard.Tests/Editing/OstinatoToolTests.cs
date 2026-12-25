@@ -177,4 +177,35 @@ public class OstinatoToolTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal([57, 59, 60, 62], Pitches(screen, 0, 1));
     }
+
+    // The same motif (E F G A) in every bar, without chord names, in a song that is written in A minor.
+    private static EditorScreen OpenInAMinor(int lastBar = 3)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 |"), "", SongPlace.New, [], []));
+        foreach (var masterBar in screen.Score.MasterBars)
+        {
+            masterBar.KeySignatureType = AlphaTab.Model.KeySignatureType.Minor;
+        }
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, lastBar);
+        return screen;
+    }
+
+    [Fact]
+    public void InAMinorSong_NumeralsFollowTheMinorScale()
+    {
+        var values = Values(("root", "Song key"), ("chords", "i VI III VII"));
+
+        Assert.Equal("The motif repeats over 4 bars on the chords Am F C G and goes into the selected bars.", OstinatoTool.Preview(OpenInAMinor(), values));
+    }
+
+    [Fact]
+    public void ANumeralWithB_OnAStepThatIsAlreadyLow_IsExplainedUnderTheSettings()
+    {
+        var minor = OpenInAMinor(1);
+        Assert.Equal("The motif repeats over 2 bars on the chords Am E and goes into the selected bars. bVI counts from the minor scale and is E here; for F choose VI.",
+            OstinatoTool.Preview(minor, Values(("root", "Song key"), ("chords", "i bVI"))));
+        Assert.DoesNotContain("counts from", OstinatoTool.Preview(minor, Values(("root", "Song key"), ("chords", "i VI"))), StringComparison.Ordinal);
+        Assert.DoesNotContain("counts from", OstinatoTool.Preview(Open(), Values(("chords", "I bVII"))), StringComparison.Ordinal);
+    }
 }

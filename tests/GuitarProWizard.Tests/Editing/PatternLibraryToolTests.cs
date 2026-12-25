@@ -323,4 +323,62 @@ public class PatternLibraryToolTests
             Assert.Equal(1, screen.History.UndoSteps);
         });
     }
+
+    private static readonly int[] Motif = [52, 53, 55, 57];
+
+    private static EditorScreen OpenInAMinor()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 2.4 3.4 5.4 7.4 | 0.6 0.6 0.6 0.6 |"), "", SongPlace.New, [], []));
+        foreach (var masterBar in screen.Score.MasterBars)
+        {
+            masterBar.KeySignatureType = AlphaTab.Model.KeySignatureType.Minor;
+        }
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        return screen;
+    }
+
+    private static EditResult Insert(EditorScreen screen, string name, params (string Key, string Value)[] changes)
+    {
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        var values = changes.Aggregate(ToolValues.Defaults(Tool().Fields).With("name", name), (current, change) => current.With(change.Key, change.Value));
+        return Tool().Run(screen, values);
+    }
+
+    [Fact]
+    public void InAMinorSong_ASavedPatternKeepsItsNotes_AlsoOneSavedAsTheRelativeMajor()
+    {
+        WithLibrary(store =>
+        {
+            var screen = OpenInAMinor();
+            Assert.True(Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("action", "Save the selection as the pattern").With("name", "Mine")).Success);
+            var saved = store.Find(PatternKinds.Notes, "Mine")!.Notes!;
+            Assert.Equal((9, "Natural Minor"), (saved.Root, saved.Scale));
+
+            Assert.True(Insert(screen, "Mine").Success);
+            Assert.Equal(Motif, Pitches(screen, 1));
+
+            var earlier = new PatternNotes(3840, false, 0, "Major", [.. Motif.Select((pitch, index) => new PatternStep(index * 960, 960, [pitch]))]);
+            store.Save(new LibraryPattern("Earlier", "", PatternKinds.Notes, new Dictionary<string, string>(), earlier));
+            var again = OpenInAMinor();
+            Assert.True(Insert(again, "Earlier").Success);
+            Assert.Equal(Motif, Pitches(again, 1));
+        });
+    }
+
+    [Fact]
+    public void SongKeyRoot_WithNaturalMinor_IsTheMinorRootOfAMinorSong()
+    {
+        WithLibrary(store =>
+        {
+            var pattern = new PatternNotes(1920, false, 0, "Major", [new PatternStep(0, 960, [60]), new PatternStep(960, 960, [64])]);
+            store.Save(new LibraryPattern("Third", "", PatternKinds.Notes, new Dictionary<string, string>(), pattern));
+            var screen = OpenInAMinor();
+            var scaleField = Tool().Fields.Single(field => field.Label == "Scale");
+
+            Assert.True(Insert(screen, "Third", (scaleField.Key, "Natural Minor")).Success);
+
+            Assert.Equal([9, 0], Pitches(screen, 1).Take(2).Select(pitch => pitch % 12));
+        });
+    }
 }

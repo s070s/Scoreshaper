@@ -83,12 +83,11 @@ public static class ProgressionTool
         }
 
         int bars = plan.Value.Span.BarTicks.Count;
-        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
-        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, useFlats)));
+        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, plan.Value.UseFlats)));
         return $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
     }
 
-    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -115,11 +114,11 @@ public static class ProgressionTool
     }
 
     /// <summary>The rhythm of the progression and a slot for each chord that can be played; a chord the track cannot play stays a rest and is named.</summary>
-    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, string Notes)? Slots(
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes)? Slots(
         EditorScreen screen, GeneratorSpan span, ScaleChoice key, List<ChordSpec> specs, ToolValues values, out string problem)
     {
         int perBar = values.Int(PerBarKey);
-        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        bool useFlats = UsesFlats(screen, values, key);
         var steps = new List<PatternStep>();
         var slots = new List<ProgressionSlot>();
         var unplayable = new List<string>();
@@ -178,7 +177,25 @@ public static class ProgressionTool
 
         problem = steps.Count == 0 ? "None of the chords can be played on this track." : "";
         string notes = unplayable.Count == 0 ? "" : $"Left out, because this track cannot play them: {string.Join(", ", unplayable)}.";
-        return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, notes);
+        return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, useFlats, notes);
+    }
+
+    /// <summary>
+    /// Flats or sharps for every name the run writes. The signs of the typed chord names come first; without them, or with both, the chosen scale
+    /// decides; with no root note or signs chosen, the key of the song as it is.
+    /// </summary>
+    private static bool UsesFlats(EditorScreen screen, ToolValues values, ScaleChoice key)
+    {
+        var words = ChordToken.Words(values.Text(ChordsKey));
+        bool hasFlat = words.Any(word => BarChords.HasSign(word, 'b'));
+        bool hasSharp = words.Any(word => BarChords.HasSign(word, '#'));
+        if (hasFlat != hasSharp)
+        {
+            return hasFlat;
+        }
+
+        bool isScaleChosen = hasFlat || values.Text(RootKey) != ScaleRemapTool.SongKeyChoice;
+        return isScaleChosen ? ChordFit.UsesFlats(key) : ChordBuilderTool.SongKey(screen.Score).UseFlats;
     }
 
     private static int StepTicks(string rhythm, int slotTicks, int beatTicks)
@@ -197,7 +214,7 @@ public static class ProgressionTool
     private static string Label(string choice, ChordSpec spec, ScaleChoice key, bool useFlats) => choice switch
     {
         ChordBuilderTool.NameLabel => ChordLabel.Name(spec, useFlats),
-        ChordBuilderTool.RomanLabel => ChordLabel.Roman(spec, key.Root, useFlats, key.Scale.Name == DiatonicStep.NaturalMinorName),
+        ChordBuilderTool.RomanLabel => ChordLabel.Roman(spec, key, useFlats),
         _ => "",
     };
 }

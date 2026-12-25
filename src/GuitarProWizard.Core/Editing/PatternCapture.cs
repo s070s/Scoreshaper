@@ -14,8 +14,6 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class PatternCapture
 {
-    private const string MajorName = "Major";
-
     /// <summary>A selected beat with the notes taken from it and the song ticks where it starts and ends.</summary>
     private sealed record Chosen(Beat Beat, List<Note> Kept, int Start, int End);
 
@@ -78,8 +76,8 @@ public static class PatternCapture
         }
 
         bool isDrum = beats[0].Beat.Voice.Bar.Staff.IsPercussion;
-        var key = DiatonicStep.DefaultFor(KeyFinder.Find(score));
-        return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, MajorName, steps);
+        var key = DiatonicStep.SongScaleOf(score);
+        return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, key.Scale.Name, steps);
     }
 
     /// <summary>The beat with its written place in the song. The stand-in beat of an empty bar counts as the whole bar.</summary>

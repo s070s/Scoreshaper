@@ -77,8 +77,10 @@ public static class OstinatoTool
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
         bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
-        string chords = string.Join(" ", plan.Value.Chords.Select(chord => chord is null ? "-" : ChordLabel.Name(chord, useFlats)));
-        return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
+        string chords = BarChords.Names(plan.Value.Chords, useFlats);
+        var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
+        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats);
+        return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}. {note}".TrimEnd();
     }
 
     private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?> Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
@@ -103,7 +105,7 @@ public static class OstinatoTool
         }
 
         var unknown = new List<string>();
-        var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key.Root);
+        var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key);
         var chords = BarChords.CarryForward(named);
         var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
         var sentences = new List<string>();

@@ -24,6 +24,12 @@ public static class ChordLabel
     // The same for a minor key counted from its first note (A in A minor): the numerals of the natural minor scale, so C in A minor is III and G is VII.
     private static readonly string[] MinorKeyNumerals = ["I", "bII", "II", "III", "#III", "IV", "#IV", "V", "VI", "#VI", "VII", "#VII"];
 
+    // The numerals of the seven notes of a scale, in order.
+    private static readonly string[] Degrees = ["I", "II", "III", "IV", "V", "VI", "VII"];
+    private const int NotesOfANumeralScale = 7;
+    private const int MinorThird = 3;
+    private const int MajorThird = 4;
+
     private static readonly int[] ThirdOffsets = [3, 4];
     private static readonly int[] FifthOffsets = [6, 7, 8];
     private static readonly int[] NaturalAdditions = [14, 17, 21];
@@ -33,15 +39,62 @@ public static class ChordLabel
         Note(spec.Root, useFlats) + spec.Quality.Suffix + Extras(spec) + Slash(spec, useFlats);
 
     /// <summary>
-    /// The Roman numeral of the chord in the key that starts on <paramref name="keyClass"/> (0-11): the major key by default ("vi" for Am in C, "V7" for G7 in C),
-    /// or the natural minor key when <paramref name="isMinorKey"/> ("i" for Am in A minor, "III" for C).
+    /// The Roman numeral of the chord counted in <paramref name="key"/> ("vi" for Am in C major, "i" in A minor), so that reading it in the same scale gives
+    /// the same root. A root that no numeral of the scale can say (a custom scale with a wide gap) gives the chord name.
     /// </summary>
-    public static string Roman(ChordSpec spec, int keyClass, bool useFlats, bool isMinorKey = false)
+    public static string Roman(ChordSpec spec, ScaleChoice key, bool useFlats)
     {
-        string numeral = (isMinorKey ? MinorKeyNumerals : Numerals)[KeyNames.Modulo(spec.Root - keyClass, MusicLimits.SemitonesPerOctave)];
+        string? numeral = NumeralOf(KeyNames.Modulo(spec.Root - key.Root, MusicLimits.SemitonesPerOctave), key.Scale.Intervals);
+        if (numeral is null)
+        {
+            return Name(spec, useFlats);
+        }
+
         int letterStart = numeral.Length - numeral.TrimStart('b', '#').Length;
         string written = numeral[..letterStart] + (spec.Quality.IsMinor ? numeral[letterStart..].ToLowerInvariant() : numeral[letterStart..]);
         return written + spec.Quality.RomanSuffix + Extras(spec) + Slash(spec, useFlats);
+    }
+
+    /// <summary>
+    /// The plain numeral of the scale note; for a root outside the scale the usual major or minor word when it reads back to the same root in this scale,
+    /// else the next note's numeral with "b", else the one before with "#". A scale without seven notes keeps the usual words.
+    /// </summary>
+    private static string? NumeralOf(int offset, IReadOnlyList<int> scale)
+    {
+        bool isMinor = scale.Contains(MinorThird) && !scale.Contains(MajorThird);
+        string usual = (isMinor ? MinorKeyNumerals : Numerals)[offset];
+        if (scale.Count != NotesOfANumeralScale)
+        {
+            return usual;
+        }
+
+        var steps = scale.ToList();
+        int degree = steps.IndexOf(offset);
+        if (degree >= 0)
+        {
+            return Degrees[degree];
+        }
+
+        if (OffsetReadFrom(usual, steps) == offset)
+        {
+            return usual;
+        }
+
+        int above = steps.IndexOf(KeyNames.Modulo(offset + 1, MusicLimits.SemitonesPerOctave));
+        if (above >= 0)
+        {
+            return "b" + Degrees[above];
+        }
+
+        int below = steps.IndexOf(KeyNames.Modulo(offset - 1, MusicLimits.SemitonesPerOctave));
+        return below >= 0 ? "#" + Degrees[below] : null;
+    }
+
+    private static int OffsetReadFrom(string numeral, List<int> steps)
+    {
+        int accidental = numeral[0] switch { 'b' => -1, '#' => 1, _ => 0 };
+        int step = steps[Array.IndexOf(Degrees, numeral.TrimStart('b', '#'))];
+        return KeyNames.Modulo(step + accidental, MusicLimits.SemitonesPerOctave);
     }
 
     private static string Note(int pitchClass, bool useFlats) => KeyNames.PitchClassName(pitchClass, useFlats);

@@ -21,11 +21,33 @@ public class ChordLabelTests
     [Fact]
     public void RomanNumeral_InAMinorKey_CountsFromAndUsesTheNaturalMinorNumerals()
     {
-        Assert.Equal("i", ChordLabel.Roman(Spec("Minor", 9), 9, false, isMinorKey: true));
-        Assert.Equal("III", ChordLabel.Roman(Spec("Major", 0), 9, false, isMinorKey: true));
-        Assert.Equal("VII", ChordLabel.Roman(Spec("Major", 7), 9, false, isMinorKey: true));
-        Assert.Equal("iv", ChordLabel.Roman(Spec("Minor", 2), 9, false, isMinorKey: true));
+        Assert.Equal("i", ChordLabel.Roman(Spec("Minor", 9), Key("Natural Minor", 9), false));
+        Assert.Equal("III", ChordLabel.Roman(Spec("Major", 0), Key("Natural Minor", 9), false));
+        Assert.Equal("VII", ChordLabel.Roman(Spec("Major", 7), Key("Natural Minor", 9), false));
+        Assert.Equal("iv", ChordLabel.Roman(Spec("Minor", 2), Key("Natural Minor", 9), false));
     }
+
+    [Fact]
+    public void RomanNumeral_OfEveryRootInEveryScaleOfSevenNotes_IsReadBackAsThatRoot()
+    {
+        var wrong = new List<string>();
+        foreach (var scale in ScaleTable.All.Where(scale => scale.Intervals.Count == 7))
+        {
+            for (int root = 0; root < 12; root++)
+            {
+                var key = new ScaleChoice(scale, 9);
+                string written = ChordLabel.Roman(Spec("Major", root), key, false);
+                if (ChordProgression.Parse(written, key, out _) is not [var read] || read.Root != root)
+                {
+                    wrong.Add($"{scale.Name} {root}: {written}");
+                }
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
+    private static ScaleChoice Key(string scale, int root) => new(ScaleTable.Find(scale)!, root);
 
     [Fact]
     public void NameAndRomanNumeral_OfC_Am_AndG7_InCMajor()
@@ -33,9 +55,9 @@ public class ChordLabelTests
         Assert.Equal("C", ChordLabel.Name(Spec("Major", 0), false));
         Assert.Equal("Am", ChordLabel.Name(Spec("Minor", 9), false));
         Assert.Equal("G7", ChordLabel.Name(Spec("Dominant 7", 7), false));
-        Assert.Equal("I", ChordLabel.Roman(Spec("Major", 0), 0, false));
-        Assert.Equal("vi", ChordLabel.Roman(Spec("Minor", 9), 0, false));
-        Assert.Equal("V7", ChordLabel.Roman(Spec("Dominant 7", 7), 0, false));
+        Assert.Equal("I", ChordLabel.Roman(Spec("Major", 0), Key("Major", 0), false));
+        Assert.Equal("vi", ChordLabel.Roman(Spec("Minor", 9), Key("Major", 0), false));
+        Assert.Equal("V7", ChordLabel.Roman(Spec("Dominant 7", 7), Key("Major", 0), false));
     }
 
     [Fact]
@@ -47,12 +69,12 @@ public class ChordLabelTests
     [Fact]
     public void RomanNumerals_FollowTheKey_UseSmallLettersForMinorSounds_AndWriteAccidentalsBefore()
     {
-        Assert.Equal("IV", ChordLabel.Roman(Spec("Major", 5), 0, false));
-        Assert.Equal("bVII", ChordLabel.Roman(Spec("Major", 10), 0, false));
-        Assert.Equal("viiø7", ChordLabel.Roman(Spec("Half-diminished 7", 11), 0, false));
-        Assert.Equal("ii7", ChordLabel.Roman(Spec("Minor 7", 2), 0, false));
-        Assert.Equal("Imaj7", ChordLabel.Roman(Spec("Major 7", 7), 7, false));
-        Assert.Equal("#iv°", ChordLabel.Roman(Spec("Diminished", 6), 0, false));
+        Assert.Equal("IV", ChordLabel.Roman(Spec("Major", 5), Key("Major", 0), false));
+        Assert.Equal("bVII", ChordLabel.Roman(Spec("Major", 10), Key("Major", 0), false));
+        Assert.Equal("viiø7", ChordLabel.Roman(Spec("Half-diminished 7", 11), Key("Major", 0), false));
+        Assert.Equal("ii7", ChordLabel.Roman(Spec("Minor 7", 2), Key("Major", 0), false));
+        Assert.Equal("Imaj7", ChordLabel.Roman(Spec("Major 7", 7), Key("Major", 7), false));
+        Assert.Equal("#iv°", ChordLabel.Roman(Spec("Diminished", 6), Key("Major", 0), false));
     }
 
     [Fact]

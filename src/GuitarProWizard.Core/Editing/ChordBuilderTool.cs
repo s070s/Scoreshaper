@@ -66,14 +66,13 @@ public static class ChordBuilderTool
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         var spec = Read(screen, values);
-        var (majorClass, useFlats) = SongKey(screen.Score);
+        bool useFlats = SongKey(screen.Score).UseFlats;
         // A song written in minor counts its numerals from the minor key's first note (Am is "i" in A minor), as "Song key" does.
-        int keyRoot = DiatonicStep.SongRoot(screen.Score);
-        bool isMinorKey = keyRoot != majorClass;
+        var songScale = DiatonicStep.SongScaleOf(screen.Score);
         string label = values.Text(LabelKey) switch
         {
             NameLabel => ChordLabel.Name(spec, useFlats),
-            RomanLabel => ChordLabel.Roman(spec, keyRoot, useFlats, isMinorKey),
+            RomanLabel => ChordLabel.Roman(spec, songScale, useFlats),
             _ => "",
         };
         return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec, label));

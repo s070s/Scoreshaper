@@ -98,7 +98,7 @@ public class RandomPitchesTests
 
         var score = TestSongs.FromAlphaTex(ChordSong);
         var unknown = new List<string>();
-        var chords = BarChords.Read(score, score.Tracks[0].Staves[0], 0, 4, "I vi IIII ii", unknown, 0);
+        var chords = BarChords.Read(score, score.Tracks[0].Staves[0], 0, 4, "I vi IIII ii", unknown, CMajor);
 
         Assert.Equal([0, 9, null, 2], chords.Select(chord => chord?.Root));
         Assert.Equal(["IIII (bar 3)"], unknown);

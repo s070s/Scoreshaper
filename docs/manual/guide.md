@@ -1241,15 +1241,15 @@ All of them (except the **Pattern library** itself) have **Saved patterns**: pic
 - **Pattern library**: **Action** (**Insert the pattern**, **Save the selection as the pattern**, **Rename the pattern**, **Move the pattern to the folder** or **Delete the pattern**), **Pattern name** (a list of the saved
   patterns; type a new name to save), **Folder** (for a save or a move), **New name** (for a rename), **Search the library** (the sentence under the settings lists the patterns that match) and **Root note**
   (with **Scale**: a melodic pattern is moved into the song's key, or a key you choose, step by step; a drum
-  pattern stays as it is). **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes of one track and voice, over one bar or several; a pattern can last as long as 16 bars of 4/4. Triplets and other tuplets are kept when all their notes and rests are selected. The patterns that come
+  pattern stays as it is). **Scale** starts on **Song key**; with **Song key** in both rows, a pattern saved as the relative major of a minor song goes in unchanged. **Insert the pattern** writes the pattern at the selection, note by note. **Save the selection as the pattern** keeps the selected notes of one track and voice, over one bar or several; a pattern can last as long as 16 bars of 4/4. Triplets and other tuplets are kept when all their notes and rests are selected. The patterns that come
   with ScoreShaper can be inserted but not changed. Only an insert changes the song. The dialog always opens on **Insert the pattern**, **Delete the pattern** asks first (a delete cannot be undone), and **Repeat last tool** never repeats a save, rename, move or delete.
 - **Random pattern**: **Step length** (1/4 to 1/32), **Density (%)**, **Longest note (steps)**, **Lowest
   note**, **Highest note**, **Notes allowed** (scale notes, chord tones of each bar's chord, or any note), **Scale**, **Root note**, **Custom notes**, **Chords for chord tones**
-  (such as `Am F C G`; empty uses the song's chord names) and the **Random pattern number**. It works on string tracks only. A pitch the track cannot play is never chosen.
+  (such as `Am F C G`; empty uses the song's chord names) and the **Random pattern number**. It works on string tracks only. A pitch the track cannot play is never chosen. With chord tones the sentence under the settings names the chords, and Roman numerals count from the song's scale.
 - **Euclidean pattern**: **Hits**, **Steps**, **Rotation** (steps later; negative = earlier) and **Step length**. The hits are spread as evenly as
   possible over the steps, for example 3 hits in 8 steps is x..x..x., and the pattern starts again at every bar (a bar shorter than the steps ends it early, a longer one repeats it). Each hit is a note of one step, each miss a rest. For a pattern that runs on across the bar lines, use **Polymeter**.
 - **Ostinato**: **Motif** (**First selected bar** or **Pattern from the library**, with **Motif pattern**), **Scale**, **Root note**, **Custom
-  notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before.
+  notes** and **Chords** (names such as `Am F C G` or Roman numerals such as `I V vi IV`; empty = the chord names of the song). The motif repeats over the bars and in each bar moves up or down the scale to the root of that bar's chord. A bar without a chord takes the one before. Roman numerals that you add count from the chosen **Scale** and **Root note**.
 - **Polymeter**: **Cycle length (steps)**, **Step length**, **Cycle comes from** (**Euclidean rhythm** with **Hits** and **Rotation**, **Random rhythm** with
   **Density** and the **Random pattern number**, or the **First selected bar**, which brings its own notes, so **Pitch of a hit** and **Drum sound** are shown only for the other two) and **Write into** (**One track**, or **Two tracks** with the cycle on a new track and the old bars kept). The cycle
   repeats without regard to the bar lines, so it shifts against the bar: a cycle of 5 steps in 4/4 comes back to the bar's start only after five bars.
@@ -1258,10 +1258,14 @@ All of them (except the **Pattern library** itself) have **Saved patterns**: pic
   (3 in 2, 2 in 3, 5, 6 or 7 in 4, 9 in 8); a ratio no tuplet can write is refused.
 - **Chord progression**: **Chords** (Roman numerals such as `I-vi-IV-V`, or chord names), **Scale**, **Root note**, **Custom notes**, **Chords per
   bar** (they must divide the bar), **Rhythm of each chord** (**Held**, **Each beat** or **Each half beat**), **Voicing**, **Root octave** and **Write above the chord** (as in **Chord builder**).
-  The list repeats as the bars need. A held chord that is longer than one written note value (a bar of 5/4) is written as tied notes. A beat is a dotted quarter in 6/8, 9/8 and 12/8.
+  The list repeats as the bars need. The names are written with flats when a chosen chord has a flat in its name, with sharps when one has a sharp, else as the chosen scale (or, with **Song key** as root, the song) spells them. A held chord that is longer than one written note value (a bar of 5/4) is written as tied notes. A beat is a dotted quarter in 6/8, 9/8 and 12/8.
 
 The **Chords** of these tools are rows, one per chord: the root (a note name, or a Roman numeral such as **IV** or **bVII**
-in the key), the kind (Major, Minor 7 ...), an added note (such as 9), the inversion and a slash bass. **+ Chord** adds
+in the key), the kind (Major, Minor 7 ...), an added note (such as 9), the inversion and a slash bass. A numeral counts from the scale, so in a minor
+key **VI**, **III** and **VII** need no **b** (in A minor they are F, C and G); a **b** takes one semitone off the scale's own note (**bVI** is E there, and
+the sentence under the settings of **Ostinato** and **Random pattern** says so). A scale without seven notes counts as major, or as natural minor in a minor
+song. Numerals that stand above the beats are read by these two tools in the key of the song: for a progression written in another key or scale, add the
+chords there or write chord names. **+ Chord** adds
 a row, **x** takes one off, and **Chords that fit…** lists the chords whose notes are all in the chosen scale; pick
 one to add it. Where a bar may have no chord, the root list starts with **-**.
 

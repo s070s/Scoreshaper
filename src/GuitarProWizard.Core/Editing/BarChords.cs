@@ -8,8 +8,9 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The chord of each bar, for the generators that follow the harmony: read from a typed progression (chord names such as "Am F C G", one chord for each
 /// bar, repeating when the bars outnumber the chords; "-" is no chord) or, when nothing is typed, from the chord names written above the song's beats (the
-/// first one in each bar; the chosen track first, then the others). A typed chord is a name or, in the song's key, a Roman numeral (I, ii, V7, bVII: a small
-/// numeral is a minor chord). A bar with no chord, and a name that is not a chord, give null; the names that are not chords are listed.
+/// first one in each bar; the chosen track first, then the others). A typed chord is a name or, in the key the tool uses, a Roman numeral (I, ii, V7, bVII: a
+/// small numeral is a minor chord); a numeral above a beat is read in the song's own key. A bar with no chord, and a name that is not a chord, give null; the
+/// names that are not chords are listed.
 /// </summary>
 public static partial class BarChords
 {
@@ -18,8 +19,10 @@ public static partial class BarChords
     private const string PowerChordSuffix = "5";
     private const string PowerChordQuality = "Major";
     private const int OctaveForParsing = 4;
+    private const int NotesOfANumeralScale = 7;
 
     private static readonly char[] Separators = [' ', ',', '|', '	'];
+    private static readonly string[] Degrees = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
     // Short names that players write for a chord kind; the longer names come from the chord kinds' own suffixes.
     private static readonly (string Written, string Quality)[] Aliases =
@@ -77,7 +80,7 @@ public static partial class BarChords
 
         string numeral = match.Groups[2].Value;
         bool isSmall = char.IsLower(numeral[0]);
-        int step = degreeSteps[Array.IndexOf(["I", "II", "III", "IV", "V", "VI", "VII"], numeral.ToUpperInvariant())];
+        int step = degreeSteps[Array.IndexOf(Degrees, numeral.ToUpperInvariant())];
         int accidental = match.Groups[1].Value switch { "b" => -1, "#" => 1, _ => 0 };
         if (SplitExtras(match.Groups[3].Value) is not { } extras)
         {
@@ -175,17 +178,24 @@ public static partial class BarChords
 
     /// <summary>
     /// The chord of each of <paramref name="count"/> bars from <paramref name="firstBar"/> of <paramref name="staff"/>'s track. <paramref name="unknown"/> gets a
-    /// sentence part for each name that is not a chord; <paramref name="keyClass"/> lets a typed progression use Roman numerals (<see cref="Parse"/>).
+    /// sentence part for each name that is not a chord. <paramref name="typedKey"/> is the key the tool uses: with it, typed words may be Roman numerals
+    /// counted in that key (see <see cref="NumeralScale"/>), and numerals above the beats are read in the key of the song.
     /// </summary>
-    public static List<ChordSpec?> Read(Score score, Staff staff, int firstBar, int count, string typed, List<string> unknown, int? keyClass = null)
+    public static List<ChordSpec?> Read(Score score, Staff staff, int firstBar, int count, string typed, List<string> unknown, ScaleChoice? typedKey = null)
     {
-        var tokens = typed.Split([' ', ',', '|', '\t'], StringSplitOptions.RemoveEmptyEntries);
+        var tokens = typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
+        ScaleChoice? numeralKey = null;
+        if (typedKey is { } key)
+        {
+            numeralKey = tokens.Length > 0 ? NumeralScale(score, key) : DiatonicStep.SongScaleOf(score);
+        }
+
         var chords = new List<ChordSpec?>();
         for (int offset = 0; offset < count; offset++)
         {
             string? name = tokens.Length > 0 ? tokens[offset % tokens.Length] : NameInBar(score, staff, firstBar + offset);
             bool isNoChord = name == NoChordWord || string.Equals(name, ChordName.NoChord, StringComparison.OrdinalIgnoreCase);
-            var chord = name is null || isNoChord ? null : Parse(name, keyClass);
+            var chord = name is null || isNoChord ? null : ParseIn(name, numeralKey);
             if (name is not null && !isNoChord && chord is null)
             {
                 unknown.Add($"{name} (bar {firstBar + offset + 1})");
@@ -196,6 +206,53 @@ public static partial class BarChords
 
         return chords;
     }
+
+    /// <summary>Whether the word is a chord name whose root or bass is written with this sign ('b' or '#').</summary>
+    internal static bool HasSign(string word, char sign)
+    {
+        var name = NamePattern().Match(word);
+        return name.Success && (name.Groups[1].Value.EndsWith(sign) || name.Groups[3].Value.EndsWith(sign));
+    }
+
+    /// <summary>The chords as a tool's sentence lists them: "Am F C G", with "-" for a bar without one.</summary>
+    internal static string Names(IEnumerable<ChordSpec?> chords, bool useFlats) =>
+        string.Join(" ", chords.Select(chord => chord is null ? NoChordWord : ChordLabel.Name(chord, useFlats)));
+
+    /// <summary>
+    /// The sentence about the first typed numeral with "b" whose step is lower in the key than in major already (bVI in a minor key), or "": such a numeral
+    /// gives one semitone less than the major key would, which the person who typed it may not expect.
+    /// </summary>
+    internal static string LoweredNumeralNote(Score score, string typed, ScaleChoice key, bool useFlats)
+    {
+        var scale = NumeralScale(score, key);
+        foreach (string word in typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var match = RomanPattern().Match(word);
+            if (!match.Success || match.Groups[1].Value != "b" || ParseIn(word, scale) is not { } chord)
+            {
+                continue;
+            }
+
+            int degree = Array.IndexOf(Degrees, match.Groups[2].Value.ToUpperInvariant());
+            if (scale.Scale.Intervals[degree] != NumeralSteps[degree] - 1)
+            {
+                continue;
+            }
+
+            string scaleName = scale.Scale.Name == DiatonicStep.NaturalMinorName ? "minor" : scale.Scale.Name;
+            string inMajor = KeyNames.PitchClassName(KeyNames.Modulo(scale.Root + NumeralSteps[degree] - 1, MusicLimits.SemitonesPerOctave), useFlats);
+            return $"{word} counts from the {scaleName} scale and is {KeyNames.PitchClassName(chord.Root, useFlats)} here; for {inMajor} choose {word[1..]}.";
+        }
+
+        return "";
+    }
+
+    /// <summary>The scale numerals are counted in: the key's own when it has seven notes, else major, or natural minor in a song written in minor.</summary>
+    private static ScaleChoice NumeralScale(Score score, ScaleChoice key) =>
+        key.Scale.Intervals.Count == NotesOfANumeralScale ? key : new ScaleChoice(DiatonicStep.SongScaleOf(score).Scale, key.Root);
+
+    private static ChordSpec? ParseIn(string name, ScaleChoice? key) =>
+        key is { } scale ? Parse(name, scale.Root, scale.Scale.Intervals) : Parse(name);
 
     /// <summary>The name of the first chord written above a beat of the bar, in the chosen track or else any other, or null when the bar has none.</summary>
     private static string? NameInBar(Score score, Staff staff, int barIndex)

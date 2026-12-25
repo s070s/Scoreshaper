@@ -203,4 +203,36 @@ public class RandomPatternToolTests
         Assert.Equal(dropD, Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
         Assert.Equal(dropD, Tunings.LowToHigh(screen.Score.Tracks[1].Staves[0]));
     }
+
+    private static EditorScreen OpenInAMinor()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 | 2.4 3.4 5.4 7.4 |"), "", SongPlace.New, [], []));
+        foreach (var masterBar in screen.Score.MasterBars)
+        {
+            masterBar.KeySignatureType = AlphaTab.Model.KeySignatureType.Minor;
+        }
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 3);
+        return screen;
+    }
+
+    private static ToolValues ChordTones(string chords) => Values(("source", "Chord tones only"), ("chords", chords), ("lowest", "C3"), ("highest", "C5"));
+
+    [Fact]
+    public void ChordTones_InAMinorSong_CountTheNumeralsFromTheMinorKey()
+    {
+        var screen = OpenInAMinor();
+
+        Assert.True(RandomPatternTool.Run(screen, ChordTones("i")).Success);
+
+        Assert.All(Enumerable.Range(0, 4).SelectMany(bar => Pitches(screen, 0, bar)), pitch => Assert.Contains(pitch % 12, AmClasses));
+    }
+
+    [Fact]
+    public void Preview_OfChordTones_NamesTheChords_AndExplainsANumeralWithB()
+    {
+        Assert.Equal("16 random notes over 4 bars on the chords Am F C G go into the selected bars.", RandomPatternTool.Preview(OpenInAMinor(), ChordTones("i VI III VII")));
+        Assert.Equal("16 random notes over 4 bars on the chords Am E Am E go into the selected bars. bVI counts from the minor scale and is E here; for F choose VI.",
+            RandomPatternTool.Preview(OpenInAMinor(), ChordTones("i bVI")));
+    }
 }

@@ -9,6 +9,7 @@ namespace GuitarProWizard.Tests.Editing;
 public sealed class ChordReadBackTests
 {
     private const int KeyOfC = 0;
+    private static readonly ScaleChoice CMajor = new(ScaleTable.Find("Major")!, KeyOfC);
 
     private static string Notes(ChordSpec spec) => $"{string.Join(" ", ChordTones.PitchClasses(spec).Order())} over {ChordVoicings.BassClass(spec)}";
 
@@ -35,7 +36,7 @@ public sealed class ChordReadBackTests
         var wrong = new List<string>();
         foreach (var spec in AllChords())
         {
-            foreach (string written in new[] { ChordLabel.Name(spec, false), ChordLabel.Roman(spec, KeyOfC, false) })
+            foreach (string written in new[] { ChordLabel.Name(spec, false), ChordLabel.Roman(spec, CMajor, false) })
             {
                 var read = BarChords.Parse(written, KeyOfC);
                 if (read is null || Notes(read) != Notes(spec))
