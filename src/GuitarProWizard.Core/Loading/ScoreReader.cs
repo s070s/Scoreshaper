@@ -162,6 +162,8 @@ public static class ScoreReader
             BeatLengthFixer.Fix(score);
             MusicXmlInstrumentFixer.Fix(score, bytes);
             DrumKitFixer.Fix(score);
+            // After the drum repair, which takes the strings off drum staves.
+            StaffLinesFixer.Fix(score);
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
