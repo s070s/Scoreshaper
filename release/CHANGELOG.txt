@@ -59,6 +59,7 @@ Editing
 - Opening a tool window or the Kit map during a recording ends the take first, so Cancel no longer throws it away.
 - Length keys, ties, new time signatures and the voice tools are much faster on long songs: Move to voice on a whole 1,000-bar song takes seconds instead of minutes.
 - Length changes leave grace notes as they are, and the status line says so when only grace notes are selected.
+- The left-hand staff of a piano can be typed in: click it or press Ctrl+Down, and typing, paste, recording, playback and the side panel work there.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -96,6 +97,10 @@ Files
 - Export selection MIDI writes every staff and voice, so also the left hand of a piano, and held notes with their full length; New part keeps ties.
 - The watch folder no longer writes over the parts of a song with the same name from another songs folder.
 - Print sends only the pages typed in the print window; Cancel no longer shows a problem, and a printer that does not take the pages gets a plain sentence.
+- A MIDI file with an invisible character in a track name opens instead of being called damaged.
+- Track names and titles in MIDI files keep accented, Greek and other letters, also when several parts are dragged together.
+- An opened MIDI file keeps its bends, key signatures and instrument changes, and a warning names what is not taken over.
+- The watch folder notices .rmi files and leaves hidden files alone.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
