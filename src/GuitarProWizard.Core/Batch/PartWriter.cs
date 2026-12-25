@@ -52,6 +52,12 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>The part's bars as the report has them, for the list of written files ("" for the song's PDF).</summary>
     private string partBars = "";
 
+    /// <summary>The group's name when other tracks of the song have strings, so a part without any is only left out; else "".</summary>
+    private string namedGroupBesideStrings = "";
+
+    /// <summary>Why the part has no text tab, when it is skipped for that.</summary>
+    private string noTabReason = "";
+
     /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
     /// <param name="songBook">Where the part's drawn sheet is also collected for the song's one PDF, or null when there is none.</param>
     /// <param name="songBars">The song's own bar number (1-based) of each bar of the part; the sheet numbers its lines by it.</param>
@@ -62,6 +68,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         sheetSongBars = songBars;
         partBars = ReportWriter.BarsText(report.OriginalBars);
         fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
+        // A named group holds only some of the song's tracks, so the song can have its text tabs elsewhere.
+        namedGroupBesideStrings = group.Name.Length > 0 && pool.Template.Tracks.Any(track => TextTabWriter.StringedStaff(track) is not null) ? group.Name : "";
+        noTabReason = "";
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats, songBars: songBars);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
@@ -115,6 +124,13 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         if (!anyWritten)
         {
             report.Reason = ExistsReason;
+        }
+
+        // A part without its text tab is skipped even when its sheet was made.
+        if (noTabReason.Length > 0)
+        {
+            report.Status = FileStatus.Skipped;
+            report.Reason = noTabReason;
         }
     }
 
@@ -354,7 +370,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             var written = TextTabWriter.WriteAll(score);
             if (written.Text.Length == 0)
             {
-                return NoStringTrack;
+                if (namedGroupBesideStrings.Length == 0)
+                {
+                    return NoStringTrack;
+                }
+
+                // No file and no failure: the sheet of this part and the other parts are still made.
+                noTabReason = $"{namedGroupBesideStrings} has no strings, so it has no text tab.";
+                return "";
             }
 
             // A part at several speeds is written once per speed; its notices are said once.

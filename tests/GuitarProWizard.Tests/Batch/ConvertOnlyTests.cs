@@ -141,17 +141,42 @@ public sealed class ConvertOnlyTests : IDisposable
         track.Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes)
             .Select(note => $"s{(int)note.String}f{(int)note.Fret}={MusicReader.SoundingPitch(note)}").ToList();
 
-    [Fact]
-    public async Task TextTab_ASongWithoutStringTracks_FailsWithASentence_AndLeavesNoFile()
+    [Theory]
+    [InlineData(OutputFilesMode.AllTogether)]
+    [InlineData(OutputFilesMode.OnePerTrack)]
+    public async Task TextTab_ASongWithoutStringTracks_FailsWithASentence_AndLeavesNoFile(OutputFilesMode mode)
     {
         File.WriteAllBytes(Path.Combine(input, SongName + ".gp"), TestSongs.ToGuitarProBytes(TrackSongs.Build("\\track \"Drums\" \\instrument percussion :4 36 38 42 r |")));
+        var settings = Settings(OutputFormat.TextTab);
+        settings.Tracks.OutputFiles = mode;
 
-        var report = await Run(Settings(OutputFormat.TextTab));
+        var report = await Run(settings);
 
         Assert.Equal(FileStatus.Failed, report.Status);
         Assert.Contains("no text tab", string.Join(" ", report.Parts.Select(part => part.Reason)) + report.Reason);
         Assert.Empty(report.Parts.SelectMany(part => part.Outputs));
         Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output, SongName + "*.txt", SearchOption.AllDirectories).Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TextTab_OneFilePerTrack_SkipsOnlyTheDrumPart(bool makesSheets)
+    {
+        var settings = Settings(OutputFormat.TextTab);
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
+        settings.Sheets.MakeSheets = makesSheets;
+        settings.Sheets.OnePdfPerSong = makesSheets;
+
+        var report = await Run(settings);
+
+        Assert.Equal(FileStatus.Success, report.Status);
+        var drums = report.Parts.Single(part => part.Group == "Drums");
+        Assert.Equal(FileStatus.Skipped, drums.Status);
+        Assert.Equal("Drums has no strings, so it has no text tab.", drums.Reason);
+        Assert.Equal(2, report.Parts.SelectMany(part => part.Outputs).Count(path => path.EndsWith(".txt", StringComparison.Ordinal)));
+        Assert.Equal(makesSheets ? 1 : 0, drums.Outputs.Count(path => path.EndsWith(".pdf", StringComparison.Ordinal) && File.Exists(path)));
+        Assert.Equal(makesSheets, File.Exists(report.SongSheet));
     }
 
     [Theory]
