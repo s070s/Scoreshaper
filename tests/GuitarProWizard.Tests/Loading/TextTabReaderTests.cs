@@ -295,4 +295,46 @@ public sealed class TextTabReaderTests : IDisposable
         Assert.Contains("3 other lines of the text were ignored.", EditorSongs.TextTabNotice(3, 0));
         Assert.Contains("The Song check found 4 problems:", EditorSongs.TextTabNotice(0, 4));
     }
+
+    /// <summary>One bar on every line, with the letters given from the highest string down.</summary>
+    private static List<int> TuningOfLetters(string letters) =>
+        Tuning(Open(string.Join("\n", letters.Split(' ').Select(letter => $"{letter}|-0-|")) + "\n"));
+
+    [Theory]
+    // Drop A, Drop B flat and every string down to B flat.
+    [InlineData("e B G D A A", "64 59 55 50 45 33")]
+    [InlineData("e B G D A Bb", "64 59 55 50 45 34")]
+    [InlineData("Bb F Db Ab Eb Bb", "58 53 49 44 39 34")]
+    // A guitar tuned from E down to A, and the same with a low G.
+    [InlineData("A E C G D A", "57 52 48 43 38 33")]
+    [InlineData("A E C G D G", "57 52 48 43 38 31")]
+    [InlineData("G E A D G C", "67 64 57 50 43 36")]
+    // Basses of five strings, a low bass, guitars of seven and eight strings with a high A, and seven strings tuned far down.
+    [InlineData("C G D A E", "48 43 38 33 28")]
+    [InlineData("Db Ab Eb Bb F", "49 44 39 34 29")]
+    [InlineData("Eb Bb F C F", "39 34 29 24 17")]
+    [InlineData("A E B G D A E", "69 64 59 55 50 45 40")]
+    [InlineData("A E B G D A E B", "69 64 59 55 50 45 40 35")]
+    [InlineData("Bb F# Db Ab Eb Bb F", "58 54 49 44 39 34 29")]
+    [InlineData("Bb F Db Ab Eb Bb F", "58 53 49 44 39 34 29")]
+    // Ukulele, banjo and mandolin come out as before: their last string is not their lowest.
+    [InlineData("A E C G", "45 40 36 31")]
+    [InlineData("D B G D G", "38 35 31 26 19")]
+    [InlineData("E A D G", "40 33 38 31")]
+    public void Read_TheStringLetters_PutEveryStringInItsOctave(string letters, string pitches)
+    {
+        Assert.Equal(pitches, string.Join(" ", TuningOfLetters(letters)));
+    }
+
+    [Fact]
+    public void Read_ADropATabThatScoreShaperWrote_GivesTheSamePitches()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"A\" \\tuning E4 B3 G3 D3 A2 A1 . :4 0.6 3.6 0.5 0.1 |");
+        string text = GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]);
+
+        var read = Open(text);
+
+        Assert.Equal(Tuning(score), Tuning(read));
+        Assert.Equal(StringsAndFrets(score, 0), StringsAndFrets(read, 0));
+    }
 }

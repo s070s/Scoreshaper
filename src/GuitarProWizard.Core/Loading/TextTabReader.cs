@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -31,6 +32,11 @@ public static class TextTabReader
     private const int FewestBassLines = 4;
     private const int MostBassLines = 5;
     private const int Tempo = 120;
+    private const int HalfOctave = MusicLimits.SemitonesPerOctave / 2;
+    private const int FourthUp = 5;
+
+    // Tunings stop here (C0): letters that are no real tuning must not push a string below what a song can hold.
+    private const int LowestStringPitch = 12;
 
     // The standard tuning of each number of lines, the highest string first: guitar, with a low B (7) and a low F# (8); bass, with a low B (5).
     private static readonly int[][] StandardTunings =
@@ -386,7 +392,10 @@ public static class TextTabReader
     private static string SignatureOf(int eighths) =>
         eighths % 2 == 0 ? $"\\ts {eighths / 2} 4 " : $"\\ts {eighths} 8 ";
 
-    /// <summary>The tuning from the letters of the first row (the pitch of each standard string moved to the nearest note of that letter), else the standard tuning of the lines.</summary>
+    /// <summary>
+    /// The tuning from the letters of the first row, else the standard tuning of the lines. A letter says the note, not the octave: a
+    /// string starts nearest to the standard string of its line and then moves down where the whole tab shows that it is tuned down.
+    /// </summary>
     private static int[] TuningOf(string?[] labels)
     {
         int[] standard = StandardTunings[labels.Length - FewestLines];
@@ -395,17 +404,76 @@ public static class TextTabReader
             return standard;
         }
 
-        var tuning = new int[labels.Length];
-        for (int line = 0; line < labels.Length; line++)
+        int[] distances = [.. labels.Select((label, line) => DistanceOf(label!, standard[line]))];
+        // C G D A E is the usual bass with a high C: against the five-string bass every string stays at the nearest note.
+        if (labels.Length != MostBassLines)
         {
-            // The letter is the pitch class; the octave is the one that puts the string nearest to the standard string of its line.
-            bool isNote = NoteNames.TryParse(labels[line] + "4", out int sample);
-            int distance = KeyNames.Modulo(sample - standard[line], MusicLimits.SemitonesPerOctave);
-            int nearest = distance > MusicLimits.SemitonesPerOctave / 2 ? distance - MusicLimits.SemitonesPerOctave : distance;
-            tuning[line] = isNote ? standard[line] + nearest : standard[line];
+            LowerFarStrings(distances);
+        }
+
+        int[] tuning = [.. standard.Zip(distances, (pitch, distance) => pitch + distance)];
+        if (!IsUkuleleBanjoOrMandolin(tuning))
+        {
+            LowerUntilEachIsBelowTheOneAbove(tuning);
         }
 
         return tuning;
+    }
+
+    /// <summary>The half tones from the standard string to the nearest note of the letter, from -5 to 6; 0 for a letter that is no note.</summary>
+    private static int DistanceOf(string label, int standardPitch)
+    {
+        if (!NoteNames.TryParse(label + "4", out int sample))
+        {
+            return 0;
+        }
+
+        int distance = KeyNames.Modulo(sample - standardPitch, MusicLimits.SemitonesPerOctave);
+        return distance > HalfOctave ? distance - MusicLimits.SemitonesPerOctave : distance;
+    }
+
+    /// <summary>
+    /// Half an octave goes down when most strings are that far off. A fourth up is a fifth down only when every string but the lowest is
+    /// a fourth up (E down to A): a guitar with a high A has most of its strings a fourth up and is tuned up.
+    /// </summary>
+    private static void LowerFarStrings(int[] distances)
+    {
+        if (distances.Count(distance => distance == HalfOctave) * 2 > distances.Length)
+        {
+            LowerStringsAt(distances, HalfOctave);
+        }
+
+        if (distances.SkipLast(1).All(distance => distance == FourthUp))
+        {
+            LowerStringsAt(distances, FourthUp);
+        }
+    }
+
+    private static void LowerStringsAt(int[] distances, int distance)
+    {
+        for (int line = 0; line < distances.Length; line++)
+        {
+            distances[line] -= distances[line] == distance ? MusicLimits.SemitonesPerOctave : 0;
+        }
+    }
+
+    /// <summary>These have letters of their own whose strings do not fall from line to line, so their octaves are left alone.</summary>
+    private static bool IsUkuleleBanjoOrMandolin(int[] tuning) =>
+        InstrumentSetups.All.Where(setup => setup.Name is "Ukulele" or "Banjo" or "Mandolin")
+            .Any(setup => setup.LowToHigh.Reverse().Select(NoteClassOf).SequenceEqual(tuning.Select(NoteClassOf)));
+
+    private static int NoteClassOf(int pitch) => KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
+
+    /// <summary>The lines run from the highest string down.</summary>
+    private static void LowerUntilEachIsBelowTheOneAbove(int[] tuning)
+    {
+        for (int line = 1; line < tuning.Length; line++)
+        {
+            while (tuning[line] >= tuning[line - 1] && tuning[line] - MusicLimits.SemitonesPerOctave >= LowestStringPitch)
+            {
+                tuning[line] -= MusicLimits.SemitonesPerOctave;
+            }
+        }
     }
 
     private static void AppendBar(StringBuilder text, List<Onset> onsets, int barEighths, int[] tuning, string where)
