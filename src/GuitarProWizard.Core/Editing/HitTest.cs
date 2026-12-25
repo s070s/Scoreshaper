@@ -247,7 +247,7 @@ public static class HitTest
     };
 
     /// <summary>+1 when the key signature (sharps positive, flats negative) sharpens the letter, -1 when it flattens it.</summary>
-    private static int KeyShift(int keySignature, int letter)
+    internal static int KeyShift(int keySignature, int letter)
     {
         if (keySignature > 0)
         {

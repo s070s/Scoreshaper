@@ -210,6 +210,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>The length the next entered note gets (length first); starts as a quarter note.</summary>
     public Duration Length { get; private set; } = Duration.Quarter;
 
+    /// <summary>The View menu's Concert pitch: the staff then shows the sounding pitch, so a typed letter means it.</summary>
+    public bool ConcertPitch { get; set; }
+
     /// <summary>Insert mode (an entry pushes later music on) or overwrite mode (an entry replaces the beat; a length longer than the beat needs room after it).</summary>
     public bool IsInsertMode { get; set; }
 
@@ -286,11 +289,17 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return Enter(makeNotes);
     }
 
-    /// <summary>A letter A-G enters that note nearest to the note before; a typed string chooses its string, otherwise ScoreShaper does.</summary>
+    /// <summary>
+    /// A letter A-G enters that note, in the key of the bar, nearest to the note before; a typed string chooses its string, otherwise
+    /// ScoreShaper does. The letter means the written note, so a track with a written pitch is read the way its staff shows it.
+    /// </summary>
     public EditResult TypeLetter(char letter)
     {
-        int? pitch = PitchInput.FromLetter(letter, PreviousPitch());
-        return pitch is null ? EditResult.Refused("A note is typed with the letters A to G.") : EnterPitch(pitch.Value);
+        var bar = cursor.CurrentStaff.Bars[cursor.BarInSong];
+        int writtenAbove = ConcertPitch ? 0 : SetWrittenPitchCommand.Of(cursor.CurrentStaff.Track);
+        int key = (int)WrittenKeySignature.Shown(bar, ConcertPitch);
+        int? written = PitchInput.FromLetter(letter, PreviousPitch() + writtenAbove, key);
+        return written is null ? EditResult.Refused("A note is typed with the letters A to G.") : EnterPitch(written.Value - writtenAbove);
     }
 
     /// <summary>Enter on the staff: the note at the cursor's line or space (its pitch follows the clef and key), with the length rules of a typed letter.</summary>
@@ -545,13 +554,20 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return steps;
     }
 
-    /// <summary>The last note before the cursor (its sounding pitch), or the cursor's own pitch when the track has none yet.</summary>
+    /// <summary>
+    /// The sounding pitch of the last note before the cursor in the active voice, else of the note of voice 1 that sounds before the
+    /// cursor, else the cursor's own pitch.
+    /// </summary>
     private int PreviousPitch()
     {
-        var beats = cursor.CurrentStaff.Bars.SelectMany(bar => bar.Voices[0].Beats);
         var current = cursor.CurrentBeat;
-        var before = current is null ? beats : beats.TakeWhile(beat => beat != current);
-        var previous = before.LastOrDefault(beat => beat.Notes.Count > 0);
+        double time = current?.AbsoluteDisplayStart ?? double.MaxValue;
+        var previous = BeatsUpToCursorBar(cursor.ActiveVoice).TakeWhile(beat => beat != current).LastOrDefault(beat => beat.Notes.Count > 0)
+            ?? BeatsUpToCursorBar(0).TakeWhile(beat => beat.AbsoluteDisplayStart < time).LastOrDefault(beat => beat.Notes.Count > 0);
         return previous is null ? cursor.Pitch : (int)previous.Notes[^1].RealValue;
     }
+
+    /// <summary>The beats of one voice of the cursor's staff, from the song's start to the end of the cursor's bar.</summary>
+    private IEnumerable<Beat> BeatsUpToCursorBar(int voiceIndex) =>
+        cursor.CurrentStaff.Bars.Take(cursor.Bar + 1).SelectMany(bar => bar.Voices.ElementAtOrDefault(voiceIndex)?.Beats ?? Enumerable.Empty<Beat>());
 }

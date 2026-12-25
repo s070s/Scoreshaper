@@ -24,13 +24,22 @@ public static class PitchInput
 
     private const int HalfOctave = MusicLimits.SemitonesPerOctave / 2;
 
-    /// <summary>The note with this letter (A-G, either case) nearest to the previous note; a tritone away goes up. Null for another character.</summary>
-    public static int? FromLetter(char letter, int previousPitch)
+    // The staff's letters from C up, as HitTest counts them.
+    private const string LetterOrder = "CDEFGAB";
+
+    /// <summary>
+    /// The note with this letter (A-G, either case) nearest to the previous note; a tritone away goes up. The key signature (sharps positive,
+    /// flats negative) raises or lowers the letter as it does on the staff. Null for another character.
+    /// </summary>
+    public static int? FromLetter(char letter, int previousPitch, int keySignature = 0)
     {
-        if (!LetterSemitones.TryGetValue(char.ToUpperInvariant(letter), out int letterSemitone))
+        char name = char.ToUpperInvariant(letter);
+        if (!LetterSemitones.TryGetValue(name, out int natural))
         {
             return null;
         }
+
+        int letterSemitone = natural + HitTest.KeyShift(keySignature, LetterOrder.IndexOf(name));
 
         // The twelve pitches from five below to six above the previous note hold each letter once.
         int lowestCandidate = previousPitch - HalfOctave + 1;

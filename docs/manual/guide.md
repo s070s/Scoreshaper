@@ -450,6 +450,8 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 - On the staff, **Up** and **Down** move the cursor to the next higher or lower line or space of the key, and
   **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave. **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
   that line or space (also in Insert mode); it never adds a note.
+- On a track without strings the letters **A** to **G** write the note nearest the note before it in the same voice, in the
+  key of the bar: in B major **F** gives F sharp.
 - Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track. When the note you
   wrote (with a letter, **Enter** or a MIDI keyboard) is held over the bar line, the cursor goes past the held part, so the next
   note does not cut it off. A note in a new bar or voice that is longer than the bar is held into the next bar too; a rest fills the bar.

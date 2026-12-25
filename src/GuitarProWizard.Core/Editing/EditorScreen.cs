@@ -378,6 +378,7 @@ public sealed class EditorScreen : IDisposable
     public void SetConcertPitch(bool concert)
     {
         ConcertPitch = concert;
+        Entry.ConcertPitch = concert;
         Forget();
     }
 

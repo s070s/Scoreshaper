@@ -63,6 +63,42 @@ public class NoteEntryTests
     private static List<(double String, double Fret)> NotesOfBeat(Score score, int bar, int beat) =>
         score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes.Select(note => (note.String, note.Fret)).ToList();
 
+    [Theory]
+    // Voice 2 has a low C (string 5, fret 3) before the cursor, voice 1 high notes later: the C typed goes next to the low one.
+    [InlineData("0.6 0.6 0.6 0.6 | 12.1 12.1 12.1 12.1 | \\voice 3.5 r r r | r.1 |", 0, 1, 'C', 48)]
+    // An empty voice 2 at the song's start has no note before it in either voice: the cursor's own line (a low A) counts.
+    [InlineData("0.6 0.6 0.6 0.6 | 12.1 12.1 12.1 12.1 | \\voice r.1 | r.1 |", 0, 0, 'A', LowA)]
+    // Voice 2 of bar 2 is empty: the note of voice 1 that sounds before the cursor counts, not the high ones after it.
+    [InlineData("0.6 0.6 0.6 0.6 | 0.6 12.1 12.1 12.1 | \\voice r.1 | r.1 |", 1, 0, 'F', 41)]
+    public void TypeLetter_InVoiceTwo_LooksForTheNoteBeforeTheCursor(string bars, int bar, int beat, char letter, int expected)
+    {
+        var start = Start("\\title \"T\" . :4 " + bars);
+        start.Cursor.MoveTo(start.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0], StaffKind.Standard, null, LowA);
+        Assert.True(start.Cursor.SetVoice(2).Success);
+        for (int step = 0; step < beat; step++)
+        {
+            start.Cursor.NextBeat();
+        }
+
+        Assert.True(start.Entry.TypeLetter(letter).Success);
+
+        Assert.Equal(expected, (int)start.Score.Tracks[0].Staves[0].Bars[bar].Voices[1].Beats[beat].Notes[0].RealValue);
+    }
+
+    [Fact]
+    public void TypeLetter_FollowsTheKeyOfTheBar()
+    {
+        var start = Start("\\title \"T\" . \\ks B :4 r.1 | r.1 |", StaffKind.Standard, pitch: 60);
+        start.Cursor.MoveTo(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0], StaffKind.Standard, null, 60);
+
+        foreach (char letter in "CDEFGAB")
+        {
+            Assert.True(start.Entry.TypeLetter(letter).Success);
+        }
+
+        Assert.Equal([61, 63, 64, 66, 68, 70, 71], start.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue));
+    }
+
     [Fact]
     public void TypeFret_PutsTheNoteOnTheCursorsStringWithTheEntryLengthAndStaysOnTheBeat()
     {
