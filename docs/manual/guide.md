@@ -95,7 +95,8 @@ ignored.
   the songs that failed, or only the songs that were left out.
 - **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
   button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a pause icon (press it again and **Play** goes on from the same place), the stop icon next to it goes back to the start, and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
-  files, from a copy made in memory. Nothing is written
+  files, from a copy made in memory. A Guitar Pro file that you changed after its `.mid` file was written (in the Editor or
+  in Guitar Pro) is played instead of the `.mid` file, and dragging and **Copy as MIDI** use it too. **Save** changes only the file you opened, and the files of the practice speeds keep the old music until the part is made again. Nothing is written
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
   files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
   sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
@@ -1322,7 +1323,7 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 
 ### Save, rename and delete
 
-- **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). If the file is already there,
+- **Save** (**Ctrl+S**) writes the song to its file as Guitar Pro (`.gp`) or MIDI (`.mid`). It changes only the file you opened: after you correct a part, **Play** and dragging on the Start page use your corrected `.gp` file, but the files of the practice speeds keep the old music until the part is made again. If the file is already there,
   ScoreShaper asks first and the old version goes to the Recycle Bin. A new song, or a song of another kind, asks for a name:
   **More** has **Save as…** (go on with the new file) and **Save a copy…** (keep working on this song). A MIDI file
   always has its repeats written out, so every pass is in the file. Some score tools write exact MIDI values (velocity, timing, sound

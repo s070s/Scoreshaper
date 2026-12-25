@@ -206,4 +206,29 @@ public sealed class PartPlaybackTests : IDisposable
         Assert.Equal(before, Fingerprint(output));
         Assert.Empty(Directory.GetFiles(output, "*.mid", SearchOption.AllDirectories));
     }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(0, false)]
+    [InlineData(-5, true)]
+    public void ChooseFile_TakesGuitarProOnlyWhenItIsNewerThanItsMidi(int midiMinutesAfter, bool takesGuitarPro)
+    {
+        string guitarPro = Touch("Song - 01.gp");
+        string midi = Touch("Song - 01.mid");
+        var written = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(guitarPro, written);
+        File.SetLastWriteTimeUtc(midi, written.AddMinutes(midiMinutesAfter));
+
+        Assert.Equal(takesGuitarPro ? guitarPro : midi, PartPlayback.ChooseFile([guitarPro, midi]));
+    }
+
+    [Fact]
+    public void ChooseFile_ANewerFileOfAPracticeSpeed_DoesNotWinOverTheFullSpeed()
+    {
+        string midi = Touch("Song - 01 (100%).mid");
+        string slow = Touch("Song - 01 (70%).gp");
+        File.SetLastWriteTimeUtc(midi, new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(midi, PartPlayback.ChooseFile([slow, midi]));
+    }
 }

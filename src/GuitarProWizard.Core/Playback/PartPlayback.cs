@@ -33,13 +33,27 @@ public static partial class PartPlayback
 
     /// <summary>
     /// The existing file to play: the one at full speed before practice-speed files and the speed-up file, and MIDI
-    /// before Guitar Pro; null when no such file exists.
+    /// before Guitar Pro, unless the Guitar Pro file is newer than its MIDI (it was corrected since); null when no such
+    /// file exists.
     /// </summary>
-    public static string? ChooseFile(IReadOnlyList<string> outputs) => outputs
-        .Where(output => IsMusicFile(output) && File.Exists(output))
-        .OrderBy(SpeedRank)
-        .ThenBy(output => IsMidi(output) ? 0 : 1)
-        .FirstOrDefault();
+    public static string? ChooseFile(IReadOnlyList<string> outputs)
+    {
+        string? chosen = outputs
+            .Where(output => IsMusicFile(output) && File.Exists(output))
+            .OrderBy(SpeedRank)
+            .ThenBy(output => IsMidi(output) ? 0 : 1)
+            .FirstOrDefault();
+        return chosen != null && IsMidi(chosen) ? NewerGuitarPro(chosen, outputs) ?? chosen : chosen;
+    }
+
+    /// <summary>The part's Guitar Pro file of the same name when it was written after this MIDI file, otherwise null.</summary>
+    private static string? NewerGuitarPro(string midiPath, IReadOnlyList<string> outputs)
+    {
+        string guitarPro = Path.ChangeExtension(midiPath, GuitarProWriter.Extension);
+        bool isNewer = outputs.Contains(guitarPro, StringComparer.OrdinalIgnoreCase) && File.Exists(guitarPro)
+            && File.GetLastWriteTimeUtc(guitarPro) > File.GetLastWriteTimeUtc(midiPath);
+        return isNewer ? guitarPro : null;
+    }
 
     /// <summary>
     /// Reads the notes of the same file Play would play, for the preview strip. Nothing is written anywhere: a Guitar

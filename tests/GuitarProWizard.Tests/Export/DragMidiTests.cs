@@ -115,6 +115,21 @@ public sealed class DragMidiTests : IDisposable
     }
 
     [Fact]
+    public void TryGetFile_GuitarProChangedAfterItsMidi_MakesANewMidiWithTheChangedNotes()
+    {
+        string guitarPro = GuitarProFile("Song - 01.gp", 7, 8, 10, 12);
+        string oldMidi = MidiFileAt("Song - 01.mid");
+        File.SetLastWriteTimeUtc(oldMidi, File.GetLastWriteTimeUtc(guitarPro).AddMinutes(-5));
+
+        bool ok = DragMidi.TryGetFile([guitarPro, oldMidi], saveFolder, out string? path, out string problem);
+
+        Assert.True(ok, problem);
+        Assert.Equal(Path.Combine(DragFolder, "Song - 01.mid"), path);
+        Assert.Contains(NotesOf(File.ReadAllBytes(path!)), note => note.Pitch == 47);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(oldMidi));
+    }
+
+    [Fact]
     public void TryGetFile_SamePartNameInTwoSubfolders_GivesTwoDifferentFiles()
     {
         string first = GuitarProFile(Path.Combine("Song A", "Part 01.gp"), 0, 2, 3, 5);
