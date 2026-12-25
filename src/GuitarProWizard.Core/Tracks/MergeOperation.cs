@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -10,7 +11,8 @@ namespace GuitarProWizard.Core.Tracks;
 /// Merge: matching tracks become one track at the first track's place. Every voice with notes (from every staff
 /// of every matching track) becomes its own voice in the first track's first staff, at most 4 per bar.
 /// A source voice keeps its voice slot from bar to bar, because alphaTab finds a tie's start in the same slot.
-/// Notes from a different tuning or instrument type are re-fretted for the first track.
+/// Notes from a different tuning or instrument type are re-fretted for the first track. The merged track plays the first
+/// track's sound, volume and pan. A voice without notes stays when it has a text, a chord name or lyrics and the bar has room.
 /// </summary>
 internal sealed class MergeOperation : ITrackOperation
 {
@@ -38,9 +40,16 @@ internal sealed class MergeOperation : ITrackOperation
         var copiedScore = ScoreCopier.DeepCopy(score);
         var sourceTracks = selectedInOrder.Select(index => copiedScore.Tracks[index]).ToList();
         var sourceStaves = sourceTracks.SelectMany(track => track.Staves).ToList();
+        SimileWriter.WriteOutForMerge(sourceStaves);
         var refretter = new NoteRefretter(sourceStaves, sourceTracks[0].Staves[0]);
-        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, refretter);
+        var barsWithoutRoom = new List<int>();
+        var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, refretter, barsWithoutRoom);
         CheckSound(copiedScore, mergedTrack, sourceTracks, refretter, settings.Kind);
+        if (barsWithoutRoom.Count > 0)
+        {
+            warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: a text, chord name or lyrics on a rest found no free voice and was left out in {BarRanges.Describe(barsWithoutRoom)}.");
+        }
+
         warnings.AddRange(refretter.Sentences().Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
@@ -87,7 +96,7 @@ internal sealed class MergeOperation : ITrackOperation
         }
     }
 
-    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount, NoteRefretter refretter)
+    private static Track BuildMergedTrack(List<Track> sourceTracks, int barCount, NoteRefretter refretter, List<int> barsWithoutRoom)
     {
         var mergedTrack = sourceTracks[0];
         var targetStaff = mergedTrack.Staves[0];
@@ -95,7 +104,7 @@ internal sealed class MergeOperation : ITrackOperation
         var previousSlots = new Dictionary<VoiceSource, int>();
         for (int barIndex = 0; barIndex < barCount; barIndex++)
         {
-            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots, refretter);
+            previousSlots = MergeBar(sourceStaves, targetStaff, barIndex, previousSlots, refretter, barsWithoutRoom);
         }
 
         PadVoices(targetStaff);
@@ -111,16 +120,18 @@ internal sealed class MergeOperation : ITrackOperation
 
     /// <summary>Merges one bar and returns the slot each source voice got, so the next bar can keep it.</summary>
     private static Dictionary<VoiceSource, int> MergeBar(
-        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots, NoteRefretter refretter)
+        List<Staff> sourceStaves, Staff targetStaff, int barIndex, Dictionary<VoiceSource, int> previousSlots, NoteRefretter refretter,
+        List<int> barsWithoutRoom)
     {
         var targetBar = targetStaff.Bars[barIndex];
-        var noteVoices = CollectNoteVoices(sourceStaves, barIndex);
+        var noteVoices = CollectVoices(sourceStaves, barIndex, HasNotes);
         if (noteVoices.Count > MusicLimits.MostVoicesPerBar)
         {
             throw new TrackOperationException(
                 $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.");
         }
 
+        AddMarkedRests(noteVoices, sourceStaves, barIndex, barsWithoutRoom);
         if (noteVoices.Count == 0)
         {
             // Only rests: keep the first track's first voice so the bar stays valid.
@@ -132,6 +143,7 @@ internal sealed class MergeOperation : ITrackOperation
             refretter.FitVoice(noteVoice.Voice, noteVoice.Staff, barIndex + 1);
         }
 
+        var lostChanges = RemoveJoinedSounds(noteVoices, targetStaff.Track, barIndex);
         var slots = ChooseSlots(noteVoices, previousSlots);
         var voiceInSlot = noteVoices.ToDictionary(noteVoice => slots[noteVoice.Source], noteVoice => noteVoice.Voice);
         int slotCount = slots.Values.Max() + 1;
@@ -144,7 +156,46 @@ internal sealed class MergeOperation : ITrackOperation
         }
 
         chordNames.Give(targetStaff);
+        PutOnFirstBeat(voiceInSlot.MinBy(entry => entry.Key).Value, lostChanges);
         return slots;
+    }
+
+    /// <summary>
+    /// Takes the sound, volume and pan changes off the voices of the joined tracks. Returns the first track's changes when
+    /// none of its voices of this bar stays, so they can move into the merged bar.
+    /// </summary>
+    private static List<Automation> RemoveJoinedSounds(List<NoteVoice> keptVoices, Track firstTrack, int barIndex)
+    {
+        TrackSoundChanges.Remove(keptVoices.Where(kept => kept.Staff.Track != firstTrack).SelectMany(kept => kept.Voice.Beats));
+        if (keptVoices.Any(kept => kept.Staff.Track == firstTrack))
+        {
+            return [];
+        }
+
+        var droppedBeats = firstTrack.Staves.SelectMany(staff => staff.Bars[barIndex].Voices).SelectMany(voice => voice.Beats);
+        return TrackSoundChanges.LastOfEachKind(droppedBeats);
+    }
+
+    private static void PutOnFirstBeat(Voice voice, List<Automation> changes)
+    {
+        foreach (var change in changes)
+        {
+            change.RatioPosition = 0;
+            voice.Beats[0].Automations.Add(change);
+        }
+    }
+
+    /// <summary>Adds the voices of rests that say something, as far as the bar has room; the first track's come first.</summary>
+    private static void AddMarkedRests(List<NoteVoice> voices, List<Staff> sourceStaves, int barIndex, List<int> barsWithoutRoom)
+    {
+        var markedRests = CollectVoices(sourceStaves, barIndex, IsMarkedRest);
+        int room = MusicLimits.MostVoicesPerBar - voices.Count;
+        if (markedRests.Count > room)
+        {
+            barsWithoutRoom.Add(barIndex);
+        }
+
+        voices.AddRange(markedRests.Take(room));
     }
 
     /// <summary>Voices from the previous bar keep their slot; new voices take the lowest free slots.</summary>
@@ -173,7 +224,7 @@ internal sealed class MergeOperation : ITrackOperation
         return slots;
     }
 
-    private static List<NoteVoice> CollectNoteVoices(List<Staff> sourceStaves, int barIndex)
+    private static List<NoteVoice> CollectVoices(List<Staff> sourceStaves, int barIndex, Func<Voice, bool> isWanted)
     {
         var noteVoices = new List<NoteVoice>();
         for (int staffNumber = 0; staffNumber < sourceStaves.Count; staffNumber++)
@@ -182,7 +233,7 @@ internal sealed class MergeOperation : ITrackOperation
             var voices = staff.Bars[barIndex].Voices;
             for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
             {
-                if (HasNotes(voices[voiceIndex]))
+                if (isWanted(voices[voiceIndex]))
                 {
                     noteVoices.Add(new NoteVoice(voices[voiceIndex], staff, new VoiceSource(staffNumber, voiceIndex)));
                 }
@@ -193,6 +244,9 @@ internal sealed class MergeOperation : ITrackOperation
     }
 
     private static bool HasNotes(Voice voice) => voice.Beats.Any(beat => beat.Notes.Count > 0);
+
+    private static bool IsMarkedRest(Voice voice) => !HasNotes(voice) && voice.Beats.Any(beat =>
+        !string.IsNullOrEmpty(beat.Text) || !string.IsNullOrEmpty(beat.ChordId) || beat.Lyrics?.Any(line => line.Length > 0) == true);
 
     /// <summary>Gives every bar of the staff the same voice count, filling with empty voices.</summary>
     private static void PadVoices(Staff staff)

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Building;
 
@@ -35,6 +36,102 @@ public static class SimileWriter
 
             played = repeated;
         }
+    }
+
+    /// <summary>A bar that was written out for a merge of tracks: what it held before, so Undo can give it back.</summary>
+    internal sealed record WrittenOutBar(Bar Bar, SimileMark Mark, List<Voice> Voices);
+
+    /// <summary>
+    /// Before the staves of a song are merged into one: a bar keeps its sign only when every one of the staves has the same
+    /// sign there, because the merged bar then repeats all of them. Every other marked bar gets its own copies of the voices
+    /// it plays, so its music is in the bar when the voices are put together.
+    /// </summary>
+    internal static List<WrittenOutBar> WriteOutForMerge(IReadOnlyList<Staff> staves)
+    {
+        // Looked up for every bar before the first sign comes off, because a sign can lead back through other signs.
+        var marked = staves.SelectMany(staff => staff.Bars)
+            .Where(bar => bar.SimileMark != SimileMark.None && !SignStays(staves, (int)bar.Index))
+            .Select(bar => (Bar: bar, Played: PlayedBar(bar)))
+            .ToList();
+        if (marked.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = new IdSource(staves[0].Track.Score).ScanNow();
+        var written = new List<WrittenOutBar>();
+        foreach (var (bar, played) in marked)
+        {
+            written.Add(new WrittenOutBar(bar, bar.SimileMark, [.. bar.Voices]));
+            bar.SimileMark = SimileMark.None;
+            if (played != bar)
+            {
+                CopyVoices(played, bar, ids);
+                // A tie into the played bar came from the bar before that one, which is not the bar before this one.
+                PartFixer.ClearTieDestinations(bar);
+            }
+        }
+
+        AddVoiceCommand.Finish([.. written.Select(entry => entry.Bar)]);
+        return written;
+    }
+
+    /// <summary>Gives the written-out bars their signs and old voices back.</summary>
+    internal static void PutBack(IReadOnlyList<WrittenOutBar> written)
+    {
+        foreach (var (bar, mark, voices) in written)
+        {
+            bar.Voices.Clear();
+            voices.ForEach(bar.AddVoice);
+            bar.SimileMark = mark;
+        }
+
+        AddVoiceCommand.Finish([.. written.Select(entry => entry.Bar)]);
+    }
+
+    /// <summary>The sign of this bar is the same on every staff; for a two-bar sign, the sign of the other bar too.</summary>
+    private static bool SignStays(IReadOnlyList<Staff> staves, int barIndex)
+    {
+        int partner = barIndex + staves[0].Bars[barIndex].SimileMark switch
+        {
+            SimileMark.FirstOfDouble => 1,
+            SimileMark.SecondOfDouble => -1,
+            _ => 0,
+        };
+        return IsSameOnEveryStaff(staves, barIndex) && IsSameOnEveryStaff(staves, partner);
+    }
+
+    private static bool IsSameOnEveryStaff(IReadOnlyList<Staff> staves, int barIndex) =>
+        barIndex >= 0 && barIndex < staves[0].Bars.Count && staves.All(staff => staff.Bars[barIndex].SimileMark == staves[0].Bars[barIndex].SimileMark);
+
+    /// <summary>Copies, not moves: several marked bars can play the same bar. The saved file needs every id once.</summary>
+    private static void CopyVoices(Bar from, Bar to, IdSource ids)
+    {
+        to.Voices.Clear();
+        foreach (var voice in from.Voices)
+        {
+            var copy = new Voice { Id = ids.TakeVoiceId() };
+            to.AddVoice(copy);
+            foreach (var beat in voice.Beats)
+            {
+                copy.AddBeat(CopyOf(beat, ids));
+            }
+
+            NoteCommand.RenumberCopiedNotes(copy.Beats, ids);
+        }
+    }
+
+    private static Beat CopyOf(Beat beat, IdSource ids)
+    {
+        var copy = BeatSnapshot.Copy(beat);
+        copy.Id = ids.TakeBeatId();
+        foreach (var note in copy.Notes)
+        {
+            note.TieOrigin = null;
+            note.TieDestination = null;
+        }
+
+        return copy;
     }
 
     /// <summary>Writes out every marked bar whose repeated bars are not right before it in the part.</summary>

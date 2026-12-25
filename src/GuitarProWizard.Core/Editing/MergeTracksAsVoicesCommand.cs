@@ -9,7 +9,8 @@ namespace GuitarProWizard.Core.Editing;
 /// keeps its voice number from bar to bar (a tie finds its start in the same voice), after the voices the first track has. Every note sounds at the same time
 /// and pitch: a note of another tuning, capo or instrument kind is put on a string of the first track (as the batch Merge does); on a track without strings
 /// harmonics become plain notes and the marks that need a string come off, and the message says how many. The first track keeps its
-/// name, sound and tuning; the sound set on the first beat of a joined track is dropped. Refused, with nothing changed: fewer than two tracks, a track listed
+/// name, sound and tuning; the sound, volume and pan changes of the joined tracks are dropped. A bar marked "repeat the previous bar" is written out in full
+/// unless every merged staff has the same sign there. Refused, with nothing changed: fewer than two tracks, a track listed
 /// twice, drum tracks with pitched ones, no notes in the other tracks, more than four voices, a note that fits no free string. Undo gives every track,
 /// voice and note back as it was.
 /// </summary>
@@ -25,6 +26,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private BeatSnapshot? snapshot;
     private NoteRefretter? refretter;
     private MovedChordNames chordNames = new();
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
     public string Description => "Merge tracks as voices";
 
@@ -37,6 +39,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         automations = [];
         snapshot = null;
         chordNames = new MovedChordNames();
+        writtenOut = [];
         string problem = Check(score);
         if (problem.Length > 0)
         {
@@ -58,9 +61,11 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             return EditResult.Refused($"The tracks need {keptVoices + lanes.Count} voices on one staff, but a staff has at most {AddVoiceCommand.MostVoices}.");
         }
 
+        writtenOut = SimileWriter.WriteOutForMerge([targetStaff, .. sources.SelectMany(track => track.Staves)]);
         problem = Refit(lanes, targetStaff);
         if (problem.Length > 0)
         {
+            SimileWriter.PutBack(writtenOut);
             return EditResult.Refused(problem);
         }
 
@@ -100,6 +105,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         snapshot?.Restore();
         chordNames.Restore();
         VoiceSlots.RestoreAutomations(automations);
+        SimileWriter.PutBack(writtenOut);
         AddVoiceCommand.Finish(touchedBars);
     }
 
@@ -155,14 +161,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         }
 
         // The merged track plays the first track's sound.
-        foreach (var beat in voices.SelectMany(entry => entry.Voice.Beats))
-        {
-            foreach (var sound in beat.Automations.Where(automation => automation.Type == AutomationType.Instrument).ToList())
-            {
-                beat.Automations.Remove(sound);
-            }
-        }
-
+        TrackSoundChanges.Remove(voices.SelectMany(entry => entry.Voice.Beats));
         return "";
     }
 
