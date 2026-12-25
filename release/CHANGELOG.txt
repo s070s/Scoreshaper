@@ -75,6 +75,11 @@ Editing
 - Held notes no longer stop Delete bar, Insert bar or Duplicate section; the app says what it cut or struck again.
 - Undo gives back every held note and bend after a new time signature, Pickup bar, Fill with rests, Fix bar lengths and the bar commands.
 - New part, MIDI export of a selection, Delete bar and Insert bar no longer leave a repeat in half.
+- After a note held over the bar line the cursor goes past the held part, and a note longer than the bar can be typed at the end of the song or as the first note of a voice.
+- Music copied from one voice is pasted into the chosen voice; music of several voices keeps its voices.
+- The held part of a soft note no longer counts as loud in Details and Select by criteria.
+- Ukulele and banjo tracks take the usual open chords (C on a ukulele is 0003), in the Chord builder, the Chord library and when you move chords.
+- A muted note on an open string no longer stops a new tuning or a capo with Keep the sound.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -143,6 +148,7 @@ Files
 - A full disk or a missing drive stops the run with one notice and no half-written files, and a locked file no longer loses the results or the report.
 - The watch folder says when the songs folder is not reachable, goes on when it is back, and no longer misses songs with old dates.
 - The small ._ files that a Mac puts into a zip are no longer taken for songs.
+- Transpose and Retune never put notes of two voices on the same string at the same time, and a song that cannot be moved names the real reason.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
