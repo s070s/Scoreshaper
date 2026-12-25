@@ -170,12 +170,16 @@ public sealed class KitMapWindowState
 
     private static bool HasName(KitRow row, KitPiece piece) => string.Equals(row.Name, piece.Name, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Gives every saved piece without a row the first free row that fits it, and takes that row out of the free ones.</summary>
+    /// <summary>
+    /// Gives every saved piece without a row a free row that fits it, and takes that row out of the free ones. Of several such rows: the plain drum of
+    /// its number (the open hi-hat, not the half-open one), then the one with the most hits, then the first.
+    /// </summary>
     private static void TakeRows(IReadOnlyList<KitPiece> saved, List<KitRow> free, KitRow?[] taken, Func<KitRow, KitPiece, bool> fits)
     {
         for (int index = 0; index < saved.Count; index++)
         {
-            if (taken[index] is null && free.Find(row => fits(row, saved[index])) is { } row)
+            var best = free.Where(row => fits(row, saved[index])).OrderByDescending(row => row.DrumId == row.Sound).ThenByDescending(row => row.Used);
+            if (taken[index] is null && best.FirstOrDefault() is { } row)
             {
                 free.Remove(row);
                 taken[index] = row;

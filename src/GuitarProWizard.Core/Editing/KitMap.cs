@@ -116,7 +116,7 @@ public static class KitMap
     public static string NameOf(InstrumentArticulation drum) => IsTypedName(drum) ? drum.ElementType : RollDrumRows.NameOf((int)drum.OutputMidiNumber);
 
     /// <summary>True when the drum has a name somebody gave it (the Kit map, or a Guitar Pro file) and not one of alphaTab's standard names.</summary>
-    public static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardElementType(drum.ElementType);
+    public static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardName(drum.ElementType, (int)drum.OutputMidiNumber);
 
     /// <summary>
     /// "" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both). <paramref name="listBefore"/> is the drum
@@ -208,7 +208,7 @@ public static class KitMap
         var drum = new InstrumentArticulation
         {
             Id = from?.Id ?? piece.DrumId,
-            ElementType = from is not null && piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from) ? from.ElementType : piece.Name,
+            ElementType = from is not null && KeepsElementType(piece, from) ? from.ElementType : piece.Name,
             StaffLine = from is not null && piece.StaffLine == LineOf(from) ? from.StaffLine : piece.StaffLine - StaffLineOffset,
             OutputMidiNumber = piece.Sound,
             NoteHeadDefault = from?.NoteHeadDefault ?? MusicFontSymbol.NoteheadBlack,
@@ -225,6 +225,11 @@ public static class KitMap
 
         return drum;
     }
+
+    /// <summary>True when the drum's own word still says what the piece is called: it was not typed, and it fits the piece's number.</summary>
+    private static bool KeepsElementType(KitPiece piece, InstrumentArticulation from) =>
+        piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from)
+        && (string.IsNullOrWhiteSpace(from.ElementType) || DrumKitFixer.IsStandardName(from.ElementType, piece.Sound));
 
     internal static void SetHead(InstrumentArticulation drum, KitHead head)
     {

@@ -10,12 +10,11 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class RimShots
 {
-    private const int SnareId = 38;
-    private const int RimShotId = 91;
+    internal const int RimShotId = 91;
     private const int SnareSound = 38;
 
-    /// <summary>True for the plain snare drum of the list.</summary>
-    public static bool IsSnare(InstrumentArticulation drum) => (int)drum.Id == SnareId && (int)drum.OutputMidiNumber == SnareSound;
+    /// <summary>True for a plain snare drum of the list: id 38 or 40, whatever number the Kit map gave it (Sticks, id 31, is none).</summary>
+    public static bool IsSnare(InstrumentArticulation drum) => MainDrums.IsSnareId((int)drum.Id);
 
     /// <summary>True for the rim shot drum of the list.</summary>
     public static bool IsRimShot(InstrumentArticulation drum) => (int)drum.Id == RimShotId && (int)drum.OutputMidiNumber == SnareSound;
@@ -33,9 +32,6 @@ public static class RimShots
 
     /// <summary>True when the note is a rim shot.</summary>
     public static bool IsRimShotHit(Note note) => DrumOf(note) is { } drum && IsRimShot(drum);
-
-    /// <summary>The standard list's drum for a rim shot, or for the plain snare; null when alphaTab's list has none.</summary>
-    internal static InstrumentArticulation? StandardDrum(bool isRimShot) => DrumKitFixer.StandardDrumWithId(isRimShot ? RimShotId : SnareId);
 }
 
 /// <summary>
@@ -55,12 +51,15 @@ public sealed class RimShotCommand(IReadOnlyList<SelectedItem> items, bool isOn)
 
     protected override int? NewPlace(Note hit, bool isWriting)
     {
+        var track = hit.Beat.Voice.Bar.Staff.Track;
+        // Asked before any hit changes: a turned hit goes back to the snare the track uses, and the hit itself remembers nothing.
+        int snare = MainDrums.Of(track).Snare;
         if (RimShots.IsRimShotHit(hit) == isOn)
         {
             return null;
         }
 
-        Func<InstrumentArticulation, bool> isTarget = isOn ? RimShots.IsRimShot : RimShots.IsSnare;
-        return PlaceOf(hit.Beat.Voice.Bar.Staff.Track, isTarget, RimShots.StandardDrum(isOn), isWriting);
+        Func<InstrumentArticulation, bool> isTarget = isOn ? RimShots.IsRimShot : drum => (int)drum.Id == snare;
+        return PlaceOf(track, isTarget, DrumKitFixer.StandardDrumWithId(isOn ? RimShots.RimShotId : snare), isWriting);
     }
 }

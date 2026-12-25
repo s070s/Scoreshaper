@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -24,18 +25,45 @@ public static class DrumKit
             return [];
         }
 
+        var main = MainDrums.Of(staff.Track);
+        int?[] seconds = [main.SecondKickSound, main.SecondSnareSound];
         var list = staff.Track.PercussionArticulations;
         if (list.Count == 0)
         {
-            return [.. EuclidTool.DrumSounds.Select(entry => new DrumPiece(entry.Words, entry.Sound))];
+            var plain = EuclidTool.DrumSounds.Select(entry => new DrumPiece(entry.Words, main.SoundFor(entry.Sound))).ToList();
+            var extra = seconds.OfType<int>().Where(sound => plain.TrueForAll(piece => piece.Sound != sound)).Select(sound => new DrumPiece(RollDrumRows.NameOf(sound), sound));
+            return [.. plain.Concat(extra)];
         }
 
-        var listed = list.Select(drum => (Piece: new DrumPiece(KitMap.NameOf(drum), (int)drum.OutputMidiNumber), IsNamedByUser: KitMap.IsTypedName(drum))).DistinctBy(entry => entry.Piece.Sound).ToList();
-        var standardSounds = EuclidTool.DrumSounds.Select(entry => entry.Sound).ToList();
-        var standard = listed.Where(entry => standardSounds.Contains(entry.Piece.Sound)).OrderBy(entry => standardSounds.IndexOf(entry.Piece.Sound));
-        // alphaTab's own list holds 51 drums that the pane never showed; a drum outside the standard kit is a piece of the pane only when a Kit map or a Guitar Pro file named it.
-        var added = listed.Where(entry => !standardSounds.Contains(entry.Piece.Sound) && entry.IsNamedByUser);
-        return [.. standard.Concat(added).Select(entry => entry.Piece)];
+        // The main snare and kick come first, so that they stand for their number when another drum plays it too.
+        var listed = list.OrderByDescending(drum => (int)drum.Id == main.Snare || (int)drum.Id == main.Kick)
+            .Select(drum => (Piece: new DrumPiece(KitMap.NameOf(drum), (int)drum.OutputMidiNumber), IsNamedByUser: KitMap.IsTypedName(drum)))
+            .ToList().DistinctBy(entry => entry.Piece.Sound).ToList();
+        var standard = StandardPieces(listed, main);
+        var standardSounds = standard.Select(piece => piece.Sound).ToList();
+        // alphaTab's own list holds 51 drums that the pane never showed; a drum outside the standard kit is a piece of the pane only when a Kit map or a
+        // Guitar Pro file named it, or when it is the track's second snare or kick.
+        var added = list.Select(drum => (int)drum.OutputMidiNumber).Distinct()
+            .Select(sound => listed.Find(entry => entry.Piece.Sound == sound))
+            .Where(entry => !standardSounds.Contains(entry.Piece.Sound) && (entry.IsNamedByUser || seconds.Contains(entry.Piece.Sound)));
+        return [.. standard.Concat(added.Select(entry => entry.Piece))];
+    }
+
+    /// <summary>The standard kit's pieces the track has; its snare and kick have the numbers of the track's main ones and keep the standard words.</summary>
+    private static List<DrumPiece> StandardPieces(List<(DrumPiece Piece, bool IsNamedByUser)> listed, MainDrums.Answer main)
+    {
+        var pieces = new List<DrumPiece>();
+        foreach (var (words, sound) in EuclidTool.DrumSounds)
+        {
+            int wanted = main.SoundFor(sound);
+            foreach (var entry in listed.Where(entry => entry.Piece.Sound == wanted))
+            {
+                bool takesStandardWords = wanted != sound && !entry.IsNamedByUser;
+                pieces.Add(takesStandardWords ? entry.Piece with { Name = words } : entry.Piece);
+            }
+        }
+
+        return pieces;
     }
 
     /// <summary>The words of a drum sound in this track: the name its Kit map gives it, else <see cref="NameOf(int)"/>.</summary>
@@ -53,6 +81,15 @@ public static class DrumKit
 
         // Guitar Pro's list holds several drums that play one number (half-open hi-hat 92 and open hi-hat 46 both play 46): the drum with that id is the plain one.
         var drums = list.ToList();
+        // A snare or kick the Kit map gave the number of its twin: the one the track uses is meant.
+        var sameNumber = drums.Where(drum => (int)drum.OutputMidiNumber == sound).Select(drum => (int)drum.Id).ToList();
+        if (MainDrums.HasPair(sameNumber))
+        {
+            var main = MainDrums.Of(staff.Track);
+            int mainId = MainDrums.IsSnareId(sameNumber.Find(id => id == main.Snare)) ? main.Snare : main.Kick;
+            return drums.FindIndex(drum => (int)drum.OutputMidiNumber == sound && (int)drum.Id == mainId);
+        }
+
         int plain = drums.FindIndex(articulation => (int)articulation.OutputMidiNumber == sound && (int)articulation.Id == sound);
         return plain >= 0 ? plain : drums.FindIndex(articulation => (int)articulation.OutputMidiNumber == sound);
     }
@@ -61,7 +98,14 @@ public static class DrumKit
     public static int ChosenSound(Staff staff, int sound)
     {
         var pieces = PiecesOf(staff);
-        return pieces.Count == 0 || pieces.Any(piece => piece.Sound == sound) ? sound : pieces[0].Sound;
+        if (pieces.Count == 0 || pieces.Any(piece => piece.Sound == sound))
+        {
+            return sound;
+        }
+
+        // The snare or kick under its other number is still the snare or kick.
+        int main = MainDrums.Of(staff.Track).SoundFor(sound);
+        return pieces.Any(piece => piece.Sound == main) ? main : pieces[0].Sound;
     }
 
     /// <summary>

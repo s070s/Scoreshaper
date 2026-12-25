@@ -27,6 +27,13 @@ public sealed class EditHistory(Score score)
     /// <summary>Counts the changes of the song itself (every do, undo, redo and withdraw), so what was worked out from the song can tell it is out of date.</summary>
     public int SongRevision { get; private set; }
 
+    private void MarkSongChanged()
+    {
+        SongRevision++;
+        // What was worked out from the song's hits no longer counts.
+        MainDrums.ForgetAll();
+    }
+
     /// <summary>Raised after every change of the lists, for the toolbar buttons and the status line.</summary>
     public event Action? Changed;
 
@@ -92,7 +99,7 @@ public sealed class EditHistory(Score score)
         int barsBefore = score.MasterBars.Count;
         var followed = Review?.Follow(command);
         var result = ReadGate.Edit(() => command.Apply(score));
-        SongRevision++;
+        MarkSongChanged();
         if (!result.Success)
         {
             outsideKeys = outsideBefore;
@@ -173,7 +180,7 @@ public sealed class EditHistory(Score score)
         {
             var command = undoList[^1];
             UndoChange(command);
-            SongRevision++;
+            MarkSongChanged();
             outsideKeys = null;
             LastMovedPlace = PlaceOf(command);
             undoList.RemoveAt(undoList.Count - 1);
@@ -204,7 +211,7 @@ public sealed class EditHistory(Score score)
 
         var command = undoList[^1];
         UndoChange(command);
-        SongRevision++;
+        MarkSongChanged();
         outsideKeys = null;
         LastMovedPlace = PlaceOf(command);
         undoList.RemoveAt(undoList.Count - 1);
@@ -223,7 +230,7 @@ public sealed class EditHistory(Score score)
 
         var command = redoList[^1];
         var result = ReadGate.Edit(() => command.Apply(score));
-        SongRevision++;
+        MarkSongChanged();
         outsideKeys = null;
         if (!result.Success)
         {

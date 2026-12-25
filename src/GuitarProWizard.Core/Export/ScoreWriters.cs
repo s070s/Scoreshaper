@@ -21,7 +21,7 @@ public static class GuitarProWriter
             byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.");
             // alphaTab's zip writer stores a wrong CRC-32 for every entry (7-Zip and unzip say "bad CRC"); packing the same
             // entries again stores the right ones and changes no content.
-            return ScoreReader.Repack(written, CompressionLevel.Optimal);
+            return GpifText.MakeReadable(ScoreReader.Repack(written, CompressionLevel.Optimal));
         }
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
         {

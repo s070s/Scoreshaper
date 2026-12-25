@@ -583,13 +583,14 @@ usual head of that drum.
   **Staff line** (0 to 12) or **Head**; **Used** says how many hits of the song play it. **Add piece** adds a General MIDI drum to the end, **Delete piece** takes the picked drum out
   (a drum that has hits stays), and **Standard kit** sets the 18 drums with their usual numbers, lines and heads. Two drums cannot be given the same MIDI number;
   only playing styles of one drum (open and half-open hi-hat, snare and rim shot, and the styles a drum list already holds with one number) share it. **Save as my kit** keeps the list under a name and
-  **Load kit** puts a saved kit in the list: the hits of the song follow their drums by name, and a drum the saved kit does not have stays as it is. **Delete kit** asks first.
+  **Load kit** puts a saved kit in the list: the hits of the song follow their drums by name (of several drums with one name, the plain one takes it, such as the open hi-hat rather than the half-open one), and a drum the saved kit does not have stays as it is. A drum keeps the name you see when you give it another MIDI number. **Delete kit** asks first.
   **OK** is one undo step; **Cancel** leaves the song as it was, and the staff shows the change while the window is open.
 
 ![The Kit map window of a drum track: a list of the drums with Name, MIDI number, Staff line, Head and Used, the Add piece, Delete piece and Standard kit buttons, the boxes to save and load a kit, and OK and Cancel](images/guide-2.10.0-kit-map.png)
 - **Hi-hat state** (**Technique**, **Drums**) changes the selected hi-hat hits to the next state: closed, half open, open. **Rim shot** turns the
   selected snare hits into rim shots, or back. **Flam** adds or removes a flam, **Drum roll** a roll. **Ghost note** and **Grace notes…** work on drum hits too, and so do the **Accents**.
   Each is one undo step. They are described under **Drums** in the roll chapter as well.
+- **Two snares and two kicks**: General MIDI has the snare on 38 and on 40, and the kick on 36 and on 35. The buttons **Snare** and **Kick** use the one the track plays (38 and 36 when it plays both or none), and a track that plays both shows the second one as a button of its own. **Rim shot** works on either snare.
 - **Paste** keeps the rhythm between drum and other tracks. Melodic music pasted into a drum track asks **Piece**: the rhythm becomes hits of the drum you choose (a chord
   is one hit, rests stay rests). Drum music pasted into a track with strings or keys becomes rests of the same lengths. Drum music pasted into another drum track keeps its
   drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks.

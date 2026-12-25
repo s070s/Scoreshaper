@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
+using System.IO.Compression;
 using System.Xml;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
@@ -214,19 +214,8 @@ public static class MusicXmlWriter
             .SelectMany(beat => beat.Notes).Where(note => note.IsPercussion).Select(MusicReader.SoundingPitch).Distinct().Order(),
     ];
 
-    /// <summary>The text with every letter XML cannot hold taken out (a control character in a track name, for example).</summary>
-    internal static string Text(string text)
-    {
-        var clean = new StringBuilder(text.Length);
-        foreach (var letter in text.EnumerateRunes().Where(IsXmlLetter))
-        {
-            clean.Append(letter.ToString());
-        }
-
-        return clean.ToString();
-    }
-
-    private static bool IsXmlLetter(Rune letter) => letter.Value is 0x9 or 0xA or 0xD or (>= 0x20 and <= 0xFFFD) or >= 0x10000;
+    /// <summary>The text with every letter XML cannot hold taken out.</summary>
+    internal static string Text(string text) => XmlLetters.Clean(text);
 }
 
 /// <summary>What the file leaves out, counted by name, for the one sentence that tells the musician.</summary>

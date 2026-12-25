@@ -118,7 +118,8 @@ public sealed class Stage2Marks
 
     private void Put(string place, string name, int bar, string value)
     {
-        if (byPlace.TryAdd(place, new Mark(name, bar, value)))
+        // A Guitar Pro file lacks the letters XML cannot hold, so they are no loss.
+        if (byPlace.TryAdd(place, new Mark(name, bar, Export.XmlLetters.ForComparing(value))))
         {
             placeOrder.Add(place);
         }

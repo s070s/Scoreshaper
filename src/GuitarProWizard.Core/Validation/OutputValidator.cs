@@ -67,6 +67,8 @@ public static class OutputValidator
         try
         {
             reopened = ScoreReader.Load(bytes);
+            // alphaTab's reader forgives what other programs refuse, so the XML is read once more by the rules.
+            CheckScoreXml(bytes);
         }
         catch (Exception error)
         {
@@ -74,6 +76,21 @@ public static class OutputValidator
         }
 
         return CompareCounts(reopened, expected, "reopened Guitar Pro file");
+    }
+
+    private static void CheckScoreXml(byte[] bytes)
+    {
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes), System.IO.Compression.ZipArchiveMode.Read);
+        if (zip.GetEntry(Export.GpifText.EntryName) is not { } entry)
+        {
+            return;
+        }
+
+        using var content = entry.Open();
+        using var reader = System.Xml.XmlReader.Create(content);
+        while (reader.Read())
+        {
+        }
     }
 
     /// <summary>A MusicXML output must be well-formed XML (the DOCTYPE is not fetched) with one part for each track.</summary>

@@ -152,13 +152,32 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         int delay = SwingMarks.DelayTicks(unitTicks, amount);
         changes.Clear();
         var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
-        foreach (var note in offBeat.Concat(GraceNotesBefore.Of(offBeat)))
+        foreach (var beatNotes in offBeat.GroupBy(note => note.Beat))
         {
-            changes.Write(note, SwingMarks.WithSwing(NotePerformances.Get(note) ?? new NotePerformance(), delay));
+            SwingBeat([.. beatNotes], delay);
         }
 
         return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused("No selected note is an off-beat note that swings with this amount.");
     }
 
     public void Undo(Score score) => changes.Undo();
+
+    /// <summary>Swings the notes of one beat. Its grace notes move by as much as the first of them, so they keep their distance.</summary>
+    private void SwingBeat(List<Note> notes, int delay)
+    {
+        int before = OffsetOf(notes[0]);
+        foreach (var note in notes)
+        {
+            changes.Write(note, SwingMarks.WithSwing(NotePerformances.Get(note) ?? new NotePerformance(), delay));
+        }
+
+        int moved = OffsetOf(notes[0]) - before;
+        foreach (var grace in GraceNotesBefore.Of(notes))
+        {
+            var now = NotePerformances.Get(grace) ?? new NotePerformance();
+            changes.Write(grace, now with { OffsetTicks = now.OffsetTicks + moved, SwingTicks = delay });
+        }
+    }
+
+    private static int OffsetOf(Note note) => NotePerformances.Get(note)?.OffsetTicks ?? 0;
 }

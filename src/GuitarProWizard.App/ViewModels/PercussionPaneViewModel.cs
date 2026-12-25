@@ -15,7 +15,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// <param name="hearPad">Plays the drum of a click that the pane handles (the roll plays its own hits).</param>
 public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, EditResult>> runEdit, Action<int> step, Func<int, bool> addInRoll, Action<int> hearPad) : ObservableObject
 {
-    private Staff? shownStaff;
+    private IReadOnlyList<DrumPiece> shownDrums = [];
     private IReadOnlyList<int> hits = [];
 
     /// <summary>The drums of the cursor's track; none when the cursor is not in a drum track.</summary>
@@ -29,10 +29,12 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
     public void Refresh(EditorScreen? screen)
     {
         var staff = screen?.Score.Tracks[screen.Cursor.Track].Staves[0];
-        if (staff != shownStaff)
+        // Compared by their words and numbers: an edit can change which snare or kick the track uses.
+        var drums = staff is null ? [] : DrumKit.PiecesOf(staff);
+        if (!drums.SequenceEqual(shownDrums))
         {
-            shownStaff = staff;
-            Pieces = staff is null ? [] : [.. DrumKit.PiecesOf(staff).Select(Choice)];
+            shownDrums = drums;
+            Pieces = [.. drums.Select(Choice)];
         }
 
         hits = screen is null ? [] : PaneNotes.PitchesAtCursor(screen);

@@ -149,4 +149,47 @@ public class KitMapTests
 
         Assert.Equal("Drum 90", KitMap.NameOf(DrumsOf(score).PercussionArticulations[^1]));
     }
+
+
+    [Fact]
+    public void ASnareMovedTo40_KeepsItsNameAndButton_ThroughASave()
+    {
+        const int ElectricSnare = 40;
+        var score = Open();
+        Applied(score, Replace(score, Snare, piece => piece with { Sound = ElectricSnare }));
+        using var folder = new TempFolder("snare40");
+        string path = Path.Combine(folder.Path, "snare.gp");
+        File.WriteAllBytes(path, GuitarProWizard.Core.Export.GuitarProWriter.ToBytes(score));
+        var reopened = GuitarProWizard.Core.Loading.ScoreReader.LoadFile(path);
+
+        foreach (var song in new[] { score, reopened })
+        {
+            Assert.Contains(new DrumPiece("Snare", ElectricSnare), DrumKit.PiecesOf(DrumsOf(song).Staves[0]));
+        }
+
+        var before = KitMap.Read(DrumsOf(score)).Single(piece => piece.Name == "Snare");
+        Assert.Equal(ElectricSnare, before.Sound);
+    }
+
+    [Fact]
+    public void ADrumListWhoseNumbersAreTheIds_ShowsNoBuiltInDrumAsAnExtraPiece()
+    {
+        var screen = KitMapWindowTests.OpenNewDrums();
+        var track = screen.Score.Tracks[1];
+        int before = DrumKit.PiecesOf(track.Staves[0]).Count;
+        foreach (var drum in track.PercussionArticulations.ToList())
+        {
+            int place = track.PercussionArticulations.ToList().IndexOf(drum);
+            track.PercussionArticulations[place] = new InstrumentArticulation
+            {
+                Id = drum.Id,
+                ElementType = drum.ElementType,
+                OutputMidiNumber = drum.Id,
+                StaffLine = drum.StaffLine,
+            };
+        }
+
+        Assert.True(DrumKit.PiecesOf(track.Staves[0]).Count <= before);
+        Assert.DoesNotContain(track.PercussionArticulations, KitMap.IsTypedName);
+    }
 }

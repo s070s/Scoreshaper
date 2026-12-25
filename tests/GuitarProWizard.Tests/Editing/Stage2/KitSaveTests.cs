@@ -139,4 +139,26 @@ public sealed class KitSaveTests : IDisposable
 
         Assert.Equal(36, Assert.Single(pieces).Sound);
     }
+
+
+    [Fact]
+    public void ALoadedKit_GivesItsOpenHiHatAndRide_ToTheDrumsThatHaveTheHits()
+    {
+        const int HalfOpenHiHat = 92;
+        const int OpenHiHat = 46;
+        const int Ride = 51;
+        const int NewOpenHiHat = 26;
+        const int NewRide = 72;
+        Assert.Equal("", KitStore.Default.Save("Pads", [new KitPiece("Open hi-hat", NewOpenHiHat, 1, KitHead.X), new KitPiece("Ride", NewRide, 2, KitHead.X)]));
+        var screen = KitMapWindowTests.OpenNewDrums(OpenHiHat, Ride, OpenHiHat);
+        KitMapWindowTests.PointHitAt(screen, 2, HalfOpenHiHat);
+        var state = new KitMapWindowState(screen, 1);
+
+        var loaded = state.Load("Pads");
+        var committed = state.Commit();
+
+        Assert.True(loaded.Success, loaded.Message);
+        Assert.True(committed.Success, committed.Message);
+        Assert.Equal([(OpenHiHat, NewOpenHiHat), (Ride, NewRide), (HalfOpenHiHat, OpenHiHat)], KitMapWindowTests.Hits(screen.Score));
+    }
 }

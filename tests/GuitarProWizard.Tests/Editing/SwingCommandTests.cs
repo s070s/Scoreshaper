@@ -410,4 +410,53 @@ public class SwingCommandTests
         Assert.Equal("", SaveAs(score, path, out _));
         Assert.Equal(TripletFeel.Triplet8th, ScoreReader.LoadFile(path).MasterBars[0].TripletFeel);
     }
+
+
+    private const string GraceBeforeOffBeat = "\\title \"T\" . \\track \"A\" :8 0.6 1.6{gr} 2.6 3.6 5.6 |";
+
+    private static List<SelectedItem> OnlyTheMainNote() => [new SelectedItem(NoteCommandTests.Beat(0, 2), null)];
+
+    private static int GraceDistance(Score score) => Offsets(score)[2] - Offsets(score)[1];
+
+    [Fact]
+    public void Swing_AGraceNoteAddedToASwungNote_MovesByAsMuchAsItsNote()
+    {
+        var score = TestSongs.FromAlphaTex(GraceBeforeOffBeat);
+        Assert.True(Swing(SwingUnit.Eighth, 58, 5).Apply(score).Success);
+        NotePerformances.Set(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0], new NotePerformance());
+
+        Assert.True(Swing(SwingUnit.Eighth, 66, 5).Apply(score).Success);
+
+        Assert.Equal([0, 77, 153, 0, 153], Offsets(score));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Swing_AGraceNoteKeepsItsDistance_AfterEveryAmount(bool isOnlyTheMainNote)
+    {
+        var score = TestSongs.FromAlphaTex(GraceBeforeOffBeat);
+        var items = isOnlyTheMainNote ? OnlyTheMainNote() : Beats(5);
+
+        foreach (int amount in new[] { 58, 66, 50 })
+        {
+            Assert.True(new SwingCommand(items, SwingUnit.Eighth, amount).Apply(score).Success);
+            Assert.Equal(0, GraceDistance(score));
+        }
+    }
+
+    [Theory]
+    [InlineData(GrooveFeel.LaidBack)]
+    [InlineData(GrooveFeel.Pushing)]
+    public void Groove_AGraceNoteKeepsItsDistance_WithAFeel_AndUndoGivesTheSongBack(GrooveFeel feel)
+    {
+        var score = TestSongs.FromAlphaTex(GraceBeforeOffBeat);
+        var command = new GrooveCommand(OnlyTheMainNote(), SwingUnit.Eighth, 66, 0, feel);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal(0, GraceDistance(score));
+        command.Undo(score);
+
+        Assert.Equal([0, 0, 0, 0, 0], Offsets(score));
+    }
 }

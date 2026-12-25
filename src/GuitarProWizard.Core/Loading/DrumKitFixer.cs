@@ -47,8 +47,12 @@ public static class DrumKitFixer
     internal static InstrumentArticulation? StandardDrumWithId(int id) =>
         StandardKit.Value.Find(drum => (int)drum.Id == id);
 
-    /// <summary>True when the name is one alphaTab's standard list gives its drums ("snare"), not a name somebody typed.</summary>
-    internal static bool IsStandardElementType(string elementType) => StandardKit.Value.Exists(drum => drum.ElementType == elementType);
+    /// <summary>
+    /// True when alphaTab's standard list gives this name ("Snare") to a drum with this number, as MIDI number or as id (some files use the ids as
+    /// numbers). The same word on another number is a name somebody kept on purpose.
+    /// </summary>
+    internal static bool IsStandardName(string elementType, int number) =>
+        StandardKit.Value.Exists(drum => drum.ElementType == elementType && ((int)drum.OutputMidiNumber == number || (int)drum.Id == number));
 
     /// <summary>The number of drums in alphaTab's standard list (for the check that it was found).</summary>
     public static int StandardKitSize => StandardKit.Value.Count;
