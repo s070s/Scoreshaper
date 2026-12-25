@@ -535,6 +535,81 @@ public class PitchCommandTests
         AssertRefused(Song("0.6 0.5 0.6 0.6 |"), RemapPitches("E2>E-1", WholeBeat(0, 0)), "Skipped 1 beat with a note that cannot be played there: bar 1 beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.");
     }
 
+    // Bar 1: an open D, two rests, the G chord. Bar 2: the same chord with only its low G tied, and a triplet, so that bar takes no voice 2.
+    private const string TiedChords = "0.4 r r (3.6 2.5 0.4 0.3 0.2 3.1) | (-.6 2.5 0.4 0.3 0.2 3.1) r r :8 r {tu 3} r {tu 3} r {tu 3} |";
+
+    private static List<SelectedItem> BothBars(Score score)
+    {
+        var selection = new GuitarProWizard.Core.Editing.Selection();
+        selection.SelectBars(score, 0, 0, 0, 1);
+        return [.. selection.Items];
+    }
+
+    [Fact]
+    public void RemapPitches_AChordSkippedForItsTie_KeepsEveryNote_AndUndoGivesTheSongBack()
+    {
+        var score = TestSongs.FromAlphaTex(Song(TiedChords));
+        var command = RemapPitches("D3>C3", [.. BothBars(score)]);
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("bar 1 beat 4", result.Message);
+        Assert.Contains("bar 2 beat 1", result.Message);
+        var firstBar = score.Tracks[0].Staves[0].Bars[0];
+        Assert.Equal(6, firstBar.Voices[0].Beats[3].Notes.Count);
+        Assert.Single(firstBar.Voices);
+        Assert.Equal(48, firstBar.Voices[0].Beats[0].Notes[0].RealValue);
+    }
+
+    private static EditorScreen OpenTiedChords()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song(TiedChords)), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        return screen;
+    }
+
+    [Fact]
+    public void RemapPitches_TriedInTheDialog_CancelAndKeepLoseNoNote()
+    {
+        var tool = EditorTools.Registry.ForId("remap-pitches")!;
+        var first = ToolValues.Defaults(tool.Fields).With("rules", "D3>C3");
+        var second = ToolValues.Defaults(tool.Fields).With("rules", "D3>B2");
+        var screen = OpenTiedChords();
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var cancelled = new ToolTrial(screen, tool);
+        Assert.True(cancelled.Try(first).Success);
+        cancelled.Cancel();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+
+        var kept = new ToolTrial(screen, tool);
+        Assert.True(kept.Try(first).Success);
+        Assert.True(kept.Try(second).Success);
+        Assert.True(kept.Keep(second));
+        var direct = OpenTiedChords();
+        Assert.True(tool.Run(direct, second).Success);
+        Assert.Equal(EditTestHelper.NoteFacts(direct.Score), EditTestHelper.NoteFacts(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(0, null, "Every selected note has this note name already.")]
+    [InlineData(null, 3, "Every selected note is in this octave already.")]
+    [InlineData(0, 3, "Every selected note has this pitch already.")]
+    public void SetPitch_ThatChangesNoNote_IsRefused_AndLeavesNoUndoStep(int? pitchClass, int? octave, string sentence)
+    {
+        // Fret 8 on the low E string is C3.
+        var score = TestSongs.FromAlphaTex(Song("8.6 0.6 0.6 0.6 |"));
+        var history = new EditHistory(score);
+
+        var result = history.Do(new SetNotePitchCommand([WholeBeat(0, 0)], pitchClass, octave));
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(0, history.UndoSteps);
+    }
+
     // ----- Transpose diatonically -----
 
     private static TransposeDiatonicallyCommand Diatonic(ScaleChoice scale, int steps, OutsideDirection outside, params SelectedItem[] items) => new(items, scale, steps, outside);

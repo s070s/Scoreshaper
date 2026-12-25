@@ -100,7 +100,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             overflow.Write(secondNotes, ids);
             WriteResized(ids);
             WriteSecondNotes(plan, secondNotes);
-        });
+        }, overflow.Beats);
         snapshot = before;
         secondVoice = overflow;
         if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
@@ -415,6 +415,9 @@ internal sealed class SecondVoiceWrite
     private readonly List<SavedVoice> saved = [];
 
     public bool Has(Beat beat) => placements.Any(placement => placement.Beat == beat);
+
+    /// <summary>The beats that give a note to voice 2.</summary>
+    public IEnumerable<Beat> Beats => placements.Select(placement => placement.Beat).Distinct();
 
     public bool Has(Note note) => placements.Any(placement => placement.Note == note);
 

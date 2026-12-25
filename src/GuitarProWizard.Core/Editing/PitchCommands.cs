@@ -489,7 +489,8 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
 
         if (plan.Count == 0)
         {
-            return EditResult.Done([]);
+            // A run that changes nothing must not count as a change: it would leave an undo step with nothing to put back (R1-C05-003).
+            return EditResult.Refused(NothingToSet());
         }
 
         var moved = plan.SelectMany(entry => entry.Moves).Select(move => move.Note).Concat(pitchedNotes.Select(entry => entry.Note)).ToList();
@@ -522,6 +523,16 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             StaffPitch.ShiftTrill(note, pitch - (int)note.RealValueWithoutHarmonic);
             StaffPitch.SetWrittenPitch(note, note.Beat.Voice.Bar.Staff, pitch);
         }
+    }
+
+    private string NothingToSet()
+    {
+        if (pitchClass is null)
+        {
+            return "Every selected note is in this octave already.";
+        }
+
+        return octave is null ? "Every selected note has this note name already." : "Every selected note has this pitch already.";
     }
 
     /// <summary>The note's pitch after the change.</summary>
@@ -698,10 +709,11 @@ internal static class MovePlanner
     /// <summary>
     /// Writes the planned moves and checks every moved note sounds exactly at its new pitch; one that does not undoes the write and refuses.
     /// <paramref name="snapshot"/> holds the beats as they were, for the undo. <paramref name="alsoChange"/> is more writing of the same command, run after the moves and before the checks.
+    /// <paramref name="alsoSaved"/> are further beats that writing changes, so the undo puts them back too.
     /// </summary>
-    public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot, Action? alsoChange = null)
+    public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot, Action? alsoChange = null, IEnumerable<Beat>? alsoSaved = null)
     {
-        snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat));
+        snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(alsoSaved ?? []).Distinct());
         foreach (var (beat, moves) in plan)
         {
             moves.ForEach(move => StaffPitch.ShiftTrill(move.Note, move.Pitch - (int)move.Note.RealValueWithoutHarmonic));
