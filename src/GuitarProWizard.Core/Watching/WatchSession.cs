@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Watching;
 
@@ -40,21 +41,32 @@ public sealed class WatchSession
         foreach (FileReport file in batchFiles)
         {
             files[file.RelativePath] = file;
-            Remember(file);
+            Remember(file.RelativePath, RealOutputs(file));
         }
 
         logLines.AddRange(batchLog);
     }
 
-    /// <summary>Makes the files of a run before watching started count as the songs' own files (Process, then watch, then edit).</summary>
-    public void Seed(IEnumerable<FileReport> earlierFiles)
+    /// <summary>
+    /// Makes the files of a run before watching started count as the songs' own files (Process, then watch, then edit). Only songs
+    /// of the watched songs folder count, and of them only the files in the present save folder: a song of another folder with
+    /// the same name is another song, and its files are never written over.
+    /// </summary>
+    public void Seed(IEnumerable<FileReport> earlierFiles, string songsFolder, string saveFolder)
     {
-        foreach (FileReport file in earlierFiles)
+        foreach (FileReport file in earlierFiles.Where(file => IsFromFolder(file, songsFolder)))
         {
-            seededFiles[file.RelativePath] = file;
-            Remember(file);
+            var saved = RealOutputs(file).Where(path => SourceScanner.IsSameOrInside(path, saveFolder)).ToList();
+            if (saved.Count > 0)
+            {
+                seededFiles[file.RelativePath] = file;
+                Remember(file.RelativePath, saved);
+            }
         }
     }
+
+    private static bool IsFromFolder(FileReport file, string songsFolder) =>
+        string.Equals(Path.GetFullPath(file.SourcePath), Path.GetFullPath(Path.Combine(songsFolder, file.RelativePath)), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The files this song made earlier in the session (written over when the song changes), or null when it made none.</summary>
     public IReadOnlySet<string>? OwnedBy(string song) => ownedPaths.GetValueOrDefault(song);
@@ -71,15 +83,15 @@ public sealed class WatchSession
         return owned.Where(path => !written.Contains(path) && File.Exists(path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private void Remember(FileReport file)
+    private void Remember(string song, IEnumerable<string> outputs)
     {
-        if (!ownedPaths.TryGetValue(file.RelativePath, out var owned))
+        if (!ownedPaths.TryGetValue(song, out var owned))
         {
             owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            ownedPaths[file.RelativePath] = owned;
+            ownedPaths[song] = owned;
         }
 
-        owned.UnionWith(RealOutputs(file));
+        owned.UnionWith(outputs);
     }
 
     /// <summary>The song's real files: entries like "a.gp (exists, skipped)" are only names of files that were not written.</summary>

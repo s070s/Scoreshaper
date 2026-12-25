@@ -69,7 +69,7 @@ public sealed class WatchBatchTests : IDisposable
         byte[] scaleBefore = File.ReadAllBytes(scalePath);
         byte[] riffBefore = File.ReadAllBytes(riffPath);
         var session = new WatchSession();
-        session.Seed(firstRun.Files);
+        session.Seed(firstRun.Files, input, output);
 
         WriteSong("Scale.gp", ChangedTab);
         var result = await Run(WatchSettings(), ["Scale.gp"], session);
@@ -122,7 +122,7 @@ public sealed class WatchBatchTests : IDisposable
         settings.Library.SkipSameMusic = true;
         var firstRun = await Run(settings);
         var session = new WatchSession();
-        session.Seed(firstRun.Files);
+        session.Seed(firstRun.Files, input, output);
         WriteSong("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
         var watchSettings = WatchSettings();
         watchSettings.Library.SkipSameMusic = true;
@@ -147,7 +147,7 @@ public sealed class WatchBatchTests : IDisposable
         string savedPath = SavedSongs().Single();
         byte[] before = File.ReadAllBytes(savedPath);
         var session = new WatchSession();
-        session.Seed(firstRun.Files);
+        session.Seed(firstRun.Files, input, output);
 
         WriteSong("Other.gp", ChangedTab);
         var watchSettings = Settings();
@@ -174,7 +174,7 @@ public sealed class WatchBatchTests : IDisposable
         string savedPath = SavedSongs().Single();
         byte[] before = File.ReadAllBytes(savedPath);
         var session = new WatchSession();
-        session.Seed(firstRun.Files);
+        session.Seed(firstRun.Files, input, output);
 
         WriteSong("Other.gp", ChangedTab);
         WatchBatch.Apply(settings);
@@ -315,12 +315,85 @@ public sealed class WatchBatchTests : IDisposable
         settings.Library.SkipSameMusic = true;
         var preview = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
         var session = new WatchSession();
-        session.Seed(preview.Files);
+        session.Seed(preview.Files, input, output);
         WriteSong("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
 
         var result = await Run(settings, ["Riff again.gp"], session);
 
         Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+    }
+
+    /// <summary>A second songs folder with its own song of the given name, watched into the same save folder.</summary>
+    private WizardSettings WatchOtherFolder(string name, string alphaTex)
+    {
+        string other = Path.Combine(temp.Path, "other");
+        Directory.CreateDirectory(other);
+        File.WriteAllBytes(Path.Combine(other, name), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex)));
+        var settings = WatchSettings();
+        settings.Input.InputFolder = other;
+        return settings;
+    }
+
+    [Fact]
+    public async Task WatchBatch_SongOfAnotherSongsFolder_NeverWritesOverTheFilesOfTheFolderBefore()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        var firstRun = await Run(Settings());
+        string savedPath = SavedSongs().Single();
+        byte[] before = File.ReadAllBytes(savedPath);
+        var watchSettings = WatchOtherFolder("Scale.gp", ChangedTab);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files, watchSettings.Input.InputFolder, output);
+
+        var result = await Run(watchSettings, ["Scale.gp"], session);
+
+        var song = result.Files.Single();
+        Assert.Equal(FileStatus.Skipped, song.Status);
+        Assert.False(song.ReplacedFiles);
+        Assert.Contains(song.Parts, part => part.Reason == PartWriter.ExistsReason);
+        Assert.Equal(before, File.ReadAllBytes(savedPath));
+        Assert.Single(SavedSongs());
+    }
+
+    [Fact]
+    public async Task WatchBatch_SameMusicAsASongOfAnotherSongsFolder_IsProcessed()
+    {
+        WriteSong("Riff.gp", OtherTab);
+        var firstRun = await Run(Settings());
+        var watchSettings = WatchOtherFolder("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
+        watchSettings.Library.SkipSameMusic = true;
+        var session = new WatchSession();
+        session.Seed(firstRun.Files, watchSettings.Input.InputFolder, output);
+
+        var result = await Run(watchSettings, ["Riff again.gp"], session);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+    }
+
+    [Fact]
+    public async Task WatchSession_RunIntoAnotherSaveFolder_GivesNoOwnFilesAndNoOriginals()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        var firstRun = await Run(Settings());
+        var session = new WatchSession();
+
+        session.Seed(firstRun.Files, input, Path.Combine(temp.Path, "out2"));
+
+        Assert.Null(session.OwnedBy("Scale.gp"));
+        Assert.Empty(session.SongsForComparison);
+    }
+
+    [Fact]
+    public async Task WatchSession_FoldersInOtherLetterCaseOrWithAClosingBackslash_AreTheSameFolders()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        var firstRun = await Run(Settings());
+        var session = new WatchSession();
+
+        session.Seed(firstRun.Files, input.ToUpperInvariant() + "\\", output.ToUpperInvariant() + "\\");
+
+        Assert.NotNull(session.OwnedBy("Scale.gp"));
+        Assert.Single(session.SongsForComparison);
     }
 
     [Fact]
