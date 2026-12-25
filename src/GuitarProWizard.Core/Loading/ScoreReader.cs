@@ -131,6 +131,8 @@ public static class ScoreReader
             if (oldSong is not null)
             {
                 OldTempoFixer.Fix(score, oldSong);
+                // Before the drum repair, which would make a drum of the note.
+                OldMutedGraceFixer.Fix(oldSong);
             }
 
             // The XML of a MusicXML file, read once for the repairs below; null for any other file.

@@ -7,6 +7,7 @@ using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using System.IO.Compression;
 using GuitarProWizard.Core.Batch;
@@ -544,6 +545,62 @@ public sealed class LoadFixTests
         Assert.All(ChannelsOf(score), channels => Assert.True(channels.Primary is >= 0 and <= 15 and not 9 && channels.Secondary is >= 0 and <= 15 and not 9));
         const string Sentence = "This song has more tracks than MIDI has sound channels, so some tracks share the sound of another one in Play, WAV and MIDI files.";
         Assert.Equal(warns ? 1 : 0, warnings.Count(warning => warning == Sentence));
+    }
+
+    private const int LowestOpenString = 40;
+    private const byte MutedGraceByte = 255;
+
+    /// <summary>One bar with one quarter note that has a grace note before it.</summary>
+    private static byte[] GraceSong(int version, TestTrack track, byte fret, byte graceFret)
+    {
+        var note = new TestNote(1, fret) { Grace = new TestGrace(graceFret, 0) };
+        return new OldSongBuilder { Version = version, Tracks = [track] }.Build([[new TestBeat { Notes = [note] }]]);
+    }
+
+    private static List<int> MidiKeys(AlphaTab.Model.Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Select(note => (int)note.NoteNumber)];
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    public void AnOldSong_AMutedGraceNote_IsADeadNote_AndItsBarCanBeEdited(int version)
+    {
+        var score = ScoreReader.Load(GraceSong(version, new TestTrack(), 5, MutedGraceByte));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var grace = beats[0].Notes[0];
+
+        Assert.True(grace.IsDead);
+        Assert.Equal(0, (int)grace.Fret);
+        Assert.All(MidiKeys(score), key => Assert.True(key >= LowestOpenString, $"key {key}"));
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        var result = screen.Apply(new Editing.TestEditCommand(0, 0, 1, beat => beat.Notes[0].Fret = 7, "Fret"));
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Fact]
+    public void AVersionFiveSong_KeepsItsGraceNote()
+    {
+        var score = ScoreReader.Load(GraceSong(500, new TestTrack(), 5, 3));
+        var grace = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+
+        Assert.False(grace.IsDead);
+        Assert.Equal(3, (int)grace.Fret);
+    }
+
+    [Theory]
+    [InlineData(300, 0x01, 36)]
+    [InlineData(406, 0x01, 36)]
+    // Marked only by its channel: the file's guitar tuning (low E, 40) counts for its sound, as it did before.
+    [InlineData(406, 0x00, 76)]
+    public void AnOldSong_AMutedGraceNoteOnADrumTrack_IsTakenOut(int version, byte flags, int sound)
+    {
+        var score = ScoreReader.Load(GraceSong(version, new TestTrack("Drums", flags) { Channel = 10 }, 36, MutedGraceByte));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+
+        var beat = Assert.Single(beats);
+        Assert.Equal(AlphaTab.Model.GraceType.None, beat.GraceType);
+        Assert.Equal([sound], SoundsInOrder(score.Tracks[0]));
+        Assert.Equal([sound], MidiKeys(score));
     }
 
     /// <summary>The standard CRC-32 (the one zip files store), written out so the test does not depend on a library.</summary>

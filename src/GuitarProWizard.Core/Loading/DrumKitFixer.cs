@@ -74,7 +74,7 @@ public static class DrumKitFixer
         }
     }
 
-    private static bool IsUnmarkedDrumTrack(Track track)
+    internal static bool IsUnmarkedDrumTrack(Track track)
     {
         var info = track.PlaybackInfo;
         bool isOldChannelTen = (int)info.SecondaryChannel == DrumChannel && info.PrimaryChannel >= FirstChannelOfOldChannelTen;
