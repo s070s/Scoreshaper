@@ -74,9 +74,9 @@ public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, do
 
 /// <summary>
 /// Draws only the bars in view for the editor (alphaTab on the sheet surface, no window) and records where every bar,
-/// beat and note head is, from alphaTab's layout data. Pictures of unchanged lines are kept; after an edit
-/// <see cref="RedrawChangedLine"/> draws the changed line alone, then <see cref="DrawWindow"/> the rest. The song is
-/// never drawn whole: that took 170-360 ms per edit, a window of bars 25-55 ms.
+/// beat and note head is, from alphaTab's layout data. After an edit <see cref="RedrawChangedLine"/> draws the changed
+/// line alone, then <see cref="DrawWindow"/> the whole window, keeping only the old picture of its first line when that is
+/// still true. The song is never drawn whole: that took 170-360 ms per edit, a window of bars 25-55 ms.
 /// </summary>
 public sealed class EditorPage : IDisposable
 {
@@ -139,13 +139,22 @@ public sealed class EditorPage : IDisposable
     /// <summary>Tells the page that a bar changed, so the line holding it is drawn again.</summary>
     public void MarkChanged(int bar) => changedBars.Add(bar);
 
-    /// <summary>Draws the window of bars; lines that are unchanged and break the same way keep their cached picture.</summary>
+    /// <summary>
+    /// Draws the window of bars. Every line is the one just drawn, except the first: its fresh picture knows nothing of the line before it
+    /// (a tie from there is cut off), so its kept picture stays while it shows the same, unchanged bars.
+    /// </summary>
     public IReadOnlyList<EditorLine> DrawWindow(int firstBar, int barCount = 0)
     {
         int start = Math.Clamp(firstBar, 0, score.MasterBars.Count - 1);
         int count = Math.Min(barCount > 0 ? barCount : BarsPerStep, score.MasterBars.Count - start);
         var drawn = Render(start, count, BarsPerRow());
-        lines = drawn.Select(UseCachedPicture).ToList();
+        if (drawn.Count > 0)
+        {
+            drawn[0] = UseCachedPicture(drawn[0]);
+        }
+
+        // Pictures that are replaced are not disposed: the screen asks for their size until it draws again.
+        lines = drawn;
         cache.Clear();
         lines.ForEach(line => cache[(line.FirstBar, line.LastBar)] = line);
         changedBars.Clear();
@@ -205,10 +214,14 @@ public sealed class EditorPage : IDisposable
         cache.Clear();
     }
 
+    /// <summary>
+    /// The kept picture of a line with these bar numbers, when no bar from the one before the line to its end has changed and it holds the very same
+    /// bars (after bars are put in or taken out, other music has these numbers); else the fresh line.
+    /// </summary>
     private EditorLine UseCachedPicture(EditorLine fresh)
     {
-        bool changed = changedBars.Any(bar => bar >= fresh.FirstBar && bar <= fresh.LastBar);
-        if (changed || !cache.TryGetValue((fresh.FirstBar, fresh.LastBar), out var kept))
+        bool changed = changedBars.Any(bar => bar >= fresh.FirstBar - 1 && bar <= fresh.LastBar);
+        if (changed || !cache.TryGetValue((fresh.FirstBar, fresh.LastBar), out var kept) || !HoldsTheSameBars(kept, fresh))
         {
             return fresh;
         }
@@ -216,6 +229,9 @@ public sealed class EditorPage : IDisposable
         fresh.Picture.Dispose();
         return kept with { Top = fresh.Top, Left = fresh.Left };
     }
+
+    private static bool HoldsTheSameBars(EditorLine kept, EditorLine fresh) =>
+        kept.Staves.Select(staff => staff.Bar).SequenceEqual(fresh.Staves.Select(staff => staff.Bar), ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// The sheet's print settings with what the editor shows on top of them: the print settings leave out repeat counts, the text of alternate endings and section names
@@ -270,6 +286,7 @@ public sealed class EditorPage : IDisposable
 
         // Drawing reads the song's display rules, so they are set for the drawing only and put back (they are saved in the file).
         var style = score.Stylesheet;
+        var names = StaffNameStyle.Of(score);
         // The change below is put back, but a sound being written on a pool thread may have seen it: the gate tells it to start again. No wait: scrolling must not freeze.
         gate.MarkTouched();
         var hiddenLinks = LinksFromBefore.Hide(BarsIn(firstBar, barCount), firstBar);
@@ -287,6 +304,11 @@ public sealed class EditorPage : IDisposable
         {
             style.HideEmptyStaves = hideEmptyStaves;
             style.HideEmptyStavesInFirstSystem = hideEmptyStaves;
+            if (layout == EditorLayout.Page && firstBar > 0)
+            {
+                NamesOfALaterLine(names).ApplyTo(score);
+            }
+
             if (colourVoices)
             {
                 voiceStyles.Colour(ExtraVoicesIn(firstBar, barCount));
@@ -341,11 +363,26 @@ public sealed class EditorPage : IDisposable
             WrittenKeySignature.Restore(writtenKeys);
             style.HideEmptyStaves = hadHidingOn;
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
+            names.ApplyTo(score);
             voiceStyles.Restore();
             renderer.Destroy();
             hiddenLinks.ForEach(putBack => putBack());
         }
     }
+
+    /// <summary>
+    /// alphaTab takes the first line it draws for the first line of the song. A drawing that starts later gives it the names of the other lines,
+    /// so it gets no first-line name and its bars do not move.
+    /// </summary>
+    private static StaffNameStyle NamesOfALaterLine(StaffNameStyle names) => names with
+    {
+        SingleTrackPolicy = WithoutFirstLineName(names.SingleTrackPolicy),
+        MultiTrackPolicy = WithoutFirstLineName(names.MultiTrackPolicy),
+        FirstSystemMode = names.OtherSystemsMode,
+        FirstSystemOrientation = names.OtherSystemsOrientation,
+    };
+
+    private static TrackNamePolicy WithoutFirstLineName(TrackNamePolicy policy) => policy == TrackNamePolicy.FirstSystem ? TrackNamePolicy.Hidden : policy;
 
     /// <summary>Concert pitch: the staves of the shown tracks are drawn at the sounding pitch (no written-pitch shift). Returns what to put back; the notes are not changed.</summary>
     private List<(Staff Staff, double Shift)> ShowAtSoundingPitch()
@@ -426,8 +463,8 @@ public sealed class EditorPage : IDisposable
     private static AlphaTabColor ToAlphaTab(SKColor color) => new(color.Red, color.Green, color.Blue, color.Alpha);
 
     /// <summary>
-    /// One line per row of staff systems (alphaTab's one-line layout cuts a long line into several systems at the same
-    /// height): its pieces joined into one picture. The title frame (when <paramref name="titleRows"/> has rows) is joined to the first line, above its music.
+    /// One line per row of staff systems, its pieces joined into one picture. alphaTab draws the long line of the one-line layout in several pieces and lists
+    /// the boxes of the whole line once for each, so only one system of a row is read. The title frame (when <paramref name="titleRows"/> has rows) is joined to the first line, above its music.
     /// </summary>
     private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows)
     {
@@ -439,7 +476,7 @@ public sealed class EditorPage : IDisposable
         var header = aboveFirstLine.FirstOrDefault(piece => piece != titlePiece);
         foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)))
         {
-            var masterBars = row.SelectMany(system => system.Bars).ToList();
+            var masterBars = row.First().Bars.ToList();
             var own = pieces.Where(piece => masterBars.Any(bar => (int)bar.Index == piece.FirstBar)).ToList();
             if (own.Count == 0)
             {

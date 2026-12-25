@@ -102,9 +102,11 @@ public class EditorPageTests(ITestOutputHelper output)
 
         Assert.NotSame(changedLine.Picture, redrawn.Picture);
         Assert.Equal((changedLine.FirstBar, changedLine.LastBar), (redrawn.FirstBar, redrawn.LastBar));
-        Assert.Same(redrawn.Picture, after[1].Picture);
+        Assert.NotSame(redrawn.Picture, after[1].Picture);
         Assert.Same(before[0].Picture, after[0].Picture);
-        Assert.Same(before[2].Picture, after[2].Picture);
+        // The lines below the first are drawn anew every time, with the same bars at the same size.
+        Assert.NotSame(before[2].Picture, after[2].Picture);
+        Assert.Equal((before[2].FirstBar, before[2].LastBar, before[2].Width, before[2].Height), (after[2].FirstBar, after[2].LastBar, after[2].Width, after[2].Height));
     }
 
     [Fact]
@@ -119,6 +121,21 @@ public class EditorPageTests(ITestOutputHelper output)
 
         Assert.NotSame(before[1].Picture, after[1].Picture);
         Assert.Same(before[0].Picture, after[0].Picture);
+    }
+
+    [Fact]
+    public void AChangeInTheBarBeforeTheWindow_DrawsItsFirstLineAgain()
+    {
+        var score = TestSongs.FromAlphaTex(Band(40));
+        using var page = new EditorPage(score, [0, 1, 2], EditorLayout.Page, PageWidth);
+        var before = page.DrawWindow(8, 16).ToList();
+        var kept = page.DrawWindow(8, 16);
+        Assert.Same(before[0].Picture, kept[0].Picture);
+
+        page.MarkChanged(7);
+        var after = page.DrawWindow(8, 16);
+
+        Assert.NotSame(before[0].Picture, after[0].Picture);
     }
 
     [Fact]
@@ -194,6 +211,67 @@ public class EditorPageTests(ITestOutputHelper output)
         page.MarkChanged(0);
         page.DrawWindow(0);
         output.WriteLine($"whole window redraw ms: {window.Elapsed.TotalMilliseconds:F1}");
+    }
+
+    // More than two of alphaTab's pieces of ten bars, each of which lists the whole line again.
+    private const int LongLineBars = 25;
+
+    private static EditorLine DrawLongLine(Score score, EditorPage page)
+    {
+        var line = Assert.Single(page.DrawWindow(0, LongLineBars));
+        var staff = score.Tracks[0].Staves[0];
+        Assert.True(staff.ShowStandardNotation && staff.ShowTablature);
+        return line;
+    }
+
+    [Fact]
+    public void LineView_ListsEveryBarAndNoteOnce_WithOneNotesStaffAndOneTabStaffForEachBar()
+    {
+        var score = TestSongs.FromAlphaTex(Band(LongLineBars));
+        using var page = new EditorPage(score, [0], EditorLayout.HorizontalLine, PageWidth);
+
+        var line = DrawLongLine(score, page);
+
+        var bars = score.Tracks[0].Staves[0].Bars;
+        Assert.Equal(Enumerable.Range(0, LongLineBars), line.Bars.Select(spot => spot.Bar));
+        Assert.Equal(2 * bars.Sum(bar => bar.Voices[0].Beats.Sum(beat => beat.Notes.Count)), line.Notes.Count);
+        Assert.Equal(line.Notes.Count, line.Notes.Select(spot => (spot.Note, spot.Kind)).Distinct().Count());
+        Assert.All(bars, bar => Assert.Equal([StaffKind.Standard, StaffKind.Tab], line.Staves.Where(spot => spot.Bar == bar).OrderBy(spot => spot.Box.Y).Select(spot => spot.Kind)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(14)]
+    public void LineView_AClickOnEveryStringOfTheTab_FindsThatString(int bar)
+    {
+        var score = TestSongs.FromAlphaTex(Band(LongLineBars));
+        using var page = new EditorPage(score, [0], EditorLayout.HorizontalLine, PageWidth);
+        var line = DrawLongLine(score, page);
+        var tab = line.Staves.First(spot => spot.Kind == StaffKind.Tab && spot.Bar.Index == bar);
+        var beat = line.Beats.First(spot => spot.Kind == StaffKind.Tab && spot.Beat.Voice.Bar == tab.Bar && spot.Beat.Index == 0);
+        int strings = tab.Bar.Staff.Tuning.Count;
+        double spacing = tab.Box.Height / (strings - 1);
+
+        for (int number = 1; number <= strings; number++)
+        {
+            var hit = HitTest.Find(line, beat.Box.X + (beat.Box.Width / 2), tab.Box.Y + ((strings - number) * spacing), 1);
+
+            Assert.Equal((StaffKind.Tab, (int?)number), (hit!.Kind, hit.StringNumber));
+        }
+    }
+
+    [Fact]
+    public void LineView_ASelectedNote_IsPaintedOnceOnEachStaff()
+    {
+        var score = TestSongs.FromAlphaTex(Band(LongLineBars));
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.SetLayout(EditorLayout.HorizontalLine);
+        screen.Selection.SelectNote(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[1].Notes[0]);
+
+        screen.Draw().Dispose();
+
+        Assert.Equal(2, EditorOverlay.Build(screen).Count(shape => shape.Kind == OverlayKind.SelectedNote));
     }
 
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);

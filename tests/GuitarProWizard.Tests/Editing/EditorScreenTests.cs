@@ -504,8 +504,7 @@ public class EditorScreenTests(ITestOutputHelper output)
     private static void AssertBarIsInTheArea(EditorScreen screen, int bar)
     {
         var spot = Assert.Single(screen.Placed);
-        // The one long line lists its bars more than once, all with the same box.
-        var box = Assert.Single(spot.Line.Bars.Where(candidate => candidate.Bar == bar).Select(candidate => candidate.Box).Distinct());
+        var box = Assert.Single(spot.Line.Bars, candidate => candidate.Bar == bar).Box;
         Assert.InRange(spot.X + (box.X * screen.DrawScale), 0, AreaWidth);
         Assert.InRange(spot.X + ((box.X + box.Width) * screen.DrawScale), 0, AreaWidth);
     }
@@ -935,6 +934,132 @@ public class EditorScreenTests(ITestOutputHelper output)
         output.WriteLine($"40,000 selected beats: rename {edit * 1000:F0} ms, insert bar {insert * 1000:F0} ms");
         Assert.InRange(edit, 0, 1);
         Assert.InRange(insert, 0, 1);
+    }
+
+    // ----- The lines below a changed one show the song's own bars (R15-S08-001, R15-S07-001) -----
+
+    private const int TallAreaHeight = 3000;
+
+    // Bars that all differ, four to a line.
+    private static AlphaTab.Model.Score DifferentBars(int barCount = 24)
+    {
+        var bars = Enumerable.Range(0, barCount).Select(bar => $":4 {bar % 12}.6 {(bar + 3) % 12}.5 {(bar / 12) + 1}.4 {bar % 5}.3");
+        var score = TestSongs.FromAlphaTex("\\title \"Lines\" . \\track \"Guitar\" " + string.Join(" | ", bars));
+        Assert.True(new BarsPerLineCommand(4).Apply(score).Success);
+        return score;
+    }
+
+    private static EditorScreen OpenTall(AlphaTab.Model.Score score)
+    {
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(AreaWidth, TallAreaHeight, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static void ApplyAndSettle(EditorScreen screen, IEditCommand command)
+    {
+        var result = screen.Apply(command);
+        Assert.True(result.Success, result.Message);
+        screen.Draw().Dispose();
+        screen.Settle();
+        screen.Draw().Dispose();
+    }
+
+    private static void AssertLineHoldsTheSongsBars(EditorScreen screen, EditorLine line)
+    {
+        var bars = screen.Score.Tracks[0].Staves[0].Bars.Skip(line.FirstBar).Take(line.LastBar - line.FirstBar + 1);
+        Assert.Equal(bars, line.Staves.Select(staff => staff.Bar).Distinct());
+    }
+
+    private static byte[] Pixels(EditorLine line)
+    {
+        using var bitmap = EditorPage.ToBitmap(line, 1);
+        return bitmap.Bytes;
+    }
+
+    // What has to stand before the change, and the change.
+    private static (IEditCommand[] Before, IEditCommand Change) BarChange(string name)
+    {
+        var sharps = new GuitarProWizard.Core.Pitch.MusicalKey(2, 2);
+        var barThree = Enumerable.Range(0, 4).Select(beat => new SelectedItem(new BeatPosition(0, 0, 3, 0, beat), null)).ToList();
+        var fourBars = Enumerable.Range(4, 4).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+        return name switch
+        {
+            "delete" => ([], new DeleteBarsCommand(4, 11)),
+            "insert" => ([], new InsertBarsCommand(5, 1)),
+            "join" => ([], new JoinBarsCommand(5, 6)),
+            "split" => ([], new SplitBarCommand(new BeatPosition(0, 0, 5, 0, 2))),
+            "duplicate" => ([new SetSectionCommand(4, new SectionMarker("A", "Verse")), new SetSectionCommand(8, new SectionMarker("B", "Chorus"))], new DuplicateSectionCommand(4)),
+            "arrange" => ([], new ArrangeIntoBarsCommand(fourBars)),
+            "loudness" => ([new DynamicCommand([barThree[0]], AlphaTab.Model.DynamicValue.P)], new DeleteSelectionCommand(barThree)),
+            _ => ([new KeySignatureCommand(4, sharps)], new KeySignatureCommand(2, sharps)),
+        };
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("insert")]
+    [InlineData("join")]
+    [InlineData("split")]
+    [InlineData("duplicate")]
+    [InlineData("arrange")]
+    [InlineData("loudness")]
+    [InlineData("key")]
+    public void AfterAChange_TheLinesBelowShowTheSongAsItIsNow(string name)
+    {
+        var score = DifferentBars();
+        var (before, change) = BarChange(name);
+        Assert.All(before, command => Assert.True(command.Apply(score).Success));
+        if (name == "arrange")
+        {
+            // A bar that holds more than its time signature allows: arranging needs one bar more.
+            score.MasterBars[5].TimeSignatureNumerator = 3;
+        }
+
+        using var screen = OpenTall(score);
+        int barsBefore = score.MasterBars.Count;
+
+        ApplyAndSettle(screen, change);
+
+        Assert.True(name != "arrange" || score.MasterBars.Count == barsBefore + 1);
+        using var fresh = OpenTall(score);
+        Assert.Equal(fresh.Placed.Select(spot => (spot.Line.FirstBar, spot.Line.LastBar)), screen.Placed.Select(spot => (spot.Line.FirstBar, spot.Line.LastBar)));
+        Assert.All(screen.Placed, spot => AssertLineHoldsTheSongsBars(screen, spot.Line));
+        Assert.All(screen.Placed.Zip(fresh.Placed).Skip(1), pair =>
+            Assert.True(Pixels(pair.First.Line).SequenceEqual(Pixels(pair.Second.Line)), $"The line from bar {pair.First.Line.FirstBar + 1} is out of date."));
+    }
+
+    [Fact]
+    public void AfterDeletedBars_AFretTypedAtAClickInLine3_ChangesTheNoteSeenThere()
+    {
+        using var screen = OpenTall(DifferentBars());
+        ApplyAndSettle(screen, new DeleteBarsCommand(4, 11));
+        var line = screen.Placed[2];
+        var seen = line.Line.Notes.First(spot => spot.Kind == StaffKind.Tab);
+        var mouse = new EditorMouse(screen);
+
+        mouse.Press(line.X + ((seen.Box.X + (seen.Box.Width / 2)) * screen.DrawScale), line.Y + ((seen.Box.Y + (seen.Box.Height / 2)) * screen.DrawScale), false, false);
+        mouse.Release();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        Assert.True(keys.Do(EditorKeys.Find("D7", false, false)!, "D7").Success);
+
+        Assert.Equal(7, seen.Note.Fret);
+    }
+
+    [Fact]
+    public void LineView_BarsDeletedBeforeTheWindow_LeaveTheSongsOwnBarsOnTheLine()
+    {
+        using var screen = OpenTall(DifferentBars(60));
+        screen.SetLayout(EditorLayout.HorizontalLine);
+        screen.ScrollToBar(8);
+        screen.Draw().Dispose();
+
+        ApplyAndSettle(screen, new DeleteBarsCommand(0, 3));
+
+        var line = Assert.Single(screen.Placed).Line;
+        Assert.Equal(8, line.FirstBar);
+        AssertLineHoldsTheSongsBars(screen, line);
     }
 
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
