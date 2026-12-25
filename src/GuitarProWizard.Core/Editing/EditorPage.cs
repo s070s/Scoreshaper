@@ -67,6 +67,9 @@ public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, do
     IReadOnlyList<BarSpot> Bars, IReadOnlyList<StaffSpot> Staves, IReadOnlyList<BeatSpot> Beats, IReadOnlyList<NoteSpot> Notes,
     IReadOnlyList<FieldSpot> Fields)
 {
+    /// <summary>A mark of the pixels of the tuning and chord boxes drawn above this line ("" without them): they show what the whole song holds.</summary>
+    public string SongRowsAbove { get; init; } = "";
+
     public double Width => Picture.CullRect.Width;
 
     public double Height => Picture.CullRect.Height;
@@ -221,7 +224,9 @@ public sealed class EditorPage : IDisposable
     private EditorLine UseCachedPicture(EditorLine fresh)
     {
         bool changed = changedBars.Any(bar => bar >= fresh.FirstBar - 1 && bar <= fresh.LastBar);
-        if (changed || !cache.TryGetValue((fresh.FirstBar, fresh.LastBar), out var kept) || !HoldsTheSameBars(kept, fresh))
+        // The tuning and chord boxes change with edits in any later line, so a line whose rows above differ is not the kept one.
+        if (changed || !cache.TryGetValue((fresh.FirstBar, fresh.LastBar), out var kept) || !HoldsTheSameBars(kept, fresh)
+            || kept.SongRowsAbove != fresh.SongRowsAbove)
         {
             return fresh;
         }
@@ -296,6 +301,9 @@ public sealed class EditorPage : IDisposable
         bool hadMultiTrackRest = style.MultiTrackMultiBarRest;
         var hadPerTrackRest = style.PerTrackMultiBarRest;
         var openedBars = new List<MasterBar>();
+        var apartBars = new List<MasterBar>();
+        var hiddenMarks = new List<Automation>();
+        var hiddenBoxes = new List<Chord>();
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
         var redNumbers = new List<(Bar Bar, BarStyle? Style)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
@@ -325,10 +333,14 @@ public sealed class EditorPage : IDisposable
                 voiceStyles.HideRests(ExtraVoicesIn(firstBar, barCount).Where(VoiceRests.IsRestOnly));
             }
 
+            // Before the rests are set apart: only a mark that is drawn keeps a bar out of a joined rest.
+            hiddenMarks = TempoMarkRoom.HideCrowded(score.MasterBars.Skip(firstBar).Take(barCount));
             if (openMultiBarRestAt is not null)
             {
                 style.MultiTrackMultiBarRest = true;
                 style.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>(trackIndexes);
+                int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
+                apartBars = MultiBarRestRuns.SetApart(score, ShownTracks(), firstBar, lastBar);
                 openedBars = OpenRunOfCursor(firstBar, barCount);
             }
 
@@ -341,6 +353,12 @@ public sealed class EditorPage : IDisposable
                 writtenKeys = WrittenKeySignature.Show(BarsIn(firstBar, barCount));
             }
 
+            bool showsPageHeader = firstBar == 0 && layout == EditorLayout.Page;
+            if (showsPageHeader)
+            {
+                hiddenBoxes = ChordBoxRow.HideUnprinted(ShownTracks());
+            }
+
             hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
             redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount));
             renderer.RenderScore(score, trackIndexes, null!);
@@ -349,14 +367,17 @@ public sealed class EditorPage : IDisposable
                 throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
             }
 
-            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows);
+            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows, showsPageHeader);
             return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);
         }
         finally
         {
             style.MultiTrackMultiBarRest = hadMultiTrackRest;
             style.PerTrackMultiBarRest = hadPerTrackRest;
-            openedBars.ForEach(masterBar => masterBar.IsAnacrusis = false);
+            MultiBarRestRuns.Rejoin(openedBars);
+            MultiBarRestRuns.Rejoin(apartBars);
+            TempoMarkRoom.Restore(hiddenMarks);
+            ChordBoxRow.Restore(hiddenBoxes);
             SlashedBeatSigns.Restore(hiddenSigns);
             EmptySpaceBarNumbers.Restore(redNumbers);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
@@ -400,8 +421,7 @@ public sealed class EditorPage : IDisposable
     private List<MasterBar> OpenRunOfCursor(int firstBar, int barCount)
     {
         int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
-        var tracks = trackIndexes.Select(index => score.Tracks[(int)index]).ToList();
-        var run = MultiBarRestRuns.RunAt(score, tracks, firstBar, lastBar, openMultiBarRestAt!());
+        var run = MultiBarRestRuns.RunAt(score, ShownTracks(), firstBar, lastBar, openMultiBarRestAt!());
         if (run is not { } found)
         {
             return [];
@@ -418,6 +438,8 @@ public sealed class EditorPage : IDisposable
     /// </summary>
     private static List<EditorLine> CountCollapsedBars(List<EditorLine> lines, int lastDrawnBar) =>
         lines.Select((line, index) => line with { LastBar = index + 1 < lines.Count ? lines[index + 1].FirstBar - 1 : lastDrawnBar }).ToList();
+
+    private List<Track> ShownTracks() => trackIndexes.Select(index => score.Tracks[(int)index]).ToList();
 
     /// <summary>The bars of the shown tracks in the window.</summary>
     private IEnumerable<Bar> BarsIn(int firstBar, int barCount)
@@ -464,16 +486,20 @@ public sealed class EditorPage : IDisposable
 
     /// <summary>
     /// One line per row of staff systems, its pieces joined into one picture. alphaTab draws the long line of the one-line layout in several pieces and lists
-    /// the boxes of the whole line once for each, so only one system of a row is read. The title frame (when <paramref name="titleRows"/> has rows) is joined to the first line, above its music.
+    /// the boxes of the whole line once for each, so only one system of a row is read. With <paramref name="showsPageHeader"/> (the page layout drawn from bar 1) the
+    /// title frame, the tuning and the chord boxes are joined to the first line, above its music.
     /// </summary>
-    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows)
+    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows, bool showsPageHeader)
     {
         var lines = new List<EditorLine>();
         // The title frame, the tuning and the chord boxes are pieces of their own above the first line, in this order.
         double firstLineTop = pieces.Where(piece => piece.FirstBar != SheetRenderer.NoBar).Select(piece => piece.Y).DefaultIfEmpty(0).Min();
         var aboveFirstLine = pieces.Where(piece => piece.FirstBar == SheetRenderer.NoBar && piece.Y < firstLineTop).OrderBy(piece => piece.Y).ToList();
         var titlePiece = titleRows.Count > 0 ? aboveFirstLine.FirstOrDefault() : null;
-        var header = aboveFirstLine.FirstOrDefault(piece => piece != titlePiece);
+        // Below the title come the tuning and then the row of chord boxes, each only when the song has it.
+        var belowTitle = aboveFirstLine.Where(piece => piece != titlePiece).ToList();
+        int boxRows = ChordBoxRow.IsDrawn(score, ShownTracks()) ? 1 : 0;
+        var tuningPiece = belowTitle.Count > boxRows ? belowTitle[0] : null;
         foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)))
         {
             var masterBars = row.First().Bars.ToList();
@@ -485,32 +511,31 @@ public sealed class EditorPage : IDisposable
 
             double left = own.Min(piece => piece.X);
             bool isFirstLine = own.Min(piece => piece.Y) == firstLineTop;
-            var frame = isFirstLine ? titlePiece : null;
-            double top = frame?.Y ?? own.Min(piece => piece.Y);
+            bool isPageStart = showsPageHeader && isFirstLine;
+            var frame = isPageStart ? titlePiece : null;
+            var above = isPageStart ? aboveFirstLine.Where(piece => piece.Picture.CullRect.Height > 0).ToList() : [];
+            double top = above.Count > 0 ? above[0].Y : own.Min(piece => piece.Y);
             var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
             var kinds = StaffKinds(staffBars);
             var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList();
             var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top), concertPitch)).ToList();
             var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList();
             var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList();
-            bool hasChordBoxes = staffBars.Any(bar => bar.Bar.Staff.Chords?.Keys().Any() == true);
-            var tuning = header is not null && isFirstLine && !hasChordBoxes ? InkBox(header, left, top) : null;
+            var tuning = isPageStart && tuningPiece is not null ? InkBox(tuningPiece, left, top) : null;
             var fields = FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning);
-            // The page under a title frame shows the tuning in its place (alphaTab's own order), so the tuning's click box is on something drawn.
-            var above = new List<Piece>();
             if (frame is not null)
             {
                 fields.AddRange(TitleSpots(frame, titleRows, left, top));
-                above.Add(frame);
-                if (tuning is not null)
-                {
-                    above.Add(header!);
-                }
             }
 
+            // Read before the pieces are joined: Combine frees them.
+            string songRows = MarkOf(above.Where(piece => piece != frame));
             lines.Add(new EditorLine(
-                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, above, left, top), left, top,
-                barSpots, staffSpots, beatSpots, noteSpots, fields));
+                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, above, frame, left, top), left, top,
+                barSpots, staffSpots, beatSpots, noteSpots, fields)
+            {
+                SongRowsAbove = songRows,
+            });
         }
 
         // Pieces that belong to no line (alphaTab's credit line after the music) are not kept.
@@ -540,6 +565,15 @@ public sealed class EditorPage : IDisposable
     }
 
     private static SpotBox Box(Bounds bounds, double left, double top) => new(bounds.X - left, bounds.Y - top, bounds.W, bounds.H);
+
+    private static string MarkOf(IEnumerable<Piece> pieces) => string.Concat(pieces.Select(piece =>
+    {
+        using var bitmap = new SKBitmap((int)Math.Ceiling(piece.Picture.CullRect.Width), (int)Math.Ceiling(piece.Picture.CullRect.Height));
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
+        canvas.DrawPicture(piece.Picture);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bitmap.Bytes));
+    }));
 
     /// <summary>
     /// The box of the drawn pixels of a piece (whatever their colour), in the line's units; null when nothing is drawn. <paramref name="within"/> (the piece's own
@@ -600,15 +634,18 @@ public sealed class EditorPage : IDisposable
         return spots;
     }
 
-    /// <summary>The line's pieces joined into one picture, with the pieces drawn above it (the title frame and tuning; their empty margins left of the line are cut off).</summary>
-    private static SKPicture Combine(List<Piece> own, List<Piece> above, double left, double top)
+    /// <summary>
+    /// The line's pieces joined into one picture, with the pieces drawn above it (title frame, tuning, chord boxes; their empty margins left of the line are cut off).
+    /// A short line is made as wide as the tuning and the boxes need; the title frame does not widen it.
+    /// </summary>
+    private static SKPicture Combine(List<Piece> own, List<Piece> above, Piece? frame, double left, double top)
     {
         if (own.Count == 1 && above.Count == 0)
         {
             return own[0].Picture;
         }
 
-        double right = own.Max(piece => piece.X + piece.Picture.CullRect.Width);
+        double right = own.Concat(above.Where(piece => piece != frame)).Max(piece => piece.X + piece.Picture.CullRect.Width);
         double bottom = own.Max(piece => piece.Y + piece.Picture.CullRect.Height);
         using var recorder = new SKPictureRecorder();
         var canvas = recorder.BeginRecording(SKRect.Create((float)(right - left), (float)(bottom - top)));

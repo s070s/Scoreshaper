@@ -38,6 +38,13 @@ internal static class RollDrawing
     public static void DrawText(SKCanvas canvas, string text, float x, float middleY, SKFont font, SKPaint paint, bool alignRight = false)
     {
         float baseline = middleY + (font.Size * 0.36f);
-        canvas.DrawText(text, x, baseline, alignRight ? SKTextAlign.Right : SKTextAlign.Left, font, paint);
+        // A name may hold letters the roll's font lacks, so it is drawn run by run.
+        float left = alignRight ? x - SheetFonts.MeasureText(text, font) : x;
+        foreach (var (run, typeface) in SheetFonts.Runs(text, font.Typeface))
+        {
+            using var runFont = SheetFonts.WithTypeface(font, typeface);
+            canvas.DrawText(run, left, baseline, SKTextAlign.Left, runFont, paint);
+            left += runFont.MeasureText(run);
+        }
     }
 }

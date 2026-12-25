@@ -15,6 +15,9 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
     /// <summary>Section names that start in this line, with their distance from the line's left edge.</summary>
     public IReadOnlyList<SectionLabel> Labels { get; init; } = [];
 
+    /// <summary>The song's numbers of the line's later bars, when every bar is numbered (the first one is <see cref="SongBar"/>).</summary>
+    public IReadOnlyList<BarNumberMark> BarNumbers { get; init; } = [];
+
     /// <summary>The piece's size as a share of the chosen note size (below 1 when drawn smaller to fit more bars on a line).</summary>
     public double Size { get; init; } = 1;
 
@@ -25,11 +28,17 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
 /// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts.</summary>
 public sealed record SectionLabel(double X, string Text);
 
+/// <summary>A bar's number drawn above it, with its distance from the line's left edge.</summary>
+public sealed record BarNumberMark(double X, int Number);
+
 /// <summary>The drawn pieces of one part, top to bottom, and the music symbols the font could not draw.</summary>
 public sealed record SheetDrawing(IReadOnlyList<SheetPiece> Pieces, IReadOnlyCollection<int> MissingSymbols)
 {
     /// <summary>The size of the lines of music as a share of the chosen note size (the tuning and chord boxes may differ).</summary>
     public double MusicSize => Pieces.FirstOrDefault(piece => piece.FirstBar != SheetRenderer.NoBar)?.Size ?? 1;
+
+    /// <summary>Letters of the music's texts that could not be printed as written (<see cref="SheetFonts.LetterNotice"/>).</summary>
+    public IReadOnlyCollection<int> UnprintedLetters { get; init; } = [];
 }
 
 /// <summary>Lays out and draws a score with alphaTab's page layout onto vector pictures (SheetCanvas).</summary>
@@ -38,6 +47,9 @@ public static class SheetRenderer
     private const string EngineName = "scoreshaper-sheet";
     /// <summary>alphaTab's number for "no bar" on pieces that are not a line of music.</summary>
     public const int NoBar = -1;
+    /// <summary>The narrowest a long beat text is broken to.</summary>
+    private const double NarrowestTextMillimetres = 25;
+    private const double PointsPerMillimetre = 72.0 / 25.4;
     /// <summary>"Let alphaTab choose" for bars per line.</summary>
     private const int AutomaticBarsPerRow = -1;
 
@@ -69,43 +81,44 @@ public static class SheetRenderer
     /// <param name="families">Each track's instrument family as decided on the whole song, or null to decide here.</param>
     /// <param name="songBars">The song's own bar number (1-based) of each bar of the score, or null to number the lines by the
     /// score's own bars. Written out rounds (practice speeds) repeat the list.</param>
+    /// <param name="chosenNumbers">The bar numbers chosen for the song, or null to read them from the score (a copy read from
+    /// bytes no longer knows that Every bar was chosen).</param>
     public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null,
-        IReadOnlyList<int>? songBars = null)
+        IReadOnlyList<int>? songBars = null, BarNumberDisplay? chosenNumbers = null)
     {
-        bool numbersBySong = SongBarsFit(score, songBars);
+        var numbers = new SongNumbers(SongBarsFit(score, songBars) ? songBars : null, chosenNumbers ?? Editing.BarNumberChoice.PrintDisplay(score));
         var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
-        var barNumbers = Editing.BarNumberChoice.PrintDisplay(score);
         var storedNames = Editing.StaffNameStyle.Of(score); // the print's own name look must not be read back as a choice of the song
-        PrepareForPrint(score, sheet, FamiliesOf(score, families), numbersBySong, barNumbers);
+        var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers);
         var settings = PrintSettings(sheet);
-        var renderer = new ScoreRenderer(settings) { Width = width };
-        var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
-        Exception? failure = null;
-        renderer.PartialRenderFinished.On(piece =>
-        {
-            if (piece.RenderResult is SKPicture picture)
-            {
-                int firstBar = (int)piece.FirstMasterBarIndex;
-                int songBar = numbersBySong && barNumbers != BarNumberDisplay.Hide && firstBar >= 0 ? songBars![firstBar % songBars.Count] : 0;
-                pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, firstBar) { SongBar = songBar }));
-            }
-        });
-        renderer.Error.On(error => failure = error);
+        var hiddenMarks = new List<Automation>();
+        var apartBars = new List<MasterBar>();
+        var wrappedTexts = new List<(Beat Beat, string Text)>();
+        var showTranscriber = HideTranscriber(score);
+        RenderedScore? rendered = null;
         try
         {
-            var trackIndexes = score.Tracks.Select(track => track.Index).ToList();
             // A slashed beat keeps its notes, and alphaTab would draw their signs over the slash: hidden for the drawing only.
             hiddenSigns = Editing.SlashedBeatSigns.Hide(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
-            renderer.RenderScore(score, trackIndexes, null!);
-            if (failure != null)
+            hiddenMarks = Editing.TempoMarkRoom.HideForSheet(score);
+            if (sheet.MultiBarRests)
             {
-                throw new InvalidDataException($"This part could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
+                apartBars = Editing.MultiBarRestRuns.SetApart(score, score.Tracks.ToList(), 0, score.MasterBars.Count - 1);
             }
 
-            var missing = renderer.Canvas is SheetCanvas canvas ? canvas.MissingSymbols : [];
-            var ordered = pieces.OrderBy(piece => piece.Top).Select(piece => WithSectionLabels(piece.Piece, piece.Left, score, renderer)).ToList();
-            return new SheetDrawing(KeepMusicPieces(ordered), missing);
+            rendered = Render(score, settings, width, numbers);
+            wrappedTexts = WrapLongTexts(rendered, settings, sheet, width);
+            if (wrappedTexts.Count > 0)
+            {
+                rendered.Discard();
+                rendered = null;
+                rendered = Render(score, settings, width, numbers);
+            }
+
+            var canvas = rendered.Renderer.Canvas as SheetCanvas;
+            var ordered = rendered.Pieces.OrderBy(piece => piece.Top).Select(piece => WithBandTexts(piece.Piece, piece.Left, score, rendered.Renderer, numbers)).ToList();
+            return new SheetDrawing(KeepMusicPieces(ordered), canvas?.MissingSymbols ?? []) { UnprintedLetters = canvas?.UnprintedLetters.ToList() ?? [] };
         }
         finally
         {
@@ -113,8 +126,97 @@ public static class SheetRenderer
             score.Stylesheet.BarNumberDisplay = stored;
             storedNames.ApplyTo(score);
             Editing.SlashedBeatSigns.Restore(hiddenSigns);
-            renderer.Destroy();
+            Editing.TempoMarkRoom.Restore(hiddenMarks);
+            Editing.MultiBarRestRuns.Rejoin(apartBars);
+            Editing.WrittenKeySignature.Restore(writtenKeys);
+            BeatTextWrap.Restore(wrappedTexts);
+            showTranscriber();
+            rendered?.Renderer.Destroy();
         }
+    }
+
+    /// <summary>The song's bar numbers of the score's bars (null: the score numbers them itself) and the chosen look.</summary>
+    private sealed record SongNumbers(IReadOnlyList<int>? Bars, BarNumberDisplay Display)
+    {
+        public int Of(int bar) => Bars![bar % Bars.Count];
+    }
+
+    private sealed record RenderedScore(ScoreRenderer Renderer, List<(double Top, double Left, SheetPiece Piece)> Pieces)
+    {
+        /// <summary>Drops a drawing that is made again.</summary>
+        public void Discard()
+        {
+            Pieces.ForEach(piece => piece.Piece.Picture.Dispose());
+            Renderer.Destroy();
+        }
+    }
+
+    private static RenderedScore Render(Score score, AlphaTab.Settings settings, double width, SongNumbers numbers)
+    {
+        var renderer = new ScoreRenderer(settings) { Width = width };
+        var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
+        Exception? failure = null;
+        renderer.PartialRenderFinished.On(piece =>
+        {
+            if (piece.RenderResult is SKPicture picture)
+            {
+                int firstBar = (int)piece.FirstMasterBarIndex;
+                int songBar = numbers.Bars != null && numbers.Display != BarNumberDisplay.Hide && firstBar >= 0 ? numbers.Of(firstBar) : 0;
+                pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, firstBar) { SongBar = songBar }));
+            }
+        });
+        renderer.Error.On(error => failure = error);
+        bool isDrawn = false;
+        try
+        {
+            renderer.RenderScore(score, score.Tracks.Select(track => track.Index).ToList(), null!);
+            if (failure != null)
+            {
+                throw new InvalidDataException($"This part could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
+            }
+
+            isDrawn = true;
+            return new RenderedScore(renderer, pieces);
+        }
+        finally
+        {
+            if (!isDrawn)
+            {
+                renderer.Destroy();
+            }
+        }
+    }
+
+    private static List<(Beat Beat, string Text)> WrapLongTexts(RenderedScore rendered, AlphaTab.Settings settings, SheetSettings sheet, double width)
+    {
+        if (rendered.Renderer.BoundsLookup is not { } lookup)
+        {
+            return [];
+        }
+
+        var style = settings.Display.Resources.ElementFonts.Get(NotationElement.EffectText)!;
+        using var font = new SKFont(SheetFonts.TextTypeface(style), (float)style.Size);
+        double rightEdge = width - settings.Display.Padding[0];
+        double paperMillimetres = SheetPdfWriter.MusicWidth(sheet.Paper) / PointsPerMillimetre;
+        double narrowest = NarrowestTextMillimetres * width / paperMillimetres;
+        return BeatTextWrap.Wrap(lookup, rightEdge, narrowest, text => SheetFonts.MeasureText(text, font));
+    }
+
+    /// <summary>
+    /// A file can switch on the line "Tabbed by" below the title, which has no switch in alphaTab's settings: it is hidden in the
+    /// song's style for the drawing. Returns what shows it again.
+    /// </summary>
+    private static Action HideTranscriber(Score score)
+    {
+        if (score.Style is not { } style || !style.HeaderAndFooter.Has(ScoreSubElement.Transcriber))
+        {
+            return () => { };
+        }
+
+        var line = style.HeaderAndFooter.Get(ScoreSubElement.Transcriber)!;
+        var wasVisible = line.IsVisible;
+        line.IsVisible = false;
+        return () => line.IsVisible = wasVisible;
     }
 
     /// <summary>True when the song's bar numbers cover the score's bars (once, or once per written out round).</summary>
@@ -174,7 +276,7 @@ public static class SheetRenderer
     }
 
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
-    private static void PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, bool numbersBySong, BarNumberDisplay barNumbers)
+    private static List<(Bar Bar, KeySignature Key)> PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, SongNumbers numbers)
     {
         foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
         {
@@ -191,7 +293,7 @@ public static class SheetRenderer
         var style = score.Stylesheet;
         // The song's own numbers are drawn by the sheet (SheetPiece.SongBar, on the first bar of each line), so alphaTab's count of the part's bars is off; a whole song
         // is numbered by alphaTab with the choice of the song (Bar numbers in the View menu).
-        style.BarNumberDisplay = numbersBySong ? BarNumberDisplay.Hide : barNumbers;
+        style.BarNumberDisplay = numbers.Bars != null ? BarNumberDisplay.Hide : numbers.Display;
         style.HideEmptyStaves = sheet.HideEmptyStaves;
         style.HideEmptyStavesInFirstSystem = false;
         style.MultiTrackMultiBarRest = sheet.MultiBarRests;
@@ -201,6 +303,7 @@ public static class SheetRenderer
         UseBassClefForBass(score, families);
         UseNeutralClefForDrums(score);
         GiveGraceGroupsOwnNames(score);
+        var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
         if (sheet.ConcertPitch)
         {
             // Every staff at the sounding pitch (the drawing only: this is a copy of the part).
@@ -208,14 +311,14 @@ public static class SheetRenderer
         }
         else
         {
-            // A written pitch also moves the key (this is a copy of the part, so the bars keep it).
-            Editing.WrittenKeySignature.Show(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
+            // A written pitch also moves the key, for the drawing only.
+            writtenKeys = Editing.WrittenKeySignature.Show(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
         }
 
         // A song whose track names were chosen in the Editor keeps its choice.
         if (Editing.StaffNames.Of(score) is not null)
         {
-            return;
+            return writtenKeys;
         }
 
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
@@ -225,13 +328,14 @@ public static class SheetRenderer
         style.OtherSystemsTrackNameMode = TrackNameMode.ShortName;
         style.FirstSystemTrackNameOrientation = TrackNameOrientation.Horizontal;
         style.OtherSystemsTrackNameOrientation = TrackNameOrientation.Horizontal;
+        return writtenKeys;
     }
 
     /// <summary>
-    /// The section names that start in this line of music, placed at their bars (alphaTab's bar positions count from
-    /// the whole drawing, so the line's own left edge is taken off).
+    /// The section names that start in this line of music and, when every bar has the song's number, the numbers of its later
+    /// bars, placed at their bars (alphaTab's bar positions count from the whole drawing, so the line's own left edge is taken off).
     /// </summary>
-    private static SheetPiece WithSectionLabels(SheetPiece piece, double pieceLeft, Score score, ScoreRenderer renderer)
+    private static SheetPiece WithBandTexts(SheetPiece piece, double pieceLeft, Score score, ScoreRenderer renderer, SongNumbers numbers)
     {
         var system = renderer.BoundsLookup?.StaffSystems
             .FirstOrDefault(candidate => candidate.Bars.Any(bar => (int)bar.Index == piece.FirstBar));
@@ -242,14 +346,16 @@ public static class SheetRenderer
 
         var labels = system.Bars
             .Where(bar => score.MasterBars[(int)bar.Index].Section != null)
-            .Select(bar => new SectionLabel(bar.VisualBounds.X - pieceLeft, SectionName(score.MasterBars[(int)bar.Index].Section)))
+            .Select(bar => new SectionLabel(bar.VisualBounds.X - pieceLeft, Editing.SectionMarker.TitleOf(score.MasterBars[(int)bar.Index].Section)))
             .Where(label => label.Text.Length > 0)
             .ToList();
-        return piece with { Labels = labels };
+        bool numbersEveryBar = numbers.Bars != null && numbers.Display == BarNumberDisplay.AllBars;
+        var barNumbers = system.Bars
+            .Where(bar => numbersEveryBar && (int)bar.Index != piece.FirstBar)
+            .Select(bar => new BarNumberMark(bar.VisualBounds.X - pieceLeft, numbers.Of((int)bar.Index)))
+            .ToList();
+        return piece with { Labels = labels, BarNumbers = barNumbers };
     }
-
-    private static string SectionName(Section? section) => section == null ? "" :
-        !string.IsNullOrWhiteSpace(section.Text) ? section.Text.Trim() : (section.Marker ?? "").Trim();
 
     /// <summary>
     /// The usual score abbreviations at the left of each line (Voc., Gtr. 1, Gtr. 2, Bass, Dr.): Guitar Pro gives most

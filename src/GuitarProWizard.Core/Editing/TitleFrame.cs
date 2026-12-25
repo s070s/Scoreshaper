@@ -24,7 +24,7 @@ public static class TitleFrame
 {
     private sealed record Part(ScoreSubElement Sub, NotationElement? Element, FieldKind? Kind);
 
-    // alphaTab's own order of the header (ScoreLayout.HeaderElements); the transcriber has no switch of its own and is hidden by alphaTab's default style.
+    // alphaTab's own order of the header (ScoreLayout.HeaderElements); the transcriber has no switch of its own: the song's style shows it (the sheet hides it there while it draws).
     private static readonly Part[] Parts =
     [
         new(ScoreSubElement.Title, NotationElement.ScoreTitle, FieldKind.Title),

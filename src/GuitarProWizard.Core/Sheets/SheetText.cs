@@ -7,8 +7,11 @@ namespace GuitarProWizard.Core.Sheets;
 /// about 2 MB) and still looks sharp at any zoom. Each text's outline is made once and moved into place: a sheet
 /// repeats the same tab numbers and names hundreds of times, and identical outlines pack far smaller in the PDF.
 /// </summary>
-internal sealed class SheetText : IDisposable
+internal sealed class SheetText(ISet<int>? unprinted = null) : IDisposable
 {
+    /// <summary>The letters of the drawn texts that did not come out as written (<see cref="SheetFonts.LettersNotPrinted"/>).</summary>
+    public ISet<int> Unprinted { get; } = unprinted ?? new HashSet<int>();
+
     private readonly Dictionary<(SKTypeface Typeface, float Size, string Text), (SKPath Outline, float Width)> outlines = [];
 
     public void Draw(SKCanvas canvas, string text, float x, float baselineY, SKTextAlign align, SKFont font, SKPaint paint)
@@ -47,8 +50,9 @@ internal sealed class SheetText : IDisposable
         var key = (font.Typeface, font.Size, text);
         if (!outlines.TryGetValue(key, out var found))
         {
-            found = (font.GetTextPath(text, new SKPoint(0, 0)), font.MeasureText(text, paint));
+            found = (SheetFonts.Outline(text, font), SheetFonts.MeasureText(text, font, paint));
             outlines[key] = found;
+            Unprinted.UnionWith(SheetFonts.LettersNotPrinted(text, font.Typeface));
         }
 
         return found;

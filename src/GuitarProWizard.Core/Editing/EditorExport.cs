@@ -66,9 +66,10 @@ public static class EditorExport
         }
 
         List<(string Path, byte[] Bytes)> files;
+        var notices = new HashSet<string>();
         try
         {
-            files = request.Format == ExportFormat.Pdf ? MakePdfFiles(score, request, sheet, bars) : MakePngFiles(score, request, sheet, bars);
+            files = request.Format == ExportFormat.Pdf ? MakePdfFiles(score, request, sheet, bars, notices) : MakePngFiles(score, request, sheet, bars, notices);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -76,7 +77,8 @@ public static class EditorExport
         }
 
         string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
-        return WriteAll(files, request.Folder, what);
+        var result = WriteAll(files, request.Folder, what);
+        return result.Problem.Length > 0 ? result : result with { Warning = string.Join(" ", notices.Where(notice => notice.Length > 0)) };
     }
 
     /// <summary>"Exported Song - All tracks.pdf." or "Exported 3 files."</summary>
@@ -171,7 +173,8 @@ public static class EditorExport
         return fits ? "" : $"Choose bars from 1 to {score.MasterBars.Count}, with the first bar before the last.";
     }
 
-    private static List<(string Path, byte[] Bytes)> MakePdfFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars)
+    private static List<(string Path, byte[] Bytes)> MakePdfFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars,
+        HashSet<string> notices)
     {
         var files = new List<(string Path, byte[] Bytes)>();
         if (request.OnePdfWithAllParts)
@@ -185,25 +188,31 @@ public static class EditorExport
             }
 
             string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension, 0);
-            files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), book.Make(sheet, score.Title).Bytes));
+            var made = book.Make(sheet, score.Title);
+            notices.Add(made.LetterNotice);
+            files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), made.Bytes));
             return files;
         }
 
         foreach (var part in request.Parts)
         {
             string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0);
-            files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), SongParts.PrintedSheet(score, part, sheet, bars).Bytes));
+            var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+            notices.Add(printed.LetterNotice);
+            files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), printed.Bytes));
         }
 
         return files;
     }
 
-    private static List<(string Path, byte[] Bytes)> MakePngFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars)
+    private static List<(string Path, byte[] Bytes)> MakePngFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars,
+        HashSet<string> notices)
     {
         var files = new List<(string Path, byte[] Bytes)>();
         foreach (var part in request.Parts)
         {
             var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+            notices.Add(printed.LetterNotice);
             var heading = SongParts.PrintedHeading(score, part);
             double scale = SheetWriter.DrawingScale(sheet);
             string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount);

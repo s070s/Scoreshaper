@@ -20,6 +20,9 @@ public sealed record TitleLayout(IReadOnlyList<string> Lines, float Size);
 public sealed record SheetFile(byte[] Bytes, int PageCount)
 {
     public SheetDrawing? Drawing { get; init; }
+
+    /// <summary>The sentence about letters that could not be printed as written, or "".</summary>
+    public string LetterNotice { get; init; } = "";
 }
 
 /// <summary>Puts the drawn lines of music on PDF pages with a heading on page 1 and page numbers on every page.</summary>
@@ -90,7 +93,7 @@ public static class SheetPdfWriter
         foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             string candidate = current.Length == 0 ? word : current + " " + word;
-            if (font.MeasureText(candidate) <= maxWidth)
+            if (SheetFonts.MeasureText(candidate, font) <= maxWidth)
             {
                 current = candidate;
                 continue;
@@ -102,7 +105,7 @@ public static class SheetPdfWriter
             }
 
             current = word;
-            while (font.MeasureText(current) > maxWidth)
+            while (SheetFonts.MeasureText(current, font) > maxWidth)
             {
                 int fitting = CountFittingLetters(current, maxWidth, font);
                 lines.Add(current[..fitting]);
@@ -121,7 +124,7 @@ public static class SheetPdfWriter
     private static int CountFittingLetters(string text, float maxWidth, SKFont font)
     {
         int count = 1;
-        while (count < text.Length && font.MeasureText(text[..(count + 1)]) <= maxWidth)
+        while (count < text.Length && SheetFonts.MeasureText(text[..(count + 1)], font) <= maxWidth)
         {
             count++;
         }
@@ -140,7 +143,7 @@ public static class SheetPdfWriter
     private static string CutToWidth(string textWithEllipsis, float maxWidth, SKFont font)
     {
         string text = textWithEllipsis[..^Ellipsis.Length];
-        while (text.Length > 0 && font.MeasureText(text + Ellipsis) > maxWidth)
+        while (text.Length > 0 && SheetFonts.MeasureText(text + Ellipsis, font) > maxWidth)
         {
             text = text[..^1];
         }
@@ -206,6 +209,7 @@ public static class SheetPdfWriter
             Modified = null,
         };
         var bookmarks = new List<PdfBookmark>();
+        var unprinted = sections.SelectMany(section => section.Drawing.UnprintedLetters).ToHashSet();
         using (var document = SKDocument.CreatePdf(stream, metadata))
         {
             int pagesBefore = 0;
@@ -217,7 +221,7 @@ public static class SheetPdfWriter
                 for (int pageIndex = 0; pageIndex < plans[sectionIndex].Count; pageIndex++)
                 {
                     var canvas = document.BeginPage(size.Width, size.Height);
-                    DrawPage(canvas, section.Drawing, section.Heading, size, plans[sectionIndex], pageIndex, drawingScale, $"Page {pagesBefore + pageIndex + 1} of {totalPages}");
+                    DrawPage(canvas, section.Drawing, section.Heading, size, plans[sectionIndex], pageIndex, drawingScale, $"Page {pagesBefore + pageIndex + 1} of {totalPages}", unprinted);
                     document.EndPage();
                 }
 
@@ -228,7 +232,7 @@ public static class SheetPdfWriter
         }
 
         byte[] bytes = stream.ToArray();
-        return new SheetFile(withBookmarks ? PdfBookmarks.Add(bytes, bookmarks) : bytes, totalPages);
+        return new SheetFile(withBookmarks ? PdfBookmarks.Add(bytes, bookmarks) : bytes, totalPages) { LetterNotice = SheetFonts.LetterNotice(unprinted) };
     }
 
     /// <summary>One page as a PNG picture (for checking the look; the PDF is drawn by the same code).</summary>
@@ -241,7 +245,7 @@ public static class SheetPdfWriter
         surface.Canvas.Clear(SKColors.White);
         surface.Canvas.Scale(zoom);
         int shownPage = Math.Min(pageIndex, pages.Count - 1);
-        DrawPage(surface.Canvas, drawing, heading, size, pages, shownPage, drawingScale, $"Page {shownPage + 1} of {pages.Count}");
+        DrawPage(surface.Canvas, drawing, heading, size, pages, shownPage, drawingScale, $"Page {shownPage + 1} of {pages.Count}", new HashSet<int>());
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
@@ -256,9 +260,10 @@ public static class SheetPdfWriter
         return PagePlanner.Plan(heights, pageSpace - firstHeadingHeight, pageSpace - otherHeadingHeight, MostExtraGap);
     }
 
-    private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale, string footer)
+    private static void DrawPage(SKCanvas canvas, SheetDrawing drawing, SheetHeading heading, SKSize size, List<List<PiecePlacement>> pages, int pageIndex, double drawingScale, string footer,
+        ISet<int> unprinted)
     {
-        using var letters = new SheetText();
+        using var letters = new SheetText(unprinted);
         float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, letters, heading, size) : DrawOtherHeading(canvas, letters, heading, size);
         DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale);
         DrawFooter(canvas, letters, footer, size);
@@ -310,7 +315,7 @@ public static class SheetPdfWriter
         using var paint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         float baseline = TopMargin + SmallSize;
         float maxWidth = size.Width - 2 * SideMargin;
-        if (font.MeasureText(text) > maxWidth)
+        if (SheetFonts.MeasureText(text, font) > maxWidth)
         {
             text = CutToWidth(text + Ellipsis, maxWidth, font);
         }
@@ -346,8 +351,8 @@ public static class SheetPdfWriter
         piece.Labels.Count > 0 ? LabelBandHeight : piece.SongBar > 0 ? NumberBandHeight : 0;
 
     /// <summary>
-    /// Section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a name never
-    /// covers the one before it.
+    /// The bar numbers, and the section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a
+    /// text never covers the one before it.
     /// </summary>
     private static void DrawBandText(SKCanvas canvas, SheetText letters, SheetPiece piece, float bandTop, float scale)
     {
@@ -360,23 +365,31 @@ public static class SheetPdfWriter
         using var textPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black };
         using var boxPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.6f, Style = SKPaintStyle.Stroke };
         float boxTop = bandTop + 1;
+        float baseline = boxTop + LabelBoxHeight - LabelPadding - 0.5f;
         float firstFreeX = SideMargin;
         if (piece.SongBar > 0)
         {
             // The song's number of the line's first bar, at the line's left edge like a printed score's bar numbers.
             string number = piece.SongBar.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            letters.Draw(canvas, number, SideMargin, boxTop + LabelBoxHeight - LabelPadding - 0.5f, SKTextAlign.Left, font, textPaint);
-            firstFreeX = SideMargin + font.MeasureText(number, textPaint) + LabelGap;
+            letters.Draw(canvas, number, SideMargin, baseline, SKTextAlign.Left, font, textPaint);
+            firstFreeX = SideMargin + SheetFonts.MeasureText(number, font, textPaint) + LabelGap;
         }
 
-        foreach (var label in piece.Labels)
+        // At one bar its number comes before its section name (the sort keeps the order of equal places).
+        var numbers = piece.BarNumbers.Select(mark => (mark.X, Text: mark.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), IsBoxed: false));
+        var names = piece.Labels.Select(label => (label.X, label.Text, IsBoxed: true));
+        foreach (var (x, text, isBoxed) in numbers.Concat(names).OrderBy(mark => mark.X))
         {
-            float left = Math.Max(SideMargin + (float)label.X * scale, firstFreeX);
-            float boxWidth = font.MeasureText(label.Text, textPaint) + 2 * LabelPadding;
-            canvas.DrawRect(left, boxTop, boxWidth, LabelBoxHeight, boxPaint);
-            float baseline = boxTop + LabelBoxHeight - LabelPadding - 0.5f;
-            letters.Draw(canvas, label.Text, left + LabelPadding, baseline, SKTextAlign.Left, font, textPaint);
-            firstFreeX = left + boxWidth + LabelGap;
+            float left = Math.Max(SideMargin + (float)x * scale, firstFreeX);
+            float padding = isBoxed ? LabelPadding : 0;
+            float width = SheetFonts.MeasureText(text, font, textPaint) + 2 * padding;
+            if (isBoxed)
+            {
+                canvas.DrawRect(left, boxTop, width, LabelBoxHeight, boxPaint);
+            }
+
+            letters.Draw(canvas, text, left + padding, baseline, SKTextAlign.Left, font, textPaint);
+            firstFreeX = left + width + LabelGap;
         }
     }
 

@@ -34,6 +34,9 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
     /// <summary>Music symbols the music font cannot draw; a sheet with any of them is not made.</summary>
     public HashSet<int> MissingSymbols { get; } = [];
 
+    /// <summary>Letters of the drawn texts that did not come out as written.</summary>
+    public IEnumerable<int> UnprintedLetters => letters.Unprinted;
+
     public AlphaTab.Settings Settings { get; set; } = null!;
 
     public AlphaTabFont Font { get; set; } = new("Arial", 10, FontStyle.Plain, FontWeight.Regular);
@@ -138,8 +141,8 @@ internal sealed class SheetCanvas : ICanvas, IDisposable
     {
         using var font = TextFont();
         using var paint = new SKPaint();
-        float width = font.MeasureText(text, out SKRect bounds, paint);
-        return new MeasuredText(width, bounds.Height);
+        var (width, height) = SheetFonts.MeasureInk(text, font, paint);
+        return new MeasuredText(width, height);
     }
 
     public void FillMusicFontSymbol(double x, double y, double relativeScale, MusicFontSymbol symbol, bool? centerAtPosition)

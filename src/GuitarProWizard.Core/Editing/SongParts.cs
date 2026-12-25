@@ -202,7 +202,8 @@ public static class SongParts
     public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null)
     {
         var songBars = bars is { } span ? Enumerable.Range(span.First, span.Last - span.First + 1).ToList() : null;
-        // The part's bytes lose the session's choice of bars per line, so it is read here from the open song.
-        return SheetWriter.Make(PrintableBytes(score, part, bars), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars);
+        // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song.
+        return SheetWriter.Make(PrintableBytes(score, part, bars), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars,
+            barNumbers: BarNumberChoice.PrintDisplay(score));
     }
 }

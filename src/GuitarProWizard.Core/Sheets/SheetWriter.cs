@@ -25,7 +25,8 @@ public static class SheetWriter
     private const int FewestBarsPerLine = 2;
 
     /// <summary>The part's file bytes and, when known, each track's instrument family as decided on the whole song.</summary>
-    private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families, IReadOnlyList<int>? SongBars);
+    private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families, IReadOnlyList<int>? SongBars,
+        AlphaTab.Model.BarNumberDisplay? BarNumbers = null);
 
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
     /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
@@ -33,9 +34,10 @@ public static class SheetWriter
     /// which the part may no longer carry), or null to decide on the part.</param>
     /// <param name="songBars">The song's own bar number (1-based) of each bar of the part, shown at the start of each line, or
     /// null to number the lines by the part's own bars.</param>
+    /// <param name="barNumbers">The bar numbers chosen for the open song, or null to read them from the bytes.</param>
     public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
-        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null) =>
-        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars), heading, sheet, readPart), "The sheet writer did not finish for this part");
+        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null, AlphaTab.Model.BarNumberDisplay? barNumbers = null) =>
+        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars, barNumbers), heading, sheet, readPart), "The sheet writer did not finish for this part");
 
     /// <summary>Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</summary>
     public static double DrawingScale(SheetSettings sheet)
@@ -91,7 +93,7 @@ public static class SheetWriter
     {
         try
         {
-            return SheetRenderer.Draw(copy, sheet, width, source.Families, source.SongBars);
+            return SheetRenderer.Draw(copy, sheet, width, source.Families, source.SongBars, source.BarNumbers);
         }
         catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
         {
@@ -110,7 +112,7 @@ public static class SheetWriter
             };
             var fresh = ScoreReader.Load(source.GuitarProBytes);
             SheetCleaner.Clean(fresh, plainer);
-            return SheetRenderer.Draw(fresh, plainer, width, source.Families, source.SongBars);
+            return SheetRenderer.Draw(fresh, plainer, width, source.Families, source.SongBars, source.BarNumbers);
         }
     }
 
@@ -162,8 +164,8 @@ public static class SheetWriter
     {
         try
         {
-            // A wider layout drawn at a smaller scale fills the same paper width with more music. Drawing the tidied
-            // copy again gives the same result as a fresh read (alphaTab keeps the score as it is), so no file is read.
+            // A wider layout drawn at a smaller scale fills the same paper width with more music. The renderer puts back
+            // what it changes, so drawing the tidied copy again gives the same result as a fresh read and no file is read.
             var drawing = DrawWithFallback(source, copy, sheet, width / size);
             var smallerPieces = drawing.Pieces.Select(piece => piece with { Size = size }).ToList();
             return drawing with { Pieces = smallerPieces };
@@ -184,7 +186,8 @@ public static class SheetWriter
         var music = smaller.Pieces.SkipWhile(IsAboveTheMusic);
         var pieces = header.Concat(music).ToList();
         var missingSymbols = normal.MissingSymbols.Union(smaller.MissingSymbols).ToList();
-        return new SheetDrawing(pieces, missingSymbols);
+        var unprintedLetters = normal.UnprintedLetters.Union(smaller.UnprintedLetters).ToList();
+        return new SheetDrawing(pieces, missingSymbols) { UnprintedLetters = unprintedLetters };
     }
 
     /// <summary>True for the tuning and chord boxes drawn above the first line of music (they belong to no bar).</summary>
