@@ -15,6 +15,11 @@ public static class GuitarProFileLosses
 {
     private const string ScoreEntryName = "Content/score.gpif";
     private const string StylesheetEntryName = "Content/BinaryStylesheet";
+    private const string AssetFolder = "Content/Assets/";
+    private const string StoredInTheFile = "Local";
+    private const int VolumeParameter = 12; // its place in the channel strip's list of numbers
+    private const double StandardVolume = 0.8; // what a save writes for the audio track
+    private const double VolumeTolerance = 0.001;
     private const string PanAutomation = "DSPParam_11";
     private const string VolumeAutomation = "DSPParam_12";
     private const int TargetSlideFlags = 1 | 2; // shift and legato slides go to a next note
@@ -28,6 +33,8 @@ public static class GuitarProFileLosses
         VolumeChanges,
         PanChanges,
         AudioTrack,
+        AudioTrackNotStored,
+        AudioTrackSound,
         PageSettings,
         PartialCapo,
     }
@@ -122,7 +129,8 @@ public static class GuitarProFileLosses
             return;
         }
 
-        var score = new ScoreText(losses, laterNotes);
+        bool hasStoredAudio = zip.Entries.Any(asset => asset.FullName.StartsWith(AssetFolder, StringComparison.OrdinalIgnoreCase));
+        var score = new ScoreText(losses, laterNotes, hasStoredAudio);
         using var reader = XmlReader.Create(entry.Open(), new XmlReaderSettings { CloseInput = true });
         while (reader.Read())
         {
@@ -169,6 +177,8 @@ public static class GuitarProFileLosses
         Loss.VolumeChanges => "volume changes",
         Loss.PanChanges => "pan changes",
         Loss.AudioTrack => "the switched-off audio track",
+        Loss.AudioTrackNotStored => "the song's audio track",
+        Loss.AudioTrackSound => "the audio track's pitch change and volume",
         Loss.PageSettings => "page settings",
         _ => "the partial capo",
     };
@@ -182,7 +192,7 @@ public static class GuitarProFileLosses
     }
 
     /// <summary>What the elements of score.gpif say, taken one at a time.</summary>
-    private sealed class ScoreText(SortedSet<Loss> losses, LaterNoteMarks laterNotes)
+    private sealed class ScoreText(SortedSet<Loss> losses, LaterNoteMarks laterNotes, bool hasStoredAudio)
     {
         private string element = "";
         private string property = "";
@@ -194,6 +204,8 @@ public static class GuitarProFileLosses
         private bool isAfterTheStart;
         private bool isInAutomation;
         private bool isInBackingTrack;
+        private string audioSource = "";
+        private bool hasOwnAudioSound;
         private bool hasPartialCapoFret;
 
         public void Start(XmlReader reader)
@@ -244,7 +256,7 @@ public static class GuitarProFileLosses
             }
             else if (name == "BackingTrack")
             {
-                isInBackingTrack = false;
+                EndBackingTrack();
             }
             else if (name == "Automation")
             {
@@ -261,6 +273,15 @@ public static class GuitarProFileLosses
                     break;
                 case "Enabled" when isInBackingTrack && value == "false":
                     losses.Add(Loss.AudioTrack);
+                    break;
+                case "Source" when isInBackingTrack:
+                    audioSource = value;
+                    break;
+                case "Semitones" or "Cents" when isInBackingTrack:
+                    hasOwnAudioSound = hasOwnAudioSound || NumberOf(value) != 0;
+                    break;
+                case "Parameters" when isInBackingTrack:
+                    hasOwnAudioSound = hasOwnAudioSound || HasOwnVolume(value);
                     break;
                 case "Type" when isInAutomation:
                     automationType = value;
@@ -284,6 +305,31 @@ public static class GuitarProFileLosses
                     SetIds(value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
                     break;
             }
+        }
+
+        /// <summary>A switched-off track is named already. A save keeps only a recording that is in the file, and only its sound.</summary>
+        private void EndBackingTrack()
+        {
+            isInBackingTrack = false;
+            if (audioSource.Length == 0 || losses.Contains(Loss.AudioTrack))
+            {
+                return;
+            }
+
+            if (audioSource != StoredInTheFile || !hasStoredAudio)
+            {
+                losses.Add(Loss.AudioTrackNotStored);
+            }
+            else if (hasOwnAudioSound)
+            {
+                losses.Add(Loss.AudioTrackSound);
+            }
+        }
+
+        private static bool HasOwnVolume(string parameters)
+        {
+            string[] numbers = parameters.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return numbers.Length > VolumeParameter && Math.Abs(NumberOf(numbers[VolumeParameter]) - StandardVolume) > VolumeTolerance;
         }
 
         private void SetIds(string[] ids)

@@ -47,6 +47,56 @@ public sealed class GuitarProFileLossesTests : IDisposable
         Assert.Equal(expected, SentenceFor($"<BackingTrack><Enabled>{enabled}</Enabled></BackingTrack>"));
     }
 
+    private const string NotStored = "The song's audio track in this file cannot be kept.";
+    private const string SoundReset = "The audio track's pitch change and volume in this file cannot be kept.";
+    private const string StandardStrip = "0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.0 0.5 0.5 0.800000 0.5 0.5 0.5";
+
+    private static string AudioTrack(string source, string semitones = "0", string cents = "0", string strip = StandardStrip) =>
+        $"<BackingTrack><Enabled>true</Enabled><Source>{source}</Source><AssetId>0</AssetId><ChannelStrip><Parameters>{strip}</Parameters></ChannelStrip>" +
+        $"<Semitones>{semitones}</Semitones><Cents>{cents}</Cents></BackingTrack>";
+
+    private string SentenceWithStoredAudio(string elements)
+    {
+        string path = GuitarProFiles.Write(folder, $"{Guid.NewGuid():N}.gp", elements);
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            using var entry = zip.CreateEntry("Content/Assets/band.ogg").Open();
+            entry.Write("sound"u8);
+        }
+
+        return GuitarProFileLosses.Sentence(path);
+    }
+
+    [Theory]
+    [InlineData("YouTube")]
+    [InlineData("Local")]
+    public void AnAudioTrackThatIsNotInTheFile_IsNamed(string source)
+    {
+        Assert.Equal(NotStored, SentenceFor(AudioTrack(source)));
+    }
+
+    [Theory]
+    [InlineData("0", "0", StandardStrip, "")]
+    [InlineData("2", "0", StandardStrip, SoundReset)]
+    [InlineData("0", "-15", StandardStrip, SoundReset)]
+    [InlineData("0", "0", "0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.0 0.5 0.5 0.6 0.5 0.5 0.5", SoundReset)]
+    public void AStoredAudioTrack_IsNamedWhenItsPitchOrVolumeIsNotTheStandard(string semitones, string cents, string strip, string expected)
+    {
+        Assert.Equal(expected, SentenceWithStoredAudio(AudioTrack("Local", semitones, cents, strip)));
+    }
+
+    [Fact]
+    public void TheAudioTrackOfAFileScoreShaperWrote_IsKept()
+    {
+        var score = TestSongs.FromBarFrets(0);
+        score.BackingTrack = new AlphaTab.Model.BackingTrack { RawAudioFile = new AlphaTab.Core.EcmaScript.Uint8Array(new byte[] { 1, 2, 3 }) };
+        string path = Path.Combine(folder.Path, "audio.gp");
+        File.WriteAllBytes(path, GuitarProWriter.ToBytes(score));
+
+        Assert.Equal("", GuitarProFileLosses.Sentence(path));
+        Assert.NotNull(ScoreReader.LoadFile(path).BackingTrack?.RawAudioFile);
+    }
+
     [Theory]
     [InlineData(2, "000111", "The partial capo in this file cannot be kept.")]
     [InlineData(2, "000000", "")]

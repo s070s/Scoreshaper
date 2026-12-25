@@ -340,6 +340,12 @@ public sealed partial class SongProcessor
             return null;
         }
 
+        // Parts are built from the bars and tracks only, so a recording inside the song stays behind.
+        if (song.Score.BackingTrack?.RawAudioFile != null)
+        {
+            report.Warnings.Add("The parts do not hold the song's audio track.");
+        }
+
         var changed = ChangePitch(report, song);
         if (changed == null)
         {

@@ -741,6 +741,29 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Empty(Directory.GetFiles(Path.Combine(output, "song"), "*.gp"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASongWithAnAudioTrack_SaysThatThePartsDoNotHoldIt(bool hasAudioTrack)
+    {
+        string songFolder = Path.Combine(root, "audio");
+        Directory.CreateDirectory(songFolder);
+        var score = TestSongs.FromBarFrets(0, 2, 3, 5);
+        if (hasAudioTrack)
+        {
+            score.BackingTrack = new AlphaTab.Model.BackingTrack { RawAudioFile = new AlphaTab.Core.EcmaScript.Uint8Array(new byte[] { 1, 2, 3 }) };
+        }
+
+        File.WriteAllBytes(Path.Combine(songFolder, "band.gp"), TestSongs.ToGuitarProBytes(score));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Input.InputFolder = songFolder;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var warnings = Assert.Single(result.Files).Warnings;
+        Assert.Equal(hasAudioTrack, warnings.Contains("The parts do not hold the song's audio track."));
+    }
+
     private static int CountBars(string ranges)
     {
         int total = 0;
