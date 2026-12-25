@@ -1,9 +1,11 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Tests.Midi;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -259,6 +261,123 @@ public class EditorSongsTests
         Assert.Equal("The tempo of the MIDI file is not the tempo of the song. Make them the same first.", tempoResult.Message);
         Assert.Equal(0, history.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(song));
+    }
+
+    private const string SaveUnderAnotherName = " Save it under another name to keep the original file.";
+
+    private static byte[] CutOffMidi()
+    {
+        var notes = Enumerable.Range(0, 16).SelectMany(index => MidiTestFiles.NoteEvents(index * MidiTestFiles.Quarter, (index + 1) * MidiTestFiles.Quarter, 60));
+        byte[] whole = MidiTestFiles.BytesOf(MidiTestFiles.Chunk(notes));
+        return whole[..^30];
+    }
+
+    private static Score SongWithTempoZero(params int[] bars)
+    {
+        var score = TestSongs.FromBarFrets(0, 2, 3, 5, 7);
+        foreach (int bar in bars)
+        {
+            score.MasterBars[bar].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 0 });
+        }
+
+        return score;
+    }
+
+    private static string NoticeOf(string name, byte[] bytes)
+    {
+        using var folder = new TempFolder("notice");
+        return Created(EditorSongs.Open(Write(folder, name, bytes), "", "")).Notice;
+    }
+
+    [Fact]
+    public void Open_ACutOffMidiFile_SaysSoInTheNotice()
+    {
+        string notice = NoticeOf("cut.mid", CutOffMidi());
+
+        Assert.StartsWith("This MIDI file ends early (", notice, StringComparison.Ordinal);
+        Assert.EndsWith("may be missing." + SaveUnderAnotherName, notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Open_AMidiDrumSoundThatCannotBeWritten_SaysSoInTheNotice()
+    {
+        const int DrumChannel = 9;
+        var kick = MidiTestFiles.NoteEvents(0, MidiTestFiles.Quarter, 36, DrumChannel);
+        var unknown = MidiTestFiles.NoteEvents(MidiTestFiles.Quarter, 2 * MidiTestFiles.Quarter, 82, DrumChannel);
+
+        string notice = NoticeOf("drums.mid", MidiTestFiles.BytesOf(MidiTestFiles.Chunk(kick.Concat(unknown))));
+
+        Assert.Contains("1 note could not be written", notice, StringComparison.Ordinal);
+        Assert.EndsWith(SaveUnderAnotherName, notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Open_ASongWithATempoOfZero_SaysSoInTheNotice()
+    {
+        string notice = NoticeOf("zero.gp", TestSongs.ToGuitarProBytes(SongWithTempoZero(1)));
+
+        Assert.Equal("Bar 2: a tempo of 0 BPM was ignored.", notice);
+    }
+
+    [Fact]
+    public void Open_MoreThanThreeWarnings_NamesThreeAndCountsTheRest()
+    {
+        string notice = NoticeOf("zeros.gp", TestSongs.ToGuitarProBytes(SongWithTempoZero(1, 2, 3, 4)));
+
+        Assert.Equal("Bar 2: a tempo of 0 BPM was ignored. Bar 3: a tempo of 0 BPM was ignored. Bar 4: a tempo of 0 BPM was ignored. And 1 more.", notice);
+    }
+
+    [Fact]
+    public void Open_ACheckListThatCannotBeRead_SaysSoInTheNotice()
+    {
+        using var folder = new TempFolder("badlist");
+        string path = Write(folder, "audio.gp", TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0)));
+        using (var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            using var entry = zip.CreateEntry(Core.Audio.AudioCheckFile.EntryName).Open();
+            entry.Write("{"u8);
+        }
+
+        var song = Created(EditorSongs.Open(path, "", ""));
+
+        Assert.Equal("The list of notes to check in this file cannot be read, so the song opens as an ordinary song.", song.Notice);
+    }
+
+    [Theory]
+    [InlineData("\\track \"A\" :4 27.1 0.6 0.6 0.6 |")]
+    [InlineData(SongBars)]
+    public void Open_AHighFretOrACleanSong_HasNoNotice(string bars)
+    {
+        string notice = NoticeOf("fine.gp", TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(Header + bars)));
+
+        Assert.Equal("", notice);
+    }
+
+    [Fact]
+    public void Restore_ABackupCopy_KeepsTheNoticeOfItsOpening()
+    {
+        using var folder = new TempFolder("restorenotice");
+        var backups = new EditorBackups(Path.Combine(folder.Path, "backups"), isDemo: false);
+        Assert.Equal("", backups.Write(new BackupInfo(Path.Combine(folder.Path, "song.gp"), "", "song.gp"), SongWithTempoZero(1)));
+
+        var restored = Created(EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, folder.Path));
+
+        Assert.Equal("Bar 2: a tempo of 0 BPM was ignored.", restored.Notice);
+    }
+
+    [Fact]
+    public void Roll_ACutOffMidiFile_SaysSoBehindTheAddedNotes()
+    {
+        using var folder = new TempFolder("rollcut");
+        string path = Write(folder, "cut.mid", CutOffMidi());
+
+        var read = RollMidiImport.Read(path);
+        string line = RollMidiImport.AddedLine(3, path, read.Warning);
+
+        Assert.NotNull(read.Song);
+        Assert.StartsWith("This MIDI file ends early (", read.Warning, StringComparison.Ordinal);
+        Assert.Equal($"Added 3 notes from cut.mid. {read.Warning}", line);
+        Assert.Equal("Added 1 note from cut.mid.", RollMidiImport.AddedLine(1, path, ""));
     }
 
     [Fact]

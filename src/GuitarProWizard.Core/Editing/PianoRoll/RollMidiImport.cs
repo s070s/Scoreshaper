@@ -4,8 +4,11 @@ using GuitarProWizard.Core.Midi;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The result of reading a .mid file for the roll: the song, or a plain sentence saying why not.</summary>
-public sealed record RollMidiRead(MidiSong? Song, string Problem);
+/// <summary>
+/// The result of reading a .mid file for the roll: the song, or a plain sentence saying why not.
+/// <paramref name="Warning"/> is what the reading had to say about the song ("" for nothing).
+/// </summary>
+public sealed record RollMidiRead(MidiSong? Song, string Problem, string Warning = "");
 
 /// <summary>
 /// Notes of a MIDI file into the roll (FR-N21 drop a .mid on the roll, FR-N22 merge a MIDI file into the track), without any window. The notes keep their
@@ -30,12 +33,21 @@ public static class RollMidiImport
     {
         try
         {
-            return new RollMidiRead(MidiFileReader.Read(ScoreReader.ReadSongFile(path)), "");
+            var warnings = new List<string>();
+            var song = MidiFileReader.Read(ScoreReader.ReadSongFile(path), warnings);
+            return new RollMidiRead(song, "", string.Join(" ", warnings));
         }
         catch (Exception error)
         {
             return new RollMidiRead(null, ReadFailures.Describe(error, path));
         }
+    }
+
+    /// <summary>The line after the notes of a file went in, with what the reading warned about behind it.</summary>
+    public static string AddedLine(int count, string path, string warning)
+    {
+        string added = $"Added {count} {(count == 1 ? "note" : "notes")} from {Path.GetFileName(path)}.";
+        return warning.Length == 0 ? added : $"{added} {warning}";
     }
 
     /// <summary>FR-N22: the notes of every part of the file that fits the track (drum parts for a drum track, the others for the rest) go in at the time the file has them.</summary>

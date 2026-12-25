@@ -15,7 +15,7 @@ public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
 
 /// <summary>
 /// A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).
-/// <paramref name="Notice"/> is the sentence the Editor shows once the song is open ("" for none): a text tab says its rhythm is a guess.
+/// <paramref name="Notice"/> is the sentence the Editor shows once the song is open ("" for none): what the opening warned about, or that a text tab's rhythm is a guess.
 /// </summary>
 public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
     AudioCheck? AudioCheck = null, string Notice = "");
@@ -31,6 +31,8 @@ public static class EditorSongs
     private const int DefaultUnit = 4;
     public const double DefaultTempo = 120;
     private const string NotMidi = "This is not a MIDI file. Choose a .mid file.";
+    private const int MostWarningsNamed = 3;
+    private const string KeepTheMidiFile = "Save it under another name to keep the original file.";
 
     // A one-track song with one whole rest; its track is replaced by the one the musician chose.
     private const string StartSong = "\\title \"Untitled\" . \\track \"Start\" :1 r |";
@@ -98,6 +100,7 @@ public static class EditorSongs
         var warnings = new List<string>();
         Score score;
         string notice = "";
+        bool isMidi = false;
         try
         {
             byte[] bytes = ScoreReader.ReadSongFile(path);
@@ -114,7 +117,9 @@ public static class EditorSongs
             }
             else
             {
-                score = SongProcessor.ReadScore(bytes, warnings, out _);
+                isMidi = MidiImporter.IsMidi(bytes);
+                // High frets lose nothing and Check song lists them, so the opening does not warn about them.
+                score = SongProcessor.ReadScore(bytes, warnings, out _, warnsOfNoteRange: false);
             }
         }
         catch (Exception error)
@@ -124,7 +129,33 @@ public static class EditorSongs
 
         var place = IsInside(path, saveFolder) ? SongPlace.SaveFolder : IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
         JumpCheck.RememberOpened(score);
-        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), ReadAudioCheck(path, warnings), notice), "");
+        // Read before the notice is made: a check list that cannot be read adds a warning of its own.
+        var audioCheck = ReadAudioCheck(path, warnings);
+        notice = NoticeOf(notice, warnings, isMidi);
+        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice), "");
+    }
+
+    /// <summary>The text tab's sentences and the first warnings of the opening; a MIDI file that lost something also says how to keep it.</summary>
+    private static string NoticeOf(string textTabNotice, List<string> warnings, bool isMidi)
+    {
+        var sentences = new List<string>();
+        if (textTabNotice.Length > 0)
+        {
+            sentences.Add(textTabNotice);
+        }
+
+        sentences.AddRange(warnings.Take(MostWarningsNamed));
+        if (warnings.Count > MostWarningsNamed)
+        {
+            sentences.Add($"And {warnings.Count - MostWarningsNamed} more.");
+        }
+
+        if (isMidi && warnings.Count > 0)
+        {
+            sentences.Add(KeepTheMidiFile);
+        }
+
+        return string.Join(" ", sentences);
     }
 
     /// <summary>The notice after a text tab was opened: the rhythm came from the spacing, the lines that were not part of a tab, and what the Song check found.</summary>

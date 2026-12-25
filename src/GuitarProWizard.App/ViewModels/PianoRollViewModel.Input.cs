@@ -297,7 +297,7 @@ public sealed partial class PianoRollViewModel
             Repaint();
         }
 
-        host.ShowNotice($"Added {command.Placed.Count} {(command.Placed.Count == 1 ? "note" : "notes")} from {Path.GetFileName(path)}.");
+        host.ShowNotice(RollMidiImport.AddedLine(command.Placed.Count, path, read.Warning));
         return EditResult.Done([]);
     }
 

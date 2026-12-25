@@ -289,7 +289,8 @@ Nothing changes in a song file until you save.
 ### Open a song or start a new one
 
 - **Open song…** (**Ctrl+O**) opens a song file of any kind ScoreShaper reads, and a **.txt** file that holds a text tab (see
-  **Open a text tab**). You can also drag a song file onto the Editor.
+  **Open a text tab**). You can also drag a song file onto the Editor. When something of the file could not be read (notes left out, a file that ends
+  early), a notice says so as the song opens; after a MIDI file it also says to save under another name to keep the original.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
   it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Compare…**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**

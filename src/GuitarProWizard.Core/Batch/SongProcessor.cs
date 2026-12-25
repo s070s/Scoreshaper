@@ -525,13 +525,18 @@ public sealed partial class SongProcessor
     /// Reads a song file the way every run does: MIDI files are converted, others are checked for safe nesting, and
     /// broken tempo marks are removed. changedOnLoad = the song no longer equals the file's bytes.
     /// </summary>
-    public static Score ReadScore(byte[] bytes, List<string> warnings, out bool changedOnLoad)
+    /// <param name="warnsOfNoteRange">False leaves out the sentences about high frets and pitches: nothing is lost by them.</param>
+    public static Score ReadScore(byte[] bytes, List<string> warnings, out bool changedOnLoad, bool warnsOfNoteRange = true)
     {
         if (MidiImporter.IsMidi(bytes))
         {
             changedOnLoad = true;
             var converted = MidiImporter.ToScore(bytes, warnings);
-            warnings.AddRange(OutputValidator.NoteRangeWarnings(converted));
+            if (warnsOfNoteRange)
+            {
+                warnings.AddRange(OutputValidator.NoteRangeWarnings(converted));
+            }
+
             WarnAboutSharedSounds(converted, warnings);
             return converted;
         }
@@ -542,7 +547,11 @@ public sealed partial class SongProcessor
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
-        warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
+        if (warnsOfNoteRange)
+        {
+            warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
+        }
+
         WarnAboutSharedSounds(score, warnings);
         changedOnLoad = tempoWarnings.Count > 0;
         return score;
