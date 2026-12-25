@@ -159,6 +159,8 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         {
             var from = source.Bars[barIndex];
             var to = target.Bars[barIndex];
+            // A bar with the percent sign has no notes of its own: without the sign the copy would be silent there.
+            to.SimileMark = from.SimileMark;
             while (to.Voices.Count < from.Voices.Count)
             {
                 to.AddVoice(new Voice { Id = nextVoiceId++ });

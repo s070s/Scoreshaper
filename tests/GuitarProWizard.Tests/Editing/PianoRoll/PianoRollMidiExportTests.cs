@@ -435,4 +435,18 @@ public class PianoRollMidiExportTests
         var beat = rig.Score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar].Voices[position.Voice].Beats[position.Beat];
         return beat.Notes.First(candidate => (int)candidate.String == note.NoteKey);
     }
+
+    [Fact]
+    public void AnExportOfLaterBars_PlaysTheSoundThatWasSetBeforeThem()
+    {
+        using var rig = new RollSaveRig("\\track \"Lead\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 7.6 r r r |");
+        Assert.True(rig.Screen.Apply(new SetSoundChangeCommand(0, 1, 30)).Success);
+        List<SelectedItem> lastBar = [new(new BeatPosition(0, 0, 2, 0, 0), null)];
+
+        byte[] midi = Export(rig, lastBar, Options());
+
+        var programs = MidiFile.Read(new MemoryStream(midi)).GetTimedEvents().Where(timed => timed.Event is ProgramChangeEvent)
+            .Select(timed => (int)((ProgramChangeEvent)timed.Event).ProgramNumber).ToList();
+        Assert.Contains(30, programs);
+    }
 }

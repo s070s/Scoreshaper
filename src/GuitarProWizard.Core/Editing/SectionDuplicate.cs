@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -205,6 +206,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         var ids = new IdSource(score).ScanNow();
         double nextVoiceId = Building.ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
         var copies = new List<Beat>();
+        var sectionOrder = Enumerable.Range(first, count).Select(index => (int?)index).ToList();
         foreach (var staff in staves)
         {
             for (int step = 0; step < count; step++)
@@ -212,14 +214,25 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
                 var from = staff.Bars[first + step];
                 var to = staff.Bars[last + 1 + step];
                 BarContent.Copy(from, to);
-                while (to.Voices.Count < from.Voices.Count)
+                // Another bar stands before the copy, so a percent sign that leads out of the section would play the wrong notes there.
+                bool isWrittenOut = from.SimileMark != SimileMark.None && !SimileWriter.KeepsItsSign(staff, sectionOrder, step);
+                var source = isWrittenOut ? SimileWriter.PlayedBar(from) : from;
+                while (to.Voices.Count < source.Voices.Count)
                 {
                     to.AddVoice(new Voice { Id = nextVoiceId++ });
                 }
 
-                for (int voiceIndex = 0; voiceIndex < from.Voices.Count; voiceIndex++)
+                for (int voiceIndex = 0; voiceIndex < source.Voices.Count; voiceIndex++)
                 {
-                    CopyVoice(from.Voices[voiceIndex], to.Voices[voiceIndex], ids, copies);
+                    CopyVoice(source.Voices[voiceIndex], to.Voices[voiceIndex], ids, copies);
+                }
+
+                if (isWrittenOut)
+                {
+                    to.SimileMark = SimileMark.None;
+                    PartFixer.ClearTieDestinations(to);
+                    var ownBeats = from.Voices.SelectMany(voice => voice.Beats).Select(BeatSnapshot.Copy).ToList();
+                    SimileWriter.KeepOwnSounds(ownBeats, SoundPlace.HeardBeat(to));
                 }
             }
         }

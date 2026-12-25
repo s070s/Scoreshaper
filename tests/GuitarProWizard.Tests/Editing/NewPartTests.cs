@@ -144,4 +144,16 @@ public class NewPartTests
         Assert.Equal(tied, notes.Select(note => note.IsTieDestination));
         Assert.Equal(tied.Length == 2, notes[0].TieDestination is not null);
     }
+
+    [Fact]
+    public void APartFromLaterBars_PlaysTheSoundThatWasSetBeforeThem()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        Assert.True(new SetSoundChangeCommand(0, 1, 30).Apply(score).Success);
+
+        var part = NewPart.Build(score, Beats(0, 2, 0, 1, 2, 3), out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal(30, part!.Tracks[0].PlaybackInfo.Program);
+    }
 }

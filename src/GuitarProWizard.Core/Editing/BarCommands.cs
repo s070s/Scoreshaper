@@ -185,6 +185,8 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
 
     private NoteMarks? marks;
 
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
+
     /// <summary>After Apply: the ties that were taken off where the bars went in; null when there were none to look for.</summary>
     internal CutTies? Cuts { get; private set; }
 
@@ -224,6 +226,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         }
 
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, beforeBar, 0), keepsLinks: true);
+        writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), OrderWithNewBars(score.MasterBars.Count));
         Cuts = isInside && cutsHeldNotes ? CutTies.Release(score, beforeBar, beforeBar - 1) : null;
         signedBar = beforeBar == 0 ? RepeatSignCut.StartForFirstEnd(score) : null;
 
@@ -264,10 +267,21 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
             signedBar.IsRepeatStart = false;
         }
 
+        // Written-out bars are finished again as they go back, so every bar needs its right number first.
+        BarLayout.Relink(score);
+        SimileWriter.PutBack(writtenOut);
         Cuts?.Undo();
         marks?.Restore();
         BarLayout.Settle(score, beforeBar, 0);
         marks?.RestoreAfterFinishing();
+    }
+
+    /// <summary>The bars of the song as they stand after the insert; null is a new bar.</summary>
+    private List<int?> OrderWithNewBars(int barCount)
+    {
+        var order = Enumerable.Range(0, barCount).Select(index => (int?)index).ToList();
+        order.InsertRange(beforeBar, Enumerable.Repeat((int?)null, count));
+        return order;
     }
 
     /// <summary>
@@ -385,6 +399,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
 
     private CutTies? cuts;
 
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
+
+    /// <summary>The slurs that led into the deleted bars: their last beat before the gap loses the mark.</summary>
+    private List<Beat> cutSlurs = [];
+
     /// <summary>The bar that got the repeat start sign of a deleted bar; null when no sign moved.</summary>
     private MasterBar? signedBar;
 
@@ -420,7 +439,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         double tempoInForce = BarLayout.TempoBefore(score, last + 1);
         var soundsInForce = hasBarAfter ? CarriedSounds.Read(score, last + 1) : [];
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1), keepsLinks: true);
+        var kept = Enumerable.Range(0, score.MasterBars.Count).Where(index => index < removedFrom || index > last).Select(index => (int?)index).ToList();
+        writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), kept);
         cuts = CutTies.Release(score, firstBar, last);
+        cutSlurs = hasBarAfter && firstBar > 0 ? SlursIntoTheGap(score, last) : [];
+        cutSlurs.ForEach(beat => beat.IsLegatoOrigin = false);
         signedBar = newStart;
         if (signedBar is not null)
         {
@@ -443,6 +466,29 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         BarLayout.Settle(score, removedFrom, 0);
         var sentences = new[] { DependentJumps(score, jumpsFailingBefore), cuts.Sentence("at the edge of the deleted bars") };
         return new EditResult(true, string.Join(" ", sentences.Where(sentence => sentence.Length > 0)), [firstBar]);
+    }
+
+    /// <summary>
+    /// The beats right before the deleted bars whose slur ends inside them. When the last deleted beat of the voice has a slur too, the slur goes on past the
+    /// gap and stays.
+    /// </summary>
+    private List<Beat> SlursIntoTheGap(Score score, int last)
+    {
+        var slurs = new List<Beat>();
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            foreach (var voice in staff.Bars[firstBar - 1].Voices)
+            {
+                var before = voice.Beats.LastOrDefault();
+                var lastDeleted = staff.Bars[last].Voices.ElementAtOrDefault((int)voice.Index)?.Beats.LastOrDefault();
+                if (before is { IsLegatoOrigin: true } && lastDeleted?.IsLegatoOrigin != true)
+                {
+                    slurs.Add(before);
+                }
+            }
+        }
+
+        return slurs;
     }
 
     private void TakeOffEndings(Score score, int last)
@@ -512,8 +558,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
             signedBar.IsRepeatStart = false;
         }
 
+        BarLayout.Relink(score);
+        SimileWriter.PutBack(writtenOut);
         cuts?.Undo();
         marks?.Restore();
+        cutSlurs.ForEach(beat => beat.IsLegatoOrigin = true);
         BarLayout.Settle(score, removedFrom, removed.Count);
         marks?.RestoreAfterFinishing();
         foreach (var (beat, automations) in automationsBefore)
@@ -603,6 +652,9 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
     private SilentVoiceBars? silent;
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
+    /// <summary>Takes the bars that became empty out again; null when none did.</summary>
+    private DeleteBarsCommand? trim;
+
     /// <summary>The marks of the notes of the run and of the bar after it: rests added at the end of a bar take the tie off the next bar's first note.</summary>
     private NoteMarks? marks;
 
@@ -670,6 +722,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
             return EditResult.Refused(unevenProblem);
         }
 
+        int emptyBefore = CountEmptyAtEnd(score, barIndex, barIndex + run.Count - 1);
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
         foreach (var masterBar in run)
         {
@@ -724,8 +777,15 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 
         silent.RecountVoices();
 
-        var result = EditResult.Done(changedBars);
+        trim = null;
         string message = arrangeResult.Success ? arrange?.MarksMessage ?? "" : $"The notes stay where they were: {arrangeResult.Message}";
+        if (arrangeResult.Success)
+        {
+            string keptMessage = TakeOutNewEmptyBars(score, barIndex + run.Count - 1 + (arrange?.AddedBars ?? 0), emptyBefore);
+            message = $"{message} {keptMessage}".Trim();
+        }
+
+        var result = EditResult.Done(changedBars.Where(index => index < score.MasterBars.Count).ToList());
         return result with { Message = message };
     }
 
@@ -741,6 +801,8 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 
     public void Undo(Score score)
     {
+        trim?.Undo(score);
+        trim = null;
         RestoreSignatures();
         silent?.UndoEmptying();
         arrange?.Undo(score);
@@ -774,6 +836,68 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         silent.RecountVoices();
         SimileWriter.PutBack(writtenOut);
         marks.RestoreAfterFinishing();
+    }
+
+    /// <summary>
+    /// The music got shorter: the bars at the end of the run (up to <paramref name="last"/>) that are empty only since this change go. A bar with something
+    /// of its own stays, and every bar before it. Returns "" or the sentence that names that bar.
+    /// </summary>
+    private string TakeOutNewEmptyBars(Score score, int last, int emptyBefore)
+    {
+        int newEmptyBars = CountEmptyAtEnd(score, barIndex, last) - emptyBefore;
+        int first = last + 1;
+        string own = "";
+        while (first > last + 1 - newEmptyBars && own.Length == 0)
+        {
+            own = OwnMarkOf(score, first - 1);
+            first -= own.Length == 0 ? 1 : 0;
+        }
+
+        if (first <= last)
+        {
+            var delete = new DeleteBarsCommand(first, last);
+            trim = delete.Apply(score).Success ? delete : null;
+        }
+
+        return own.Length == 0 ? "" : $"Bar {first} has {own} of its own, so it and the empty bars before it stay.";
+    }
+
+    private static int CountEmptyAtEnd(Score score, int first, int last)
+    {
+        int empty = 0;
+        while (last - empty >= first && BarLayout.StavesOf(score).All(staff => HasNoNotes(staff.Bars[last - empty])))
+        {
+            empty++;
+        }
+
+        return empty;
+    }
+
+    private static bool HasNoNotes(Bar bar) => bar.Voices.SelectMany(voice => voice.Beats).All(beat => beat.Notes.Count == 0);
+
+    /// <summary>"" when the bar carries nothing but rests, else what it carries (compared with the bar before it where a mark holds on).</summary>
+    private static string OwnMarkOf(Score score, int index)
+    {
+        var masterBar = score.MasterBars[index];
+        var before = score.MasterBars[Math.Max(index - 1, 0)];
+        var bars = BarLayout.StavesOf(score).Select(staff => staff.Bars[index]).ToList();
+        var beats = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
+        var carried = new (bool IsThere, string Name)[]
+        {
+            (!SectionMarker.Of(masterBar).IsEmpty, "a section marker or sign"),
+            (masterBar.Directions?.Any() == true, "a jump or sign"),
+            (masterBar.IsRepeatStart || masterBar.IsRepeatEnd || masterBar.AlternateEndings != 0, "a repeat or ending"),
+            (masterBar.TempoAutomations.Count > 0, "a tempo change"),
+            (masterBar.Fermata?.Keys().Any() == true, "a fermata"),
+            (SetBarlineCommand.IsShownDouble(score, index), "a double line"),
+            (masterBar.TripletFeel != before.TripletFeel || masterBar.IsFreeTime != before.IsFreeTime, "a swing or free time change"),
+            (masterBar.KeySignature != before.KeySignature || masterBar.KeySignatureType != before.KeySignatureType, "a key change"),
+            (bars.Any(bar => bar.PreviousBar is { } previous && previous.Clef != bar.Clef), "a clef change"),
+            (bars.Any(bar => bar.SustainPedals.Count > 0), "a pedal mark"),
+            (beats.Any(beat => beat.Text is not null || beat.ChordId is not null || beat.Lyrics is not null), "a text, chord name or lyrics"),
+            (beats.Any(beat => beat.Automations.Count > 0), "a sound change"),
+        };
+        return carried.FirstOrDefault(mark => mark.IsThere).Name ?? "";
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>

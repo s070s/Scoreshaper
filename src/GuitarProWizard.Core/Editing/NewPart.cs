@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 
@@ -72,6 +73,8 @@ public static class NewPart
     private static string KeepSelectedMusic(Score part, IReadOnlyList<SelectedItem> items)
     {
         var selectedTracks = items.Select(item => item.Position.Track).ToHashSet();
+        // Before anything is cleared: a bar with the percent sign whose played bar is not kept needs its notes first.
+        items = WriteOutBarsFromBefore(part, items);
         var places = items.GroupBy(item => item.Position).ToDictionary(group => group.Key, group => group.ToList());
         foreach (int trackIndex in selectedTracks)
         {
@@ -90,6 +93,27 @@ public static class NewPart
         return Apply(part, commands);
     }
 
+    /// <summary>
+    /// The selected bars with the percent sign that repeat a bar before the kept ones are written out, and every beat they then have is selected, as the sign
+    /// stood for the whole bar. Returns the selection with these beats.
+    /// </summary>
+    private static List<SelectedItem> WriteOutBarsFromBefore(Score part, IReadOnlyList<SelectedItem> items)
+    {
+        int firstBar = items.Min(item => item.Position.Bar);
+        var selectedBars = items.Select(item => part.Tracks[item.Position.Track].Staves[item.Position.Staff].Bars[item.Position.Bar]).ToHashSet();
+        var order = Enumerable.Range(firstBar, part.MasterBars.Count - firstBar).Select(index => (int?)index).ToList();
+        var staves = BarLayout.StavesOf(part);
+        var losing = staves.SelectMany(staff => staff.Bars.Skip(firstBar))
+            .Where(bar => selectedBars.Contains(bar) && bar.SimileMark != SimileMark.None && !SimileWriter.KeepsItsSign(bar.Staff, order, (int)bar.Index - firstBar))
+            .ToHashSet();
+        var written = SimileWriter.WriteOutForNewOrder(staves, [], losing.Contains);
+        var beats = written.SelectMany(entry => entry.Bar.Voices).SelectMany(voice => voice.Beats);
+        var added = beats.Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).ToList();
+        var writtenBars = written.Select(entry => (entry.Bar.Staff.Track.Index, entry.Bar.Staff.Index, entry.Bar.Index)).ToHashSet();
+        var others = items.Where(item => !writtenBars.Contains((item.Position.Track, item.Position.Staff, item.Position.Bar)));
+        return [.. others, .. added];
+    }
+
     /// <summary>Takes every bar but the first to the last one out of the copy (repeat signs the cut leaves alone go too). "" or the refusal sentence. The song itself is never given.</summary>
     internal static string KeepBars(Score copy, int firstBar, int lastBar)
     {
@@ -104,9 +128,9 @@ public static class NewPart
     }
 
     /// <summary>A slur to the next beat (Guitar Pro "legato") at the end of the last bar has no beat to lead to, and alphaTab cannot draw it.</summary>
-    private static void TakeOffLastSlur(Score copy)
+    internal static void TakeOffLastSlur(Score copy)
     {
-        var lastBeats = copy.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars[^1].Voices).Select(voice => voice.Beats.LastOrDefault());
+        var lastBeats = copy.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars.Skip(staff.Bars.Count - 1)).SelectMany(bar => bar.Voices).Select(voice => voice.Beats.LastOrDefault());
         foreach (var beat in lastBeats.OfType<Beat>())
         {
             beat.IsLegatoOrigin = false;

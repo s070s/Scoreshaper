@@ -313,4 +313,20 @@ public class PianoRollKeyEditTests
         RollFollow.Reveal(view, new RollArea(Quarter, 2 * Quarter, 20, 20));
         Assert.InRange(20, view.VisiblePitches.Low, view.VisiblePitches.High);
     }
+
+    [Fact]
+    public void MovingTheEndNoteOfASlurRight_LeavesNoSlurToARest_AndUndoGivesTheSlurBack()
+    {
+        var rig = new Rig(Header + ":4 3.5 5.4 5.3 r | r r r r |");
+        var slur = new SlurCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null), new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)], false);
+        Assert.True(rig.Screen.Apply(slur).Success);
+        var before = EditTestHelper.SavedContent(rig.Screen.Score);
+
+        rig.Apply(RollKeyEdits.MoveInTime(rig.Model, [rig.ItemAt(Quarter, FretFiveOnD)], rig.Context, Forward, byBeat: false));
+
+        var beats = rig.Screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).ToList();
+        Assert.All(beats.Where(beat => beat.IsLegatoOrigin), beat => Assert.NotEmpty(beat.NextBeat!.Notes));
+        Assert.True(rig.Screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
+    }
 }

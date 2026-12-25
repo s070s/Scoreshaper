@@ -200,4 +200,133 @@ public class BarToolsJoinSplitTests
             Assert.Equal("", EditorKeys.ShortcutOf(tool.Action));
         }
     }
+
+    // ----- Marks of the bars -----
+
+    private const string ThreeBars = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 1.6 1.6 1.6 1.6 |";
+
+    /// <summary>Joins bars 1 and 2, then undoes, which must give the old song back.</summary>
+    private static void JoinTwoAndUndo(EditorScreen screen, Action joined)
+    {
+        var before = Content(screen);
+        SelectBars(screen, 0, 1);
+        var result = Run(screen, "join-bars");
+        Assert.True(result.Success, result.Message);
+        joined();
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    private static void AssertJoinRefused(EditorScreen screen, string words)
+    {
+        var before = Content(screen);
+        SelectBars(screen, 0, 1);
+        var result = Run(screen, "join-bars");
+        Assert.False(result.Success);
+        Assert.Contains(words, result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public void Join_TheJoinedBarHasTheDoubleLineOfTheLastBar(int barWithLine, bool isDouble)
+    {
+        var screen = Open(ThreeBars);
+        Assert.True(screen.Apply(new SetBarlineCommand(barWithLine, true)).Success);
+
+        JoinTwoAndUndo(screen, () => Assert.Equal(isDouble, SetBarlineCommand.IsShownDouble(screen.Score, 0)));
+    }
+
+    [Fact]
+    public void Join_IsRefusedForAJumpAtTheEndOfTheFirstBar_AndForAnotherSwingFeelOrFreeTime()
+    {
+        var jump = Open(ThreeBars);
+        jump.Score.MasterBars[0].AddDirection(Direction.JumpDaCapo);
+        AssertJoinRefused(jump, "jump or Fine");
+
+        var swing = Open(ThreeBars);
+        swing.Score.MasterBars[1].TripletFeel = TripletFeel.Triplet8th;
+        AssertJoinRefused(swing, "swing feel");
+
+        var free = Open(ThreeBars);
+        free.Score.MasterBars[1].IsFreeTime = true;
+        AssertJoinRefused(free, "free time");
+    }
+
+    [Fact]
+    public void Split_MovesTheDoubleLineToTheSecondBar_AndUndoPutsItBack()
+    {
+        var screen = Open(ThreeBars);
+        Assert.True(screen.Apply(new SetBarlineCommand(0, true)).Success);
+        var before = Content(screen);
+        GoToBeat(screen, 0, 2);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        Assert.False(SetBarlineCommand.IsShownDouble(screen.Score, 0));
+        Assert.True(SetBarlineCommand.IsShownDouble(screen.Score, 1));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Theory]
+    [InlineData(":8 2.6", ":4 3.6 3.6 3.6 3.6")]
+    [InlineData(":16 2.6", ":4 3.6 3.6 3.6 3.6")]
+    public void Join_AShortFirstBarGetsEmptySpace_SoEveryNoteKeepsItsPlace(string lastBeat, string secondBar)
+    {
+        var screen = Open(Header + $"\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | \\track \"B\" :4 2.6 2.6 2.6 {lastBeat} | {secondBar} |");
+        var starts = NoteStarts(screen.Score, 1);
+
+        JoinTwoAndUndo(screen, () => Assert.Equal(starts, NoteStarts(screen.Score, 1)));
+    }
+
+    private static List<double> NoteStarts(Score score, int track) =>
+        [.. score.Tracks[track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats.Where(beat => beat.Notes.Count > 0).Select(beat => bar.MasterBar.Start + beat.DisplayStart))];
+
+    [Theory]
+    [InlineData(":4 2.6 2.6 2.6 2.6 2.6", "longer than its time signature")]
+    [InlineData(":4 2.6 2.6 2.6 :8 2.6{tu 3}", "no rest can fill")]
+    public void Join_IsRefusedForABarWhoseLengthCannotBeKept(string firstBar, string words)
+    {
+        var screen = Open(Header + $"\\track \"B\" {firstBar} | :4 3.6 3.6 3.6 3.6 |");
+
+        AssertJoinRefused(screen, words);
+    }
+
+    private static EditorScreen OpenWithSigns(string alphaTex, params int[] markedBars)
+    {
+        var screen = Open(alphaTex);
+        foreach (int bar in markedBars)
+        {
+            screen.Score.Tracks[0].Staves[0].Bars[bar].SimileMark = SimileMark.Simple;
+        }
+
+        return screen;
+    }
+
+    [Fact]
+    public void Join_BarsWithRepeatSigns_KeepTheMusic_AlsoInTheBarBehind()
+    {
+        var screen = OpenWithSigns(Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r r r r | r r r r |", 1, 2);
+        const string Notes = "0/960 2/960 3/960 0/960";
+
+        JoinTwoAndUndo(screen, () => Assert.Equal([$"{Notes} {Notes}", Notes], Bars(screen, 0)));
+    }
+
+    [Fact]
+    public void Split_ABarWithARepeatSign_CutsTheMusicItPlays_AndTheSignAfterItStillPlaysAllOfIt()
+    {
+        var screen = OpenWithSigns(Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | r r r r | r r r r |", 1, 2);
+        var before = Content(screen);
+        GoToBeat(screen, 1, 2);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["0/960 2/960 3/960 0/960", "0/960 2/960", "3/960 0/960", "0/960 2/960 3/960 0/960"], Bars(screen, 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
 }

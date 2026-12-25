@@ -470,8 +470,10 @@ public class BarCommandTests
 
         var result = command.Apply(score);
 
-        Assert.Equal("The double line of bar 3 no longer falls on a bar line.", result.Message);
-        Assert.Equal("start 1; end 1; ending ; tempo 2@0; key 2,3,4/2,3,4; section 2; double 3", Marks(score));
+        // Bar 4 became empty and goes; bar 3 keeps the double line that stayed on it, so it stays.
+        Assert.Equal("The double line of bar 3 no longer falls on a bar line. Bar 3 has a double line of its own, so it and the empty bars before it stay.", result.Message);
+        Assert.Equal(3, score.MasterBars.Count);
+        Assert.Equal("start 1; end 1; ending ; tempo 2@0; key 2,3/2,3; section 2; double 3", Marks(score));
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
@@ -1371,5 +1373,209 @@ public class BarCommandTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(before, Played(score, 0).Select(note => note.Pitch));
         EditTestHelper.AssertUndoAndRedo(Song(), new TimeSignatureCommand(0, 3, 4));
+    }
+
+    /// <summary>A bar of four notes and two bars with the percent sign after it.</summary>
+    private static Score NotesSignSign()
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}:4 {FourNotes} | r.1 | r.1 |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[1].SimileMark = SimileMark.Simple;
+        bars[2].SimileMark = SimileMark.Simple;
+        return score;
+    }
+
+    /// <summary>The pitches each bar plays, bar by bar.</summary>
+    private static List<string> PlayedBars(Score score, int track = 0) =>
+        [.. score.Tracks[track].Staves[0].Bars.Select(bar => string.Join(" ", SimileWriter.PlayedBar(bar).Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)))];
+
+    private static void AssertPlayedAfter(IEditCommand command, params string[] expected)
+    {
+        var score = NotesSignSign();
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, PlayedBars(score));
+        Assert.Equal(expected, PlayedBars(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void RepeatSigns_InsertDeleteAndDuplicateTrack_LeaveTheMusicOfTheOldBars()
+    {
+        string notes = PlayedBars(NotesSignSign())[0];
+
+        AssertPlayedAfter(new InsertBarsCommand(1, 1), notes, "", notes, notes);
+        AssertPlayedAfter(new DeleteBarsCommand(0, 0), notes, notes);
+        AssertPlayedAfter(new DuplicateTrackCommand(0), notes, notes, notes);
+        var copied = NotesSignSign();
+        Assert.True(new DuplicateTrackCommand(0).Apply(copied).Success);
+        Assert.Equal([notes, notes, notes], PlayedBars(copied, 1));
+
+        EditTestHelper.AssertUndoAndRedo(NotesSignSign(), new InsertBarsCommand(1, 1));
+        EditTestHelper.AssertUndoAndRedo(NotesSignSign(), new DeleteBarsCommand(0, 0));
+        EditTestHelper.AssertUndoAndRedo(NotesSignSign(), new DuplicateTrackCommand(0));
+    }
+
+    [Fact]
+    public void RepeatSigns_NewPartAndPrintOfTheMarkedBars_KeepTheirMusic()
+    {
+        string notes = PlayedBars(NotesSignSign())[0];
+        List<SelectedItem> marked = [new(new BeatPosition(0, 0, 1, 0, 0), null), new(new BeatPosition(0, 0, 2, 0, 0), null)];
+
+        var part = NewPart.Build(NotesSignSign(), marked, out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal([notes, notes], PlayedBars(part!));
+        Assert.Equal([notes, notes], PlayedBars(ScoreReader.Load(SongParts.PrintableBytes(NotesSignSign(), null, (2, 3)))));
+    }
+
+    [Fact]
+    public void RepeatSigns_DuplicateSectionThatStartsWithASign_WritesTheCopyOut()
+    {
+        Score Song()
+        {
+            var score = NotesSignSign();
+            Assert.True(new SetSectionCommand(1, new SectionMarker("A", "Verse")).Apply(score).Success);
+            return score;
+        }
+
+        var score = Song();
+        string notes = PlayedBars(score)[0];
+
+        var result = new DuplicateSectionCommand(1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([notes, notes, notes, notes, notes], PlayedBars(score));
+        Assert.Equal(SimileMark.None, score.Tracks[0].Staves[0].Bars[3].SimileMark);
+        EditTestHelper.AssertUndoAndRedo(Song(), new DuplicateSectionCommand(1));
+    }
+
+    [Fact]
+    public void RepeatSigns_DuplicateSection_AWrittenOutCopyKeepsTheSoundChangeAndTextOfTheMarkedBar()
+    {
+        var score = NotesSignSign();
+        Assert.True(new SetSectionCommand(1, new SectionMarker("A", "Verse")).Apply(score).Success);
+        var marked = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0];
+        marked.Automations.Add(new Automation { Type = AutomationType.Volume, Value = 8 });
+        marked.Text = "softer";
+
+        Assert.True(new DuplicateSectionCommand(1).Apply(score).Success);
+
+        var copy = score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats[0];
+        Assert.Equal("softer", copy.Text);
+        Assert.Equal(8, copy.Automations.Single(automation => automation.Type == AutomationType.Volume).Value);
+    }
+
+    [Fact]
+    public void RepeatSigns_DoubleStaff_GivesTheSignsToTheNewStaff()
+    {
+        Score Song()
+        {
+            var score = TestSongs.FromAlphaTex($"{Header}\\track \"Piano\" \\instrument 0 :4 c5 c3 e4 g2 | r.1 | r.1 |");
+            score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+            score.Tracks[0].Staves[0].Bars[2].SimileMark = SimileMark.Simple;
+            return score;
+        }
+
+        var score = Song();
+
+        var result = new SetStavesCommand(0, true).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([SimileMark.None, SimileMark.Simple, SimileMark.Simple], score.Tracks[0].Staves[1].Bars.Select(bar => bar.SimileMark));
+        EditTestHelper.AssertUndoAndRedo(Song(), new SetStavesCommand(0, true));
+    }
+
+    private static Score EightFullBars(string after = "") =>
+        TestSongs.FromAlphaTex($"{Header}:4 {string.Join(" | ", Enumerable.Repeat(FourNotes, 8))} |{after}");
+
+    [Theory]
+    [InlineData("", 9)]
+    [InlineData(" \\ts 3 4 :4 0.6 0.6 0.6 |", 10)]
+    public void TimeSignature_ShorterAgain_TakesOutOnlyTheBarsThatBecameEmpty(string after, int bars)
+    {
+        var score = EightFullBars(after);
+        Assert.True(new TimeSignatureCommand(2, 2, 4).Apply(score).Success);
+        var between = EditTestHelper.SavedContent(score);
+        var back = new TimeSignatureCommand(3, 4, 4);
+
+        var result = back.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(bars, score.MasterBars.Count);
+        Assert.NotEmpty(score.Tracks[0].Staves[0].Bars[8].Voices[0].Beats.SelectMany(beat => beat.Notes));
+        Assert.Equal("", OutputValidator.CheckRepeats(score));
+        back.Undo(score);
+        Assert.Equal(between, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("jump", "a jump or sign")]
+    [InlineData("ending", "a repeat or ending")]
+    [InlineData("swing", "a swing or free time change")]
+    public void TimeSignature_AnEmptiedBarWithSomethingOfItsOwn_Stays_AndIsNamed(string own, string words)
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}\\ts 2 4 :4 {string.Join(" | ", Enumerable.Repeat("0.6 2.6", 5))} |");
+        var last = score.MasterBars[4];
+        if (own == "jump")
+        {
+            last.AddDirection(Direction.JumpDaCapoAlFine);
+        }
+        else if (own == "ending")
+        {
+            last.AlternateEndings = 2;
+        }
+        else
+        {
+            last.TripletFeel = TripletFeel.Triplet8th;
+        }
+
+        var result = new TimeSignatureCommand(0, 4, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains($"Bar 5 has {words}", result.Message, StringComparison.Ordinal);
+        Assert.Equal(5, score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void TimeSignature_EmptyBarsThePersonHadStay()
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}\\ts 2 4 :4 0.6 2.6 | 0.6 2.6 | 0.6 2.6 | 0.6 2.6 | r r | r r |");
+
+        var result = new TimeSignatureCommand(0, 4, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(4, score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void TimeSignature_ASoundChangeMovesWithItsNote_AndTheEmptiedBarsStillGo()
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}\\ts 2 4 :4 {string.Join(" | ", Enumerable.Repeat("0.6 2.6", 5))} |");
+        score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 8 });
+
+        Assert.True(new TimeSignatureCommand(0, 4, 4).Apply(score).Success);
+
+        Assert.Equal(3, score.MasterBars.Count);
+        var moved = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0];
+        Assert.Equal(8, moved.Automations.Single(automation => automation.Type == AutomationType.Volume).Value);
+    }
+
+    [Fact]
+    public void DeleteBars_TheSoundGoesOnTheBeatThatIsHeard_WhenTheNextBarUsesOnlyVoiceTwo()
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}:4 {FourNotes} | {FourNotes} | r.1 | \\voice r.1 | r.1 | {FourNotes} |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[1].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 8 });
+        var unused = bars[2].Voices[0];
+        unused.Beats.Clear();
+        unused.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter, Id = RhythmCommand.NextBeatId(score) });
+        BarRules.Finish([bars[2]]);
+
+        Assert.True(new DeleteBarsCommand(1, 1).Apply(score).Success);
+
+        var heard = score.Tracks[0].Staves[0].Bars[1].Voices[1].Beats[0];
+        Assert.Equal(8, heard.Automations.Single(automation => automation.Type == AutomationType.Volume).Value);
     }
 }

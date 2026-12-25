@@ -82,6 +82,72 @@ public static class SimileWriter
         return WriteOutMarked(marked);
     }
 
+    /// <summary>
+    /// Before bars are put in, taken out or joined: <paramref name="newOrder"/> names for every place of the song after the change the bar that stands there
+    /// now (null for a new or joined bar). A marked bar that would play another bar then gets its own copies of the voices it plays now, and so does every
+    /// bar <paramref name="alsoWritten"/> names.
+    /// </summary>
+    internal static List<WrittenOutBar> WriteOutForNewOrder(IEnumerable<Staff> staves, IReadOnlyList<int?> newOrder, Func<Bar, bool>? alsoWritten = null)
+    {
+        var places = new Dictionary<int, int>();
+        for (int place = 0; place < newOrder.Count; place++)
+        {
+            if (newOrder[place] is { } index)
+            {
+                places[index] = place;
+            }
+        }
+
+        bool LosesItsSign(Bar bar) =>
+            alsoWritten?.Invoke(bar) == true || (places.TryGetValue((int)bar.Index, out int place) && !KeepsItsSign(bar.Staff, newOrder, place));
+        var marked = staves.SelectMany(staff => staff.Bars)
+            .Where(bar => bar.SimileMark != SimileMark.None && LosesItsSign(bar))
+            .Select(bar => (Bar: bar, Played: PlayedBar(bar)))
+            .ToList();
+        return WriteOutMarked(marked);
+    }
+
+    /// <summary>
+    /// Whether the marked bar that stands at <paramref name="place"/> of the new order plays the same bar there as now. The two bars of a two-bar sign keep
+    /// it only together.
+    /// </summary>
+    internal static bool KeepsItsSign(Staff staff, IReadOnlyList<int?> newOrder, int place)
+    {
+        var mark = staff.Bars[newOrder[place]!.Value].SimileMark;
+        int partner = mark switch
+        {
+            SimileMark.FirstOfDouble => 1,
+            SimileMark.SecondOfDouble => -1,
+            _ => 0,
+        };
+        if (partner == 0)
+        {
+            return PlaysTheSameBar(staff, newOrder, place);
+        }
+
+        int other = place + partner;
+        bool isTogether = other >= 0 && other < newOrder.Count && newOrder[other] == newOrder[place] + partner;
+        return isTogether && PlaysTheSameBar(staff, newOrder, place) && PlaysTheSameBar(staff, newOrder, other);
+    }
+
+    private static bool PlaysTheSameBar(Staff staff, IReadOnlyList<int?> newOrder, int place)
+    {
+        var bar = staff.Bars[newOrder[place]!.Value];
+        int at = place;
+        while (newOrder[at] is { } index)
+        {
+            int back = BarsBack(staff.Bars[index].SimileMark);
+            if (back == 0 || at < back)
+            {
+                break;
+            }
+
+            at -= back;
+        }
+
+        return newOrder[at] == (int)PlayedBar(bar).Index;
+    }
+
     private static List<WrittenOutBar> WriteOutMarked(List<(Bar Bar, Bar Played)> marked)
     {
         if (marked.Count == 0)
@@ -97,7 +163,9 @@ public static class SimileWriter
             bar.SimileMark = SimileMark.None;
             if (played != bar)
             {
+                var oldBeats = bar.Voices.SelectMany(voice => voice.Beats).ToList();
                 CopyVoices(played, bar, ids);
+                KeepOwnSounds(oldBeats, SoundPlace.HeardBeat(bar));
                 // A tie into the played bar came from the bar before that one, which is not the bar before this one.
                 PartFixer.ClearTieDestinations(bar);
             }
@@ -139,6 +207,25 @@ public static class SimileWriter
 
     private static bool IsSameOnEveryStaff(IReadOnlyList<Staff> staves, int barIndex) =>
         barIndex >= 0 && barIndex < staves[0].Bars.Count && staves.All(staff => staff.Bars[barIndex].SimileMark == staves[0].Bars[barIndex].SimileMark);
+
+    /// <summary>A sound change or a text that stood on the marked bar itself stays with it.</summary>
+    internal static void KeepOwnSounds(IReadOnlyList<Beat> oldBeats, Beat? first)
+    {
+        if (first is null)
+        {
+            return;
+        }
+
+        foreach (var automation in oldBeats.SelectMany(beat => beat.Automations))
+        {
+            if (!first.Automations.Any(own => own.Type == automation.Type))
+            {
+                first.Automations.Add(automation);
+            }
+        }
+
+        first.Text ??= oldBeats.Select(beat => beat.Text).FirstOrDefault(text => text is not null);
+    }
 
     /// <summary>Copies, not moves: several marked bars can play the same bar. The saved file needs every id once.</summary>
     private static void CopyVoices(Bar from, Bar to, IdSource ids)

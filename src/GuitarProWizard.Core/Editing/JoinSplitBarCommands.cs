@@ -159,15 +159,24 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
 
     private readonly BarRebuild rebuild = new();
     private List<BarColumn> removed = [];
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
     public string Description => "Join bars";
 
     public EditResult Apply(Score score)
     {
         removed = [];
+        if (firstBar < 0 || lastBar >= score.MasterBars.Count || lastBar <= firstBar)
+        {
+            return EditResult.Refused("Select music in two or more bars to join them.");
+        }
+
+        // Written out before the checks, which then see the music the marked bars stand for.
+        writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), OrderAfterJoin(score), bar => bar.Index >= firstBar && bar.Index <= lastBar);
         string problem = Check(score);
         if (problem.Length > 0)
         {
+            SimileWriter.PutBack(writtenOut);
             return EditResult.Refused(problem);
         }
 
@@ -207,19 +216,25 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         }
 
         rebuild.Undo();
+        BarLayout.Relink(score);
+        SimileWriter.PutBack(writtenOut);
         BarLayout.Settle(score, firstBar, removed.Count);
         removed = [];
+    }
+
+    /// <summary>The bars of the song as they stand after the join; null is the joined bar.</summary>
+    private List<int?> OrderAfterJoin(Score score)
+    {
+        var order = Enumerable.Range(0, score.MasterBars.Count).Select(index => (int?)index).ToList();
+        order.RemoveRange(firstBar, lastBar - firstBar + 1);
+        order.Insert(firstBar, null);
+        return order;
     }
 
     /// <summary>"" when the bars can join, else the sentence that says why not.</summary>
     private string Check(Score score)
     {
         var masterBars = score.MasterBars;
-        if (firstBar < 0 || lastBar >= masterBars.Count || lastBar <= firstBar)
-        {
-            return "Select music in two or more bars to join them.";
-        }
-
         var first = masterBars[firstBar];
         int beats = 0;
         for (int index = firstBar; index <= lastBar; index++)
@@ -233,7 +248,42 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             beats += (int)masterBars[index].TimeSignatureNumerator;
         }
 
-        return beats > MostBeats ? $"The joined bar would have {beats} beats. A bar can have at most {MostBeats}: join fewer bars." : "";
+        return beats > MostBeats ? $"The joined bar would have {beats} beats. A bar can have at most {MostBeats}: join fewer bars." : CheckLengths(score);
+    }
+
+    /// <summary>"" when the music of every bar can keep its place: no part is too long, and what is missing before the last part can be written.</summary>
+    private string CheckLengths(Score score)
+    {
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            foreach (var bar in staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1))
+            {
+                foreach (var voice in bar.Voices.Where(voice => !BarRebuild.IsUnused(voice)))
+                {
+                    double missing = MissingTicks(voice);
+                    string where = $"Bar {bar.Index + 1} of {staff.Track.Name}";
+                    if (missing < -BarRules.TickTolerance)
+                    {
+                        return $"{where} is longer than its time signature: shorten it first.";
+                    }
+
+                    if (bar.Index < lastBar && missing > BarRules.TickTolerance && !CanBeWritten(missing))
+                    {
+                        return $"{where} is shorter than its time signature by a length that no rest can fill: change it first.";
+                    }
+                }
+            }
+        }
+
+        return "";
+    }
+
+    private static double MissingTicks(Voice voice) => voice.Bar.MasterBar.CalculateDuration() - voice.Beats.Sum(BarRules.WrittenLength);
+
+    private static bool CanBeWritten(double ticks)
+    {
+        int whole = (int)Math.Round(ticks);
+        return Math.Abs(ticks - whole) < BarRules.TickTolerance && SplitBarCommand.IsExactInRests(whole);
     }
 
     private string CheckBar(Score score, MasterBar first, int index)
@@ -266,6 +316,16 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             return $"Bar {number} has a section marker or a jump, which a join would lose: take it off first.";
         }
 
+        if (index < lastBar && masterBar.Directions?.Any(IsAtBarEnd) == true)
+        {
+            return $"Bar {number} ends with a jump or Fine, which a join would move to a later place: take it off first.";
+        }
+
+        if (masterBar.TripletFeel != first.TripletFeel || masterBar.IsFreeTime != first.IsFreeTime)
+        {
+            return $"Bar {number} has another swing feel or free time than bar {firstBar + 1}: only bars with the same join.";
+        }
+
         if (masterBar.KeySignature != first.KeySignature || masterBar.KeySignatureType != first.KeySignatureType)
         {
             return $"Bar {number} has another key than bar {firstBar + 1}: only bars with the same key join.";
@@ -274,6 +334,9 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         var differing = BarLayout.StavesOf(score).FirstOrDefault(staff => !SameSignature(staff, firstBar, index) || staff.Bars[index].Voices.Count != staff.Bars[firstBar].Voices.Count);
         return differing is null ? "" : $"Bar {number} has another key, clef or number of voices than bar {firstBar + 1} in {differing.Track.Name}: only bars that match join.";
     }
+
+    /// <summary>Jumps and Fine happen at the end of a bar (the signs Segno and Coda mark where a bar starts).</summary>
+    internal static bool IsAtBarEnd(Direction direction) => direction.ToString().StartsWith("Jump", StringComparison.Ordinal) || direction == Direction.TargetFine;
 
     private static bool SameSignature(Staff staff, int first, int index)
     {
@@ -297,9 +360,20 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             var beats = new List<Beat>();
             for (int part = 0; part < parts.Count; part++)
             {
-                beats.AddRange(BarRebuild.IsUnused(parts[part])
-                    ? BarRebuild.EmptySpace((int)lengths[part], ids, RestLoudness.Between(parts[0], beats, parts.Skip(part + 1).SelectMany(later => later.Beats)))
-                    : parts[part].Beats);
+                bool isUnused = BarRebuild.IsUnused(parts[part]);
+                double missing = isUnused ? lengths[part] : MissingTicks(parts[part]);
+                if (!isUnused)
+                {
+                    beats.AddRange(parts[part].Beats);
+                }
+
+                // A short part gets empty space, so the music after it keeps its place; the last one may stay short.
+                if (isUnused || (part < parts.Count - 1 && missing > BarRules.TickTolerance))
+                {
+                    var loudness = RestLoudness.Between(parts[0], beats, parts.Skip(part + 1).SelectMany(later => later.Beats));
+                    beats.AddRange(BarRebuild.EmptySpace((int)Math.Round(missing), ids, loudness));
+                }
+
                 if (part > 0)
                 {
                     rebuild.KeepForUndo(parts[part]);
@@ -361,6 +435,9 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         }
 
         var last = score.MasterBars[lastBar];
+        bool doubleBefore = SetBarlineCommand.IsDouble(joined);
+        SetBarlineCommand.SetDouble(joined, SetBarlineCommand.IsDouble(last));
+        rebuild.Remember(() => SetBarlineCommand.SetDouble(joined, doubleBefore));
         double repeatBefore = joined.RepeatCount;
         double numeratorBefore = joined.TimeSignatureNumerator;
         bool commonBefore = joined.TimeSignatureCommon;
@@ -388,6 +465,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
 
     private readonly BarRebuild rebuild = new();
     private InsertBarsCommand? inserted;
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
     public string Description => "Split bar";
 
@@ -404,6 +482,8 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         int barTicks = (int)masterBar.CalculateDuration();
         int cut = (int)Math.Round(beat.DisplayStart);
         string problem = CheckCut(masterBar, cut, barTicks);
+        // A bar with the percent sign is cut in the music it plays.
+        writtenOut = problem.Length > 0 ? [] : SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), position.Bar, position.Bar);
         problem = problem.Length > 0 ? problem : CheckVoices(score, cut);
         var signature = SignatureFor(cut, barTicks - cut, (int)masterBar.TimeSignatureDenominator);
         if (problem.Length == 0 && signature is null)
@@ -413,6 +493,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
 
         if (problem.Length > 0)
         {
+            SimileWriter.PutBack(writtenOut);
             return EditResult.Refused(problem);
         }
 
@@ -420,6 +501,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         var made = insert.Apply(score);
         if (!made.Success)
         {
+            SimileWriter.PutBack(writtenOut);
             return made;
         }
 
@@ -453,6 +535,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         rebuild.Undo();
         inserted?.Undo(score);
         inserted = null;
+        SimileWriter.PutBack(writtenOut);
     }
 
     private static string CheckCut(MasterBar masterBar, int cut, int barTicks)
@@ -515,7 +598,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         return "";
     }
 
-    private static bool IsExactInRests(int ticks) => BeatChunker.RestPieces(ticks).Sum(piece => piece.Ticks) == ticks;
+    internal static bool IsExactInRests(int ticks) => BeatChunker.RestPieces(ticks).Sum(piece => piece.Ticks) == ticks;
 
     /// <summary>The two numerators and the unit the two bars get: the bar's own unit when both lengths are whole numbers of it, else the next smaller unit that fits; null when none does.</summary>
     private static (int First, int Second, int Unit)? SignatureFor(int firstTicks, int secondTicks, int unit)
@@ -549,6 +632,12 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         first.RepeatCount = 0;
         rebuild.Remember(() => (first.TimeSignatureNumerator, first.TimeSignatureDenominator, first.TimeSignatureCommon, first.RepeatCount) = before);
 
+        // The double line is at the end of the bar, so it goes to the second one (which is new and goes again on Undo).
+        bool wasDouble = SetBarlineCommand.IsDouble(first);
+        SetBarlineCommand.SetDouble(second, wasDouble);
+        SetBarlineCommand.SetDouble(first, false);
+        rebuild.Remember(() => SetBarlineCommand.SetDouble(first, wasDouble));
+
         foreach (var tempo in first.TempoAutomations.ToList())
         {
             double tick = tempo.RatioPosition * barTicks;
@@ -577,7 +666,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             return;
         }
 
-        var atEnd = first.Directions.Where(direction => direction.ToString().StartsWith("Jump", StringComparison.Ordinal) || direction == Direction.TargetFine).ToList();
+        var atEnd = first.Directions.Where(JoinBarsCommand.IsAtBarEnd).ToList();
         foreach (var direction in atEnd)
         {
             first.Directions.Delete(direction);
