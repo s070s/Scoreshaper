@@ -114,4 +114,39 @@ public class NoteMarkCommandTests
     }
 
     private sealed class TestMarkCommand(IReadOnlyList<SelectedItem> items, NoteFlag mark, IReadOnlyList<NoteFlag> known) : NoteMarkCommand(items, mark, true, known);
+
+    private const string RingSong = "\\title \"T\" . \\track \"G\" :4 (5.6 5.5) r r r |";
+
+    private static Beat RingBeat(Score score, int beat) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat];
+
+    [Fact]
+    public void LetRingOff_TakesTheLineOffTheBeatAndTheRestsAfterIt_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(RingSong);
+        Assert.True(new LetRingCommand(Beats(0, 0)).Apply(score).Success);
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.True(RingBeat(score, beat).IsLetRing));
+        var before = EditTestHelper.SavedContent(score);
+        var off = new LetRingCommand(Beats(0, 0), false);
+
+        Assert.True(off.Apply(score).Success);
+
+        Assert.All(RingBeat(score, 0).Notes, note => Assert.False(note.IsLetRing));
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.False(RingBeat(score, beat).IsLetRing));
+        off.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.True(RingBeat(score, beat).IsLetRing));
+    }
+
+    [Fact]
+    public void LetRingOff_OnOneNoteOfAChord_LeavesTheLineWhileAnotherNoteRings()
+    {
+        var score = TestSongs.FromAlphaTex(RingSong);
+        Assert.True(new LetRingCommand(Beats(0, 0)).Apply(score).Success);
+        var note = RingBeat(score, 0).Notes[0];
+
+        Assert.True(new LetRingCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), Selection.NoteKey(note))], false).Apply(score).Success);
+
+        Assert.False(note.IsLetRing);
+        Assert.True(RingBeat(score, 0).IsLetRing);
+    }
 }

@@ -97,4 +97,55 @@ public class RemoveOverlapCommandTests
         Assert.True(NoteAt(score, 0).IsLetRing);
         Assert.Equal(3 * Quarter, Sound(score, 0));
     }
+
+    private static Beat RingBeat(Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    private static SelectedItem RingItem(int bar, int beat) => new(new BeatPosition(0, 0, bar, 0, beat), null);
+
+    [Fact]
+    public void LetRingOffByRemoveOverlap_TakesTheLineOffTheBeatAndTheRestsAfterIt_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6 r r r |"));
+        Assert.True(new LetRingCommand([RingItem(0, 0)]).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        var command = Remove(0);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.False(NoteAt(score, 0).IsLetRing);
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.False(RingBeat(score, 0, beat).IsLetRing));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.True(RingBeat(score, 0, beat).IsLetRing));
+    }
+
+    [Fact]
+    public void LetRingOffByRemoveOverlap_ReachesEveryPartOfAHeldNote_AndUndoPutsBothBack()
+    {
+        var score = TestSongs.FromAlphaTex(Song("r.4 r.4 r.4 3.6.4 | -.6.4 r.4 r.4 r.4 |"));
+        Assert.True(new LetRingCommand([RingItem(0, 3), RingItem(1, 0)]).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new RemoveOverlapCommand([RingItem(0, 3)]);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.False(RingBeat(score, 0, 3).Notes[0].IsLetRing);
+        Assert.False(RingBeat(score, 1, 0).Notes[0].IsLetRing);
+        Assert.All(Enumerable.Range(0, 4), beat => Assert.False(RingBeat(score, 1, beat).IsLetRing));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(RingBeat(score, 0, 3).Notes[0].IsLetRing);
+        Assert.True(RingBeat(score, 1, 0).Notes[0].IsLetRing);
+    }
+
+    [Fact]
+    public void LetRingOffByRemoveOverlap_OnAGraceNoteAndInTheSecondVoice_IsUndoneExactly()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6.8{gr} 1.6.2 r.2 | 7.5.1 | \\voice 5.5.2 r.2 | 7.5.1 |"));
+        var items = new List<SelectedItem> { RingItem(0, 0), RingItem(0, 1), new(new BeatPosition(0, 0, 0, 1, 0), null) };
+        var ringing = new LetRingCommand(items).Apply(score);
+        Assert.True(ringing.Success, ringing.Message);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, new RemoveOverlapCommand(items));
+    }
 }

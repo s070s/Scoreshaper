@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -158,5 +159,193 @@ public class GuitarBendDetailTests
             result => $"{BendOf(BeatAt(result, 0).Notes[0])} {BendOf(BeatAt(result, 1).Notes[0])}");
 
         Assert.Equal("0>4 none", applied);
+    }
+
+    private const string Tied = "\\title \"T\" . \\track \"G\" :4 5.6 -.6 7.6 8.6 |";
+
+    private static EditorScreen BendScreen(Score score, BeatPosition position)
+    {
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Selection.SelectNote(Selection.Find(score, position)!.Notes[0]);
+        return screen;
+    }
+
+    private static EditResult NoBend(EditorScreen screen)
+    {
+        var tool = EditorTools.Registry.ForId("guitar-bend")!;
+        return tool.Run(screen, ToolValues.Defaults(tool.Fields).With("type", "No bend"));
+    }
+
+    private static Note FirstNoteAt(Score score, BeatPosition position) => Selection.Find(score, position)!.Notes[0];
+
+    /// <summary>A bend as a Guitar Pro file can hold it on a note that the Bend window would refuse.</summary>
+    private static void BendByHand(Note note)
+    {
+        note.BendType = BendType.Custom;
+        note.AddBendPoint(new BendPoint(0, 0));
+        note.AddBendPoint(new BendPoint(15, 4));
+        note.AddBendPoint(new BendPoint(60, 4));
+    }
+
+    /// <summary>Runs No bend on the first note of the beat, checks the song, and undoes it: the file is as before.</summary>
+    private static EditResult NoBendAndUndo(Score score, BeatPosition position, Action check)
+    {
+        var before = EditTestHelper.SavedContent(score);
+        var screen = BendScreen(score, position);
+
+        var result = NoBend(screen);
+
+        Assert.True(result.Success, result.Message);
+        check();
+        Assert.True(screen.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        return result;
+    }
+
+    private static BeatPosition Place(int beat, int bar = 0, int voice = 0) => new(GuitarTrack, 0, bar, voice, beat);
+
+    private static void AssertBends(Score score, BeatPosition position, string expected) => Assert.Equal(expected, BendOf(FirstNoteAt(score, position)));
+
+    private static Score BendAndReleaseSong()
+    {
+        var score = TestSongs.FromAlphaTex(Tied);
+        Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default).Apply(score).Success);
+        Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 1), Wide(GuitarBendKind.Release, 4)).Apply(score).Success);
+        return score;
+    }
+
+    [Fact]
+    public void NoBend_TakesABendThatStandsOnTheTiedNoteOnly()
+    {
+        var score = TestSongs.FromAlphaTex(Tied);
+        BendByHand(FirstNoteAt(score, Place(1)));
+
+        NoBendAndUndo(score, Place(1), () => AssertBends(score, Place(1), "none"));
+    }
+
+    [Fact]
+    public void NoBend_OnARelease_LeavesTheBendBeforeIt()
+    {
+        var score = BendAndReleaseSong();
+
+        var result = NoBendAndUndo(score, Place(1), () =>
+        {
+            AssertBends(score, Place(0), "0>4");
+            AssertBends(score, Place(1), "none");
+        });
+
+        Assert.Equal("", result.Message);
+    }
+
+    [Fact]
+    public void NoBend_OnTheFirstNote_AlsoTakesTheReleaseThatHasNothingLeftToContinue_AndSaysSo()
+    {
+        var score = BendAndReleaseSong();
+
+        var result = NoBendAndUndo(score, Place(0), () =>
+        {
+            AssertBends(score, Place(0), "none");
+            AssertBends(score, Place(1), "none");
+        });
+
+        Assert.Equal("The release or hold after it had nothing left to continue and was taken off too (1 note).", result.Message);
+    }
+
+    [Fact]
+    public void NoBend_OverABarLine_AndInTheSecondVoice_TakesTheHoldOfTheHeldNoteToo()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" r.4 r.4 r.4 5.6.4 | -.6.4 r.4 r.4 r.4 | \\voice 3.5.1 | 3.5.1 |");
+        var first = Place(3);
+        var next = Place(0, bar: 1);
+        var second = Place(0, voice: 1);
+        Assert.True(new GuitarBendCommand([new SelectedItem(first, null), new SelectedItem(second, null)], GuitarBendSettings.Default).Apply(score).Success);
+        Assert.True(new GuitarBendCommand([new SelectedItem(next, null)], Wide(GuitarBendKind.Hold, 4)).Apply(score).Success);
+
+        NoBendAndUndo(score, first, () =>
+        {
+            AssertBends(score, first, "none");
+            AssertBends(score, next, "none");
+        });
+        NoBendAndUndo(score, second, () => AssertBends(score, second, "none"));
+    }
+
+    [Fact]
+    public void NoBend_TakesTheBendOffAGraceNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" 5.6.8{gr} 7.6.4 r.4 r.2 |");
+        Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default).Apply(score).Success);
+
+        NoBendAndUndo(score, Place(0), () => AssertBends(score, Place(0), "none"));
+    }
+
+    [Fact]
+    public void NoBend_OnAChordNote_LeavesTheWhammyBarOfTheBeat()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" (5.6 7.5).4{tb (0 -4 0)} r.4 r.2 |");
+        Assert.True(new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.Default).Apply(score).Success);
+
+        NoBendAndUndo(score, Place(0), () =>
+        {
+            AssertBends(score, Place(0), "none");
+            Assert.NotEqual(WhammyType.None, BeatAt(score, 0).WhammyBarType);
+        });
+    }
+
+    [Fact]
+    public void NoBend_TakesAnExactCurveThatBends()
+    {
+        var score = TestSongs.FromAlphaTex(Slides);
+        Assert.True(new BendCommand(Beats(GuitarTrack, 0), new BendSettings()).Apply(score).Success);
+
+        NoBendAndUndo(score, Place(0), () => Assert.False(NotePerformances.Has(FirstNoteAt(score, Place(0)))));
+    }
+
+    [Theory]
+    [InlineData("No bend")]
+    [InlineData("Clear techniques")]
+    public void TakingTheBendOffAFirstNoteOfASavedTie_WorksAlsoWhenTheHeldPartHasNoBendPoints(string how)
+    {
+        // Opening links the held part back to the bent note it sounds on from; that link must go with the bend.
+        var bent = TestSongs.FromAlphaTex(Tied);
+        BendByHand(FirstNoteAt(bent, Place(0)));
+        var score = TestSongs.RoundTrip(bent);
+        Assert.NotNull(FirstNoteAt(score, Place(1)).BendOrigin);
+        var before = EditTestHelper.SavedContent(score);
+        IEditCommand command = how == "No bend" ? new NoBendCommand(Beats(GuitarTrack, 0)) : new ClearTechniquesCommand(Beats(GuitarTrack, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertBends(score, Place(0), "none");
+        Assert.True(FirstNoteAt(score, Place(1)).IsTieDestination);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void NoBend_OnANoteWithoutABend_SaysSo()
+    {
+        var score = TestSongs.FromAlphaTex(Tied);
+
+        var result = NoBend(BendScreen(score, Place(0)));
+
+        Assert.False(result.Success);
+        Assert.Equal("The selected notes have no bend.", result.Message);
+    }
+
+    [Fact]
+    public void RemoveBends_FindsABendOnALaterPartOfATie_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(Tied);
+        BendByHand(FirstNoteAt(score, Place(1)));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new RollCurveClearCommand(Beats(GuitarTrack, 0), RollCurveClear.Bends);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertBends(score, Place(1), "none");
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 }

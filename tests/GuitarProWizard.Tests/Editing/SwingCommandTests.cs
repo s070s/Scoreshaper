@@ -345,4 +345,69 @@ public class SwingCommandTests
 
         Assert.Equal(153, Offsets(score)[1]);
     }
+
+    private const string SwungChord = "\\title \"T\" . \\track \"A\" 3.6.8 (0.6 2.5 2.4).8 r.4 r.2 |";
+
+    private static List<SelectedItem> ChordBeat() => [new SelectedItem(NoteCommandTests.Beat(0, 1), null)];
+
+    private static int[] ChordOffsets(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes.Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
+
+    private static Score ChordSwungAt66()
+    {
+        var score = TestSongs.FromAlphaTex(SwungChord);
+        Assert.True(new SwingCommand(ChordBeat(), SwingUnit.Eighth, 66).Apply(score).Success);
+        Assert.Equal([153, 153, 153], ChordOffsets(score));
+        return score;
+    }
+
+    private static void Strum(Score score, string order)
+    {
+        var settings = new StrumSettings(StrumDirection.Down, StrumSettings.MediumTicks, LetRingChoice.Leave, "", order);
+        new StrumCommand(ChordBeat(), settings).Apply(score);
+    }
+
+    private static void SwingTheChordAt60(Score score) => Assert.True(new SwingCommand(ChordBeat(), SwingUnit.Eighth, 60).Apply(score).Success);
+
+    [Theory]
+    [InlineData("6 5 4", new[] { 96, 156, 216 })]
+    [InlineData("", new[] { 96, 96, 96 })]
+    public void ASwungChord_StrummedAndSwungAgain_HasTheNewDelayPlusTheSpread(string order, int[] expected)
+    {
+        var score = ChordSwungAt66();
+
+        Strum(score, order);
+        SwingTheChordAt60(score);
+
+        Assert.Equal(expected, ChordOffsets(score));
+    }
+
+    [Fact]
+    public void ASwungAndHumanizedChord_KeepsItsHumanDelayThroughAStrum()
+    {
+        var score = ChordSwungAt66();
+        foreach (var note in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes)
+        {
+            var now = NotePerformances.Get(note)!;
+            NotePerformances.Set(note, now with { OffsetTicks = now.OffsetTicks - 13 });
+        }
+
+        Strum(score, "");
+        SwingTheChordAt60(score);
+
+        Assert.Equal([83, 83, 83], ChordOffsets(score));
+    }
+
+    [Fact]
+    public void ASwungChord_KeepsTheSwingSignInAGuitarProSave_AfterAStrum()
+    {
+        var score = ChordSwungAt66();
+        using var folder = new TempFolder("swingstrum");
+        string path = Path.Combine(folder.Path, "swing.gp");
+
+        Strum(score, "");
+
+        Assert.Equal("", SaveAs(score, path, out _));
+        Assert.Equal(TripletFeel.Triplet8th, ScoreReader.LoadFile(path).MasterBars[0].TripletFeel);
+    }
 }

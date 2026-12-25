@@ -203,7 +203,7 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
 
     private bool HasWhatToClear(Note note) => what switch
     {
-        RollCurveClear.Bends => RollCurves.Of(note) is { Kind: not RollCurveKind.Vibrato },
+        RollCurveClear.Bends => TieChain(note).Any(BendSlideExclusion.HasGuitarProBend) || RollCurves.Of(note) is { Kind: not RollCurveKind.Vibrato },
         RollCurveClear.All => RollCurves.Of(note) is not null,
         _ => HasVibratoMark(note) || RollCurves.Of(note) is { Kind: RollCurveKind.Vibrato },
     };

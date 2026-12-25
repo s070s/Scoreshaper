@@ -32,14 +32,14 @@ public class GraceDialogTests
             .Children!.Single(entry => entry.Label == "Grace notes");
 
         Assert.Equal(["Grace notes…"], group.Children!.Select(line => line.Label));
-        Assert.Equal(["Acciaccatura (on the beat)", "Appoggiatura (before the beat)"], GraceKind.All.Select(kind => kind.Name));
+        Assert.Equal(["Acciaccatura (before the beat)", "Appoggiatura (on the beat)"], GraceKind.All.Select(kind => kind.Name));
         Assert.Equal(["Kind", "Semitones from the note"], EditorTools.Registry.ForId("grace-notes")!.Fields.Select(field => field.Label));
     }
 
     [Theory]
-    [InlineData("Acciaccatura (on the beat)", "-2 -1", "-,OnBeat Sixteenth f4,OnBeat Sixteenth f5,-,-,-")]
-    [InlineData("Appoggiatura (before the beat)", "2", "-,BeforeBeat Eighth f8,-,-,-")]
-    [InlineData("Appoggiatura (before the beat)", "-1, -2, 1, 2", "-,BeforeBeat ThirtySecond f5,BeforeBeat ThirtySecond f4,BeforeBeat ThirtySecond f7,BeforeBeat ThirtySecond f8,-,-,-")]
+    [InlineData("Appoggiatura (on the beat)", "-2 -1", "-,OnBeat Sixteenth f4,OnBeat Sixteenth f5,-,-,-")]
+    [InlineData("Acciaccatura (before the beat)", "2", "-,BeforeBeat Eighth f8,-,-,-")]
+    [InlineData("Acciaccatura (before the beat)", "-1, -2, 1, 2", "-,BeforeBeat ThirtySecond f5,BeforeBeat ThirtySecond f4,BeforeBeat ThirtySecond f7,BeforeBeat ThirtySecond f8,-,-,-")]
     public void TheGraceNotes_ComeBeforeTheNoteInTheChosenOrder_KeptByASave_AndUndoPutsTheFileBack(string kind, string steps, string expected)
     {
         var screen = Open();
@@ -63,7 +63,7 @@ public class GraceDialogTests
         screen.ActiveTrack = DrumTrack;
         screen.Selection.SelectNote(NoteAt(screen.Score, DrumTrack, 1));
 
-        var result = Run(screen, "Acciaccatura (on the beat)", "0 0");
+        var result = Run(screen, "Appoggiatura (on the beat)", "0 0");
 
         Assert.True(result.Success, result.Message);
         string hit = $"d{(int)NoteAt(screen.Score, DrumTrack, 1).PercussionArticulation}";
@@ -73,12 +73,12 @@ public class GraceDialogTests
     }
 
     [Fact]
-    public void AppoggiaturaOnTheFirstBeatOfABar_IsPlacedOnTheBeat_AndTheMessageSaysSo()
+    public void AcciaccaturaOnTheFirstBeatOfABar_IsPlacedOnTheBeat_AndTheMessageSaysSo()
     {
         var screen = Open();
         screen.Selection.SelectNote(NoteAt(screen.Score, GuitarTrack, 0));
 
-        var result = Run(screen, "Appoggiatura (before the beat)", "-1");
+        var result = Run(screen, "Acciaccatura (before the beat)", "-1");
 
         Assert.True(result.Success, result.Message);
         Assert.Contains("on the beat", result.Message);
@@ -95,7 +95,7 @@ public class GraceDialogTests
         var screen = Open();
         screen.Selection.SelectNote(NoteAt(screen.Score, GuitarTrack, 1));
 
-        var result = Run(screen, "Acciaccatura (on the beat)", steps);
+        var result = Run(screen, "Appoggiatura (on the beat)", steps);
 
         Assert.False(result.Success);
         Assert.Contains(sentence, result.Message);
@@ -110,5 +110,16 @@ public class GraceDialogTests
         Assert.False(new GraceNoteCommand(Beats(DrumTrack, 1)).Apply(score).Success);
         Assert.True(new GraceNoteCommand(Beats(GuitarTrack, 2)).Apply(score).Success);
         Assert.Equal("-,-,BeforeBeat Eighth f6,-,-", Graces(score, GuitarTrack));
+    }
+
+    [Fact]
+    public void TheNamesFollowTheTiming_AndARememberedChoiceKeepsItsTiming()
+    {
+        Assert.Equal(GraceType.BeforeBeat, GraceKind.Acciaccatura.GraceType);
+        Assert.Equal(GraceType.OnBeat, GraceKind.Appoggiatura.GraceType);
+        Assert.Equal(GraceKind.Acciaccatura, GraceSettings.Default.Kind);
+        var keys = EditorTools.Registry.ForId("grace-notes")!.Fields[0].ChoiceKeys!;
+        var savedByTiming = GraceKind.All.Select((kind, place) => (keys[place], kind.GraceType));
+        Assert.Equal([("appoggiatura", GraceType.BeforeBeat), ("acciaccatura", GraceType.OnBeat)], savedByTiming);
     }
 }

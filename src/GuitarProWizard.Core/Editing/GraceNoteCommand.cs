@@ -218,12 +218,12 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
             : $"No grace note {(settings is null ? "a semitone below" : "of that pitch")} fits in bar {(int)beat.Voice.Bar.Index + 1}.";
 }
 
-/// <summary>The kind of a grace note: an acciaccatura sounds on the beat (it takes its time from the main note), an appoggiatura before the beat (it borrows time from the beat before).</summary>
+/// <summary>The kind of a grace note: an acciaccatura sounds before the beat (it borrows time from the beat before), an appoggiatura on the beat (it takes its time from the main note).</summary>
 public sealed record GraceKind(string Name, GraceType GraceType)
 {
-    public static readonly GraceKind Acciaccatura = new("Acciaccatura (on the beat)", GraceType.OnBeat);
+    public static readonly GraceKind Acciaccatura = new("Acciaccatura (before the beat)", GraceType.BeforeBeat);
 
-    public static readonly GraceKind Appoggiatura = new("Appoggiatura (before the beat)", GraceType.BeforeBeat);
+    public static readonly GraceKind Appoggiatura = new("Appoggiatura (on the beat)", GraceType.OnBeat);
 
     public static readonly IReadOnlyList<GraceKind> All = [Acciaccatura, Appoggiatura];
 }
@@ -234,7 +234,7 @@ public sealed record GraceSettings(GraceKind Kind, IReadOnlyList<int> Steps)
     public const int MostGraceNotes = 4;
 
     /// <summary>What Add grace note does: one grace note a semitone below, before the beat.</summary>
-    public static readonly GraceSettings Default = new(GraceKind.Appoggiatura, [-1]);
+    public static readonly GraceSettings Default = new(GraceKind.Acciaccatura, [-1]);
 }
 
 /// <summary>Where one note of a grace beat goes: the selected note it comes from, and its string, fret and pitch.</summary>

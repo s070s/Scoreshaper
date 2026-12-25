@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Bend dialog: a kind (bend, bend and release, pre-bend, pre-bend and release, release, hold) and a height in tones (<see cref="GuitarBendCommand"/>), or "No bend" to take the bends off (the roll's Remove bends).
+/// The settings and the run of the Bend dialog: a kind (bend, bend and release, pre-bend, pre-bend and release, release, hold) and a height in tones (<see cref="GuitarBendCommand"/>), or "No bend" to take the bends off the selected notes (<see cref="NoBendCommand"/>).
 /// The dialog's graph (<see cref="BendGraph"/>) draws the curve and shows it in the Bend curve setting: a curve that is one of the first four kinds at a listed height shows as that kind and height, any other as "Custom curve", which writes the curve as it is.
 /// </summary>
 public static class GuitarBendTool
@@ -32,7 +32,7 @@ public static class GuitarBendTool
 
     /// <summary>Gives the selected notes the bend of the dialog, as one undo step. A success message names the beats that were skipped and left.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values) => values.Text(TypeKey) == NoBend
-        ? screen.Apply(new RollCurveClearCommand(screen.Selection.Items, RollCurveClear.Bends))
+        ? screen.Apply(new NoBendCommand(screen.Selection.Items))
         : screen.Apply(new GuitarBendCommand(screen.Selection.Items, Read(values)));
 
     /// <summary>Shape in piano roll (the Bend lines of the Technique menu): the cursor goes to the first selected note and the roll opens on it with the Point tool, so a point of its bend can be dragged; each drag is one undo step and repaints its bar.</summary>

@@ -48,41 +48,19 @@ public sealed class RimShotCommand(IReadOnlyList<SelectedItem> items, bool isOn)
 
     protected override string NothingChangesSentence => isOn ? "The selected snare hits are rim shots already." : "The selected snare hits are no rim shots.";
 
-    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
-    {
-        if (!beat.Voice.Bar.Staff.IsPercussion)
-        {
-            return EffectPlan.Skip;
-        }
-
-        var hits = notes.Where(RimShots.IsSnareHit).ToList();
-        if (hits.Count == 0)
-        {
-            return EffectPlan.Skip;
-        }
-
-        return hits.Any(hit => RimShots.IsRimShotHit(hit) != isOn && TargetPlace(hit, isWriting: false) is not null) ? EffectPlan.Write : EffectPlan.Already;
-    }
-
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
         beat.Voice.Bar.Staff.IsPercussion ? SkipReason.NotSnare : SkipReason.NotDrum;
 
-    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
-    {
-        foreach (var hit in notes.Where(note => RimShots.IsSnareHit(note) && RimShots.IsRimShotHit(note) != isOn))
-        {
-            if (TargetPlace(hit, isWriting: true) is { } place)
-            {
-                hit.PercussionArticulation = place;
-            }
-        }
-    }
+    protected override bool Takes(Note hit) => RimShots.IsSnareHit(hit);
 
-    /// <summary>The drum list place of the drum the hit becomes; null when another hit of the beat plays it already.</summary>
-    private int? TargetPlace(Note hit, bool isWriting)
+    protected override int? NewPlace(Note hit, bool isWriting)
     {
+        if (RimShots.IsRimShotHit(hit) == isOn)
+        {
+            return null;
+        }
+
         Func<InstrumentArticulation, bool> isTarget = isOn ? RimShots.IsRimShot : RimShots.IsSnare;
-        int? place = PlaceOf(hit.Beat.Voice.Bar.Staff.Track, isTarget, RimShots.StandardDrum(isOn), isWriting);
-        return place is null || IsTaken(hit, place.Value) ? null : place;
+        return PlaceOf(hit.Beat.Voice.Bar.Staff.Track, isTarget, RimShots.StandardDrum(isOn), isWriting);
     }
 }

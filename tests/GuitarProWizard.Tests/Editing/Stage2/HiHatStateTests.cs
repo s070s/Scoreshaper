@@ -187,4 +187,112 @@ public class HiHatStateTests
         Assert.True(screen.Undo().Success);
         Assert.Equal("Closed,sound 38,Closed,sound 38", States(screen.Score));
     }
+
+    // A snare held inside the first bar (beat 2 from beat 1) and an open hi-hat held into the second bar.
+    private const string HeldHits = "\\title \"T\" . \\track \"D\" \\instrument percussion :4 38 38 42 46 | 46 38 42 38 |";
+
+    private static Beat DrumBeat(Score score, int bar, int beat, int voice = 0) => score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats[beat];
+
+    private static SelectedItem Item(int bar, int beat, int voice = 0) => new(new BeatPosition(0, 0, bar, voice, beat), null);
+
+    /// <summary>The song opened from a file in which the named beats (bar, beat, voice) are held from the hit before them.</summary>
+    private static Score WithHeld(string song, params (int Bar, int Beat, int Voice)[] held)
+    {
+        var score = WithStandardDrumList(TestSongs.FromAlphaTex(song));
+        foreach (var (bar, beat, voice) in held)
+        {
+            DrumBeat(score, bar, beat, voice).Notes[0].IsTieDestination = true;
+        }
+
+        var opened = TestSongs.RoundTrip(score);
+        Assert.All(held, place => Assert.NotNull(DrumBeat(opened, place.Bar, place.Beat, place.Voice).Notes[0].TieOrigin));
+        return opened;
+    }
+
+    private static int StruckHits(Score score) => Melanchall.DryWetMidi.Interaction.NotesManagingUtilities.GetNotes(
+        Melanchall.DryWetMidi.Core.MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)))).Count;
+
+    private static string Drum(Note note) => RimShots.IsRimShotHit(note) ? "Rim" : HiHatStates.Of(note)?.ToString() ?? "Plain";
+
+    /// <summary>The command changes both notes of the tie (to <paramref name="expected"/>), strikes nothing new, and one undo gives the file back with its tie.</summary>
+    private static void AssertHeldHitChanges(Score score, IEditCommand command, (int Bar, int Beat) first, (int Bar, int Beat) second, string expected)
+    {
+        var before = EditTestHelper.SavedContent(score);
+        string ties = EditTestHelper.TieLinks(score);
+        int struck = StruckHits(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var start = DrumBeat(score, first.Bar, first.Beat).Notes[0];
+        var held = DrumBeat(score, second.Bar, second.Beat).Notes[0];
+        Assert.Equal((expected, expected), (Drum(start), Drum(held)));
+        Assert.True(held.IsTieDestination);
+        Assert.Same(start, held.TieOrigin);
+        Assert.Equal(struck, StruckHits(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal(ties, EditTestHelper.TieLinks(score));
+    }
+
+    private static List<SelectedItem> Selected(string which, (int Bar, int Beat) first, (int Bar, int Beat) second) => which switch
+    {
+        "first" => [Item(first.Bar, first.Beat)],
+        "second" => [Item(second.Bar, second.Beat)],
+        _ => [Item(first.Bar, first.Beat), Item(second.Bar, second.Beat)],
+    };
+
+    [Theory]
+    [InlineData("first")]
+    [InlineData("second")]
+    [InlineData("both")]
+    public void AnOpenHiHatHeldIntoTheNextBar_ChangesAsOneHit(string which)
+    {
+        var score = WithHeld(HeldHits, (0, 1, 0), (1, 0, 0));
+
+        AssertHeldHitChanges(score, new HiHatStateCommand(Selected(which, (0, 3), (1, 0))), (0, 3), (1, 0), "Closed");
+    }
+
+    [Theory]
+    [InlineData("first")]
+    [InlineData("second")]
+    [InlineData("both")]
+    public void ASnareHeldInsideTheBar_BecomesARimShotAsOneHit(string which)
+    {
+        var score = WithHeld(HeldHits, (0, 1, 0), (1, 0, 0));
+
+        AssertHeldHitChanges(score, new RimShotCommand(Selected(which, (0, 0), (0, 1)), true), (0, 0), (0, 1), "Rim");
+    }
+
+    [Fact]
+    public void AHeldHit_InTheSecondVoice_AndAfterAGraceHit_ChangesAsOneHit_AndUndoGivesTheFileBack()
+    {
+        const string song = "\\title \"T\" . \\track \"D\" \\instrument percussion :4 38 :8 38{gr} :4 38 38 r | :4 38 r r r | \\voice :4 38 38 r r | :4 38 r r r |";
+        var score = WithHeld(song, (0, 3, 0), (0, 1, 1));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new RimShotCommand([Item(0, 1), Item(0, 3), Item(0, 1, 1)], true);
+
+        Assert.True(command.Apply(score).Success);
+
+        var hits = new[] { DrumBeat(score, 0, 1), DrumBeat(score, 0, 2), DrumBeat(score, 0, 3), DrumBeat(score, 0, 0, 1), DrumBeat(score, 0, 1, 1) };
+        Assert.All(hits, beat => Assert.Equal("Rim", Drum(beat.Notes[0])));
+        Assert.True(DrumBeat(score, 0, 3).Notes[0].IsTieDestination);
+        Assert.True(DrumBeat(score, 0, 1, 1).Notes[0].IsTieDestination);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AHeldHit_StaysWhole_WhenOneOfItsBeatsHasTheNewDrumAlready()
+    {
+        var score = WithHeld(HeldHits, (0, 1, 0), (1, 0, 0));
+        var closed = new Note { PercussionArticulation = HiHatStates.IndexOf(score.Tracks[0], HiHatState.Closed), Id = 1000 };
+        var held = DrumBeat(score, 1, 0).Notes[0];
+        DrumBeat(score, 1, 0).AddNote(closed);
+
+        var result = new HiHatStateCommand([Item(0, 3)]).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(("Open", "Open"), (Drum(DrumBeat(score, 0, 3).Notes[0]), Drum(held)));
+    }
 }

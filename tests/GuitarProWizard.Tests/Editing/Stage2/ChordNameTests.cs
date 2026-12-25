@@ -1,5 +1,9 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -223,5 +227,92 @@ public class ChordNameTests
         Assert.Equal((1, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
         Assert.NotNull(again);
         Assert.Null(ChordNameTool.GoOn(screen, values));
+    }
+
+    /// <summary>The song as a run that transposed it leaves it: the chord under the id of "Am" has the name "Bm", on the first beat.</summary>
+    private static Score Transposed()
+    {
+        var score = Song();
+        score.Tracks[0].Staves[0].AddChord("ss:Am", new Chord { Name = "Bm", ShowDiagram = false });
+        BeatOf(score, 0, 0).ChordId = "ss:Am";
+        return score;
+    }
+
+    private static void AssertShowsTheAskedName(Score score, IEditCommand command, Beat beat, string expected)
+    {
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, beat.Chord?.Name);
+        Assert.Equal("Bm", BeatOf(score, 0, 0).Chord?.Name);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ATypedName_IsTheNameShown_WhenItsIdBelongsToAnotherName()
+    {
+        var score = Transposed();
+
+        AssertShowsTheAskedName(score, new SetChordNameCommand(Items(score, (0, 2)), "Am"), BeatOf(score, 0, 2), "Am");
+    }
+
+    [Fact]
+    public void TheChordBuilder_WritesTheAskedName_WhenItsIdBelongsToAnotherName()
+    {
+        var score = Transposed();
+        var builder = new ChordBuilderCommand(Items(score, (0, 2)), new ChordSpec(9, ChordQualities.Find("Minor")!), "Am");
+
+        Assert.True(builder.Apply(score).Success);
+
+        Assert.Equal("Am", BeatOf(score, 0, 2).Chord?.Name);
+        Assert.Equal("Bm", BeatOf(score, 0, 0).Chord?.Name);
+        builder.Undo(score);
+        Assert.False(score.Tracks[0].Staves[0].Chords!.Has("ss:Am:2"));
+    }
+
+    [Fact]
+    public void NameFromNotes_WritesTheNameOfTheNotes_WhenItsIdBelongsToAnotherName()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 1.6 (0.5 2.4 2.3 1.2) r r |");
+        score.Tracks[0].Staves[0].AddChord("ss:Am", new Chord { Name = "Bm", ShowDiagram = false });
+        BeatOf(score, 0, 0).ChordId = "ss:Am";
+
+        AssertShowsTheAskedName(score, new NameFromNotesCommand(Items(score, (0, 1))), BeatOf(score, 0, 1), "Am");
+    }
+
+    [Fact]
+    public void Transpose_WritesTheMovedName_WhenItsIdBelongsToAnotherName()
+    {
+        var score = Transposed();
+        score.Tracks[0].Staves[0].AddChord("ss:Gm", new Chord { Name = "Gm", ShowDiagram = false });
+        BeatOf(score, 0, 2).ChordId = "ss:Gm";
+
+        AssertShowsTheAskedName(score, new TransposeNotesCommand(Items(score, (0, 2)), 2), BeatOf(score, 0, 2), "Am");
+    }
+
+    [Fact]
+    public async Task AfterARunThatTransposed_ATypedNameIsTheNameShown()
+    {
+        using var folder = new TempFolder("chordrun");
+        var settings = BuiltInPresets.Create("Whole songs, one file per track");
+        settings.Input.InputFolder = Path.Combine(folder.Path, "in");
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+        Directory.CreateDirectory(settings.Input.InputFolder);
+        var source = Song();
+        Assert.True(new SetChordNameCommand(Items(source, (0, 0)), "Am").Apply(source).Success);
+        File.WriteAllBytes(Path.Combine(settings.Input.InputFolder, "song.gp"), GuitarProWizard.Core.Export.GuitarProWriter.ToBytes(source));
+
+        var run = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        string written = run.Files.Single().Parts.SelectMany(part => part.Outputs).First(path => path.EndsWith(".gp", StringComparison.Ordinal));
+        var score = ScoreReader.LoadFile(written);
+        Assert.Equal("Bm", BeatOf(score, 0, 0).Chord?.Name);
+        Assert.True(new SetChordNameCommand(Items(score, (0, 2)), "Am").Apply(score).Success);
+        Assert.Equal("Am", BeatOf(score, 0, 2).Chord?.Name);
     }
 }

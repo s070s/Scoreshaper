@@ -3,7 +3,7 @@ using System.Globalization;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Grace notes dialog: the kind (acciaccatura on the beat, appoggiatura before the beat) and up
+/// The settings and the run of the Grace notes dialog: the kind (acciaccatura before the beat, appoggiatura on the beat) and up
 /// to four grace notes in order, each as the semitones from the main note. The selected notes get their grace beats (<see cref="GraceNoteCommand"/>); a drum hit
 /// gets that many grace hits on the same drum, so the steps only count there.
 /// </summary>
@@ -16,7 +16,8 @@ public static class GraceNoteTool
     /// <summary>The settings of the Grace notes dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(KindKey, "Kind", GraceKind.Acciaccatura.Name, [.. GraceKind.All.Select(kind => kind.Name)]).WithKeys("acciaccatura", "appoggiatura"),
+        // The saved keys stand for the timing, which is what a remembered choice must keep: they were written when the two names were the wrong way round.
+        ToolField.Choice(KindKey, "Kind", GraceKind.Acciaccatura.Name, [.. GraceKind.All.Select(kind => kind.Name)]).WithKeys("appoggiatura", "acciaccatura"),
         ToolField.Text(StepsKey, "Semitones from the note", "-1", CheckSteps)
             .Explained($"One number per grace note, in order, up to {GraceSettings.MostGraceNotes}: -1 is a semitone below the note, 2 a whole tone above; for example -2 -1. On a drum track only the count matters."),
     ];

@@ -34,6 +34,17 @@ internal static class LetRingAndPalmMute
         }
     }
 
+    /// <summary>
+    /// Switches let ring off on these notes and gives back the ones that had it. Finishing their bars then takes the line off the page, also over the
+    /// rests after them.
+    /// </summary>
+    public static List<Note> TakeLetRingOff(IEnumerable<Note> notes)
+    {
+        var ringing = notes.Where(note => note.IsLetRing).Distinct().ToList();
+        ringing.ForEach(note => note.IsLetRing = false);
+        return ringing;
+    }
+
     /// <summary>Takes the marks off the beats of the voices, before finishing sets them again from the notes.</summary>
     public static void TakeOffBeats(IEnumerable<Voice> voices)
     {

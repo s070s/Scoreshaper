@@ -74,7 +74,7 @@ public class BendCurveTests
     // A quarter gets the whole cycle of the dialog's first settings; a dotted eighth ends while the curve is still near its top.
     [Theory]
     [InlineData(":4 5.6 r r r |", "8:0 22:2 38:2 52:0")]
-    [InlineData("5.6.8{d} r.16 r.4 r.2 |", "10:0 30:2")]
+    [InlineData("5.6.8{d} r.16 r.4 r.2 |", "10:0 30:2 50:2 60:1")]
     public void GuitarProSave_OfTheFirstSettingsOfBendAndVibrato_SavesTheNearestBend(string bar, string expected)
     {
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" " + bar);
@@ -135,7 +135,7 @@ public class BendCurveTests
     {
         var curve = Curve(new BendSettings(BendDirection.Up, 4, 250, BendShape.Triangle));
 
-        Assert.Equal([(0, 0), (480, 1280)], curve);
+        Assert.Equal([(0, 0), (480, 1280), (960, 0)], curve);
         Assert.Equal(NotePerformance.MaxWheel, Curve(new BendSettings(BendDirection.Up, 16, 1600, BendShape.Triangle)).Max(point => point.Value));
         Assert.Equal("", new BendSettings(DepthCents: 300).Problem());
         Assert.Equal("The depth is 1 to 1600 cents.", new BendSettings(DepthCents: 1601).Problem());
@@ -176,7 +176,7 @@ public class BendCurveTests
     {
         var curve = Curve(new BendSettings(BendDirection.Both, 2, 100, BendShape.Envelope, 400, 2, 0, 50, 50), 800);
 
-        Assert.Equal([(0, 0), (200, 512), (400, 0), (600, -512)], curve);
+        Assert.Equal([(0, 0), (200, 512), (400, 0), (600, -512), (800, 0)], curve);
     }
 
     [Fact]
@@ -185,8 +185,8 @@ public class BendCurveTests
         var two = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 400, 2), 2000);
         var fill = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 400, 0), 1000);
 
-        Assert.Equal([(0, 0), (200, 512), (400, 0), (600, 512)], two);
-        Assert.Equal([0, 200, 400, 600, 800], fill.Select(point => point.Tick));
+        Assert.Equal([(0, 0), (200, 512), (400, 0), (600, 512), (800, 0)], two);
+        Assert.Equal([0, 200, 400, 600, 800, 1000], fill.Select(point => point.Tick));
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public class BendCurveTests
     {
         var curve = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 400, 1, 50), 1000);
 
-        Assert.Equal([(0, 0), (499, 0), (500, 0), (700, 512)], curve);
+        Assert.Equal([(0, 0), (499, 0), (500, 0), (700, 512), (900, 0)], curve);
     }
 
     // A Guitar Pro save keeps no wheel: a one-way curve becomes the nearest bend, a curve that swings up and down a vibrato, both named in the one rounding warning.
@@ -212,7 +212,7 @@ public class BendCurveTests
 
         Assert.Equal("", problem);
         var reopened = ScoreFacts.AllNotes(ScoreReader.LoadFile(path)).ToList();
-        Assert.Equal([(0.0, 0.0), (30.0, 4.0)], reopened[0].BendPoints!.Select(point => (point.Offset, point.Value)));
+        Assert.Equal([(0.0, 0.0), (30.0, 4.0), (60.0, 0.0)], reopened[0].BendPoints!.Select(point => (point.Offset, point.Value)).Distinct());
         Assert.Equal(VibratoType.Wide, reopened[1].Vibrato);
         Assert.False(reopened[1].HasBend);
         Assert.Equal(1, warning.Split("rounded").Length - 1);
@@ -246,5 +246,51 @@ public class BendCurveTests
         Assert.Equal("Repeats are 0 (until the note ends) to 64.", new BendSettings(Repeats: 65).Problem());
         Assert.Equal("The delay is 0 to 90 percent of the note.", new BendSettings(DelayPercent: 95).Problem());
         Assert.Equal("The attack and the release together are at most 100% of the cycle.", new BendSettings(AttackPercent: 60, ReleasePercent: 60).Problem());
+    }
+
+    // The last point stands at the end of the note (a Saw ends one tick before its jump back) and has the height the shape has there.
+    [Theory]
+    [InlineData(BendShape.Envelope, Quarter, Quarter, 0)]
+    [InlineData(BendShape.Triangle, Quarter, 2 * Quarter, 0)]
+    [InlineData(BendShape.Saw, 2 * Quarter, Quarter, 256)]
+    [InlineData(BendShape.Triangle, 2 * Quarter, Quarter, 512)]
+    [InlineData(BendShape.Sine, 4 * Quarter, Quarter, 256)]
+    public void TheShapeEndsAtTheEndOfTheNote_AtTheHeightItHasThere(BendShape shape, int cycle, int note, int lastValue)
+    {
+        var curve = Curve(new BendSettings(BendDirection.Up, 2, 100, shape, cycle), note);
+
+        Assert.InRange(curve[^1].Value, lastValue - 1, lastValue + 1);
+        Assert.Equal(note, curve[^1].Tick);
+    }
+
+    [Fact]
+    public void Triangle_WithACycleOfAQuarterOnAHalfNote_ComesBackTwice()
+    {
+        var curve = Curve(new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, Quarter), 2 * Quarter);
+
+        Assert.Equal([(0, 0), (480, 512), (960, 0), (1440, 512), (1920, 0)], curve);
+    }
+
+    [Fact]
+    public void NoShapeGivesAFlatCurve_AndItsTicksAlwaysRise_InsideTheNote()
+    {
+        int[] cycles = [240, 480, 960, 1920, 3840];
+        int[] notes = [240, 960, 1920];
+        int[] delays = [0, 50];
+        var cases = from shape in Enum.GetValues<BendShape>()
+                    from direction in Enum.GetValues<BendDirection>()
+                    from cycle in cycles
+                    from note in notes
+                    from delay in delays
+                    select (Settings: new BendSettings(direction, 2, 100, shape, cycle, 0, delay), Note: note);
+
+        foreach (var (settings, note) in cases)
+        {
+            var curve = Curve(settings, note);
+
+            Assert.True(curve.Any(point => point.Value != 0), $"{settings} on {note} is flat");
+            Assert.All(curve.Zip(curve.Skip(1)), pair => Assert.True(pair.First.Tick < pair.Second.Tick, $"{settings} on {note}"));
+            Assert.InRange(curve[^1].Tick, 0, note);
+        }
     }
 }

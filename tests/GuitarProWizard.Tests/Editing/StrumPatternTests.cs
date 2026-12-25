@@ -195,4 +195,81 @@ public class StrumPatternTests
         history.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    private static void Swung(Score score, int beat) => Assert.True(new SwingCommand(Items(beat), SwingUnit.Eighth, 66).Apply(score).Success);
+
+    [Theory]
+    [InlineData(StrumDirection.Down, new[] { 0, 0, 240, 480 })]
+    [InlineData(StrumDirection.Up, new[] { 0, 480, 240, 0 })]
+    public void StringOrder_SpreadsTheStruckNotesOnly_AndAHeldNoteGetsNoDelay(StrumDirection direction, int[] expected)
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6.4 (-.6 2.5 2.4 1.3).4 r.2 |"));
+        var command = new StrumCommand(Items(1), new StrumSettings(direction, StrumSettings.VerySlowTicks, LetRingChoice.Leave, "", "6 5 4 3 2 1"));
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(expected, Offsets(BeatOf(score, 1)));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void StringOrder_WithOneStruckNote_GivesItNoSpread()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6.4 (-.6 2.5).4 r.2 |"));
+        var command = new StrumCommand(Items(1), new StrumSettings(StrumDirection.Down, StrumSettings.VerySlowTicks, LetRingChoice.On, "", "6 5"));
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0, 0], Offsets(BeatOf(score, 1)));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void APlainStrum_KeepsTheSwingOfTheStruckNotes_WithAHeldBass()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6.8 (-.6 2.5 2.4).8 r.4 r.2 |"));
+        Swung(score, 1);
+        Assert.Equal([0, 153, 153], Offsets(BeatOf(score, 1)));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new StrumCommand(Items(1), Settings(StrumDirection.Down));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal([0, 153, 153], Offsets(BeatOf(score, 1)));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AStrumRhythm_GivesTheSwingToTheFirstPieceOnly()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6.8 (0.6 2.5 2.4).4{d} r.2 |"));
+        Swung(score, 1);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new StrumCommand(Items(1), new StrumSettings(StrumDirection.Keep, StrumSettings.FastTicks, LetRingChoice.Leave, "DDD"));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal([153, 153, 153], Offsets(BeatOf(score, 1)));
+        Assert.Equal([0, 0, 0], Offsets(BeatOf(score, 2)));
+        Assert.Equal([0, 0, 0], Offsets(BeatOf(score, 3)));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AStrum_OfASwungChordAfterAGraceNote_InTwoVoices_IsUndoneExactly()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6.8{gr} 3.6.8 (0.6 2.5).8 r.4 r.2 | 7.5.1 | \\voice 5.4.2 r.2 | 7.5.1 |"));
+        Assert.NotEmpty(score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes);
+        Swung(score, 2);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, new StrumCommand(Items(2), Settings(StrumDirection.Down)));
+        Assert.Equal([153, 153], Offsets(BeatOf(score, 2)));
+    }
 }

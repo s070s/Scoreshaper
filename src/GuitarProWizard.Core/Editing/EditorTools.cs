@@ -1316,9 +1316,9 @@ public static class EditorTools
         .Register(new EditorTool("tenuto-mark", "Tenuto", "Techniques",
             Key(EditorAction.TenutoMark, EditorKeys.NoKey + EditorAction.TenutoMark, false, false, "Give the selected notes a tenuto, or take it off"),
             ArticulationTool.RunMark(NoteFlag.Tenuto)))
-        // Grace notes dialog (Technique menu): the selected notes get up to 4 grace notes in order, an acciaccatura (on the beat) or an appoggiatura (before the beat), 1/8, 1/16 or 1/32 long; a drum hit gets grace hits on the same drum. One undo step; no key.
+        // Grace notes dialog (Technique menu): the selected notes get up to 4 grace notes in order, an acciaccatura (before the beat) or an appoggiatura (on the beat); their length (1/8, 1/16 or 1/32) follows from how many there are; a drum hit gets grace hits on the same drum. One undo step; no key.
         .Register(new EditorTool("grace-notes", "Grace notes", "Techniques",
-            Key(EditorAction.GraceNotes, EditorKeys.NoKey + EditorAction.GraceNotes, false, false, "Give the selected notes up to four grace notes: acciaccatura or appoggiatura, with their pitches and length"),
+            Key(EditorAction.GraceNotes, EditorKeys.NoKey + EditorAction.GraceNotes, false, false, "Give the selected notes up to four grace notes: the kind and the pitch of each"),
             GraceNoteTool.Run)
         {
             Needs = ToolNeeds.Song,

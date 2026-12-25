@@ -36,10 +36,46 @@ internal static class BendSlideExclusion
             NotePerformances.Set(first, values with { PitchWheel = null });
         }
 
+        ClearGuitarProBend(note);
+    }
+
+    /// <summary>Takes the Guitar Pro bend off this written note; exact curves and the other notes of its tie stay.</summary>
+    public static void ClearGuitarProBend(Note note)
+    {
         note.BendType = BendType.None;
         note.BendStyle = BendStyle.Default;
         note.BendPoints?.Clear();
         note.MaxBendPoint = null;
+        note.BendOrigin = null;
+        note.IsContinuedBend = false;
+        // The held parts after it point back at it for their height; alphaTab fails on a bend it can no longer read.
+        for (var held = note.TieDestination; held is not null; held = held.TieDestination)
+        {
+            if (held.BendOrigin == note)
+            {
+                held.BendOrigin = null;
+                held.IsContinuedBend = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// After the note's bend changed so that the note now ends <paramref name="endQuarters"/> high: takes off the releases and holds tied after it that no
+    /// longer start where the sound is, and gives back their notes.
+    /// </summary>
+    public static List<Note> ClearLeftoverContinuations(Note note, double endQuarters)
+    {
+        var cleared = new List<Note>();
+        var next = note.TieDestination;
+        while (next?.BendPoints is { Count: > 0 } points && points[0].Value != endQuarters)
+        {
+            ClearGuitarProBend(next);
+            cleared.Add(next);
+            endQuarters = 0;
+            next = next.TieDestination;
+        }
+
+        return cleared;
     }
 
     /// <summary>Takes both slide marks off the note and unlinks the note it slid to.</summary>

@@ -35,8 +35,8 @@ public class BendPresetStoreTests
 
         var deeper = store.Find("Vibrato")! with { DepthCents = 200 };
 
-        var before = BendCurve.Points(Vibrato, 960);
-        var after = BendCurve.Points(deeper, 960);
+        var before = BendCurve.Points(Vibrato, 972);
+        var after = BendCurve.Points(deeper, 972);
         Assert.Equal(before.Select(point => point.Tick), after.Select(point => point.Tick));
         Assert.Equal(before.Select(point => point.Value * 4), after.Select(point => point.Value));
         Assert.Equal(Vibrato, store.Find("Vibrato"));

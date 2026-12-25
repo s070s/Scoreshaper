@@ -46,7 +46,7 @@ public class BendToolTests
         Assert.Equal("2 notes get a sine vibrato of 100 cents.", Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("direction", "Up and down")));
         Assert.True(Tool().Run(screen, values).Success);
 
-        var expected = new PitchWheelPoint[] { new(0, 0), new(Quarter / 2, 768) };
+        var expected = new PitchWheelPoint[] { new(0, 0), new(Quarter / 2, 768), new(Quarter, 0) };
         Assert.Equal(expected, WheelOf(screen, 0));
         Assert.Equal(expected, WheelOf(screen, 1));
         Assert.Equal(1, screen.History.UndoSteps);

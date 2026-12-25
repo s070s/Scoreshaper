@@ -58,8 +58,8 @@ public static class HiHatStates
 
 /// <summary>
 /// Hi-hat state: each selected hi-hat hit goes one step on, closed to half open to open and back to closed, by pointing the hit at the drum of the next state
-/// in the track's drum list (see <see cref="DrumVariantCommand"/>). Hits that are not hi-hat hits are left; a beat with no hi-hat hit is skipped and named, and
-/// a hit stays when the beat has its next state already (two hi-hat hits of one beat). One undo step.
+/// in the track's drum list (see <see cref="DrumVariantCommand"/>, also for a held hit). Hits that are not hi-hat hits are left; a beat with no hi-hat hit is
+/// skipped and named, and a hit stays when the beat has its next state already (two hi-hat hits of one beat). One undo step.
 /// </summary>
 public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : DrumVariantCommand(items)
 {
@@ -67,41 +67,14 @@ public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : DrumV
 
     protected override string NothingChangesSentence => "The selected hi-hat hits cannot go to the next state: the beat has that hi-hat already.";
 
-    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
-    {
-        if (!beat.Voice.Bar.Staff.IsPercussion)
-        {
-            return EffectPlan.Skip;
-        }
-
-        var hits = notes.Where(note => HiHatStates.Of(note) is not null).ToList();
-        if (hits.Count == 0)
-        {
-            return EffectPlan.Skip;
-        }
-
-        return hits.Any(hit => NextPlace(hit, isWriting: false) is not null) ? EffectPlan.Write : EffectPlan.Already;
-    }
-
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
         beat.Voice.Bar.Staff.IsPercussion ? SkipReason.NotHiHat : SkipReason.NotDrum;
 
-    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
-    {
-        foreach (var hit in notes.Where(note => HiHatStates.Of(note) is not null))
-        {
-            if (NextPlace(hit, isWriting: true) is { } next)
-            {
-                hit.PercussionArticulation = next;
-            }
-        }
-    }
+    protected override bool Takes(Note hit) => HiHatStates.Of(hit) is not null;
 
-    /// <summary>The drum list place of the hit's next state; null when another hit of the beat plays it already.</summary>
-    private int? NextPlace(Note hit, bool isWriting)
+    protected override int? NewPlace(Note hit, bool isWriting)
     {
         var next = HiHatStates.Next(HiHatStates.Of(hit)!.Value);
-        int? place = PlaceOf(hit.Beat.Voice.Bar.Staff.Track, drum => HiHatStates.Of(drum) == next, HiHatStates.StandardDrum(next), isWriting);
-        return place is null || IsTaken(hit, place.Value) ? null : place;
+        return PlaceOf(hit.Beat.Voice.Bar.Staff.Track, drum => HiHatStates.Of(drum) == next, HiHatStates.StandardDrum(next), isWriting);
     }
 }

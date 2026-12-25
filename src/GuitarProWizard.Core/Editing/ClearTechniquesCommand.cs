@@ -22,6 +22,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
+        LetRingAndPalmMute.TakeLetRingOff(notes);
         foreach (var note in notes)
         {
             ClearHammerOnOrPullOff(note);
@@ -29,7 +30,6 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
             RollCurveClearCommand.ClearBend(note);
             RollCurveClearCommand.ClearVibrato(note);
             note.IsPalmMute = false;
-            note.IsLetRing = false;
             note.IsStaccato = false;
             note.Accentuated = AccentuationType.None;
             note.IsGhost = false;

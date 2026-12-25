@@ -5,15 +5,18 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// What the commands share that change a drum hit into another drum of the same instrument (a hi-hat state, a rim shot): Guitar Pro keeps each as a drum of
 /// the track's drum list, so a hit is pointed at that drum. A track whose list lacks the drum gets it from Guitar Pro's standard list; undo takes it out of the
-/// list again, besides putting the beats back.
+/// list again, besides putting the beats back. A held hit is one sound written as several tied notes of the same drum: its new drum is worked out from the
+/// first of them and written on all, once, also when several are selected, and it stays whole when one of their beats has the new drum already.
 /// </summary>
 public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
 {
     private readonly List<(Track Track, InstrumentArticulation Drum)> addedDrums = [];
+    private readonly HashSet<Note> doneHits = [];
 
     public override EditResult Apply(Score score)
     {
         addedDrums.Clear();
+        doneHits.Clear();
         var result = base.Apply(score);
         if (!result.Success)
         {
@@ -28,6 +31,51 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
         base.Undo(score);
         RemoveAddedDrums();
     }
+
+    /// <summary>True when the note is a hit this command can change.</summary>
+    protected abstract bool Takes(Note hit);
+
+    /// <summary>The drum list place of the drum the hit becomes (see <see cref="PlaceOf"/>); null when it has that drum already or there is none for it.</summary>
+    protected abstract int? NewPlace(Note hit, bool isWriting);
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return EffectPlan.Skip;
+        }
+
+        var hits = notes.Where(Takes).ToList();
+        if (hits.Count == 0)
+        {
+            return EffectPlan.Skip;
+        }
+
+        return hits.Any(hit => FreePlace(PartsOf(hit)) is not null) ? EffectPlan.Write : EffectPlan.Already;
+    }
+
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
+        foreach (var hit in notes.Where(Takes))
+        {
+            var parts = PartsOf(hit);
+            if (doneHits.Contains(parts[0]))
+            {
+                continue;
+            }
+
+            doneHits.Add(parts[0]);
+            if (FreePlace(parts) is null)
+            {
+                continue;
+            }
+
+            int place = NewPlace(parts[0], isWriting: true)!.Value;
+            parts.ForEach(part => part.PercussionArticulation = place);
+        }
+    }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Where(Takes).SelectMany(PartsOf).Select(part => part.Beat);
 
     /// <summary>
     /// The place in the track's drum list of the first drum that <paramref name="matches"/>; a drum the list lacks is taken from <paramref name="standard"/>
@@ -56,8 +104,17 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
         return track.PercussionArticulations.Count - 1;
     }
 
-    /// <summary>True when another hit of the beat plays the drum at this place of the drum list already (a beat holds one hit for each drum).</summary>
-    protected static bool IsTaken(Note hit, int place) => hit.Beat.Notes.Any(other => other != hit && (int)other.PercussionArticulation == place);
+    /// <summary>The notes of the tie that play the hit's drum, the first of them first (only the hit itself when it is not held).</summary>
+    private static List<Note> PartsOf(Note hit) =>
+        [.. SkipRules.TieOf(hit).Append(hit).Distinct().Where(part => part.PercussionArticulation == hit.PercussionArticulation)];
+
+    /// <summary>The new place of the held hit; null when it does not change or one of its beats has that drum already (a beat holds one hit for each drum).</summary>
+    private int? FreePlace(List<Note> parts)
+    {
+        int? place = NewPlace(parts[0], isWriting: false);
+        bool isTaken = place is not null && parts.Any(part => part.Beat.Notes.Any(other => other != part && (int)other.PercussionArticulation == place));
+        return isTaken ? null : place;
+    }
 
     private void RemoveAddedDrums()
     {

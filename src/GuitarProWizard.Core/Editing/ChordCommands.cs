@@ -246,14 +246,8 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private void WriteLabel(Beat beat)
     {
         var staff = beat.Voice.Bar.Staff;
-        string id = LabelIdStart + label;
-        if (staff.Chords is null || !staff.Chords.Has(id))
-        {
-            staff.AddChord(id, new Chord { Name = label ?? "", ShowDiagram = false });
-            addedChords.Add((staff, id));
-        }
-
-        beat.ChordId = id;
+        var chord = new Chord { Name = label ?? "", ShowDiagram = false };
+        beat.ChordId = ChordNaming.IdHolding(staff, LabelIdStart + label, chord, addedChords);
     }
 
     /// <summary>The rebuilt beat shows no chord name (the snapshot puts the old one back on undo).</summary>

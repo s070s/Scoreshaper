@@ -155,13 +155,43 @@ internal static class ChordNaming
         var old = beat.Chord;
         bool keepsDiagram = ChordWriting.HasDiagram(old);
         string id = keepsDiagram ? $"{IdStart}{chordName}:{beat.ChordId}" : IdStart + chordName;
-        if (staff.Chords is null || !staff.Chords.Has(id))
+        var wanted = keepsDiagram ? Renamed(old!, chordName) : new Chord { Name = chordName, ShowDiagram = false };
+        return IdHolding(staff, id, wanted, added);
+    }
+
+    /// <summary>
+    /// The id under which the staff's chord list holds this chord: <paramref name="wantedId"/>, or that with ":2", ":3" and so on when another chord stands
+    /// there (a run that transposed the song renamed its chords and kept their ids). A chord the list does not hold yet is added and listed in
+    /// <paramref name="added"/>.
+    /// </summary>
+    public static string IdHolding(Staff staff, string wantedId, Chord chord, List<(Staff Staff, string Id)> added)
+    {
+        string id = wantedId;
+        for (int number = 2; staff.Chords is not null && staff.Chords.Has(id); number++)
         {
-            staff.AddChord(id, keepsDiagram ? Renamed(old!, chordName) : new Chord { Name = chordName, ShowDiagram = false });
-            added.Add((staff, id));
+            if (IsSameChord(staff.Chords.Get(id)!, chord))
+            {
+                return id;
+            }
+
+            id = $"{wantedId}:{number}";
         }
 
+        staff.AddChord(id, chord);
+        added.Add((staff, id));
         return id;
+    }
+
+    /// <summary>Whether two chords have the same name and the same diagram (or both none).</summary>
+    private static bool IsSameChord(Chord listed, Chord wanted)
+    {
+        bool hasDiagram = ChordWriting.HasDiagram(wanted);
+        if (listed.Name != wanted.Name || ChordWriting.HasDiagram(listed) != hasDiagram)
+        {
+            return false;
+        }
+
+        return !hasDiagram || (listed.FirstFret == wanted.FirstFret && listed.Strings.SequenceEqual(wanted.Strings) && listed.BarreFrets.SequenceEqual(wanted.BarreFrets));
     }
 
     /// <summary>Adds the chord to the staff's chord list under a new id ("ss:box:" and the first free number, then <paramref name="suffix"/>), lists it in <paramref name="added"/> and returns the id: each beat has a chord box of its own.</summary>

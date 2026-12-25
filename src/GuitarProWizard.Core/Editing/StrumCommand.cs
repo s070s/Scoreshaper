@@ -30,7 +30,8 @@ public enum LetRingChoice
 /// What a strum sets on the chord: the direction of the brush, how long the strum takes from its first note to its last (in ticks; a quarter note is 960), Let ring, and a strum
 /// rhythm (see <see cref="StrumRhythm"/>; empty = the chord stays one strum). A string order (see <see cref="StrumRhythm.ParseOrder"/>) makes each down or
 /// up strum play its strings in that order instead of the brush: the notes get MIDI timing offsets, evenly spread over that time (a Guitar Pro save drops them with its warning).
-/// A strum without a string order (a brush, or no brush) takes those offsets off again.
+/// A strum without a string order (a brush, or no brush) takes those offsets off again. The delay the whole chord has (swing, Humanize, a recording) stays:
+/// it is the smallest delay of the struck notes, and the string order is added to it. A held note is not struck and gets no delay.
 /// </summary>
 public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, LetRingChoice LetRing, string Rhythm = "", string StringOrder = "")
 {
@@ -71,28 +72,78 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
     /// <summary>The chord's notes play in the listed strings' order (the other strings after them, low to high), reversed for an upstroke: the notes start evenly over the strum's time, as alphaTab plays a brush.</summary>
     private void WriteOrder(Beat beat, IReadOnlyList<int> order, int stringCount)
     {
+        var struck = Struck(beat);
+        if (struck.Count == 0)
+        {
+            return;
+        }
+
         // The order is written as on the tab (1 = the highest string); alphaTab's string 1 is the lowest.
         int TabString(Note note) => stringCount - (int)note.String + 1;
-        var listed = order.SelectMany(tabString => beat.Notes.Where(note => TabString(note) == tabString)).Distinct();
-        var played = listed.Concat(beat.Notes.Where(note => !order.Contains(TabString(note))).OrderBy(note => note.String)).ToList();
+        var listed = order.SelectMany(tabString => struck.Where(note => TabString(note) == tabString)).Distinct();
+        var played = listed.Concat(struck.Where(note => !order.Contains(TabString(note))).OrderBy(note => note.String)).ToList();
         if (Direction == StrumDirection.Up)
         {
             played.Reverse();
         }
 
+        var shared = SharedTiming(struck);
+        int steps = Math.Max(1, played.Count - 1);
         for (int position = 0; position < played.Count; position++)
         {
-            var now = NotePerformances.Get(played[position]) ?? new NotePerformance();
-            NotePerformances.Set(played[position], now.WithOffset((int)Math.Round((double)position * SpeedTicks / (played.Count - 1))));
+            SetTiming(played[position], shared, (int)Math.Round((double)position * SpeedTicks / steps));
+        }
+
+        QuietHeld(beat);
+    }
+
+    /// <summary>A strum without a string order leaves no spread of an earlier one on the chord's notes, so the brush alone decides the strum; their other MIDI values stay.</summary>
+    private static void ClearOrder(Beat beat)
+    {
+        var struck = Struck(beat);
+        if (struck.Count == 0)
+        {
+            return;
+        }
+
+        var shared = SharedTiming(struck);
+        struck.ForEach(note => SetTiming(note, shared, 0));
+        QuietHeld(beat);
+    }
+
+    /// <summary>The notes that are struck: a note held from the one before makes no sound of its own.</summary>
+    private static List<Note> Struck(Beat beat) => [.. beat.Notes.Where(note => !note.IsTieDestination)];
+
+    /// <summary>The values of the note that starts first: its delay and swing are what the whole chord shares.</summary>
+    private static NotePerformance SharedTiming(IReadOnlyList<Note> struck) =>
+        struck.Select(note => NotePerformances.Get(note) ?? new NotePerformance()).MinBy(values => values.OffsetTicks)!;
+
+    /// <summary>Gives the note the shared delay and swing, plus its place in the spread of a string order.</summary>
+    private static void SetTiming(Note note, NotePerformance shared, int spreadTicks)
+    {
+        var now = NotePerformances.Get(note) ?? new NotePerformance();
+        var next = now with { OffsetTicks = shared.OffsetTicks + spreadTicks, SwingTicks = shared.SwingTicks };
+        if (next != now)
+        {
+            NotePerformances.Set(note, next);
         }
     }
 
-    /// <summary>A strum without a string order leaves no timing shift of an earlier one on the chord's notes, so the brush alone decides the strum; their other MIDI values stay.</summary>
-    private static void ClearOrder(Beat beat)
+    /// <summary>A held note gets no delay.</summary>
+    internal static void QuietHeld(Beat beat)
     {
-        foreach (var note in beat.Notes.Where(note => NotePerformances.Get(note) is { OffsetTicks: not 0 }))
+        foreach (var note in beat.Notes.Where(note => note.IsTieDestination))
         {
-            NotePerformances.Set(note, NotePerformances.Get(note)!.WithOffset(0));
+            SetTiming(note, new NotePerformance(), 0);
+        }
+    }
+
+    /// <summary>A later strum of a rhythm is played straight: the swing of the chord belongs to its first strum, where the chord started.</summary>
+    internal static void TakeSwingOff(Beat beat)
+    {
+        foreach (var note in beat.Notes.Where(note => NotePerformances.Get(note) is { SwingTicks: not 0 }))
+        {
+            NotePerformances.Set(note, SwingMarks.WithSwing(NotePerformances.Get(note)!, 0));
         }
     }
 
@@ -273,7 +324,8 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
         {
             var strum = strums[index];
             int nextSlot = index + 1 < strums.Count ? strums[index + 1].Slot : slots;
-            var slice = BeatSlice.Plain((nextSlot - strum.Slot) * slotTicks, allNotes, piece => Style(piece, strum, stringCount), settings.WriteLetRing);
+            bool isFirst = index == 0;
+            var slice = BeatSlice.Plain((nextSlot - strum.Slot) * slotTicks, allNotes, piece => Style(piece, strum, stringCount, isFirst), FinishPiece);
             if (slice is null)
             {
                 return null;
@@ -285,10 +337,22 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
         return slices;
     }
 
+    /// <summary>What every piece of a rhythm gets, the tied ones too.</summary>
+    private void FinishPiece(Beat piece)
+    {
+        settings.WriteLetRing(piece);
+        StrumSettings.QuietHeld(piece);
+    }
+
     /// <summary>One strum of the rhythm: its brush, and an accent on every note.</summary>
-    private void Style(Beat piece, Strum strum, int stringCount)
+    private void Style(Beat piece, Strum strum, int stringCount, bool isFirst)
     {
         (settings with { Direction = strum.IsDown ? StrumDirection.Down : StrumDirection.Up }).Write(piece, stringCount);
+        if (!isFirst)
+        {
+            StrumSettings.TakeSwingOff(piece);
+        }
+
         if (strum.IsAccented)
         {
             piece.Notes.ToList().ForEach(note => note.Accentuated = AccentuationType.Normal);

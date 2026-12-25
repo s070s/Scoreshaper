@@ -96,7 +96,8 @@ public static class BendCurve
 
     /// <summary>
     /// The wheel points over a note <paramref name="noteTicks"/> long, in time order: the wheel at the centre first, then the delay, then each cycle of the shape
-    /// until the repeats or the note end. A point at or after the note's end is left out. The curve never leaves the wheel's range.
+    /// until the repeats or the note end. Every cycle ends with its closing point back at the centre; the line to a corner past the note's end stops at the
+    /// end, at the height it has there. The curve never leaves the wheel's range.
     /// </summary>
     public static IReadOnlyList<PitchWheelPoint> Points(BendSettings settings, int noteTicks)
     {
@@ -121,15 +122,33 @@ public static class BendCurve
             double flip = settings.Shape == BendShape.Envelope && settings.Direction == BendDirection.Both && cycle % 2 == 1 ? -1 : 1;
             foreach (var (offset, level) in Breakpoints(settings, flip))
             {
-                int tick = start + offset;
-                if (tick < noteTicks)
+                var corner = new PitchWheelPoint(start + offset, (int)Math.Round(level * peak));
+                if (corner.Tick >= noteTicks)
                 {
-                    Put(points, tick, (int)Math.Round(level * peak));
+                    EndAtNote(points, corner, noteTicks);
+                    return points;
                 }
+
+                Put(points, corner.Tick, corner.Value);
             }
         }
 
         return points;
+    }
+
+    /// <summary>Ends the line from the last point to this corner (at or past the note's end) at the end of the note.</summary>
+    private static void EndAtNote(List<PitchWheelPoint> points, PitchWheelPoint corner, int noteTicks)
+    {
+        var last = points[^1];
+        // A jump that falls exactly on the end of the note is not written: the curve holds its value up to the jump.
+        bool isJumpOnTheEnd = corner.Tick == noteTicks && last.Tick == noteTicks - 1;
+        if (isJumpOnTheEnd)
+        {
+            return;
+        }
+
+        double share = (double)(noteTicks - last.Tick) / (corner.Tick - last.Tick);
+        Put(points, noteTicks, (int)Math.Round(last.Value + (share * (corner.Value - last.Value))));
     }
 
     /// <summary>Adds the point, or gives the last point at that tick the new value.</summary>
@@ -159,7 +178,8 @@ public static class BendCurve
             BendShape.Saw => both ? [(0, 0), (half - 1, 1), (half, -1), (cycle - 1, 0)] : [(0, 0), (cycle - 1, 1)],
             _ => EnvelopeBreakpoints(settings),
         };
-        return shape.Select(point => (point.Item1, point.Item2 * sign));
+        // The closing point: every cycle ends back at the note's own pitch.
+        return shape.Select(point => (point.Item1, point.Item2 * sign)).Append((cycle, 0));
     }
 
     private static List<(int, double)> SineBreakpoints(int cycle, bool both)
@@ -178,6 +198,6 @@ public static class BendCurve
     {
         int attack = (int)(settings.CycleTicks * settings.AttackPercent / Whole);
         int hold = (int)(settings.CycleTicks * (Whole - settings.AttackPercent - settings.ReleasePercent) / Whole);
-        return [(0, 0), (attack, 1), (attack + hold, 1), (settings.CycleTicks, 0)];
+        return [(0, 0), (attack, 1), (attack + hold, 1)];
     }
 }
