@@ -87,7 +87,7 @@ public sealed partial class AudioViewModel : ObservableObject
     [RelayCommand]
     private void CheckAgain()
     {
-        screen.Check();
+        screen.CheckAllAgain();
         ShowScreen();
     }
 

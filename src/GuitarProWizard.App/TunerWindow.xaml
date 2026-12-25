@@ -11,8 +11,10 @@
   <!-- The one small-window frame: content with 24-px padding, a footer band with the button at the right. The microphone shows the note and cents; each string is a button that plays its note. -->
   <app:WindowFrame>
     <StackPanel Margin="24" Width="440">
-      <TextBlock x:Name="NoteText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Note heard: {0}'}" />
-      <TextBlock x:Name="CentsText" HorizontalAlignment="Center" Margin="0,2,0,12" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='How far from the note: {0}'}" />
+      <TextBlock x:Name="NoteText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" />
+      <TextBlock x:Name="CentsText" HorizontalAlignment="Center" Margin="0,2,0,12" />
+      <!-- Nothing to see: a screen reader says this short sentence when the reading has held. -->
+      <TextBlock x:Name="SpokenText" Width="1" Height="1" Opacity="0" IsHitTestVisible="False" app:LiveText.Announces="True" />
       <Canvas x:Name="NeedleBar" Width="400" Height="32" HorizontalAlignment="Center" AutomationProperties.Name="Needle from minus 50 to plus 50 cents">
         <Border Width="400" Height="32" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}" />
         <Rectangle x:Name="InTuneZone" Width="40" Height="32" Canvas.Left="180" Fill="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
@@ -32,18 +34,19 @@
       <ItemsControl x:Name="StringList" IsTabStop="False" AutomationProperties.Name="Strings">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" />
+            <WrapPanel />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Button MinWidth="56" Margin="0,0,8,0" Click="OnStringClick" AutomationProperties.Name="{Binding Name}" ToolTip="Play this string's note (A4 = 440 Hz).">
+            <Button MinWidth="56" Margin="0,0,8,8" Click="OnStringClick" AutomationProperties.Name="{Binding Name}" ToolTip="Play this string's note (A4 = 440 Hz).">
               <TextBlock Text="{Binding Name}" />
             </Button>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock x:Name="MessageText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+      <TextBlock x:Name="UnheardText" TextWrapping="Wrap" />
+      <TextBlock x:Name="MessageText" Style="{StaticResource ErrorText}" Margin="0,4,0,0" TextWrapping="Wrap" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

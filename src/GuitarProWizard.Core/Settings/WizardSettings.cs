@@ -45,7 +45,7 @@ public sealed class WizardSettings
     /// <summary>Which sound plays (Windows' or ScoreShaper's) and its sound bank. Old settings files have none and load the defaults.</summary>
     public SoundSettings Sound { get; set; } = new();
 
-    /// <summary>The Audio Add-on version whose files were all checked (SHA-256) and passed; "" = never. Old settings files load "".</summary>
+    /// <summary>The copy of the Audio Add-on (version, folder, list's creation time) whose files were all checked (SHA-256) and passed; "" = never.</summary>
     public string CheckedAddonVersion { get; set; } = "";
 
     public bool HasSeenTip(string tipName) => SeenTips.Contains(tipName);

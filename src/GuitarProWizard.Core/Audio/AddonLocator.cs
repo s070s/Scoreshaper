@@ -30,6 +30,13 @@ public static class AddonMessages
     public static string TooDeep(string folderName) =>
         $"The add-on is in the folder {folderName}. Move its {AddonLocator.FolderName} folder next to ScoreShaper.exe, then press Check again.";
 
+    /// <summary>A second "Audio Add-on" inside the first (a new folder of that name was chosen in Extract All).</summary>
+    public const string InsideItself = "The add-on is one folder too deep: put the Audio Add-on folder that is inside Audio Add-on in place of the outer one, then press Check again.";
+
+    /// <summary>A usable add-on lies one level down, beside an unusable "Audio Add-on" folder.</summary>
+    public static string ReplaceWith(string folderName) =>
+        $"The add-on is in the folder {folderName}: put its {AddonLocator.FolderName} folder in place of the one next to ScoreShaper.exe, then press Check again.";
+
     public static string Damaged(string file) => $"Download the add-on again: {file} is damaged.";
 
     public static string Missing(string file) => $"Download the add-on again: {file} is missing.";
@@ -71,52 +78,76 @@ public sealed class AddonLocator
     public static AddonLocator ForApp() => new(AppContext.BaseDirectory);
 
     /// <summary>
-    /// Looks again every time it is called (start, and Check again). Files are hashed only when the add-on's version differs
-    /// from settings.CheckedAddonVersion; after a full pass the version is stored there (the caller saves the settings).
+    /// Looks again every time it is called (start, and Check again). Files are hashed only when settings.CheckedAddonVersion does not name
+    /// this copy of the add-on; after a full pass it is stored there (the caller saves the settings). Otherwise each listed file must only be there.
     /// </summary>
     public AddonLookup Find(WizardSettings settings)
     {
         if (!Directory.Exists(addonFolder))
         {
-            string? deepFolder = FolderOneLevelDown();
+            string? deepFolder = FolderOneLevelDown(folder => File.Exists(Path.Combine(folder, FileListName)));
             return deepFolder == null
                 ? new AddonLookup(AddonState.NotInstalled, null, "")
                 : Problem(AddonMessages.TooDeep(deepFolder));
         }
 
-        AddonFileList? list = ReadList(out string listProblem);
+        AddonFileList? list = ReadList(addonFolder, out string listProblem);
         if (list == null)
         {
-            return Problem(listProblem);
+            string? deeper = listProblem == AddonMessages.ListMissing ? UsableAddonDeeper() : null;
+            return Problem(deeper ?? listProblem);
         }
 
         string? contractProblem = ContractProblem(list.ContractVersion);
         if (contractProblem != null)
         {
-            return Problem(contractProblem);
+            string? deeper = contractProblem == AddonMessages.OlderThanApp ? UsableAddonDeeper() : null;
+            return Problem(deeper ?? contractProblem);
         }
 
-        if (list.AddonVersion != settings.CheckedAddonVersion)
+        string copy = CopyOf(list);
+        string? fileProblem = copy == settings.CheckedAddonVersion ? MissingFile(list) : CheckFiles(list);
+        if (fileProblem != null)
         {
-            string? fileProblem = CheckFiles(list);
-            if (fileProblem != null)
-            {
-                return Problem(fileProblem);
-            }
-
-            settings.CheckedAddonVersion = list.AddonVersion;
+            return Problem(fileProblem);
         }
 
+        settings.CheckedAddonVersion = copy;
         return Load();
     }
 
-    /// <summary>The name of a folder next to the app that holds "Audio Add-on\files.sha256" (an extracted zip put in the wrong place), or null.</summary>
-    private string? FolderOneLevelDown()
+    /// <summary>
+    /// Which copy of the add-on this is: its version, its folder and when its list was made here. The creation time, because the write time comes
+    /// out of the zip and is the same in every copy.
+    /// </summary>
+    private string CopyOf(AddonFileList list) =>
+        string.Create(CultureInfo.InvariantCulture, $"{list.AddonVersion}|{Path.GetFullPath(addonFolder)}|{File.GetCreationTimeUtc(Path.Combine(addonFolder, FileListName)):O}");
+
+    private string? MissingFile(AddonFileList list) => list.Files
+        .Where(entry => !File.Exists(Path.Combine(addonFolder, entry.RelativePath)))
+        .Select(entry => AddonMessages.Missing(entry.RelativePath))
+        .FirstOrDefault();
+
+    /// <summary>The sentence that points to an add-on made for this ScoreShaper one level down, or null.</summary>
+    private string? UsableAddonDeeper()
+    {
+        string? folderName = FolderOneLevelDown(folder => ReadList(folder, out _)?.ContractVersion == AudioContract.Version);
+        if (folderName == null)
+        {
+            return null;
+        }
+
+        bool isInsideItself = string.Equals(folderName, FolderName, StringComparison.OrdinalIgnoreCase);
+        return isInsideItself ? AddonMessages.InsideItself : AddonMessages.ReplaceWith(folderName);
+    }
+
+    /// <summary>The name of a folder next to the app whose "Audio Add-on" folder passes the test (an extracted zip put in the wrong place), or null.</summary>
+    private string? FolderOneLevelDown(Func<string, bool> holdsAddon)
     {
         try
         {
             return Directory.EnumerateDirectories(appFolder)
-                .Where(folder => File.Exists(Path.Combine(folder, FolderName, FileListName)))
+                .Where(folder => holdsAddon(Path.Combine(folder, FolderName)))
                 .Select(folder => Path.GetFileName(folder))
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .FirstOrDefault();
@@ -139,10 +170,10 @@ public sealed class AddonLocator
         return contractVersion > AudioContract.Version ? AddonMessages.NewerThanApp : AddonMessages.OlderThanApp;
     }
 
-    private AddonFileList? ReadList(out string problem)
+    private static AddonFileList? ReadList(string folder, out string problem)
     {
         problem = AddonMessages.ListMissing;
-        string listPath = Path.Combine(addonFolder, FileListName);
+        string listPath = Path.Combine(folder, FileListName);
         if (!File.Exists(listPath))
         {
             return null;
@@ -218,7 +249,7 @@ public sealed class AddonLocator
                 : Problem(contractProblem);
         }
         catch (Exception error) when (error is IOException or BadImageFormatException or ReflectionTypeLoadException
-            or TargetInvocationException or MissingMethodException or TypeLoadException or UnauthorizedAccessException)
+            or TargetInvocationException or MissingMethodException or TypeLoadException or UnauthorizedAccessException or InvalidOperationException)
         {
             return Problem(AddonMessages.Unreadable);
         }

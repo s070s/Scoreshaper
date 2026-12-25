@@ -105,11 +105,22 @@ public sealed class AudioAddonScreen
         return true;
     }
 
-    /// <summary>Looks for the add-on again and sets the screen. Settings are saved when the check stored a new version.</summary>
-    public void Check()
+    /// <summary>Looks for the add-on and sets the screen. Files that passed once are only looked for, not read.</summary>
+    public void Check() => Look(readsEveryFile: false);
+
+    /// <summary>Check again: looks for the add-on once more and reads every file against the list, whatever passed before.</summary>
+    public void CheckAllAgain() => Look(readsEveryFile: true);
+
+    /// <summary>Settings are saved when the look changed what they remember of the last full check.</summary>
+    private void Look(bool readsEveryFile)
     {
         WizardSettings settings = currentSettings();
         string versionBefore = settings.CheckedAddonVersion;
+        if (readsEveryFile)
+        {
+            settings.CheckedAddonVersion = "";
+        }
+
         AddonLookup lookup = find(settings);
 
         HasChecked = true;

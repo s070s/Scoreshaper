@@ -27,7 +27,15 @@ public sealed class TunerState
     private const int ReferenceNote = 69;
     private const int ReferenceNoteTicks = 1920;
 
+    private static readonly TimeSpan SteadyTime = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan TimeBetweenSentences = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan OwnVoiceTime = TimeSpan.FromSeconds(1.5);
+
     private readonly Track? track;
+    private string waiting = "";
+    private TimeSpan waitingSince;
+    private string said = "";
+    private TimeSpan? saidAt;
 
     public TunerState(Track? track)
     {
@@ -52,6 +60,59 @@ public sealed class TunerState
         double target = IsFree || Strings.Count == 0 ? Math.Round(notes) : Strings.MinBy(tuned => Math.Abs(notes - tuned.Pitch))!.Pitch;
         double cents = Math.Clamp((notes - target) * 100, -NeedleCents, NeedleCents);
         return new TunerReading(NoteNames.ToName((int)target), cents, Math.Abs(cents) <= InTuneCents);
+    }
+
+    /// <summary>One sentence naming the strings too low to be heard; "" when every string can be.</summary>
+    public string UnheardText
+    {
+        get
+        {
+            string[] names = [.. Strings.Where(tuned => HertzOf(tuned.Pitch) < Audio.TunerPitch.LowestHertz).Select(tuned => tuned.Name)];
+            return names.Length == 0 ? "" : $"The tuner cannot hear strings below {Audio.TunerPitch.LowestHertz} Hz ({string.Join(", ", names)}).";
+        }
+    }
+
+    /// <summary>
+    /// The short sentence a screen reader is to say now, or null. It is said when the note and direction have held for a second and differ from what was said last, and at most every
+    /// three seconds. Readings right after a sentence do not count, because the microphone hears the speech too. <paramref name="now"/> only has to run forward.
+    /// </summary>
+    public string? SentenceToSay(TunerReading reading, TimeSpan now)
+    {
+        if (now - saidAt < OwnVoiceTime)
+        {
+            HearNothing();
+            return null;
+        }
+
+        string sentence = Spoken(reading);
+        if (sentence != waiting)
+        {
+            waiting = sentence;
+            waitingSince = now;
+        }
+
+        bool isTooSoon = now - saidAt < TimeBetweenSentences;
+        if (now - waitingSince < SteadyTime || sentence == said || isTooSoon)
+        {
+            return null;
+        }
+
+        said = sentence;
+        saidAt = now;
+        return sentence;
+    }
+
+    /// <summary>No note is heard: the next one has to hold for a second again.</summary>
+    public void HearNothing() => waiting = "";
+
+    private static string Spoken(TunerReading reading)
+    {
+        if (reading.IsInTune)
+        {
+            return $"{reading.Note}, in tune";
+        }
+
+        return reading.Cents < 0 ? $"{reading.Note}, too low, tighten" : $"{reading.Note}, too high, loosen";
     }
 
     /// <summary>The pitch of a MIDI note at A4 = 440 Hz.</summary>

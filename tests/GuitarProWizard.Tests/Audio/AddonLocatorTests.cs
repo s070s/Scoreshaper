@@ -79,7 +79,7 @@ public sealed class AddonLocatorTests : IDisposable
         IAudioAddon addon = lookup.Addon!;
         Assert.Equal(AudioContract.Version, addon.ContractVersion);
         Assert.NotSame(typeof(AudioAddonJob).Assembly, addon.GetType().Assembly); // loaded again from the add-on folder
-        Assert.Equal(AddonVersion, settings.CheckedAddonVersion);
+        Assert.StartsWith(AddonVersion + "|", settings.CheckedAddonVersion);
         var error = Assert.Throws<InvalidDataException>(() =>
             addon.Transcribe(Path.Combine(appFolder, "missing.wav"), AudioKind.Guitar, new Progress<AudioStep>(), CancellationToken.None));
         Assert.False(string.IsNullOrWhiteSpace(error.Message)); // the add-on answered through the shared contract
@@ -147,6 +147,115 @@ public sealed class AddonLocatorTests : IDisposable
         settings.CheckedAddonVersion = "1.0.0"; // an update changes the add-on's version
         NewLocator().Find(settings);
         Assert.Equal(AddonFiles.Length, hashedFiles.Count);
+    }
+
+    [Theory]
+    [InlineData("GuitarProWizard.AudioAddon.dll")]
+    [InlineData(NaudioFile)]
+    public void AFileDeletedAfterAGoodCheck_IsNamed_WithoutReadingAnyFile(string file)
+    {
+        InstallAddon();
+        var settings = new WizardSettings();
+        NewLocator().Find(settings);
+        File.Delete(Path.Combine(AddonFolder, file));
+        hashedFiles.Clear();
+
+        AddonLookup lookup = NewLocator().Find(settings);
+
+        Assert.Equal($"Download the add-on again: {file} is missing.", lookup.Message);
+        Assert.Empty(hashedFiles);
+    }
+
+    [Fact]
+    public void AMainFileThatIsMissingAndNotListed_EndsInAPlainSentence()
+    {
+        InstallAddon();
+        string listPath = Path.Combine(AddonFolder, AddonLocator.FileListName);
+        File.WriteAllLines(listPath, File.ReadAllLines(listPath).Where(line => !line.EndsWith("GuitarProWizard.AudioAddon.dll", StringComparison.Ordinal)).ToArray());
+        File.Delete(Path.Combine(AddonFolder, "GuitarProWizard.AudioAddon.dll"));
+
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+
+        Assert.Equal(AddonMessages.Unreadable, lookup.Message);
+    }
+
+    [Fact]
+    public void CheckAgain_ReadsEveryFileAndNamesADamagedOne_AndForgetsTheEarlierPass()
+    {
+        InstallAddon();
+        var settings = new WizardSettings();
+        int saves = 0;
+        var screen = new AudioAddonScreen(NewLocator().Find, () => settings, () => saves++);
+        screen.Check();
+        Assert.Equal(AudioScreen.Stages, screen.Screen);
+        File.AppendAllText(Path.Combine(AddonFolder, NaudioFile), "x");
+
+        screen.CheckAllAgain();
+
+        Assert.Equal("Download the add-on again: NAudio.Core.dll is damaged.", screen.ProblemText);
+        Assert.Equal("", settings.CheckedAddonVersion);
+        Assert.Equal(2, saves);
+    }
+
+    [Fact]
+    public void TheSameVersionInAnotherFolder_IsReadAgain()
+    {
+        InstallAddon();
+        var settings = new WizardSettings();
+        NewLocator().Find(settings);
+        string otherAppFolder = Path.Combine(appFolder, "other");
+        Directory.CreateDirectory(otherAppFolder);
+        Directory.Move(AddonFolder, Path.Combine(otherAppFolder, AddonLocator.FolderName));
+        hashedFiles.Clear();
+
+        new AddonLocator(otherAppFolder, hashedFiles.Add).Find(settings);
+
+        Assert.Equal(AddonFiles.Length, hashedFiles.Count);
+    }
+
+    [Fact]
+    public void ARememberedVersionWithoutTheCopy_CountsAsNotChecked()
+    {
+        InstallAddon();
+
+        NewLocator().Find(new WizardSettings { CheckedAddonVersion = AddonVersion });
+
+        Assert.Equal(AddonFiles.Length, hashedFiles.Count);
+    }
+
+    [Fact]
+    public void AnAddonInAFolderOfTheSameName_SaysToPutTheInnerOneInPlaceOfTheOuter()
+    {
+        InstallAddon();
+        string aside = Path.Combine(appFolder, "aside");
+        Directory.Move(AddonFolder, aside);
+        Directory.CreateDirectory(AddonFolder);
+        Directory.Move(aside, Path.Combine(AddonFolder, AddonLocator.FolderName));
+
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+
+        Assert.Equal(AddonState.Problem, lookup.State);
+        Assert.Equal("The add-on is one folder too deep: put the Audio Add-on folder that is inside Audio Add-on in place of the outer one, then press Check again.", lookup.Message);
+    }
+
+    [Fact]
+    public void AnOldAddonWithANewOneOneLevelDown_SaysWhereTheNewOneIs()
+    {
+        InstallAddon(contractVersion: AudioContract.Version - 1);
+        WriteListOneLevelDown("ScoreShaper-Audio-Addon-3.0.0", AudioContract.Version);
+
+        AddonLookup lookup = NewLocator().Find(new WizardSettings());
+
+        Assert.Equal("The add-on is in the folder ScoreShaper-Audio-Addon-3.0.0: put its Audio Add-on folder in place of the one next to ScoreShaper.exe, then press Check again.", lookup.Message);
+    }
+
+    [Fact]
+    public void AnOldAddonWithAnOlderOneOneLevelDown_IsStillCalledTooOld()
+    {
+        InstallAddon(contractVersion: AudioContract.Version - 1);
+        WriteListOneLevelDown("Backup", AudioContract.Version - 1);
+
+        Assert.Equal(AddonMessages.OlderThanApp, NewLocator().Find(new WizardSettings()).Message);
     }
 
     [Fact]
@@ -229,6 +338,13 @@ public sealed class AddonLocatorTests : IDisposable
     }
 
     private string AddonFolder => Path.Combine(appFolder, AddonLocator.FolderName);
+
+    private void WriteListOneLevelDown(string folderName, int contractVersion)
+    {
+        string folder = Path.Combine(appFolder, folderName, AddonLocator.FolderName);
+        Directory.CreateDirectory(folder);
+        File.WriteAllLines(Path.Combine(folder, AddonLocator.FileListName), ["addon-version: 3.0.0", $"contract-version: {contractVersion}", $"{new string('0', 64)}  a.dll"]);
+    }
 
     private AddonLocator NewLocator() => new(appFolder, hashedFiles.Add);
 

@@ -38,6 +38,8 @@ public partial class TunerWindow : Window
         this.hear = hear;
         InitializeComponent();
         StringList.ItemsSource = state.Strings;
+        UnheardText.Text = state.UnheardText;
+        UnheardText.Visibility = UnheardText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         StringsChoice.IsEnabled = state.Strings.Count > 0;
         StringsChoice.IsChecked = !state.IsFree;
         FreeChoice.IsChecked = state.IsFree;
@@ -90,13 +92,25 @@ public partial class TunerWindow : Window
             if (quietShows == QuietShowsBeforeListening)
             {
                 ShowNothing(ListeningNote);
+                state.HearNothing();
             }
 
             return;
         }
 
         quietShows = 0;
-        Show(state.Read(hertz));
+        TunerReading reading = state.Read(hertz);
+        Show(reading);
+        Speak(reading);
+    }
+
+    private void Speak(TunerReading reading)
+    {
+        var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        if (state.SentenceToSay(reading, now) is { } sentence)
+        {
+            LiveText.SayAgain(SpokenText, sentence);
+        }
     }
 
     private void Show(TunerReading reading)

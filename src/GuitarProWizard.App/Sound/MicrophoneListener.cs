@@ -8,7 +8,7 @@ namespace GuitarProWizard.App.Sound;
 
 /// <summary>
 /// Listens to the default microphone on its own WASAPI capture thread (shared mode, so other programs keep their sound) and tells, about 20 times a second, the pitch it hears
-/// (<see cref="TunerPitch.Find"/>) or that it hears none. <see cref="Start"/> says in a sentence why the microphone cannot be used (and nothing keeps trying again);
+/// (<see cref="TunerInput.Pitch"/>) or that it hears none. <see cref="Start"/> says in a sentence why the microphone cannot be used (and nothing keeps trying again);
 /// <see cref="Dispose"/> stops the capture. The events come on the capture thread, not the window's.
 /// </summary>
 internal sealed class MicrophoneListener : IDisposable
@@ -27,13 +27,11 @@ internal sealed class MicrophoneListener : IDisposable
     public const string UnknownFormat = "The microphone sends a kind of sound the Tuner cannot read. Press a string to hear its note instead.";
 
     private WasapiRecorder? recorder;
-    private float[] frame = [];
-    private int filled;
+    private TunerInput? input;
     private int newSamples;
     private int silentFindings;
     private bool isFloat;
     private int channels = 1;
-    private int sampleRate;
     private int samplesPerFinding;
     private volatile bool isStopped;
 
@@ -61,9 +59,8 @@ internal sealed class MicrophoneListener : IDisposable
             }
 
             channels = Math.Max(1, format.Channels);
-            sampleRate = format.SampleRate;
-            samplesPerFinding = sampleRate / FindingsPerSecond;
-            frame = new float[TunerPitch.FrameLength(sampleRate)];
+            samplesPerFinding = format.SampleRate / FindingsPerSecond;
+            input = new TunerInput(format.SampleRate, channels);
             opened.DataAvailable += OnData;
             opened.StartRecording();
             recorder = opened;
@@ -94,48 +91,45 @@ internal sealed class MicrophoneListener : IDisposable
     {
         int bytesPerSample = isFloat ? sizeof(float) : sizeof(short);
         int frames = buffer.Length / (bytesPerSample * channels);
-        float[] mono = new float[frames];
+        float[] samples = new float[frames * channels];
         if (!flags.HasFlag(AudioClientBufferFlags.Silent))
         {
-            for (int index = 0; index < frames; index++)
+            for (int index = 0; index < samples.Length; index++)
             {
-                mono[index] = ReadSample(buffer, index * channels);
+                samples[index] = ReadSample(buffer, index);
             }
         }
 
-        if (!isStopped)
+        if (!isStopped && input is not null)
         {
-            Add(mono);
+            Add(input, samples, frames);
         }
     }
 
-    /// <summary>One sample of the first channel of the microphone, -1 to 1.</summary>
+    /// <summary>One sample of the microphone, -1 to 1; the inputs take turns.</summary>
     private float ReadSample(ReadOnlySpan<byte> buffer, int sampleIndex) => isFloat
         ? BitConverter.ToSingle(buffer.Slice(sampleIndex * sizeof(float), sizeof(float)))
         : BitConverter.ToInt16(buffer.Slice(sampleIndex * sizeof(short), sizeof(short))) / ShortFullScale;
 
-    /// <summary>Keeps the last <see cref="TunerPitch.FrameLength"/> samples and looks for the pitch after every 50 ms of new sound.</summary>
-    private void Add(float[] mono)
+    /// <summary>Keeps the sound and looks for the pitch after every 50 ms of new sound.</summary>
+    private void Add(TunerInput heard, float[] samples, int frames)
     {
-        int taken = Math.Min(mono.Length, frame.Length);
-        Array.Copy(frame, taken, frame, 0, frame.Length - taken);
-        Array.Copy(mono, mono.Length - taken, frame, frame.Length - taken, taken);
-        filled = Math.Min(frame.Length, filled + mono.Length);
-        newSamples += mono.Length;
-        if (filled < frame.Length || newSamples < samplesPerFinding)
+        heard.Add(samples);
+        newSamples += frames;
+        if (!heard.IsFull || newSamples < samplesPerFinding)
         {
             return;
         }
 
         newSamples = 0;
-        CountSilence();
-        PitchHeard?.Invoke(TunerPitch.Find(frame, sampleRate));
+        CountSilence(heard);
+        PitchHeard?.Invoke(heard.Pitch());
     }
 
     /// <summary>Windows gives a program that may not use the microphone pure silence instead of an error; two seconds of nothing but zeros says so once.</summary>
-    private void CountSilence()
+    private void CountSilence(TunerInput heard)
     {
-        silentFindings = frame.All(sample => sample == 0) ? silentFindings + 1 : 0;
+        silentFindings = heard.IsSilent ? silentFindings + 1 : 0;
         if (silentFindings == SilentFindingsBeforeProblem)
         {
             Problem?.Invoke(Blocked);

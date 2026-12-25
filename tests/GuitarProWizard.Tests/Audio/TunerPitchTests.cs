@@ -78,6 +78,21 @@ public sealed class TunerPitchTests
         Assert.InRange(CentsBetween(found.Value, hertz), -MostCents, MostCents);
     }
 
+    [Theory]
+    [InlineData(29.14)]
+    [InlineData(27.5)]
+    [InlineData(25.96)]
+    [InlineData(24.5)]
+    [InlineData(21.83)]
+    [InlineData(20.60)]
+    public void TheLowestStringOfALowBass_IsFoundWithin5Cents(double hertz)
+    {
+        double? found = TunerPitch.Find(Tone(hertz, Voices[1], 48000), 48000);
+
+        Assert.NotNull(found);
+        Assert.InRange(CentsBetween(found.Value, hertz), -5, 5);
+    }
+
     [Fact]
     public void ADetunedNote_IsFoundWhereItIs_SoTheNeedleCanShowTheDifference()
     {

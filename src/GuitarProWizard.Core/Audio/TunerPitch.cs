@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Audio;
 /// </summary>
 public static class TunerPitch
 {
-    /// <summary>The lowest pitch it looks for: under a 5-string bass's low B (30.9 Hz).</summary>
-    public const double LowestHertz = 30;
+    /// <summary>The lowest pitch it looks for: under the low E (20.6 Hz) of the lowest basses.</summary>
+    public const double LowestHertz = 20;
 
     /// <summary>The highest pitch it looks for: above the 24th fret of the top guitar string (1319 Hz) would only find harmonics.</summary>
     public const double HighestHertz = 1200;
@@ -16,7 +16,7 @@ public static class TunerPitch
     private const double ClearDip = 0.15;
 
     // Sound quieter than this (root mean square, full scale 1) is room noise, not a note.
-    private const double QuietLevel = 0.003;
+    internal const double QuietLevel = 0.003;
 
     /// <summary>How many samples <see cref="Find"/> needs: twice the longest period it looks for, so even the lowest note is seen through at least one full period.</summary>
     public static int FrameLength(int sampleRate) => 2 * (int)Math.Ceiling(sampleRate / LowestHertz);
