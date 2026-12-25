@@ -193,6 +193,28 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         copiedNotes.ForEach(note => note.Id = ids.TakeNoteId());
     }
 
+    /// <summary>
+    /// Moves every note of a beat onto a beat of the same time in another voice or staff. That beat is a note beat then: no longer empty space, which is
+    /// neither drawn nor played, and, when it stood for the whole bar, written as long as the beat the notes come from.
+    /// </summary>
+    internal static void MoveNotes(Beat source, Beat target)
+    {
+        if (target.IsFullBarRest)
+        {
+            target.Duration = source.Duration;
+            target.Dots = source.Dots;
+            target.TupletNumerator = source.TupletNumerator;
+            target.TupletDenominator = source.TupletDenominator;
+        }
+
+        target.IsEmpty = false;
+        foreach (var note in source.Notes.ToList())
+        {
+            source.RemoveNote(note);
+            target.AddNote(note);
+        }
+    }
+
     internal static void NumberNotes(Beat beat)
     {
         for (int index = 0; index < beat.Notes.Count; index++)

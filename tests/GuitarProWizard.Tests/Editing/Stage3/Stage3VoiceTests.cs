@@ -230,4 +230,105 @@ public class Stage3VoiceTests
 
         Assert.True(shapes.Count == 0 || shapes.Where(shape => shape.Kind is OverlayKind.CursorColumn or OverlayKind.CursorNote).All(shape => shape.Voice == 1));
     }
+
+    // Three tracks, the second with rests in bar 2: merged as voices, bar 2 has voices 1 and 3 but no voice 2.
+    private const string ThreeTracks = "\\title \"T\" . \\track \"A\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | "
+        + "\\track \"B\" :4 5.5 6.5 7.5 8.5 | r r r r | \\track \"C\" :4 5.4 6.4 7.4 8.4 | 5.4 6.4 7.4 8.4 |";
+
+    private static Score VoicesOneAndThree()
+    {
+        var score = Song(ThreeTracks);
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2]).Apply(score).Success);
+        return score;
+    }
+
+    [Fact]
+    public void TypingIntoAVoiceBetweenTwoOthers_FillsThatVoice_AsOneUndoStep()
+    {
+        using var screen = new EditorScreen(new EditorSong(VoicesOneAndThree(), "", SongPlace.New, [], []));
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Cursor.GoToBar(1);
+        screen.Cursor.SetVoice(2);
+
+        var typed = screen.Entry.TypeFret(3);
+
+        Assert.True(typed.Success, typed.Message);
+        Assert.Contains("2: v1 full 5,6,7,8 ; v2 full 3", Read(screen.Score));
+        Assert.Contains("; v3 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void MoveAndCopyToAVoiceBetweenTwoOthers_FillThatVoice_KeptByASave_AndUndone()
+    {
+        var note = new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null);
+
+        string moved = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(VoicesOneAndThree(), new MoveToVoiceCommand([note], 2), Read);
+        string copied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(VoicesOneAndThree(), new CopyVoiceCommand(0, 0, 1, 1, 1, 2, false), Read);
+
+        Assert.EndsWith("2: v1 full r,6,7,8 ; v2 full 5,r ; v3 full 5,6,7,8", moved);
+        Assert.EndsWith("2: v1 full 5,6,7,8 ; v2 full 5,6,7,8 ; v3 full 5,6,7,8", copied);
+    }
+
+    // Voice 2 has notes in bar 1 and rests in bar 2; voice 3 is one bass note held over the bar line.
+    private const string HeldBass =
+        "\\title \"T\" . \\track \"G\" :4 5.1 5.1 5.1 5.1 | 5.1 5.1 5.1 5.1 | \\voice :4 7.3 7.3 7.3 7.3 | r r r r | \\voice :1 3.6 | -.6 |";
+
+    /// <summary>Every bar: each voice that is not empty with its number, its frets and "~" on a held note.</summary>
+    private static string Held(Score score) => string.Join(" / ", score.Tracks[0].Staves[0].Bars.Select(bar =>
+        string.Join(" ; ", bar.Voices.Select((voice, index) => (voice, index)).Where(entry => !entry.voice.IsEmpty).Select(entry =>
+            $"v{entry.index + 1} " + string.Join(",", entry.voice.Beats.Select(beat =>
+                beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => $"{note.Fret}{(note.IsTieDestination ? "~" : "")}"))))))));
+
+    /// <summary>Makes the voice of the bar one the bar does not use.</summary>
+    private static Score WithoutVoice(Score score, int bar, int voice)
+    {
+        var unused = score.Tracks[0].Staves[0].Bars[bar].Voices[voice];
+        unused.Beats.Clear();
+        unused.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter });
+        AddVoiceCommand.Finish([unused.Bar]);
+        return score;
+    }
+
+    private static void AssertGapClosed(Func<Score> song, Func<IEditCommand> command, string expected)
+    {
+        var score = song();
+
+        var result = command().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Held(score));
+        Assert.Equal(expected, Held(TestSongs.RoundTrip(score)));
+        EditTestHelper.AssertUndoRestoresBytes(song(), command());
+        EditTestHelper.AssertRedoRepeatsApply(song(), command());
+    }
+
+    [Fact]
+    public void DeleteEmptyRestsAndRemoveVoice_KeepTheNumberOfAVoiceThatHoldsANoteOverTheBarLine()
+    {
+        const string kept = "v1 5,5,5,5 ; v2 7,7,7,7 ; v3 3 / v1 5,5,5,5 ; v3 3~";
+
+        AssertGapClosed(() => Song(HeldBass), () => new DeleteEmptyRestsCommand(Start(0), 2), kept);
+        AssertGapClosed(() => Song(HeldBass), () => new RemoveVoiceCommand(Start(1), 1, 2), kept);
+    }
+
+    [Fact]
+    public void RemoveVoice_ClosesTheGapAlsoInABarThatDoesNotUseTheVoice_AndTheHeldNoteStays()
+    {
+        AssertGapClosed(() => WithoutVoice(Song(HeldBass), 1, 1), () => new RemoveVoiceCommand(Start(0), 2, 2), "v1 5,5,5,5 ; v2 3 / v1 5,5,5,5 ; v2 3~");
+        AssertGapClosed(
+            () => WithoutVoice(Song("\\title \"T\" . \\track \"G\" :1 5.1 | 5.1 | \\voice :1 7.3 | r | \\voice :1 9.4 | 9.4 |"), 1, 1),
+            () => new RemoveVoiceCommand(Start(0), 2, 2),
+            "v1 5 ; v2 9 / v1 5 ; v2 9");
+    }
+
+    [Fact]
+    public void RemoveVoice_OfAVoiceHeldIntoABarThatKeepsIt_DoesNotTieThatNoteToTheNextVoice()
+    {
+        const string song = "\\title \"T\" . \\track \"G\" :1 5.1 | 5.1 | \\voice :1 7.3 | -.3 | \\voice :1 9.3 | r |";
+
+        AssertGapClosed(() => Song(song), () => new RemoveVoiceCommand(Start(0), 1, 2), "v1 5 ; v3 9 / v1 5 ; v2 7 ; v3 r");
+    }
 }

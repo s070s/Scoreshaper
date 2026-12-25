@@ -135,13 +135,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         foreach (var (target, source) in withNotes)
         {
             // The copy's notes move over; the second staff itself is never changed, so undo can put it back as it was.
-            var copy = BeatSnapshot.Copy(source);
-            foreach (var note in copy.Notes.ToList())
-            {
-                copy.RemoveNote(note);
-                target.AddNote(note);
-            }
-
+            NoteCommand.MoveNotes(BeatSnapshot.Copy(source), target);
             NoteCommand.NumberNotes(target);
             NoteCommand.RenumberCopiedNotes([target], ids);
         }
@@ -160,9 +154,14 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         {
             var upper = voiceIndex < first.Voices.Count ? first.Voices[voiceIndex] : null;
             var lower = second.Voices[voiceIndex];
+            if (upper is null && lower.IsEmpty)
+            {
+                continue;
+            }
+
             if (upper is null || upper.Beats.Count != lower.Beats.Count)
             {
-                return lower.IsEmpty && upper is null ? "" : differs;
+                return differs;
             }
 
             for (int beatIndex = 0; beatIndex < lower.Beats.Count; beatIndex++)

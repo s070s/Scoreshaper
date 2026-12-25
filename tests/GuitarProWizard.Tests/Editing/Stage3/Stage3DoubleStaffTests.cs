@@ -180,4 +180,58 @@ public class Stage3DoubleStaffTests
         Assert.Null(reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].ChordId);
         AssertDraws(reopened);
     }
+
+    /// <summary>A 3/4 piano track on two staves: a whole-bar rest (or empty space) above a dotted half in the lower staff.</summary>
+    private static Score WholeBarAboveDottedHalf(bool isEmptySpace)
+    {
+        var score = Song(Header + "\\track \"Piano\" \\instrument 0 \\ts 3 4 :2 c3{d} |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var upper = score.Tracks[0].Staves[0].Bars[0];
+        upper.Voices[0].Beats[0].Duration = Duration.Whole;
+        upper.Voices[0].Beats[0].Dots = 0;
+        upper.Voices[0].Beats[0].IsEmpty = isEmptySpace;
+        AddVoiceCommand.Finish([upper]);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OneStaff_IntoAWholeBarRestOrEmptySpace_TheNoteIsDrawnPlayedAndSaved_AndUndone(bool isEmptySpace)
+    {
+        var score = WholeBarAboveDottedHalf(isEmptySpace);
+        var sounding = Sounding(score);
+
+        var result = new SetStavesCommand(0, false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.Equal((Duration.Half, 1, false, 2880.0), (beat.Duration, (int)beat.Dots, beat.IsEmpty, beat.PlaybackDuration));
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+        EditTestHelper.AssertUndoRestoresBytes(WholeBarAboveDottedHalf(isEmptySpace), new SetStavesCommand(0, false));
+    }
+
+    [Fact]
+    public void OneStaff_WithNotesInVoiceThreeOfTheLowerStaff_AboveAnEmptyVoiceTwo_IsRefused_AndTheSongStays()
+    {
+        var score = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var lower = score.Tracks[0].Staves[1];
+        Assert.True(new AddVoiceCommand(new BeatPosition(0, 1, 0, 0, 0), 1).Apply(score).Success);
+        Assert.True(new AddVoiceCommand(new BeatPosition(0, 1, 0, 0, 0), 1).Apply(score).Success);
+        var secondVoice = lower.Bars[0].Voices[1];
+        secondVoice.Beats.Clear();
+        secondVoice.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter });
+        lower.Bars[0].Voices[2].Beats[0].AddNote(new Note { Octave = 3, Tone = 4 });
+        AddVoiceCommand.Finish([lower.Bars[0]]);
+        var before = EditTestHelper.SavedContent(score);
+
+        var refused = new SetStavesCommand(0, false).Apply(score);
+
+        Assert.False(refused.Success);
+        Assert.Equal("Bar 1 has other beats in the two staves, so they cannot be put in one staff.", refused.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal(2, score.Tracks[0].Staves.Count);
+    }
 }

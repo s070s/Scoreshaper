@@ -4,15 +4,17 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Merge voices into chords (Edit menu, on the selected bars): each note beat of voice 2, 3 or 4 that starts and ends together with a beat of voice 1 joins it as
-/// a chord, and a rest of the same time gives way; the voice it left holds a rest there. A beat that does not match in time and length (a longer note stays as it
-/// is), is tied, slurred into the next note or has a note on a string voice 1 uses at that time stays in its voice, and the result's message names the bars. The
-/// notes keep their frets, so every note sounds at the same time as before. Refused, with nothing changed: nothing selected, no voice 2 to 4 with notes, nothing
-/// that can join. Undo puts every beat back as it was.
+/// a chord, and a rest or empty space of the same time gives way; the voice it left holds a rest there. The text, chord name, lyrics and techniques of the joined
+/// beat go along (<see cref="JoinedBeatMarks"/>). A voice 1 the bar does not use first gets the rhythm of the other voice. A beat that does not match in time and
+/// length (a longer note stays as it is), is tied, slurred into the next note, has a note on a string voice 1 uses at that time or a text or mark that differs from
+/// voice 1's stays in its voice, and the result's message names the bars. The notes keep their frets, so every note sounds at the same time as before. Refused,
+/// with nothing changed: nothing selected, no voice 2 to 4 with notes, nothing that can join. Undo puts every beat back as it was.
 /// </summary>
 public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private BeatSnapshot? snapshot;
     private List<Bar> bars = [];
+    private List<(Voice Voice, List<Beat> Beats)> unusedVoices = [];
 
     public string Description => "Merge voices into chords";
 
@@ -20,6 +22,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     {
         snapshot = null;
         bars = [];
+        unusedVoices = [];
         string problem = FindBars(score);
         if (problem.Length > 0)
         {
@@ -50,6 +53,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     public void Undo(Score score)
     {
         snapshot?.Restore();
+        unusedVoices.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         AddVoiceCommand.Finish(bars);
     }
 
@@ -78,7 +82,41 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     }
 
     /// <summary>Joins what can join in one bar into voice 1; the number of beats joined, and the bar number once for each beat that stays.</summary>
-    private static int JoinBar(Bar bar, IdSource ids, List<int> notJoined)
+    private int JoinBar(Bar bar, IdSource ids, List<int> notJoined)
+    {
+        var first = bar.Voices[0];
+        var model = bar.Voices.Skip(1).FirstOrDefault(voice => voice.Beats.Any(beat => beat.Notes.Count > 0));
+        if (model is null || !BarRebuild.IsUnused(first))
+        {
+            return JoinVoices(bar, ids, notJoined);
+        }
+
+        var standIn = VoiceSlots.Beats(first);
+        GiveRhythm(first, model, ids);
+        int joined = JoinVoices(bar, ids, notJoined);
+        if (joined == 0)
+        {
+            VoiceSlots.Place(first, standIn);
+        }
+        else
+        {
+            unusedVoices.Add((first, standIn));
+        }
+
+        return joined;
+    }
+
+    /// <summary>One rest for each beat of the other voice, so its notes find partners; one rest for the whole bar would not join four quarters.</summary>
+    private static void GiveRhythm(Voice unused, Voice model, IdSource ids)
+    {
+        var rests = model.Beats.Where(beat => beat.GraceType == GraceType.None).Select(beat => RestLike(beat, ids)).ToList();
+        rests[0].Text = unused.Beats[0].Text;
+        BarRebuild.CarrySounds(unused.Beats[0], rests[0]);
+        VoiceSlots.Place(unused, rests);
+        rests.ForEach(rest => rest.UpdateDurations());
+    }
+
+    private static int JoinVoices(Bar bar, IdSource ids, List<int> notJoined)
     {
         int joined = 0;
         var first = bar.Voices[0];
@@ -101,13 +139,12 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
                     continue;
                 }
 
-                foreach (var note in beat.Notes.ToList())
-                {
-                    beat.RemoveNote(note);
-                    partner.AddNote(note);
-                }
-
-                voice.Beats[index] = RestLike(beat, ids);
+                JoinedBeatMarks.Give(beat, partner);
+                NoteCommand.MoveNotes(beat, partner);
+                var rest = RestLike(beat, ids);
+                // A sound change happens at its time, so it stays there.
+                BarRebuild.CarrySounds(beat, rest);
+                voice.Beats[index] = rest;
                 joined++;
             }
         }
@@ -115,10 +152,13 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         return joined;
     }
 
-    /// <summary>The beat joins the partner when they start and end together, no grace note is in it, no note of it is tied, slurred or slid into another note, and no string is used twice.</summary>
+    /// <summary>
+    /// The beat joins the partner when they start and end together, no grace note is in it, no note of it is tied, slurred or slid into another note, no string
+    /// is used twice and the two have no different text or mark.
+    /// </summary>
     private static bool CanJoin(Beat beat, (int Start, int End) span, Beat partner)
     {
-        if (beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked))
+        if (beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked) || JoinedBeatMarks.Differ(beat, partner))
         {
             return false;
         }
@@ -152,7 +192,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     };
 
     private static string NothingJoined(List<int> notJoined) =>
-        $"No note of voice 2, 3 or 4 starts and ends with a beat of voice 1 (without a tie or the same string): {Bars(notJoined)}. Nothing was merged.";
+        $"No note of voice 2, 3 or 4 starts and ends with a beat of voice 1 (without a tie, the same string or a different text or mark): {Bars(notJoined)}. Nothing was merged.";
 
     private static string Warning(List<int> notJoined) => notJoined.Count == 1
         ? $"1 beat could not be joined and stays in its voice: {Bars(notJoined)}."

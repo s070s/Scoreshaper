@@ -482,10 +482,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         if (makesVoice)
         {
             // The voice is made with rests that fill the bar, cut at the cursor's time, and the entry goes onto the beat there.
-            int voicesNow = addsBar ? 1 : AddVoiceCommand.VoiceCount(cursor.CurrentStaff.Bars[bar]);
-            for (int made = voicesNow; made <= cursor.ActiveVoice; made++)
+            // A bar with later voices may lack the active one only: then that one alone is made.
+            int firstMade = addsBar ? 1 : Math.Min(AddVoiceCommand.VoiceCount(cursor.CurrentStaff.Bars[bar]), cursor.ActiveVoice);
+            for (int made = firstMade; made <= cursor.ActiveVoice; made++)
             {
-                steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1) { SplitAt = made == cursor.ActiveVoice ? splitAt : 0 });
+                steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1) { Slot = made, SplitAt = made == cursor.ActiveVoice ? splitAt : 0 });
             }
         }
 

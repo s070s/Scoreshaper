@@ -355,7 +355,7 @@ public class Stage3VoiceTrackTests
         Assert.Equal("The selected bars have no voice 2, 3 or 4 with notes, so there is nothing to merge.", new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score).Message);
         var nothing = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(longer);
         Assert.False(nothing.Success);
-        Assert.Equal("No note of voice 2, 3 or 4 starts and ends with a beat of voice 1 (without a tie or the same string): bar 1. Nothing was merged.", nothing.Message);
+        Assert.Equal("No note of voice 2, 3 or 4 starts and ends with a beat of voice 1 (without a tie, the same string or a different text or mark): bar 1. Nothing was merged.", nothing.Message);
     }
 
     [Fact]
@@ -539,5 +539,163 @@ public class Stage3VoiceTrackTests
         Assert.All(score.Tracks[0].Staves[1].Bars, bar => Assert.All(bar.Voices.Skip(1), voice => Assert.True(voice.IsEmpty)));
         Assert.Equal(sounding, Sounding(score));
         Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
+
+    /// <summary>Each beat of the voice as "length (8 = eighth), one dot for each dot, e for empty space : frets or r".</summary>
+    private static string Rhythm(Voice voice) => string.Join(",", voice.Beats.Select(beat =>
+        $"{(int)beat.Duration}{new string('.', (int)beat.Dots)}{(beat.IsEmpty ? "e" : "")}:{(beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => note.Fret)))}"));
+
+    private static Voice VoiceOf(Score score, int voice) => score.Tracks[0].Staves[0].Bars[0].Voices[voice];
+
+    /// <summary>Voice 1 holds a whole-bar rest (or whole-bar empty space) over a dotted half note of voice 2.</summary>
+    private static Score WholeBarOverDottedHalf(string timeSignature, bool isEmptySpace)
+    {
+        var score = Song($"\\title \"T\" . \\track \"G\" \\ts {timeSignature} r.1 | r.1 | \\voice :2 5.5{{d}} | r.1 |");
+        if (isEmptySpace)
+        {
+            VoiceOf(score, 0).Beats[0].IsEmpty = true;
+            AddVoiceCommand.Finish([score.Tracks[0].Staves[0].Bars[0]]);
+        }
+
+        return score;
+    }
+
+    [Theory]
+    [InlineData("3 4", false)]
+    [InlineData("3 4", true)]
+    [InlineData("6 8", false)]
+    [InlineData("6 8", true)]
+    public void MergeVoices_IntoAWholeBarRestOrEmptySpace_TheNoteIsDrawnPlayedAndSaved_AndUndone(string timeSignature, bool isEmptySpace)
+    {
+        var score = WholeBarOverDottedHalf(timeSignature, isEmptySpace);
+        var sounding = Sounding(score);
+
+        var result = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("2.:5", Rhythm(VoiceOf(score, 0)));
+        Assert.Equal(2880, VoiceOf(score, 0).Beats[0].PlaybackDuration);
+        Assert.Equal(sounding, Sounding(score));
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal("2.:5", Rhythm(VoiceOf(reopened, 0)));
+        Assert.Equal(sounding, Sounding(reopened));
+        EditTestHelper.AssertUndoRestoresBytes(WholeBarOverDottedHalf(timeSignature, isEmptySpace), new MergeVoicesCommand([Item(0, 0, 0, 0)]));
+    }
+
+    /// <summary>Voice 1 is not used in the bar (a stand-in with a text), the notes are all in voice 2.</summary>
+    private static Score UnusedVoiceOne(string voiceTwo)
+    {
+        var score = Song($"\\title \"T\" . \\track \"G\" r.1 | r.1 | \\voice {voiceTwo} | r.1 |");
+        var first = VoiceOf(score, 0);
+        first.Beats.Clear();
+        first.AddBeat(new Beat { IsEmpty = true, Duration = Duration.Quarter, Text = "Intro" });
+        AddVoiceCommand.Finish([score.Tracks[0].Staves[0].Bars[0]]);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(":4 5.5 6.5 7.5 8.5", "4:5,4:6,4:7,4:8")]
+    [InlineData(":8 5.5{tu 3} 6.5{tu 3} 7.5{tu 3} :4 8.5 :2 r", "8:5,8:6,8:7,4:8,2:r")]
+    public void MergeVoices_IntoAnUnusedVoiceOne_GivesItTheRhythmOfTheNotes_KeptByASave_AndUndone(string voiceTwo, string expected)
+    {
+        var score = UnusedVoiceOne(voiceTwo);
+        var sounding = Sounding(score);
+
+        var result = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal(expected, Rhythm(VoiceOf(score, 0)));
+        Assert.Equal("Intro", VoiceOf(score, 0).Beats[0].Text);
+        Assert.Equal(sounding, Sounding(score));
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(expected, Rhythm(VoiceOf(reopened, 0)));
+        Assert.Equal(sounding, Sounding(reopened));
+        EditTestHelper.AssertUndoRestoresBytes(UnusedVoiceOne(voiceTwo), new MergeVoicesCommand([Item(0, 0, 0, 0)]));
+        EditTestHelper.AssertRedoRepeatsApply(UnusedVoiceOne(voiceTwo), new MergeVoicesCommand([Item(0, 0, 0, 0)]));
+    }
+
+    private const string TwoVoicesOfHalves = "\\title \"T\" . \\track \"G\" :2 5.6 6.6 | r.1 | \\voice :2 5.5 7.5 | r.1 |";
+
+    private static Score MarkedVoiceTwo()
+    {
+        var score = Song(TwoVoicesOfHalves);
+        score.Tracks[0].Staves[0].AddChord("1", new Chord { Name = "Am", ShowDiagram = false });
+        var marked = VoiceOf(score, 1).Beats[0];
+        marked.Text = "soft";
+        marked.ChordId = "1";
+        marked.Lyrics = ["la"];
+        marked.TremoloPicking = new TremoloPickingEffect { Marks = 2 };
+        marked.Crescendo = CrescendoType.Crescendo;
+        return score;
+    }
+
+    private static string FiveMarks(Score score)
+    {
+        var beat = VoiceOf(score, 0).Beats[0];
+        return $"{beat.Text}|{beat.Chord?.Name}|{string.Join(" ", beat.Lyrics ?? [])}|{beat.TremoloPicking?.Marks}|{beat.Crescendo}";
+    }
+
+    [Fact]
+    public void MergeVoices_TakesTextChordNameLyricTremoloAndCrescendoAlong_KeptByASave_AndUndone()
+    {
+        var score = MarkedVoiceTwo();
+
+        var result = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("soft|Am|la|2|Crescendo", FiveMarks(score));
+        Assert.Equal("soft|Am|la|2|Crescendo", FiveMarks(TestSongs.RoundTrip(score)));
+        EditTestHelper.AssertUndoRestoresBytes(MarkedVoiceTwo(), new MergeVoicesCommand([Item(0, 0, 0, 0)]));
+    }
+
+    [Fact]
+    public void MergeVoices_TakesEveryOtherTechniqueOfTheBeatAlong_AndASoundChangeStaysAtItsTime()
+    {
+        var score = Song(TwoVoicesOfHalves);
+        var marked = VoiceOf(score, 1).Beats[0];
+        marked.Tap = true;
+        marked.BrushType = BrushType.BrushUp;
+        marked.PickStroke = PickStroke.Down;
+        marked.Vibrato = VibratoType.Slight;
+        marked.Fade = FadeType.FadeIn;
+        marked.Golpe = GolpeType.Finger;
+        marked.Rasgueado = Rasgueado.Ii;
+        marked.WahPedal = WahPedal.Open;
+        marked.BarreShape = BarreShape.Full;
+        marked.BarreFret = 2;
+        marked.Slashed = true;
+        marked.WhammyBarType = WhammyType.Dive;
+        marked.WhammyBarPoints = [new BendPoint(0, 0), new BendPoint(60, -4)];
+        // Not a tempo: finishing moves that one to the master bar.
+        marked.Automations.Add(new Automation { Type = AutomationType.Volume, Value = 10 });
+
+        Assert.True(new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score).Success);
+
+        var joined = VoiceOf(score, 0).Beats[0];
+        Assert.True(joined.Tap && joined.Slashed);
+        Assert.Equal((BrushType.BrushUp, PickStroke.Down, VibratoType.Slight, FadeType.FadeIn), (joined.BrushType, joined.PickStroke, joined.Vibrato, joined.Fade));
+        Assert.Equal((GolpeType.Finger, Rasgueado.Ii, WahPedal.Open, BarreShape.Full), (joined.Golpe, joined.Rasgueado, joined.WahPedal, joined.BarreShape));
+        Assert.Equal(2, joined.BarreFret);
+        Assert.Equal(2, joined.WhammyBarPoints!.Count);
+        Assert.Equal(AutomationType.Volume, Assert.Single(VoiceOf(score, 1).Beats[0].Automations).Type);
+    }
+
+    [Fact]
+    public void MergeVoices_ABeatWithItsOwnTapping_KeepsIt_AndADifferentTextLeavesTheBeatInItsVoice()
+    {
+        var score = Song(TwoVoicesOfHalves);
+        VoiceOf(score, 0).Beats[0].Tap = true;
+        VoiceOf(score, 0).Beats[1].Text = "up";
+        VoiceOf(score, 1).Beats[1].Text = "down";
+
+        var result = new MergeVoicesCommand([Item(0, 0, 0, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 beat could not be joined and stays in its voice: bar 1.", result.Message);
+        Assert.True(VoiceOf(score, 0).Beats[0].Tap);
+        Assert.Equal("2:5+5,2:6", Rhythm(VoiceOf(score, 0)));
+        Assert.Equal("2:r,2:7", Rhythm(VoiceOf(score, 1)));
+        Assert.Equal(("up", "down"), (VoiceOf(score, 0).Beats[1].Text, VoiceOf(score, 1).Beats[1].Text));
     }
 }

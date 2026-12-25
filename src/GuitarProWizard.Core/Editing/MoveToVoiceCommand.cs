@@ -21,7 +21,7 @@ internal static class VoiceSlots
         var missing = bars.Where(bar => !Exists(bar, index)).ToList();
         while (missing.Count > 0 && problem.Length == 0)
         {
-            problem = AddOneVoice(score, RunsInARow(missing), ids, added);
+            problem = AddOneVoice(score, RunsInARow(missing), index, ids, added);
             missing = missing.Where(bar => !Exists(bar, index)).ToList();
         }
 
@@ -35,13 +35,13 @@ internal static class VoiceSlots
     }
 
     /// <summary>One Add voice step for each run of bars, added to <paramref name="added"/>; "" or the sentence of the first refusal.</summary>
-    private static string AddOneVoice(Score score, List<List<Bar>> runs, IdSource ids, List<AddVoiceCommand> added)
+    private static string AddOneVoice(Score score, List<List<Bar>> runs, int index, IdSource ids, List<AddVoiceCommand> added)
     {
         foreach (var run in runs)
         {
             var first = run[0];
             var start = new BeatPosition((int)first.Staff.Track.Index, (int)first.Staff.Index, (int)first.Index, 0, 0);
-            var step = new AddVoiceCommand(start, run.Count, ids);
+            var step = new AddVoiceCommand(start, run.Count, ids) { Slot = index };
             var result = step.Apply(score);
             if (!result.Success)
             {
