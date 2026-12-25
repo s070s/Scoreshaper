@@ -65,6 +65,9 @@ Editing
 - Correcting an unsure note makes it sure, and the other marks stay on their notes when music moves or a tool changes many notes at once.
 - Bars can be inserted and deleted while notes are still to check.
 - Unsure notes stay unsure on their notes when you move them to another track, split them or merge tracks.
+- A shorter note, Insert mode, a grace note, a flam or Move to voice in the middle of a crescendo or an 8va line no longer cuts the line in two.
+- A fret typed quickly after moving to another track, voice or staff line is no longer joined with the digit before it.
+- While the song plays, the right-click menu, the Details boxes and the tool windows change the place they were opened for, not the bar that is playing.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
