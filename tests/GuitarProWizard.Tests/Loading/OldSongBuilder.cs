@@ -1,0 +1,479 @@
+using System.Text;
+
+namespace GuitarProWizard.Tests.Loading;
+
+/// <summary>A change of the mix table on a beat. -1 leaves a value as it is.</summary>
+internal sealed record TestMix(int Tempo = -1, int Volume = -1, int Pan = -1, byte TempoLength = 0, byte VolumeLength = 0, byte PanLength = 0,
+    byte AllTracks = 0, bool IsTempoHidden = false);
+
+/// <summary>A grace note before a note: its fret and how it goes over into the note (2 is a bend).</summary>
+internal sealed record TestGrace(byte Fret, byte Transition);
+
+/// <summary>One note. <see cref="Line"/> counts from the lowest of the six strings, which is 1. <see cref="Harmonic"/> is the kind and the bytes after it.</summary>
+internal sealed record TestNote(int Line, byte Fret)
+{
+    public byte? Loudness { get; init; }
+    public bool HasAccent { get; init; }
+    public TestGrace? Grace { get; init; }
+    public byte[]? Harmonic { get; init; }
+    public (int Offset, int Value)[] Bend { get; init; } = [];
+
+    /// <summary>Tremolo picking, slide and trill: marks whose bytes only have to be passed over.</summary>
+    public bool HasOtherEffects { get; init; }
+}
+
+/// <summary>One beat; without notes it is a rest.</summary>
+internal sealed record TestBeat
+{
+    /// <summary>0 is a quarter, 1 an eighth.</summary>
+    public sbyte Duration { get; init; }
+
+    public TestMix? Mix { get; init; }
+    public TestNote[] Notes { get; init; } = [];
+    public string? Text { get; init; }
+
+    /// <summary>A chord box, and its switch.</summary>
+    public byte? ChordShown { get; init; }
+
+    /// <summary>Bits 1 and 2 of the beat effects.</summary>
+    public byte VibratoBits { get; init; }
+
+    /// <summary>A whammy bar dive of version 3, or (with any number) a whammy bar curve of the later versions.</summary>
+    public int? Dive { get; init; }
+
+    public static TestBeat Tempo(int tempo) => new() { Mix = new TestMix(Tempo: tempo) };
+}
+
+/// <summary>A track; the flags are 0x01 drums, 0x10 solo and 0x20 mute.</summary>
+internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0);
+
+/// <summary>Writes small Guitar Pro 3, 4, 5.00 and 5.10 songs, byte by byte.</summary>
+internal sealed class OldSongBuilder
+{
+    private const int ChannelCount = 64;
+    private const int DirectionCount = 19;
+    private static readonly int[] Tuning = [64, 59, 55, 50, 45, 40, 0];
+
+    public int Version { get; init; } = 500;
+    public int Tempo { get; init; } = 120;
+    public string TempoWords { get; init; } = "";
+    public bool IsStartTempoHidden { get; init; }
+    public int Key { get; init; }
+    public TestTrack[] Tracks { get; init; } = [new TestTrack()];
+
+    /// <summary>The bytes of a song: for each bar, for each track, the beats of its first voice.</summary>
+    public byte[] Build(params TestBeat[][][] bars)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        WriteHead(writer);
+        writer.Write(bars.Length);
+        writer.Write(Tracks.Length);
+        for (int bar = 0; bar < bars.Length; bar++)
+        {
+            WriteMasterBar(writer, isFirst: bar == 0);
+        }
+
+        for (int track = 0; track < Tracks.Length; track++)
+        {
+            WriteTrack(writer, Tracks[track], channel: track + 1);
+        }
+
+        foreach (var bar in bars)
+        {
+            foreach (var beats in bar)
+            {
+                WriteBar(writer, beats);
+            }
+        }
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    private void WriteHead(BinaryWriter writer)
+    {
+        WriteName(writer, $"FICHIER GUITAR PRO v{Version / 100}.{Version % 100:00}", 30);
+        int textCount = Version >= 500 ? 9 : 8;
+        for (int text = 0; text < textCount; text++)
+        {
+            WriteText(writer, "");
+        }
+
+        writer.Write(0); // no notice lines
+        if (Version < 500)
+        {
+            writer.Write((byte)0); // no triplet feel
+        }
+
+        if (Version >= 400)
+        {
+            WriteLyrics(writer);
+        }
+
+        if (Version >= 510)
+        {
+            writer.Write(new byte[19]);
+        }
+
+        if (Version >= 500)
+        {
+            WritePageSetup(writer);
+            WriteText(writer, TempoWords);
+        }
+
+        writer.Write(Tempo);
+        if (Version >= 510)
+        {
+            writer.Write(IsStartTempoHidden);
+        }
+
+        writer.Write(Key);
+        if (Version >= 400)
+        {
+            writer.Write((byte)0); // octave
+        }
+
+        for (int channel = 0; channel < ChannelCount; channel++)
+        {
+            writer.Write(25); // instrument
+            writer.Write(new byte[] { 104, 64, 0, 0, 0, 0, 0, 0 });
+        }
+
+        if (Version < 500)
+        {
+            return;
+        }
+
+        for (int direction = 0; direction < DirectionCount; direction++)
+        {
+            writer.Write((short)-1);
+        }
+
+        writer.Write(0); // unused
+    }
+
+    private static void WriteLyrics(BinaryWriter writer)
+    {
+        writer.Write(0); // no track has lyrics
+        for (int line = 0; line < 5; line++)
+        {
+            writer.Write(1); // first bar
+            writer.Write(0); // no letters
+        }
+    }
+
+    private static void WritePageSetup(BinaryWriter writer)
+    {
+        writer.Write(new byte[28]);
+        writer.Write((short)0);
+        for (int text = 0; text < 10; text++)
+        {
+            WriteText(writer, "");
+        }
+    }
+
+    private void WriteMasterBar(BinaryWriter writer, bool isFirst)
+    {
+        writer.Write(isFirst ? new byte[] { 0x03, 4, 4 } : [0]);
+        if (Version < 500)
+        {
+            return;
+        }
+
+        if (isFirst)
+        {
+            writer.Write(new byte[4]); // beams of the new time signature
+        }
+
+        writer.Write(new byte[3]); // no endings, no triplet feel, a blank
+    }
+
+    private void WriteTrack(BinaryWriter writer, TestTrack track, int channel)
+    {
+        writer.Write(track.Flags);
+        WriteName(writer, track.Name, 40);
+        writer.Write(6); // strings
+        foreach (int pitch in Tuning)
+        {
+            writer.Write(pitch);
+        }
+
+        writer.Write(1); // port
+        writer.Write(channel);
+        writer.Write(channel);
+        writer.Write(24); // frets
+        writer.Write(0); // capo
+        writer.Write(0); // colour
+        if (Version < 500)
+        {
+            return;
+        }
+
+        writer.Write((byte)0x03); // tab and notes
+        writer.Write(new byte[44]);
+        if (Version >= 510)
+        {
+            writer.Write(new byte[4]);
+            WriteText(writer, "");
+            WriteText(writer, "");
+        }
+    }
+
+    private void WriteBar(BinaryWriter writer, TestBeat[] beats)
+    {
+        if (Version >= 500)
+        {
+            writer.Write((byte)0);
+        }
+
+        writer.Write(beats.Length);
+        foreach (var beat in beats)
+        {
+            WriteBeat(writer, beat);
+        }
+
+        if (Version >= 500)
+        {
+            writer.Write(0); // the second voice is empty
+        }
+    }
+
+    private void WriteBeat(BinaryWriter writer, TestBeat beat)
+    {
+        bool isRest = beat.Notes.Length == 0;
+        bool hasEffects = beat.VibratoBits != 0 || beat.Dive is not null;
+        int flags = (isRest ? 0x40 : 0) | (beat.ChordShown is not null ? 0x02 : 0) | (beat.Text is not null ? 0x04 : 0)
+            | (hasEffects ? 0x08 : 0) | (beat.Mix is not null ? 0x10 : 0);
+        writer.Write((byte)flags);
+        if (isRest)
+        {
+            writer.Write((byte)0x02); // a rest
+        }
+
+        writer.Write(beat.Duration);
+        if (beat.ChordShown is { } shown)
+        {
+            WriteChord(writer, shown);
+        }
+
+        if (beat.Text is not null)
+        {
+            WriteText(writer, beat.Text);
+        }
+
+        if (hasEffects)
+        {
+            WriteBeatEffects(writer, beat);
+        }
+
+        if (beat.Mix is not null)
+        {
+            WriteMix(writer, beat.Mix);
+        }
+
+        var notes = beat.Notes.OrderByDescending(note => note.Line).ToList();
+        writer.Write((byte)notes.Sum(note => 1 << note.Line));
+        notes.ForEach(note => WriteNote(writer, note));
+        if (Version >= 500)
+        {
+            writer.Write((short)0);
+        }
+    }
+
+    private void WriteChord(BinaryWriter writer, byte shown)
+    {
+        if (Version < 500)
+        {
+            writer.Write((byte)1); // the long form
+        }
+
+        int before = Version >= 500 ? 17 : Version >= 400 ? 16 : 25;
+        writer.Write(new byte[before]);
+        WriteName(writer, "Em", Version >= 400 ? 21 : 34);
+        if (Version < 400)
+        {
+            writer.Write(new byte[4 + (6 * 4) + 35]);
+            writer.Write(shown);
+            return;
+        }
+
+        writer.Write(new byte[4 + 4 + (7 * 4) + 1 + 5 + 25]);
+        writer.Write(shown);
+    }
+
+    private void WriteBeatEffects(BinaryWriter writer, TestBeat beat)
+    {
+        bool isDive = beat.Dive is not null;
+        writer.Write((byte)(beat.VibratoBits | (isDive && Version < 400 ? 0x20 : 0)));
+        if (Version >= 400)
+        {
+            writer.Write((byte)(isDive ? 0x04 : 0));
+        }
+
+        if (!isDive)
+        {
+            return;
+        }
+
+        if (Version < 400)
+        {
+            writer.Write((byte)0); // the whammy bar
+            writer.Write(beat.Dive!.Value);
+            return;
+        }
+
+        writer.Write((byte)1); // kind of curve
+        writer.Write(beat.Dive!.Value);
+        writer.Write(0); // no points
+    }
+
+    private void WriteMix(BinaryWriter writer, TestMix mix)
+    {
+        writer.Write((sbyte)-1); // no new instrument
+        if (Version >= 500)
+        {
+            writer.Write(new byte[16]);
+        }
+
+        writer.Write((sbyte)mix.Volume);
+        writer.Write((sbyte)mix.Pan);
+        writer.Write(new byte[] { 255, 255, 255, 255 }); // chorus, reverb, phaser and tremolo stay
+        if (Version >= 500)
+        {
+            WriteText(writer, "");
+        }
+
+        writer.Write(mix.Tempo);
+        WriteMixLengths(writer, mix);
+        if (Version >= 400)
+        {
+            writer.Write(mix.AllTracks);
+        }
+
+        if (Version >= 500)
+        {
+            writer.Write((sbyte)-1); // no wah pedal
+        }
+
+        if (Version >= 510)
+        {
+            WriteText(writer, "");
+            WriteText(writer, "");
+        }
+    }
+
+    private void WriteMixLengths(BinaryWriter writer, TestMix mix)
+    {
+        if (mix.Volume >= 0)
+        {
+            writer.Write(mix.VolumeLength);
+        }
+
+        if (mix.Pan >= 0)
+        {
+            writer.Write(mix.PanLength);
+        }
+
+        if (mix.Tempo < 0)
+        {
+            return;
+        }
+
+        writer.Write(mix.TempoLength);
+        if (Version >= 510)
+        {
+            writer.Write(mix.IsTempoHidden);
+        }
+    }
+
+    private void WriteNote(BinaryWriter writer, TestNote note)
+    {
+        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects;
+        int flags = 0x20 | (note.HasAccent ? 0x40 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
+        writer.Write((byte)flags);
+        writer.Write((byte)1); // a normal note
+        if (note.Loudness is { } loudness)
+        {
+            writer.Write(loudness);
+        }
+
+        writer.Write(note.Fret);
+        if (Version >= 500)
+        {
+            writer.Write((byte)0);
+        }
+
+        if (hasEffects)
+        {
+            WriteNoteEffects(writer, note);
+        }
+    }
+
+    private void WriteNoteEffects(BinaryWriter writer, TestNote note)
+    {
+        writer.Write((byte)((note.Bend.Length > 0 ? 0x01 : 0) | (note.Grace is not null ? 0x10 : 0)));
+        if (Version >= 400)
+        {
+            writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0)));
+        }
+
+        if (note.Bend.Length > 0)
+        {
+            WriteBend(writer, note.Bend);
+        }
+
+        if (note.Grace is { } grace)
+        {
+            writer.Write(new byte[] { grace.Fret, 6, grace.Transition, 1 });
+            writer.Write(Version >= 500 ? new byte[1] : []);
+        }
+
+        // Version 3 has none of the marks below.
+        if (Version < 400)
+        {
+            return;
+        }
+
+        if (note.HasOtherEffects)
+        {
+            writer.Write(new byte[] { 1, 1 }); // tremolo picking, slide
+        }
+
+        writer.Write(note.Harmonic ?? []);
+        if (note.HasOtherEffects)
+        {
+            writer.Write(new byte[] { 2, 1 }); // trill
+        }
+    }
+
+    private static void WriteBend(BinaryWriter writer, (int Offset, int Value)[] points)
+    {
+        writer.Write((byte)1); // kind of bend
+        writer.Write(100);
+        writer.Write(points.Length);
+        foreach (var (offset, value) in points)
+        {
+            writer.Write(offset);
+            writer.Write(value);
+            writer.Write((byte)0); // no vibrato
+        }
+    }
+
+    /// <summary>A length byte, then the letters filled up to a fixed number of bytes.</summary>
+    private static void WriteName(BinaryWriter writer, string text, int space)
+    {
+        byte[] letters = Encoding.ASCII.GetBytes(text);
+        writer.Write((byte)letters.Length);
+        writer.Write(letters);
+        writer.Write(new byte[space - letters.Length]);
+    }
+
+    private static void WriteText(BinaryWriter writer, string text)
+    {
+        byte[] letters = Encoding.ASCII.GetBytes(text);
+        writer.Write(letters.Length + 1);
+        writer.Write((byte)letters.Length);
+        writer.Write(letters);
+    }
+}
