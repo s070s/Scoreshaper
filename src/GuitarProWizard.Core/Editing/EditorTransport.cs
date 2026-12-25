@@ -115,6 +115,8 @@ public sealed class EditorTransport : IDisposable
     public int CountInBars { get; set; } = ClickSounds.OneBar;
 
     private double playFrom;
+    private SoundStretch? playingStretch;
+    private (SoundTimeline Plain, SoundStretch? Stretch, SoundTimeline Fitted)? lastFit;
     private IReadOnlyList<PlayedBar> playedBars = [];
     private CountIn? countInAtFullVolume;
 
@@ -212,6 +214,7 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         PlaysSelection = selectionOnly;
         PlayedTimeSelection = null;
+        playingStretch = StretchOf(from, loop, range?.End);
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
         return (start, "");
@@ -243,7 +246,8 @@ public sealed class EditorTransport : IDisposable
             (from, until) = (span.From, span.Until);
         }
 
-        return (new PlayStart(SoundNow(), from, SilentChunks(), until, null, HasCountIn ? CountInAt(from) : null), "");
+        var sound = until is { } end ? playback.Fit(PlainSoundNow(), new SoundStretch([from], end, HeldAt: from)) : PlainSoundNow();
+        return (new PlayStart(sound, from, SilentChunks(), until, null, HasCountIn ? CountInAt(from) : null), "");
     }
 
     /// <summary>The time of the selected bars (the first selected bar to the end of the last one), with the repeats inside them played as written; null when nothing is selected.</summary>
@@ -326,6 +330,7 @@ public sealed class EditorTransport : IDisposable
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
         var loop = loops ? span : ((double, double)?)null;
+        playingStretch = StretchOf(from, loop, span.Until);
         var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : span.Until, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
         return (start, "");
@@ -441,8 +446,25 @@ public sealed class EditorTransport : IDisposable
         countInAtFullVolume = start.CountIn is null ? null : ClickTrack.CountInBefore(playedBars, playFrom, ClickTrack.LoudestVolumePercent, MetronomeSound, CountInBars);
     }
 
-    /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on (call after Begin).</summary>
-    public SoundTimeline SoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent, MetronomeSound) : sound!;
+    /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on, and the edges of what is played put right (call after Begin).</summary>
+    public SoundTimeline SoundNow()
+    {
+        var plain = PlainSoundNow();
+        // Asked again while the same stretch plays: the fitted sound is kept until the sound or the stretch changes.
+        if (lastFit is not { } kept || !ReferenceEquals(kept.Plain, plain) || !ReferenceEquals(kept.Stretch, playingStretch))
+        {
+            lastFit = (plain, playingStretch, playback.Fit(plain, playingStretch));
+        }
+
+        return lastFit.Value.Fitted;
+    }
+
+    private SoundTimeline PlainSoundNow() => playback.TryPrepare(out var sound, out _) && HasMetronome ? playback.WithClicks(MetronomeVolumePercent, MetronomeSound) : sound!;
+
+    /// <summary>The stretch of a play: a loop also starts again at its own start, and strikes there what is held into it.</summary>
+    private static SoundStretch StretchOf(double from, (double Start, double End)? loop, double? until) => loop is { } range
+        ? new SoundStretch([from, range.Start], range.End, range.Start)
+        : new SoundStretch([from], until ?? double.PositiveInfinity, HeldAt: null);
 
     /// <summary>One or two bars of clicks before the start, on the song's own beats (the same ones the metronome clicks).</summary>
     private CountIn? CountInAt(double milliseconds) => ClickTrack.CountInBefore(playback.PlayedBars(), milliseconds, MetronomeVolumePercent, MetronomeSound, CountInBars);

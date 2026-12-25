@@ -710,7 +710,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   one jump, and the jump is always taken once, even without a repeat. A jump needs its places: a **D.S.** needs its **Segno** in an earlier bar, a **To Coda** its **Coda** in a later
   bar, an **al** jump its **Fine** or **Coda** somewhere, and a **D.C.** in bar 1 would never end. A jump that cannot be played is named in plain words, and a **save refuses it until it is fixed**. A song that
   already had such a jump when you opened it only warns on a save, and a batch run never refuses a song for its jumps. Playback and a **.mid** save play the
-  jumps out in order; a **.gp** save keeps them as marks. An **al Coda** jump also needs a **To Coda** (**al Double Coda**: a **To Double Coda**) on the bar where the music leaves for the Coda; when it is missing, the **Jump** window says so, but a save is not refused. The **Coda** that an **al Coda** jump reaches through its **To Coda** must stand after the bar with the jump, else
+  jumps out in order (after a **D.C.** or **D.S.** a repeat before the jump is played once, with its last ending); a **.gp** save keeps them as marks. An **al Coda** jump also needs a **To Coda** (**al Double Coda**: a **To Double Coda**) on the bar where the music leaves for the Coda; when it is missing, the **Jump** window says so, but a save is not refused. The **Coda** that an **al Coda** jump reaches through its **To Coda** must stand after the bar with the jump, else
   the song would never end: playback and every MIDI file (also in a batch run) are then refused with a sentence that names the bar.
 
 #### Voices

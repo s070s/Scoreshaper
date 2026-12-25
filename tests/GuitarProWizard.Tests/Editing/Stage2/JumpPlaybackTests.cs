@@ -60,6 +60,100 @@ public class JumpPlaybackTests
         _ => Song((1, Direction.TargetSegno), (2, Direction.JumpDaCoda), (3, Direction.JumpDalSegnoAlCoda), (4, Direction.TargetCoda)),
     };
 
+    private const string OneBarOfFour = " :4 1.6 1.6 1.6 1.6 ";
+
+    /// <summary>Repeat start on bar 1, first ending with the repeat sign on bar 2, second ending from bar 3 on.</summary>
+    private static Score TwoEndings(Direction jump, int jumpBar, params (int Bar, Direction Direction)[] more)
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . \\ro" + OneBarOfFour + "| \\ae 1 \\rc 2" + OneBarOfFour + "| \\ae 2" + OneBarOfFour + "|" + OneBarOfFour + "|" + OneBarOfFour + "|");
+        score.MasterBars[jumpBar].AddDirection(jump);
+        more.ToList().ForEach(entry => score.MasterBars[entry.Bar].AddDirection(entry.Direction));
+        Assert.Equal("", JumpCheck.Problem(score));
+        return score;
+    }
+
+    [Fact]
+    public void AfterADaCapo_OnlyTheLastEndingIsPlayed()
+    {
+        var score = TwoEndings(Direction.JumpDaCapo, 3);
+
+        Assert.Equal("1 2 1 3 4 1 3 4 5", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void AfterADalSegnoAlFine_OnlyTheLastEndingIsPlayed()
+    {
+        var score = TwoEndings(Direction.JumpDalSegnoAlFine, 4, (0, Direction.TargetSegno), (3, Direction.TargetFine));
+
+        Assert.Equal("1 2 1 3 4 5 1 3 4", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void AfterADaCapo_OnlyTheLastOfThreeEndingsIsPlayed()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\tempo 120 . \\ro" + OneBarOfFour + "| \\ae 1 \\rc 2" + OneBarOfFour + "| \\ae 2 \\rc 2" + OneBarOfFour + "| \\ae 3" + OneBarOfFour + "|" + OneBarOfFour + "|");
+        score.MasterBars[4].AddDirection(Direction.JumpDaCapo);
+
+        Assert.EndsWith(" 5 1 4 5", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void RepeatsBehindTheJumpBar_KeepBothEndings()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\tempo 120 ." + OneBarOfFour + "|" + OneBarOfFour + "| \\ro" + OneBarOfFour + "| \\ae 1 \\rc 2" + OneBarOfFour + "| \\ae 2" + OneBarOfFour + "|");
+        score.MasterBars[0].AddDirection(Direction.TargetSegno);
+        score.MasterBars[1].AddDirection(Direction.JumpDalSegno);
+
+        Assert.Equal("1 2 1 2 3 4 5", PlayedOrder(score));
+    }
+
+    /// <summary>The program that sounds when each played bar starts.</summary>
+    private static List<int> ProgramsOfPlayedBars(Score score)
+    {
+        byte[] midi = MidiWriter.ToBytes(score, out var played);
+        var changes = Dry.MidiFile.Read(new MemoryStream(midi)).GetTimedEvents().Where(timed => timed.Event is Dry.ProgramChangeEvent).ToList();
+        return [.. played.Select(bar => (int)((Dry.ProgramChangeEvent)changes.Last(change => change.Time <= bar.StartTick).Event).ProgramNumber)];
+    }
+
+    [Fact]
+    public void TheSoundOfTheSecondEnding_IsHeardAfterTheDaCapo_AlthoughTheFirstEndingHasIt()
+    {
+        var score = TwoEndings(Direction.JumpDaCapo, 3);
+        int[] programs = [27, 30, 30, 27];
+        for (int bar = 0; bar < programs.Length; bar++)
+        {
+            score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Instrument, Value = programs[bar] });
+        }
+
+        Assert.Equal([27, 30, 27, 30, 27, 27, 30, 27, 27], ProgramsOfPlayedBars(score));
+    }
+
+    [Fact]
+    public void ShortEndings_KeepTheirTimeSignaturesAfterTheDaCapo()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\tempo 120 . \\ro" + OneBarOfFour + "| \\ae 1 \\rc 2 \\ts 2 4 :4 1.6 1.6 | \\ae 2 :4 1.6 1.6 | \\ts 4 4" + OneBarOfFour + "|");
+        score.MasterBars[3].AddDirection(Direction.JumpDaCapo);
+
+        MidiWriter.ToBytes(score, out var played);
+
+        Assert.Equal([3840, 1920, 3840, 1920, 3840, 3840, 1920, 3840], played.Select(bar => (int)(bar.EndTick - bar.StartTick)));
+    }
+
+    [Fact]
+    public void AFermataOnTheFirstEnding_DoesNotSlowTheSongAfterTheDaCapo()
+    {
+        var score = TwoEndings(Direction.JumpDaCapo, 3);
+        score.MasterBars[1].AddFermata(2880, new Fermata { Type = FermataType.Medium, Length = 1 });
+
+        var tempos = Dry.MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTempoMap().GetTempoChanges().ToList();
+
+        // Slowed to half once, on the one time the first ending is played.
+        Assert.Single(tempos, change => Math.Round(60000000.0 / change.Value.MicrosecondsPerQuarterNote) == 60);
+    }
+
     [Theory]
     [MemberData(nameof(Cases))]
     public void TheMidiFile_UnfoldsTheJump_InEveryTrack(string name, string expectedOrder)

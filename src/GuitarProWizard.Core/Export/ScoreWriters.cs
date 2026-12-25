@@ -134,7 +134,8 @@ public static class MidiWriter
     /// bars as played, and the track names. <see cref="Finish"/> needs nothing of the score, so it may run on another thread while the score is edited.
     /// Runs on this thread, without the time limit (<see cref="ToBytesInTwoSteps"/> adds it).
     /// </summary>
-    public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyList<string> TrackNames);
+    /// <param name="TickShift">How far the writer moved the music from its bars' ticks (grace notes before the first beat).</param>
+    public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyList<string> TrackNames, double TickShift);
 
     /// <summary>
     /// Takes out of the song what the writer would take out of it (instrument changes with no instrument), so a later <see cref="ToBytesInTwoSteps"/> on
@@ -162,10 +163,19 @@ public static class MidiWriter
         }
 
         RemoveEmptyInstrumentChanges(score);
-        var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
-        var handler = new PairedNotesHandler(midiFile);
-        var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
-        generator.Generate();
+        var (midiFile, handler, generator) = Play(score);
+        var playedOrder = generator.TickLookup.MasterBars.Select(played => (int)played.MasterBar.Index).ToList();
+        if (JumpEndings.OrderWithoutEarlierEndings(score, playedOrder) is { } order)
+        {
+            // Written again, not cut: a sound or time signature change that a left-out ending had first must still be written.
+            (midiFile, handler, generator) = Play(PlayedOrderView.Of(score, order));
+            foreach (var played in generator.TickLookup.MasterBars)
+            {
+                // The steps below compare the song's own master bars.
+                played.MasterBar = score.MasterBars[order[(int)played.MasterBar.Index]];
+            }
+        }
+
         double tickShift = handler.Inner.TickShift;
         NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NoteStrokes.AtPickingSpeed(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
@@ -182,7 +192,17 @@ public static class MidiWriter
         }
 
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
-        return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)]);
+        return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)], tickShift);
+    }
+
+    /// <summary>alphaTab's writer run over the song.</summary>
+    private static (MidiFile File, PairedNotesHandler Handler, MidiFileGenerator Generator) Play(Score score)
+    {
+        var midiFile = new MidiFile { Format = MidiFileFormat.MultiTrack };
+        var handler = new PairedNotesHandler(midiFile);
+        var generator = new MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), handler);
+        generator.Generate();
+        return (midiFile, handler, generator);
     }
 
     /// <summary>

@@ -97,12 +97,43 @@ public sealed class SoundTimeline
     {
         long sequence = 0;
         var extra = added.Select(message => new PlayOrderItem(message, OrderOf(message), sequence++)).ToArray();
-        Array.Sort(extra);
-        var merged = new List<SoundEvent>(Events.Count + extra.Length);
-        int next = 0;
-        foreach (var message in Events)
+        return new SoundTimeline(Merged(Events, extra, addedFirstOnATie: false));
+    }
+
+    /// <summary>This song with some messages (given by their place in <see cref="Events"/>) at another time and some left out, in play order again.</summary>
+    public SoundTimeline Changed(IReadOnlyDictionary<int, double> movedTo, IReadOnlySet<int> leftOut)
+    {
+        var stayed = new List<SoundEvent>(Events.Count);
+        var moved = new List<PlayOrderItem>(movedTo.Count);
+        for (int index = 0; index < Events.Count; index++)
         {
-            while (next < extra.Length && IsBefore(extra[next], message))
+            if (leftOut.Contains(index))
+            {
+                continue;
+            }
+
+            if (movedTo.TryGetValue(index, out double milliseconds))
+            {
+                var message = Events[index] with { Milliseconds = milliseconds };
+                moved.Add(new PlayOrderItem(message, OrderOf(message), index));
+                continue;
+            }
+
+            stayed.Add(Events[index]);
+        }
+
+        // Only the moved ones are sorted: the others are in play order already. A note only moves later, so at a tie it was struck first (a keyswitch).
+        return new SoundTimeline(Merged(stayed, [.. moved], addedFirstOnATie: true));
+    }
+
+    private static List<SoundEvent> Merged(IReadOnlyList<SoundEvent> inPlayOrder, PlayOrderItem[] extra, bool addedFirstOnATie)
+    {
+        Array.Sort(extra);
+        var merged = new List<SoundEvent>(inPlayOrder.Count + extra.Length);
+        int next = 0;
+        foreach (var message in inPlayOrder)
+        {
+            while (next < extra.Length && IsBefore(extra[next], message, addedFirstOnATie))
             {
                 merged.Add(extra[next++].Event);
             }
@@ -115,13 +146,19 @@ public sealed class SoundTimeline
             merged.Add(extra[next].Event);
         }
 
-        return new SoundTimeline(merged);
+        return merged;
     }
 
-    private static bool IsBefore(PlayOrderItem added, SoundEvent songMessage)
+    private static bool IsBefore(PlayOrderItem added, SoundEvent songMessage, bool addedFirstOnATie)
     {
         int byTime = added.Event.Milliseconds.CompareTo(songMessage.Milliseconds);
-        return byTime != 0 ? byTime < 0 : added.Order < OrderOf(songMessage);
+        if (byTime != 0)
+        {
+            return byTime < 0;
+        }
+
+        int byKind = added.Order.CompareTo(OrderOf(songMessage));
+        return byKind != 0 ? byKind < 0 : addedFirstOnATie;
     }
 
     /// <summary>A message with the three keys of the play order: time, then kind (note-offs, settings, note-ons), then the order it was read in.</summary>

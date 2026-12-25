@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Midi;
@@ -40,11 +41,13 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private ClickSound withClicksSound;
     private TempoClock? clock;
     private IReadOnlyList<PlayedMasterBar> playedBars = [];
+    private double tickShift;
+    private bool hasEarlyNotes;
     private readonly SongReadGate gate = readGate ?? new SongReadGate();
     private PreparationInFlight? inFlight;
 
     /// <summary>What the MIDI bytes were made into: the sound and the clock, or why they could not be.</summary>
-    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, SoundTimeline? WithClicks = null, int ClicksVolume = 0, ClickSound ClicksSound = ClickSound.Click);
+    private sealed record Made(SoundTimeline? Sound, TempoClock? Clock, IReadOnlyList<PlayedMasterBar> PlayedBars, string Problem, double TickShift = 0, SoundTimeline? WithClicks = null, int ClicksVolume = 0, ClickSound ClicksSound = ClickSound.Click, bool HasEarlyNotes = false);
 
     /// <summary>A preparation that runs on a pool thread: it reads the score while the gate holds it still, and a change of the score throws its result away.</summary>
     private sealed record PreparationInFlight(Task<Made> Work, CancellationTokenSource Cancel, int TouchesAtStart);
@@ -126,6 +129,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
             clock = made.Clock;
             playedBars = made.PlayedBars;
+            tickShift = made.TickShift;
+            hasEarlyNotes = made.HasEarlyNotes;
             timeline = made.Sound;
             withClicks = made.WithClicks;
             withClicksVolume = made.ClicksVolume;
@@ -185,14 +190,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         try
         {
             long started = Stopwatch.GetTimestamp();
-            var draft = gate.Read(() =>
+            var (draft, early) = gate.Read(() =>
             {
                 // A change that came before this thread got the score makes the writing pointless.
                 cancelled.ThrowIfCancellationRequested();
-                return MidiWriter.ToBytesInTwoSteps(score, withRepeats);
+                // Looked up once here, so that a Play of a song without early notes does not walk its notes.
+                return (MidiWriter.ToBytesInTwoSteps(score, withRepeats), ScoreFacts.AllNotes(score).Any(StretchNotes.IsEarly));
             });
             PerfLog.Write(PrepareKind, "Song sound: MIDI written on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            return MakeFrom(draft, clickVolumePercent, clickSound, cancelled);
+            return MakeFrom(draft, clickVolumePercent, clickSound, cancelled) with { HasEarlyNotes = early };
         }
         catch (OperationCanceledException)
         {
@@ -215,17 +221,29 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         PerfLog.Write(PrepareKind, "Song sound: MIDI read on a pool thread", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         if (clickVolumePercent is not { } volume)
         {
-            return new Made(sound, clock, draft.PlayedBars, "");
+            return new Made(sound, clock, draft.PlayedBars, "", draft.TickShift);
         }
 
         cancelled.ThrowIfCancellationRequested();
         var clicked = ClickTrack.WithClicks(sound, PlayedBarsOn(clock, draft.PlayedBars), volume, clickSound);
-        return new Made(sound, clock, draft.PlayedBars, "", clicked, volume, clickSound);
+        return new Made(sound, clock, draft.PlayedBars, "", draft.TickShift, clicked, volume, clickSound);
     }
 
     /// <summary>Every start of the beat in the MIDI, in milliseconds (one per time its bar is played); empty before <see cref="TryPrepare"/> or when the beat is not there.</summary>
     public IReadOnlyList<double> StartsInMilliseconds(int track, PlayPosition position) =>
         StartTicks(track, position).Select(tick => clock!.SecondsAt((long)Math.Round(tick)) * MillisecondsPerSecond).ToList();
+
+    /// <summary>The sound with the notes at the edges of the stretch put right (<see cref="StretchNotes"/>); the same sound when there are none.</summary>
+    internal SoundTimeline Fit(SoundTimeline sound, SoundStretch? stretch)
+    {
+        // Without an early note, only a stretch that strikes held notes again has anything to put right.
+        if (stretch is null || clock is null || (stretch.HeldAt is null && !hasEarlyNotes))
+        {
+            return sound;
+        }
+
+        return new StretchNotes(score, playedBars, tickShift, clock, sound).Fit(stretch);
+    }
 
     /// <summary>The song's sound with the metronome's clicks (after <see cref="TryPrepare"/>).</summary>
     public SoundTimeline WithClicks(int volumePercent = ClickTrack.LoudestVolumePercent, ClickSound sound = ClickSound.Click)
