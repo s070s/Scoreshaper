@@ -8,9 +8,11 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// values). If the second half is refused, the first is taken back and the song is as it was. <see cref="Placed"/> names the notes in their new track.
 /// Every moved note must sound as it did (<paramref name="pitches"/>, in the order of the notes written), or the move is taken back and refused.
 /// </summary>
-public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand? addition, IReadOnlyList<int> pitches) : IEditCommand
+public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChangeCommand? addition, int targetTrack, IReadOnlyList<int> pitches) : IEditCommand, IMovesNotesToTracks
 {
     public string Description => "Move to track";
+
+    public IReadOnlyList<int> TargetTracks => [targetTrack];
 
     /// <summary>Valid after Apply: the selection items of the notes in the other track.</summary>
     public IReadOnlyList<SelectedItem> Placed => addition?.Placed ?? [];
@@ -174,7 +176,7 @@ public static partial class RollOperations
         }
 
         var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
-        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, pasted.WrittenPitches), "");
+        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, targetTrack, pasted.WrittenPitches), "");
     }
 
     /// <summary>

@@ -51,15 +51,19 @@ internal static class TrackSplitting
 /// track. A voice may be in either staff of a piano track. A bar where a voice has no notes holds whole-bar rests in its new track. Every note stays at its time and pitch. Refused, with nothing changed: no voice
 /// 2 to 4 with notes, no free MIDI channel for the new tracks. Undo takes the new tracks out and puts the voices back.
 /// </summary>
-public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
+public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand, IMovesNotesToTracks
 {
     private List<IEditCommand> steps = [];
+    private int newTracks;
 
     public string Description => "Split voices into tracks";
+
+    public IReadOnlyList<int> TargetTracks => [.. Enumerable.Range(trackIndex + 1, newTracks)];
 
     public EditResult Apply(Score score)
     {
         steps = [];
+        newTracks = 0;
         string problem = TrackLayout.CheckTrack(score, trackIndex);
         var source = problem.Length == 0 ? score.Tracks[trackIndex] : null;
         var voiceNumbers = source is null ? [] : VoicesWithNotes(source);
@@ -102,6 +106,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
             steps.Add(remove);
         }
 
+        newTracks = voiceNumbers.Count;
         string made = $"Split into {voiceNumbers.Count + 1} tracks: {TrackSplitting.Names(score, trackIndex, voiceNumbers.Count + 1)}.";
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
     }
@@ -163,7 +168,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand
 /// Every beat of each track holds only its own notes (a beat left without a note is a rest of the same length). The new track sounds and is tuned like the track.
 /// Refused, with nothing changed: a drum track, all notes on one side of the pitch, no free MIDI channel. Undo takes the new track out and puts the notes back.
 /// </summary>
-public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : IEditCommand
+public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : IEditCommand, IMovesNotesToTracks
 {
     private DuplicateTrackCommand? duplicate;
     private BeatSnapshot? snapshot;
@@ -171,6 +176,8 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
     private List<Bar> bars = [];
 
     public string Description => "Split chord by pitch";
+
+    public IReadOnlyList<int> TargetTracks => [trackIndex + 1];
 
     public EditResult Apply(Score score)
     {

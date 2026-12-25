@@ -13,7 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 /// twice, drum tracks with pitched ones, no notes in the other tracks, more than four voices, a note that fits no free string. Undo gives every track,
 /// voice and note back as it was.
 /// </summary>
-public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) : IEditCommand
+public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) : IEditCommand, ICarriesMarks
 {
     private sealed record Lane(Staff Staff, int VoiceIndex);
 
