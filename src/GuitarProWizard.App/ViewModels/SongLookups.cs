@@ -35,7 +35,7 @@ public sealed partial class SongLookups : ObservableObject
 
     // ----- The tracks of the first song -----
 
-    private string tracksKey = "";
+    private readonly ReadingMark tracksMark = new();
     private CancellationTokenSource? tracksReading;
     private Score? firstSong;
     private bool isSyncingTracks;
@@ -50,7 +50,7 @@ public sealed partial class SongLookups : ObservableObject
 
     // ----- The tunings and keys of all songs -----
 
-    private string foundKey = "";
+    private readonly ReadingMark foundMark = new();
     private string stoppedKey = "";
     private CancellationTokenSource? foundReading;
     private bool isSyncingFilters;
@@ -101,6 +101,8 @@ public sealed partial class SongLookups : ObservableObject
     {
         tracksReading?.Cancel();
         foundReading?.Cancel();
+        tracksMark.Stop();
+        foundMark.Stop();
     }
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
@@ -143,8 +145,8 @@ public sealed partial class SongLookups : ObservableObject
         tracksReading = null;
         foundReading?.Cancel();
         foundReading = null;
-        tracksKey = "";
-        foundKey = "";
+        tracksMark.Forget();
+        foundMark.Forget();
         stoppedKey = "";
         firstSong = null;
         SongTracks.Clear();
@@ -155,12 +157,12 @@ public sealed partial class SongLookups : ObservableObject
 
     private void ReadWhatThePageNeeds()
     {
-        if (shownPage == SettingsPages.Tracks && tracksKey != SongsKey())
+        if (shownPage == SettingsPages.Tracks && tracksMark.IsNeeded(SongsKey()))
         {
             _ = ReadSafelyAsync(ReadFirstSongAsync, () => SongTracksText = SongsNotReadText);
         }
 
-        if (shownPage == SettingsPages.Library && foundKey != SongsKey() && stoppedKey != SongsKey())
+        if (shownPage == SettingsPages.Library && foundMark.IsNeeded(SongsKey()) && stoppedKey != SongsKey())
         {
             _ = ReadSafelyAsync(ReadFoundValuesAsync, () =>
             {
@@ -189,7 +191,7 @@ public sealed partial class SongLookups : ObservableObject
     private async Task ReadFirstSongAsync()
     {
         string key = SongsKey();
-        tracksKey = key;
+        tracksMark.Start(key);
         tracksReading?.Cancel();
         var stop = new CancellationTokenSource();
         tracksReading = stop;
@@ -209,6 +211,7 @@ public sealed partial class SongLookups : ObservableObject
                 return;
             }
 
+            tracksMark.Finish();
             firstSong = score;
             SongTracks.Clear();
             if (file is null || score is null)
@@ -307,13 +310,14 @@ public sealed partial class SongLookups : ObservableObject
         string key = SongsKey();
         if (finishedReadings.TryGetValue(key, out var kept))
         {
-            foundKey = key;
+            foundMark.Start(key);
+            foundMark.Finish();
             ShowFoundValues(kept.Found);
             ReadingSongsText = kept.Text;
             return;
         }
 
-        foundKey = key;
+        foundMark.Start(key);
         foundReading?.Cancel();
         var stop = new CancellationTokenSource();
         foundReading = stop;
@@ -334,14 +338,13 @@ public sealed partial class SongLookups : ObservableObject
             // Reading a song that is only in the cloud would download it, so the whole folder could end up on the disk.
             List<string> onThisPc = await Task.Run(() => SourceScanner.LeaveOutCloudOnly(files, out cloudNote), stop.Token);
             var found = await Task.Run(() => ReadSongs(onThisPc, dispatcher, stop.Token), stop.Token);
-            if (stop.IsCancellationRequested)
-            {
-                return;
-            }
+            // A stop that comes just after the reading ended counts as a stop too.
+            stop.Token.ThrowIfCancellationRequested();
 
             string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {onThisPc.Count:N0} songs.";
             doneText = cloudNote.Length == 0 ? doneText : $"{doneText} {cloudNote}";
             finishedReadings[key] = (found, doneText);
+            foundMark.Finish();
             ShowFoundValues(found);
             ReadingSongsText = doneText;
             IsReadingSongs = false;
@@ -351,11 +354,17 @@ public sealed partial class SongLookups : ObservableObject
             if (foundReading == stop)
             {
                 // Stopped by the buyer (a newer reading would have replaced this token): what was found stays in the lists.
-                stoppedKey = key;
-                ReadingSongsText = "Stopped. The lists hold what was found so far.";
-                IsReadingSongs = false;
+                ShowReadingStopped(key);
             }
         }
+    }
+
+    private void ShowReadingStopped(string key)
+    {
+        foundMark.Stop();
+        stoppedKey = key;
+        ReadingSongsText = "Stopped. The lists hold what was found so far.";
+        IsReadingSongs = false;
     }
 
     private FoundValues ReadSongs(List<string> files, Dispatcher dispatcher, CancellationToken stop)

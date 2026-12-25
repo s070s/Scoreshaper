@@ -5,8 +5,8 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Remap pitches on drum notes: a selected drum hit becomes the drum its sound number has in the table's exact rules (Snare 38 > Kick 36 is
-/// D2>C2); rules for every octave and interval rules do not touch drums. A hit whose new drum the track's kit lacks, or that would give its
+/// Remap pitches on drum notes: a selected drum hit becomes the drum its sound number has in the table's drum rules (Snare 38 > Kick 36 is
+/// "drum 38>36"; see <see cref="PitchRemap.DrumTarget"/> for a table without them); rules for every octave and interval rules do not touch drums. A hit whose new drum the track's kit lacks, or that would give its
 /// beat the same drum twice, stays and is named.
 /// </summary>
 public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRemap table) : IEditCommand
@@ -52,10 +52,11 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
     {
         var changes = new List<(Note Note, int Index)>();
         var skipped = new List<string>();
+        bool drumsAlone = RemapRows.FoundPitches(score, items).Count == 0;
         foreach (var (beat, notes) in DrumNotes(score, items))
         {
             var staff = beat.Voice.Bar.Staff;
-            var planned = notes.Select(note => (Note: note, Sound: table.ExactTarget(MusicReader.SoundingPitch(note)) ?? MusicReader.SoundingPitch(note))).ToList();
+            var planned = notes.Select(note => (Note: note, Sound: table.DrumTarget(MusicReader.SoundingPitch(note), drumsAlone) ?? MusicReader.SoundingPitch(note))).ToList();
             var after = beat.Notes.Select(note => planned.FirstOrDefault(plan => plan.Note == note) is { Note: not null } plan ? plan.Sound : MusicReader.SoundingPitch(note)).ToList();
             bool isTwice = after.Distinct().Count() < after.Count;
             foreach (var (note, sound) in planned.Where(plan => plan.Sound != MusicReader.SoundingPitch(plan.Note)))

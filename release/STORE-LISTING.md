@@ -192,7 +192,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > step, remembers your settings and says in a sentence what it will do.
 > - **Selection:** select by pitch, velocity or length, odd or even beats, every other note, with an offset, or invert
 >   the selection.
-> - **Pitch:** remap to another scale, remap single pitches or intervals, transpose in the key, by octaves or by
+> - **Pitch:** remap to another scale, remap single pitches, transpose in the key, by octaves or by
 >   semitones.
 > - **Melodic:** invert, reverse, retrograde, retrograde inversion, rotate.
 > - **Harmony:** chord builder with inversions, voicings and chord names or Roman numerals; harmonize a melody.

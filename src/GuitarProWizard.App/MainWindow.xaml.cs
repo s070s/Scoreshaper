@@ -991,13 +991,30 @@ public partial class MainWindow : Window
         return null;
     }
 
+    /// <summary>The Audio area's question, by the same rule for closing and signing out; false keeps the window open.</summary>
+    private bool ConfirmLeaveAudio()
+    {
+        if (viewModel.Audio.ConfirmLeave(closeWhenStopped))
+        {
+            return true;
+        }
+
+        // The reason a song could not be saved stands on the Audio page.
+        if (viewModel.Audio.HasSaveProblem)
+        {
+            viewModel.SelectedArea = AppArea.Audio;
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Windows is shutting down or logging off: WPF does not raise Closing then, so the closing steps run here. The Editor question
     /// can cancel the shutdown; a run and watching are stopped, and the settings and window place are saved either way.
     /// </summary>
     private void OnSessionEnding(object sender, SessionEndingCancelEventArgs eventArgs)
     {
-        if (!viewModel.Editor.ConfirmLeave())
+        if (!viewModel.Editor.ConfirmLeave() || !ConfirmLeaveAudio())
         {
             eventArgs.Cancel = true;
             return;
@@ -1023,6 +1040,14 @@ public partial class MainWindow : Window
         // Unsaved changes in the Editor are asked about first; Cancel keeps the window open.
         if (!closeWhenStopped && !viewModel.Editor.ConfirmLeave())
         {
+            eventArgs.Cancel = true;
+            return;
+        }
+
+        if (!ConfirmLeaveAudio())
+        {
+            // The window stays, so the next closing is a new one and asks everything again.
+            closeWhenStopped = false;
             eventArgs.Cancel = true;
             return;
         }

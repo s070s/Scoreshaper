@@ -66,7 +66,7 @@ public sealed class PitchRemapToolTests : IDisposable
         int[] DrumSounds() => [.. screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(GuitarProWizard.Core.Music.MusicReader.SoundingPitch)];
         int[] GuitarPitches() => [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)];
 
-        var result = Tool().Run(screen, Values("D3>E3, D2>C2"));
+        var result = Tool().Run(screen, Values("D3>E3, drum 38>36"));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("", result.Message);
@@ -90,6 +90,102 @@ public sealed class PitchRemapToolTests : IDisposable
         Assert.Equal("D2>A2, E2>F2, D>G, M3>P4, B5>C6", RemapRows.Write([rows[0], new RemapRow(40, 41), rows[2]], kept));
         Assert.Equal("D3>D3, D>G", RemapRows.Write([new RemapRow(50, 50)], "D>G"));
         Assert.Equal("", RemapRows.Write([new RemapRow(50, 50)], ""));
+    }
+
+    // Drop D: the open low string is D2, the number of the snare. The second drum bar puts the electric snare (40) in the kit.
+    private const string DropDAndSnare = "\\title \"T\" . \\track \"Guitar\" \\tuning E4 B3 G3 D3 A2 D2 :4 0.6 0.6 0.6 0.6 | \\track \"Drums\" \\instrument percussion :4 38 38 38 38 | 40 40 40 40 |";
+
+    private static int[] DrumsOfSecondTrack(EditorScreen screen) =>
+        [.. screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(GuitarProWizard.Core.Music.MusicReader.SoundingPitch)];
+
+    [Theory]
+    [InlineData("D2>E2", 40, 38)]
+    [InlineData("drum 38>40", 38, 40)]
+    public void GuitarAndSnareOfOneNumber_EachHasItsOwnRules(string rules, int guitar, int snare)
+    {
+        var screen = Open(DropDAndSnare);
+        screen.Selection.SelectBars(screen.Score, 0, 1, 0, 0);
+
+        var result = Tool().Run(screen, Values(rules));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal([guitar, guitar, guitar, guitar], PitchesOfBar(screen, 0));
+        Assert.Equal([snare, snare, snare, snare], DrumsOfSecondTrack(screen));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([38, 38, 38, 38], PitchesOfBar(screen, 0));
+        Assert.Equal([38, 38, 38, 38], DrumsOfSecondTrack(screen));
+    }
+
+    [Fact]
+    public void Rows_DrumsHaveRowsOfTheirOwn_WithExactRulesOnly()
+    {
+        // A rule for every octave leaves the kick row as it is, as the run does.
+        Assert.Equal([new RemapRow(36, 36, true)], RemapRows.Read("C>D", [], [36]).Rows);
+
+        var (rows, kept) = RemapRows.Read("D2>E2", [38], [38]);
+        Assert.Equal([new RemapRow(38, 40), new RemapRow(38, 38, true)], rows);
+        Assert.Equal("D2>E2", RemapRows.Write(rows, kept));
+        Assert.Equal("drum 38>40", RemapRows.Write([new RemapRow(38, 38), new RemapRow(38, 40, true)], ""));
+    }
+
+    [Fact]
+    public void Rows_AnOldTableOnDrumsAlone_ShowsInTheDrumRows_AndIsWrittenWithTheDrumMark()
+    {
+        var (rows, kept) = RemapRows.Read("D2>C2", [], [38]);
+
+        Assert.Equal([new RemapRow(38, 36, true)], rows);
+        Assert.Equal("drum 38>36", RemapRows.Write(rows, kept));
+        Assert.Equal("", RemapRows.Write([new RemapRow(38, 38, true)], kept));
+    }
+
+    [Fact]
+    public void Rows_DrumRulesOfSoundsNotInTheSelection_AreKept()
+    {
+        var (rows, kept) = RemapRows.Read("drum 36>38, drum 42>44", [], [42]);
+
+        Assert.Equal([new RemapRow(42, 44, true)], rows);
+        Assert.Equal("drum 36>38", kept);
+    }
+
+    [Fact]
+    public void Hint_AsksForNoWrittenRule() =>
+        Assert.Equal("Pick what each note or drum becomes; a row left as it is changes nothing.", PitchRemapTool.Fields[0].Explanation);
+
+    [Fact]
+    public void ASelectionOfRests_OpensNoWindow_AndSaysWhy()
+    {
+        var screen = Open("\\title \"R\" . :4 r r r r |");
+        SelectBar(screen, 0);
+        bool wasAsked = false;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            wasAsked = true;
+            return null;
+        });
+
+        var result = runner.Run(Tool(), screen);
+
+        Assert.False(wasAsked);
+        Assert.Equal("The selection has no notes.", result.Message);
+    }
+
+    [Fact]
+    public void Guide_SaysNothingOfRulesWrittenAsText()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "GuitarProWizard.sln")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        string guide = File.ReadAllText(Path.Combine(root.FullName, "docs", "manual", "guide.md")).ReplaceLineEndings("\n");
+        int start = guide.IndexOf("- **Remap pitches**", StringComparison.Ordinal);
+        string part = guide[start..guide.IndexOf("\n- **", start + 1, StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("written as text", part);
+        Assert.DoesNotContain("**Rules**", part);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ public partial class ToolDialog
     private (FrameworkElement, Control, Func<string>, Action<string>) MakePairList(ToolField field, string text)
     {
         var panel = new StackPanel();
-        var pickers = new List<(int From, Control Focus, Func<string> Read, Action<string> Write)>();
+        var pickers = new List<(int From, bool IsDrum, Control Focus, Func<string> Read, Action<string> Write)>();
         var keptText = new TextBlock { Style = (Style)FindResource("Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         string kept = "";
         foreach (int pitch in request.Found)
@@ -24,10 +24,11 @@ public partial class ToolDialog
             row.Children.Add(label);
             row.Children.Add(picker);
             panel.Children.Add(row);
-            pickers.Add((pitch, focus, read, write));
+            pickers.Add((pitch, false, focus, read, write));
         }
 
-        foreach (int sound in request.FoundDrums.Where(sound => !request.Found.Contains(sound)))
+        // Drums have rows of their own, also when a note of the selection has the same number.
+        foreach (int sound in request.FoundDrums)
         {
             string from = DrumKit.NameOf(sound);
             var names = EuclidTool.DrumSounds.Select(entry => entry.Words).Append(from).Distinct().ToList();
@@ -40,15 +41,14 @@ public partial class ToolDialog
             row.Children.Add(label);
             row.Children.Add(box);
             panel.Children.Add(row);
-            pickers.Add((sound, box, () => NoteNames.ToName(SoundOf(box.SelectedItem as string, sound)), text => box.SelectedItem = NoteNames.TryParse(text, out int to) ? DrumKit.NameOf(to) : from));
+            pickers.Add((sound, true, box, () => NoteNames.ToName(SoundOf(box.SelectedItem as string, sound)), text => box.SelectedItem = NoteNames.TryParse(text, out int to) ? DrumKit.NameOf(to) : from));
         }
 
         panel.Children.Add(keptText);
-        var found = pickers.Select(picker => picker.From).ToList();
 
         void Write(string rules)
         {
-            var (rows, keptRules) = RemapRows.Read(rules, found);
+            var (rows, keptRules) = RemapRows.Read(rules, request.Found, request.FoundDrums);
             kept = keptRules;
             keptText.Text = kept.Length == 0 ? "" : $"Other rules, kept: {kept}";
             foreach (var (picker, row) in pickers.Zip(rows))
@@ -57,7 +57,7 @@ public partial class ToolDialog
             }
         }
 
-        string Read() => RemapRows.Write([.. pickers.Select(picker => new RemapRow(picker.From, NoteNames.TryParse(picker.Read(), out int to) ? to : picker.From))], kept);
+        string Read() => RemapRows.Write([.. pickers.Select(picker => new RemapRow(picker.From, NoteNames.TryParse(picker.Read(), out int to) ? to : picker.From, picker.IsDrum))], kept);
 
         Write(text);
         return (panel, pickers[0].Focus, Read, Write);

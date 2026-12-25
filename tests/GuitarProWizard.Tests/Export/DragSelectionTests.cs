@@ -60,6 +60,30 @@ public sealed class DragSelectionTests : IDisposable
     private static List<MidiNote> PartsEndToEnd(FileReport report, int gapBars = 0) => MidiNotes.Sorted(Enumerable.Range(0, report.Parts.Count)
         .SelectMany(index => MidiNotes.Shifted(MidiNotes.Of(File.ReadAllBytes(MidiOfPart(report, index))), (long)index * (BarsPerPart + gapBars) * BarTicks)));
 
+    [Fact]
+    public void Collect_StopsAfterTheRowAtWhichItIsCancelled()
+    {
+        var settings = Settings();
+        var rows = new[] { SongRow(RunSong(settings, "first.gp")), SongRow(RunSong(settings, "second.gp")) };
+        using var stop = new CancellationTokenSource();
+
+        Assert.Throws<OperationCanceledException>(() => DragSelection.Collect(rows, JobOf(settings), new CancelAtFirstRow(stop), stop.Token));
+
+        Assert.Single(Directory.GetFiles(DragFolder, "*", SearchOption.AllDirectories));
+    }
+
+    private sealed class CancelAtFirstRow(CancellationTokenSource stop) : IProgress<int>
+    {
+        public void Report(int value) => stop.Cancel();
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    [InlineData(400, false)]
+    public void OnlyASmallSelectionIsPreparedAhead(int rows, bool expected) => Assert.Equal(expected, DragSelection.IsPreparedAhead(rows));
+
     [Theory]
     [InlineData(TransposeMode.Off, RetuneTarget.Off, 0)]
     [InlineData(TransposeMode.BySemitones, RetuneTarget.Off, 2)]

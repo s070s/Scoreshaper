@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -29,6 +30,12 @@ public partial class App : Application
         [Slider.IncreaseLarge] = "More",
     };
 
+    // One name for Full and Demo: both use the same settings folder.
+    private const string OneWindowName = @"Local\" + ProductInfo.Name + "-one-window";
+    private const int AnyProcess = -1;
+    private static readonly TimeSpan ClosingWait = TimeSpan.FromSeconds(3);
+
+    private OneWindow? oneWindow;
     private bool isShowingProblem;
 
     /// <summary>The sound stops and Windows' MIDI output is let go when the app closes.</summary>
@@ -37,12 +44,23 @@ public partial class App : Application
         MidiInputHub.Close();
         SoundDevice.Close();
         PerfLog.MemoryMark("app closing");
+        oneWindow?.Dispose();
         base.OnExit(e);
     }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         PerfLog.StartupMark("app starting");
+        // Windows lets only the program just started bring a window forward, so it passes that right on to the open one.
+        AllowSetForegroundWindow(AnyProcess);
+        oneWindow = OneWindow.TryTake(OneWindowName, ClosingWait);
+        if (oneWindow is null)
+        {
+            // Ends here: Shutdown would still open the main window, which reads the settings and offers the backup copies.
+            Environment.Exit(0);
+        }
+
+        oneWindow.WhenAskedToShow(() => Dispatcher.BeginInvoke(ComeForward));
         // Graphics-card drawing showed blank/black areas on some machines; software drawing is plenty for this window.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         DispatcherUnhandledException += OnUnexpectedError;
@@ -65,6 +83,25 @@ public partial class App : Application
         // Once the first window has been drawn and the app is idle; the first song then does not pay for them.
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, StartWarmUps);
     }
+
+    /// <summary>A second start of ScoreShaper shows this window instead.</summary>
+    private void ComeForward()
+    {
+        if (MainWindow is not { } window)
+        {
+            return;
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            SystemCommands.RestoreWindow(window);
+        }
+
+        window.Activate();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     /// <summary>
     /// alphaTab's shared tables are filled by the static constructors of ScoreReader (an import, an export and a MIDI write of a small song) and

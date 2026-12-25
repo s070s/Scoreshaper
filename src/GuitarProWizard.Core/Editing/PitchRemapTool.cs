@@ -5,8 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The settings and the run of the Remap pitches tool: the selected notes get new pitches from a table of rules (<see cref="PitchRemap"/>,
-/// <see cref="RemapPitchesCommand"/>). The rules are typed as text ("D>G, D2>G2, M3>P4") or come from a table saved under a name
-/// (<see cref="RemapTableStore"/>). The table action says what the name is for: nothing, load that table, save the typed rules under it, or
+/// <see cref="RemapPitchesCommand"/>). The dialog shows a row per note and drum of the selection; the rows are kept as rule text ("D2>G2, drum 38>40"),
+/// which can be saved under a name (<see cref="RemapTableStore"/>). The table action says what the name is for: nothing, load that table, save the typed rules under it, or
 /// rename it (the notes are not changed by a rename).
 /// </summary>
 public static class PitchRemapTool
@@ -42,7 +42,7 @@ public static class PitchRemapTool
     /// <summary>The settings of the Remap pitches tool dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.PairList(RulesKey, "Rules", "", CheckRules).Explained("For example D>G, D2>G2 or M3>P4."),
+        ToolField.PairList(RulesKey, "Rules", "", CheckRules).Explained("Pick what each note or drum becomes; a row left as it is changes nothing."),
         ToolField.Choice(ActionKey, "Saved tables", UseRules, UseRules, LoadTable, SaveTable, RenameTable).WithKeys("use-rules", "load-table", "save-table", "rename-table"),
         ToolField.Text(NameKey, "Table name", ""),
         ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),

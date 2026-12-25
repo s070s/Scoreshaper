@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Music;
 
@@ -14,9 +15,12 @@ public enum RemapRuleKind
 
     /// <summary>The size of the step from the beat before (M3): the beat moves so the step has the new size, in the same direction.</summary>
     Interval,
+
+    /// <summary>A drum sound number marked as such (drum 38): only that drum, never a note.</summary>
+    Drum,
 }
 
-/// <summary>One rule: <paramref name="From"/> becomes <paramref name="To"/>. A pitch class is 0-11, a pitch 0-127, an interval 1-12 semitones.</summary>
+/// <summary>One rule: <paramref name="From"/> becomes <paramref name="To"/>. A pitch class is 0-11, a pitch or drum sound 0-127, an interval 1-12 semitones.</summary>
 public sealed record RemapRule(RemapRuleKind Kind, int From, int To);
 
 /// <summary>
@@ -24,15 +28,20 @@ public sealed record RemapRule(RemapRuleKind Kind, int From, int To);
 /// works as the arrow). Every rule reads the ORIGINAL pitches, so rules never chain: with D2>G2 and G2>A2 a D2 becomes G2 (not A2) and a
 /// G2 becomes A2. A note is matched by an exact-pitch rule first, then by a pitch-class rule; a note neither matches follows its beat's
 /// interval rule, else stays. Intervals are written m2 M2 m3 M3 P4 TT P5 m6 M6 m7 M7 P8 (1 to 12 semitones) and measure the step from the
-/// lowest note of the beat before to the lowest note of this beat; the other notes of the beat move by the same amount.
+/// lowest note of the beat before to the lowest note of this beat; the other notes of the beat move by the same amount. A drum rule is
+/// marked ("drum 38>40"), since drums and low notes share their numbers.
 /// </summary>
 public sealed partial class PitchRemap
 {
+    private const string DrumMark = "drum ";
+    private const int HighestDrumSound = 127;
+
     private static readonly string[] IntervalNames = ["", "m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "P8"];
 
     private readonly Dictionary<int, int> byPitch = [];
     private readonly Dictionary<int, int> byPitchClass = [];
     private readonly Dictionary<int, int> byInterval = [];
+    private readonly Dictionary<int, int> byDrum = [];
 
     private PitchRemap(IReadOnlyList<RemapRule> rules)
     {
@@ -43,6 +52,7 @@ public sealed partial class PitchRemap
             {
                 RemapRuleKind.ExactPitch => byPitch,
                 RemapRuleKind.PitchClass => byPitchClass,
+                RemapRuleKind.Drum => byDrum,
                 _ => byInterval,
             };
             target[rule.From] = rule.To;
@@ -125,16 +135,41 @@ public sealed partial class PitchRemap
     {
         rule = new RemapRule(RemapRuleKind.PitchClass, 0, 0);
         error = $"\"{part}\" is not a rule. Write rules like D>G, D2>G2 or M3>P4.";
-        string[] sides = part.Split(["->", ">"], StringSplitOptions.TrimEntries);
-        if (sides.Length != 2 || !TryParseSide(sides[0], out var kind, out int from) || !TryParseSide(sides[1], out var targetKind, out int to) || kind != targetKind)
+        bool isDrum = part.StartsWith(DrumMark, StringComparison.OrdinalIgnoreCase);
+        string[] sides = (isDrum ? part[DrumMark.Length..] : part).Split(["->", ">"], StringSplitOptions.TrimEntries);
+        if (sides.Length != 2 || !(isDrum ? TryParseDrumSides(sides, ref rule) : TryParseNoteSides(sides, ref rule)))
+        {
+            return false;
+        }
+
+        error = "";
+        return true;
+    }
+
+    private static bool TryParseNoteSides(string[] sides, ref RemapRule rule)
+    {
+        if (!TryParseSide(sides[0], out var kind, out int from) || !TryParseSide(sides[1], out var targetKind, out int to) || kind != targetKind)
         {
             return false;
         }
 
         rule = new RemapRule(kind, from, to);
-        error = "";
         return true;
     }
+
+    private static bool TryParseDrumSides(string[] sides, ref RemapRule rule)
+    {
+        if (!TryParseDrumSound(sides[0], out int from) || !TryParseDrumSound(sides[1], out int to))
+        {
+            return false;
+        }
+
+        rule = new RemapRule(RemapRuleKind.Drum, from, to);
+        return true;
+    }
+
+    private static bool TryParseDrumSound(string side, out int sound) =>
+        int.TryParse(side, NumberStyles.None, CultureInfo.InvariantCulture, out sound) && sound <= HighestDrumSound;
 
     private static bool TryParseSide(string side, out RemapRuleKind kind, out int value)
     {
@@ -167,13 +202,32 @@ public sealed partial class PitchRemap
     /// <summary>The pitch an exact-pitch rule gives this pitch, or null when no exact rule names it.</summary>
     public int? ExactTarget(int pitch) => byPitch.TryGetValue(pitch, out int target) ? target : null;
 
+    /// <summary>True when the table names drums with their mark; one without it is from before drums had rows of their own.</summary>
+    public bool HasDrumRules => byDrum.Count > 0;
+
+    /// <summary>
+    /// The sound a drum becomes, or null when it stays. A table with no drum rule changes drums by its exact-pitch rules, but only when
+    /// drums alone are selected, so a note's rule never takes the drum of the same number with it.
+    /// </summary>
+    public int? DrumTarget(int sound, bool drumsAlone)
+    {
+        if (HasDrumRules)
+        {
+            return byDrum.TryGetValue(sound, out int target) ? target : null;
+        }
+
+        return drumsAlone ? ExactTarget(sound) : null;
+    }
+
     /// <summary>The name of an interval of 1 to 12 semitones (M3).</summary>
     public static string IntervalName(int semitones) => IntervalNames[semitones];
 
-    private static string NameOf(RemapRule rule) => rule.Kind switch
+    /// <summary>One rule as the table text writes it.</summary>
+    public static string NameOf(RemapRule rule) => rule.Kind switch
     {
         RemapRuleKind.Interval => $"{IntervalNames[rule.From]}>{IntervalNames[rule.To]}",
         RemapRuleKind.ExactPitch => $"{NoteNames.ToName(rule.From)}>{NoteNames.ToName(rule.To)}",
+        RemapRuleKind.Drum => string.Create(CultureInfo.InvariantCulture, $"{DrumMark}{rule.From}>{rule.To}"),
         _ => $"{KeyNames.PitchClassName(rule.From, false)}>{KeyNames.PitchClassName(rule.To, false)}",
     };
 

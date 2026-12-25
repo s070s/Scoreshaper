@@ -20,8 +20,17 @@ public static class DragSelection
     private const string PartsProblemStart = "These parts cannot be joined: ";
     private const int MostSameNames = 99;
 
-    /// <summary>Whole-song files first, then the joined file of the selected parts, each once; one sentence about the rows left out.</summary>
-    public static DragList Collect(IEnumerable<DragRow> rows, DragJob job)
+    /// <summary>The most rows whose files are made before a drag or a copy asks for them: a song row reads its whole song.</summary>
+    public const int MostRowsPreparedAhead = 20;
+
+    public const string PreparingText = "Preparing the MIDI files…";
+    public const string PreparingForDragText = "Preparing the MIDI files… Drag again when this line says they are ready.";
+    public const string ReadyToDragText = "The MIDI files are ready. Drag the selected rows again.";
+
+    public static bool IsPreparedAhead(int rowCount) => rowCount <= MostRowsPreparedAhead;
+
+    /// <summary>Whole-song files first, then the joined file of the selected parts, each once; one sentence about the rows left out. <paramref name="stop"/> is looked at before each row.</summary>
+    public static DragList Collect(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default)
     {
         var paths = new List<string>();
         var reasons = new List<string>();
@@ -30,8 +39,11 @@ public static class DragSelection
         var rowList = rows.ToList();
         // Noted before any file is made, so a song saved while the list is being made counts as changed.
         var sourceTimes = WriteTimesOfSources(rowList);
+        int started = 0;
         foreach (var row in rowList)
         {
+            stop.ThrowIfCancellationRequested();
+            rowStarted?.Report(++started);
             if (row.IsSong)
             {
                 if (songsSeen.Add(row.SourcePath))
@@ -53,6 +65,7 @@ public static class DragSelection
             }
         }
 
+        stop.ThrowIfCancellationRequested();
         AddParts(parts, job, paths, reasons);
         return new DragList { Paths = paths, LeftOutCount = reasons.Count, LeftOutText = DragMidi.LeftOutSentence(reasons), SourceTimes = sourceTimes };
     }

@@ -46,6 +46,7 @@ public sealed record ToolRequest(EditorTool Tool, ToolValues Values, Func<ToolVa
 public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, ToolValues?> ask)
 {
     private const string NothingSelected = "Select some music first.";
+    private const string NoNotes = "The selection has no notes.";
     private const string NothingToRepeat = RepeatLastTool.NoToolYet;
 
     /// <summary>The saved settings (the Print window keeps its last choice here too).</summary>
@@ -173,6 +174,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingSelected);
         }
 
+        if (IsWithoutNotes(tool, screen))
+        {
+            return EditResult.Refused(NoNotes);
+        }
+
         var fromSong = tool.StartWith?.Invoke(screen) ?? [];
         var values = fromSong.Concat(startWith).Aggregate(SavedValues(tool), (current, start) => current.With(start.Key, start.Text));
         if (tool.Fields.Count == 0)
@@ -257,6 +263,10 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         ShowsChange = isOn;
         ShowsChangeSet?.Invoke(isOn);
     }
+
+    /// <summary>A tool that shows a row per note found in the selection (Remap pitches) has no row for rests.</summary>
+    private static bool IsWithoutNotes(EditorTool tool, EditorScreen screen) =>
+        tool.Found is { } found && found(screen).Count == 0 && (tool.FoundDrums?.Invoke(screen).Count ?? 0) == 0;
 
     private static bool IsMissingSelection(EditorTool tool, EditorScreen screen) => tool.Needs == ToolNeeds.Selection && screen.Selection.IsEmpty;
 
