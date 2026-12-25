@@ -18,12 +18,12 @@ public static class MidiKeyEntry
     }
 
     /// <summary>
-    /// Where a take recorded in the score goes: the track the cursor is in (the active track), the active voice of its first staff, and the grid of the take is the step of the
+    /// Where a take recorded in the score goes: the track the cursor is in (the active track), the active voice of the staff the cursor is in, and the grid of the take is the step of the
     /// length box, the length a typed note would get. The take replaces the notes of that track and voice in the time it recorded, as the roll's take does.
     /// </summary>
     public static RollRecordingTarget TargetFor(EditorScreen screen)
     {
         var cursor = screen.Cursor;
-        return new RollRecordingTarget(cursor.Track, 0, cursor.ActiveVoice, RollChoices.PencilTicks(screen.Entry.Length), default, screen.Score.Tracks[cursor.Track]);
+        return new RollRecordingTarget(cursor.Track, cursor.StaffIndex, cursor.ActiveVoice, RollChoices.PencilTicks(screen.Entry.Length), default, screen.Score.Tracks[cursor.Track]);
     }
 }

@@ -205,7 +205,7 @@ public sealed class EditorToolbar(EditorScreen screen)
         for (int entered = 0; entered < FirstTupletNotes; entered++)
         {
             // A bar is added at the end of the song first, so the first new beat is the first beat of the bar after the last one.
-            positions.Add(cursor.Position ?? new BeatPosition(cursor.Track, 0, screen.Score.Tracks[cursor.Track].Staves[0].Bars.Count, 0, 0));
+            positions.Add(cursor.Position ?? new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.CurrentStaff.Bars.Count, 0, 0));
             var result = screen.Finish(screen.Entry.EnterRest());
             if (!result.Success)
             {
@@ -241,7 +241,7 @@ public sealed class EditorToolbar(EditorScreen screen)
     private string StringAndFret()
     {
         var cursor = screen.Cursor;
-        int stringCount = screen.Score.Tracks[cursor.Track].Staves[0].Tuning.Count;
+        int stringCount = cursor.CurrentStaff.Tuning.Count;
         if (stringCount == 0)
         {
             return "";

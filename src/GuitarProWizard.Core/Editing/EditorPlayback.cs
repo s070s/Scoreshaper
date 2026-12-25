@@ -12,7 +12,7 @@ using DryWetFile = Melanchall.DryWetMidi.Core.MidiFile;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>A beat of the edited song: the bar index and the beat's index in the first voice of the track's first staff.</summary>
+/// <summary>A beat of the edited song: the bar index and the beat's index in a voice of a staff of the track.</summary>
 public sealed record PlayPosition(int Bar, int Beat, int Voice = 0, int Staff = 0);
 
 /// <summary>
@@ -441,15 +441,15 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => played.StartTick + beat.PlaybackStart).ToList();
     }
 
-    /// <summary>The beats of all voices that sound at the time in the track.</summary>
-    public IReadOnlyList<PlayPosition> PositionsAt(int track, double milliseconds) =>
-        [.. Enumerable.Range(0, AddVoiceCommand.MostVoices).Select(voice => PositionAt(track, milliseconds, voice)).OfType<PlayPosition>().Distinct()];
+    /// <summary>The beats of all voices that sound at the time in a staff of the track.</summary>
+    public IReadOnlyList<PlayPosition> PositionsAt(int track, double milliseconds, int staffIndex = 0) =>
+        [.. Enumerable.Range(0, AddVoiceCommand.MostVoices).Select(voice => PositionAt(track, milliseconds, voice, staffIndex)).OfType<PlayPosition>().Distinct()];
 
     /// <summary>
-    /// The beat that sounds at the time (milliseconds from the start of the MIDI) in the voice of the track (voice 1 in a bar without it), or null before the
-    /// start or after the end.
+    /// The beat that sounds at the time (milliseconds from the start of the MIDI) in the voice of the track's staff (voice 1 in a bar without it), or null before
+    /// the start or after the end.
     /// </summary>
-    public PlayPosition? PositionAt(int track, double milliseconds, int voiceIndex = 0)
+    public PlayPosition? PositionAt(int track, double milliseconds, int voiceIndex = 0, int staffIndex = 0)
     {
         if (clock is null || milliseconds < 0)
         {
@@ -463,7 +463,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return null;
         }
 
-        var voice = VoiceOf(BarOf(track, (int)played.Bar.Index), voiceIndex);
+        var voice = VoiceOf(BarOf(track, (int)played.Bar.Index, staffIndex), voiceIndex);
         var beat = voice?.Beats.LastOrDefault(candidate => played.StartTick + candidate.PlaybackStart <= tick);
         return beat is null ? null : PlaceOf(beat);
     }

@@ -321,7 +321,7 @@ public static class EditorOverlay
             yield break;
         }
 
-        var lastBars = placed.Line.Staves.Where(spot => spot.Bar.Staff.Track.Index == cursor.Track && spot.Bar.Index == cursor.Bar - 1);
+        var lastBars = placed.Line.Staves.Where(spot => spot.Bar.Staff == cursor.CurrentStaff && spot.Bar.Index == cursor.Bar - 1);
         foreach (var staff in lastBars)
         {
             double left = staff.Box.X + staff.Box.Width;
@@ -334,7 +334,7 @@ public static class EditorOverlay
     }
 
     /// <summary>
-    /// A light column through the cursor's beat on every staff of its track, and the cursor's note boxed (the same note on the other staff is marked too).
+    /// A light column through the cursor's beat on the staff it is in (notes and tab), and the cursor's note boxed (the same note on the other staff is marked too).
     /// With no note there, the box stands on the cursor's string or pitch line alone; at the end of the song the column stands after the last bar.
     /// </summary>
     private static IEnumerable<OverlayShape> Cursor(EditorCursor cursor, BeatPosition? beat, Note? note, PlacedLine placed, double scale)
@@ -349,7 +349,8 @@ public static class EditorOverlay
             yield break;
         }
 
-        var staves = placed.Line.Staves.Where(spot => spot.Bar.Index == beat.Bar && spot.Bar.Staff.Track.Index == beat.Track).ToList();
+        var staves = placed.Line.Staves
+            .Where(spot => spot.Bar.Index == beat.Bar && spot.Bar.Staff.Track.Index == beat.Track && spot.Bar.Staff.Index == beat.Staff).ToList();
         foreach (var spot in placed.Line.Beats.Where(spot => BeatPosition.Of(spot.Beat) == beat))
         {
             var staff = staves.FirstOrDefault(candidate => candidate.Kind == spot.Kind);

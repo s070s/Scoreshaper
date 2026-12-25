@@ -48,11 +48,11 @@ public sealed class SongCheckWindowState
         _ => $"Song check: {Total} problems.",
     };
 
-    /// <summary>Puts the cursor at the start of the row's bar, in its track.</summary>
+    /// <summary>Puts the cursor at the start of the row's bar, in its track and staff.</summary>
     public void GoTo(SongCheckRow row)
     {
         screen.Selection.Clear();
-        screen.Cursor.GoToBar(row.Problem.BarIndex, row.Problem.TrackIndex);
+        screen.Cursor.GoToBar(row.Problem.BarIndex, row.Problem.TrackIndex, row.Problem.StaffIndex);
     }
 
     /// <summary>Fixes every wrong bar length that can be fixed, as one undo step; refused with a plain sentence when none can.</summary>

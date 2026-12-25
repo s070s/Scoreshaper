@@ -662,7 +662,7 @@ public sealed class EditorScreen : IDisposable
             return null;
         }
 
-        var typedInto = ofTrack.Where(staff => (int)staff.Bar.Staff.Index == 0 && staff.Kind == Cursor.Kind).ToList();
+        var typedInto = ofTrack.Where(staff => (int)staff.Bar.Staff.Index == Cursor.StaffIndex && staff.Kind == Cursor.Kind).ToList();
         var boxes = (typedInto.Count > 0 ? typedInto : ofTrack).Select(staff => staff.Box).ToList();
         double scale = DrawScale;
         return (spot.Y + (boxes.Min(box => box.Y) * scale), spot.Y + (boxes.Max(box => box.Y + box.Height) * scale));

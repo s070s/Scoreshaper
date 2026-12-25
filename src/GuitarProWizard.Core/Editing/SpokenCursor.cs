@@ -4,10 +4,10 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>Where the cursor is, as far as the spoken sentence cares: <paramref name="Spot"/> is the string on the tab, else the pitch or the drum.</summary>
-public sealed record SpokenPlace(int Track, int Voice, StaffKind Kind, int Bar, int Beat, bool IsAtEnd, int Spot)
+public sealed record SpokenPlace(int Track, int Voice, StaffKind Kind, int Bar, int Beat, bool IsAtEnd, int Spot, int Staff)
 {
     public static SpokenPlace Of(EditorCursor cursor) =>
-        new(cursor.Track, cursor.ActiveVoice, cursor.Kind, cursor.Bar, cursor.Beat, cursor.IsAtEnd, cursor.Kind == StaffKind.Tab ? cursor.StringNumber : cursor.Pitch);
+        new(cursor.Track, cursor.ActiveVoice, cursor.Kind, cursor.Bar, cursor.Beat, cursor.IsAtEnd, cursor.Kind == StaffKind.Tab ? cursor.StringNumber : cursor.Pitch, cursor.StaffIndex);
 
     /// <summary>Only the string, pitch or drum is another one than in <paramref name="earlier"/>.</summary>
     public bool HasOnlyChangedItsSpot(SpokenPlace earlier) => Spot != earlier.Spot && this with { Spot = earlier.Spot } == earlier;
@@ -17,7 +17,8 @@ public sealed record SpokenPlace(int Track, int Voice, StaffKind Kind, int Bar, 
 /// The sentence a screen reader says when the cursor moves (the status line's live region): "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
 /// The order is place (bar, beat, which of the beat's notes, voice, then string, pitch or drum), fret, length, name and extras. A rest says its length, and
 /// so does empty space ("quarter of empty space"); a staff says the pitch with its octave instead of a string, a drum track the drum. When only the string,
-/// pitch or drum changed, that comes first and bar and beat come last. The strings are counted as Guitar Pro does (1 = the highest), like the status line.
+/// pitch or drum changed, that comes first and bar and beat come last. A track with more staves says "Upper staff" or "Lower staff" first whenever the staff
+/// is another one than before. The strings are counted as Guitar Pro does (1 = the highest), like the status line.
 /// </summary>
 public static class SpokenCursor
 {
@@ -26,7 +27,22 @@ public static class SpokenCursor
     private const string NoNoteHere = "no note here";
 
     /// <summary>The words for the spot the cursor is on; "End of song" after the last beat. <paramref name="earlier"/> is where it was before its last move.</summary>
-    public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null)
+    public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null) =>
+        StaffWords(score, cursor, earlier) + PlaceSentence(cursor, earlier);
+
+    /// <summary>"Lower staff, " when the track has more than one staff and the cursor changed it; else nothing, so a track with one staff keeps its sentence.</summary>
+    private static string StaffWords(Score score, EditorCursor cursor, SpokenPlace? earlier)
+    {
+        bool isNewStaff = cursor.StaffIndex != (earlier?.Staff ?? 0);
+        if (!isNewStaff || score.Tracks[cursor.Track].Staves.Count == 1)
+        {
+            return "";
+        }
+
+        return cursor.StaffIndex switch { 0 => "Upper staff, ", 1 => "Lower staff, ", _ => $"Staff {cursor.StaffIndex + 1}, " };
+    }
+
+    private static string PlaceSentence(EditorCursor cursor, SpokenPlace? earlier)
     {
         if (cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
         {
@@ -34,7 +50,7 @@ public static class SpokenCursor
         }
 
         var when = WhenWords(cursor, beat);
-        var what = WhatWords(score, cursor, beat);
+        var what = WhatWords(cursor, beat);
         bool isOnlySpotChanged = earlier is not null && SpokenPlace.Of(cursor).HasOnlyChangedItsSpot(earlier);
         if (!isOnlySpotChanged)
         {
@@ -70,9 +86,9 @@ public static class SpokenCursor
     }
 
     /// <summary>The string, pitch or drum of the cursor and what stands there.</summary>
-    private static List<string> WhatWords(Score score, EditorCursor cursor, Beat beat)
+    private static List<string> WhatWords(EditorCursor cursor, Beat beat)
     {
-        var words = new List<string> { PlaceWords(score, cursor, beat) };
+        var words = new List<string> { PlaceWords(cursor, beat) };
         if (BarRebuild.IsUnused(beat.Voice))
         {
             words.Add("empty bar");
@@ -130,9 +146,9 @@ public static class SpokenCursor
     }
 
     /// <summary>The string on the tab, the pitch with its octave on a staff, the drum on a drum track.</summary>
-    private static string PlaceWords(Score score, EditorCursor cursor, Beat beat)
+    private static string PlaceWords(EditorCursor cursor, Beat beat)
     {
-        var staff = score.Tracks[cursor.Track].Staves[0];
+        var staff = cursor.CurrentStaff;
         if (cursor.IsOnDrums)
         {
             return DrumKit.NameOf(staff, cursor.Pitch);

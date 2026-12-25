@@ -415,7 +415,8 @@ Click a note or a place in a bar to put the cursor there (the faint note over an
 staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
 also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
 cursor: click the track's name in the track strip (the cursor goes there, in the same bar), click its staff, or press
-**Ctrl+Down** for the next track and **Ctrl+Up** for the previous one.
+**Ctrl+Down** for the next track and **Ctrl+Up** for the previous one. A piano track with two staves has one stop for each: click the lower staff for the left hand, or step to it with **Ctrl+Down** (see
+**Double staff for keyboard tracks**).
 
 - On the tab, type the fret: a digit **0** to **9** sets or adds the note on the cursor's string. The other notes of the
   beat and the beat's length stay, and the cursor stays on the beat, so you can type a chord with **Up** and **Down**
@@ -634,6 +635,8 @@ A piano, organ or synth-keys track can have **two staves**, as piano music is wr
 2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
 3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. Chord names, texts and lyrics stay with the upper staff. One undo step.
 4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
+
+**Writing in the left hand.** Click the lower staff, or press **Ctrl+Down** from the upper staff (**Ctrl+Up** goes back). Typing, the panel at the side, **Paste**, recording and entry from a MIDI keyboard, playing from the cursor and **Copy voice to…** with nothing selected then work on that staff, and a screen reader says **lower staff** or **upper staff** when you change. Music copied from one staff is pasted into the staff of the cursor; music copied from both staves fills both again. Choosing another track starts at its upper staff. Lyrics stay with the upper staff.
 
 Only keyboard tracks can have two staves, and never more than two. A Guitar Pro file keeps both staves and their notes, but not the split pitch; the sheets print both staves joined by a brace.
 

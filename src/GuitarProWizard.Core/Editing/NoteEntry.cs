@@ -289,7 +289,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>The string for the next typed letter, as Guitar Pro numbers it (1 = highest); 0 lets ScoreShaper choose.</summary>
     public EditResult TypeString(int stringLabel)
     {
-        int stringCount = score.Tracks[cursor.Track].Staves[0].Tuning.Count;
+        int stringCount = cursor.CurrentStaff.Tuning.Count;
         if (stringLabel < 0 || stringLabel > stringCount)
         {
             return EditResult.Refused("This track has no such string.");
@@ -357,7 +357,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>The string where the fret sounds nearest the cursor's pitch (the lowest string on a tie).</summary>
     private int StringNearestCursorPitch(int fret)
     {
-        var staff = score.Tracks[cursor.Track].Staves[0];
+        var staff = cursor.CurrentStaff;
         return Enumerable.Range(1, staff.Tuning.Count)
             .MinBy(stringNumber => Math.Abs(StaffPitch.OpenPitch(staff, stringNumber) + fret - (int)staff.TranspositionPitch - cursor.Pitch));
     }
@@ -367,7 +367,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isSameSpot = earlier.UndoSteps == history.UndoSteps && earlier.Bar == cursor.Bar && earlier.Beat == cursor.Beat
             && earlier.AtEnd == cursor.IsAtEnd && (!checksString || earlier.StringNumber == cursor.StringNumber);
         bool isQuick = clock.GetUtcNow() - earlier.At <= TwoDigitWindow;
-        int highestFret = BarRules.HighestFret(score.Tracks[cursor.Track].Staves[0]);
+        int highestFret = BarRules.HighestFret(cursor.CurrentStaff);
         return isSameSpot && isQuick && earlier.Fret > 0 && earlier.Fret * DigitBase + digit <= highestFret;
     }
 
@@ -403,9 +403,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         bool addsBar = cursor.IsAtEnd;
-        int bar = addsBar ? score.Tracks[cursor.Track].Staves[0].Bars.Count : cursor.Bar;
+        int bar = addsBar ? score.MasterBars.Count : cursor.Bar;
         bool makesVoice = addsBar ? cursor.ActiveVoice > 0 : !cursor.HasActiveVoiceIn(bar);
-        var position = new BeatPosition(cursor.Track, 0, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
+        var position = new BeatPosition(cursor.Track, cursor.StaffIndex, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
         var steps = new List<IEditCommand>();
         int keptDots = 0;
         if (addsBar)
@@ -416,7 +416,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         if (makesVoice)
         {
             // The voice is made with whole-bar rests, and the entry goes onto its first beat.
-            int voicesNow = addsBar ? 1 : AddVoiceCommand.VoiceCount(score.Tracks[cursor.Track].Staves[0].Bars[bar]);
+            int voicesNow = addsBar ? 1 : AddVoiceCommand.VoiceCount(cursor.CurrentStaff.Bars[bar]);
             for (int made = voicesNow; made <= cursor.ActiveVoice; made++)
             {
                 steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1));
@@ -515,7 +515,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>The last note before the cursor (its sounding pitch), or the cursor's own pitch when the track has none yet.</summary>
     private int PreviousPitch()
     {
-        var beats = score.Tracks[cursor.Track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats);
+        var beats = cursor.CurrentStaff.Bars.SelectMany(bar => bar.Voices[0].Beats);
         var current = cursor.CurrentBeat;
         var before = current is null ? beats : beats.TakeWhile(beat => beat != current);
         var previous = before.LastOrDefault(beat => beat.Notes.Count > 0);

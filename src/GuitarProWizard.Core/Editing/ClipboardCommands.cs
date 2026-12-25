@@ -163,12 +163,22 @@ public sealed class ClipboardContent
     }
 
     /// <summary>
+    /// The staff a copied group is pasted into. In the cursor's track, music copied from one staff goes to the cursor's staff; music copied from several
+    /// staves keeps its staves, and a further track of the copy keeps the staff it was copied from.
+    /// </summary>
+    internal int TargetStaff(ClipGroup group, BeatPosition cursor)
+    {
+        bool isFromOneStaff = Groups.Where(other => other.TrackOffset == 0).Select(other => other.Staff).Distinct().Count() == 1;
+        return group.TrackOffset == 0 && isFromOneStaff ? cursor.Staff : group.Staff;
+    }
+
+    /// <summary>
     /// The drum staff a paste at the cursor would put copied melodic music into (the music is turned into hits of one drum piece the musician chooses); null
     /// when no copied melodic group goes into a drum track.
     /// </summary>
     public Staff? PieceStaff(Score score, BeatPosition cursor) => Groups
         .Where(group => !group.Source.IsPercussion)
-        .Select(group => score.Tracks.ElementAtOrDefault(cursor.Track + group.TrackOffset)?.Staves.ElementAtOrDefault(group.Staff))
+        .Select(group => score.Tracks.ElementAtOrDefault(cursor.Track + group.TrackOffset)?.Staves.ElementAtOrDefault(TargetStaff(group, cursor)))
         .FirstOrDefault(staff => staff is { IsPercussion: true });
 
     private static List<ClipGroup> BuildGroups(List<Piece> pieces)
@@ -406,13 +416,15 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return EditResult.Refused(problem);
     }
 
+    private Staff StaffFor(Score score, ClipGroup group) => score.Tracks[cursor.Track + group.TrackOffset].Staves[content.TargetStaff(group, cursor)];
+
     /// <summary>"" when every copied track and staff has a track and staff of the same kind to go into.</summary>
     private string CheckTracks(Score score)
     {
         foreach (var group in content.Groups)
         {
             int trackIndex = cursor.Track + group.TrackOffset;
-            var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(group.Staff);
+            var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(content.TargetStaff(group, cursor));
             if (staff is null)
             {
                 return $"The copied music covers {content.TrackCount} track(s), but the song has no track {trackIndex + 1} to paste into.";
@@ -448,7 +460,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         var missing = new List<string>();
         foreach (var group in content.Groups.Where(group => group.Source.IsPercussion))
         {
-            var staff = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff];
+            var staff = StaffFor(score, group);
             var lacking = staff.IsPercussion ? group.Beats.SelectMany(beat => beat.Drums ?? []).Where(drum => TargetPlace(staff, drum) < 0) : [];
             missing.AddRange(lacking.Select(drum => drum.Name.ToLowerInvariant()));
         }
@@ -484,7 +496,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     {
         foreach (var group in content.Groups)
         {
-            var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[cursor.Bar + group.BarOffset];
+            var bar = StaffFor(score, group).Bars[cursor.Bar + group.BarOffset];
             int before = AddVoiceCommand.VoiceCount(bar);
             if (group.Voice < before)
             {
@@ -529,7 +541,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         foreach (var group in content.Groups)
         {
             int barIndex = cursor.Bar + group.BarOffset;
-            var bar = score.Tracks[cursor.Track + group.TrackOffset].Staves[group.Staff].Bars[barIndex];
+            var bar = StaffFor(score, group).Bars[barIndex];
             var voice = bar.Voices[group.Voice];
             if (BarRebuild.IsUnused(voice))
             {

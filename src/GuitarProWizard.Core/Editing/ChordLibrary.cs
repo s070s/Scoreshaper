@@ -72,7 +72,7 @@ public static class ChordLibrary
     /// </summary>
     public static EditResult WriteAtCursor(EditorScreen screen, ChordSpec spec, ChordFingering fingering)
     {
-        var staff = screen.Score.Tracks[screen.Cursor.Track].Staves[0];
+        var staff = screen.Cursor.CurrentStaff;
         var board = Fretboard.Of(staff);
         if (board is null)
         {

@@ -105,7 +105,7 @@ public static class ChordLibraryTool
     /// <summary>The window's state for the track under the cursor, or null with the sentence that says why there is none (a track without strings).</summary>
     public static ChordLibraryState? Open(EditorScreen screen, out string problem)
     {
-        var board = Fretboard.Of(screen.Score.Tracks[screen.Cursor.Track].Staves[0]);
+        var board = Fretboard.Of(screen.Cursor.CurrentStaff);
         problem = board is null ? ChordLibrary.NoStrings : "";
         return board is null ? null : new ChordLibraryState(screen, board);
     }

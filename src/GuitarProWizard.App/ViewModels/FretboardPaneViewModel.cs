@@ -127,7 +127,7 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
         }
 
         shownTrack = screen.Score.Tracks[screen.Cursor.Track];
-        var staff = shownTrack.Staves[0];
+        var staff = screen.Cursor.CurrentStaff;
         if (staff != shownStaff)
         {
             shownStaff = staff;

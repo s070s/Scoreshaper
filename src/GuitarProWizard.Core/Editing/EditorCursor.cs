@@ -11,11 +11,11 @@ public enum StaffKind
 }
 
 /// <summary>Where the cursor was: the history keeps one for each change, so an undo or redo can bring the cursor back to it.</summary>
-public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd);
+public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd, int Staff);
 
 /// <summary>
-/// Where typing goes, and every keyboard move of it. It points into the active voice of the track's first staff (voice 1 until
-/// <see cref="SetVoice"/>; a bar without that voice shows voice 1), by indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
+/// Where typing goes, and every keyboard move of it. It points into the active voice (voice 1 until <see cref="SetVoice"/>; a bar without that voice
+/// shows voice 1) of one staff of the track (<see cref="StaffIndex"/>: a piano track can have two), by indexes, so it survives undo. After any change of the song call <see cref="Refresh"/>: the cursor moves to the nearest
 /// spot that still exists. Strings are alphaTab's: 1 = lowest string, so "up" on the tab is the next number.
 /// </summary>
 public sealed class EditorCursor
@@ -26,6 +26,7 @@ public sealed class EditorCursor
     private bool isAtEnd;
     private int staffPitch;
     private StaffKind kind;
+    private int staffIndex;
 
     /// <summary>Starts at the chosen spot (clamped into the song). The staff kind stays until <see cref="SwitchStaff"/>.</summary>
     public EditorCursor(Score score, int track, StaffKind kind, int bar, int beat, int stringNumber = 1, int pitch = MiddleC)
@@ -42,6 +43,15 @@ public sealed class EditorCursor
     }
 
     public int Track { get; private set; }
+
+    /// <summary>
+    /// The staff of the track the cursor is in: 0 is the upper one, 1 the lower staff of a piano. <see cref="MoveTo"/> sets it, the track keys step through
+    /// the staves, another track starts at its upper staff. Always a staff the track has, so a double staff taken back leaves the cursor in the upper one.
+    /// </summary>
+    public int StaffIndex => Math.Min(staffIndex, score.Tracks[TrackInSong].Staves.Count - 1);
+
+    /// <summary>The staff itself: its strings, clef and notes are the ones typing works with.</summary>
+    public Staff CurrentStaff => score.Tracks[TrackInSong].Staves[StaffIndex];
 
     /// <summary>The staff typing goes to; a track that shows only one of the two staves (a drum or piano track has no tab) always uses that one.</summary>
     public StaffKind Kind
@@ -73,7 +83,7 @@ public sealed class EditorCursor
     /// <summary>The MIDI pitch for the standard staff; on a drum track the drum sound typing puts in or takes out (a drum of the kit).</summary>
     public int Pitch
     {
-        get => IsOnDrums && !IsHitOfTheBeat(staffPitch) ? DrumKit.ChosenSound(score.Tracks[Track].Staves[0], staffPitch) : staffPitch;
+        get => IsOnDrums && !IsHitOfTheBeat(staffPitch) ? DrumKit.ChosenSound(CurrentStaff, staffPitch) : staffPitch;
         private set => staffPitch = value;
     }
 
@@ -81,13 +91,13 @@ public sealed class EditorCursor
     private bool IsHitOfTheBeat(int sound) => CurrentBeat?.Notes.Any(note => SoundOf(note) == sound) == true;
 
     /// <summary>The cursor is in a drum track.</summary>
-    public bool IsOnDrums => score.Tracks[Track].Staves[0].IsPercussion;
+    public bool IsOnDrums => CurrentStaff.IsPercussion;
 
     /// <summary>The position after the last beat of the last bar: typing there adds a bar.</summary>
     public bool IsAtEnd => isAtEnd;
 
     /// <summary>The beat the cursor is on, or null at the end.</summary>
-    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(TrackInSong, 0, Bar, VoiceIndexIn(Bar), Beat);
+    public BeatPosition? Position => isAtEnd ? null : new BeatPosition(TrackInSong, StaffIndex, Bar, VoiceIndexIn(Bar), Beat);
 
     /// <summary>The chord or rest under the cursor, or null at the end.</summary>
     public Beat? CurrentBeat => Position is null ? null : Selection.Find(score, Position);
@@ -183,16 +193,18 @@ public sealed class EditorCursor
     public void MoveTo(Beat beat, StaffKind kind, int? stringNumber, int? pitch)
     {
         Track = (int)beat.Voice.Bar.Staff.Track.Index;
+        staffIndex = (int)beat.Voice.Bar.Staff.Index;
         Kind = kind;
         StringNumber = stringNumber is > 0 ? stringNumber.Value : StringNumber;
         Pitch = pitch ?? Pitch;
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
     }
 
-    /// <summary>Moves to the first beat of the bar (clamped into the song), and to the track when one is given.</summary>
-    public void GoToBar(int bar, int? track = null)
+    /// <summary>Moves to the first beat of the bar (clamped into the song), and to the track and its staff when they are given.</summary>
+    public void GoToBar(int bar, int? track = null, int? staff = null)
     {
-        Track = track is null ? Track : Math.Clamp(track.Value, 0, score.Tracks.Count - 1);
+        ChangeTrack(track ?? Track);
+        staffIndex = staff ?? staffIndex;
         GoTo(Math.Clamp(bar, 0, BarCount() - 1), 0);
     }
 
@@ -221,19 +233,40 @@ public sealed class EditorCursor
 
     public void LastItem() => GoToLastBeat();
 
-    /// <summary>The next track, same bar and beat; stays in the last track (like the bar moves stay at the ends).</summary>
-    public void NextTrack() => GoToTrack(Track + 1);
+    /// <summary>The next staff down, same bar and beat: the lower staff of a piano, then the next track; stays at the bottom (like the bar moves stay at the ends).</summary>
+    public void NextTrack()
+    {
+        if (StaffIndex + 1 < score.Tracks[Track].Staves.Count)
+        {
+            GoToStaff(StaffIndex + 1);
+            return;
+        }
 
-    /// <summary>The track before, same bar and beat; stays in the first track.</summary>
-    public void PreviousTrack() => GoToTrack(Track - 1);
+        GoToTrack(Track + 1);
+    }
+
+    /// <summary>The next staff up, same bar and beat: of the track, then the lowest staff of the track before; stays at the top.</summary>
+    public void PreviousTrack()
+    {
+        if (StaffIndex > 0)
+        {
+            GoToStaff(StaffIndex - 1);
+        }
+        else if (Track > 0)
+        {
+            GoToTrack(Track - 1);
+            GoToStaff(score.Tracks[Track].Staves.Count - 1);
+        }
+    }
 
     /// <summary>Where the cursor is now.</summary>
-    public CursorPlace Place => new(Track, Kind, Bar, Beat, StringNumber, Pitch, isAtEnd);
+    public CursorPlace Place => new(Track, Kind, Bar, Beat, StringNumber, Pitch, isAtEnd, StaffIndex);
 
     /// <summary>Puts the cursor back on a place of <see cref="Place"/>, or the nearest spot that still exists.</summary>
     public void Restore(CursorPlace place)
     {
         Track = place.Track;
+        staffIndex = place.Staff;
         Kind = place.Kind;
         StringNumber = place.StringNumber;
         Pitch = place.Pitch;
@@ -270,7 +303,7 @@ public sealed class EditorCursor
 
     private StaffKind ShownKind(StaffKind wanted)
     {
-        var staff = score.Tracks[Track].Staves[0];
+        var staff = CurrentStaff;
         bool hasTab = staff.IsStringed && staff.ShowTablature;
         if (!hasTab)
         {
@@ -287,7 +320,7 @@ public sealed class EditorCursor
     /// <summary>The next note of the bar's key above or below the pitch; stays at the end of the MIDI range.</summary>
     public void PitchStep(int direction)
     {
-        int keySignature = (int)score.Tracks[Track].Staves[0].Bars[Math.Min(Bar, BarCount() - 1)].KeySignature;
+        int keySignature = (int)CurrentStaff.Bars[Math.Min(Bar, BarCount() - 1)].KeySignature;
         Pitch = PitchInput.StepInKey(Pitch, direction, keySignature) ?? Pitch;
     }
 
@@ -295,12 +328,13 @@ public sealed class EditorCursor
     public void PitchOctave(int direction) => Pitch = PitchInput.StepOctave(Pitch, direction) ?? Pitch;
 
     /// <summary>On a drum track: the next drum of the kit (direction 1) or the one before (-1).</summary>
-    public void DrumStep(int direction) => Pitch = DrumKit.StepFrom(score.Tracks[Track].Staves[0], Pitch, direction, CurrentBeat);
+    public void DrumStep(int direction) => Pitch = DrumKit.StepFrom(CurrentStaff, Pitch, direction, CurrentBeat);
 
     /// <summary>Moves the cursor to the nearest spot that still exists after a change or an undo. A cursor at the end stays at the (new) end.</summary>
     public void Refresh()
     {
         Track = Math.Clamp(Track, 0, score.Tracks.Count - 1);
+        staffIndex = StaffIndex;
         StringNumber = Math.Clamp(StringNumber, 1, Math.Max(1, StringCount()));
         if (isAtEnd || BarCount() == 0)
         {
@@ -331,7 +365,26 @@ public sealed class EditorCursor
     /// <summary>Moves to the track (clamped), keeping the bar and the beat; the first beat of the bar when the other track has no such beat.</summary>
     public void GoToTrack(int track)
     {
-        Track = Math.Clamp(track, 0, score.Tracks.Count - 1);
+        ChangeTrack(track);
+        KeepBeat();
+    }
+
+    private void GoToStaff(int staff)
+    {
+        staffIndex = staff;
+        KeepBeat();
+    }
+
+    /// <summary>Another track starts at its upper staff; the same track keeps the staff.</summary>
+    private void ChangeTrack(int track)
+    {
+        int inSong = Math.Clamp(track, 0, score.Tracks.Count - 1);
+        staffIndex = inSong == Track ? staffIndex : 0;
+        Track = inSong;
+    }
+
+    private void KeepBeat()
+    {
         bool hasBeat = !isAtEnd && Bar < BarCount() && Beat < BeatCount(Bar);
         Beat = hasBeat ? Beat : 0;
         Refresh();
@@ -342,13 +395,13 @@ public sealed class EditorCursor
 
     private int BarCount() => score.Tracks[TrackInSong].Staves[0].Bars.Count;
 
-    private int BeatCount(int bar) => score.Tracks[Track].Staves[0].Bars[bar].Voices[VoiceIndexIn(bar)].Beats.Count;
+    private int BeatCount(int bar) => CurrentStaff.Bars[bar].Voices[VoiceIndexIn(bar)].Beats.Count;
 
     private int VoiceIndexIn(int bar)
     {
-        var voices = score.Tracks[TrackInSong].Staves[0].Bars[Math.Min(bar, BarCount() - 1)].Voices;
+        var voices = CurrentStaff.Bars[Math.Min(bar, BarCount() - 1)].Voices;
         return ActiveVoice < voices.Count && !voices[ActiveVoice].IsEmpty ? ActiveVoice : 0;
     }
 
-    private int StringCount() => score.Tracks[Track].Staves[0].Tuning.Count;
+    private int StringCount() => CurrentStaff.Tuning.Count;
 }

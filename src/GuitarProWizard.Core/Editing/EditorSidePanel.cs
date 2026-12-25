@@ -94,7 +94,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private Track CurrentTrack => screen.Score.Tracks[screen.Cursor.Track];
 
-    private Staff CurrentStaff => CurrentTrack.Staves[0];
+    private Staff CurrentStaff => screen.Cursor.CurrentStaff;
 
     private MasterBar CurrentMasterBar => screen.Score.MasterBars[Bar];
 

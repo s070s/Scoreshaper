@@ -35,7 +35,7 @@ public static class VoiceMoveTool
 
     /// <summary>
     /// The staff and the bars (0-based, both included): the bars typed in the window, else the selected bars of the first selected track, else the whole song
-    /// of the cursor's track. A last bar of 0 alone means the end of the song; a number past the end stops at the last bar.
+    /// of the cursor's track and staff. A last bar of 0 alone means the end of the song; a number past the end stops at the last bar.
     /// </summary>
     private static (int Track, int Staff, int First, int Last) BarRange(EditorScreen screen, ToolValues values)
     {
@@ -43,7 +43,7 @@ public static class VoiceMoveTool
         int typedLast = values.Int(LastBarKey);
         var first = screen.Selection.Items.Select(item => item.Position).OrderBy(position => position.Track).ThenBy(position => position.Staff).FirstOrDefault();
         int track = first?.Track ?? screen.Cursor.Track;
-        int staff = first?.Staff ?? 0;
+        int staff = first?.Staff ?? screen.Cursor.StaffIndex;
         int barCount = screen.Score.MasterBars.Count;
         if (typedFirst > 0 || typedLast > 0)
         {

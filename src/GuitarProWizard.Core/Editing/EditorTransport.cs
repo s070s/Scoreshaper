@@ -255,7 +255,7 @@ public sealed class EditorTransport : IDisposable
     }
 
     /// <summary>The cursor's beat, counted in the voice the cursor is in.</summary>
-    private PlayPosition CursorPlayPosition() => new(screen.Cursor.Bar, screen.Cursor.Beat, screen.Cursor.VoiceIndex);
+    private PlayPosition CursorPlayPosition() => new(screen.Cursor.Bar, screen.Cursor.Beat, screen.Cursor.VoiceIndex, screen.Cursor.StaffIndex);
 
     /// <summary>
     /// Plays a stretch of written time from the piano roll's ruler (FR-M02, FR-M05, FR-M29): from its start (<paramref name="fromRangeStart"/>) or from the cursor's beat,
@@ -441,9 +441,10 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public bool Tick(double milliseconds)
     {
-        var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds, screen.Cursor.ActiveVoice);
+        var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds, screen.Cursor.ActiveVoice, screen.Cursor.StaffIndex);
         var cursorBeat = cursorPlace is null ? null : BeatPositionOf(screen.Cursor.Track, cursorPlace);
-        var beats = screen.ShownTracks.SelectMany(track => playback.PositionsAt(track, milliseconds).Select(place => BeatPositionOf(track, place))).ToList();
+        var beats = screen.ShownTracks
+            .SelectMany(track => playback.PositionsAt(track, milliseconds, StaffHeardIn(track)).Select(place => BeatPositionOf(track, place))).ToList();
         var lead = cursorBeat is not null && beats.Contains(cursorBeat) ? cursorBeat : beats.FirstOrDefault();
         var current = cursorBeat is null ? null : Selection.Find(screen.Score, cursorBeat);
         if (current is not null)
@@ -461,6 +462,9 @@ public sealed class EditorTransport : IDisposable
 
         return !next.Beats.SequenceEqual(previous.Beats) || next.Style != previous.Style;
     }
+
+    /// <summary>The highlight follows the cursor's staff in its track; another track shows its upper staff.</summary>
+    private int StaffHeardIn(int track) => track == screen.Cursor.Track ? screen.Cursor.StaffIndex : 0;
 
     private static BeatPosition BeatPositionOf(int track, PlayPosition place) => new(track, place.Staff, place.Bar, place.Voice, place.Beat);
 
@@ -548,7 +552,7 @@ public sealed class EditorTransport : IDisposable
 
     private Beat? LastBeatWithNotes(int track)
     {
-        var bars = screen.Score.Tracks[track].Staves[0].Bars;
+        var bars = screen.Score.Tracks[track].Staves[screen.Cursor.StaffIndex].Bars;
         return bars.Count == 0 ? null : bars[^1].Voices[0].Beats.LastOrDefault(beat => beat.Notes.Count > 0);
     }
 
