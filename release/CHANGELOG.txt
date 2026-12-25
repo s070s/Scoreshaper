@@ -169,6 +169,12 @@ Piano roll
 - Join notes keeps the other notes of a chord, and names the bar when a note stands between.
 - Duplicate and Repeat start on a bar line, also where the time signature changes.
 - Delete bars, Insert bars, Bar time signature and Bar key signature open with your bar or the selected bars, and Delete and Insert say which bars will change.
+- Editing a triplet keeps its lyrics, texts and chord names, and the other notes stay where they are.
+- A plain note moved onto a beat leaves its tapping, slap, tremolo picking and whammy bar alone; golpe, rasgueado, wah-wah and barre go along with a moved note.
+- Dead slaps stay when another note of the bar is edited.
+- Resizing, cutting and Legato on a note that sounds a little early or late write a clean rhythm.
+- A bent or vibrato note that is made shorter or cut gets a curve of its new length.
+- Duplicating a swung or strummed loop leaves no empty bar.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
