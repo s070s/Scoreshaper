@@ -61,7 +61,7 @@ public sealed partial class PianoRollViewModel
         var (type, inversion) = RollStampChoices.Wheel(RollStampChoices.TypeNamed(settings.RollStampChord), settings.RollStampInversion, steps, shift, ctrl);
         settings.RollStampChord = type.Name;
         settings.RollStampInversion = inversion;
-        saveSettings();
+        saveQuickly();
         OnPropertyChanged(nameof(StampChordName));
         OnPropertyChanged(nameof(StampInversion));
 

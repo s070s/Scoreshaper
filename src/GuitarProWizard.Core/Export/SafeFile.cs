@@ -10,15 +10,16 @@ public static class SafeFile
 {
     public const string TemporaryEnding = ".saving";
 
-    public static void WriteAllText(string path, string text, Encoding encoding) =>
-        WriteAllBytes(path, [.. encoding.GetPreamble(), .. encoding.GetBytes(text)]);
+    public static void WriteAllText(string path, string text, Encoding encoding, bool flushToDisk = true) =>
+        WriteAllBytes(path, [.. encoding.GetPreamble(), .. encoding.GetBytes(text)], flushToDisk);
 
-    public static void WriteAllBytes(string path, byte[] bytes)
+    /// <param name="flushToDisk">False only for a save that comes many times in a row (a zoom step, a slider): waiting for the disk is left out.</param>
+    public static void WriteAllBytes(string path, byte[] bytes, bool flushToDisk = true)
     {
         string temporaryPath = path + TemporaryEnding;
         try
         {
-            File.WriteAllBytes(temporaryPath, bytes);
+            Write(temporaryPath, bytes, flushToDisk);
             File.Move(temporaryPath, path, overwrite: true);
         }
         catch (UnauthorizedAccessException error)
@@ -40,6 +41,14 @@ public static class SafeFile
         var denied = new UnauthorizedAccessException($"Access is denied: \"{path}\" cannot be written (it may be read-only or open in another program).", inner);
         denied.Data[Help.ErrorText.PathKey] = path;
         return denied;
+    }
+
+    /// <summary>The content is on the disk before the file gets its name, so a power cut just after cannot leave it empty.</summary>
+    private static void Write(string path, byte[] bytes, bool flushToDisk)
+    {
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        stream.Write(bytes);
+        stream.Flush(flushToDisk);
     }
 
     private static void TryDelete(string path)

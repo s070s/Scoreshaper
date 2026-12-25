@@ -39,6 +39,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
+    private readonly Action saveQuickly;
     private readonly Func<int> backupMinutes;
     private readonly TemplateStore templateStore = new();
     private EditorScreen? screen;
@@ -74,8 +75,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <param name="editorSettings">The recent and pinned songs (a function, because choosing a preset replaces the settings object).</param>
     /// <param name="saveSettings">Saves the settings, so the recent list is there at the next start.</param>
     /// <param name="backupMinutes">The minutes between backup copies of unsaved changes (a function, because the setting can change while a song is open).</param>
-    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings, Func<int> backupMinutes)
+    /// <param name="saveQuickly">The save for zoom steps and the Stamp's wheel, which come many times in a row.</param>
+    public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings,
+        Func<int> backupMinutes, Action saveQuickly)
     {
+        this.saveQuickly = saveQuickly;
         this.folders = folders;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
@@ -86,7 +90,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane, HearPaneSound);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
-        PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings);
+        PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings, saveQuickly);
         PianoRoll.Show(ShowsRoll);
         StartMidiKeyboard();
         AppLook.ScoreColoursChanged += OnScoreColoursChanged;
@@ -549,7 +553,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         settings.ZoomPercent = (int)Math.Round(screen.Zoom * 100);
         settings.FitsWidth = screen.FitsWidth;
         settings.UsesLineLayout = screen.Layout == EditorLayout.HorizontalLine;
-        saveSettings();
+        saveQuickly();
         OnPropertyChanged(nameof(FitsWidth));
     }
 

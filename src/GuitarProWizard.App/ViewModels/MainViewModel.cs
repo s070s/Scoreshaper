@@ -102,8 +102,8 @@ public sealed partial class MainViewModel : ObservableObject
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
-            () => Settings.CurrentSettings.Output.BackupMinutes);
-        Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings);
+            () => Settings.CurrentSettings.Output.BackupMinutes, SaveLastSettingsQuickly);
+        Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings, SaveLastSettingsQuickly);
         SoundDevice.ChoiceOf = () => Settings.CurrentSettings.Sound;
         SoundPage = new SoundViewModel(() => Settings.CurrentSettings.Sound, SaveLastSettings);
         SoundDevice.Notice += ShowSoundNotice;
@@ -153,11 +153,16 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<string> Problems { get; } = [];
 
     /// <summary>Saves the current settings so they come back at the next start.</summary>
-    public void SaveLastSettings()
+    public void SaveLastSettings() => SaveLastSettings(flushToDisk: true);
+
+    /// <summary>For a change that comes many times in a row (zoom, a slider, the wheel): saved without waiting for the disk.</summary>
+    private void SaveLastSettingsQuickly() => SaveLastSettings(flushToDisk: false);
+
+    private void SaveLastSettings(bool flushToDisk)
     {
         try
         {
-            store.SaveLast(Settings.ToSettings());
+            store.SaveLast(Settings.ToSettings(), flushToDisk);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -591,12 +596,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (folder is not null)
         {
             Settings.InputFolder = folder;
+            _ = FollowMovedSongs();
         }
     }
 
     [RelayCommand]
     private void BrowseOutputFolder()
-            _ = FollowMovedSongs();
     {
         string? folder = Dialogs.PickFolder("Choose where the new files go", FolderPaths.Clean(Settings.OutputFolder));
         if (folder is not null)

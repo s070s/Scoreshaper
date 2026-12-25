@@ -14,11 +14,14 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class MidiInputViewModel : ObservableObject
 {
     private readonly Action saveSettings;
+    private readonly Action saveQuickly;
 
     private readonly Func<MidiInputSettings> settingsOf;
 
-    public MidiInputViewModel(Func<MidiInputSettings> settingsOf, Action saveSettings)
+    /// <param name="saveQuickly">The save for the Timing offset slider, which changes many times in a row.</param>
+    public MidiInputViewModel(Func<MidiInputSettings> settingsOf, Action saveSettings, Action saveQuickly)
     {
+        this.saveQuickly = saveQuickly;
         this.settingsOf = settingsOf;
         this.saveSettings = saveSettings;
         MidiInputHub.DevicesChanged += ShowDevices;
@@ -56,7 +59,7 @@ public sealed partial class MidiInputViewModel : ObservableObject
             }
 
             settingsOf().RecordOffsetMilliseconds = offset;
-            saveSettings();
+            saveQuickly();
             OnPropertyChanged();
         }
     }

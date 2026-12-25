@@ -35,6 +35,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private readonly IPianoRollHost host;
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
+    private readonly Action saveQuickly;
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(SaveAfterMilliseconds) };
     private EditorScreen? screen;
     private RollSync? sync;
@@ -52,8 +53,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private (double X, double Y)? panFrom;
     private bool isHovering;
 
-    public PianoRollViewModel(IPianoRollHost host, Func<EditorSettings> editorSettings, Action saveSettings)
+    public PianoRollViewModel(IPianoRollHost host, Func<EditorSettings> editorSettings, Action saveSettings, Action saveQuickly)
     {
+        this.saveQuickly = saveQuickly;
         this.host = host;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
@@ -712,7 +714,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         var settings = editorSettings();
         settings.RollBeatWidth = View.BeatWidth;
         settings.RollRowHeight = View.RowHeight;
-        saveSettings();
+        saveQuickly();
     }
 
     private void FlushZoom()

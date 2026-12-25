@@ -63,8 +63,8 @@ public sealed class SettingsStore
         return settings;
     }
 
-    public void SaveLast(WizardSettings settings) =>
-        WriteJson(Path.Combine(folder, LastSettingsFileName), Stamped(settings), SettingsJsonContext.Default.WizardSettings);
+    public void SaveLast(WizardSettings settings, bool flushToDisk = true) =>
+        WriteJson(Path.Combine(folder, LastSettingsFileName), Stamped(settings), SettingsJsonContext.Default.WizardSettings, flushToDisk);
 
     public Dictionary<string, WizardSettings> LoadUserPresets()
     {
@@ -343,9 +343,9 @@ public sealed class SettingsStore
         }
     }
 
-    private void WriteJson<T>(string path, T value, JsonTypeInfo<T> typeInfo)
+    private void WriteJson<T>(string path, T value, JsonTypeInfo<T> typeInfo, bool flushToDisk = true)
     {
         Directory.CreateDirectory(folder);
-        SafeFile.WriteAllText(path, JsonSerializer.Serialize(value, typeInfo), new UTF8Encoding(false));
+        SafeFile.WriteAllText(path, JsonSerializer.Serialize(value, typeInfo), new UTF8Encoding(false), flushToDisk);
     }
 }
