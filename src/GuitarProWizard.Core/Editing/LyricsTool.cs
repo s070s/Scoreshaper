@@ -23,7 +23,7 @@ public static class LyricsTool
     [
         ToolField.Number(BarKey, "From bar", 1, 1, MostBars).Explained("The bar of the first syllable. It goes on the first note from this bar on; each next syllable goes on the next note."),
         .. Enumerable.Range(0, LyricsText.MostVerses).Select(verse => ToolField.MultilineText(TextKey(verse), VerseName(verse), "", LyricsText.Problem)
-            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A line break is a space. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
+            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A + puts two words on one note (te+a). A line break is a space. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
     ];
 
     /// <summary>The window never remembers what was typed: it always opens with the song's own lyrics.</summary>

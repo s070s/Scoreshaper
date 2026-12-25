@@ -29,6 +29,11 @@ public class LyricsTests
     [InlineData("la _ le", new[] { "la", "_", "le" })]
     [InlineData("la - le", new[] { "la", null, "le" })]
     [InlineData("  ", new string?[0])]
+    [InlineData("sha---", new[] { "sha---" })]
+    [InlineData("sha---la u--sha---", new[] { "sha---", "la", "u--", "sha---" })]
+    [InlineData("ver- - sion,", new[] { "ver-", null, "sion," })]
+    [InlineData("te+a rock + roll", new[] { "te a", "rock", "+", "roll" })]
+    [InlineData("a-+b c", new[] { "a- b", "c" })]
     public void TheTextIsSplitBySpacesAndHyphens_AnUnderscoreIsKept_AndALoneMinusIsASkip(string text, string?[] expected)
     {
         Assert.Equal(expected, LyricsText.Split(text));
@@ -166,6 +171,74 @@ public class LyricsTests
         var score = Song();
 
         Assert.Equal(sentence, new SetLyricsCommand(0, verse, bar, "la").Apply(score).Message);
+    }
+
+    /// <summary>Puts one syllable on each place ("bar.beat", counted from 1), as an opened file has them.</summary>
+    private static void Put(Score score, int verse, params (string Place, string Text)[] syllables)
+    {
+        foreach (var (place, text) in syllables)
+        {
+            var beat = AllBeats(score).Single(candidate => $"{candidate.Voice.Bar.Index + 1}.{candidate.Index + 1}" == place);
+            LyricsText.SetLine(beat, verse, text);
+        }
+    }
+
+    [Fact]
+    public void AHyphenOnANoteOfItsOwn_IsAWordInTheText_AndEveryWordStaysOnItsNote()
+    {
+        var score = Song();
+        Put(score, 0, ("1.1", "ver-"), ("1.2", "-"), ("1.3", "sion,"), ("1.4", "ware"));
+
+        string text = LyricsText.Read(score.Tracks[0].Staves[0], 0, 0);
+
+        Assert.Equal("ver- - sion, ware", text);
+        Assert.True(new SetLyricsCommand(0, 0, 0, text.Replace("ver-", "VER-")).Apply(score).Success);
+        Assert.Equal("1.1=VER-;1.2=-;1.3=sion,;1.4=ware", Lyrics(score));
+    }
+
+    [Fact]
+    public void TwoWordsOnOneNote_AreReadWithAPlus_AndStayTogetherWhenAnotherWordChanges()
+    {
+        var score = Song();
+        Put(score, 0, ("1.1", "oh"), ("1.2", "te a"), ("1.3", "for"), ("1.4", "two"));
+
+        string text = LyricsText.Read(score.Tracks[0].Staves[0], 0, 0);
+
+        Assert.Equal("oh te+a for two", text);
+        Assert.True(new SetLyricsCommand(0, 0, 0, text.Replace("oh", "ah")).Apply(score).Success);
+        Assert.Equal("1.1=ah;1.2=te a;1.3=for;1.4=two", Lyrics(score));
+    }
+
+    // A repeat with two endings, a tie (bar 1, beat 2), rests (bar 2), two verses: long syllables, hyphens of their own (also first in a bar, several in a row and at the end), a melisma and two words on a note.
+    private static Score SongWithHyphensInTwoVerses()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" \\ro :4 1.6 -.6 3.6 4.6 | \\ae 1 \\rc 2 5.6 r 6.6 r | \\ae 2 7.6 8.6 9.6 10.6 | 1.6 2.6 3.6 4.6 |");
+        Put(score, 0, ("1.1", "hello"), ("1.2", "b"), ("1.3", "u--"), ("1.4", "sha---"), ("2.1", "ver-"), ("2.3", "-"), ("3.1", "-"), ("3.2", "-"), ("3.3", "sion,"), ("3.4", "ware"),
+            ("4.1", "_"), ("4.3", "te a"), ("4.4", "-"));
+        Put(score, 1, ("1.1", "un"), ("1.4", "deux-"), ("2.1", "trois"), ("3.1", "_"), ("4.4", "fin"));
+        return score;
+    }
+
+    [Fact]
+    public void ChangingOneWord_LeavesEveryOtherWordAndHyphenOfBothVersesOnItsNote_AndUndoPutsThemBack()
+    {
+        var score = SongWithHyphensInTwoVerses();
+        var staff = score.Tracks[0].Staves[0];
+        string before = Lyrics(score);
+        byte[] bytesBefore = TestSongs.ToGuitarProBytes(score);
+        string text = LyricsText.Read(staff, 0, 0);
+        Assert.Equal("hello b u--sha---\r\nver- -\r\n- - sion, ware\r\n_ - te+a -", text);
+
+        var first = new SetLyricsCommand(0, 0, 0, text.Replace("hello", "hi"));
+        Assert.True(first.Apply(score).Success);
+        var second = new SetLyricsCommand(0, 1, 0, LyricsText.Read(staff, 1, 0));
+        Assert.True(second.Apply(score).Success);
+
+        Assert.Equal(before.Replace("hello", "hi"), Lyrics(score));
+        second.Undo(score);
+        first.Undo(score);
+        Assert.Equal(before, Lyrics(score));
+        Assert.Equal(bytesBefore, TestSongs.ToGuitarProBytes(score));
     }
 
     [Fact]

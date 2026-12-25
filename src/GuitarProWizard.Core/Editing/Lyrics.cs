@@ -6,7 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Lyrics typed as one text: a space (or a line break) splits words, a hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"; alphaTab draws a dash line
-/// after a syllable that ends in a hyphen), an underscore is an extension line, and a lone "-" skips one note. A syllable has at most <see cref="MostCharacters"/> characters.
+/// after a syllable that ends in a hyphen; a run of hyphens stays with its syllable), an underscore is an extension line, a lone "-" skips one note, and a "+" is a space
+/// inside a syllable, as in Guitar Pro ("te+a"). A syllable has at most <see cref="MostCharacters"/> characters.
 /// </summary>
 public static class LyricsText
 {
@@ -17,8 +18,9 @@ public static class LyricsText
 
     public const string Extension = "_";
 
-    private const string SkipWord = "-";
+    internal const string SkipWord = "-";
     private const char Hyphen = '-';
+    private const char SpaceSign = '+';
     private const int MostLeftOverListed = 10;
     private const int MostShownOfASyllable = 12;
 
@@ -48,25 +50,39 @@ public static class LyricsText
                 continue;
             }
 
-            var current = new StringBuilder();
-            foreach (char character in word)
-            {
-                current.Append(character);
-                if (character == Hyphen && current.Length > 1)
-                {
-                    syllables.Add(current.ToString());
-                    current.Clear();
-                }
-            }
-
-            if (current.Length > 0)
-            {
-                syllables.Add(current.ToString());
-            }
+            syllables.AddRange(SyllablesOf(word));
         }
 
         return syllables;
     }
+
+    /// <summary>
+    /// The syllables of one word. A syllable ends at a hyphen that is not its first character; of several hyphens only the last ends it,
+    /// and a hyphen before a "+" ends nothing (both stand on the same note).
+    /// </summary>
+    private static IEnumerable<string> SyllablesOf(string word)
+    {
+        int start = 0;
+        for (int index = 1; index < word.Length; index++)
+        {
+            bool goesOn = index + 1 < word.Length && word[index + 1] is Hyphen or SpaceSign;
+            if (word[index] == Hyphen && index > start && !goesOn)
+            {
+                yield return WithSpaces(word[start..(index + 1)]);
+                start = index + 1;
+            }
+        }
+
+        if (start < word.Length)
+        {
+            yield return WithSpaces(word[start..]);
+        }
+    }
+
+    // A "+" typed on its own is the sign itself, not a syllable of nothing but a space.
+    private static string WithSpaces(string syllable) => syllable.Any(character => character != SpaceSign) ? syllable.Replace(SpaceSign, ' ') : syllable;
+
+    private static string WithSpaceSigns(string syllable) => string.Concat(syllable.Select(character => char.IsWhiteSpace(character) ? SpaceSign : character));
 
     /// <summary>
     /// The beats of the staff's first voice that the verse's text is read from and written to, from the bar on: a beat with notes that is not only the
@@ -86,13 +102,15 @@ public static class LyricsText
         return beats;
     }
 
-    /// <summary>The verse as one text, one line for each bar that has syllables; a note with no syllable is a "-" (a skip) and the skips at the end are left off.</summary>
+    /// <summary>The verse as one text, one line for each bar that has syllables; a note with no syllable is a "-" (a skip) and the notes with none at the end are left off.</summary>
     public static string Read(Staff staff, int verse, int fromBar)
     {
         var lines = new List<string>();
-        var tokens = new List<(string Text, bool IsSkip)>();
+        var tokens = new List<string>();
         int currentBar = -1;
-        foreach (var beat in Targets(staff, fromBar, verse))
+        var beats = Targets(staff, fromBar, verse);
+        int lastWithWords = beats.FindLastIndex(beat => LineOf(beat, verse).Length > 0);
+        foreach (var beat in beats.Take(lastWithWords + 1))
         {
             if ((int)beat.Voice.Bar.Index != currentBar)
             {
@@ -101,11 +119,11 @@ public static class LyricsText
             }
 
             string line = LineOf(beat, verse);
-            tokens.Add(line.Length == 0 ? (SkipWord, true) : (line, false));
+            tokens.Add(line.Length == 0 ? SkipWord : WithSpaceSigns(line));
         }
 
         AddLine(lines, tokens);
-        return TrimSkipsAtEnd(string.Join("\r\n", lines));
+        return string.Join("\r\n", lines);
     }
 
     /// <summary>The verse's text on a beat, "" when it has none.</summary>
@@ -150,7 +168,11 @@ public static class LyricsText
 
     internal static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && !beat.Notes.All(note => note.IsTieDestination);
 
-    private static void AddLine(List<string> lines, List<(string Text, bool IsSkip)> tokens)
+    // Written as one word only where Split takes it apart again at the same place; a hyphen on a note of its own is a word of its own.
+    private static bool Joins(string before, string after) =>
+        before.EndsWith(Hyphen) && before.Any(character => character != Hyphen) && !after.StartsWith(Hyphen) && !after.StartsWith(SpaceSign);
+
+    private static void AddLine(List<string> lines, List<string> tokens)
     {
         if (tokens.Count == 0)
         {
@@ -160,24 +182,12 @@ public static class LyricsText
         var line = new StringBuilder();
         for (int index = 0; index < tokens.Count; index++)
         {
-            var (text, isSkip) = tokens[index];
-            bool joins = index > 0 && !isSkip && !tokens[index - 1].IsSkip && tokens[index - 1].Text.EndsWith(Hyphen);
-            line.Append(index == 0 || joins ? "" : " ").Append(text);
+            bool joins = index > 0 && Joins(tokens[index - 1], tokens[index]);
+            line.Append(index == 0 || joins ? "" : " ").Append(tokens[index]);
         }
 
         lines.Add(line.ToString());
         tokens.Clear();
-    }
-
-    private static string TrimSkipsAtEnd(string text)
-    {
-        string trimmed = text.TrimEnd(' ', '\r', '\n');
-        while (trimmed.EndsWith(" -", StringComparison.Ordinal) || trimmed.EndsWith("\n-", StringComparison.Ordinal))
-        {
-            trimmed = trimmed[..^1].TrimEnd(' ', '\r', '\n');
-        }
-
-        return trimmed == SkipWord ? "" : trimmed;
     }
 }
 
@@ -241,6 +251,8 @@ public sealed class SetLyricsCommand(int track, int verse, int fromBar, string t
         name = syllables.Count == 0 ? "Clear lyrics" : hadLyrics ? "Change lyrics" : "Add lyrics";
         before.Clear();
         before.AddRange(targets.Select(beat => (beat, beat.Lyrics?.ToArray())));
+        // A note that had only a drawn hyphen keeps it where the text skips that note.
+        var drawnHyphens = targets.Where(beat => LyricsText.LineOf(beat, verse) == LyricsText.SkipWord).ToHashSet();
         foreach (var beat in targets)
         {
             LyricsText.SetLine(beat, verse, null);
@@ -248,7 +260,7 @@ public sealed class SetLyricsCommand(int track, int verse, int fromBar, string t
 
         foreach (var (beat, syllable) in plan.Placed)
         {
-            LyricsText.SetLine(beat, verse, syllable);
+            LyricsText.SetLine(beat, verse, syllable ?? (drawnHyphens.Contains(beat) ? LyricsText.SkipWord : null));
         }
 
         var changedBars = before.Where(entry => !SameLines(entry.Lines, entry.Beat.Lyrics)).Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList();

@@ -763,7 +763,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
   to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
-  and a lone **-** skips one note. Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. Words that an opened song already has under a held note
+  and a lone **-** skips one note. Several hyphens stay with their syllable ("sha---"), a note that carries only a hyphen shows as a **-** and keeps it, and a **+** puts two words on one note ("te+a"). Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. Words that an opened song already has under a held note
   or a rest are shown in the box and take their place like the others. The words of an old Guitar Pro song (.gp3, .gp4, .gp5) are laid the same way when it is opened, so no held note or grace note takes a syllable. The verse is
   replaced from that bar to the end of the song, an empty box clears it, and the other verses stay. When you change **From bar**, each **Verse** box you have not typed in shows the words from the new bar, and a verse you leave as it is stays as it is.
 
