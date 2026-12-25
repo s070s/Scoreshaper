@@ -134,6 +134,12 @@ Editing
 - The Tuning tool opens with the track you are in, never with the tuning of another instrument.
 - A warning about an edit is shown however you made the edit.
 - Copied music is still there after you close a song and open another.
+- Paste works over tied notes: ties that reach into or out of the pasted bars are taken off.
+- A barre line follows Transpose, Move to key, Retune and moved notes, or is removed with a sentence; the chord box asks for two dots on a barre's fret.
+- A fermata no longer stops a song from being saved; places a Guitar Pro file cannot keep are named.
+- Clear techniques also removes trills, tremolo picking, tapping, slap, pop, strums, pick strokes, fades and the other marks.
+- Taking a harmonic off leaves the note on its fret.
+- Muted strings (x) no longer count in Name from notes or in the chord box.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
