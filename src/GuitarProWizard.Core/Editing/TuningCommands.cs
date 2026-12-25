@@ -68,7 +68,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return EditResult.Refused(QuestionFor(staff));
         }
 
-        var soundBefore = beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => (int)note.RealValue);
+        // A dead note has no pitch, so it cannot sound wrong.
+        var soundBefore = beats.SelectMany(beat => beat.Notes).Where(note => !note.IsDead).ToDictionary(note => note, note => (int)note.RealValue);
         boxes.Plan(staff);
         snapshot = BeatSnapshot.Take(beats);
         (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);

@@ -213,6 +213,25 @@ public class TuningCommandTests
         Assert.Contains(Tunings.NamedFor(5, isBass: false), named => named.Name == "Banjo open G");
     }
 
+    [Theory]
+    [InlineData("\\tuning E4 B3 G3 D3 A2 D2 . :4 x.6 2.6 (x.6 2.5) 3.4 |", 0)]
+    [InlineData("\\tuning D#4 A#3 F#3 C#3 G#2 D#2 . :4 x.6 1.6 (x.6 2.5) 3.4 |", 0)]
+    [InlineData(":4 x.6 2.6 (x.6 2.5) 3.4 |", 2)]
+    public void KeepSound_ADeadNoteOnAnOpenStringStopsNothing(string bar, int capo)
+    {
+        SetTuningCommand Command() => new(0, [40, 45, 50, 55, 59, 64], capo, TuningKeep.Sound);
+        var score = TestSongs.FromAlphaTex(Header + bar);
+        List<Note> Notes() => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).ToList();
+        var soundBefore = Notes().Where(note => !note.IsDead).Select(note => (int)note.RealValue).ToList();
+
+        var result = Command().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(soundBefore, Notes().Where(note => !note.IsDead).Select(note => (int)note.RealValue));
+        Assert.Equal([1, 1], Notes().Where(note => note.IsDead).Select(note => (int)note.String));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Header + bar), Command());
+    }
+
     [Fact]
     public void Hear_GivesEachStringsPitchWithTheCapo()
     {
