@@ -90,11 +90,14 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The MIDI files of the selected rows: the prepared list when it belongs to this selection, else it is made now. Never throws.</summary>
+    /// <summary>
+    /// The MIDI files of the selected rows: the prepared list when it belongs to this selection and no file behind it changed
+    /// since (a song saved in the Editor), else it is made now. Never throws.
+    /// </summary>
     public DragList GetDragList()
     {
         DragList? ready = preparedList;
-        if (ready != null && preparedFor == selectedRows)
+        if (ready != null && preparedFor == selectedRows && ready.StillFits())
         {
             return ready;
         }

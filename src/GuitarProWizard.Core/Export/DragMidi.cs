@@ -26,6 +26,13 @@ public sealed class DragList
 
     /// <summary>"" when no row was left out.</summary>
     public string LeftOutText { get; init; } = "";
+
+    /// <summary>The write time of every file a row could be made from, as it was when the list was made.</summary>
+    internal IReadOnlyDictionary<string, DateTime> SourceTimes { get; init; } = new Dictionary<string, DateTime>();
+
+    /// <summary>False when a file of the list is gone, or a file it was made from was written or deleted since.</summary>
+    public bool StillFits() =>
+        Paths.All(File.Exists) && SourceTimes.All(source => File.GetLastWriteTimeUtc(source.Key) == source.Value);
 }
 
 /// <summary>

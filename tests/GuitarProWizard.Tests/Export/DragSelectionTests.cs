@@ -111,6 +111,60 @@ public sealed class DragSelectionTests : IDisposable
         Assert.NotEqual(marker, File.GetLastWriteTimeUtc(path!));
     }
 
+    private static void SaveAgain(string path)
+    {
+        File.WriteAllBytes(path, TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(9, 9)));
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+    }
+
+    [Fact]
+    public void StillFits_IsFalseAfterTheSongWasSavedAgain_AndANewListHasTheNewMusic()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+        var job = JobOf(settings);
+        var list = DragSelection.Collect([SongRow(report)], job);
+        var before = MidiNotes.Of(File.ReadAllBytes(list.Paths.Single()));
+        Assert.True(list.StillFits());
+
+        SaveAgain(report.SourcePath);
+
+        Assert.False(list.StillFits());
+        var again = DragSelection.Collect([SongRow(report)], job);
+        Assert.NotEqual(before, MidiNotes.Of(File.ReadAllBytes(again.Paths.Single())));
+    }
+
+    [Theory]
+    [InlineData(OutputFormat.GuitarPro)]
+    [InlineData(OutputFormat.GuitarProAndMidi)]
+    public void StillFits_IsFalseAfterAPartsGuitarProFileWasSavedAgain_AndANewListHasTheNewMusic(OutputFormat format)
+    {
+        var settings = Settings(change => change.Output.Format = format);
+        var report = RunSong(settings, "song.gp");
+        var job = JobOf(settings);
+        var list = DragSelection.Collect([PartRow(report, 0)], job);
+        var before = MidiNotes.Of(File.ReadAllBytes(list.Paths.Single()));
+        Assert.True(list.StillFits());
+
+        SaveAgain(report.Parts[0].Outputs.Single(path => path.EndsWith(".gp", StringComparison.OrdinalIgnoreCase)));
+
+        Assert.False(list.StillFits());
+        var again = DragSelection.Collect([PartRow(report, 0)], job);
+        Assert.NotEqual(before, MidiNotes.Of(File.ReadAllBytes(again.Paths.Single())));
+    }
+
+    [Fact]
+    public void StillFits_IsFalseAfterAFileWasDeleted()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+        var list = DragSelection.Collect([PartRow(report, 0)], JobOf(settings));
+
+        File.Delete(list.Paths.Single());
+
+        Assert.False(list.StillFits());
+    }
+
     [Fact]
     public void WholeSong_OfAFailedSong_IsLeftOutWithAPlainSentence()
     {

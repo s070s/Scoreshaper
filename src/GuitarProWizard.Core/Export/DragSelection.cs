@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
 
@@ -26,7 +27,10 @@ public static class DragSelection
         var reasons = new List<string>();
         var parts = new List<(DragRow Row, string MidiPath)>();
         var songsSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in rows)
+        var rowList = rows.ToList();
+        // Noted before any file is made, so a song saved while the list is being made counts as changed.
+        var sourceTimes = WriteTimesOfSources(rowList);
+        foreach (var row in rowList)
         {
             if (row.IsSong)
             {
@@ -50,8 +54,14 @@ public static class DragSelection
         }
 
         AddParts(parts, job, paths, reasons);
-        return new DragList { Paths = paths, LeftOutCount = reasons.Count, LeftOutText = DragMidi.LeftOutSentence(reasons) };
+        return new DragList { Paths = paths, LeftOutCount = reasons.Count, LeftOutText = DragMidi.LeftOutSentence(reasons), SourceTimes = sourceTimes };
     }
+
+    /// <summary>A song row is made from its song; a part row from any of its music files, whichever is the newest then.</summary>
+    private static Dictionary<string, DateTime> WriteTimesOfSources(IEnumerable<DragRow> rows) => rows
+        .SelectMany(row => row.IsSong ? [row.SourcePath] : row.Outputs.Where(PartPlayback.IsMusicFile))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(path => path, File.GetLastWriteTimeUtc, StringComparer.OrdinalIgnoreCase);
 
     private static void AddSong(DragRow song, DragJob job, List<string> paths, List<string> reasons)
     {
