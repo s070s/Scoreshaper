@@ -170,6 +170,24 @@ public sealed class ConvertOnlyTests : IDisposable
     }
 
     [Fact]
+    public async Task TextTab_NamesTheTracksWithoutStrings_InTheWarningsOfTheRun()
+    {
+        var report = await Run(Settings(OutputFormat.TextTab));
+
+        Assert.Contains("Tracks without strings are not in the text tab: Drums.", report.Parts.Single().Warnings);
+    }
+
+    [Fact]
+    public async Task TextTab_APlainGuitarSong_HasNoNotice()
+    {
+        File.WriteAllBytes(Path.Combine(input, SongName + ".gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 7.6 5.6 5.6 |")));
+
+        var report = await Run(Settings(OutputFormat.TextTab));
+
+        Assert.Empty(report.Parts.Single().Warnings);
+    }
+
+    [Fact]
     public async Task MusicXml_WhatTheFileCannotHold_IsAWarningOfTheRun()
     {
         File.WriteAllBytes(Path.Combine(input, SongName + ".gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6{v} 7.6{pm} 5.6 5.6 |")));

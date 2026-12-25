@@ -330,7 +330,7 @@ public sealed class TextTabReaderTests : IDisposable
     public void Read_ADropATabThatScoreShaperWrote_GivesTheSamePitches()
     {
         var score = TestSongs.FromAlphaTex("\\title \"A\" \\tuning E4 B3 G3 D3 A2 A1 . :4 0.6 3.6 0.5 0.1 |");
-        string text = GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]);
+        string text = GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]).Text;
 
         var read = Open(text);
 

@@ -20,7 +20,7 @@ public sealed class TextTabWriterTests : IDisposable
 
     private static string Lines(params string[] lines) => string.Join("\r\n", lines) + "\r\n";
 
-    private static string TabOf(Score score) => TextTabWriter.Write(score.Tracks[0]);
+    private static string TabOf(Score score) => TextTabWriter.Write(score.Tracks[0]).Text;
 
     [Fact]
     public void Write_ASmallSong_IsExactlyTheseRows()
@@ -183,6 +183,18 @@ public sealed class TextTabWriterTests : IDisposable
     }
 
     [Fact]
+    public void SaveTo_WarnsOfWhatTheTextDoesNotHold()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ro :8 5.6{tu 3} 5.6{tu 3} 5.6{tu 3} 7.6{gr} :4 8.6{lyrics \"la\"} r r | \\rc 2 :1 5.6 |");
+
+        var result = EditorTextTab.SaveTo(score, 0, Path.Combine(temp.Path, "W.txt"), isDemo: false);
+
+        Assert.Equal(
+            "The text tab does not hold: tuplets (1), repeats and jumps (2), lyrics (1). Grace notes stand in the text like ordinary notes.",
+            result.Warning);
+    }
+
+    [Fact]
     public void SaveTo_ADrumTrack_SaysItHasNoStrings_AndWritesNothing()
     {
         var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
@@ -212,7 +224,7 @@ public sealed class TextTabWriterTests : IDisposable
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Lead\" :4 5.6 5.6 5.6 5.6 |");
 
         Assert.Equal("My song - Lead.txt", EditorTextTab.SuggestedName("My song", score.Tracks[0]));
-        Assert.Equal(("", TabOf(score)), EditorTextTab.Make(score, 0, isDemo: false));
+        Assert.Equal(("", TabOf(score), ""), EditorTextTab.Make(score, 0, isDemo: false));
         Assert.Equal(EditorTextTab.NoStringsLine, EditorTextTab.Make(score, 3, isDemo: false).Problem);
     }
 

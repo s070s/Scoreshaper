@@ -349,13 +349,15 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     {
         if (Path.GetExtension(finalPath).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            string text = TextTabWriter.WriteAll(score);
-            if (text.Length == 0)
+            var written = TextTabWriter.WriteAll(score);
+            if (written.Text.Length == 0)
             {
                 return NoStringTrack;
             }
 
-            byte[] tab = TextTabWriter.ToBytes(text);
+            // A part at several speeds is written once per speed; its notices are said once.
+            report.Warnings.AddRange(written.Notices.Except(report.Warnings).ToList());
+            byte[] tab = TextTabWriter.ToBytes(written.Text);
             files.Add(new PartFile(plannedPath, finalPath) { Bytes = tab });
             return Stage(finalPath, tab, OutputValidator.CheckTextTab);
         }

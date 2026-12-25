@@ -13,7 +13,7 @@ public sealed class TextTabRoundTripTests
 
     private static Score ThroughText(Score score)
     {
-        string text = TextTabWriter.Write(score.Tracks[0]);
+        string text = TextTabWriter.Write(score.Tracks[0]).Text;
         var read = TextTabReader.Read(TextTabWriter.ToBytes(text), "R");
         Assert.Equal("", read.Message);
         Assert.Equal(0, read.IgnoredLines);

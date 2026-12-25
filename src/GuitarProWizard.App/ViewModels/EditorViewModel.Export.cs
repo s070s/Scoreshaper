@@ -85,9 +85,13 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        ShowSaveNotice(EditorExport.DoneLine(result.Files), NoticeKind.Success);
+        ShowDoneNotice(EditorExport.DoneLine(result.Files), result.Warning);
         SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
     }
+
+    /// <summary>The line of an export or copy that worked; with what the file leaves out it shows as a warning.</summary>
+    private void ShowDoneNotice(string line, string warning) =>
+        ShowSaveNotice(warning.Length > 0 ? $"{line} {warning}" : line, warning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
 
     /// <summary>File, Export as MusicXML…: the whole song as a .musicxml or .mxl file (EditorMusicXml does the work); what the file leaves out comes as a warning.</summary>
     private void ExportMusicXml()
@@ -236,12 +240,18 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        var (problem, text) = EditorTextTab.Make(current.Score, current.Cursor.Track, ProductInfo.IsDemo);
+        var (problem, text, warning) = EditorTextTab.Make(current.Score, current.Cursor.Track, ProductInfo.IsDemo);
         if (problem.Length == 0 && !Dialogs.PutOnClipboard(text))
         {
             problem = "Could not copy because another program is using the clipboard. Try again.";
         }
 
-        ShowSaveNotice(problem.Length > 0 ? problem : EditorTextTab.CopiedLine, problem.Length > 0 ? NoticeKind.Error : NoticeKind.Success);
+        if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
+            return;
+        }
+
+        ShowDoneNotice(EditorTextTab.CopiedLine, warning);
     }
 }

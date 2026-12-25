@@ -6,6 +6,9 @@ using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Export;
 
+/// <summary>The text of a tab, and the sentences that name what the text does not hold (empty when nothing was left out).</summary>
+public sealed record TextTabResult(string Text, IReadOnlyList<string> Notices);
+
 /// <summary>
 /// A string track as a text tab (File menu, Export as text tab…): rows of at most 80 characters (a bar that is wider than that has a row of its own), each with a line of bar numbers,
 /// the chord names above the bars that have them, and one line of dashes and fret numbers per string, the highest string first, starting with the string's letter. The notes
@@ -45,11 +48,19 @@ public static class TextTabWriter
     /// <summary>
     /// The text tabs of every track with strings, one after the other, each under a line with the name of its track ("" for a song without such a track); the file of a whole song.
     /// </summary>
-    public static string WriteAll(Score score)
+    public static TextTabResult WriteAll(Score score)
     {
-        var sections = score.Tracks.Where(track => StringedStaff(track) is not null)
-            .Select(track => HeadingOf(track) + LineEnd + Write(track));
-        return string.Concat(sections);
+        var tracks = score.Tracks.Where(track => StringedStaff(track) is not null).ToList();
+        var sections = tracks.Select(track => HeadingOf(track) + LineEnd + TextOf(track));
+        var notices = new List<string>();
+        var leftOut = score.Tracks.Where(track => StringedStaff(track) is null).Select(HeadingOf).ToList();
+        if (leftOut.Count > 0)
+        {
+            notices.Add($"Tracks without strings are not in the text tab: {string.Join(", ", leftOut)}.");
+        }
+
+        notices.AddRange(TextTabNotices.For(score, tracks.Select(track => StringedStaff(track)!).ToList()));
+        return new TextTabResult(string.Concat(sections), notices);
     }
 
     private static string HeadingOf(Track track)
@@ -59,7 +70,13 @@ public static class TextTabWriter
     }
 
     /// <summary>The text tab of the track: every bar, in rows. Throws <see cref="ArgumentException"/> for a track without strings (<see cref="StringedStaff"/> says which).</summary>
-    public static string Write(Track track)
+    public static TextTabResult Write(Track track)
+    {
+        string text = TextOf(track);
+        return new TextTabResult(text, TextTabNotices.For(track.Score, [StringedStaff(track)!]));
+    }
+
+    private static string TextOf(Track track)
     {
         var staff = StringedStaff(track) ?? throw new ArgumentException("The track has no strings.", nameof(track));
         var labels = LabelsOf(staff);
