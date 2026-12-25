@@ -6,22 +6,34 @@ namespace GuitarProWizard.Tests.SettingsChecks;
 public class LookChoicesTests
 {
     [Theory]
-    [InlineData(LookTheme.Windows, "Fluent.xaml")]
-    [InlineData(LookTheme.Light, "Fluent.Light.xaml")]
-    [InlineData(LookTheme.Dark, "Fluent.Dark.xaml")]
-    public void FluentDictionary_NamesTheFileOfEachTheme(LookTheme theme, string expected) =>
-        Assert.Equal(expected, LookChoices.FluentDictionary(theme));
+    [InlineData(LookTheme.Windows, false, "Fluent.Light.xaml")]
+    [InlineData(LookTheme.Windows, true, "Fluent.Dark.xaml")]
+    [InlineData(LookTheme.Light, true, "Fluent.Light.xaml")]
+    [InlineData(LookTheme.Dark, false, "Fluent.Dark.xaml")]
+    public void FluentDictionary_NamesTheFileOfEachTheme(LookTheme theme, bool windowsIsDark, string expected) =>
+        Assert.Equal(expected, LookChoices.FluentDictionary(theme, highContrast: false, windowsIsDark));
 
     [Theory]
     [InlineData(LookTheme.Windows)]
     [InlineData(LookTheme.Light)]
     [InlineData(LookTheme.Dark)]
-    public void FluentDictionary_HighContrast_AlwaysFollowsWindows(LookTheme theme) =>
-        Assert.Equal("Fluent.xaml", LookChoices.FluentDictionary(theme, highContrast: true));
+    public void FluentDictionary_HighContrast_NamesTheContrastColours(LookTheme theme)
+    {
+        Assert.Equal("Fluent.HC.xaml", LookChoices.FluentDictionary(theme, highContrast: true, windowsIsDark: false));
+        Assert.Equal("Fluent.HC.xaml", LookChoices.FluentDictionary(theme, highContrast: true, windowsIsDark: true));
+    }
 
     [Fact]
-    public void FluentDictionary_NoHighContrast_KeepsTheChosenTheme() =>
-        Assert.Equal("Fluent.Dark.xaml", LookChoices.FluentDictionary(LookTheme.Dark, highContrast: false));
+    public void FluentDictionary_NeverNamesTheBareFile()
+    {
+        bool[] switches = [false, true];
+        var names = from theme in Enum.GetValues<LookTheme>()
+                    from highContrast in switches
+                    from windowsIsDark in switches
+                    select LookChoices.FluentDictionary(theme, highContrast, windowsIsDark);
+
+        Assert.DoesNotContain("Fluent.xaml", names);
+    }
 
     [Theory]
     [InlineData(LookTheme.Windows, true, true)]

@@ -27,7 +27,7 @@ public readonly record struct Rgb(byte Red, byte Green, byte Blue);
 public static class LookChoices
 {
     /// <summary>The Windows 11 (Fluent) dictionaries of WPF, in PresentationFramework.Fluent under Themes/.</summary>
-    public const string FluentFollowingWindows = "Fluent.xaml";
+    public const string FluentHighContrast = "Fluent.HC.xaml";
     public const string FluentLight = "Fluent.Light.xaml";
     public const string FluentDark = "Fluent.Dark.xaml";
 
@@ -42,16 +42,19 @@ public static class LookChoices
     public const double HoverStrength = 0.94;
     public const double PressedStrength = 0.88;
 
-    /// <summary>Under Windows high contrast the app always follows Windows, whatever Theme says, so the high-contrast colours show.</summary>
-    public static string FluentDictionary(LookTheme theme, bool highContrast) =>
-        highContrast ? FluentFollowingWindows : FluentDictionary(theme);
-
-    public static string FluentDictionary(LookTheme theme) => theme switch
+    /// <summary>
+    /// The dictionary for the window now. Each of the three holds every colour; the bare Fluent.xaml of WPF holds none, so it is never named. Under
+    /// Windows high contrast the contrast colours show, whatever Theme says.
+    /// </summary>
+    public static string FluentDictionary(LookTheme theme, bool highContrast, bool windowsIsDark)
     {
-        LookTheme.Light => FluentLight,
-        LookTheme.Dark => FluentDark,
-        _ => FluentFollowingWindows,
-    };
+        if (highContrast)
+        {
+            return FluentHighContrast;
+        }
+
+        return IsDark(theme, windowsIsDark) ? FluentDark : FluentLight;
+    }
 
     /// <summary>True when the window is dark now: Dark always, Light never, Windows when Windows is.</summary>
     public static bool IsDark(LookTheme theme, bool windowsIsDark) => theme switch

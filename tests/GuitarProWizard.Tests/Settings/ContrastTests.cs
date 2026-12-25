@@ -99,7 +99,7 @@ public class ContrastTests
         // The owner settled "automatic when Windows is in it, no new switch": AppLook reads SystemParameters.HighContrast, and every theme then gives Windows' own colours.
         Assert.DoesNotContain(typeof(LookSettings).GetProperties(), property => property.Name.Contains("Contrast", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(typeof(EditorSettings).GetProperties(), property => property.Name.Contains("Contrast", StringComparison.OrdinalIgnoreCase));
-        Assert.All(Enum.GetValues<LookTheme>(), theme => Assert.Equal("Fluent.xaml", LookChoices.FluentDictionary(theme, highContrast: true)));
+        Assert.All(Enum.GetValues<LookTheme>(), theme => Assert.Equal("Fluent.HC.xaml", LookChoices.FluentDictionary(theme, highContrast: true, windowsIsDark: false)));
     }
 
     private static IEnumerable<(string Name, Rgb Foreground, Rgb Background, double Minimum)> PairsOf(ThemeColours theme)

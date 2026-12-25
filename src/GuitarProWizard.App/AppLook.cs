@@ -68,8 +68,9 @@ internal static class AppLook
         ResourceDictionary resources = Application.Current.Resources;
         // High contrast wins over every Look choice: Windows' own colours show everywhere, as in the piano roll and the notices.
         bool highContrast = SystemParameters.HighContrast;
-        bool isDark = LookChoices.IsDark(current.Theme, WindowsIsDark);
-        UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme, highContrast));
+        bool windowsIsDark = WindowsIsDark;
+        bool isDark = LookChoices.IsDark(current.Theme, windowsIsDark);
+        UseFluentDictionary(resources, LookChoices.FluentDictionary(current.Theme, highContrast, windowsIsDark));
 
         Rgb? mainColour = highContrast ? null : LookChoices.MainColourFor(current.MainColour, isDark);
         Color windowsAccent = highContrast ? SystemColors.HighlightColor : isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
@@ -87,7 +88,7 @@ internal static class AppLook
         ScoreColoursChanged?.Invoke();
     }
 
-    /// <summary>Replaces the merged Fluent dictionary (Fluent.xaml follows Windows, Fluent.Light.xaml and Fluent.Dark.xaml force one) when another one is needed.</summary>
+    /// <summary>Replaces the merged Fluent dictionary (Fluent.Light.xaml, Fluent.Dark.xaml or the contrast colours of Fluent.HC.xaml) when another one is needed.</summary>
     private static void UseFluentDictionary(ResourceDictionary resources, string dictionaryName)
     {
         var source = new Uri(FluentPackFolder + dictionaryName);
