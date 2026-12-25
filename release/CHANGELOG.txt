@@ -157,6 +157,7 @@ Editing
 - Play from bar starts at the bar you typed, also when a loop lies before it.
 - A track that is muted or soloed in the song file shows it, and Duplicate track copies the keyswitches too.
 - Changing the fret of a bent note that is held into the next one no longer leads to an error when you take the bend off, and the next note is drawn at its own height.
+- Remap pitches gives drums rows of their own, so changing a note no longer changes a drum with the same number; it says how to use its rows and refuses a selection without notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -373,6 +374,8 @@ Results
 - Japanese, Chinese, Korean and similar letters print; letters that cannot be printed as written are named.
 - Sheets of all tracks of some songs no longer show the silent tracks on every line, so they have far fewer pages.
 - Song check counts strings as Guitar Pro does: 1 is the highest.
+- Closing asks before it throws away the notes found in a sound file.
+- Selecting many songs no longer freezes the window: their MIDI files are made when you drag or copy them.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -399,6 +402,8 @@ Windows
 - The keyboard gets into the Tracks, Keys and off-scale boxes, and Hide empty staves is also in the View menu.
 - The Chord box grid says the string, fret and dot as you move and set dots.
 - The waveform of an audio file you add appears at once, without pressing Play first.
+- Starting ScoreShaper a second time brings the open window to the front.
+- After Stop, All settings reads tunings, keys and tracks again when you open the page the next time.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
