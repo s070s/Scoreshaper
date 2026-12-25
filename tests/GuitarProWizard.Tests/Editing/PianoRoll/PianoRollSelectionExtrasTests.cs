@@ -333,11 +333,13 @@ public class PianoRollSelectionExtrasTests
     {
         var box = new RollNoteBox(0, 1920, 40, 42);
 
-        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 500, 1920));
-        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 3840, 1920));
-        Assert.Equal(2, RollSelectionExtras.RepeatCount(box, 3841, 1920));
-        Assert.Equal(3, RollSelectionExtras.RepeatCount(box, 5760 + 1, 1920));
-        Assert.Equal(RollSelectionExtras.MostRepeats, RollSelectionExtras.RepeatCount(box, 1_000_000_000, 1920));
+        long[] every1920 = [.. Enumerable.Range(1, 100).Select(copy => copy * 1920L)];
+
+        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 500, every1920));
+        Assert.Equal(1, RollSelectionExtras.RepeatCount(box, 3840, every1920));
+        Assert.Equal(2, RollSelectionExtras.RepeatCount(box, 3841, every1920));
+        Assert.Equal(3, RollSelectionExtras.RepeatCount(box, 5760 + 1, every1920));
+        Assert.Equal(RollSelectionExtras.MostRepeats, RollSelectionExtras.RepeatCount(box, 1_000_000_000, every1920));
     }
 
     [Fact]
@@ -346,14 +348,15 @@ public class PianoRollSelectionExtrasTests
         var screen = Open(TwoNotes);
         var model = ModelOf(screen.Score);
         var selected = PickAll(screen.Score);
-        long distance = RollOperations.RepeatDistance(screen.Score, model, selected, Quarter);
+        var shifts = RollOperations.RepeatShifts(screen.Score, model, selected, 3, Quarter);
+        long distance = shifts[0];
         var box = RollNoteBox.Of(RollSelectionExtras.NotesOf(model, selected));
 
         Assert.Equal(BarTicks, distance);
         Assert.NotNull(box);
         Assert.True(box.EndTick - box.StartTick < distance);
-        Assert.Equal(2, RollSelectionExtras.RepeatCount(box, box.EndTick + distance + 1, distance));
-        Assert.Equal(3, RollSelectionExtras.RepeatCount(box, box.EndTick + (2 * distance) + 1, distance));
+        Assert.Equal(2, RollSelectionExtras.RepeatCount(box, box.EndTick + distance + 1, shifts));
+        Assert.Equal(3, RollSelectionExtras.RepeatCount(box, box.EndTick + (2 * distance) + 1, shifts));
     }
 
     [Fact]

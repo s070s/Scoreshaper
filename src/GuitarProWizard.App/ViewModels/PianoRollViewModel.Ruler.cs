@@ -37,7 +37,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var step = GridStep;
-        rulerDrag.Press(x, View, Model!.Time, new RollRulerSettings(EffectiveLoop(), step.Ticks, SnapsToGrid));
+        rulerDrag.Press(x, View, Model!.Time, new RollRulerSettings(EffectiveLoop(), step.ExactTicks, SnapsToGrid));
         return true;
     }
 

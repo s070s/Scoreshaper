@@ -168,7 +168,7 @@ public sealed partial class PianoRollViewModel
         }
 
         EnterOpenMidiChord();
-        long nextTick = RollStepEntry.TickAfterRest(stepEntry.TickFor(CursorTick()), KeyContext());
+        long nextTick = RollStepEntry.TickAfterRest(Model!.Time, stepEntry.TickFor(CursorTick()), KeyContext());
         MovePlayTo(nextTick);
         stepEntry.Entered(CursorTick(), nextTick);
     }

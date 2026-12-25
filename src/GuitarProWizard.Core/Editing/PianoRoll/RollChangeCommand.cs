@@ -67,6 +67,9 @@ public sealed class RollChangeCommand(
 
     public string Description => description;
 
+    /// <summary>The notes the command adds, in the order given.</summary>
+    public IReadOnlyList<RollNoteChange> Additions => additions;
+
     /// <summary>The grid step the notes were placed on, in ticks (0 = none), and its tuplet (none for a straight step).</summary>
     public int GridStepTicks => gridStepTicks;
 

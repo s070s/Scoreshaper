@@ -146,6 +146,8 @@ public static partial class RollOperations
     public static long MillisecondsToTicks(double milliseconds, double tempo) =>
         (long)Math.Round(milliseconds * tempo * TicksPerQuarter / MillisecondsPerMinute);
 
+    private const string CannotRingLonger = "The selected notes cannot ring longer: the next note of the same pitch or on the same string starts where they end.";
+
     /// <summary>
     /// Fixed length percent, the gate (FR-E43): every selected note sounds the percentage of its written length (staccato below 100, legato at 100, ringing
     /// into the next note above). The written note stays as it is; the sound length is an exact value (rounded in a Guitar Pro save).
@@ -163,22 +165,69 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        var changing = chosen.Notes.Where(note => GateTicks(note, percent) != note.SoundTicks).ToList();
+        var room = percent > 100 ? RoomToRing(model) : [];
+        var changing = chosen.Notes.Where(note => GateTicks(note, percent, room) != note.SoundTicks).ToList();
         if (changing.Count == 0)
         {
-            return RollOperationResult.Refused("The selected notes already have that length percent.");
+            bool isStopped = chosen.Notes.Any(note => GateTicks(note, percent, room) < GateTicks(note, percent, []));
+            return RollOperationResult.Refused(isStopped ? CannotRingLonger : "The selected notes already have that length percent.");
         }
 
         var removals = changing.Select(note => note.Item).ToList();
         var changes = changing
-            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, GateTicks(note, percent), note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart))
+            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, GateTicks(note, percent, room), note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart))
             .ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Fixed length percent");
     }
 
     // ----- Helpers -----
 
-    private static int GateTicks(RollNote note, int percent) => Math.Max(1, (int)Math.Round(note.WrittenTicks * percent / 100.0));
+    /// <summary>The sound length of the percentage; past the written length only as far as the note has room to ring on.</summary>
+    private static int GateTicks(RollNote note, int percent, Dictionary<SelectedItem, long> room)
+    {
+        int wanted = Math.Max(1, (int)Math.Round(note.WrittenTicks * percent / 100.0));
+        if (!room.TryGetValue(note.Item, out long ticks))
+        {
+            return wanted;
+        }
+
+        return (int)Math.Min(wanted, Math.Max(note.WrittenTicks, ticks));
+    }
+
+    /// <summary>
+    /// How long each note can sound: to where the next note of its pitch or on its string is written, which cannot sound beside it. A note with no such
+    /// note after it has no entry.
+    /// </summary>
+    private static Dictionary<SelectedItem, long> RoomToRing(RollModel model)
+    {
+        var room = new Dictionary<SelectedItem, long>();
+        var nextOfPitch = new Dictionary<int, long>();
+        var nextOnString = new Dictionary<int, long>();
+        var chords = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace).GroupBy(note => note.WrittenStart).OrderByDescending(chord => chord.Key);
+        foreach (var chord in chords)
+        {
+            foreach (var note in chord)
+            {
+                long next = nextOfPitch.GetValueOrDefault(note.Pitch, long.MaxValue);
+                next = note.StringNumber is { } line ? Math.Min(next, nextOnString.GetValueOrDefault(line, long.MaxValue)) : next;
+                if (next < long.MaxValue)
+                {
+                    room[note.Item] = next - note.Start;
+                }
+            }
+
+            foreach (var note in chord)
+            {
+                nextOfPitch[note.Pitch] = chord.Key;
+                if (note.StringNumber is { } line)
+                {
+                    nextOnString[line] = chord.Key;
+                }
+            }
+        }
+
+        return room;
+    }
 
     /// <summary>Where the written start of the note lies when the time from first to last is turned round: its end takes the place of its start.</summary>
     private static long MirroredWrittenStart(RollNote note, long first, long last) =>

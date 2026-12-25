@@ -164,7 +164,7 @@ public sealed partial class PianoRollViewModel
         }
 
         // The cursor goes to the next step, so the score shows where the next chord lands; the roll keeps the exact place itself when the cursor cannot stand there.
-        long nextTick = tick + RollStepEntry.StepTicks(context);
+        long nextTick = RollStepEntry.TickAfterRest(Model!.Time, tick, context);
         MovePlayTo(nextTick);
         stepEntry.Entered(CursorTick(), nextTick);
         if (edit.Area is { } area)

@@ -21,7 +21,7 @@ public sealed record RollTimeRange(long Start, long End)
     }
 
     /// <summary>Both ends moved to the nearest grid line (see <see cref="RollGrid.Snap"/>), earlier end first.</summary>
-    public RollTimeRange Snapped(RollTimeMap time, int stepTicks)
+    public RollTimeRange Snapped(RollTimeMap time, double stepTicks)
     {
         var range = Normalized();
         return new RollTimeRange(RollGrid.Snap(time, range.Start, stepTicks), RollGrid.Snap(time, range.End, stepTicks));

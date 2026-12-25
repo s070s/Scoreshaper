@@ -66,9 +66,8 @@ public static class RollMidiImport
 
         var chosen = firstPartOnly ? parts.Take(1) : parts;
         int stepTicks = context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
-        var clip = ClipNotes(model.Time, song, chosen.SelectMany(part => part.Notes).ToList(), stepTicks, dropTick);
-        var present = RollKeyEdits.EditedNotes(model).Select(note => (note.Start, note.Pitch)).ToHashSet();
-        var added = clip.Where(note => !present.Contains((note.Start, note.Pitch))).ToList();
+        var clip = ClipNotes(model.Time, song, chosen.SelectMany(part => part.Notes).ToList(), context.TripletGrid.ExactStepTicks(stepTicks), dropTick);
+        var added = clip.Where(note => !model.HasNoteWrittenAt(note.Start, note.Pitch)).ToList();
         if (added.Count == 0)
         {
             return RollKeyEdit.Refused(AllThere);
@@ -85,7 +84,7 @@ public static class RollMidiImport
     /// The notes in the roll's ticks, on the grid, one per start and pitch (the longest wins, then the loudest), and no note running into the next note
     /// of its own pitch.
     /// </summary>
-    private static List<ClipNote> ClipNotes(RollTimeMap time, MidiSong song, List<MidiNote> notes, int stepTicks, long? dropTick)
+    private static List<ClipNote> ClipNotes(RollTimeMap time, MidiSong song, List<MidiNote> notes, double stepTicks, long? dropTick)
     {
         double toRoll = (double)BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
         long firstStart = (long)Math.Round(notes.Min(note => note.StartTick) * toRoll);
@@ -111,13 +110,13 @@ public static class RollMidiImport
         return [.. result.Where(note => note.Length > 0).OrderBy(note => note.Start).ThenBy(note => note.Pitch)];
     }
 
-    private static ClipNote OnGrid(RollTimeMap time, MidiNote note, double toRoll, long shift, int stepTicks)
+    private static ClipNote OnGrid(RollTimeMap time, MidiNote note, double toRoll, long shift, double stepTicks)
     {
         long start = Math.Max(0, (long)Math.Round(note.StartTick * toRoll) + shift);
         long length = (long)Math.Round((note.EndTick - note.StartTick) * toRoll);
-        long steps = Math.Max(1, (long)Math.Round(length / (double)stepTicks));
+        long steps = Math.Max(1, (long)Math.Round(length / stepTicks));
         long snappedStart = time.BarCount == 0 ? start : RollGrid.Snap(time, start, stepTicks, allowsPastEnd: true);
         int velocity = Math.Clamp(note.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
-        return new ClipNote(snappedStart, steps * stepTicks, note.Pitch, velocity);
+        return new ClipNote(snappedStart, (long)Math.Round(steps * stepTicks), note.Pitch, velocity);
     }
 }

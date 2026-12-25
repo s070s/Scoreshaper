@@ -76,6 +76,9 @@ public abstract record RollAction;
 /// <summary>One song edit (one undo step).</summary>
 public sealed record RollEdit(RollChangeCommand Command) : RollAction;
 
+/// <summary>Nothing is changed; the sentence says why.</summary>
+public sealed record RollMessage(string Text) : RollAction;
+
 /// <summary>A pitch-curve edit of the Point tool (one undo step): a point added, moved or deleted.</summary>
 public sealed record RollCurveEdit(RollCurvePointCommand Command) : RollAction;
 

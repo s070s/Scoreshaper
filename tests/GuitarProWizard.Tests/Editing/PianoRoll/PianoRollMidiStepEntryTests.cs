@@ -43,7 +43,7 @@ public class PianoRollMidiStepEntryTests
             place.Entered(0, tick + RollStepEntry.StepTicks(Context));
         }
 
-        public void Rest() => place.Entered(0, RollStepEntry.TickAfterRest(place.TickFor(0), Context));
+        public void Rest() => place.Entered(0, RollStepEntry.TickAfterRest(RollTimeMap.From(new AlphaTab.Model.Score()), place.TickFor(0), Context));
 
         public string Notes() => string.Join(" ", RollKeyEdits.EditedNotes(Model).Select(note => $"{note.Start}+{note.SoundTicks}:{note.Pitch}@{note.Velocity}"));
     }

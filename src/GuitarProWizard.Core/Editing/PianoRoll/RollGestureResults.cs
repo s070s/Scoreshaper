@@ -132,7 +132,7 @@ public sealed partial class RollGestures
     private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description, bool addsBarsAtEnd = false) =>
         new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid, addsBarsAtEnd));
 
-    private RollEdit? AddNoteResult(long start, int ticks)
+    private RollAction? AddNoteResult(long start, int ticks)
     {
         if (pressedOnDrums)
         {
@@ -141,6 +141,11 @@ public sealed partial class RollGestures
 
         int length = Math.Max(MinimumTicks, ticks);
         int pitch = Locked(anchorPitch);
+        if (Model.HasNoteWrittenAt(start, pitch))
+        {
+            return new RollMessage(RollKeyEdits.NoteIsThere);
+        }
+
         pitchesToHear = [pitch];
         // Drawing after the last bar adds the empty bars the note needs, in the same undo step (FR-A21).
         return Edit([], [new RollNoteChange(start, length, length, pitch)], "Add note", addsBarsAtEnd: true);

@@ -12,7 +12,10 @@ public static partial class RollOperations
 
     public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
 
-    /// <summary>Duplicate before (FR-E10): copies of the selected notes right before the selection, as far back as the selection is long (rounded up to the grid); the originals are kept.</summary>
+    /// <summary>
+    /// Duplicate before (FR-E10): copies of the selected notes before the selection, the originals kept. A selection that starts on a bar line goes back
+    /// whole bars until it fits before its own start; any other one as far back as it is long (rounded up to the grid).
+    /// </summary>
     public static RollOperationResult DuplicateBefore(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
@@ -21,9 +24,8 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        long selectionStart = chosen.Notes.Min(note => note.Start);
-        long span = RoundedSpan(model, chosen.Notes, stepTicks);
-        if (selectionStart - span < model.Time.BarStart(0))
+        long span = DistanceBack(model.Time, chosen.Notes, tripletGrid.ExactStepTicks(stepTicks));
+        if (span == 0)
         {
             return RollOperationResult.Refused("The copies would start before the beginning of the song. There is not enough room before the selection.");
         }
@@ -61,7 +63,8 @@ public static partial class RollOperations
 
         long selectionStart = chosen.Notes.Min(note => note.Start);
         // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars.
-        long span = RoundedSpan(model, chosen.Notes, stepTicks, keepsBars: false);
+        long end = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        long span = RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart;
         long rounds = (windowEnd - windowStart + span - 1) / span;
         if (rounds * chosen.Notes.Count > MostNotesIntoTime)
         {
@@ -84,8 +87,8 @@ public static partial class RollOperations
     }
 
     /// <summary>
-    /// Repeat (FR-D11): <paramref name="copies"/> copies of the selected notes, one after the other, the first right after the selection (as far on as the
-    /// selection is long, rounded up to the grid, like Duplicate after); the originals are kept. A click on the repeat button makes one copy.
+    /// Repeat (FR-D11): <paramref name="copies"/> copies of the selected notes, one after the other, each placed after the one before it as Duplicate after
+    /// places its copy (<see cref="CopyShifts"/>); the originals are kept. A click on the repeat button makes one copy.
     /// </summary>
     public static RollOperationResult Repeat(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, GridTuplet tripletGrid = default)
     {
@@ -105,25 +108,21 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select fewer notes or make fewer copies.");
         }
 
-        long span = RoundedSpan(model, chosen.Notes, stepTicks);
-        long selectionEnd = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
-        long copiesEnd = selectionEnd + (span * copies);
+        var shifts = CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
+        long copiesEnd = WrittenEnd(chosen.Notes) + shifts[^1];
         if (copiesEnd > model.Time.SongEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, copiesEnd));
         }
 
-        var made = new List<RollNoteChange>();
-        for (int round = 1; round <= copies; round++)
-        {
-            made.AddRange(chosen.Notes.Select(note => CopyMovedBy(note, span * round)));
-        }
+        var made = shifts.SelectMany(shift => chosen.Notes.Select(note => CopyMovedBy(note, shift))).ToList();
 
         return RollOperationSupport.Make(model, chosen, [], made, "Repeat", stepTicks, tripletGrid);
     }
 
     /// <summary>The faint marks of the copies <see cref="Repeat"/> would make, to show while the repeat button is dragged; none when the selection cannot be repeated.</summary>
-    public static IReadOnlyList<RollGhost> RepeatGhosts(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks)
+    public static IReadOnlyList<RollGhost> RepeatGhosts(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0 || copies * chosen.Notes.Count > MostNotesIntoTime)
@@ -131,36 +130,89 @@ public static partial class RollOperations
             return [];
         }
 
-        long span = RoundedSpan(model, chosen.Notes, stepTicks);
-        return [.. Enumerable.Range(1, copies).SelectMany(round => chosen.Notes.Select(note => new RollGhost(note.Start + (span * round), note.SoundTicks, note.Pitch, IsErase: false)))];
+        var shifts = CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
+        return [.. shifts.SelectMany(shift => chosen.Notes.Select(note => new RollGhost(note.Start + shift, note.SoundTicks, note.Pitch, IsErase: false)))];
     }
 
-    /// <summary>The distance between a note and its copy that <see cref="Repeat"/> and <see cref="RepeatGhosts"/> use; 0 when the selection cannot be repeated.</summary>
-    public static long RepeatDistance(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks)
+    /// <summary>
+    /// How far each of the first <paramref name="copies"/> copies of <see cref="Repeat"/> and <see cref="RepeatGhosts"/> is from the selection; empty when the
+    /// selection cannot be repeated.
+    /// </summary>
+    public static IReadOnlyList<long> RepeatShifts(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
-        return chosen.Refusal.Length > 0 ? 0 : RoundedSpan(model, chosen.Notes, stepTicks);
+        return chosen.Refusal.Length > 0 ? [] : CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
     }
 
     // ----- Helpers -----
 
+    // The start, end and bars of a selection are the written ones: a note only heard past a bar line does not make the selection a bar longer.
+
+    private static long WrittenStartOf(IReadOnlyList<RollNote> notes) => notes.Min(note => note.WrittenStart);
+
+    private static long WrittenEnd(IReadOnlyList<RollNote> notes) => notes.Max(note => note.WrittenStart + note.WrittenTicks);
+
+    private static bool StartsOnABarLine(RollTimeMap time, long tick) => tick == time.BarStart(time.BarAt(tick));
+
     /// <summary>
-    /// How far the selection reaches from its first start to its last end, rounded up to the grid: the distance between a note and its copy. A selection
-    /// that starts on a bar line is a bar-long idea, so its distance is rounded up to whole bars (the length of its first bar) and the copy starts on a bar line.
+    /// How far each copy is from the selection. A selection that starts on a bar line is a bar-long idea: every copy starts at the end of the bar in which the
+    /// one before it ends, whatever the time signatures. Any other selection is rounded up to the grid and copied at that distance.
     /// </summary>
-    private static long RoundedSpan(RollModel model, IReadOnlyList<RollNote> notes, int stepTicks, bool keepsBars = true)
+    private static List<long> CopyShifts(RollTimeMap time, IReadOnlyList<RollNote> notes, int copies, double stepTicks)
     {
-        long start = notes.Min(note => note.Start);
-        long end = notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
-        int firstBar = model.Time.BarAt(start);
-        long barTicks = model.Time.BarEnd(firstBar) - model.Time.BarStart(firstBar);
-        if (keepsBars && start == model.Time.BarStart(firstBar) && barTicks > 0)
+        long start = WrittenStartOf(notes);
+        long end = WrittenEnd(notes);
+        if (!StartsOnABarLine(time, start))
         {
-            long wholeBars = Math.Max(1, (end - start + barTicks - 1) / barTicks);
-            return wholeBars * barTicks;
+            long distance = RollOperationSupport.RoundUpToGrid(time, end, stepTicks) - start;
+            return [.. Enumerable.Range(1, copies).Select(round => distance * round)];
         }
 
-        return RollOperationSupport.RoundUpToGrid(model.Time, end, stepTicks) - start;
+        var shifts = new List<long>();
+        long copyStart = start;
+        for (int round = 0; round < copies; round++)
+        {
+            copyStart = BarEndAfter(time, copyStart + (end - start));
+            shifts.Add(copyStart - start);
+        }
+
+        return shifts;
+    }
+
+    /// <summary>The end of the bar in which something ending at the tick ends (a bar line ends the bar before it); after the song its last bar length repeats.</summary>
+    private static long BarEndAfter(RollTimeMap time, long end)
+    {
+        if (end <= time.SongEnd)
+        {
+            return time.BarEnd(time.BarAt(end - 1));
+        }
+
+        long lastBarTicks = Math.Max(1, time.SongEnd - time.BarStart(time.BarCount - 1));
+        long barsPast = (end - time.SongEnd + lastBarTicks - 1) / lastBarTicks;
+        return time.SongEnd + (barsPast * lastBarTicks);
+    }
+
+    /// <summary>How far before the selection Duplicate before puts its copy; 0 when there is no room.</summary>
+    private static long DistanceBack(RollTimeMap time, IReadOnlyList<RollNote> notes, double stepTicks)
+    {
+        long start = WrittenStartOf(notes);
+        long length = WrittenEnd(notes) - start;
+        if (!StartsOnABarLine(time, start))
+        {
+            long distance = RollOperationSupport.RoundUpToGrid(time, start + length, stepTicks) - start;
+            return start - distance < time.BarStart(0) ? 0 : distance;
+        }
+
+        for (int bar = time.BarAt(start) - 1; bar >= 0; bar--)
+        {
+            if (time.BarStart(bar) + length <= start)
+            {
+                return start - time.BarStart(bar);
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>A copy of the note moved by ticks; it comes from the note, so it keeps its techniques and exact values, and a strummed chord stays one beat.</summary>

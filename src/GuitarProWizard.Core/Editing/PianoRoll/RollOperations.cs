@@ -13,7 +13,10 @@ public static partial class RollOperations
 {
     private const int HighestPitch = 127;
 
-    /// <summary>Duplicate after (FR-E09): copies of the selected notes right after the selection, the originals kept (GL17: refused when the copies do not fit).</summary>
+    /// <summary>
+    /// Duplicate after (FR-E09): copies of the selected notes after the selection (<see cref="CopyShifts"/>), the originals kept (GL17: refused when the
+    /// copies do not fit).
+    /// </summary>
     public static RollOperationResult DuplicateAfter(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
@@ -22,10 +25,8 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        long selectionStart = chosen.Notes.Min(note => note.Start);
-        long selectionEnd = chosen.Notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
-        long shift = RoundedSpan(model, chosen.Notes, stepTicks);
-        long copiesEnd = selectionEnd + shift;
+        long shift = CopyShifts(model.Time, chosen.Notes, 1, tripletGrid.ExactStepTicks(stepTicks))[0];
+        long copiesEnd = WrittenEnd(chosen.Notes) + shift;
         if (copiesEnd > model.Time.SongEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, copiesEnd));
@@ -46,10 +47,17 @@ public static partial class RollOperations
 
         var removals = new List<SelectedItem>();
         var joined = new List<RollNoteChange>();
+        var voice = RollOperationSupport.EditedNotes(model);
         foreach (var samePitch in chosen.Notes.GroupBy(note => note.Pitch))
         {
             foreach (var group in TouchingGroups(samePitch.OrderBy(note => note.Start).ToList()).Where(group => group.Count > 1))
             {
+                if (NoteInTheWay(voice, group) is { } blocking)
+                {
+                    int bar = model.Time.BarAt(blocking.WrittenStart) + 1;
+                    return RollOperationResult.Refused($"Nothing was changed. Another note on the same string stands between the notes to join, in bar {bar}. Move it to another string first, or join fewer notes.");
+                }
+
                 removals.AddRange(group.Select(note => note.Item));
                 joined.Add(JoinedNote(group));
             }
@@ -106,7 +114,7 @@ public static partial class RollOperations
         var pieces = new List<RollNoteChange>();
         foreach (var note in chosen.Notes.Where(note => note.SoundTicks > stepTicks))
         {
-            var cutPoints = CutPoints(model.Time, note, stepTicks);
+            var cutPoints = CutPoints(model.Time, note, tripletGrid.ExactStepTicks(stepTicks));
             if (cutPoints.Count < 3)
             {
                 continue;
@@ -352,6 +360,20 @@ public static partial class RollOperations
         return groups;
     }
 
+    /// <summary>A note outside the group on the string of its first note that starts while the joined note would be held; null when there is none.</summary>
+    private static RollNote? NoteInTheWay(List<RollNote> voice, List<RollNote> group)
+    {
+        var first = group[0];
+        if (first.StringNumber is null)
+        {
+            return null;
+        }
+
+        long end = group.Max(note => note.WrittenStart + note.WrittenTicks);
+        return voice.FirstOrDefault(note => note.StringNumber == first.StringNumber && !note.IsGrace
+            && note.WrittenStart > first.WrittenStart && note.WrittenStart < end && !group.Contains(note));
+    }
+
     /// <summary>One note from the first start to the last end of the group; it comes from the first note, so it keeps that note's techniques.</summary>
     private static RollNoteChange JoinedNote(List<RollNote> group)
     {
@@ -380,7 +402,7 @@ public static partial class RollOperations
     }
 
     /// <summary>The note's start, every grid line inside the note, and its end.</summary>
-    private static List<long> CutPoints(RollTimeMap time, RollNote note, int stepTicks)
+    private static List<long> CutPoints(RollTimeMap time, RollNote note, double stepTicks)
     {
         long end = note.Start + note.SoundTicks;
         var points = new List<long> { note.Start };

@@ -123,7 +123,7 @@ public sealed partial class PianoRollViewModel
         switch (extrasDrag)
         {
             case ExtrasDrag.TimeHandle:
-                TimeSelection = RollSelectionExtras.ResizeTime(timeBeforeDrag!, draggedTimeHandle, tick, Model!.Time, step.Ticks, SnapsToGrid && !placesFreely);
+                TimeSelection = RollSelectionExtras.ResizeTime(timeBeforeDrag!, draggedTimeHandle, tick, Model!.Time, step.ExactTicks, SnapsToGrid && !placesFreely);
                 Repaint();
                 StatusText = $"Time selection: bar.beat {Model.Time.BarBeatText(TimeSelection.Start)} to {Model.Time.BarBeatText(TimeSelection.End)}";
                 break;
@@ -134,8 +134,9 @@ public sealed partial class PianoRollViewModel
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
                 break;
             case ExtrasDrag.RepeatButton:
-                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick, RollOperations.RepeatDistance(screen!.Score, Model!, SelectedNotes(), step.Ticks));
-                ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks));
+                var shifts = RollOperations.RepeatShifts(screen!.Score, Model!, SelectedNotes(), RollSelectionExtras.MostRepeats, step.Ticks, step.Tuplet);
+                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick, shifts);
+                ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks, step.Tuplet));
                 StatusText = repeatCopies == 1 ? "Repeat: 1 copy. Drag right for more." : $"Repeat: {repeatCopies} copies.";
                 break;
         }

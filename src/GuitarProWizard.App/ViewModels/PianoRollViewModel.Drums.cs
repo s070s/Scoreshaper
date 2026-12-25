@@ -63,7 +63,7 @@ public sealed partial class PianoRollViewModel
         }
 
         long tick = CursorTick();
-        bool hasHit = RollKeyEdits.EditedNotes(Model!).Any(note => note.Start == tick && note.Pitch == sound);
+        bool hasHit = Model!.HasNoteWrittenAt(tick, sound);
         if (hasHit)
         {
             return false;

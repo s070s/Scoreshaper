@@ -274,6 +274,11 @@ public sealed partial class PianoRollViewModel
 
         int? velocity = hearsOwnVelocity ? SelectedNoteVelocity() : null;
         ApplyToEditor(command);
+        if (edit.Message.Length > 0)
+        {
+            host.ShowMessage(edit.Message);
+        }
+
         if (command.Placed.Count == 0)
         {
             return true;

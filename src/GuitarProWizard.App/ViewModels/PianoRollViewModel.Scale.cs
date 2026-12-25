@@ -179,8 +179,7 @@ public sealed partial class PianoRollViewModel
             return RollKeyEdits.MoveInPitch(Model, selection, KeyContext(), semitones);
         }
 
-        var made = RollOperations.Transpose(screen!.Score, Model, selection, semitones, scale);
-        return made.Command is null ? RollKeyEdit.Refused(made.Refusal) : new RollKeyEdit(made.Command, "");
+        return RollKeyEdits.MoveInScale(screen!.Score, Model, selection, semitones, scale);
     }
 
     // ----- Stamp -----

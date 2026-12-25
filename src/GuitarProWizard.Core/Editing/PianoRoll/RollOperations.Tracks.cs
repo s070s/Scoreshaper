@@ -91,11 +91,11 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
 
 public static partial class RollOperations
 {
-    /// <summary>What <see cref="MoveToTrack"/> made: the command, or the sentence that says why not.</summary>
-    public sealed record MoveResult(MoveNotesToTrackCommand? Command, string Refusal);
+    /// <summary>What <see cref="MoveToTrack"/> made: the command and the sentence that names what stays behind, or the sentence that says why not.</summary>
+    public sealed record MoveResult(MoveNotesToTrackCommand? Command, string Refusal, string Skipped = "");
 
     /// <summary>What <see cref="CopyToTracks"/> made: the command, or the sentence that says why not.</summary>
-    public sealed record CopyResult(CopyNotesToTracksCommand? Command, string Refusal);
+    public sealed record CopyResult(CopyNotesToTracksCommand? Command, string Refusal, string Skipped = "");
 
     /// <summary>
     /// Copy to tracks: the selected notes are copied to their own voice of every track in <paramref name="targetTracks"/> (0-based), at the same time and the same
@@ -144,7 +144,7 @@ public static partial class RollOperations
 
         return additions.Count == 0
             ? new CopyResult(null, "Those notes are in the chosen tracks already, so nothing was changed.")
-            : new CopyResult(new CopyNotesToTracksCommand(additions, tracks, pitches), "");
+            : new CopyResult(new CopyNotesToTracksCommand(additions, tracks, pitches), "", chosen.Skips.Sentence());
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ public static partial class RollOperations
         }
 
         var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
-        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, targetTrack, pasted.WrittenPitches), "");
+        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, targetTrack, pasted.WrittenPitches), "", chosen.Skips.Sentence());
     }
 
     /// <summary>

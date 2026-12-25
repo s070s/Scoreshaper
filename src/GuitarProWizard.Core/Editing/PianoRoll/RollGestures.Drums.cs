@@ -41,7 +41,7 @@ public sealed partial class RollGestures
     {
         long first = SnapTick(anchorTick, roundToNearest: true, allowsPastEnd: true);
         long last = SnapTick(View.TickAt(x), roundToNearest: true, allowsPastEnd: true);
-        paintTicks = [.. GridTicksBetween(Math.Min(first, last), Math.Max(first, last)).Where(tick => !HasHitAt(anchorPitch, tick))];
+        paintTicks = [.. GridTicksBetween(Math.Min(first, last), Math.Max(first, last)).Where(tick => !Model.HasNoteWrittenAt(tick, anchorPitch))];
     }
 
     /// <summary>
@@ -61,12 +61,9 @@ public sealed partial class RollGestures
         while (tick <= to)
         {
             yield return tick;
-            tick = tick < time.SongEnd ? Math.Min(tick + GridStepTicks, time.BarEnd(time.BarAt(tick))) : tick + GridStepTicks;
+            tick = RollGrid.StepFrom(time, tick, ExactStepTicks, 1);
         }
     }
-
-    private bool HasHitAt(int sound, long tick) =>
-        Model.NotesIn(tick, tick + 1, sound, sound).Any(note => !note.IsFaint && (note.Start == tick || note.WrittenStart == tick));
 
     private RollEdit? PaintResult()
     {
@@ -76,7 +73,7 @@ public sealed partial class RollGestures
         }
 
         pitchesToHear = [anchorPitch];
-        var hits = paintTicks.Select(tick => new RollNoteChange(tick, DrumHitTicks, DrumHitTicks, anchorPitch)).ToList();
+        var hits = paintTicks.Select(HitAt).ToList();
         return Edit([], hits, hits.Count == 1 ? "Add hit" : "Add hits", addsBarsAtEnd: true);
     }
 
@@ -84,12 +81,20 @@ public sealed partial class RollGestures
     private RollEdit? DrumHitResult(long start)
     {
         bool hasRow = pressedRows is not null && anchorPitch >= 0;
-        if (!hasRow || HasHitAt(anchorPitch, start))
+        if (!hasRow || Model.HasNoteWrittenAt(start, anchorPitch))
         {
             return null;
         }
 
         pitchesToHear = [anchorPitch];
-        return Edit([], [new RollNoteChange(start, DrumHitTicks, DrumHitTicks, anchorPitch)], "Add hit", addsBarsAtEnd: true);
+        return Edit([], [HitAt(start)], "Add hit", addsBarsAtEnd: true);
+    }
+
+    /// <summary>A hit that lasts to the next grid line, so hits on a 7:4 grid fill their group exactly.</summary>
+    private RollNoteChange HitAt(long tick)
+    {
+        bool isOnGrid = GridStepTicks > 0 && Model.Time.BarCount > 0;
+        int length = isOnGrid ? (int)(RollGrid.StepFrom(Model.Time, tick, ExactStepTicks, 1) - tick) : DrumHitTicks;
+        return new RollNoteChange(tick, length, length, anchorPitch);
     }
 }

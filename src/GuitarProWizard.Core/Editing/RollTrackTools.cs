@@ -77,7 +77,7 @@ public static class RollTrackTools
 
         screen.Selection.Clear();
         screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
-        return result;
+        return Naming(result, made.Skipped);
     }
 
     private static EditResult CopyToTracks(EditorScreen screen, ToolValues values)
@@ -91,18 +91,22 @@ public static class RollTrackTools
         var model = RollNoteTools.ModelOf(screen);
         var made = RollOperations.CopyToTracks(
             screen.Score, model, RollNoteTools.SelectedItems(screen, model), targets, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
-        return made.Command is { } command ? screen.Apply(command) : EditResult.Refused(made.Refusal);
+        return made.Command is { } command ? Naming(screen.Apply(command), made.Skipped) : EditResult.Refused(made.Refusal);
     }
+
+    /// <summary>A success with the sentence that names the notes that stayed behind.</summary>
+    private static EditResult Naming(EditResult result, string skipped) => result.Success && skipped.Length > 0 ? result with { Message = skipped } : result;
 
     /// <summary>The sentence under the Move settings: how many notes go to which track.</summary>
     public static string PreviewMove(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);
-        int count = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model)).Count;
+        var chosen = RollOperationSupport.Choose(screen.Score, RollNoteTools.SelectedItems(screen, model), model);
+        int count = chosen.Notes.Count;
         int target = TargetTrack(values);
         if (count == 0)
         {
-            return RollOperationSupport.NoneSelected;
+            return chosen.Refusal;
         }
 
         if (values.Flag(CopyKey))

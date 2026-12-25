@@ -49,22 +49,29 @@ public sealed class RollStepEntry
             return RollKeyEdit.Refused(NotPitched);
         }
 
-        var inSong = RollKeyEdits.EditedNotes(model);
-        var newKeys = keys.DistinctBy(key => key.Pitch).Where(key => key.Pitch is >= 0 and <= RollViewport.MaxPitch && !inSong.Any(note => note.Start == tick && note.Pitch == key.Pitch)).ToList();
+        var newKeys = keys.DistinctBy(key => key.Pitch).Where(key => key.Pitch is >= 0 and <= RollViewport.MaxPitch && !model.HasNoteWrittenAt(tick, key.Pitch)).ToList();
         if (newKeys.Count == 0)
         {
             return RollKeyEdit.Refused(AllThere);
         }
 
-        int ticks = StepTicks(context);
+        int ticks = (int)(TickAfterRest(model.Time, tick, context) - tick);
         var added = newKeys.Select(key => new RollNoteChange(tick, ticks, ticks, key.Pitch, Velocity: key.Velocity)).ToList();
         var command = new RollChangeCommand(
             context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], added, ChordDescription(newKeys.Count), context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
         return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, newKeys.Min(key => key.Pitch), newKeys.Max(key => key.Pitch)));
     }
 
-    /// <summary>The place after a rest at <paramref name="tick"/>: one step on, with no note (BR-GH11).</summary>
-    public static long TickAfterRest(long tick, RollKeyContext context) => tick + StepTicks(context);
+    /// <summary>The place one step on from <paramref name="tick"/>: where the next chord goes, and the place after a rest at it: one step on, with no note (BR-GH11).</summary>
+    public static long TickAfterRest(RollTimeMap time, long tick, RollKeyContext context)
+    {
+        if (context.TripletGrid.IsNone || context.GridStepTicks <= 0 || time.BarCount == 0)
+        {
+            return tick + StepTicks(context);
+        }
+
+        return RollGrid.StepFrom(time, tick, context.TripletGrid.ExactStepTicks(context.GridStepTicks), 1);
+    }
 
     private static string ChordDescription(int noteCount) => noteCount == 1 ? "Enter note from the keyboard" : "Enter chord from the keyboard";
 }

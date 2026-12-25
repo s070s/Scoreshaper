@@ -82,6 +82,25 @@ public sealed class RollModel
         }
     }
 
+    /// <summary>
+    /// True when the edited voice has a note of the pitch at the tick: written on the same 64th, as the layout groups notes into beats, or sounding there.
+    /// A note that sounds a little late or early is still the note of its written place; a grace note takes no place.
+    /// </summary>
+    public bool HasNoteWrittenAt(long tick, int pitch)
+    {
+        if (notesByBar.Length == 0)
+        {
+            return false;
+        }
+
+        int bar = Time.BarAt(tick);
+        long slot = SixtyFourthOf(tick, Time.BarStart(bar));
+        return notesByBar[bar].Concat(NotesIn(tick, tick + 1, pitch, pitch))
+            .Any(note => !note.IsFaint && !note.IsGrace && note.Pitch == pitch && (note.Start == tick || SixtyFourthOf(note.WrittenStart, Time.BarStart(bar)) == slot));
+    }
+
+    private static long SixtyFourthOf(long tick, long barStart) => (long)Math.Floor(((tick - barStart) / (double)LayoutPlanner.GridTicks) + 0.5);
+
     /// <summary>The note that the selection item addresses, or null.</summary>
     public RollNote? Find(SelectedItem item)
     {

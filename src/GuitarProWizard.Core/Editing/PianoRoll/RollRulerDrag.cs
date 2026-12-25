@@ -16,7 +16,7 @@ public sealed record RollRulerResult(RollRulerAction Action, long Tick = 0, Roll
 }
 
 /// <summary>What the ruler needs to know at a press: the loop whose flags show (null: none), the grid step in ticks and whether snapping is on.</summary>
-public sealed record RollRulerSettings(RollTimeRange? Loop, int StepTicks, bool Snaps);
+public sealed record RollRulerSettings(RollTimeRange? Loop, double StepTicks, bool Snaps);
 
 /// <summary>
 /// The mouse on the ruler (FR-M04, FR-D07, FR-M06): a click puts the play position there, a drag selects a stretch of time, and a drag that starts on a

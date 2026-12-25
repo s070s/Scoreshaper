@@ -39,7 +39,7 @@ public static partial class RollOperations
         }
 
         var range = timeSelection is { IsEmpty: false } ? timeSelection.Normalized() : null;
-        var hits = HitsToFill(model, sound, everySteps, stepTicks, range);
+        var hits = HitsToFill(model, sound, everySteps, tripletGrid.ExactStepTicks(stepTicks), range);
         if (hits.Count == 0)
         {
             string where = range is null ? "in the song" : "in the time selection";
@@ -51,7 +51,7 @@ public static partial class RollOperations
     }
 
     /// <summary>The new hits: every N-th grid step of each bar that lies in the range (the whole song when null) and has no hit on the drum yet.</summary>
-    private static List<RollNoteChange> HitsToFill(RollModel model, int sound, int everySteps, int stepTicks, RollTimeRange? range)
+    private static List<RollNoteChange> HitsToFill(RollModel model, int sound, int everySteps, double stepTicks, RollTimeRange? range)
     {
         var time = model.Time;
         var hits = new List<RollNoteChange>();
@@ -62,20 +62,18 @@ public static partial class RollOperations
             {
                 long tick = steps[index];
                 bool isInRange = range is null || range.Contains(tick);
-                if (!isInRange || HasHitOn(model, sound, tick))
+                if (!isInRange || model.HasNoteWrittenAt(tick, sound))
                 {
                     continue;
                 }
 
                 // The last step of a bar can be shorter than the grid step (a 7/8 bar on a quarter grid); a hit never crosses the bar line.
-                int length = (int)Math.Min(stepTicks, time.BarEnd(bar) - tick);
+                long nextLine = index + 1 < steps.Count ? steps[index + 1] : time.BarEnd(bar);
+                int length = (int)(nextLine - tick);
                 hits.Add(new RollNoteChange(tick, length, length, sound));
             }
         }
 
         return hits;
     }
-
-    private static bool HasHitOn(RollModel model, int sound, long tick) =>
-        model.NotesIn(tick, tick + 1, sound, sound).Any(note => !note.IsFaint && (note.Start == tick || note.WrittenStart == tick));
 }

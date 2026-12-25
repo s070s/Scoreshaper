@@ -190,15 +190,13 @@ public static class RollSelectionExtras
 
     /// <summary>
     /// How many copies a drag of the repeat button makes when it ends at the tick: one copy (a click) up to the end of the first copy, then one more for
-    /// every distance between a note and its copy (<see cref="RollOperations.RepeatDistance"/>, the one the copies use) the mouse is further right; never
+    /// every copy (<see cref="RollOperations.RepeatShifts"/>, the places the copies go to) the mouse has passed; never
     /// more than <see cref="MostRepeats"/>.
     /// </summary>
-    public static int RepeatCount(RollNoteBox box, long tick, long distance)
+    public static int RepeatCount(RollNoteBox box, long tick, IReadOnlyList<long> shifts)
     {
-        long step = Math.Max(1, distance);
-        long beyond = tick - box.EndTick;
-        long copies = beyond <= 0 ? 1 : (beyond + step - 1) / step;
-        return (int)Math.Clamp(copies, 1, MostRepeats);
+        int copiesPassed = shifts.Count(shift => box.EndTick + shift < tick);
+        return Math.Clamp(copiesPassed + 1, 1, MostRepeats);
     }
 
     // ----- The time selection's handles (FR-D08) -----
@@ -235,7 +233,7 @@ public static class RollSelectionExtras
     /// The time selection after an arrow was dragged to the tick (snapped to the grid when asked, kept inside the song). An arrow never passes the other
     /// end: the selection stays as it was when the result would hold no time.
     /// </summary>
-    public static RollTimeRange ResizeTime(RollTimeRange selection, RollTimeHandle handle, long tick, RollTimeMap time, int stepTicks, bool snaps)
+    public static RollTimeRange ResizeTime(RollTimeRange selection, RollTimeHandle handle, long tick, RollTimeMap time, double stepTicks, bool snaps)
     {
         var range = selection.Normalized();
         long placed = snaps && stepTicks > 0 ? RollGrid.Snap(time, tick, stepTicks) : tick;

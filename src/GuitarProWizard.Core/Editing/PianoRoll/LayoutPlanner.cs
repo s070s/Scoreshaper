@@ -381,7 +381,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         bool isUnchanged = unchangedNotes.Contains(note);
         bool clashes = group.Notes.Any(other => (!isUnchanged || !unchangedNotes.Contains(other))
             && (other.Pitch == note.Pitch || (note.StringNumber is not null && other.StringNumber == note.StringNumber)));
-        if (clashes || !group.Notes.Any(other => IsNewTo(other, note)))
+        // Past its written end a note is only heard (let ring on): nothing but a note of its pitch or string stops that.
+        if (clashes || group.Slot >= EndSlotOf(note) || !group.Notes.Any(other => IsNewTo(other, note)))
         {
             return clashes;
         }

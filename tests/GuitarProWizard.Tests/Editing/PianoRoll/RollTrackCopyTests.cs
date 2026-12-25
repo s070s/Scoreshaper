@@ -334,4 +334,27 @@ public class RollTrackCopyTests
 
         Assert.Equal([92, 36], DrumIds(score, 0));
     }
+
+    // ----- A longer note of the same pitch in the other track (R1-C10-010) -----
+
+    private const string LongNoteInTheWay = Header + "\\track \"G\" :4 r r 3.5 r | r r r r | \\track \"H\" :1 3.5 | r |";
+    private const string LongNoteOnPiano = Header + "\\track \"G\" :4 r r 3.5 r | r r r r | \\track \"P\" \\instrument piano \\tuning piano :1 C3 | r |";
+
+    [Theory]
+    [InlineData(LongNoteInTheWay)]
+    [InlineData(LongNoteOnPiano)]
+    public void MoveAndCopy_ShortenALongerNoteOfTheSamePitchInTheOtherTrack(string alphaTex)
+    {
+        var score = Song(alphaTex);
+        var move = RollOperations.MoveToTrack(score, ModelOf(score), PickAll(score), 1);
+        Assert.Equal("", move.Refusal);
+        EditTestHelper.AssertUndoRestoresBytes(score, move.Command!);
+        var copy = RollOperations.CopyToTracks(score, ModelOf(score), PickAll(score), [1]);
+        Assert.Equal("", copy.Refusal);
+
+        Apply(score, copy.Command!);
+
+        Assert.Equal($"0+{2 * Quarter}:48 {2 * Quarter}+{Quarter}:48", Text(score, 1));
+        Assert.Equal($"{2 * Quarter}+{Quarter}:48", Text(score, 0));
+    }
 }

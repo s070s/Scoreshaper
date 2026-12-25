@@ -720,8 +720,9 @@ public class PianoRollReviewFixTests
 
         AssertDone(screen.Apply(RollOperations.DuplicateAfter(screen.Score, model, AllItems(model), GridStep).Command!));
 
+        // The distance is that of the written chord (one beat): a note only heard later does not move the copy on (R5-U07-001).
         AssertStrummedChordAt(screen.Score, Quarter, Quarter);
-        AssertStrummedChordAt(screen.Score, Quarter + 1200, Quarter);
+        AssertStrummedChordAt(screen.Score, 2 * Quarter, Quarter);
     }
 
     [Fact]

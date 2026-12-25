@@ -1,3 +1,5 @@
+using AlphaTab.Model;
+
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
@@ -12,7 +14,7 @@ public sealed record RollArea(long FromTick, long ToTick, int LowPitch, int High
 
 /// <summary>
 /// What a key of the roll asks for. <paramref name="Command"/> is the edit (null when nothing is to be done, then <paramref name="Message"/> may say why
-/// in plain words), <paramref name="Area"/> where the notes end up and <paramref name="PitchToHear"/> the pitch to play (FR-C11).
+/// in plain words; beside a command it names the notes the edit leaves out), <paramref name="Area"/> where the notes end up and <paramref name="PitchToHear"/> the pitch to play (FR-C11).
 /// </summary>
 public sealed record RollKeyEdit(RollChangeCommand? Command, string Message, RollArea? Area = null, int? PitchToHear = null)
 {
@@ -38,7 +40,7 @@ public static class RollKeyEdits
     private const string AtTheEnd = "The notes are already at the end of the song.";
     private const string AtTheTop = "The notes are already at the highest pitch.";
     private const string AtTheBottom = "The notes are already at the lowest pitch.";
-    private const string NoteIsThere = "There is already a note here.";
+    internal const string NoteIsThere = "There is already a note here.";
     private const string OutOfRange = "That pitch is outside the range of MIDI notes.";
     private const int DefaultStepTicks = 240;
 
@@ -63,9 +65,20 @@ public static class RollKeyEdits
             return RollKeyEdit.Nothing;
         }
 
-        int gridTicks = context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
-        int stepTicks = byBeat ? model.Time.BeatTicks(model.Time.BarAt(notes[0].Start)) : gridTicks;
-        return Move(model, notes, context, direction * (long)stepTicks, 0);
+        long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].Start)) : GridMove(model.Time, notes[0], context, direction);
+        return Move(model, notes, context, ticks, 0);
+    }
+
+    /// <summary>One grid step left or right. On a tuplet grid it is counted from the first note's place to the next grid line, so seven steps of 7:4 are a quarter.</summary>
+    private static long GridMove(RollTimeMap time, RollNote first, RollKeyContext context, int direction)
+    {
+        if (context.TripletGrid.IsNone || context.GridStepTicks <= 0)
+        {
+            return direction * (long)(context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks);
+        }
+
+        double step = context.TripletGrid.ExactStepTicks(context.GridStepTicks);
+        return RollGrid.StepFrom(time, first.WrittenStart, step, direction) - first.WrittenStart;
     }
 
     /// <summary>Up or Down by <paramref name="semitones"/> (1, -1, or 12 and -12 for an octave): FR-E01, FR-E02.</summary>
@@ -97,7 +110,8 @@ public static class RollKeyEdits
         if (context.IsDrumStaff)
         {
             string problem = WhyNotADrumRow(context, pitch);
-            ticks = context.GridStepTicks > 0 ? context.GridStepTicks : ticks;
+            // A hit lasts one grid step, to the next grid line.
+            ticks = context.GridStepTicks > 0 ? (int)(RollStepEntry.TickAfterRest(model.Time, tick, context) - tick) : ticks;
             if (problem.Length > 0)
             {
                 return RollKeyEdit.Refused(problem);
@@ -109,7 +123,7 @@ public static class RollKeyEdits
             return RollKeyEdit.Refused(OutOfRange);
         }
 
-        if (EditedNotes(model).Any(note => note.Start == tick && note.Pitch == pitch))
+        if (model.HasNoteWrittenAt(tick, pitch))
         {
             return RollKeyEdit.Refused(NoteIsThere);
         }
@@ -139,12 +153,31 @@ public static class RollKeyEdits
 
         var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones, context.DrumRows)).ToList();
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
-        long firstTick = additions.Min(note => note.Start);
-        long lastTick = additions.Max(note => note.Start + note.SoundTicks);
-        var lowest = additions.MinBy(note => context.DrumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
-        var highest = additions.MaxBy(note => context.DrumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
-        var area = new RollArea(firstTick, lastTick, lowest.Pitch, highest.Pitch);
-        return new RollKeyEdit(command, "", area, additions[0].Pitch);
+        return new RollKeyEdit(command, "", AreaOf(additions, context.DrumRows), additions[0].Pitch);
+    }
+
+    /// <summary>
+    /// Up or Down with Scale lock (FR-I03): the selected notes go to the next scale note. The edit names the notes that stay (the message), where the
+    /// moved ones are and which to play, as a move without the lock does.
+    /// </summary>
+    public static RollKeyEdit MoveInScale(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int semitones, RollScale scale)
+    {
+        var made = RollOperations.Transpose(score, model, selection, semitones, scale);
+        if (made.Command is not { } command)
+        {
+            return RollKeyEdit.Refused(made.Refusal);
+        }
+
+        return new RollKeyEdit(command, made.Skipped, AreaOf(command.Additions, drumRows: null), command.Additions[0].Pitch);
+    }
+
+    private static RollArea AreaOf(IReadOnlyList<RollNoteChange> notes, RollDrumRows? drumRows)
+    {
+        long firstTick = notes.Min(note => note.Start);
+        long lastTick = notes.Max(note => note.Start + note.SoundTicks);
+        var lowest = notes.MinBy(note => drumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
+        var highest = notes.MaxBy(note => drumRows?.SlotOf(note.Pitch) ?? note.Pitch)!;
+        return new RollArea(firstTick, lastTick, lowest.Pitch, highest.Pitch);
     }
 
     private static long ClampTicks(RollModel model, List<RollNote> notes, long ticks)

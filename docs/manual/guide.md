@@ -1832,7 +1832,7 @@ More ways to work:
   new pitch plays there, and drum hits cannot be stretched.
 - The **repeat button** beside the selected notes copies them: click it for one copy right after the selection, or drag it to the right
   for more copies. It is one undo step.
-- **Duplicate after**, **Duplicate before** and the repeat button put a copy as far from the notes as they are long, rounded up to the grid. When the selected notes start on a bar line, the copy goes to a bar line too: the distance is rounded up to whole bars, so a riff that fills a bar keeps lining up with the bars.
+- **Duplicate after**, **Duplicate before** and the repeat button put a copy as far from the notes as they are long, rounded up to the grid. When the selected notes start on a bar line, the copy goes to a bar line too, also where the time signature changes: **Duplicate after** starts it where the bar with the last selected note ends, the repeat button does the same for every further copy, and **Duplicate before** goes back whole bars until the notes fit in front of themselves.
 - The selection is the same as in the score: select notes in the roll and use any score tool on them.
 
 ### Snap and the grid step
@@ -2029,7 +2029,7 @@ is a small diamond.
 - **Fill drum row** (right-click menu or **Tools**, **Drums and tracks**) puts a hit on one drum on every N-th grid step of each bar, in the
   time selection or else in the whole song; **Every** starts at 2 steps, and the window keeps it. The steps are counted from the start of each
   bar, so the hits stay on the beat. Choose the **Drum** in the window, or leave it on **The row of the selected hit**. A step that has a hit
-  already is left alone, and the new hits are selected afterwards. It is one undo step.
+  already (also one that sounds a little early or late) is left alone, and the new hits are selected afterwards. It is one undo step.
 - **Flam** (**Tools**, **Drums and tracks**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
   as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
 - **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
@@ -2062,7 +2062,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   active track.
 - **Move to track** (**Tools**, **Drums and tracks**, the **Edit** menu, or the right-click menu) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
-  step, and it is not for drum tracks. The notes keep their voice. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.
+  step, and it is not for drum tracks. Tuplets and grace notes stay behind, and the status line names them. The notes keep their voice. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.
 - **New track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
@@ -2145,9 +2145,9 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
   bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
-  the written length, from staccato to legato), **Split at grid** (cuts a note into pieces
+  the written length, from staccato to legato; above 100 a note rings on into the next ones, but no further than the next note of the same pitch or on the same string, and the tool says so when no selected note has room), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
-  into the next one of the same pitch), **Set length** (one exact length), **Shorten by (piano roll)** and **Lengthen by (piano roll)** (each note gets its own length less or more an amount in grid steps, milliseconds or percent), **Join notes**, **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
+  into the next one of the same pitch), **Set length** (one exact length), **Shorten by (piano roll)** and **Lengthen by (piano roll)** (each note gets its own length less or more an amount in grid steps, milliseconds or percent), **Join notes** (a note that two chords share is held under the other notes; refused when another note on its string stands in between), **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 1/64 note are refused.
   Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
   **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,

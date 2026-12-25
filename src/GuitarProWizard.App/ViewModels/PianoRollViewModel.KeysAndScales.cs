@@ -298,6 +298,10 @@ public sealed partial class PianoRollViewModel
         }
 
         ApplyToEditor(command);
+        if (made.Skipped.Length > 0)
+        {
+            host.ShowMessage(made.Skipped);
+        }
     }
 
     // ----- The tools of the Tools menu, Find a tool and the roll's menu (IRollViewHost) -----

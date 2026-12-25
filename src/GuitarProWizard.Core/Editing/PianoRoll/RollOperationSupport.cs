@@ -156,15 +156,19 @@ internal static class RollOperationSupport
     }
 
     /// <summary>The first tick at or after the tick that lies on a grid line of its bar, never past the bar's end.</summary>
-    public static long RoundUpToGrid(RollTimeMap time, long tick, int stepTicks)
+    public static long RoundUpToGrid(RollTimeMap time, long tick, double stepTicks)
     {
-        long down = RollGrid.SnapDown(time, tick, stepTicks);
-        if (down == tick || stepTicks <= 0)
+        if (stepTicks <= 0 || time.BarCount == 0)
         {
             return tick;
         }
 
-        return Math.Min(down + stepTicks, time.BarEnd(time.BarAt(tick)));
+        int bar = time.BarAt(tick);
+        long barStart = time.BarStart(bar);
+        // Half a tick of room: a line of an uneven step (7:4) is rounded to a whole tick and counts as that line.
+        double line = Math.Ceiling((tick - barStart - 0.5) / stepTicks);
+        long rounded = barStart + (long)Math.Round(line * stepTicks);
+        return Math.Max(tick, Math.Min(rounded, time.BarEnd(bar)));
     }
 
     /// <summary>How long a note is drawn and counted: its written or its sound length, whichever is longer.</summary>

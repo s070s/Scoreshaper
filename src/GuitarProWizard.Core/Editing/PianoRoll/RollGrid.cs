@@ -145,6 +145,29 @@ public static class RollGrid
         return Math.Max(0, barStart + (long)Math.Round(Math.Floor(steps) * stepTicks));
     }
 
+    /// <summary>
+    /// The step line one step after (<paramref name="direction"/> 1) or before (-1) a tick that lies on a line, counted from the bar's start, so an uneven step
+    /// (7:4) never drifts and never passes a bar line of the song. A tick between two lines moves by one rounded step.
+    /// </summary>
+    public static long StepFrom(RollTimeMap time, long tick, double stepTicks, int direction)
+    {
+        long barStart = time.BarStart(time.BarAt(tick));
+        double position = (tick - barStart) / stepTicks;
+        double line = Math.Round(position);
+        if (Math.Abs(position - line) * stepTicks > 1)
+        {
+            return tick + (direction * (long)Math.Round(stepTicks));
+        }
+
+        if (line == 0 && direction < 0 && barStart > 0)
+        {
+            return SnapDown(time, barStart - 1, stepTicks);
+        }
+
+        long next = barStart + (long)Math.Round((line + direction) * stepTicks);
+        return direction > 0 && tick < time.SongEnd ? Math.Min(next, time.BarEnd(time.BarAt(tick))) : next;
+    }
+
     /// <summary>A distance moved, rounded to a whole number of steps (a move keeps a note's place inside the grid).</summary>
     public static long SnapDelta(long delta, double stepTicks)
     {
