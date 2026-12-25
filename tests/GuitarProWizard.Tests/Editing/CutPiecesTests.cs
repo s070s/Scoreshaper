@@ -146,8 +146,10 @@ public class CutPiecesTests
 
         Assert.Equal(FirstTied, Marks(BeatAt(score, 0, 3)));
         Assert.Equal(LastTied, Marks(BeatAt(score, 1, 0)));
+        // The held part slides off in its last quarter, as it is marked; before that the wheel rests.
+        const long SlideOutStart = 4560;
         var midi = MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)));
-        Assert.DoesNotContain(midi.GetTimedEvents(), timed => timed.Event is PitchBendEvent bend && bend.PitchValue != 8192 && timed.Time > 3840 && timed.Time < 4800);
+        Assert.DoesNotContain(midi.GetTimedEvents(), timed => timed.Event is PitchBendEvent bend && bend.PitchValue != 8192 && timed.Time > 3840 && timed.Time < SlideOutStart);
     }
 
     [Theory]

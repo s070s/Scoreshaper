@@ -7,8 +7,8 @@ public partial class ToolPreviewCountTests
 {
     private const string OneNote = "\\title \"T\" . \\track \"A\" :4 0.6 r r r |";
 
-    // "1 notes", "1 beats": a count of one that kept the plural noun.
-    [GeneratedRegex(@"\b1 [a-z]+s\b")]
+    // "1 notes", "1 beats": a count of one that kept the plural noun ("Bar 1 is" is no count).
+    [GeneratedRegex(@"(?<!\bBar )\b1 [a-z]+s\b")]
     private static partial Regex OneWithPluralNoun();
 
     [Fact]

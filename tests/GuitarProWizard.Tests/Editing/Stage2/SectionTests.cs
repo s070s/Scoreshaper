@@ -1,6 +1,5 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
-using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
@@ -54,13 +53,13 @@ public class SectionTests
     {
         var score = Song();
         score.MasterBars[2].Section = new Section { Marker = letter, Text = name };
-        byte[] before = GuitarProWriter.ToBytes(score);
+        var before = EditTestHelper.SavedContent(score);
 
         var result = command.Apply(score);
         Assert.True(result.Success, result.Message);
         command.Undo(score);
 
-        Assert.Equal(before, GuitarProWriter.ToBytes(score));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
     [Fact]

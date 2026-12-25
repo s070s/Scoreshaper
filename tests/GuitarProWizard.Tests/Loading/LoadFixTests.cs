@@ -166,11 +166,11 @@ public sealed class LoadFixTests
         Assert.Equal([49, 36, 36, 49], held.Select(note => Core.Tracks.DrumSounds.SoundingPitch(note.TieOrigin!)));
         Assert.Equal(held, notes.Where(note => note.TieDestination is not null).Select(note => note.TieDestination));
 
-        byte[] before = GuitarProWriter.ToBytes(score);
+        var before = Editing.EditTestHelper.SavedContent(score);
         var edit = new Editing.TestEditCommand(0, 0, 1, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
         Assert.True(edit.Apply(score).Success);
         edit.Undo(score);
-        Assert.Equal(before, GuitarProWriter.ToBytes(score));
+        Assert.Equal(before, Editing.EditTestHelper.SavedContent(score));
     }
 
     [Fact]
@@ -190,11 +190,11 @@ public sealed class LoadFixTests
             Assert.Same(note, note.TieOrigin.TieDestination);
         });
 
-        byte[] before = GuitarProWriter.ToBytes(score);
+        var before = Editing.EditTestHelper.SavedContent(score);
         var edit = new Editing.TestEditCommand(0, 0, 0, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
         Assert.True(edit.Apply(score).Success);
         edit.Undo(score);
-        Assert.Equal(before, GuitarProWriter.ToBytes(score));
+        Assert.Equal(before, Editing.EditTestHelper.SavedContent(score));
     }
 
     [Fact]
