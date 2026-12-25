@@ -9,7 +9,8 @@ namespace GuitarProWizard.Core.Editing;
 /// The exact MIDI values of a song (<see cref="NotePerformances"/>) kept as one extra entry inside a backup copy (a .gp is a zip), so a song
 /// restored after a crash still has the velocities, offsets and lengths the roll gave it (BR-GG11). Guitar Pro and <c>ScoreReader</c> ignore the
 /// entry; a saved .gp never gets it (a save rounds the values and warns, BR-GG2). The values are listed by the note's number in song order, with the
-/// note count beside them, so a song that reads back with other notes gets no values rather than wrong ones.
+/// note count beside them, so a song that reads back with other notes gets no values rather than wrong ones. The trill speeds (by note number) and the
+/// keyswitch maps (by track number), which the file cannot hold either, are in the same entry; an entry without them is one of an earlier version.
 /// </summary>
 public static class NotePerformanceEntry
 {
@@ -20,7 +21,11 @@ public static class NotePerformanceEntry
 
     private sealed record NoteValues(int Index, int? Velocity, int OffsetTicks, int? LengthTicks, int? Keyswitch, List<PitchWheelPoint> Wheel, int SwingTicks);
 
-    private sealed record SongValues(int NoteCount, List<NoteValues> Notes);
+    private sealed record TrillValues(int Index, int Speed);
+
+    private sealed record MapValues(int Track, string Map, int LeadTicks);
+
+    private sealed record SongValues(int NoteCount, List<NoteValues> Notes, List<TrillValues>? Trills = null, List<MapValues>? Maps = null);
 
     /// <summary>The .gp bytes with the values entry added (or replaced); the bytes stay as they are when no note has values.</summary>
     public static byte[] AddTo(byte[] guitarProBytes, Score score)
@@ -36,7 +41,9 @@ public static class NotePerformanceEntry
             }
         }
 
-        if (valued.Count == 0)
+        var trills = TrillSpeedsOf(notes);
+        var maps = KeyswitchMapsOf(score);
+        if (valued.Count == 0 && trills.Count == 0 && maps.Count == 0)
         {
             return guitarProBytes;
         }
@@ -47,7 +54,7 @@ public static class NotePerformanceEntry
         {
             zip.GetEntry(EntryName)?.Delete();
             using var entryStream = zip.CreateEntry(EntryName, CompressionLevel.Optimal).Open();
-            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued), JsonOptions);
+            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued, trills, maps), JsonOptions);
         }
 
         return stream.ToArray();
@@ -77,7 +84,40 @@ public static class NotePerformanceEntry
             }
         }
 
+        ApplyTrillSpeeds(stored.Trills ?? [], notes);
+        ApplyKeyswitchMaps(stored.Maps ?? [], score);
         return given;
+    }
+
+    /// <summary>The trill speeds a Guitar Pro file loses: it reads every trill back in sixteenth notes.</summary>
+    private static List<TrillValues> TrillSpeedsOf(List<Note> notes) => notes.Select((note, index) => (note, index))
+        .Where(entry => entry.note.IsTrill && entry.note.TrillSpeed != Duration.Sixteenth)
+        .Select(entry => new TrillValues(entry.index, (int)entry.note.TrillSpeed))
+        .ToList();
+
+    private static List<MapValues> KeyswitchMapsOf(Score score) => score.Tracks
+        .Select(track => (track, map: KeyswitchMaps.Of(track)))
+        .Where(entry => entry.map is not null)
+        .Select(entry => new MapValues((int)entry.track.Index, entry.map!.Text, entry.map.LeadTicks))
+        .ToList();
+
+    private static void ApplyTrillSpeeds(List<TrillValues> trills, List<Note> notes)
+    {
+        foreach (var trill in trills.Where(trill => trill.Index >= 0 && trill.Index < notes.Count && Enum.IsDefined((Duration)trill.Speed)))
+        {
+            notes[trill.Index].TrillSpeed = (Duration)trill.Speed;
+        }
+    }
+
+    private static void ApplyKeyswitchMaps(List<MapValues> maps, Score score)
+    {
+        foreach (var stored in maps.Where(stored => stored.Track >= 0 && stored.Track < score.Tracks.Count))
+        {
+            if (KeyswitchMap.TryParse(stored.Map, stored.LeadTicks, out var map, out _))
+            {
+                KeyswitchMaps.Set(score.Tracks[stored.Track], map);
+            }
+        }
     }
 
     private static SongValues? Read(string path)

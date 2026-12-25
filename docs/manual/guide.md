@@ -1202,7 +1202,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   **Back to the track's sound** on a bar with a change to take it off again. The first bar has the track's own sound (use **Sound…** in the track's menu), and a drum track has none.
   One undo step. Both a .gp and a .mid file keep the change.
 - **New part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
-  new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. A song that is already
+  new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. The swing, the trill speeds, the keyswitch map, the pitch range and the colour of each track go along. A song that is already
   there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there. A held (tied) note stays one note; when its first part is not
   selected, the selected part starts a new note. A repeat sign whose partner stays behind is taken off; a MIDI export of a selection does the same.
 

@@ -48,7 +48,7 @@ public static class NewPart
         }
 
         var part = ScoreReader.Load(GuitarProWriter.ToBytes(source));
-        NotePerformances.CopyAll(source, part);
+        EditorExtras.CopyAll(source, part);
         problem = items.Any(item => Selection.Find(part, item.Position) is null) ? "A selected beat is no longer in the song." : "";
         problem = problem.Length > 0 ? problem : KeepSelectedMusic(part, items);
         return problem.Length > 0 ? null : part;
