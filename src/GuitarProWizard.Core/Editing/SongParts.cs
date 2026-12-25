@@ -183,7 +183,8 @@ public static class SongParts
             string problem = NewPart.KeepBars(copy, span.First - 1, span.Last - 1);
             if (problem.Length > 0)
             {
-                throw new InvalidOperationException(problem);
+                // Data of the song stands in the way, and ErrorText keeps the sentence of this kind of error.
+                throw new InvalidDataException(problem);
             }
         }
 

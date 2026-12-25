@@ -50,6 +50,34 @@ internal static class RepeatSignCut
     }
 
     /// <summary>
+    /// The bars of each run of endings, with the repeat ends that play them: those inside the run, or the first one after it. Read before bars are cut.
+    /// </summary>
+    public static List<(List<MasterBar> Endings, List<MasterBar> Ends)> EndingRuns(Score score)
+    {
+        var runs = new List<(List<MasterBar> Endings, List<MasterBar> Ends)>();
+        var bars = score.MasterBars;
+        for (int first = 0; first < bars.Count; first++)
+        {
+            bool startsRun = bars[first].AlternateEndings != 0 && (first == 0 || bars[first - 1].AlternateEndings == 0);
+            if (!startsRun)
+            {
+                continue;
+            }
+
+            var endings = bars.Skip(first).TakeWhile(masterBar => masterBar.AlternateEndings != 0).ToList();
+            var ends = endings.Where(masterBar => masterBar.IsRepeatEnd).ToList();
+            ends = ends.Count > 0 ? ends : bars.Skip(first).Where(masterBar => masterBar.IsRepeatEnd).Take(1).ToList();
+            runs.Add((endings, ends));
+        }
+
+        return runs;
+    }
+
+    /// <summary>The bars whose ending has no repeat any more: none of the ends of its run stays. A run that never had an end is left as it is.</summary>
+    public static List<MasterBar> EndingsWithoutRepeat(List<(List<MasterBar> Endings, List<MasterBar> Ends)> runs, Func<MasterBar, bool> stays) =>
+        [.. runs.Where(run => run.Ends.Count > 0 && !run.Ends.Any(stays)).SelectMany(run => run.Endings)];
+
+    /// <summary>
     /// For bars put before the first bar: when the first repeat end has no start sign, the repeat begins with the old first bar, which gets the sign so the
     /// new bars are not repeated. Returns that bar; null when nothing is to do.
     /// </summary>

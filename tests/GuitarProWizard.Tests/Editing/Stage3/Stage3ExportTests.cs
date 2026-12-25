@@ -219,4 +219,34 @@ public sealed class Stage3ExportTests : IDisposable
         Assert.False(EditorMenuBar.IsEnabled(export, state with { CanSave = false }));
         Assert.False(EditorMenuBar.IsEnabled(export, state with { HasSong = false }));
     }
+
+    [Fact]
+    public void BarRange_WithHeldNotesAndASlurAtItsEdges_IsPrinted_AndTheSongStays()
+    {
+        // Bar 2 is held from bar 1 and into bar 3; a slur goes from the last beat of bar 2 to the next one.
+        var score = ScoreReader.ImportAlphaTex("\\title \"T\" . \\track \"G\" :4 1.6 1.6 1.6 1.6 | -.6 2.6 2.6 2.6 | -.6 3.6 3.6 3.6 |");
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[3].IsLegatoOrigin = true;
+        var before = EditTestHelper.SavedContent(score);
+
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null, (2, 2)));
+
+        var beats = printed.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(1, beats[0].Notes[0].Fret);
+        Assert.False(beats[0].Notes[0].IsTieDestination);
+        Assert.False(beats[^1].IsLegatoOrigin);
+        foreach (var format in new[] { ExportFormat.Pdf, ExportFormat.Png })
+        {
+            Assert.Equal("", Run(score, Request(format) with { Range = ExportRange.BarRange, FirstBar = 2, LastBar = 2 }).Problem);
+        }
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ACutThatIsRefused_KeepsItsOwnSentence()
+    {
+        var refusal = Assert.Throws<InvalidDataException>(() => SongParts.PrintableBytes(Song(), null, (1, -1)));
+
+        Assert.Equal("The song has bars 1 to 4.", refusal.Message);
+    }
 }

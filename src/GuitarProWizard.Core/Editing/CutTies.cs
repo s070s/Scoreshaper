@@ -20,7 +20,9 @@ internal sealed class CutTies
     /// <summary>Takes off the ties that cross an edge of the bars, as <see cref="BarLayout.TiesCut"/> finds them.</summary>
     public static CutTies Release(Score score, int first, int last)
     {
-        var cuts = BarLayout.TiesCut(score, first, last)
+        // A new bar also parts a note from one it is held from over rest bars; deleted bars only bring these two nearer to each other.
+        bool isInsert = last < first;
+        var cuts = BarLayout.TiesCut(score, first, last, isInsert ? NoteLinks.ReachInBars : 1)
             .Select(note => new Cut(note, note.TieOrigin, note.TieOrigin?.TieDestination, SkipRules.FirstOfTie(note))).ToList();
         // All values before the first cut: a cut clears the exact length of the first note of the tie.
         var values = cuts.SelectMany(cut => new[] { cut.First, cut.Origin, cut.Note }.OfType<Note>()).Distinct().ToDictionary(note => note, NotePerformances.Get);

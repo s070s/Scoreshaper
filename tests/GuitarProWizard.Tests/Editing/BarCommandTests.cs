@@ -1114,4 +1114,78 @@ public class BarCommandTests
         Assert.Equal(0, score.MasterBars[1].AlternateEndings);
         EditTestHelper.AssertUndoRestoresBytes(Repeated(_ => [RepeatCommand.End(1, 2)]), new EndingCommand(0, 1, 3));
     }
+
+    /// <summary>Bars 1 to 3 are repeated, bar 3 is the first ending and bar 4 the second.</summary>
+    private static Score TwoEndings()
+    {
+        var score = Repeated(5, (0, 2));
+        score.MasterBars[2].AlternateEndings = 1;
+        score.MasterBars[3].AlternateEndings = 2;
+        score.RebuildRepeatGroups();
+        return score;
+    }
+
+    [Theory]
+    [InlineData(0, 2, "0,0")]
+    [InlineData(3, 3, "0,0,1,0")]
+    public void DeleteBars_AnEndingGoesWithItsRepeat_AndStaysWhenTheRepeatOnlyGetsShorter(int first, int last, string endings)
+    {
+        var score = TwoEndings();
+
+        var result = new DeleteBarsCommand(first, last).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(endings, string.Join(",", score.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings)));
+        EditTestHelper.AssertUndoAndRedo(TwoEndings(), new DeleteBarsCommand(first, last));
+    }
+
+    [Theory]
+    [InlineData(3, 3, "0")]
+    [InlineData(2, 3, "0,0")]
+    [InlineData(0, 3, "0,0,1,2")]
+    public void NewPart_OfEndingBars_HasNoEndingWithoutItsRepeat(int first, int last, string endings)
+    {
+        var items = Enumerable.Range(first, last - first + 1).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+
+        var part = NewPart.Build(TwoEndings(), items, out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal(endings, string.Join(",", part!.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings)));
+    }
+
+    /// <summary>A pickup of so many quarters; the last bar has another time signature and is held from the bar before, so the notes cannot be laid out again.</summary>
+    private static Score PickupBeforeAHeldNote(string pickup)
+    {
+        var score = TestSongs.FromAlphaTex(
+            $"\\title \"T\" . \\ac :4 {pickup} | 3.6 2.6 1.6 1.6 | :8 3.6{{tu 3}} 3.6{{tu 3}} 3.6{{tu 3}} :4 1.6 2.6 3.6 | \\ts 2 4 3.6 4.6 |");
+        score.Tracks[0].Staves[0].Bars[3].Voices[0].Beats[0].Notes[0].IsTieDestination = true;
+        BarRules.Finish(ScoreFacts.AllBars(score));
+        return score;
+    }
+
+    [Fact]
+    public void TimeSignature_ThatLeavesTheNotes_DoesNotFillThePickupBarUp()
+    {
+        var score = PickupBeforeAHeldNote("3.6");
+
+        var result = new TimeSignatureCommand(0, 5, 4).Apply(score);
+
+        Assert.StartsWith("The notes stay where they were:", result.Message);
+        Assert.Single(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats);
+        Assert.Equal(960, score.MasterBars[0].CalculateDuration());
+        EditTestHelper.AssertUndoAndRedo(PickupBeforeAHeldNote("3.6"), new TimeSignatureCommand(0, 5, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_WhoseBarIsNoLongerThanThePickup_IsRefused()
+    {
+        var score = PickupBeforeAHeldNote("3.6 3.6");
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new TimeSignatureCommand(0, 2, 4).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("The pickup bar is not shorter than a 2/4 bar: take the pickup off or make it shorter first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

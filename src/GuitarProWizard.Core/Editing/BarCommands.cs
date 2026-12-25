@@ -71,19 +71,27 @@ internal static class BarLayout
     /// </summary>
     public static string CheckNoTies(Score score, int first, int last) => TiesCut(score, first, last).Count > 0 ? TieProblem : "";
 
-    /// <summary>The tied notes that an edge of the bars <paramref name="first"/> to <paramref name="last"/> parts from the note before them.</summary>
-    public static List<Note> TiesCut(Score score, int first, int last)
+    /// <summary>
+    /// The tied notes that an edge of the bars <paramref name="first"/> to <paramref name="last"/> parts from the note before them, looked for in these
+    /// bars and in the <paramref name="barsAfter"/> bars after them (more than one finds notes that are held over rest bars).
+    /// </summary>
+    public static List<Note> TiesCut(Score score, int first, int last, int barsAfter = 1)
     {
-        var bars = StavesOf(score).SelectMany(staff => Enumerable.Range(first, Math.Min(last + 1, score.MasterBars.Count - 1) - first + 1).Select(index => staff.Bars[index]));
+        int lastBar = Math.Min(last + barsAfter, score.MasterBars.Count - 1);
+        var bars = StavesOf(score).SelectMany(staff => Enumerable.Range(first, lastBar - first + 1).Select(index => staff.Bars[index]));
         var tied = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination);
         return tied.Where(note => IsCut(note, first, last)).ToList();
     }
 
-    /// <summary>Whether the tied note and the note it continues are on different sides of an edge (a tie with no known first note counts as cut).</summary>
+    /// <summary>
+    /// Whether the tied note and the note it continues are on different sides of an edge. A tie with no known first note counts as cut in the bars up to
+    /// the one after the edge.
+    /// </summary>
     private static bool IsCut(Note note, int first, int last)
     {
         int SideOf(double barIndex) => barIndex < first ? -1 : barIndex <= last ? 0 : 1;
-        return note.TieOrigin is null || SideOf(note.TieOrigin.Beat.Voice.Bar.Index) != SideOf(note.Beat.Voice.Bar.Index);
+        double bar = note.Beat.Voice.Bar.Index;
+        return note.TieOrigin is null ? bar <= last + 1 : SideOf(note.TieOrigin.Beat.Voice.Bar.Index) != SideOf(bar);
     }
 
     public static void Relink(Score score)
@@ -380,6 +388,9 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     /// <summary>The bar that got the repeat start sign of a deleted bar; null when no sign moved.</summary>
     private MasterBar? signedBar;
 
+    /// <summary>The endings taken off bars that stay, as their repeat end goes with the deleted bars.</summary>
+    private List<(MasterBar MasterBar, double Endings)> takenEndings = [];
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
 
@@ -416,6 +427,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
             signedBar.IsRepeatStart = true;
         }
 
+        TakeOffEndings(score, last);
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
         {
@@ -431,6 +443,13 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         BarLayout.Settle(score, removedFrom, 0);
         var sentences = new[] { DependentJumps(score, jumpsFailingBefore), cuts.Sentence("at the edge of the deleted bars") };
         return new EditResult(true, string.Join(" ", sentences.Where(sentence => sentence.Length > 0)), [firstBar]);
+    }
+
+    private void TakeOffEndings(Score score, int last)
+    {
+        var alone = RepeatSignCut.EndingsWithoutRepeat(RepeatSignCut.EndingRuns(score), masterBar => masterBar.Index < firstBar || masterBar.Index > last);
+        takenEndings = alone.Select(masterBar => (masterBar, masterBar.AlternateEndings)).ToList();
+        alone.ForEach(masterBar => masterBar.AlternateEndings = 0);
     }
 
     /// <summary>
@@ -487,6 +506,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         RestoreFirstBar(score);
+        takenEndings.ForEach(taken => taken.MasterBar.AlternateEndings = taken.Endings);
         if (signedBar is not null)
         {
             signedBar.IsRepeatStart = false;
@@ -630,6 +650,11 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         }
 
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
+        if (barIndex == 0 && BarRules.PickupLength(score) >= newTicks)
+        {
+            return EditResult.Refused($"The pickup bar is not shorter than a {newBeats}/{newUnit} bar: take the pickup off or make it shorter first.");
+        }
+
         // Silent bars get rests of the length they have now, so this is measured before the signature changes.
         var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, barIndex, run.Count), keepsLinks: true);
@@ -672,7 +697,8 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 
         // A voice that could not be arranged (or all of them, when the arranging was refused): rests are made again, and a voice with notes that is now
         // too long stays as it is: the red over-full mark shows it, as for an opened song.
-        oldVoices = VoicesOf(run).Where(voice => !arranged.Contains(voice)).Select(voice => (voice, voice.Beats.ToList())).ToList();
+        oldVoices = VoicesOf(run).Where(voice => !arranged.Contains(voice) && !voice.Bar.MasterBar.IsAnacrusis)
+            .Select(voice => (voice, voice.Beats.ToList())).ToList();
         var ids = new IdSource(score);
         foreach (var (voice, _) in oldVoices)
         {

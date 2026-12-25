@@ -81,8 +81,10 @@ public static class NewPart
 
         int firstBar = items.Min(item => item.Position.Bar);
         int lastBar = items.Max(item => item.Position.Bar);
+        var endingRuns = RepeatSignCut.EndingRuns(part);
         RepeatSignCut.MendKept(part, firstBar, lastBar);
         TakeOffLonelyRepeats(part, firstBar, lastBar);
+        RepeatSignCut.EndingsWithoutRepeat(endingRuns, masterBar => masterBar.IsRepeatEnd).ForEach(masterBar => masterBar.AlternateEndings = 0);
         var commands = Enumerable.Range(0, part.Tracks.Count).Reverse().Where(index => !selectedTracks.Contains(index)).Select(index => (IEditCommand)new DeleteTrackCommand(index)).ToList();
         commands.AddRange(BarCuts(part, firstBar, lastBar));
         return Apply(part, commands);
@@ -92,7 +94,23 @@ public static class NewPart
     internal static string KeepBars(Score copy, int firstBar, int lastBar)
     {
         TakeOffLonelyRepeats(copy, firstBar, lastBar);
-        return Apply(copy, BarCuts(copy, firstBar, lastBar));
+        string problem = Apply(copy, BarCuts(copy, firstBar, lastBar));
+        if (problem.Length == 0)
+        {
+            TakeOffLastSlur(copy);
+        }
+
+        return problem;
+    }
+
+    /// <summary>A slur to the next beat (Guitar Pro "legato") at the end of the last bar has no beat to lead to, and alphaTab cannot draw it.</summary>
+    private static void TakeOffLastSlur(Score copy)
+    {
+        var lastBeats = copy.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars[^1].Voices).Select(voice => voice.Beats.LastOrDefault());
+        foreach (var beat in lastBeats.OfType<Beat>())
+        {
+            beat.IsLegatoOrigin = false;
+        }
     }
 
     /// <summary>The commands that delete the bars after the last kept one and the bars before the first (in that order, so the numbers stay right).</summary>
