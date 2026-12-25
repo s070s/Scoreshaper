@@ -523,7 +523,9 @@ check that refuses a save which would lose a mark. The piano roll's menu and the
 A drum track draws its hits on a drum staff, one line or space for each drum of the kit. The standard kit has **18 pieces** (Kick, Snare, Closed hi-hat,
 Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song**
 with the **Drums** instrument. A track of a song file that lies on MIDI channel 10 without being marked as drums (some
-old Guitar Pro songs) is opened as a drum track. A drum that a file gives no note head (as MusicXML files often do) gets the
+old Guitar Pro songs) is opened as a drum track. A part of a MusicXML or alphaTex file with both a drum staff and a normal staff
+is opened as two tracks, because a Guitar Pro file cannot hold both in one: the part keeps its normal notes, and its drums get
+their own track right after it, named after the part with "drums" added. A drum that a file gives no note head (as MusicXML files often do) gets the
 usual head of that drum.
 
 - **Enter hits**: with the cursor on a drum track, a click on a drum button of the **Percussion** pane (**Ctrl+0**) puts that hit at the cursor, and

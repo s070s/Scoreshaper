@@ -412,8 +412,8 @@ public sealed partial class SongProcessor
         }
 
         ScoreCopier.ForgetSourceBytes(song.Score);
-        byte[] bytes = GuitarProWriter.ToBytes(song.Score);
-        var changed = ScoreReader.Load(bytes);
+        byte[] bytes = ScoreCopier.SnapshotBytes(song.Score);
+        var changed = ScoreCopier.LoadBytes(bytes);
         string problem = verifier.Check(changed);
         if (problem.Length > 0)
         {
@@ -541,6 +541,7 @@ public sealed partial class SongProcessor
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
+        warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
         warnings.AddRange(OutputValidator.NoteRangeWarnings(score));
         WarnAboutSharedSounds(score, warnings);
         changedOnLoad = tempoWarnings.Count > 0;

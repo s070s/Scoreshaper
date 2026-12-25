@@ -4,6 +4,8 @@ using AlphaTab.Core.EcmaScript;
 using AlphaTab.Exporter;
 using AlphaTab.Importer;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -49,6 +51,7 @@ public static class ScoreReader
             DrumKitFixer.Fix(score);
             ChannelFixer.Fix(score);
             BendSimplifier.Fix(score);
+            MixedDrumTrackSplitter.Fix(score);
             return score;
         }
     }
@@ -145,6 +148,8 @@ public static class ScoreReader
             MissingChordFixer.Fix(score);
             TrackViewFixer.Fix(score);
             StartVolumeFixer.Fix(score);
+            // The last step: the repairs above match the tracks to the parts of the file.
+            MixedDrumTrackSplitter.Fix(score);
             return score;
         }
     }
@@ -188,12 +193,12 @@ public sealed class ScoreSource
     public byte[] Bytes => bytes.Value;
 
     /// <summary>A source whose bytes are a Guitar Pro 7 snapshot of the score, made with the safe writer on first use.</summary>
-    public static ScoreSource SnapshotOf(Score score) => new(() => Export.GuitarProWriter.ToBytes(score));
+    public static ScoreSource SnapshotOf(Score score) => new(() => ScoreCopier.SnapshotBytes(score));
 
     /// <summary>Loads a new independent copy and remembers its bytes, so copying it unchanged is a cheap reload.</summary>
     public Score LoadFresh()
     {
-        var score = ScoreReader.Load(Bytes);
+        var score = ScoreCopier.LoadBytes(Bytes);
         ScoreCopier.RememberSourceBytes(score, Bytes);
         return score;
     }
@@ -204,6 +209,45 @@ public static class ScoreCopier
     // Scores still equal to the bytes they were loaded from; weak keys so scores can be freed.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Score, byte[]> UnchangedSources = new();
 
+    // A Guitar Pro file has no place for the exact MIDI values of the notes (a MIDI song has them), so they stay beside a snapshot's
+    // bytes, listed by the note's number in song order. Only in memory: no file that is written to disk gets them.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], NotePerformance?[]> SnapshotValues = new();
+
+    /// <summary>The song as Guitar Pro 7 bytes, for a copy made inside the app: <see cref="LoadBytes"/> gives its notes their exact values back.</summary>
+    public static byte[] SnapshotBytes(Score score)
+    {
+        byte[] bytes = Export.GuitarProWriter.ToBytes(score);
+        var notes = ScoreFacts.AllNotes(score).ToList();
+        if (notes.Exists(NotePerformances.Has))
+        {
+            SnapshotValues.AddOrUpdate(bytes, notes.Select(NotePerformances.Get).ToArray());
+        }
+
+        return bytes;
+    }
+
+    /// <summary>Loads a song from bytes; bytes made by <see cref="SnapshotBytes"/> also give the notes their exact values.</summary>
+    public static Score LoadBytes(byte[] bytes)
+    {
+        var score = ScoreReader.Load(bytes);
+        if (!SnapshotValues.TryGetValue(bytes, out var values))
+        {
+            return score;
+        }
+
+        var notes = ScoreFacts.AllNotes(score).ToList();
+        // A copy that reads back with other notes gets no values rather than wrong ones.
+        if (notes.Count == values.Length)
+        {
+            for (int index = 0; index < notes.Count; index++)
+            {
+                NotePerformances.Set(notes[index], values[index]);
+            }
+        }
+
+        return score;
+    }
+
     /// <summary>
     /// Independent copy of a finished score: a reload of its source bytes while unchanged, otherwise an in-memory
     /// Guitar Pro 7 round trip (much slower).
@@ -211,9 +255,7 @@ public static class ScoreCopier
     public static Score DeepCopy(Score score)
     {
         // The safe writer: a time limit and a clear reason when alphaTab cannot save the score.
-        Score copy = UnchangedSources.TryGetValue(score, out byte[]? bytes)
-            ? ScoreReader.Load(bytes)
-            : ScoreReader.Load(Export.GuitarProWriter.ToBytes(score));
+        Score copy = LoadBytes(UnchangedSources.TryGetValue(score, out byte[]? bytes) ? bytes : SnapshotBytes(score));
         Music.KeptTracks.CopyMarks(score, copy);
         return copy;
     }

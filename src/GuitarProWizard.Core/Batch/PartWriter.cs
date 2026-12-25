@@ -113,7 +113,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     private Score BuildSpeedUp(Score part, PartReport report)
     {
         var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
-        var partPool = new BarPool(new ScoreSource(GuitarProWriter.ToBytes(part)));
+        var partPool = new BarPool(ScoreSource.SnapshotOf(part));
         int barCount = part.MasterBars.Count;
         var bars = Enumerable.Range(0, speeds.Count).SelectMany(_ => Enumerable.Range(0, barCount)).ToList();
         var tracks = Enumerable.Range(0, part.Tracks.Count).ToList();
