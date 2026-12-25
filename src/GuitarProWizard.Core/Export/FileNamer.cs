@@ -275,14 +275,9 @@ public static partial class FileNamer
     {
         lock (usedInThisRun)
         {
-            bool IsOtherSongsFile(string path) => File.Exists(path) && ownedPaths?.Contains(path) != true;
-            bool usedBefore = paths.Any(usedInThisRun.Contains);
-            bool exists = paths.Any(IsOtherSongsFile);
-            bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
-            bool IsLeftAlone(string path) => IsOtherSongsFile(path) && (mode == ExistingFileMode.Skip || isUsersFile?.Invoke(path) == true);
-            var finalPaths = needsNumber
+            var finalPaths = NeedsNumber(paths, mode, usedInThisRun, ownedPaths)
                 ? NextFreePaths(paths, usedInThisRun, ownedPaths)
-                : paths.Select(path => IsLeftAlone(path) ? null : path).ToList();
+                : paths.Select(path => IsLeftAlone(path, mode, ownedPaths, isUsersFile) ? null : path).ToList();
             foreach (string? finalPath in finalPaths)
             {
                 if (finalPath != null)
@@ -294,6 +289,28 @@ public static partial class FileNamer
             return finalPaths;
         }
     }
+
+    /// <summary>How many of the paths <see cref="ResolveConflicts"/> would not skip, without taking any of the names.</summary>
+    public static int CountToWrite(
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
+        Func<string, bool>? isUsersFile = null)
+    {
+        lock (usedInThisRun)
+        {
+            return NeedsNumber(paths, mode, usedInThisRun, ownedPaths)
+                ? paths.Count
+                : paths.Count(path => !IsLeftAlone(path, mode, ownedPaths, isUsersFile));
+        }
+    }
+
+    private static bool IsOtherSongsFile(string path, IReadOnlySet<string>? ownedPaths) => File.Exists(path) && ownedPaths?.Contains(path) != true;
+
+    /// <summary>A name taken in this run, or an existing file with "Add a number": every output of the part is then written under a numbered name.</summary>
+    private static bool NeedsNumber(IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths) =>
+        paths.Any(usedInThisRun.Contains) || (mode == ExistingFileMode.AddNumber && paths.Any(path => IsOtherSongsFile(path, ownedPaths)));
+
+    private static bool IsLeftAlone(string path, ExistingFileMode mode, IReadOnlySet<string>? ownedPaths, Func<string, bool>? isUsersFile) =>
+        IsOtherSongsFile(path, ownedPaths) && (mode == ExistingFileMode.Skip || isUsersFile?.Invoke(path) == true);
 
     /// <summary>
     /// The lowest " (N)" number that is free for every path. A numbered file the same song made earlier (watch folder)

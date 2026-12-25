@@ -156,6 +156,9 @@ public sealed class FileReport
     public bool NeedsKeyChoice { get; set; }
 
     /// <summary>With one file set per track: the name of every track of the song, else empty.</summary>
+    /// <summary>The tuning names of the song after a retune, for file names; empty when no tuning changed.</summary>
+    public IReadOnlyList<string> TuningsAfter { get; set; } = [];
+
     public IReadOnlyList<string> TrackNames { get; set; } = [];
 
     /// <summary>The earlier song (path in the input folder) with exactly the same music, or "".</summary>

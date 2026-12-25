@@ -45,6 +45,59 @@ public sealed class BatchProcessorTests : IDisposable
         }
     }
 
+    /// <summary>A Process run watched by a size guard that asks above <paramref name="limit"/> files and goes on.</summary>
+    private static async Task<(int FilesWritten, int Questions)> RunGuardedAsync(WizardSettings settings, int limit)
+    {
+        int questions = 0;
+        var guard = new RunSizeGuard(limit, _ => { questions++; return true; }, () => { });
+        using (guard.Use())
+        {
+            await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        }
+
+        return (guard.FilesWritten, questions);
+    }
+
+    [Fact]
+    public async Task SizeGuard_CountsOnlyTheFilesThatWillBeWritten()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        settings.Output.IfFileExists = ExistingFileMode.Skip;
+        var first = await RunGuardedAsync(settings, 1000);
+
+        var second = await RunGuardedAsync(settings, 1);
+        int songFilesBefore = SongFileCount();
+        AddGoodSongs("new", 1);
+        var withOneNewSong = await RunGuardedAsync(settings, 1000);
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        var overwrite = await RunGuardedAsync(settings, 1000);
+
+        Assert.Equal((0, 0), second);
+        int newSongFiles = SongFileCount() - songFilesBefore;
+        Assert.Equal(newSongFiles, withOneNewSong.FilesWritten);
+        Assert.Equal(first.FilesWritten + withOneNewSong.FilesWritten, overwrite.FilesWritten);
+    }
+
+    private int SongFileCount() =>
+        Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories)
+            .Count(path => Path.GetExtension(path) is ".gp" or ".mid");
+
+    [Theory]
+    [InlineData(RetuneTarget.DropD, "song - Drop D.gp")]
+    [InlineData(RetuneTarget.Off, "song - Standard.gp")]
+    public async Task TheTuningInAFileName_IsTheTuningTheFileHas(RetuneTarget retune, string expectedName)
+    {
+        var settings = SettingsFor(BuiltInPresets.ConvertOnlyPresetName);
+        settings.Output.Format = OutputFormat.GuitarPro;
+        settings.Output.FileNameTemplate = "{song} - {tuning}";
+        settings.Pitch.Retune = retune;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = result.Files.Single(file => file.RelativePath == "song.gp");
+        Assert.Equal(expectedName, Path.GetFileName(song.Parts.Single().Outputs.Single()));
+    }
+
     [Fact]
     public void Scanner_SkipsTempFilesAndOutputFolder()
     {

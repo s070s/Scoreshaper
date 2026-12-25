@@ -81,6 +81,25 @@ public sealed class SongFacts
     public static List<Track> StringedTracks(Score score) =>
         score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
 
+    // General MIDI 104-107 (sitar, banjo, shamisen, koto) are plucked like a guitar.
+    private const int FirstPluckedProgram = 104;
+    private const int LastPluckedProgram = 107;
+
+    /// <summary>
+    /// The tracks whose tuning names a song: guitars, basses and plucked instruments. A singer or a piano written with strings does not count, unless the song
+    /// has none of the others.
+    /// </summary>
+    public static List<Track> TuningTracks(Score score)
+    {
+        var stringed = StringedTracks(score);
+        var fretted = stringed.Where(IsFretted).ToList();
+        return fretted.Count > 0 ? fretted : stringed;
+    }
+
+    private static bool IsFretted(Track track) =>
+        InstrumentFamilies.Of(track) is InstrumentFamily.Guitars or InstrumentFamily.Bass
+        || (int)track.PlaybackInfo.Program is >= FirstPluckedProgram and <= LastPluckedProgram;
+
     public static string TuningName(Track track)
     {
         var staff = track.Staves.First(candidate => candidate.IsStringed);

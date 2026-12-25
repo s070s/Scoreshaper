@@ -473,6 +473,11 @@ public sealed partial class SongProcessor
             report.Changes.Add($"Moved {MoveText(plan.Semitones)}");
         }
 
+        if (plan.NewTunings.Count > 0)
+        {
+            report.TuningsAfter = SongFacts.TuningTracks(changed).Select(SongFacts.TuningName).Distinct().ToList();
+        }
+
         foreach (int trackIndex in plan.NewTunings.Keys.Order())
         {
             var track = changed.Tracks[trackIndex];
@@ -647,7 +652,7 @@ public sealed partial class SongProcessor
         }
 
         // A very large run pauses here to ask; "No" stops it like Cancel (see RunSizeGuard).
-        if (RunSizeGuard.Current is { } guard && !guard.MayWrite(variants.Sum(variant => variant.Paths.Count)))
+        if (RunSizeGuard.Current is { } guard && !MayWrite(guard, variants))
         {
             return CancelledPart(part);
         }
@@ -711,6 +716,13 @@ public sealed partial class SongProcessor
     {
         isDiskGone = true;
         stopRun?.Invoke(error);
+    /// <summary>Asks the guard with the files that will really be written: files that are there already and skipped do not count.</summary>
+    private bool MayWrite(RunSizeGuard guard, IReadOnlyList<OutputVariant> variants)
+    {
+        int newFiles = variants.Sum(variant => FileNamer.CountToWrite(variant.Paths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile));
+        return newFiles == 0 || guard.MayWrite(newFiles);
+    }
+
     }
 
     /// <summary>
@@ -1002,7 +1014,7 @@ public sealed partial class SongProcessor
         values.Artist = FileNamer.Shorten(facts.Artist, FileNamer.MaxSongNameLength);
         values.Album = FileNamer.Shorten(facts.Album, FileNamer.MaxSongNameLength);
         values.Key = keyNow?.FileNameText ?? "";
-        values.Tuning = string.Join(", ", facts.TuningNames);
+        values.Tuning = string.Join(", ", report.TuningsAfter.Count > 0 ? report.TuningsAfter : facts.TuningNames);
         values.Bpm = facts.MainTempo;
         values.Level = facts.Level;
     }
