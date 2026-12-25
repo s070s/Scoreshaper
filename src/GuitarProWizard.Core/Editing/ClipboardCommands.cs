@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -300,7 +301,8 @@ public sealed class ClipboardContent
 /// Writes the copied music over the music from the cursor: tracks in their order, each copied bar over the next bar
 /// (the first copied bar starts at the cursor, later bars at their bar's start). Bars are added at the end when the
 /// song is too short. The beats it covers are replaced; time the copy does not fill becomes rests. The sound changes of the covered beats stay at their
-/// time. A tie whose first note does not land right before it becomes a new note. A track with other
+/// time. A tie that reaches into or out of the music pasted over is taken off, so a held note after
+/// it becomes a new note. A copied tie whose first note does not land right before it becomes a new note. A track with other
 /// strings gets every note on a playable string at the same pitch, or the paste is refused and nothing changes.
 /// Between drum and melodic tracks only the rhythm goes: melodic music pasted into a drum track becomes hits of <paramref name="piece"/> (one hit for each
 /// copied chord), and drum music pasted into a melodic track becomes rests of the same lengths. Drum music pasted into another drum track keeps its drums:
@@ -321,6 +323,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private List<MasterBar> markedBars = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
+    private readonly List<int> barsWithoutBarre = [];
 
     /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
     private BarRebuild standIns = new();
@@ -339,6 +342,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         markedBars = [];
         addedChords.Clear();
         boxesNotKept = 0;
+        barsWithoutBarre.Clear();
         standIns = new BarRebuild();
         standInBars.Clear();
         addedVoices.Clear();
@@ -387,14 +391,20 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         var voices = targets.Select(target => target.Voice).ToList();
-        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        var covered = targets.SelectMany(CoveredBeats).ToList();
+        var heldAfter = targets.Select(HeldAfter).OfType<Beat>().ToList();
+        // A tie partner outside these voices changes too (its tie goes), so it is saved as well.
+        var partners = TieRelease.Partners(covered.Concat(heldAfter)).Concat(heldAfter).Where(beat => !voices.Contains(beat.Voice)).Distinct().ToList();
+        snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
-        bars = voices.Select(voice => voice.Bar).Distinct().ToList();
+        bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
+        covered.ForEach(TieRelease.Release);
+        heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids, piece, addedChords, ref boxesNotKept);
+            problem = Write(target, pasted, ids, piece, addedChords, barsWithoutBarre, ref boxesNotKept);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -412,7 +422,36 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
         var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
-        return boxesNotKept == 0 ? EditResult.Done(barsChanged) : new EditResult(true, NotKeptSentence(boxesNotKept), barsChanged);
+        string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
+        string message = string.Join(" ", new[] { boxes, BarreLine.Sentence(barsWithoutBarre) }.Where(part => part.Length > 0));
+        return new EditResult(true, message, barsChanged);
+    }
+
+    /// <summary>The beats the paste takes out of the target voice.</summary>
+    private static List<Beat> CoveredBeats(Target target)
+    {
+        var beats = new List<Beat>();
+        double covered = 0;
+        foreach (var beat in target.Voice.Beats.Skip(target.Start))
+        {
+            if (covered >= target.Group.Ticks - TickTolerance)
+            {
+                break;
+            }
+
+            beats.Add(beat);
+            covered += BarRules.WrittenLength(beat);
+        }
+
+        return beats;
+    }
+
+    /// <summary>The first beat after the covered ones when it has a held note: the pasted music comes between it and its start.</summary>
+    private static Beat? HeldAfter(Target target)
+    {
+        var last = CoveredBeats(target).LastOrDefault();
+        var after = last is null ? null : BarRules.BeatAfter(last);
+        return after is not null && after.Notes.Any(note => note.IsTieDestination) ? after : null;
     }
 
     /// <summary>The copied bars' markers go on the bars they were pasted into, where those have none.</summary>
@@ -711,21 +750,15 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         []);
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords,
+        List<int> barsWithoutBarre, ref int boxesNotKept)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
         double covered = 0;
         var removed = new List<(double Time, Beat Beat)>();
-        while (voice.Beats.Count > start && covered < group.Ticks - TickTolerance)
+        foreach (var old in CoveredBeats(target))
         {
-            var old = voice.Beats[start];
-            bool isTied = old.Notes.Any(note => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
-            if (isTied)
-            {
-                return $"Bar {barNumber} has a tied note that the paste would cover: remove the tie first.";
-            }
-
             removed.Add((covered, old));
             covered += BarRules.WrittenLength(old);
             voice.Beats.RemoveAt(start);
@@ -781,7 +814,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
-        return PlaceOnStrings(written, barNumber);
+        return PlaceOnStrings(written, barNumber, barsWithoutBarre);
     }
 
     /// <summary>
@@ -958,7 +991,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         written.SelectMany(entry => entry.Beat.Notes).ToList().ForEach(note => StaffPitch.ShiftTrill(note, semitones));
 
     /// <summary>Another tuning, capo or string count: every note goes on a free string that plays its pitch (and the second note of its trill).</summary>
-    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber)
+    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber, List<int> barsWithoutBarre)
     {
         foreach (var (beat, pitches) in written.Where(entry => entry.Beat.Notes.Count > 0))
         {
@@ -988,7 +1021,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 }
             }
 
-            NoteCommand.PlaceNotes(beat, beat.Notes.Select((note, index) => (note, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList());
+            var moves = beat.Notes.Select((note, index) => (note, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList();
+            if (NoteCommand.PlaceNotes(beat, moves))
+            {
+                barsWithoutBarre.Add(barNumber);
+            }
         }
 
         return "";

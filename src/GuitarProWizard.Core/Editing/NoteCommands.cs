@@ -16,6 +16,9 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     private int stringCount;
     private readonly List<Note> untiedNotes = [];
 
+    /// <summary>What a successful change has to tell the musician; "" for nothing.</summary>
+    protected string Notice { get; set; } = "";
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
@@ -38,6 +41,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 
         stringCount = staff.Tuning.Count;
         untiedNotes.Clear();
+        Notice = "";
         string problem = Check(beat);
         if (problem.Length > 0)
         {
@@ -56,7 +60,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             RefreshBars(snapshot.Bars);
         }
 
-        return result;
+        return result.Success && Notice.Length > 0 ? result with { Message = Notice } : result;
     }
 
     public virtual void Undo(Score score)
@@ -227,8 +231,10 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// Puts the notes of one beat on new strings with new frets. The beat finds notes by string, so every note is taken
     /// out before its string changes and put back after (two notes may swap strings).
     /// </summary>
-    internal static void PlaceNotes(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> moves)
+    /// <returns>True when a barre line could not follow the notes and was taken off.</returns>
+    internal static bool PlaceNotes(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> moves, int stringShift = 0)
     {
+        var before = BarreLine.PlacesOf(beat);
         foreach (var move in moves)
         {
             beat.RemoveNote(move.Note);
@@ -242,6 +248,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         NumberNotes(beat);
+        return BarreLine.Follow(beat, before, stringShift);
     }
 
     /// <summary>Voice.Finish (done by BarRules) leaves the bar's own flags (empty, filled voices) as they were; Bar.Finish brings them up to date.</summary>
@@ -349,9 +356,9 @@ public sealed class MoveNoteCommand : NoteCommand
         {
             note.Fret = fret;
         }
-        else
+        else if (PlaceNotes(beat, [(note, toString, fret)]))
         {
-            PlaceNotes(beat, [(note, toString, fret)]);
+            Notice = BarreLine.Sentence([(int)beat.Voice.Bar.Index + 1]);
         }
 
         KeepNaturalHarmonic(note);

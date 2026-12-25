@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// Clear techniques: takes every playing technique off the selected notes in one undo step (the marks Select by criteria lists as Technique, a tie
 /// excepted: it is rhythm, not a technique). Texts, lyrics, dynamics and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
 /// the note it goes to (and a bend its tied notes), so no half link is left. Let ring and palm mute come off the selected notes only; finishing the bar
-/// works the line of the beat out again.
+/// works the line of the beat out again. Marks of the whole beat (tapping, pick stroke, fade and the like) go only when all its notes are selected.
 /// </summary>
 public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
 {
@@ -15,7 +15,10 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     protected override string NothingChangesSentence => "The selected notes have no technique marks.";
 
-    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes) => notes.Any(HasATechnique) ? EffectPlan.Write : EffectPlan.Already;
+    private const int NoTrill = -1;
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Any(HasATechnique) || (IsWholeBeat(beat, notes) && HasABeatMark(beat)) ? EffectPlan.Write : EffectPlan.Already;
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
@@ -32,7 +35,37 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
             note.IsGhost = false;
             note.IsDead = false;
             note.HarmonicType = HarmonicType.None;
+            note.TrillValue = NoTrill;
+            note.IsLeftHandTapped = false;
+            note.Ornament = NoteOrnament.None;
         }
+
+        if (IsWholeBeat(beat, notes))
+        {
+            ClearBeatMarks(beat);
+        }
+    }
+
+    private static bool IsWholeBeat(Beat beat, IReadOnlyList<Note> notes) => notes.Count == beat.Notes.Count;
+
+    /// <summary>The playing marks a beat has besides its notes; a barre line, a slash and the stems are no techniques.</summary>
+    private static bool HasABeatMark(Beat beat) =>
+        beat.TremoloPicking is not null || beat.Tap || beat.Slap || beat.Pop || beat.PickStroke != PickStroke.None || beat.BrushType != BrushType.None
+        || beat.Fade != FadeType.None || beat.Golpe != GolpeType.None || beat.Rasgueado != Rasgueado.None || beat.WahPedal != WahPedal.None;
+
+    private static void ClearBeatMarks(Beat beat)
+    {
+        beat.TremoloPicking = null;
+        beat.Tap = false;
+        beat.Slap = false;
+        beat.Pop = false;
+        beat.PickStroke = PickStroke.None;
+        beat.BrushType = BrushType.None;
+        beat.BrushDuration = 0;
+        beat.Fade = FadeType.None;
+        beat.Golpe = GolpeType.None;
+        beat.Rasgueado = Rasgueado.None;
+        beat.WahPedal = WahPedal.None;
     }
 
     /// <summary>The beats of the notes a link goes to, and of the notes tied after a bent note, so Undo puts them back too.</summary>
@@ -41,6 +74,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     private static bool HasATechnique(Note note) =>
         (NoteFilter.TechniquesOf(note) & ~NoteTechnique.Tie) != NoteTechnique.None
+        || note.IsTrill || note.IsLeftHandTapped || note.Ornament != NoteOrnament.None
         || note.Beat.WhammyBarType != WhammyType.None
         || RollCurves.Of(note) is not null;
 

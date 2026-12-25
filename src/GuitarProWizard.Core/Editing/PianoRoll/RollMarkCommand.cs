@@ -178,34 +178,33 @@ public sealed class RollMarkCommand : NoteEffectCommand
         note.HarmonicValue = place.Value;
     }
 
-    /// <summary>The fret and harmonic that sound the pitch the note sounds now with the harmonic asked for (or with none, when turning off); null when there is no such place.</summary>
+    /// <summary>The fret and harmonic that sound the pitch the note sounds now with the harmonic asked for; turning off leaves the fret. Null when there is no such place.</summary>
     private (int Fret, HarmonicType Type, double Value)? HarmonicPlaceOf(Note note)
     {
+        if (!isOn)
+        {
+            return HarmonicCommand.TakenOff(note);
+        }
+
         var staff = note.Beat.Voice.Bar.Staff;
         // How far above the open string the note sounds now, whatever its fret and harmonic.
         int reach = (int)note.Fret + (int)(note.RealValue - note.RealValueWithoutHarmonic);
-        (int Fret, HarmonicType Type, double Value)? place = (isOn ? mark : RollMark.None) switch
+        (int Fret, HarmonicType Type, double Value)? place = mark switch
         {
             RollMark.NaturalHarmonic => HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, HarmonicType.Natural, node) : null,
             RollMark.ArtificialHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Artificial, RollMarks.OctaveHarmonicValue),
             RollMark.PinchHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Pinch, RollMarks.OctaveHarmonicValue),
-            RollMark.TappedHarmonic => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Tap, RollMarks.OctaveHarmonicValue),
-            _ => (reach, HarmonicType.None, 0),
+            _ => (reach - RollMarks.OctaveHarmonicValue, HarmonicType.Tap, RollMarks.OctaveHarmonicValue),
         };
         return place is { } found && StaffPitch.FretFits(staff, found.Fret) ? place : KeepFret(note);
     }
 
     /// <summary>
     /// Where no fret rings the current pitch as the harmonic, the note keeps its fret and the harmonic is set on it, as Guitar Pro does (a natural harmonic on fret 5,
-    /// an artificial, pinch or tapped harmonic touched an octave above fret 5); null when taking a harmonic off, or when that harmonic would ring nothing.
+    /// an artificial, pinch or tapped harmonic touched an octave above fret 5); null when that harmonic would ring nothing.
     /// </summary>
     private (int Fret, HarmonicType Type, double Value)? KeepFret(Note note)
     {
-        if (!isOn)
-        {
-            return null;
-        }
-
         var (type, value) = mark switch
         {
             RollMark.NaturalHarmonic => (HarmonicType.Natural, note.Fret),

@@ -166,4 +166,46 @@ public class ChordBoxTests
         Assert.True(new SetChordBoxCommand([Item(score, 1, 0)], box).Apply(score).Success);
         Assert.Equal(box.Frets, ChordBox.Of(BeatOf(TestSongs.RoundTrip(score), 1, 0).Chord)!.Frets);
     }
+
+    private const string OneDotSentence = "The barre on fret 1 needs a dot on fret 1 on at least two strings.";
+
+    [Theory]
+    [InlineData(new[] { -1, -1, 3, 2, -1, -1 })]
+    [InlineData(new[] { 1, 3, 3, 2, -1, -1 })]
+    public void ABarreWithFewerThanTwoDotsOnItsFret_IsRefusedWithASentence(int[] frets)
+    {
+        var score = Song();
+
+        var result = new SetChordBoxCommand([Item(score, 0, 0)], new ChordBox("F", frets, 1, 1)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(OneDotSentence, result.Message);
+    }
+
+    [Fact]
+    public void ABarreWithTwoDotsOnItsFret_IsKeptByASave()
+    {
+        var score = Song();
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new SetChordBoxCommand([Item(score, 0, 0)], new ChordBox("F", [1, 3, 3, 2, 1, -1], 1, 1)), Boxes);
+
+        Assert.Equal("1=F 1,3,3,2,1,-1 first 1 barre 1", applied);
+    }
+
+    [Fact]
+    public void ASongThatHasABarreWithOneDot_SavesAndNamesTheBarInTheWarning()
+    {
+        var score = Song();
+        var chord = new Chord { Name = "F", FirstFret = 1, ShowDiagram = true, Strings = [-1, -1, 2, 3, 3, 1] };
+        chord.BarreFrets.Add(1);
+        var beat = BeatOf(score, 0, 0);
+        beat.Voice.Bar.Staff.AddChord("one-dot", chord);
+        beat.ChordId = "one-dot";
+
+        var written = Stage2Marks.Read(score);
+        var reopened = Stage2Marks.Read(TestSongs.RoundTrip(score));
+
+        Assert.Equal("", written.LostSentence(reopened));
+        Assert.Equal(["A barre with fewer than two dots on its fret is left out (bar 1)"], written.RoundedParts(reopened));
+    }
 }

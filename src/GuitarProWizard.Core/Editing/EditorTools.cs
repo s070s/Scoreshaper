@@ -1117,9 +1117,9 @@ public static class EditorTools
             Fields = RollMidiExportTool.Fields,
         })
         // The piano roll's guitar techniques and marks (RollMarkTools): each works on the selected notes of the active track, is one undo step and is shown as small letters over the note; a drum track refuses them, and a track without strings the ones that need strings.
-        // Natural harmonic: on or off for the selected notes; the note moves to the harmonic place of its string that sounds the same pitch (12th, 7th, 5th or 4th fret), and back to a plain fret when turned off.
+        // Natural harmonic: on or off for the selected notes; the note moves to the harmonic place of its string that sounds the same pitch (12th, 7th, 5th or 4th fret); turned off, it stays on that fret.
         .RegisterRoll(new EditorTool("natural-harmonic", "Natural harmonic", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.NaturalHarmonic, "Turn natural harmonics on or off for the selected notes, keeping their pitch"),
+            RollNoKey(EditorAction.NaturalHarmonic, "Turn natural harmonics on (keeping the pitch) or off (keeping the fret) for the selected notes"),
             RollMarkTools.NaturalHarmonic)
         {
             Needs = ToolNeeds.Song,

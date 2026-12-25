@@ -131,4 +131,113 @@ public class SelectAndClearTechniqueTests
         var edit = EditorMenuBar.Menus.First(menu => menu.Title == "Edit");
         Assert.Contains(edit.Lines, line => line.Action == EditorAction.ClearTechniques && line.Label == "Clear techniques");
     }
+
+    private static readonly Dictionary<string, (Action<Note> Set, Func<Note, bool> Has)> SingleMarks = new()
+    {
+        ["hammer-on"] = (note => note.IsHammerPullOrigin = true, note => note.IsHammerPullOrigin),
+        ["slide in"] = (note => note.SlideInType = SlideInType.IntoFromBelow, note => note.SlideInType != SlideInType.None),
+        ["slide out"] = (note => note.SlideOutType = SlideOutType.OutUp, note => note.SlideOutType != SlideOutType.None),
+        ["bend"] = (AddBend, note => note.BendType != BendType.None),
+        ["vibrato"] = (note => note.Vibrato = VibratoType.Slight, note => note.Vibrato != VibratoType.None),
+        ["beat vibrato"] = (note => note.Beat.Vibrato = VibratoType.Slight, note => note.Beat.Vibrato != VibratoType.None),
+        ["whammy bar"] = (AddWhammy, note => note.Beat.WhammyBarType != WhammyType.None),
+        ["tapping"] = (note => note.Beat.Tap = true, note => note.Beat.Tap),
+        ["slap"] = (note => note.Beat.Slap = true, note => note.Beat.Slap),
+        ["pop"] = (note => note.Beat.Pop = true, note => note.Beat.Pop),
+        ["tremolo picking"] = (note => note.Beat.TremoloPicking = new TremoloPickingEffect { Marks = 2 }, note => note.Beat.TremoloPicking is not null),
+        ["pick stroke"] = (note => note.Beat.PickStroke = PickStroke.Down, note => note.Beat.PickStroke != PickStroke.None),
+        ["strum"] = (note => note.Beat.BrushType = BrushType.BrushDown, note => note.Beat.BrushType != BrushType.None),
+        ["golpe"] = (note => note.Beat.Golpe = GolpeType.Thumb, note => note.Beat.Golpe != GolpeType.None),
+        ["rasgueado"] = (note => note.Beat.Rasgueado = Rasgueado.Ii, note => note.Beat.Rasgueado != Rasgueado.None),
+        ["palm mute"] = (note => note.IsPalmMute = true, note => note.IsPalmMute),
+        ["let ring"] = (note => note.IsLetRing = true, note => note.IsLetRing),
+        ["ghost"] = (note => note.IsGhost = true, note => note.IsGhost),
+        ["harmonic"] = (note => (note.HarmonicType, note.HarmonicValue) = (HarmonicType.Natural, 3), note => note.HarmonicType != HarmonicType.None),
+        ["wah-wah"] = (note => note.Beat.WahPedal = WahPedal.Open, note => note.Beat.WahPedal != WahPedal.None),
+        ["accent"] = (note => note.Accentuated = AccentuationType.Normal, note => note.Accentuated != AccentuationType.None),
+        ["heavy accent"] = (note => note.Accentuated = AccentuationType.Heavy, note => note.Accentuated != AccentuationType.None),
+        ["staccato"] = (note => note.IsStaccato = true, note => note.IsStaccato),
+        ["tenuto"] = (note => note.Accentuated = AccentuationType.Tenuto, note => note.Accentuated != AccentuationType.None),
+        ["trill"] = (note => (note.TrillValue, note.TrillSpeed) = (note.RealValue + 2, Duration.Sixteenth), note => note.IsTrill),
+        ["left-hand tap"] = (note => note.IsLeftHandTapped = true, note => note.IsLeftHandTapped),
+        ["fade"] = (note => note.Beat.Fade = FadeType.FadeIn, note => note.Beat.Fade != FadeType.None),
+        ["ornament"] = (note => note.Ornament = NoteOrnament.Turn, note => note.Ornament != NoteOrnament.None),
+    };
+
+    // Finishing a bar drops a bend or a whammy bar without points.
+    private static void AddBend(Note note)
+    {
+        note.BendType = BendType.Custom;
+        note.AddBendPoint(new BendPoint(0, 0));
+        note.AddBendPoint(new BendPoint(60, 4));
+    }
+
+    private static void AddWhammy(Note note)
+    {
+        note.Beat.WhammyBarType = WhammyType.Custom;
+        note.Beat.AddWhammyBarPoint(new BendPoint(0, 0));
+        note.Beat.AddWhammyBarPoint(new BendPoint(60, -4));
+    }
+
+    public static TheoryData<string> SingleMarkNames => [.. SingleMarks.Keys];
+
+    private static Note FirstNote(Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+
+    [Theory]
+    [MemberData(nameof(SingleMarkNames))]
+    public void ClearTechniques_TakesEveryMarkOfANoteAndItsBeatOff_AndUndoBringsItBack(string mark)
+    {
+        var (set, has) = SingleMarks[mark];
+        var screen = Open(Plain, Plain);
+        set(FirstNote(screen.Score));
+        BarRules.Finish([screen.Score.Tracks[0].Staves[0].Bars[0]]);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.False(has(FirstNote(screen.Score)));
+        Assert.True(screen.Undo().Success);
+        Assert.True(has(FirstNote(screen.Score)));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ClearTechniques_LeavesTheMarksOfAWholeBeat_WhenOnlyOneNoteOfTheChordIsSelected()
+    {
+        var screen = Open("(3.6{pm} 5.5) 3.6 3.6 3.6", Plain);
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.Tap = true;
+        screen.Selection.SelectNote(beat.Notes[0]);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.False(beat.Notes[0].IsPalmMute);
+        Assert.True(beat.Tap);
+    }
+
+    [Fact]
+    public void ClearTechniques_KeepsLoudnessSlursFermatasAndFingerings()
+    {
+        var screen = Open("3.6{pm} 3.6 3.6 3.6", Plain);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[0].Dynamics = DynamicValue.PP;
+        beats[0].Crescendo = CrescendoType.Crescendo;
+        beats[0].Fermata = new Fermata { Type = FermataType.Medium, Length = 1 };
+        beats[0].Notes[0].LeftHandFinger = Fingers.IndexFinger;
+        beats[0].Notes[0].ShowStringNumber = true;
+        beats[0].Notes[0].IsSlurDestination = true;
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        var note = beats[0].Notes[0];
+        Assert.False(note.IsPalmMute);
+        Assert.Equal((DynamicValue.PP, CrescendoType.Crescendo), (beats[0].Dynamics, beats[0].Crescendo));
+        Assert.Equal(FermataType.Medium, beats[0].Fermata!.Type);
+        Assert.Equal((Fingers.IndexFinger, true, true), (note.LeftHandFinger, note.ShowStringNumber, note.IsSlurDestination));
+    }
 }

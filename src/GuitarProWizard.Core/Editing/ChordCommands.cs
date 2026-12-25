@@ -283,6 +283,9 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
     /// <summary>The frets one diagram shows below its nut.</summary>
     public const int ShownFrets = 5;
 
+    /// <summary>A Guitar Pro file keeps a barre only when this many strings have a dot on its fret.</summary>
+    internal const int FewestBarreDots = 2;
+
     private const int ShownFretsAfterFirst = ShownFrets - 1;
 
     /// <summary>A box for a track with this many strings with no dot: every string not played, first fret 1, no barre.</summary>
@@ -294,11 +297,11 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
             ? null
             : new ChordBox(chord.Name, [.. chord.Strings.Select(fret => (int)fret).Reverse()], Math.Max((int)chord.FirstFret, LowestFirstFret), chord.BarreFrets.Select(fret => (int)fret).Cast<int?>().FirstOrDefault());
 
-    /// <summary>The box that holds the frets the beat's notes are played on (strings with no note are not played); the diagram starts at the lowest fret when the notes reach beyond the first five.</summary>
+    /// <summary>The box that holds the frets the beat's notes are played on (strings with no note or a muted note are not played); the diagram starts at the lowest fret when the notes reach beyond the first five.</summary>
     public static ChordBox FromNotes(Beat beat, string name)
     {
         int stringCount = beat.Voice.Bar.Staff.Tuning.Count;
-        var frets = Enumerable.Range(1, stringCount).Select(number => beat.GetNoteOnString(number) is { } note ? (int)note.Fret : NotPlayed).ToList();
+        var frets = Enumerable.Range(1, stringCount).Select(number => beat.GetNoteOnString(number) is { IsDead: false } note ? (int)note.Fret : NotPlayed).ToList();
         return new ChordBox(name, frets, FirstFretFor(frets), null);
     }
 
@@ -344,7 +347,17 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
             return $"The first fret of a chord box is from {LowestFirstFret} to {MostFirstFret}.";
         }
 
-        return Barre is { } barre && (barre < LowestFirstFret || barre > MostFirstFret) ? $"The barre of a chord box is on a fret from {LowestFirstFret} to {MostFirstFret}." : "";
+        return Barre is { } barre ? BarreProblem(barre) : "";
+    }
+
+    private string BarreProblem(int barre)
+    {
+        if (barre < LowestFirstFret || barre > MostFirstFret)
+        {
+            return $"The barre of a chord box is on a fret from {LowestFirstFret} to {MostFirstFret}.";
+        }
+
+        return Frets.Count(fret => fret == barre) < FewestBarreDots ? $"The barre on fret {barre} needs a dot on fret {barre} on at least two strings." : "";
     }
 
     /// <summary>The first fret a diagram of these frets starts at: 1 when the frets fit the first five, else the lowest fretted note.</summary>

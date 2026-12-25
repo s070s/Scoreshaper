@@ -406,7 +406,13 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
         return StaffPitch.TrillFits(note, staff, newFret) ? "" : StaffPitch.TrillRefusal(beat);
     }
 
-    protected override void Change(Beat beat) => PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)]);
+    protected override void Change(Beat beat)
+    {
+        if (PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)]))
+        {
+            Notice = BarreLine.Sentence([(int)beat.Voice.Bar.Index + 1]);
+        }
+    }
 }
 
 /// <summary>
@@ -753,10 +759,14 @@ internal static class MovePlanner
     public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot, Action? alsoChange = null, IEnumerable<Beat>? alsoSaved = null)
     {
         snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(alsoSaved ?? []).Distinct());
+        var barsWithoutBarre = new List<int>();
         foreach (var (beat, moves) in plan)
         {
             moves.ForEach(move => StaffPitch.ShiftTrill(move.Note, move.Pitch - (int)move.Note.RealValueWithoutHarmonic));
-            NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList());
+            if (NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList()))
+            {
+                barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
+            }
         }
 
         alsoChange?.Invoke();
@@ -774,7 +784,7 @@ internal static class MovePlanner
             NoteCommand.RefreshBars(snapshot.Bars);
         }
 
-        return result;
+        return result.Success && barsWithoutBarre.Count > 0 ? result with { Message = BarreLine.Sentence(barsWithoutBarre) } : result;
     }
 
     private static string RefusalFor(Beat beat, int pitch)

@@ -84,4 +84,43 @@ public class ChordNameFromNotesTests
     {
         Assert.Equal(expected, ChordFit.NameOf(pitches, useFlats));
     }
+
+    // x32010 with a muted low E string: the muted string is not a note of the chord.
+    private const string MutedString = "\\title \"T\" . :4 (x.6 3.5 2.4 0.3 1.2 0.1) (x.6 x.5) r r |";
+
+    [Fact]
+    public void AMutedString_IsNoNoteOfTheName_AndIsMutedInTheBoxFromNotes()
+    {
+        var score = TestSongs.FromAlphaTex(MutedString);
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new NameFromNotesCommand([Item(score, 0)]), Names);
+
+        Assert.Equal("1=C", applied);
+        Assert.Equal([-1, 3, 2, 0, 1, 0], ChordBox.FromNotes(beat, "C").Frets);
+    }
+
+    [Fact]
+    public void ABeatOfMutedStringsOnly_GetsNoName()
+    {
+        var score = TestSongs.FromAlphaTex(MutedString);
+
+        var result = new NameFromNotesCommand([Item(score, 1)]).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("No chord fits the selected notes, so no name was written. A chord needs at least three different notes.", result.Message);
+    }
+
+    [Fact]
+    public void TheBoxOfAChordWithAMutedString_FollowsTheNotesAtATuningChange()
+    {
+        var score = TestSongs.FromAlphaTex(MutedString);
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        Assert.True(new SetChordBoxCommand([Item(score, 0)], ChordBox.FromNotes(beat, "C")).Apply(score).Success);
+
+        Assert.True(new SetTuningCommand(0, [38, 43, 48, 53, 57, 62], 0, TuningKeep.Sound).Apply(score).Success);
+
+        Assert.Equal(ChordBox.FromNotes(beat, "C").Frets, ChordBox.Of(beat.Chord)!.Frets);
+        Assert.False(beat.ChordId!.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal));
+    }
 }

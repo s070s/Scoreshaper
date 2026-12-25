@@ -16,6 +16,7 @@ public sealed class Stage2Marks
     internal const string BuzzRollName = "drum roll buzz style";
     internal const string EmptyBeatTextName = "text on an empty beat";
     internal const string EmptyChordName = "chord name on an empty beat or with an empty chord box";
+    internal const string ThinBarreName = "barre with fewer than two dots";
     private const int MostBarsNamed = 5;
 
     /// <summary>One mark: its plain name, the bar it is in (0 = the song itself) and its value as text.</summary>
@@ -73,6 +74,7 @@ public sealed class Stage2Marks
         AddRounded(parts, reopened, BuzzRollName, "became a normal roll", "roll");
         AddLeftOut(parts, reopened, EmptyBeatTextName, "Text on an empty beat");
         AddLeftOut(parts, reopened, EmptyChordName, "A chord name on an empty beat or with an empty chord box");
+        AddLeftOut(parts, reopened, ThinBarreName, "A barre with fewer than two dots on its fret");
         foreach (var mark in stage3Marks.Where(mark => mark.RoundedWhat is not null))
         {
             AddRounded(parts, reopened, mark.Name, mark.RoundedWhat!, "beat");
@@ -111,7 +113,7 @@ public sealed class Stage2Marks
     }
 
     private bool IsRounded(string name) =>
-        name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName
+        name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName or ThinBarreName
         || stage3Marks.Any(mark => mark.RoundedWhat is not null && mark.Name == name);
 
     private void Put(string place, string name, int bar, string value)
@@ -291,8 +293,11 @@ public sealed class Stage2Marks
     private void PutChord(Chord chord, string key, int bar)
     {
         PutText($"{key}.chordname", "chord name", bar, chord.Name);
+        // The writer drops a barre with fewer than two dots on its fret (an opened file can bring one), so that is named, not a lost diagram.
+        var keptBarres = chord.BarreFrets.Where(barre => chord.Strings.Count(fret => fret == barre) >= ChordBox.FewestBarreDots).ToList();
+        PutFlag($"{key}.thinbarre", ThinBarreName, bar, keptBarres.Count < chord.BarreFrets.Count);
         Put($"{key}.chord", "chord diagram", bar,
-            $"{string.Join(" ", chord.Strings.Select(Number))} first {Number(chord.FirstFret)} barre {string.Join(" ", chord.BarreFrets.Select(Number).Distinct())} {chord.ShowName}{chord.ShowDiagram}{chord.ShowFingering}");
+            $"{string.Join(" ", chord.Strings.Select(Number))} first {Number(chord.FirstFret)} barre {string.Join(" ", keptBarres.Select(Number).Distinct())} {chord.ShowName}{chord.ShowDiagram}{chord.ShowFingering}");
     }
 
     /// <summary>Old Guitar Pro files mark "no finger" as NoOrDead; the writer leaves it out, which is no change to the song.</summary>

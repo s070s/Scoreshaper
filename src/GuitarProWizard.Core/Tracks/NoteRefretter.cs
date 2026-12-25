@@ -40,8 +40,14 @@ internal sealed class NoteRefretter
         }
     }
 
+    private readonly List<int> barsWithoutBarre = [];
+
     /// <summary>The sentences about marks that came off (a target staff without strings).</summary>
-    public IReadOnlyList<string> Sentences() => removal.Sentences();
+    public IReadOnlyList<string> Sentences()
+    {
+        string barreLines = BarreLine.Sentence(barsWithoutBarre);
+        return barreLines.Length > 0 ? [.. removal.Sentences(), barreLines] : removal.Sentences();
+    }
 
     /// <summary>Call while the voice still belongs to sourceStaff; changes nothing when no re-fretting is needed.</summary>
     public void FitVoice(Voice voice, Staff sourceStaff, int barNumber)
@@ -60,7 +66,7 @@ internal sealed class NoteRefretter
         int trillShift = (int)(targetStaff.TranspositionPitch - sourceStaff.TranspositionPitch);
         if (sourceStaff.IsStringed && targetStaff.IsStringed)
         {
-            Repitcher.ApplyPlacements(voice.Beats, placements, trillShift);
+            barsWithoutBarre.AddRange(Repitcher.ApplyPlacements(voice.Beats, placements, trillShift));
             return;
         }
 

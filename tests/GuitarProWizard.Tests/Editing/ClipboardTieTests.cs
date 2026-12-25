@@ -82,4 +82,39 @@ public class ClipboardTieTests
 
         Assert.False(BeatAt(score, 0, 3, 0).Notes[0].IsTieDestination);
     }
+
+    // A tie that reaches into or out of the music pasted over is taken off; the old notes are replaced anyway.
+    [Theory]
+    [InlineData("1.6 1.6 1.6 1.6 | 5.6 -.6 7.6 7.6 |", 1, 0, "1.6 1.6 1.6 1.6 | 1.6 5.6 7.6 7.6 |")]
+    [InlineData("1.6 1.6 1.6 1.6 | 5.6 -.6 7.6 7.6 |", 1, 1, "1.6 1.6 1.6 1.6 | 5.6 1.6 7.6 7.6 |")]
+    [InlineData("1.6 1.6 1.6 5.6 | -.6 7.6 7.6 7.6 |", 0, 3, "1.6 1.6 1.6 1.6 | 5.6 7.6 7.6 7.6 |")]
+    [InlineData("1.6 1.6 1.6 5.6 | -.6 7.6 7.6 7.6 |", 1, 0, "1.6 1.6 1.6 5.6 | 1.6 7.6 7.6 7.6 |")]
+    [InlineData("1.6 1.6 1.6 1.6 | 5.6 -.6 -.6 -.6 |", 1, 1, "1.6 1.6 1.6 1.6 | 5.6 1.6 5.6 -.6 |")]
+    public void Paste_OverATiedNote_TakesTheTieOffAndUndoPutsItBack(string bars, int bar, int beat, string expectedBars)
+    {
+        var copied = ClipboardContent.Copy(TestSongs.FromAlphaTex(Song(bars)), [Whole(0, 0)], out string problem);
+        Assert.Equal("", problem);
+        var cursor = new BeatPosition(0, 0, bar, 0, beat);
+
+        AssertProven(Song(bars), () => new PasteCommand(copied!, cursor), expectedBars);
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        EditTestHelper.AssertUndoAndRedo(score, new PasteCommand(copied!, cursor));
+        Assert.True(new PasteCommand(copied!, cursor).Apply(score).Success);
+        Assert.Equal(EditTestHelper.TieLinks(TestSongs.FromAlphaTex(Song(expectedBars))), EditTestHelper.TieLinks(score));
+    }
+
+    [Fact]
+    public void Paste_OfASilentBarOverATiedNote_TakesTheTieOff()
+    {
+        const string bars = "1.6 1.6 1.6 1.6 | r.1 | :4 3.6 3.6 3.6 3.6 | 3.6 3.6 3.6 5.6 | -.6 r r r |";
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        var selection = new Selection();
+        selection.SelectBars(score, 0, 0, 0, 1);
+        var copied = ClipboardContent.Copy(score, selection.Items, out string problem);
+        Assert.Equal("", problem);
+        var cursor = new BeatPosition(0, 0, 2, 0, 0);
+
+        AssertProven(Song(bars), () => new PasteCommand(copied!, cursor), "1.6 1.6 1.6 1.6 | r.1 | :4 1.6 1.6 1.6 1.6 | r.1 | :4 5.6 r r r |");
+        EditTestHelper.AssertUndoAndRedo(score, new PasteCommand(copied!, cursor));
+    }
 }

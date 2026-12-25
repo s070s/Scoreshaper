@@ -72,7 +72,7 @@ public class HarmonicDialogTests
     }
 
     [Fact]
-    public void None_TakesAHarmonicOff_AndPutsThePlainFretBack()
+    public void None_TakesAHarmonicOff_AndLeavesTheFretWhereItIs()
     {
         var score = Make();
         Assert.True(new HarmonicCommand(Beats(GuitarTrack, 1), HarmonicType.Natural).Apply(score).Success);
@@ -80,7 +80,30 @@ public class HarmonicDialogTests
         var result = new HarmonicCommand(Beats(GuitarTrack, 1), HarmonicType.None).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("12/None/52,19/None/59,24/None/64,5/None/45", Notes(score));
+        Assert.Equal("12/None/52,7/None/47,24/None/64,5/None/45", Notes(score));
+    }
+
+    [Theory]
+    [InlineData(3, HarmonicType.Natural)]
+    [InlineData(4, HarmonicType.Natural)]
+    [InlineData(5, HarmonicType.Natural)]
+    [InlineData(7, HarmonicType.Natural)]
+    [InlineData(9, HarmonicType.Natural)]
+    [InlineData(12, HarmonicType.Natural)]
+    [InlineData(5, HarmonicType.Artificial)]
+    [InlineData(15, HarmonicType.Pinch)]
+    public void AHarmonicSetAndTakenOff_EndsOnTheFretItStartedOn(int fret, HarmonicType kind)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 {fret}.6 r r r |");
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        // Set directly: a pinch harmonic on a high fret comes from a file, the dialog would move the note.
+        note.HarmonicType = kind;
+        note.HarmonicValue = kind == HarmonicType.Natural ? fret : 12;
+
+        var result = new HarmonicCommand(Beats(GuitarTrack, 0), HarmonicType.None).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((fret, HarmonicType.None), ((int)note.Fret, note.HarmonicType));
     }
 
     [Fact]

@@ -17,6 +17,11 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
         _ => 2,
     };
 
+    private const int QuarterTicks = 960;
+
+    /// <summary>A Guitar Pro file keeps a fermata's place as a fraction of a quarter note with at most this bottom number.</summary>
+    private const int LargestBottomNumber = 9;
+
     private readonly List<(int MasterBar, double Offset, Fermata? Before)> changed = [];
 
     public string Description => type is null ? "Remove fermata" : "Add fermata";
@@ -29,6 +34,7 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
         }
 
         var places = new SortedSet<(int MasterBar, double Offset)>();
+        var barsNotKept = new SortedSet<int>();
         foreach (var item in items)
         {
             var beat = Selection.Find(score, item.Position);
@@ -37,8 +43,10 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
                 return EditResult.Refused("A selected note is no longer in the song.");
             }
 
-            places.Add(((int)beat.Voice.Bar.Index, beat.PlaybackStart));
+            AddPlaces(beat, places, barsNotKept);
         }
+
+        string notKept = barsNotKept.Count == 0 ? "" : $"Bar {string.Join(", ", barsNotKept)}: a Guitar Pro file cannot keep a fermata at this place.";
 
         changed.Clear();
         foreach (var (masterBarIndex, offset) in places)
@@ -55,13 +63,40 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
 
         if (changed.Count == 0)
         {
-            return EditResult.Refused(type is null ? "The selected beats have no fermata." : "The selected beats have this fermata already.");
+            string already = type is null ? "The selected beats have no fermata." : "The selected beats have this fermata already.";
+            return EditResult.Refused(notKept.Length > 0 ? notKept : already);
         }
 
         var barIndexes = changed.Select(entry => entry.MasterBar).Distinct().Order().ToList();
         Refinish(score, barIndexes);
-        return EditResult.Done(barIndexes);
+        return new EditResult(true, notKept, barIndexes);
     }
+
+    /// <summary>
+    /// The place of a fermata is the written start of the beat (grace notes on it make it sound later). Taking it off also takes the entry at the
+    /// sounding start, which a song saved earlier can have, and works at every place.
+    /// </summary>
+    private void AddPlaces(Beat beat, SortedSet<(int MasterBar, double Offset)> places, SortedSet<int> barsNotKept)
+    {
+        var main = beat.Voice.Beats.Skip((int)beat.Index).FirstOrDefault(other => other.GraceType == GraceType.None) ?? beat;
+        int masterBar = (int)main.Voice.Bar.Index;
+        if (type is null)
+        {
+            places.Add((masterBar, main.DisplayStart));
+            places.Add((masterBar, main.PlaybackStart));
+        }
+        else if (FileCanKeep(main.DisplayStart))
+        {
+            places.Add((masterBar, main.DisplayStart));
+        }
+        else
+        {
+            barsNotKept.Add(masterBar + 1);
+        }
+    }
+
+    private static bool FileCanKeep(double offset) =>
+        Enumerable.Range(1, LargestBottomNumber).Any(bottom => offset * bottom % QuarterTicks == 0);
 
     public void Undo(Score score)
     {
@@ -88,18 +123,18 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
             masterBar.AddFermata(offset, fermata);
         }
 
-        foreach (var beat in BeatsStartingAt(score, masterBarIndex, offset))
+        // Taking it off also reaches a grace note written at this place but heard earlier: a mark left on it would bring the fermata back.
+        foreach (var beat in BeatsOf(score, masterBarIndex).Where(beat => beat.PlaybackStart == offset || (fermata is null && beat.DisplayStart == offset)))
         {
             beat.Fermata = fermata;
         }
     }
 
-    private static IEnumerable<Beat> BeatsStartingAt(Score score, int masterBarIndex, double offset) =>
+    private static IEnumerable<Beat> BeatsOf(Score score, int masterBarIndex) =>
         score.Tracks.SelectMany(track => track.Staves)
             .Select(staff => staff.Bars[masterBarIndex])
             .SelectMany(bar => bar.Voices)
-            .SelectMany(voice => voice.Beats)
-            .Where(beat => beat.PlaybackStart == offset);
+            .SelectMany(voice => voice.Beats);
 
     private static void Refinish(Score score, IReadOnlyList<int> barIndexes)
     {

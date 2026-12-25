@@ -340,7 +340,8 @@ public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IE
         var named = new List<(Beat Beat, string Name)>();
         foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
         {
-            string? name = ChordFit.NameOf([.. beat.Notes.Select(note => (int)note.RealValue)], useFlats);
+            // A muted note (x) is no tone of the chord.
+            string? name = ChordFit.NameOf([.. beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.RealValue)], useFlats);
             if (name is not null)
             {
                 named.Add((beat, name));

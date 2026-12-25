@@ -82,7 +82,7 @@ public static class Repitcher
         }
 
         var changeNotes = staff.IsStringed
-            ? PlanStringedStaff(staff, trackName, plan, retunes ? newTuning : null, newLowToHigh)
+            ? PlanStringedStaff(staff, trackName, plan, retunes ? newTuning : null, newLowToHigh, warnings)
             : PlanPianoStaff(staff, trackName, plan.Semitones);
         return () =>
         {
@@ -97,7 +97,7 @@ public static class Repitcher
 
     // ----- Guitar and bass -----
 
-    private static Action PlanStringedStaff(Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, int[] newLowToHigh)
+    private static Action PlanStringedStaff(Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, int[] newLowToHigh, List<string> warnings)
     {
         int capo = (int)staff.Capo;
         int[] newOpenPitches = newLowToHigh.Select(pitch => pitch + capo).ToArray();
@@ -105,7 +105,12 @@ public static class Repitcher
         var placements = placer.PlaceAll();
         return () =>
         {
-            ApplyPlacements(staff, placements, plan.Semitones);
+            var barsWithoutBarre = ApplyPlacements(staff, placements, plan.Semitones);
+            if (barsWithoutBarre.Count > 0)
+            {
+                warnings.Add($"Track \"{trackName}\": {BarreLine.Sentence(barsWithoutBarre)}");
+            }
+
             if (newTuning != null)
             {
                 var highToLow = newLowToHigh.Reverse().Select(pitch => (double)pitch).ToList();
@@ -115,12 +120,14 @@ public static class Repitcher
     }
 
     /// <summary>Notes are taken out and put back per beat, because a beat looks its notes up by string.</summary>
-    internal static void ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones) =>
-        ApplyPlacements(staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats), placements, semitones);
+    internal static List<int> ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones, int stringShift = 0) =>
+        ApplyPlacements(staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats), placements, semitones, stringShift);
 
     /// <param name="trillShift">How far the stored second note of a trill moves.</param>
-    internal static void ApplyPlacements(IEnumerable<Beat> beats, Dictionary<Note, Placement> placements, int trillShift)
+    /// <returns>The numbers (from 1) of the bars in which a barre line could not follow its notes and was taken off.</returns>
+    internal static List<int> ApplyPlacements(IEnumerable<Beat> beats, Dictionary<Note, Placement> placements, int trillShift, int stringShift = 0)
     {
+        var barsWithoutBarre = new List<int>();
         foreach (var beat in beats)
         {
             var notes = beat.Notes.ToList();
@@ -129,6 +136,7 @@ public static class Repitcher
                 continue;
             }
 
+            var before = BarreLine.PlacesOf(beat);
             notes.ForEach(beat.RemoveNote);
             foreach (var note in notes)
             {
@@ -143,7 +151,14 @@ public static class Repitcher
 
                 beat.AddNote(note);
             }
+
+            if (BarreLine.Follow(beat, before, stringShift))
+            {
+                barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
+            }
         }
+
+        return barsWithoutBarre;
     }
 
     // ----- Piano-style staves (no strings) -----

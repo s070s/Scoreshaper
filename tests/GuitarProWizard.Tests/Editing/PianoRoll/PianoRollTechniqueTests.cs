@@ -93,7 +93,7 @@ public sealed class PianoRollTechniqueTests
     // ----- Natural harmonics (FR-Q15) -----
 
     [Fact]
-    public void NaturalHarmonic_MovesTheNoteToItsHarmonicPlaceKeepingThePitch_ShowsNH_AndTurnsOffToThePlainFret()
+    public void NaturalHarmonic_MovesTheNoteToItsHarmonicPlaceKeepingThePitch_ShowsNH_AndTurnsOffKeepingTheFret()
     {
         var screen = OpenSelected(NaturalSong, 0);
         int pitch = RollNotes(screen)[0].Pitch;
@@ -109,7 +109,7 @@ public sealed class PianoRollTechniqueTests
         Assert.True(Run(screen, EditorAction.NaturalHarmonic).Success);
         Assert.True(Run(screen, EditorAction.NaturalHarmonic).Success);
         var plain = RollNotes(screen)[0];
-        Assert.Equal((RollMark.None, pitch, 19, false), (plain.Marks, plain.Pitch, plain.Fret, plain.IsHarmonic));
+        Assert.Equal((RollMark.None, pitch - 12, 7, false), (plain.Marks, plain.Pitch, plain.Fret, plain.IsHarmonic));
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class PianoRollTechniqueTests
     [InlineData("Artificial harmonic", RollMark.ArtificialHarmonic, HarmonicType.Artificial)]
     [InlineData("Pinch harmonic", RollMark.PinchHarmonic, HarmonicType.Pinch)]
     [InlineData("Tapped harmonic", RollMark.TappedHarmonic, HarmonicType.Tap)]
-    public void OtherHarmonics_RingAnOctaveAboveAFrettedNoteAtTheSamePitch_AreShown_AndGoBackToPlain(string words, RollMark mark, HarmonicType type)
+    public void OtherHarmonics_RingAnOctaveAboveAFrettedNoteAtTheSamePitch_AreShown_AndNoHarmonicLeavesTheFret(string words, RollMark mark, HarmonicType type)
     {
         var screen = OpenSelected(HighHarmonicNote, 0);
         int pitch = RollNotes(screen)[0].Pitch;
@@ -159,7 +159,7 @@ public sealed class PianoRollTechniqueTests
         Assert.True(Run(screen, EditorAction.OtherHarmonics, ("type", words)).Success);
         Assert.True(Run(screen, EditorAction.OtherHarmonics, ("type", "No harmonic")).Success);
         var plain = RollNotes(screen)[0];
-        Assert.Equal((RollMark.None, pitch, 14), (plain.Marks, plain.Pitch, plain.Fret));
+        Assert.Equal((RollMark.None, pitch - 12, 2), (plain.Marks, plain.Pitch, plain.Fret));
     }
 
     [Fact]

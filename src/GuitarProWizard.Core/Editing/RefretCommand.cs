@@ -45,7 +45,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         }
 
         var result = MovePlanner.Write(plan, out snapshot);
-        return result.Success ? result with { Message = Sentence(moved, stayed) } : result;
+        return result.Success ? result with { Message = $"{Sentence(moved, stayed)} {result.Message}".TrimEnd() } : result;
     }
 
     public void Undo(Score score)

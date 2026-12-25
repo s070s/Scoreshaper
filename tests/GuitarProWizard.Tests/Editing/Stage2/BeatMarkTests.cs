@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -173,5 +174,87 @@ public class BeatMarkTests
         Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
 
         Assert.False(NoteAt(screen.Score, GuitarTrack, 1).ShowStringNumber);
+    }
+
+    // A C shape on fret 5 with a barre line, then a chord on one string.
+    private const string BarreSong = "\\title \"T\" . :4 (5.6 7.5 7.4 6.3 5.2 5.1) r r r |";
+
+    private const string BarreGone = "The barre line in bar 1 was taken off, because its notes moved to other places.";
+
+    private static Score BarreChord()
+    {
+        var score = TestSongs.FromAlphaTex(BarreSong);
+        Assert.True(new BarreCommand(Beats(GuitarTrack, 0), BarreShape.Full, 5).Apply(score).Success);
+        return score;
+    }
+
+    private static (BarreShape Shape, double Fret) BarreOf(Score score) => (BeatAt(score, GuitarTrack, 0).BarreShape, BeatAt(score, GuitarTrack, 0).BarreFret);
+
+    [Fact]
+    public void TheBarreLine_FollowsATransposeInTheEditor_AndUndoPutsItBack()
+    {
+        var score = BarreChord();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TransposeSelectionCommand(Beats(GuitarTrack, 0), 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((BarreShape.Full, 7d), BarreOf(score));
+        Assert.Equal("", result.Message);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData(TuningKeep.Sound, 7)]
+    [InlineData(TuningKeep.Frets, 5)]
+    public void TheBarreLine_FollowsARetune(TuningKeep keep, int fret)
+    {
+        var score = BarreChord();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new SetTuningCommand(GuitarTrack, [38, 43, 48, 53, 57, 62], 0, keep);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((BarreShape.Full, (double)fret), BarreOf(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TheBarreLine_IsTakenOffWithASentence_WhenANoteChangesItsString()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 (7.5 5.4) r r r |");
+        Assert.True(new BarreCommand(Beats(GuitarTrack, 0), BarreShape.Full, 5).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        // The note on string 2 goes to the string below it; the other note stays.
+        var command = new MoveToStringCommand(new BeatPosition(0, 0, 0, 0, 0), 2, false);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(BarreShape.None, BeatAt(score, GuitarTrack, 0).BarreShape);
+        Assert.Equal(BarreGone, result.Message);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TheBarreLine_FollowsATransposeOfTheWholeSong_AndAWarningNamesALineTakenOff()
+    {
+        var score = BarreChord();
+
+        var warnings = Repitcher.Apply(score, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal((BarreShape.Full, 7d), BarreOf(score));
+        Assert.Empty(warnings);
+
+        var lower = BarreChord();
+        var lowerWarnings = Repitcher.Apply(lower, new PitchPlan { Semitones = -5 });
+
+        Assert.Equal(BarreShape.None, BeatAt(lower, GuitarTrack, 0).BarreShape);
+        Assert.Contains("barre line in bar 1", Assert.Single(lowerWarnings));
     }
 }

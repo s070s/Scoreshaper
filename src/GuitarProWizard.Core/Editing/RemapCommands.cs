@@ -92,7 +92,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             WrittenBeats([.. plan.Select(entry => entry.Beat).Where(beat => notesByBeat.TryGetValue(beat, out var notes) && notes.Count == beat.Notes.Count)]);
         }
 
-        return result.Success && skipped.Count > 0 ? result with { Message = PitchSkipSentence(skipped) } : result;
+        return result.Success && skipped.Count > 0 ? result with { Message = $"{PitchSkipSentence(skipped)} {result.Message}".TrimEnd() } : result;
     }
 
     /// <summary>What a run would do, without changing the song: the tool's window counts exactly the notes the run changes.</summary>

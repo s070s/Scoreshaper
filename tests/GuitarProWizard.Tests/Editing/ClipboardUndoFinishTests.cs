@@ -45,12 +45,15 @@ public class ClipboardUndoFinishTests
     [Fact]
     public void RefusedPastePastTheEnd_OverATiedNote_LeavesTheTieReady()
     {
-        var score = TestSongs.FromAlphaTex(Song(Plain + "5.5.4 -.5 r r | 9.6.4 9.6 9.6 9.6 |"));
+        // The second bar pasted over is shorter than the copied one, so the paste is refused after the tie of the first was taken off.
+        var score = TestSongs.FromAlphaTex(Song(Plain + "5.5.4 -.5 r r | \\ts 3 4 9.6.4 9.6 9.6 |"));
+        var before = EditTestHelper.SavedContent(score);
 
         var result = ThreeBarsOntoTheSecondLast(score).Apply(score);
 
         Assert.False(result.Success);
         Assert.Equal(6, score.MasterBars.Count);
         AssertDrawsAndPlays(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 }

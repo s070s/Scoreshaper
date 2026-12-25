@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Sets one harmonic kind on the selected notes, or takes the harmonics off (the Harmonic dialog; the roll's harmonic tools set the same marks).
-/// A harmonic keeps the pitch the note sounds now: the note moves to the fret of its string that rings that pitch as the harmonic, as the roll does. A natural
+/// Taking a harmonic off leaves the note on its fret. Setting one keeps the pitch the note sounds now: the note moves to the fret of its string that rings that pitch as the harmonic, as the roll does. A natural
 /// harmonic goes to the 12th, 7th, 5th or 4th fret; every other kind is touched <paramref name="touchFret"/> frets above the fretted note (12 is the octave of a pinch,
 /// semi and feedback harmonic). A beat that has no such place (a drum hit, no strings, a tied note, no fret that rings the pitch) is skipped and named. One undo step.
 /// </summary>
@@ -67,17 +67,21 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
         return notes.All(note => PlaceOf(note) is not null) ? null : SkipReason.NoHarmonicPlace;
     }
 
-    /// <summary>The fret, kind and touch value that sound the pitch the note sounds now with the harmonic asked for; null when there is no such place.</summary>
+    /// <summary>The note without its harmonic: it stays on its fret (the roll's harmonic tools share this).</summary>
+    internal static (int Fret, HarmonicType Type, double Value) TakenOff(Note note) => ((int)note.Fret, HarmonicType.None, 0);
+
+    /// <summary>The fret, kind and touch value of the harmonic asked for, at the pitch the note sounds now where possible; null when there is no such place.</summary>
     private (int Fret, HarmonicType Type, double Value)? PlaceOf(Note note)
     {
+        if (kind == HarmonicType.None)
+        {
+            return TakenOff(note);
+        }
+
         // How far above the open string the note sounds now, whatever its fret and harmonic.
         int reach = (int)note.Fret + (int)(note.RealValue - note.RealValueWithoutHarmonic);
         (int Fret, HarmonicType Type, double Value)? place;
-        if (kind == HarmonicType.None)
-        {
-            place = (reach, HarmonicType.None, 0);
-        }
-        else if (kind == HarmonicType.Natural)
+        if (kind == HarmonicType.Natural)
         {
             place = HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, HarmonicType.Natural, node) : null;
         }
@@ -93,15 +97,10 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
 
     /// <summary>
     /// Where no fret rings the current pitch as the harmonic, the note keeps its fret and the harmonic is set on it, as Guitar Pro does (a natural harmonic on fret 5,
-    /// an artificial or pinch harmonic touched 12 frets above fret 5); null when taking a harmonic off, or when that harmonic would ring nothing.
+    /// an artificial or pinch harmonic touched 12 frets above fret 5); null when that harmonic would ring nothing.
     /// </summary>
     private (int Fret, HarmonicType Type, double Value)? KeepFret(Note note)
     {
-        if (kind == HarmonicType.None)
-        {
-            return null;
-        }
-
         double value = kind == HarmonicType.Natural ? note.Fret : IsTouchChosen ? touchFret : OctaveTouch;
         return HarmonicPitches.Rings(value) ? ((int)note.Fret, kind, value) : null;
     }

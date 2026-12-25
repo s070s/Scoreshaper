@@ -153,4 +153,99 @@ public class Stage3FermataTests
         Assert.Equal("", written.LostSentence(Stage2Marks.Read(TestSongs.RoundTrip(score))));
         Assert.Equal("Fermata: Medium", Stage3Marks.TipFor(BeatOf(score, 0, 0, 3)));
     }
+
+    private const string AfterSeptuplet =
+        "\\title \"T\" . :4 3.6.16{tu 7} 3.6.16{tu 7} 3.6.16{tu 7} 3.6.16{tu 7} 3.6.16{tu 7} 3.6.16{tu 7} 3.6.16{tu 7} 5.6.2 r.4 |";
+
+    [Fact]
+    public void AFermataWhereTheFileCannotKeepIt_IsRefusedWithASentence()
+    {
+        var score = TestSongs.FromAlphaTex(AfterSeptuplet);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new FermataCommand([Item(0, 0, 7)], FermataType.Medium).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Bar 1: a Guitar Pro file cannot keep a fermata at this place.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AFermataOnSeveralBeats_SkipsAndNamesThePlaceTheFileCannotKeep()
+    {
+        var score = TestSongs.FromAlphaTex(AfterSeptuplet);
+
+        var result = new FermataCommand([Item(0, 0, 0), Item(0, 0, 7)], FermataType.Medium).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Bar 1: a Guitar Pro file cannot keep a fermata at this place.", result.Message);
+        Assert.NotNull(BeatOf(score, 0, 0, 0).Fermata);
+        Assert.Null(BeatOf(score, 0, 0, 7).Fermata);
+    }
+
+    [Fact]
+    public void AFermataOnATripletPlace_IsKeptByASave()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6.8{tu 3} 4.6.8{tu 3} 5.6.8{tu 3} r.4 r r |");
+
+        var result = new FermataCommand([Item(0, 0, 1)], FermataType.Medium).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.NotNull(BeatOf(TestSongs.RoundTrip(score), 0, 0, 1).Fermata);
+    }
+
+    [Fact]
+    public void None_TakesAFermataOffAPlaceTheFileCannotKeep()
+    {
+        var score = TestSongs.FromAlphaTex(AfterSeptuplet);
+        var beat = BeatOf(score, 0, 0, 7);
+        var fermata = new Fermata { Type = FermataType.Medium, Length = 1 };
+        score.MasterBars[0].AddFermata(beat.PlaybackStart, fermata);
+        beat.Fermata = fermata;
+
+        var result = new FermataCommand([Item(0, 0, 7)], null).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Null(beat.Fermata);
+        Assert.False(score.MasterBars[0].Fermata!.Has(959));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void AFermataOnANoteWithGraceNotes_GoesToTheWrittenPlaceOfTheBeat(int graces)
+    {
+        string opening = string.Concat(Enumerable.Repeat("3.6{gr ob} ", graces));
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" :4 {opening}5.6 6.6 7.6 8.6 | \\track \"B\" :4 5.6 6.6 7.6 8.6 |");
+        var before = EditTestHelper.SavedContent(score);
+        var command = new FermataCommand([Item(0, 0, graces)], FermataType.Medium);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var main = BeatOf(score, 0, 0, graces);
+        Assert.True(score.MasterBars[0].Fermata!.Has(0));
+        Assert.False(score.MasterBars[0].Fermata!.Has(main.PlaybackStart));
+        Assert.NotNull(score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Fermata);
+        var written = Stage2Marks.Read(score);
+        Assert.Equal("", written.LostSentence(Stage2Marks.Read(TestSongs.RoundTrip(score))));
+        EditTestHelper.AssertUndoAndRedo(score, new FermataCommand([Item(0, 0, graces)], null));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    // A grace note before the beat is written at the beat's place but heard earlier.
+    [Fact]
+    public void AFermataOnBeatsWithAGraceNoteBeforeThem_IsUndoneByUndo()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 3.6{gr} 7.6 8.6 | \\track \"B\" :4 5.6 6.6 7.6 8.6 |");
+        var items = Enumerable.Range(0, 5).Select(beat => Item(0, 0, beat)).ToList();
+
+        EditTestHelper.AssertUndoRestoresBytes(score, new FermataCommand(items, FermataType.Medium));
+
+        var beats = score.Tracks.SelectMany(track => track.Staves[0].Bars[0].Voices[0].Beats);
+        Assert.All(beats, beat => Assert.Null(beat.Fermata));
+    }
 }
