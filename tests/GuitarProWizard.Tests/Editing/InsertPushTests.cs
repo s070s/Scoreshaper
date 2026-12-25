@@ -181,4 +181,65 @@ public class InsertPushTests
         Assert.Equal(savedBefore, EditTestHelper.SavedContent(score));
         Assert.Equal(voiceTwoBefore, voiceTwo());
     }
+
+    /// <summary>The note beats of the first voice bar by bar, as frets; a grace note has a "g" in front.</summary>
+    private static string Frets(Score score) =>
+        string.Join(" | ", score.Tracks[0].Staves[0].Bars.Select(bar => string.Join(' ', bar.Voices[0].Beats.Where(beat => beat.Notes.Count > 0)
+            .Select(beat => (beat.GraceType == GraceType.None ? "" : "g") + (int)beat.Notes[0].Fret))));
+
+    [Theory]
+    [InlineData("0.6 2.6 3.6 7.6.8{gr} 5.6.4 |", "0 2 3 | g7 5")]
+    [InlineData("0.6 2.6 3.6 7.6.8{gr} 8.6.8{gr} 5.6.4 |", "0 2 3 | g7 g8 5")]
+    [InlineData("0.6 2.6 3.6 7.6.8{gr} 2.6.8{tu 3} 3.6.8{tu 3} 5.6.8{tu 3} |", "0 2 3 | g7 2 3 5")]
+    public void Insert_AGraceNoteGoesToTheNextBarWithItsNote(string bars, string expected)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        var saved = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        var result = history.Do(new InsertBeatCommand(Beat(0, 0), Duration.Eighth));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Frets(score));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        history.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    // The cursor on the main note (beat 3) or on its grace note (beat 2): a typed fret or a rest stands before both.
+    [InlineData(3, true, "0 2 9 g7 3")]
+    [InlineData(2, true, "0 2 9 g7 3")]
+    [InlineData(3, false, "0 2 g7 3")]
+    public void InsertMode_PutsTheEntryBeforeTheGraceNotesOfTheCursorNote(int cursorBeat, bool typesFret, string expected)
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 7.6.8{gr} 3.6.4 r |"));
+        var saved = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, cursorBeat, LowestString, 40);
+        var entry = new NoteEntry(score, history, cursor) { IsInsertMode = true };
+
+        var result = typesFret ? entry.TypeFret(9) : entry.EnterRest();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Frets(score));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(typesFret, beats[2].Notes.Count > 0 && beats[2].GraceType == GraceType.None);
+        Assert.NotEqual(GraceType.None, beats[3].GraceType);
+        Assert.Equal(3, cursor.Beat);
+        history.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ALongerNoteWithAGraceNote_IsStillTiedOverTheBarLine()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 7.6.8{gr} 5.6.4 |"));
+
+        var result = new EditHistory(score).Do(new SetLengthCommand([Beat(0, 4)], Duration.Half));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0 2 3 g7 5 | 5", Frets(score));
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].IsTieDestination);
+    }
 }

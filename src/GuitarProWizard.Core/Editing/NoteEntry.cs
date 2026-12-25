@@ -49,7 +49,7 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
 /// silence never adds bars. A tuplet group moves as one piece (never split by a bar line), a tied note stays next to the
 /// note it is tied to (the pair moves on together, also over a bar line), and the other voices stay where they are: only
 /// the cursor's voice is pushed (<see cref="VoiceFlow"/>). Refused: a cursor inside a tuplet or on a tied note, and a piece
-/// that cannot fit its bar.
+/// that cannot fit its bar. Grace notes stay with their note: the rest goes in front of them.
 /// </summary>
 public sealed class InsertBeatCommand(BeatPosition position, Duration length) : IEditCommand
 {
@@ -60,6 +60,18 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
     private RestCommand? ontoUnusedBar;
 
     public string Description => $"Insert beat 1/{(int)length}";
+
+    /// <summary>The number where a beat put in "at" this beat goes: in front of the grace notes that lead to it (or that it is one of).</summary>
+    internal static int PlaceBeforeGraces(Beat beat)
+    {
+        int place = (int)beat.Index;
+        while (place > 0 && beat.Voice.Beats[place - 1].GraceType != GraceType.None)
+        {
+            place--;
+        }
+
+        return place;
+    }
 
     public EditResult Apply(Score score)
     {
@@ -88,14 +100,21 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         }
 
         var start = flow.Start;
-        int cursorIndex = (int)beat.Index;
-        bool isInsideTuplet = cursorIndex > 0 && start[cursorIndex].Group is not null && start[cursorIndex].Group == start[cursorIndex - 1].Group;
-        if (isInsideTuplet || start[cursorIndex].IsTieDestination)
+        int insertIndex = PlaceBeforeGraces(beat);
+        // The checks look at the main note: the one behind the grace notes.
+        int mainIndex = (int)beat.Index;
+        while (mainIndex + 1 < start.Count && beat.Voice.Beats[mainIndex].GraceType != GraceType.None)
+        {
+            mainIndex++;
+        }
+
+        bool isInsideTuplet = insertIndex > 0 && start[mainIndex].Group is not null && start[mainIndex].Group == start[insertIndex - 1].Group;
+        if (isInsideTuplet || start[mainIndex].IsTieDestination)
         {
             return EditResult.Refused(isInsideTuplet ? InsideTuplet : OnTiedNote);
         }
 
-        start.Insert(cursorIndex, VoiceFlow.Slot.NewRest(length));
+        start.Insert(insertIndex, VoiceFlow.Slot.NewRest(length));
         problem = flow.Plan();
         return problem.Length > 0 ? EditResult.Refused(problem) : flow.Apply(score);
     }
@@ -480,6 +499,13 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar) - splitAt;
         // In the middle of a new voice the rests made with it stay as they are then.
         bool isRestMadeAlready = isTooLongForNewPlace && splitAt > 0;
+        bool isPushed = IsInsertMode && !addsBar && !makesVoice && !turnsRest && !keepsBeat;
+        if (isPushed)
+        {
+            // The rest, the note and the cursor all use the place in front of the grace notes.
+            position = position with { Beat = InsertBeatCommand.PlaceBeforeGraces(cursor.CurrentBeat!) };
+        }
+
         if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
@@ -522,6 +548,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         {
             rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
             cursor.Refresh();
+            while (isPushed && cursor.Beat > position.Beat)
+            {
+                cursor.PreviousBeat();
+            }
+
             if (goesIntoNewPlace)
             {
                 // The bar the note was written in: a long note may have added more bars behind it.

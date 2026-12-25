@@ -238,11 +238,12 @@ internal sealed class VoiceFlow
 
     /// <summary>
     /// A tied note must stay right after the note it is tied to: when the front of the queue is one, the piece before it
-    /// goes back to the queue so both move on together (a longer tie chain goes back whole). Returns the ticks still used.
+    /// goes back to the queue so both move on together (a longer tie chain goes back whole). Grace beats at the end of the bar
+    /// go back too: they belong to the note that moves on. Returns the ticks still used.
     /// </summary>
     private static int TakeBackTiedNotes(List<Slot> queue, List<Slot> placed, int used)
     {
-        while (placed.Count > 0 && queue[0].IsTieDestination)
+        while (placed.Count > 0 && (queue[0].IsTieDestination || IsGrace(placed[^1])))
         {
             var group = placed[^1].Group;
             int count = group is null ? 1 : placed.AsEnumerable().Reverse().TakeWhile(slot => slot.Group == group).Count();
@@ -254,6 +255,8 @@ internal sealed class VoiceFlow
 
         return used;
     }
+
+    private static bool IsGrace(Slot slot) => slot.Old is not null && slot.Old.GraceType != GraceType.None;
 
     /// <summary>
     /// Adds the voice's beats of the bar to the queue (the beats of one tuplet share a group): "" or the refusal sentence.

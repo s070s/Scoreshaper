@@ -492,7 +492,7 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   picking, pick stroke, strum, wah-wah, barre line and the like); text, chord name, lyrics and loudness stay.
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
   mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
-  partners, also across a bar line, and leaves a second voice where it is. It is refused, with a plain sentence, on a
+  partners, also across a bar line, keeps grace notes with their note (a note or rest typed on a note with grace notes, or on one of them, goes in front of them all), and leaves a second voice where it is. It is refused, with a plain sentence, on a
   note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the last note before it, also in a new bar, a new voice or a cleared bar, so a note typed there is as loud as the music around it.
 - Right-click a note, then **Accidental**, to write it with **Spell sharp**, **Spell flat** or **Spell natural**, or back to
   **Spell automatic**. The sound stays the same.
