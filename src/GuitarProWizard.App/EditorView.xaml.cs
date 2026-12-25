@@ -204,6 +204,11 @@ public partial class EditorView : UserControl
             Dispatcher.BeginInvoke(DispatcherPriority.Input, FocusMusicView);
         }
 
+        if (eventArgs.PropertyName is nameof(EditorViewModel.SongTitle) or nameof(EditorViewModel.HasSong))
+        {
+            GiveKeyboardToPageLater();
+        }
+
         if (filesFloat && eventArgs.PropertyName == nameof(EditorViewModel.SongTitle) && Model is { } model)
         {
             model.IsFilesPanelShown = false;
@@ -435,6 +440,12 @@ public partial class EditorView : UserControl
         {
             GiveKeyboardToMusic(eventArgs.OriginalSource);
         }
+
+        // OK of the save notice hides itself, also when it was pressed with a key.
+        if (ReferenceEquals(eventArgs.OriginalSource, DismissSaveNoticeButton))
+        {
+            GiveKeyboardToPageLater();
+        }
     }
 
     /// <summary>UI Automation switches a toggle button without a click, and it takes the keyboard on the way.</summary>
@@ -536,6 +547,7 @@ public partial class EditorView : UserControl
             return;
         }
 
+        GiveKeyboardToPageLater();
         if (Model is not { } model)
         {
             // The page was just built (see LazyArea) and its bindings are not applied yet: OnLoaded looks at the folders then.
@@ -544,6 +556,79 @@ public partial class EditorView : UserControl
         }
 
         await model.Files.RefreshAsync();
+    }
+
+    // After the layout pass: what the change hides is hidden by then, and what it shows can take the keyboard.
+    private void GiveKeyboardToPageLater() => Dispatcher.BeginInvoke(DispatcherPriority.Input, GiveKeyboardToPage);
+
+    /// <summary>The page or a song has just come on screen: a lost keyboard goes to the music, or to Open song (<see cref="KeyboardReturn"/>).</summary>
+    private void GiveKeyboardToPage()
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        // A button pressed with Enter or Space: the music gets the keyboard when the key is up, or a repeating Enter would write a note.
+        if (Keyboard.IsKeyDown(Key.Enter) || Keyboard.IsKeyDown(Key.Space))
+        {
+            GiveKeyboardWhenTheKeyIsUp();
+            return;
+        }
+
+        switch (KeyboardReturn.AfterShown(WhereTheKeyboardIs(), Model?.HasSong == true))
+        {
+            case PageKeyboard.Music:
+                FocusMusic();
+                break;
+            case PageKeyboard.OpenSongButton:
+                OpenSongButton.Focus();
+                break;
+        }
+    }
+
+    private void GiveKeyboardWhenTheKeyIsUp()
+    {
+        if (Window.GetWindow(this) is { } window)
+        {
+            window.PreviewKeyUp -= OnHeldKeyReleased;
+            window.PreviewKeyUp += OnHeldKeyReleased;
+        }
+    }
+
+    private void OnHeldKeyReleased(object sender, KeyEventArgs eventArgs)
+    {
+        ((Window)sender).PreviewKeyUp -= OnHeldKeyReleased;
+        GiveKeyboardToPageLater();
+    }
+
+    private KeyboardAt WhereTheKeyboardIs()
+    {
+        var focused = Keyboard.FocusedElement;
+        // Ctrl+1 to Ctrl+3 are not a walk through the rail: Ctrl is still held then.
+        bool walksWithKeys = InputManager.Current.MostRecentInputDevice is KeyboardDevice && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        if (focused is RadioButton { GroupName: "Rail" } && walksWithKeys)
+        {
+            return KeyboardAt.RailByKeys;
+        }
+
+        if (focused is not UIElement { IsVisible: true } element)
+        {
+            return KeyboardAt.Nothing;
+        }
+
+        bool isInMenuOrPopup = element is MenuItem || FocusedControl.Place(element) == KeyboardPlace.Popup;
+        if (isInMenuOrPopup || Window.GetWindow(element) != Window.GetWindow(this))
+        {
+            return KeyboardAt.OnTop;
+        }
+
+        if (IsInSongTree(focused))
+        {
+            return KeyboardAt.FilesList;
+        }
+
+        return IsAncestorOf(element) ? KeyboardAt.EditorPage : KeyboardAt.Elsewhere;
     }
 
     private void OnSongDragOver(object sender, DragEventArgs eventArgs)
@@ -819,6 +904,7 @@ public partial class EditorView : UserControl
         {
             line.IsEnabled = EditorMenuBar.IsEnabled(item, state);
             string tip = EditorMenuBar.DisabledTip(item, state);
+            line.InputGestureText = item.KeyText;
             line.ToolTip = tip.Length > 0 ? tip : null;
             if (item.Setting != MenuSetting.None)
             {
@@ -1271,13 +1357,6 @@ public partial class EditorView : UserControl
             return;
         }
 
-        if (action == EditorAction.RenameSong)
-        {
-            Model?.RenameOpenSong();
-            eventArgs.Handled = true;
-            return;
-        }
-
         if (Model?.PressKey(keyName, ctrl, shift, alt) == true)
         {
             eventArgs.Handled = true;
@@ -1290,19 +1369,34 @@ public partial class EditorView : UserControl
     /// </summary>
     private bool RunRollKey(KeyEventArgs eventArgs)
     {
-        if (!RollView.IsKeyboardFocusWithin || PianoRollView.KeyboardIsInTextOrPopup())
+        if (!RollView.IsKeyboardFocusWithin || FocusedControl.TakesKeysItself())
         {
             return false;
         }
 
-        bool leavesForScore = eventArgs.Key == Key.Tab && Model?.MusicView == MusicViewKind.Split;
-        if (leavesForScore)
+        if (eventArgs.Key == Key.Tab && LeaveRollByTab())
         {
-            MusicArea.Focus();
             return true;
         }
 
         return RollView.HandleKey(eventArgs);
+    }
+
+    /// <summary>Tab and Shift+Tab on the roll's notes (see <see cref="KeyOwnership.TabInRoll"/>). False when Tab walks on as usual.</summary>
+    private bool LeaveRollByTab()
+    {
+        var view = Model?.MusicView ?? MusicViewKind.Score;
+        bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        switch (KeyOwnership.TabInRoll(view, RollView.IsKeyboardFocused, shift))
+        {
+            case RollTabTarget.Score:
+                MusicArea.Focus();
+                return true;
+            case RollTabTarget.RollLists:
+                return FocusFirstControl(RollView.ToolBar);
+            default:
+                return false;
+        }
     }
 
     /// <summary>
@@ -1312,7 +1406,7 @@ public partial class EditorView : UserControl
     private bool RunWindowKey(KeyEventArgs eventArgs)
     {
         var modifiers = Keyboard.Modifiers;
-        if (Model is null || Keyboard.FocusedElement is TextBoxBase or ComboBox or ComboBoxItem || IsInSongTree(Keyboard.FocusedElement))
+        if (Model is null || FocusedControl.TakesKeysItself() || IsInSongTree(Keyboard.FocusedElement))
         {
             return false;
         }

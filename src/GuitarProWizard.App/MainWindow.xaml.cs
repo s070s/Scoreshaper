@@ -61,9 +61,14 @@ public partial class MainWindow : Window
     private WindowStyle styleBeforeFullScreen = WindowStyle.SingleBorderWindow;
     private WindowState stateBeforeFullScreen = WindowState.Normal;
     private ResizeMode resizeBeforeFullScreen = ResizeMode.CanResize;
+    private readonly ReturnPlace settingsKeyboard;
+    private readonly ReturnPlace keysViewKeyboard;
+
     public MainWindow()
     {
         InitializeComponent();
+        settingsKeyboard = new ReturnPlace(() => SettingsButton);
+        keysViewKeyboard = new ReturnPlace(() => ResultsGrid);
         // The Editor, Audio and All settings pages are built when first shown; a page built later takes the layout the window has by then.
         EditorArea.CreatePage = CreateEditorPage;
         AudioArea.CreatePage = CreateAudioPage;
@@ -1092,7 +1097,12 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsSettingsOpen))
         {
             ApplyLayout(ActualWidth, ActualHeight);
-            ReturnKeyboardToSettingsButton();
+            KeepKeyboardForSettings();
+        }
+
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsKeysViewOpen))
+        {
+            KeepKeyboardForKeysView();
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.ShowDragTip))
@@ -1138,12 +1148,31 @@ public partial class MainWindow : Window
     /// Closing All settings hides the page that had the keyboard. Back on the front page, the keyboard goes to the gear that
     /// opened the page, so the Tab key goes on from there instead of starting again at the top of the window.
     /// </summary>
-    private void ReturnKeyboardToSettingsButton()
+    /// <summary>All settings covers the page: what had the keyboard gets it back when the settings close, else the gear.</summary>
+    private void KeepKeyboardForSettings()
     {
-        if (!viewModel.IsSettingsOpen && IsLoaded)
+        if (viewModel.IsSettingsOpen)
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SettingsButton.Focus());
+            settingsKeyboard.Remember();
+            return;
         }
+
+        if (IsLoaded)
+        {
+            settingsKeyboard.GiveBack(viewModel.IsChoosingArea);
+        }
+    }
+
+    /// <summary>Choose keys covers the results table: the button that opened it gets the keyboard back, else the table.</summary>
+    private void KeepKeyboardForKeysView()
+    {
+        if (viewModel.IsKeysViewOpen)
+        {
+            keysViewKeyboard.Remember();
+            return;
+        }
+
+        keysViewKeyboard.GiveBack(closedForArea: false);
     }
 
     /// <summary>

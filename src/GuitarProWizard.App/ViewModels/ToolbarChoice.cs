@@ -34,5 +34,9 @@ public sealed class ToolbarChoice(string label, string name, Func<string> toolTi
         }
     }
 
-    public void Refresh() => OnPropertyChanged(nameof(IsOn));
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(IsOn));
+        OnPropertyChanged(nameof(ToolTip));
+    }
 }

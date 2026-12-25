@@ -31,6 +31,8 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollStampPlace => PlaceStampByKey(),
             EditorAction.RollErase => HoldErase(),
             EditorAction.RollZoomFit => ZoomToFit(),
+            EditorAction.RollScrollBack => ScrollByShownWidth(-1),
+            EditorAction.RollScrollOn => ScrollByShownWidth(1),
             EditorAction.RollUp => MoveNotesOrCursor(row, () => MoveInPitch(1)),
             EditorAction.RollDown => MoveNotesOrCursor(row, () => MoveInPitch(-1)),
             EditorAction.RollLeft => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), -1, byBeat: false)),
@@ -300,6 +302,14 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>How hard the first selected note is played, or null with nothing selected.</summary>
     private int? SelectedNoteVelocity() => SelectedNotes().Select(Model!.Find).OfType<RollNote>().FirstOrDefault()?.Velocity;
+
+    private bool ScrollByShownWidth(int direction)
+    {
+        View.ScrollByShownWidth(direction);
+        ScrolledByHand();
+        Repaint();
+        return true;
+    }
 
     /// <summary>After the Editor moved its cursor: scrolls so the cursor shows, and its pitch row too when it moved up or down.</summary>
     private void RevealCursor(bool includePitch)

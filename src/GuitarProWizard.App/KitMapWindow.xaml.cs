@@ -28,6 +28,7 @@ public partial class KitMapWindow : Window
         AddBox.ItemsSource = KitMap.GeneralMidi.Select(piece => $"{piece.Name} ({piece.Sound})").ToList();
         AddBox.SelectedIndex = 0;
         SavedBox.ItemsSource = KitMapWindowState.SavedKits;
+        EnterInNameBox.Runs(SaveNameBox, () => OnSaveClick(this, new RoutedEventArgs()));
     }
 
     /// <summary>The window opens where it was closed last time (see WindowPlacementKeeper).</summary>
@@ -41,16 +42,6 @@ public partial class KitMapWindow : Window
     {
         base.OnClosing(e);
         WindowPlacementKeeper.Save(this, placeStore);
-    }
-
-    /// <summary>Enter in the name box saves the kit, like its button; OK stays the default for the rest of the window.</summary>
-    private void OnSaveNameKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
-    {
-        if (eventArgs.Key == System.Windows.Input.Key.Enter)
-        {
-            eventArgs.Handled = true;
-            OnSaveClick(sender, eventArgs);
-        }
     }
 
     /// <summary>A cell was changed: once the edit is in the row, the staff shows the new kit.</summary>

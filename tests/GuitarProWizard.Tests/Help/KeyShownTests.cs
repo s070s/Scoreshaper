@@ -12,7 +12,7 @@ public partial class KeyShownTests
     [
         "Fret", "EnterNote", "ShorterNote", "LongerNote", "InsertMode", "PreviousBeat", "NextBeat", "Up", "Down", "OctaveUp", "OctaveDown",
         "BarStart", "BarEnd", "SongStart", "SongEnd", "PageUp", "PageDown", "ExtendLeft", "ExtendRight", "SelectAll",
-        "ContextMenu", "SelectAlternating", "RollUp", "RollDown", "RollLeft", "RollRight", "RollBeatLeft", "RollBeatRight", "RollDelete", "RollCancel", "RollInsertNote", "RollStampPlace", "Print",
+        "ContextMenu", "SelectAlternating", "RollUp", "RollDown", "RollLeft", "RollRight", "RollBeatLeft", "RollBeatRight", "RollDelete", "RollCancel", "RollInsertNote", "RollStampPlace", "RollScrollBack", "RollScrollOn", "Print",
     ];
 
     [GeneratedRegex("""(ToolTip|InputGestureText)="[^"{][^"]*\b(Ctrl|Shift|Alt)\+(?!mouse)""")]

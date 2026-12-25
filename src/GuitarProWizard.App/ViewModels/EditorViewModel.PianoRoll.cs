@@ -46,10 +46,14 @@ public sealed partial class EditorViewModel : IPianoRollHost
             saveSettings();
             OnPropertyChanged(nameof(MusicView));
             OnPropertyChanged(nameof(IsRollShown));
+            OnPropertyChanged(nameof(ShowsScoreZoom));
             PianoRoll.Show(ShowsRoll);
             PublishScoreVoice();
         }
     }
+
+    /// <summary>The zoom percent is the score's: with the roll alone on screen the zoom buttons zoom the roll, and the percent is hidden.</summary>
+    public bool ShowsScoreZoom => MusicView != MusicViewKind.Roll;
 
     /// <summary>The open song's file, with the view it is shown in, goes into the settings' memory of each song's last view (FR-T16); a song without a file is not remembered.</summary>
     private void RememberViewOfOpenSong()

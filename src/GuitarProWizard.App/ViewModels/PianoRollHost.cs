@@ -80,6 +80,9 @@ public interface IPianoRollHost
     /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
     bool PressKey(string keyName, bool ctrl, bool shift);
 
+    /// <summary>The same with Alt, which a person's own key may use.</summary>
+    bool PressKey(string keyName, bool ctrl, bool shift, bool alt);
+
     /// <summary>True when the Editor's play line is drawn as the whole sounding bar, not a thin line (the Editor's setting, FR-M18).</summary>
     bool PlayLineIsBar { get; }
 

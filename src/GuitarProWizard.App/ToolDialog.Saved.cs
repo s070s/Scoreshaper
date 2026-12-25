@@ -19,6 +19,7 @@ public partial class ToolDialog
         string plural = saved.Word + "s";
         savedNames = new ComboBox { ItemsSource = saved.Names, IsEditable = true, MinWidth = 160 };
         System.Windows.Automation.AutomationProperties.SetName(savedNames, $"Saved {plural}");
+        EnterInNameBox.Runs(savedNames, () => SaveSaved(saved, savedNames.Text.Trim()));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         foreach (var (label, act) in new (string, Action<ISavedToolItems, string>)[] { ("Load", LoadSaved), ("Save", SaveSaved), ("Rename…", RenameSaved), ("Delete", DeleteSaved) })
         {

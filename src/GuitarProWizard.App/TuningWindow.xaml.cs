@@ -24,6 +24,7 @@ public partial class TuningWindow : Window, IDisposable
         this.state = state;
         InitializeComponent();
         TrackText.Text = state.TrackName;
+        EnterInNameBox.Runs(SaveNameBox, () => OnSaveClick(this, new RoutedEventArgs()));
         CountBox.ItemsSource = Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).ToList();
         BuildRows();
         ShowTuning();

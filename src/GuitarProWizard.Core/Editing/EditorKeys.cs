@@ -373,6 +373,10 @@ public enum EditorAction
     FindScale,
     ChordLibrary,
     Tuner,
+
+    /// <summary>The piano roll scrolls back, or on, by the width it shows.</summary>
+    RollScrollBack,
+    RollScrollOn,
 }
 
 /// <summary>Where a key works: in the whole Editor, or only while the piano roll has the keyboard (there it wins over an Editor key of the same name).</summary>
@@ -552,6 +556,8 @@ public static class EditorKeys
         new("Right", false, false, EditorAction.RollRight, RollGroup, "Selected notes one grid step later; with none selected, the cursor one beat on", EditorKeyScope.Roll),
         new("Left", false, true, EditorAction.RollBeatLeft, RollGroup, "Selected notes one beat earlier; with none selected, scroll one bar back", EditorKeyScope.Roll),
         new("Right", false, true, EditorAction.RollBeatRight, RollGroup, "Selected notes one beat later; with none selected, scroll one bar on", EditorKeyScope.Roll),
+        new("PageUp", false, false, EditorAction.RollScrollBack, RollGroup, "Scroll back by the width the roll shows", EditorKeyScope.Roll),
+        new("PageDown", false, false, EditorAction.RollScrollOn, RollGroup, "Scroll on by the width the roll shows", EditorKeyScope.Roll),
         new("Delete", false, false, EditorAction.RollDelete, RollGroup, "Delete the selected notes", EditorKeyScope.Roll),
         new("Escape", false, false, EditorAction.RollCancel, RollGroup, "Cancel the drag, else clear the selection", EditorKeyScope.Roll),
         new("Insert", false, false, EditorAction.RollInsertNote, RollGroup, "Add a note of the current length at the cursor", EditorKeyScope.Roll),
@@ -571,8 +577,15 @@ public static class EditorKeys
     /// <summary>Every key of the Editor as it works now: <see cref="Defaults"/> with the person's own keys over them (<see cref="UseOverrides"/>). Lookups, menus, tooltips and the shortcut list read this.</summary>
     public static IReadOnlyList<EditorKey> All => current;
 
+    /// <summary>The person's own keys changed: texts that show a key are read again.</summary>
+    public static event EventHandler? KeysChanged;
+
     /// <summary>Makes the person's own keys (action name to key words, as saved in the settings) the live keys; empty goes back to the defaults. Unknown names and keys that clash are left out.</summary>
-    public static void UseOverrides(IReadOnlyDictionary<string, string> overrides) => current = EditorKeyOverrides.Apply(Defaults, overrides);
+    public static void UseOverrides(IReadOnlyDictionary<string, string> overrides)
+    {
+        current = EditorKeyOverrides.Apply(Defaults, overrides);
+        KeysChanged?.Invoke(null, EventArgs.Empty);
+    }
 
     /// <summary>The rows above and the key rows of these tools.</summary>
     public static IReadOnlyList<EditorKey> With(ToolRegistry tools) => [.. BaseRows, .. tools.KeyRows];

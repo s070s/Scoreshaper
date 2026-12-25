@@ -8,7 +8,7 @@ public sealed partial class EditorViewModel
 {
     private void OpenPrint()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }

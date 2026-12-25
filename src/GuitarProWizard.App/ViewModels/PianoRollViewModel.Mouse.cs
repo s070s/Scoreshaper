@@ -456,6 +456,18 @@ public sealed partial class PianoRollViewModel
     /// <summary>A key of the Editor pressed during a drag (Space plays and the drag goes on, BR-GE20).</summary>
     public bool PressEditorKey(string keyName, bool ctrl, bool shift) => host.PressKey(keyName, ctrl, shift);
 
+    /// <summary>A key of the Editor passed on by the roll (<see cref="RollEditorKeys"/>): after a move in the song the roll follows the cursor.</summary>
+    public bool PressEditorKey(EditorAction action, string keyName, bool ctrl, bool shift, bool alt)
+    {
+        bool isUsed = host.PressKey(keyName, ctrl, shift, alt);
+        if (isUsed && RollEditorKeys.MovesCursor(action))
+        {
+            RevealCursor(includePitch: false);
+        }
+
+        return isUsed;
+    }
+
     // ----- Gesture and feedback -----
 
     private RollGestures ReadyGestures()

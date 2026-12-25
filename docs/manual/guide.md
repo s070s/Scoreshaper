@@ -1697,6 +1697,8 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Right` | Selected notes one grid step later; with none selected, the cursor one beat on |
 | `Shift+Left` | Selected notes one beat earlier; with none selected, scroll one bar back |
 | `Shift+Right` | Selected notes one beat later; with none selected, scroll one bar on |
+| `Page Up` | Scroll back by the width the roll shows |
+| `Page Down` | Scroll on by the width the roll shows |
 | `Delete` | Delete the selected notes |
 | `Esc` | Cancel the drag, else clear the selection |
 | `Insert` | Add a note of the current length at the cursor |
@@ -1770,7 +1772,7 @@ the other way round. Nothing changes in a song file until you save.
 - **F3** (or the **Piano roll** button in the toolbar) switches the music area between the score and the roll. **Split
   view** in the **View** menu shows the roll under the score; **F3** then goes to the roll alone, and a second **F3** brings the score back. The line between the two
   can be dragged to give one of them more room.
-- **F6** and **Shift+F6** move the keyboard from one part of the Editor to the next or the one before (files, toolbar, check bar, music, fretboard, track strip, side panel), and **Tab** in the roll goes back to the score.
+- **F6** and **Shift+F6** move the keyboard from one part of the Editor to the next or the one before (files, toolbar, check bar, music, fretboard, track strip, side panel), and in the split view **Tab** in the roll goes back to the score and **Shift+Tab** goes to the lists above the notes; a list gives the keyboard back to the notes when it closes.
 - **F1** opens this chapter while the roll has the keyboard, and the chapter of the Editor otherwise.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.

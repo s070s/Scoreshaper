@@ -61,21 +61,17 @@ public partial class PianoRollView : UserControl
         return IntPtr.Zero;
     }
 
-    /// <summary>The Editor's keys that also work while the roll has the keyboard: undo and redo (FR-E17), the length keys, which change the selected notes (BR-GE36), and the play keys Space, Shift+Space and Ctrl+Space (FR-M01, M29).</summary>
-    private static readonly HashSet<EditorAction> EditorKeysInRoll =
-        [EditorAction.Undo, EditorAction.Redo, EditorAction.ShorterNote, EditorAction.LongerNote, EditorAction.PlayPause, EditorAction.StopPlay, EditorAction.PlaySelection];
-
     private PianoRollViewModel? Model => DataContext as PianoRollViewModel;
 
     /// <summary>
     /// The roll's own keys while it has the keyboard. During a drag: Esc and Ctrl+Z cancel it (BR-GE43, GE44) and Space plays while the drag goes on
     /// (BR-GE20). Else the rows of EditorKeys with the Roll scope win over the Editor's keys (BR-GE1, GE4), Ctrl+Plus and Ctrl+Minus zoom the roll in
-    /// time (BR-GA42), Ctrl+Up, Ctrl+Down, Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V act on the roll's notes, the menu key opens the roll's menu, and undo, redo and the length keys are the Editor's. False when the key is
+    /// time (BR-GA42), Ctrl+Up, Ctrl+Down, Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V act on the roll's notes, the menu key opens the roll's menu, and the Editor's keys of <see cref="RollEditorKeys"/> work as in the score. False when the key is
     /// not one of these, so the Editor's other keys go on as before.
     /// </summary>
     public bool HandleKey(KeyEventArgs eventArgs)
     {
-        if (Model is not { } model || KeyboardIsInTextOrPopup())
+        if (Model is not { } model || FocusedControl.TakesKeysItself())
         {
             return false;
         }
@@ -88,26 +84,13 @@ public partial class PianoRollView : UserControl
         return HandleMenuKey(eventArgs, model) || HandlePianoKey(eventArgs, model) || HandleRollScopeKey(eventArgs, model) || HandleControlKey(eventArgs, model) || HandleEditorKey(eventArgs, model);
     }
 
-    /// <summary>
-    /// Whether the keyboard is in a text box or inside one of the roll's pop-ups (the keys list, the off-scale list, the help search): typed letters, Space,
-    /// Delete and Esc belong to it there, not to the roll's tools.
-    /// </summary>
-    public static bool KeyboardIsInTextOrPopup()
+    /// <summary>A list of the roll's tool bar closed: the keyboard goes back to the notes.</summary>
+    private void OnRollChoiceClosed(object? sender, EventArgs eventArgs)
     {
-        var element = Keyboard.FocusedElement as DependencyObject;
-        while (element is not null)
+        if (sender is ComboBox { IsKeyboardFocusWithin: true })
         {
-            if (element is TextBoxBase or Popup)
-            {
-                return true;
-            }
-
-            // A pop-up's content has no visual parent that leads to the pop-up, but its logical parent does.
-            bool hasVisualParent = element is Visual or System.Windows.Media.Media3D.Visual3D;
-            element = LogicalTreeHelper.GetParent(element) ?? (hasVisualParent ? VisualTreeHelper.GetParent(element) : null);
+            Focus();
         }
-
-        return false;
     }
 
     /// <summary>The menu key or Shift+F10(Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>
@@ -183,9 +166,11 @@ public partial class PianoRollView : UserControl
         var modifiers = Keyboard.Modifiers;
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
-        string keyName = eventArgs.Key.ToString();
-        var row = EditorKeys.Find(keyName, ctrl, shift);
-        return row is not null && EditorKeysInRoll.Contains(row.Action) && model.PressEditorKey(keyName, ctrl, shift);
+        bool alt = modifiers.HasFlag(ModifierKeys.Alt);
+        // With Alt held Windows reports a system key: the key itself is in SystemKey.
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        var row = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
+        return row is not null && RollEditorKeys.PassesOn(row.Action) && model.PressEditorKey(row.Action, keyName, ctrl, shift, alt);
     }
 
     /// <summary>The key of a held tool went up (X: Erase is over and the tool before it is back).</summary>

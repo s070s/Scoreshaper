@@ -12,6 +12,11 @@ public sealed partial class EditorViewModel
     /// <summary>Runs the action of a key of the window. Nothing happens when its button would be off (no song, the Demo) or no song is open.</summary>
     public void RunWindowAction(EditorAction action)
     {
+        if (ActOnRollAlone(action))
+        {
+            return;
+        }
+
         switch (action)
         {
             case EditorAction.NewSong:
@@ -349,9 +354,32 @@ public sealed partial class EditorViewModel
         }
     }
 
+    /// <summary>With the roll alone on screen, Select all and Zoom of the menus and buttons work on the roll. False for every other case.</summary>
+    private bool ActOnRollAlone(EditorAction action)
+    {
+        if (!RollEditorKeys.MenuActsOnRoll(MusicView, action))
+        {
+            return false;
+        }
+
+        if (action == EditorAction.SelectAll)
+        {
+            PianoRoll.SelectAllNotes();
+            return true;
+        }
+
+        PianoRoll.ZoomTime(action == EditorAction.ZoomIn);
+        return true;
+    }
+
     /// <summary>The window's own actions run as their buttons do; every other action runs the row of its key, so a menu line and its key cannot differ.</summary>
     private void RunAction(EditorAction action)
     {
+        if (ActOnRollAlone(action))
+        {
+            return;
+        }
+
         switch (action)
         {
             case EditorAction.OpenSong:

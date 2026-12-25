@@ -19,6 +19,7 @@ public partial class PartsWindow : Window
         InitializeComponent();
         ShowParts(null);
         Loaded += (sender, eventArgs) => NameBox.Focus();
+        EnterInNameBox.Runs(NameBox, () => OnNewClick(this, new RoutedEventArgs()));
     }
 
     /// <summary>The picked part; null when All tracks (or nothing) is picked.</summary>

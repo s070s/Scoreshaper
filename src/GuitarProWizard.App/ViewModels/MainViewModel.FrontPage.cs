@@ -175,9 +175,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        IsChoosingArea = true;
         IsSettingsOpen = false;
+        IsChoosingArea = false;
         SelectedArea = area;
     }
+
+    /// <summary>True while All settings closes because an area was chosen: that area looks after its own keyboard.</summary>
+    public bool IsChoosingArea { get; private set; }
 
     // ----- The teaching tip at the Editor rail item -----
 

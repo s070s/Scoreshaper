@@ -265,6 +265,18 @@ public partial class Stage2WindowRulesTests
         Assert.True(width >= ButtonCount * ButtonWidth + (ButtonCount - 1) * ButtonGap, $"The window content is {width} pixels wide.");
     }
 
+    [Theory]
+    [InlineData("KitMapWindow.xaml.cs", "SaveNameBox")]
+    [InlineData("PartsWindow.xaml.cs", "NameBox")]
+    [InlineData("TuningWindow.xaml.cs", "SaveNameBox")]
+    [InlineData("ToolDialog.Saved.cs", "savedNames")]
+    public void ANameBoxBesideASaveOrMakeButton_HandlesEnter(string file, string box)
+    {
+        // Enter went on to the window's default button: Parts closed without making the part, Tuning applied without saving.
+        Assert.Contains($"EnterInNameBox.Runs({box}, ", AppFile(file));
+        Assert.Contains("eventArgs.Handled = true;", AppFile("EnterInNameBox.cs"));
+    }
+
     [Fact]
     public void OnlyTheKitMapWindow_CanBeResized_AndKeepsItsSize()
     {

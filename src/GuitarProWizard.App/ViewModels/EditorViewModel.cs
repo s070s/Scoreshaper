@@ -80,6 +80,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Func<int> backupMinutes, Action saveQuickly)
     {
         this.saveQuickly = saveQuickly;
+        EditorKeys.KeysChanged += ShowChangedKeys;
         this.folders = folders;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
@@ -176,6 +177,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         AppLook.ScoreColoursChanged -= OnScoreColoursChanged;
+        EditorKeys.KeysChanged -= ShowChangedKeys;
         StopMidiKeyboard();
         PianoRoll.Dispose();
         ForgetBackups();
@@ -873,6 +875,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return true;
         }
 
+        if (key.Action == EditorAction.RenameSong)
+        {
+            RenameOpenSong();
+            return true;
+        }
+
         if (key.Action is EditorAction.PlayPause or EditorAction.StopPlay)
         {
             RunPlayKey(key.Action);
@@ -1401,10 +1409,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void ZoomIn() => ChangeZoom(1);
+    private void ZoomIn() => RunWindowAction(EditorAction.ZoomIn);
 
     [RelayCommand]
-    private void ZoomOut() => ChangeZoom(-1);
+    private void ZoomOut() => RunWindowAction(EditorAction.ZoomOut);
 
     [RelayCommand]
     private void PageUp() => ScrollLines(-ScreenLines());
@@ -1953,6 +1961,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return isOnBand;
     }
 
+    /// <summary>The person's keys changed: the texts made here that show a key are made again.</summary>
+    private void ShowChangedKeys(object? sender, EventArgs eventArgs)
+    {
+        OnPropertyChanged(nameof(SpeedTip));
+        RefreshToolbar();
+    }
+
     /// <summary>Shows the song's state in the toggles, the undo and redo buttons and the status line.</summary>
     private void RefreshToolbar()
     {
@@ -2137,14 +2152,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public Action? CommitPendingInput { get; set; }
 
     /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
+    /// <summary>The open song with a value still being typed in the side panel taken in: whatever writes the song starts from this.</summary>
+    private EditorScreen? SongReadyToWrite()
+    {
+        CommitPendingInput?.Invoke();
+        return screen;
+    }
+
     private bool SaveTo(string path, bool isCopy)
     {
-        if (screen is null || openSong is null)
+        if (screen is null || openSong is null || SongReadyToWrite() is null)
         {
             return false;
         }
-
-        CommitPendingInput?.Invoke();
 
         // FR-O20: a Guitar Pro save rounds MIDI-only values, so the warning line says what, before the questions and the file box.
         string rounding = IsMidiFile(path) ? "" : NotePerformances.RoundingWarning(screen.Score);

@@ -30,7 +30,7 @@ public sealed partial class EditorViewModel
 
     private void OpenExport()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }
@@ -58,7 +58,7 @@ public sealed partial class EditorViewModel
     /// <summary>File, Export as text tab…: the track under the cursor as a .txt file (EditorTextTab does the work).</summary>
     private void ExportTextTab()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }
@@ -96,7 +96,7 @@ public sealed partial class EditorViewModel
     /// <summary>File, Export as MusicXML…: the whole song as a .musicxml or .mxl file (EditorMusicXml does the work); what the file leaves out comes as a warning.</summary>
     private void ExportMusicXml()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }
@@ -133,7 +133,7 @@ public sealed partial class EditorViewModel
     /// </summary>
     private void ExportAudio()
     {
-        if (screen is not { } current || transport is not { } player || !CanSave)
+        if (!CanSave || transport is not { } player || SongReadyToWrite() is not { } current)
         {
             return;
         }
@@ -216,7 +216,7 @@ public sealed partial class EditorViewModel
     /// <summary>File, Save as template…: asks a name and keeps the tracks of the open song (no music) as a template of New song's Start from list (TemplateStore does the work).</summary>
     private void SaveAsTemplate()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }
@@ -235,7 +235,7 @@ public sealed partial class EditorViewModel
     /// <summary>File, Copy as text tab: the same text, on the clipboard.</summary>
     private void CopyTextTab()
     {
-        if (screen is not { } current || !CanSave)
+        if (!CanSave || SongReadyToWrite() is not { } current)
         {
             return;
         }

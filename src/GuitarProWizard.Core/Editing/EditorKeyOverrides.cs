@@ -57,6 +57,7 @@ public static class EditorKeyOverrides
 {
     private const string NoteLetters = "ABCDEFG";
     private const string PartKey = "F6";
+    private static readonly EditorAction[] GivesWayToOwnKeys = [EditorAction.RollScrollBack, EditorAction.RollScrollOn];
 
     /// <summary>The rows with each valid own key put on the first row of its action (an action's other rows keep their keys). Unknown action names, texts that are not a key, actions with a range of keys (the digits) and keys that clash are left out, so a hand-edited file never breaks the Editor.</summary>
     public static IReadOnlyList<EditorKey> Apply(IReadOnlyList<EditorKey> defaults, IReadOnlyDictionary<string, string> overrides)
@@ -70,6 +71,7 @@ public static class EditorKeyOverrides
         while (true)
         {
             var rows = Build(defaults, wanted);
+            GiveWay(rows, wanted);
             var refused = wanted.Keys.Where(action => FindProblem(rows, rows.First(row => row.Action == action)) is not null).ToList();
             if (refused.Count == 0)
             {
@@ -79,6 +81,27 @@ public static class EditorKeyOverrides
             refused.ForEach(action => wanted.Remove(action));
         }
     }
+
+    /// <summary>
+    /// The roll's two scroll rows came after people had chosen their keys: an own key of another roll action on Page Up or Page Down stays,
+    /// and the scroll row has no key. On the settings page their keys are taken like every other.
+    /// </summary>
+    private static void GiveWay(List<EditorKey> rows, Dictionary<EditorAction, KeyChord> wanted)
+    {
+        foreach (var action in GivesWayToOwnKeys.Where(action => !wanted.ContainsKey(action)))
+        {
+            int index = rows.FindIndex(row => row.Action == action);
+            if (index >= 0 && IsOwnKeyOfAnother(rows, rows[index], wanted))
+            {
+                rows[index] = rows[index] with { Keys = EditorKeys.NoKey + action };
+            }
+        }
+    }
+
+    private static bool IsOwnKeyOfAnother(List<EditorKey> rows, EditorKey scrollRow, Dictionary<EditorAction, KeyChord> wanted) =>
+        rows.Any(row => row.Action != scrollRow.Action && wanted.ContainsKey(row.Action) && row.Scope == scrollRow.Scope
+            && row.Alt == scrollRow.Alt && row.Ctrl == scrollRow.Ctrl && row.Shift == scrollRow.Shift
+            && EditorKeys.Normalize(row.Keys) == scrollRow.Keys);
 
     /// <summary>
     /// Why this row's key cannot be taken (it could never work, or the sentence says which action has it), or null when it is free. The row's own action

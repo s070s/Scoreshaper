@@ -227,7 +227,7 @@
           <Button Style="{StaticResource IconButton}" Content="&#xE7A6;" Command="{Binding RedoCommand}" ToolTip="{Binding RedoTip}" AutomationProperties.Name="Redo" />
           <!-- The page's one accent button. In the Demo it is off, as are Save as and Save a copy. -->
           <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Command="{Binding SaveCommand}" Margin="4,0" AutomationProperties.Name="Save"
-                  ToolTip="{x:Static vm:EditorViewModel.SaveToolTip}" />
+                  ToolTip="{local:KeyText Text='Save the song', Editor=Save}" />
           <Button Style="{StaticResource IconButton}" Content="&#xE712;" Click="OnMoreClick" AutomationProperties.Name="More actions" ToolTip="More actions">
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource IconContextMenu}">
@@ -286,7 +286,7 @@
       <WrapPanel x:Name="ToolbarOptions" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <WrapPanel Margin="0,0,10,0">
           <!-- The same transport as the Start area's Now playing bar: Play or Pause, Stop and the bar steps as icons; the beat and song steps are in the View menu and on their keys. -->
-          <Button Command="{Binding PlayPauseCommand}" Margin="0,0,4,0" AutomationProperties.Name="{Binding PlayButtonText}" ToolTip="{x:Static vm:EditorViewModel.PlayToolTip}">
+          <Button Command="{Binding PlayPauseCommand}" Margin="0,0,4,0" AutomationProperties.Name="{Binding PlayButtonText}" ToolTip="{local:KeyText Text='Play from the cursor, or pause', Editor=PlayPause}">
             <Button.Style>
               <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
                 <Setter Property="Content" Value="&#xE768;" />
@@ -298,14 +298,14 @@
               </Style>
             </Button.Style>
           </Button>
-          <Button Style="{StaticResource IconButton}" Content="&#xE71A;" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{x:Static vm:EditorViewModel.StopToolTip}" />
+          <Button Style="{StaticResource IconButton}" Content="&#xE71A;" Command="{Binding StopPlayCommand}" Margin="0,0,4,0" AutomationProperties.Name="Stop playing" ToolTip="{local:KeyText Text='Stop and go back to where playing began', Editor=StopPlay}" />
           <Button Style="{StaticResource IconButton}" Content="&#xE892;" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.PreviousBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport previous bar" ToolTip="{local:KeyText Text='Go to the bar before', Editor=PreviousBar}" />
           <Button Style="{StaticResource IconButton}" Content="&#xE893;" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="{local:KeyText Text='Scroll with the play line again', Editor=Follow}" />
-          <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{x:Static vm:EditorViewModel.LoopToolTip}" />
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{x:Static vm:EditorViewModel.MetronomeToolTip}" />
-          <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{x:Static vm:EditorViewModel.CountInToolTip}" />
+          <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{local:KeyText Text='Loop: play the selection, or the whole song, again and again', Editor=ToggleLoop}" />
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{local:KeyText Text='Metronome: a click on every beat while playing', Editor=ToggleMetronome}" />
+          <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{local:KeyText Text='Count-in: one or two bars of clicks before the music', Editor=ToggleCountIn}" />
           <!-- The beat dot changes colour at once, never fades, so it also suits Windows' reduce animation setting. -->
           <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Beat dot" ToolTip="{x:Static vm:EditorViewModel.BeatDotToolTip}"
                    Visibility="{Binding ShowsBeatDot, Converter={StaticResource ShowWhenTrue}}">
@@ -358,7 +358,7 @@
           </Border>
         </Popup>
         <Button Content="−" Width="32" Command="{Binding ZoomOutCommand}" AutomationProperties.Name="Zoom out" ToolTip="{local:KeyText Text='Zoom out', Editor=ZoomOut}" />
-        <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding ZoomText}" Width="44" TextAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ShowsScoreZoom, Converter={StaticResource ShowWhenTrue}}" />
         <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="{local:KeyText Text='Zoom in', Editor=ZoomIn}" />
         <ToggleButton Content="Fit width" Margin="4,0,0,0" IsChecked="{Binding FitsWidth}" IsEnabled="{Binding IsPageLayout}" AutomationProperties.Name="Fit width"
                       ToolTip="The page fills the width of the music area and follows the window's size. Zoom in or out ends it." />
@@ -383,7 +383,7 @@
             <StackPanel Orientation="Horizontal">
               <Button Content="Previous unsure note" Command="{Binding PreviousToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Previous unsure note" ToolTip="{local:KeyText Text='Go to the unsure note before', Editor=PreviousToCheck}" />
               <Button Style="{StaticResource AccentButtonStyle}" Command="{Binding NextToCheckCommand}" Margin="0,0,8,0" AutomationProperties.Name="Next unsure note"
-                      ToolTip="{Binding NextToCheckToolTip}">
+                      ToolTip="{local:KeyText Text='Go to the next unsure note', Editor=NextToCheck}">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Text="Next unsure note" />
                   <TextBlock Text="{local:KeyText Editor=NextToCheck}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -411,7 +411,7 @@
             <StackPanel Orientation="Horizontal">
               <Button Content="Open folder" MinWidth="64" Margin="0,0,8,0" Command="{Binding OpenSaveNoticeFolderCommand}" Visibility="{Binding HasSaveNoticeFolder, Converter={StaticResource ShowWhenTrue}}"
                       AutomationProperties.Name="Open the export folder" />
-              <Button Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
+              <Button x:Name="DismissSaveNoticeButton" Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
             </StackPanel>
           </local:InfoBar.Action>
           <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

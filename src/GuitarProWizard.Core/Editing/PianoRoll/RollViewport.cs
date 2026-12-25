@@ -327,6 +327,9 @@ public sealed class RollViewport
         ClampAll();
     }
 
+    /// <summary>Scrolls in time by the width the roll shows: -1 back, 1 on.</summary>
+    public void ScrollByShownWidth(int direction) => ScrollBy(direction * GridWidth, 0);
+
     /// <summary>Scrolls by pixels: a positive dx moves later in the song, a positive dy moves down to lower pitches.</summary>
     public void ScrollBy(double dx, double dy)
     {
