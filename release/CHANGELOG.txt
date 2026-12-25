@@ -130,6 +130,7 @@ Editing
 - Copy voice opens on the selected bars and says what it will do.
 - On a piano track a clef change touches only the staff you are in.
 - The Editor's page shows chord boxes in a row at the top, as the paper does.
+- Undo gives a song back exactly also with held drum hits, and with section marks that are empty or have blanks around their name.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
