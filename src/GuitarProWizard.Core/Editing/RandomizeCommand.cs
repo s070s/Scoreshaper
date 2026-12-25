@@ -71,12 +71,8 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
         pitchCommand = null;
         var pitchResult = ApplyPitch(score);
         changes.Clear();
-        if (pitchCommand is not null)
-        {
-            // The pitch run may have rewritten the notes of a beat, so the values go onto the notes as they are now.
-            VelocityNotes.Collect(score, items, out notes);
-        }
 
+        // The notes found before the pitch run are the ones: it may put a note on another string, where its old key no longer finds it.
         var random = new Random(seed);
         List<Note> valued = settings.IsAnyValueOn ? notes : [];
         foreach (var note in valued)

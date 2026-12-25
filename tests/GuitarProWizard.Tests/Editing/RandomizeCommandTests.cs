@@ -295,6 +295,33 @@ public class RandomizeCommandTests
     }
 
     [Fact]
+    public void Randomize_PitchThatMovesSingleNotesToOtherStrings_GivesEveryNoteTheSameVelocityAsWithoutPitch()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :4 1.6 1.5 1.4 1.3 | 1.2 1.1 1.6 1.5 |";
+        static List<SelectedItem> Singles(Score score) =>
+            [.. ScoreFacts.AllNotes(score).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), (int)note.String))];
+        static List<int?> VelocitiesOf(Score score) => [.. ScoreFacts.AllNotes(score).Select(note => NotePerformances.Get(note)?.Velocity)];
+        bool anyStringChanged = false;
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            var plain = TestSongs.FromAlphaTex(song);
+            var pitched = TestSongs.FromAlphaTex(song);
+            var strings = ScoreFacts.AllNotes(pitched).Select(note => note.String).ToList();
+            var settings = new RandomizeSettings(VelocityPoints: 30);
+            var withPitch = new RandomizeCommand(Singles(pitched), settings with { Pitch = new RandomPitchRange(7) }, seed);
+
+            Assert.True(new RandomizeCommand(Singles(plain), settings, seed).Apply(plain).Success);
+            EditTestHelper.AssertUndoAndRedo(pitched, withPitch);
+            Assert.True(withPitch.Apply(pitched).Success);
+
+            Assert.Equal(VelocitiesOf(plain), VelocitiesOf(pitched));
+            anyStringChanged |= !strings.SequenceEqual(ScoreFacts.AllNotes(pitched).Select(note => note.String));
+        }
+
+        Assert.True(anyStringChanged);
+    }
+
+    [Fact]
     public void Randomize_RefusesWithNoPropertyOnOrNothingSelected()
     {
         var score = VelocityTestSong.Make();
