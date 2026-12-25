@@ -60,6 +60,7 @@ Editing
 - Length keys, ties, new time signatures and the voice tools are much faster on long songs: Move to voice on a whole 1,000-bar song takes seconds instead of minutes.
 - Length changes leave grace notes as they are, and the status line says so when only grace notes are selected.
 - The left-hand staff of a piano can be typed in: click it or press Ctrl+Down, and typing, paste, recording, playback and the side panel work there.
+- Pasting two staves into a track with one staff now says that the track has only one staff.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -76,6 +77,8 @@ Piano roll
 - Technique tools mark every selected note in all voices, staves and tracks, and the piano roll edits the voice you choose.
 - A recording that cannot be written is kept and can be written again with Note, Write last take, for example to another track; you are warned when the first bars cannot be written.
 - Adding or removing bars with the whole song selected no longer freezes the Editor after the piano roll was shown.
+- The roll shows and edits the staff the cursor is in, so a piano's left hand can be seen and edited; the other staff is drawn faintly.
+- A note drawn on a piano with two staves goes to the staff of its hand, split at middle C.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
