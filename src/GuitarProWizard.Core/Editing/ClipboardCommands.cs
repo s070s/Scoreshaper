@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -29,20 +30,25 @@ internal sealed record ClipStaff(bool IsStringed, bool IsPercussion, int Transpo
 
 /// <summary>
 /// The copied beats of one voice in one bar, with rests for the time between them. Offsets count from the first copied track and bar; LeadTicks is how far
-/// after the copy's first beat this group starts (only for the first bar); Ticks is the written length of the beats.
+/// after the copy's first beat this group starts (only for the first bar); Ticks is the written length of the beats. A group without beats says only that
+/// the voice is silent in this bar.
 /// </summary>
-internal sealed record ClipGroup(int TrackOffset, int Staff, int Voice, int BarOffset, double LeadTicks, double Ticks, ClipStaff Source, List<ClipBeat> Beats);
+internal sealed record ClipGroup(int TrackOffset, int Staff, int Voice, int BarOffset, double LeadTicks, double Ticks, ClipStaff Source, List<ClipBeat> Beats)
+{
+    public bool IsSilent => Beats.Count == 0;
+}
 
 /// <summary>ScoreShaper's own clipboard: the copied music as detached beat copies, kept in memory (no system clipboard in Core).</summary>
 public sealed class ClipboardContent
 {
-    private sealed record Piece(Voice Voice, ClipBeat Beat, int Index, double Start, double Ticks);
+    // Bar is where the beat was selected, Source the voice that holds it: for a bar that repeats another one, the voice of that other bar.
+    private sealed record Piece(Bar Bar, Voice Source, ClipBeat Beat, int Index, double Start, double Ticks);
 
     private ClipboardContent(List<ClipGroup> groups, Dictionary<int, SectionMarker>? markers = null)
     {
         Groups = groups;
         Markers = markers ?? [];
-        IsFromOneVoice = groups.Select(group => (group.TrackOffset, group.Staff, group.Voice)).Distinct().Count() == 1;
+        IsFromOneVoice = groups.Where(group => !group.IsSilent).Select(group => (group.TrackOffset, group.Staff, group.Voice)).Distinct().Count() == 1;
     }
 
     internal IReadOnlyList<ClipGroup> Groups { get; }
@@ -71,7 +77,10 @@ public sealed class ClipboardContent
     /// <summary>Copies the selected beats (a whole beat, or only the selected notes of it); null with the refusal sentence in <paramref name="problem"/> when there is nothing to copy. A tie is copied when both of its notes are; else the copied note starts a new sound.</summary>
     public static ClipboardContent? Copy(Score score, IReadOnlyList<SelectedItem> items, out string problem)
     {
-        var chosen = new List<(Beat Beat, List<Note> Kept)>();
+        // Whole beats mean whole bars, so their silence counts too. Single notes (a box, the piano roll) are notes the user chose, not bars.
+        bool choosesBeats = items.Any(item => item.IsWholeBeat);
+        var selectedBars = new HashSet<Bar>();
+        var chosen = new List<(Bar Place, Beat Beat, List<Note> Kept)>();
         foreach (var place in items.GroupBy(item => item.Position))
         {
             var beat = Selection.Find(score, place.Key);
@@ -81,8 +90,11 @@ public sealed class ClipboardContent
                 return null;
             }
 
+            var bar = beat.Voice.Bar;
+            selectedBars.Add(bar);
+
             // A beat of an empty voice holds nothing; empty space inside a voice is copied, so the notes after it keep their place.
-            if (beat.IsEmpty && beat.Voice.IsEmpty)
+            if ((beat.IsEmpty && beat.Voice.IsEmpty) || (choosesBeats && RepeatsAnotherBar(bar)))
             {
                 continue;
             }
@@ -95,22 +107,67 @@ public sealed class ClipboardContent
                 return null;
             }
 
-            chosen.Add((beat, kept));
+            chosen.Add((bar, beat, kept));
         }
 
+        if (choosesBeats)
+        {
+            chosen.AddRange(RepeatedMusic(selectedBars));
+        }
+
+        if (chosen.Count == 0)
+        {
+            problem = "Select notes or rests to copy first.";
+            return null;
+        }
+
+        problem = "";
         var copiedNotes = chosen.SelectMany(entry => entry.Kept).ToHashSet();
         var pieces = chosen
-            .Select(entry => new Piece(entry.Beat.Voice, Detach(entry.Beat, entry.Kept, copiedNotes), (int)entry.Beat.Index, entry.Beat.DisplayStart, BarRules.WrittenLength(entry.Beat)))
+            .Select(entry => new Piece(entry.Place, entry.Beat.Voice, Detach(entry.Beat, entry.Kept, copiedNotes), (int)entry.Beat.Index,
+                TupletTime.StartInBar(entry.Beat), BarRules.WrittenLength(entry.Beat)))
             .ToList();
-        problem = pieces.Count == 0 ? "Select notes or rests to copy first." : "";
-        return pieces.Count == 0 ? null : new ClipboardContent(BuildGroups(pieces), WholeBarMarkers(pieces));
+        int firstTrack = selectedBars.Min(bar => (int)bar.Staff.Track.Index);
+        int firstBar = selectedBars.Min(bar => (int)bar.Index);
+        var groups = BuildGroups(pieces, firstTrack, firstBar);
+        if (choosesBeats)
+        {
+            groups.AddRange(SilentGroups(selectedBars, pieces, firstTrack, firstBar));
+        }
+
+        var ordered = groups.OrderBy(group => (group.TrackOffset, group.Staff, group.BarOffset, group.Voice)).ToList();
+        return new ClipboardContent(ordered, WholeBarMarkers(pieces, firstBar));
     }
 
-    private static Dictionary<int, SectionMarker> WholeBarMarkers(List<Piece> pieces)
+    private static bool RepeatsAnotherBar(Bar bar) => SimileWriter.PlayedBar(bar) != bar;
+
+    /// <summary>A bar marked "repeat the previous bar" holds nothing in the file and yet it sounds: it is copied with the music of the bar it plays.</summary>
+    private static IEnumerable<(Bar Place, Beat Beat, List<Note> Kept)> RepeatedMusic(IEnumerable<Bar> selectedBars) =>
+        selectedBars.Where(RepeatsAnotherBar).SelectMany(bar => SimileWriter.PlayedBar(bar).Voices
+            .Where(voice => !voice.IsEmpty)
+            .SelectMany(voice => voice.Beats)
+            .Select(beat => (bar, beat, beat.Notes.ToList())));
+
+    /// <summary>
+    /// A group without beats for every selected bar that is silent, so the paste counts the bar and empties the one it goes to. Music of one voice is
+    /// silent where that voice is; music of several voices where voice 1 is.
+    /// </summary>
+    private static IEnumerable<ClipGroup> SilentGroups(IEnumerable<Bar> selectedBars, List<Piece> pieces, int firstTrack, int firstBar)
     {
-        int firstBar = pieces.Min(piece => (int)piece.Voice.Bar.Index);
+        bool isFromOneVoice = pieces.Select(piece => (piece.Bar.Staff, piece.Source.Index)).Distinct().Count() == 1;
+        int voice = isFromOneVoice ? (int)pieces[0].Source.Index : 0;
+        return selectedBars
+            .Where(bar => IsSilentIn(SimileWriter.PlayedBar(bar), voice))
+            .Select(bar => new ClipGroup((int)bar.Staff.Track.Index - firstTrack, (int)bar.Staff.Index, voice, (int)bar.Index - firstBar, 0, 0,
+                ClipStaff.Of(bar.Staff), []));
+    }
+
+    private static bool IsSilentIn(Bar bar, int voice) => voice >= bar.Voices.Count || bar.Voices[voice].IsEmpty;
+
+    private static Dictionary<int, SectionMarker> WholeBarMarkers(List<Piece> pieces, int firstBar)
+    {
         var markers = new Dictionary<int, SectionMarker>();
-        foreach (var voice in pieces.GroupBy(piece => piece.Voice))
+        foreach (var voice in pieces.GroupBy(piece => (piece.Bar, piece.Source)))
         {
             var masterBar = voice.Key.Bar.MasterBar;
             var marker = SectionMarker.Of(masterBar) with { Segno = false, Fine = false };
@@ -181,27 +238,24 @@ public sealed class ClipboardContent
     /// when no copied melodic group goes into a drum track.
     /// </summary>
     public Staff? PieceStaff(Score score, BeatPosition cursor) => Groups
-        .Where(group => !group.Source.IsPercussion)
+        .Where(group => !group.Source.IsPercussion && !group.IsSilent)
         .Select(group => score.Tracks.ElementAtOrDefault(cursor.Track + group.TrackOffset)?.Staves.ElementAtOrDefault(TargetStaff(group, cursor)))
         .FirstOrDefault(staff => staff is { IsPercussion: true });
 
-    private static List<ClipGroup> BuildGroups(List<Piece> pieces)
+    private static List<ClipGroup> BuildGroups(List<Piece> pieces, int firstTrack, int firstBar)
     {
-        int firstTrack = pieces.Min(piece => (int)piece.Voice.Bar.Staff.Track.Index);
-        int firstBar = pieces.Min(piece => (int)piece.Voice.Bar.Index);
-        double firstStart = pieces.Where(piece => piece.Voice.Bar.Index == firstBar).Min(piece => piece.Start);
+        double firstStart = pieces.Where(piece => piece.Bar.Index == firstBar).Select(piece => piece.Start).DefaultIfEmpty(0).Min();
 
         var groups = new List<ClipGroup>();
-        var voices = pieces.GroupBy(piece => piece.Voice).OrderBy(group => (group.Key.Bar.Staff.Track.Index, group.Key.Bar.Staff.Index, group.Key.Bar.Index, group.Key.Index));
-        foreach (var voice in voices)
+        foreach (var voice in pieces.GroupBy(piece => (piece.Bar, piece.Source)))
         {
             // The place in the voice, not the start: a grace note starts where its note does.
             var ordered = voice.OrderBy(piece => piece.Index).ToList();
             var bar = voice.Key.Bar;
             int barOffset = (int)bar.Index - firstBar;
             double lead = barOffset == 0 ? ordered[0].Start - firstStart : 0;
-            var beats = WithRests(voice.Key, ordered, fromBarStart: barOffset > 0, out double ticks);
-            groups.Add(new ClipGroup((int)bar.Staff.Track.Index - firstTrack, (int)bar.Staff.Index, (int)voice.Key.Index, barOffset, lead,
+            var beats = WithRests(voice.Key.Source, ordered, fromBarStart: barOffset > 0, out double ticks);
+            groups.Add(new ClipGroup((int)bar.Staff.Track.Index - firstTrack, (int)bar.Staff.Index, (int)voice.Key.Source.Index, barOffset, lead,
                 ticks, ClipStaff.Of(bar.Staff), beats));
         }
 
@@ -272,9 +326,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private BarRebuild standIns = new();
     private readonly List<Bar> standInBars = [];
 
-    /// <summary>The voices the paste added, and the ones among them and the stand-ins that are new to the bar (their rests may be cut).</summary>
+    /// <summary>The voices the paste added.</summary>
     private readonly List<AddVoiceCommand> addedVoices = [];
-    private readonly HashSet<Voice> madeVoices = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
@@ -289,10 +342,9 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         standIns = new BarRebuild();
         standInBars.Clear();
         addedVoices.Clear();
-        madeVoices.Clear();
         bars = [];
         var cursorBeat = Selection.Find(score, cursor);
-        if (cursorBeat is null)
+        if (cursorBeat is null && !IsAtSongEnd(score))
         {
             return EditResult.Refused("There is no such beat in this song.");
         }
@@ -316,6 +368,9 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
             addedBars = inserted;
         }
+
+        // At the end of the song the cursor stood on no beat: the paste starts at the first beat of the first added bar.
+        cursorBeat ??= score.Tracks[cursor.Track].Staves[cursor.Staff].Bars[cursor.Bar].Voices[0].Beats[0];
 
         var ids = new IdSource(score);
         problem = MakeVoices(score, ids);
@@ -404,17 +459,19 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         standIns.Undo();
         VoiceSlots.UndoAll(score, addedVoices);
-        if (addedBars is not null)
-        {
-            addedBars.Undo(score);
-            BarRules.Finish(standInBars);
-            return;
-        }
+        addedBars?.Undo(score);
 
-        var changed = bars.Union(standInBars).ToList();
+        // Every older bar that got its beats back is made ready again; the bars that were added are gone now.
+        var changed = bars.Union(standInBars).Where(IsStillInSong).ToList();
         BarRules.Finish(changed);
         NoteCommand.RefreshBars(changed);
     }
+
+    private static bool IsStillInSong(Bar bar) => ReferenceEquals(bar.Staff.Bars.ElementAtOrDefault((int)bar.Index), bar);
+
+    private bool IsAtSongEnd(Score score) =>
+        cursor.Bar == score.MasterBars.Count && cursor.Beat == 0
+        && score.Tracks.ElementAtOrDefault(cursor.Track)?.Staves.ElementAtOrDefault(cursor.Staff) is not null;
 
     private EditResult Fail(Score score, string problem)
     {
@@ -436,6 +493,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             if (track is null)
             {
                 return $"The copied music covers {content.TrackCount} track(s), but the song has no track {trackIndex + 1} to paste into.";
+            }
+
+            // A silent bar brings no notes, so any track can take it.
+            if (group.IsSilent)
+            {
+                continue;
             }
 
             var staff = track.Staves.ElementAtOrDefault(content.TargetStaff(group, cursor));
@@ -472,7 +535,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         var missing = new List<string>();
-        foreach (var group in content.Groups.Where(group => group.Source.IsPercussion))
+        foreach (var group in content.Groups.Where(group => group.Source.IsPercussion && !group.IsSilent))
         {
             var staff = StaffFor(score, group);
             var lacking = staff.IsPercussion ? group.Beats.SelectMany(beat => beat.Drums ?? []).Where(drum => TargetPlace(staff, drum) < 0) : [];
@@ -508,7 +571,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>Gives every target bar the voices the copy needs, as typing into a missing voice does; "" or the refusal sentence.</summary>
     private string MakeVoices(Score score, IdSource ids)
     {
-        foreach (var group in content.Groups)
+        // A silent bar needs no new voice: a voice the target bar does not have is silent already.
+        foreach (var group in content.Groups.Where(group => !group.IsSilent))
         {
             var bar = StaffFor(score, group).Bars[cursor.Bar + group.BarOffset];
             int before = AddVoiceCommand.VoiceCount(bar);
@@ -525,52 +589,79 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             addedVoices.AddRange(added);
-            madeVoices.UnionWith(bar.Voices.Skip(before).Take(voice + 1 - before));
         }
 
         return "";
     }
 
-    /// <summary>A rest of a new voice that the paste would start inside is cut in two there.</summary>
-    private void SplitRestAt(Voice voice, double tick, IdSource ids)
+    /// <summary>A rest or empty space that the paste would start inside is cut in two there; "" or why the paste cannot start at this place.</summary>
+    private string SplitRestAt(Voice voice, double tick, IdSource ids)
     {
-        var rest = voice.Beats.FirstOrDefault(beat => beat.DisplayStart < tick - TickTolerance && beat.DisplayStart + beat.DisplayDuration > tick + TickTolerance);
+        var rest = voice.Beats.FirstOrDefault(beat => IsInside(tick, beat));
         if (rest is null)
         {
-            return;
+            return "";
         }
 
-        int front = (int)Math.Round(tick - rest.DisplayStart);
+        string place = $"Track {(int)voice.Bar.Staff.Track.Index + 1}, bar {(int)voice.Bar.Index + 1}";
+        if (rest.Notes.Count > 0)
+        {
+            return $"{place}: a longer note is still sounding there. Shorten it or paste at its start.";
+        }
+
+        int front = (int)Math.Round(tick - TupletTime.StartInBar(rest));
+        int back = (int)rest.DisplayDuration - front;
+        if (VoiceFlow.IsTuplet(rest) || !IsExactInRests(front) || !IsExactInRests(back))
+        {
+            return $"{place}: the paste would leave part of a tuplet at the cursor, so nothing was pasted.";
+        }
+
         var pieces = SplitBarCommand.Pieces(rest, front, ids);
-        pieces.AddRange(SplitBarCommand.Pieces(rest, (int)rest.DisplayDuration - front, ids));
+        pieces.AddRange(SplitBarCommand.Pieces(rest, back, ids));
         BarRebuild.CarrySounds(rest, pieces[0]);
         pieces[0].Text = rest.Text;
         int at = voice.Beats.IndexOf(rest);
         standIns.SetBeats(voice, [.. voice.Beats.Take(at), .. pieces, .. voice.Beats.Skip(at + 1)]);
         standInBars.Add(voice.Bar);
         BarRules.Finish([voice.Bar]);
+        return "";
     }
+
+    private static bool IsInside(double tick, Beat beat)
+    {
+        double start = TupletTime.StartInBar(beat);
+        return start < tick - TickTolerance && start + TupletTime.ExactDuration(beat) > tick + TickTolerance;
+    }
+
+    private static bool IsExactInRests(double ticks) =>
+        Math.Abs(BeatChunker.RestPieces((int)Math.Round(ticks)).Sum(piece => piece.Ticks) - ticks) < TickTolerance;
 
     private string FindTargets(Score score, Beat cursorBeat, IdSource ids, List<Target> targets)
     {
         foreach (var group in content.Groups)
         {
+            double startTick = TupletTime.StartInBar(cursorBeat) + group.LeadTicks;
+            if (group.IsSilent)
+            {
+                AddSilentTarget(score, startTick, group, targets);
+                continue;
+            }
+
             int barIndex = cursor.Bar + group.BarOffset;
             var bar = StaffFor(score, group).Bars[barIndex];
             var voice = bar.Voices[TargetVoice(group)];
             if (BarRebuild.IsUnused(voice))
             {
                 OpenUnusedBar(voice, ids);
-                madeVoices.Add(voice);
             }
 
-            double startTick = cursorBeat.DisplayStart + group.LeadTicks;
-            if (group.BarOffset == 0 && madeVoices.Contains(voice))
+            string problem = group.BarOffset == 0 ? SplitRestAt(voice, startTick, ids) : "";
+            if (problem.Length > 0)
             {
-                SplitRestAt(voice, startTick, ids);
+                return problem;
             }
 
-            int start = group.BarOffset == 0 ? voice.Beats.ToList().FindIndex(beat => Math.Abs(beat.DisplayStart - startTick) < TickTolerance) : 0;
+            int start = group.BarOffset == 0 ? voice.Beats.ToList().FindIndex(beat => Math.Abs(TupletTime.StartInBar(beat) - startTick) < TickTolerance) : 0;
             if (start < 0)
             {
                 return $"Bar {barIndex + 1} has no note that starts where the paste begins.";
@@ -581,6 +672,43 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         return "";
     }
+
+    /// <summary>
+    /// A silent bar empties the voice the music would go into, from the paste's start: its beats become rests of the same lengths. A voice without notes
+    /// there stays as it is.
+    /// </summary>
+    private void AddSilentTarget(Score score, double startTick, ClipGroup group, List<Target> targets)
+    {
+        var staff = score.Tracks[cursor.Track + group.TrackOffset].Staves.ElementAtOrDefault(content.TargetStaff(group, cursor));
+        var voice = staff?.Bars[cursor.Bar + group.BarOffset].Voices.ElementAtOrDefault(TargetVoice(group));
+        if (voice is null)
+        {
+            return;
+        }
+
+        int start = group.BarOffset == 0 ? voice.Beats.ToList().FindIndex(beat => TupletTime.StartInBar(beat) > startTick - TickTolerance) : 0;
+        if (start < 0 || !voice.Beats.Skip(start).Any(beat => beat.Notes.Count > 0))
+        {
+            return;
+        }
+
+        var covered = voice.Beats.Skip(start).ToList();
+        var rests = covered.Where(beat => beat.GraceType == GraceType.None).Select(RestInPlaceOf).ToList();
+        var filled = group with { Source = ClipStaff.Of(voice.Bar.Staff), Beats = rests, Ticks = covered.Sum(BarRules.WrittenLength) };
+        targets.Add(new Target(filled, voice, start));
+    }
+
+    private static ClipBeat RestInPlaceOf(Beat beat) => new(
+        new Beat
+        {
+            Duration = beat.Duration,
+            Dots = beat.Dots,
+            TupletNumerator = beat.TupletNumerator,
+            TupletDenominator = beat.TupletDenominator,
+            Dynamics = beat.Dynamics,
+            IsEmpty = beat.IsEmpty,
+        },
+        []);
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept)
@@ -630,10 +758,10 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             at++;
         }
 
-        // Time the copy does not fill becomes rests, so the beats after it keep their time.
-        foreach (var piece in BeatChunker.RestPieces(Math.Max((int)Math.Round(covered - group.Ticks), 0)))
+        string gapProblem = FillGap(voice, start, ref at, covered - group.Ticks, ids);
+        if (gapProblem.Length > 0)
         {
-            RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots, ids);
+            return gapProblem;
         }
 
         KeepSounds(removed, voice.Beats.Skip(start).Take(at - start).ToList());
@@ -654,6 +782,65 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
         return PlaceOnStrings(written, barNumber);
+    }
+
+    /// <summary>
+    /// Time the copy does not fill becomes rests, so the beats after it keep their time. Where plain rests cannot last that long, a copied tuplet that
+    /// lacks notes is filled up with rests of its own first. "" or the refusal sentence.
+    /// </summary>
+    private static string FillGap(Voice voice, int start, ref int at, double gap, IdSource ids)
+    {
+        if (gap < TickTolerance)
+        {
+            return "";
+        }
+
+        bool isPartOfTupletCopied = false;
+        if (!IsExactInRests(gap))
+        {
+            var lastGroup = TupletGroups.Of(voice.Beats.Skip(start).Take(at - start)).LastOrDefault()?.Where(beat => beat.GraceType == GraceType.None).ToList();
+            isPartOfTupletCopied = lastGroup is not null && lastGroup[^1] == voice.Beats[at - 1] && !TupletGroups.IsComplete(lastGroup);
+            gap -= isPartOfTupletCopied ? CompleteTuplet(voice, ref at, lastGroup!, gap, ids) : 0;
+        }
+
+        if (gap < TickTolerance)
+        {
+            return "";
+        }
+
+        if (!IsExactInRests(gap))
+        {
+            int barNumber = (int)voice.Bar.Index + 1;
+            return isPartOfTupletCopied
+                ? $"Bar {barNumber}: the copied music holds only part of a tuplet, and the time left cannot be filled with rests. Copy the whole tuplet."
+                : $"Bar {barNumber}: the paste would leave part of a tuplet at the cursor, so nothing was pasted.";
+        }
+
+        foreach (var piece in BeatChunker.RestPieces((int)Math.Round(gap)))
+        {
+            RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots, ids);
+        }
+
+        return "";
+    }
+
+    /// <summary>Adds rests of the group's tuplet until the group is full, as long as they fit into the time; returns the time they take.</summary>
+    private static double CompleteTuplet(Voice voice, ref int at, List<Beat> group, double room, IdSource ids)
+    {
+        var shortest = group.MinBy(TupletTime.ExactDuration)!;
+        double length = TupletTime.ExactDuration(shortest);
+        double taken = 0;
+        while (!TupletGroups.IsComplete(group) && taken + length < room + TickTolerance)
+        {
+            RhythmCommand.InsertRest(voice, at, shortest.Duration, (int)shortest.Dots, ids);
+            var rest = voice.Beats[at++];
+            rest.TupletNumerator = shortest.TupletNumerator;
+            rest.TupletDenominator = shortest.TupletDenominator;
+            group.Add(rest);
+            taken += length;
+        }
+
+        return taken;
     }
 
     /// <summary>Each sound change of a covered beat goes on the new beat that now stands at its time, with the sound's name above the bar.</summary>

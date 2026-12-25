@@ -202,32 +202,36 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         return EditResult.Done([]);
     }
 
-    /// <summary>Shift and an arrow: the selection grows from the beat the cursor started on (or shrinks back toward it).</summary>
+    /// <summary>
+    /// Shift and an arrow: with a selection one step on from its second end (wherever the cursor stands), else from the beat the cursor is on. The column
+    /// after the last beat is no beat, so the cursor does not step into it.
+    /// </summary>
     private EditResult Extend(Action move)
     {
-        var start = screen.Cursor.CurrentBeat;
-        if (start is null)
-        {
         if (screen.Selection.SecondEnd(screen.Score) is { } end)
         {
             screen.Cursor.MoveToBeat(end);
         }
 
+        var start = screen.Cursor.CurrentBeat;
+        move();
+        var target = screen.Cursor.CurrentBeat ?? start;
+        if (target is null)
+        {
             return EditResult.Refused(NothingHere);
         }
 
-        if (screen.Selection.IsEmpty)
+        if (screen.Cursor.CurrentBeat is null)
         {
             screen.Cursor.MoveToBeat(target);
         }
 
-        move();
-        var target = screen.Cursor.CurrentBeat;
-        if (target is not null)
+        if (screen.Selection.IsEmpty)
         {
-            screen.Selection.ExtendTo(target, screen.ShownTracks);
+            screen.Selection.SelectBeat(start ?? target);
         }
 
+        screen.Selection.ExtendTo(target, screen.ShownTracks);
         return EditResult.Done([]);
     }
 
@@ -288,11 +292,14 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult Paste()
     {
-        var position = screen.Cursor.Position;
-        if (Clipboard is null || position is null)
+        if (Clipboard is null)
         {
-            return EditResult.Refused(Clipboard is null ? NothingCopied : NothingHere);
+            return EditResult.Refused(NothingCopied);
         }
+
+        // After the last bar the cursor is on no beat: the paste adds the bars it needs there and starts at the first of them.
+        var cursor = screen.Cursor;
+        var position = cursor.Position ?? new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.Bar, cursor.ActiveVoice, 0);
 
         DrumPiece? piece = null;
         if (Clipboard.PieceStaff(screen.Score, position) is { } drumStaff && ChoosePiece is not null)

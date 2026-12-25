@@ -617,6 +617,9 @@ While you hold keys, the message line names the chord they make.
   also one made by a drag or a box, they make it longer or shorter. Drag
   to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
   A drag, **Shift** and a click and **Invert selection** take only the tracks that are shown, never a hidden track between them.
+- **Copy** takes whole selected bars as they are, empty ones too, and **Paste** empties the bars they go to; a bar that repeats the bar before is copied with its notes. **Paste**
+  with the cursor after the last bar adds the bars it needs. A track that comes in later than the others may be pasted over a rest, never into a note that is still sounding.
+  When part of a tuplet is pasted, rests of the tuplet fill the group up, or the paste is refused.
 - The selection stays on its notes and beats when a change moves them: to another string or place (**Transpose**, **Refret**, a new tuning, **Half/double
   time**), or when a track or a bar is moved, added or deleted. A beat cut at a bar line stays selected with its tied part, and what is deleted leaves the
   selection. The cursor stays with its track when the track moves in the list. **Undo** gives back the selection from before the change, unless you have
