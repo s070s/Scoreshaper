@@ -152,6 +152,12 @@ Piano roll
 - Drawing, moving, splitting or pasting notes no longer adds a stray loudness mark or breaks a hairpin or octave line.
 - Notes can be drawn, typed, stamped, pasted and recorded into voice 2, 3 or 4 of a track that has one voice.
 - Recording over a repeat or jump in a slow song, or after a fermata, keeps each round apart and leaves bars you did not play alone.
+- Painting, Fill, step entry, Split and the arrow keys fit the bar exactly on 7:4 and other uneven grids.
+- A drum hit that sounds a little early or late counts as the hit of its place, so nothing is written twice.
+- Move to track and Copy to tracks work beside a longer note of the same pitch, and name the notes that stay behind.
+- Fixed length percent above 100 says so when the next note leaves no room.
+- Join notes keeps the other notes of a chord, and names the bar when a note stands between.
+- Duplicate and Repeat start on a bar line, also where the time signature changes.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
