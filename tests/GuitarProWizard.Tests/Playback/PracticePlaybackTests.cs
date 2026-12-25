@@ -175,6 +175,18 @@ public sealed class PracticePlaybackTests : IDisposable
     }
 
     [Fact]
+    public void CountIn_BeforeALaterLoop_HasThatBarsSignatureAndTempo()
+    {
+        var result = Make(ChangingSong(), new PracticeRequest(CountIn: true, FirstBar: 3, LastBar: 4));
+
+        // Three beats of one second (3/4 at 60), then the song from its start at its own tempo.
+        Assert.Equal(3.0, result.CountInLength.TotalSeconds, SecondsTolerance);
+        Assert.Equal([ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey], DrumClicks(result).Select(click => click.Pitch));
+        Assert.Equal(7.0, result.Loop!.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(13.0, result.Loop.End.TotalSeconds, SecondsTolerance);
+    }
+
+    [Fact]
     public void CountIn_AtVolumeZero_HasNoClicksButStillShiftsTheMusic()
     {
         var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: 0));
@@ -251,15 +263,16 @@ public sealed class PracticePlaybackTests : IDisposable
         var practice = MidiFileReader.Read(Make(original, new PracticeRequest(85, true, 3, 4)).Midi);
         var practiceClock = new TempoClock(practice);
         var result = Make(original, new PracticeRequest(85, true, 3, 4));
-        long countInTicks = originalClock.FirstBeatTicks * originalClock.FirstBarBeats;
+        long countInTicks = originalClock.FirstBeatTicks * 3; // the count-in has the three beats of bar 3, where the loop begins
 
         long startTick = practiceClock.TickAt(result.Loop!.Start.TotalSeconds) - countInTicks;
         long endTick = practiceClock.TickAt(result.Loop.End.TotalSeconds) - countInTicks;
 
         Assert.Equal(new BarBeat(3, 1), originalClock.BarBeatAtTick(startTick));
         Assert.Equal(originalClock.TickAtBar(5), endTick);
-        Assert.Equal((2.0 + 4.0) * 100 / 85, result.Loop.Start.TotalSeconds, SecondsTolerance);
-        Assert.Equal((2.0 + 10.0) * 100 / 85, result.Loop.End.TotalSeconds, SecondsTolerance);
+        // The count-in is 3 s (three beats at 60); bar 3 lies 4 s into the music.
+        Assert.Equal((3.0 + 4.0) * 100 / 85, result.Loop.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal((3.0 + 10.0) * 100 / 85, result.Loop.End.TotalSeconds, SecondsTolerance);
     }
 
     [Fact]

@@ -10,6 +10,9 @@ internal sealed class PairedNotesHandler(MidiFile midiFile) : IMidiFileHandler
 {
     private const double HighestMidiValue = 127;
 
+    // alphaTab's own limit, one above what a file can hold; LegatoSlideWheel puts every value inside the file's range.
+    private const double HighestWheelValue = 16384;
+
     public AlphaSynthMidiFileHandler Inner { get; } = new(midiFile, true); // SMF1 mode: MIDI 2.0 note-bend events cannot be stored in a standard MIDI file.
 
     public Dictionary<NoteOnEvent, NoteOffEvent> Pairs { get; } = [];
@@ -42,9 +45,27 @@ internal sealed class PairedNotesHandler(MidiFile midiFile) : IMidiFileHandler
 
     public void AddTempo(double tick, double tempo) => Inner.AddTempo(tick, tempo);
 
-    public void AddNoteBend(double track, double tick, double channel, double key, double value) => Inner.AddNoteBend(track, tick, channel, key, value);
+    /// <summary>For each wheel event that one note made, that note's key.</summary>
+    public Dictionary<PitchBendEvent, double> WheelKeys { get; } = [];
 
-    public void AddBend(double track, double tick, double channel, double value) => Inner.AddBend(track, tick, channel, value);
+    // As alphaTab's handler writes it without MIDI 2.0 (one wheel for the channel), keeping the event and its key.
+    public void AddNoteBend(double track, double tick, double channel, double key, double value)
+    {
+        var bend = new PitchBendEvent(track, tick + Inner.TickShift, channel, Math.Floor(Math.Min(value, HighestWheelValue)));
+        midiFile.AddEvent(bend);
+        WheelKeys[bend] = key;
+    }
+
+    /// <summary>The wheel events made for a whole channel: the whammy bar and the vibrato of a beat.</summary>
+    public HashSet<PitchBendEvent> ChannelBends { get; } = [];
+
+    // As alphaTab's handler writes it, keeping the event.
+    public void AddBend(double track, double tick, double channel, double value)
+    {
+        var bend = new PitchBendEvent(track, tick + Inner.TickShift, channel, Math.Floor(Math.Min(value, HighestWheelValue)));
+        midiFile.AddEvent(bend);
+        ChannelBends.Add(bend);
+    }
 
     public void FinishTrack(double track, double tick) => Inner.FinishTrack(track, tick);
 }

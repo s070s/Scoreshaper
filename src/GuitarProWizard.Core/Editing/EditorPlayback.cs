@@ -27,6 +27,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private const int PercussionChannel = 9;
     private const int MaxKey = 127;
     private const double MillisecondsPerSecond = 1000;
+    private const double SecondsPerMinute = 60;
     private const double WholeNoteTicks = Sheets.MeterGrid.QuarterTicks * 4;
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
@@ -295,25 +296,41 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         double beatTicks = WholeNoteTicks / Math.Max(1, denominator);
         double start = MillisecondsOn(tempoClock, played.StartTick);
         var written = SpanOf(played);
+        // The written tempo, without the hold of a fermata: a count-in is even.
+        double? countBeat = played.BeatsPerMinute > 0
+            ? SecondsPerMinute * MillisecondsPerSecond / played.BeatsPerMinute * beatTicks / Sheets.MeterGrid.QuarterTicks
+            : null;
+        double leadTicks = countBeat is null ? 0 : PickupLeadTicks(played.Bar);
+        // A pickup can be shorter than a beat, so its beat is not measured in the sound.
+        double beat = leadTicks > 0 ? countBeat!.Value : MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start;
         return new PlayedBar(
-            start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start,
-            (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength), UnevenBeatsOf(played, tempoClock, beatTicks));
+            start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, beat,
+            (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength), UnevenBeatsOf(played, tempoClock, beatTicks, leadTicks),
+            leadTicks / beatTicks * (countBeat ?? 0), countBeat);
     }
+
+    /// <summary>How long before a pickup bar its real first beat lies; 0 for any other bar.</summary>
+    private static double PickupLeadTicks(MasterBar bar) =>
+        bar.IsAnacrusis ? Math.Max(0, bar.CalculateDuration(respectAnacrusis: false) - bar.CalculateDuration()) : 0;
 
     /// <summary>
     /// Where each beat of the bar starts, in milliseconds from the bar's start, when the tempo changes inside the bar (the metronome follows it);
-    /// null when the beats are all as long as the first one.
+    /// null when the beats are all evenly apart. A pickup holds the last beats of its bar only.
     /// </summary>
-    private static List<double>? UnevenBeatsOf(PlayedMasterBar played, TempoClock tempoClock, double beatTicks)
+    private static List<double>? UnevenBeatsOf(PlayedMasterBar played, TempoClock tempoClock, double beatTicks, double leadTicks)
     {
         double start = MillisecondsOn(tempoClock, played.StartTick);
+        int beatsBefore = (int)Math.Ceiling(Math.Max(0, leadTicks - BarRules.TickTolerance) / beatTicks);
+        double firstTick = played.StartTick - leadTicks + (beatsBefore * beatTicks);
+        int mostBeats = (int)played.Bar.TimeSignatureNumerator - beatsBefore;
         var offsets = new List<double>();
-        for (double tick = played.StartTick; tick < played.EndTick - BarRules.TickTolerance && offsets.Count < played.Bar.TimeSignatureNumerator; tick += beatTicks)
+        for (double tick = firstTick; tick < played.EndTick - BarRules.TickTolerance && offsets.Count < mostBeats; tick += beatTicks)
         {
             offsets.Add(MillisecondsOn(tempoClock, tick) - start);
         }
 
-        bool isEven = offsets.Count < 2 || offsets.Select((offset, beat) => Math.Abs(offset - (beat * offsets[1]))).All(gap => gap < ClickTrack.EdgeMilliseconds);
+        bool isEven = offsets.Count < 2
+            || offsets.Select((offset, beat) => Math.Abs(offset - offsets[0] - (beat * (offsets[1] - offsets[0])))).All(gap => gap < ClickTrack.EdgeMilliseconds);
         return isEven ? null : offsets;
     }
 

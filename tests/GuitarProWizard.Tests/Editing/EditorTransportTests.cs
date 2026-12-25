@@ -198,12 +198,14 @@ public class EditorTransportTests : IDisposable
 
         var (start, _) = transport.Begin();
 
-        // Playing starts at 2000 ms (bar 2, 4000 ms long); the count-in is the four beats of bar 1 before it (0, 500, 1000 and 1500 ms), the first one the real first beat.
+        // Playing starts at 2000 ms (bar 2, at 60 beats per minute). Bar 1 has another tempo, so the count-in is four even beats of bar 2 before the start:
+        // at -2000, -1000, 0 and 1000 ms, the first one high.
         Assert.Empty(start!.CountIn!.Clicks);
-        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(10));
-        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(510));
-        Assert.Equal(ClickBeat.None, transport.BeatDotAt(300));
-        Assert.Equal(ClickBeat.None, transport.BeatDotAt(-1990));
+        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(-1990));
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(10));
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(1010));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(510));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(-2010));
         Assert.Equal(ClickBeat.None, transport.BeatDotAt(start.Milliseconds + 10));
     }
 

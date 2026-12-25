@@ -67,8 +67,11 @@ internal sealed class RepeatPlayOrder
         return order;
     }
 
+    /// <summary>True when the player (alphaTab) plays these repeats otherwise than they are read here: the endings decide somewhere.</summary>
+    public bool EndingsDecideSomewhere => repeatsByStart.Values.Any(EndingsDecide);
+
     /// <summary>Plays or skips one bar and returns the bar that comes next.</summary>
-    private int PlayBar(int index, List<int> order)
+    public int PlayBar(int index, List<int> order)
     {
         OpenRepeatAt(index);
         open.TryPeek(out var repeat);
@@ -95,7 +98,7 @@ internal sealed class RepeatPlayOrder
             return;
         }
 
-        open.Push(new OpenRepeat(signs!, EndingsHaveTheirOwnSigns(signs!)));
+        open.Push(new OpenRepeat(signs!, EndingsDecide(signs!)));
         ending = 0;
     }
 
@@ -212,8 +215,20 @@ internal sealed class RepeatPlayOrder
         return false;
     }
 
-    private bool EndingsHaveTheirOwnSigns(RepeatSigns signs) =>
-        signs.Ends.Select(end => runningEndings[end]).Where(running => running != 0).Distinct().Count() > 1;
+    /// <summary>
+    /// True when several endings have their own repeat sign, or when an ending that holds up to its sign's last time ("1. 2." with a sign for two times) is
+    /// followed by an ending for a later time: the sign's count alone would not reach that one.
+    /// </summary>
+    private bool EndingsDecide(RepeatSigns signs) =>
+        signs.Ends.Select(end => runningEndings[end]).Where(running => running != 0).Distinct().Count() > 1
+        || signs.Ends.Any(IsFollowedByALaterEnding);
+
+    private bool IsFollowedByALaterEnding(int end)
+    {
+        int count = bars[end].RepeatCount;
+        bool holdsOnTheLastTime = count > 1 && (runningEndings[end] & PassBit(count - 1)) != 0;
+        return holdsOnTheLastTime && NextBarNamesAnEnding(end) && (namedEndings[end + 1] & PassBit(count)) != 0;
+    }
 
     private static int PassBit(int pass) => pass < 31 ? 1 << pass : 0;
 

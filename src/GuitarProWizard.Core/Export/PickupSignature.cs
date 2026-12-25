@@ -4,9 +4,10 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Export;
 
 /// <summary>
-/// Writes a pickup bar into the MIDI as a short bar of its own: alphaTab gives the bar only the length of its notes but the song's time signature, so
-/// nothing in the file says where the full bars begin. The pickup gets a time signature of its own length (1/4, 3/8) each time it is played, and the next
-/// bar gets its own one again. A song without a pickup is not touched.
+/// Puts the right time signature at each played bar. A pickup bar is written into the MIDI as a short bar of its own: alphaTab gives the bar only the
+/// length of its notes but the song's time signature, so nothing in the file says where the full bars begin. The pickup gets a time signature of its own
+/// length (1/4, 3/8) each time it is played, and the next bar gets its own one again. A signature that alphaTab leaves out after a skipped ending is
+/// added. A song without a pickup where nothing is missing is not touched.
 /// </summary>
 internal static class PickupSignature
 {
@@ -15,26 +16,48 @@ internal static class PickupSignature
 
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, AlphaSynthMidiFileHandler handler)
     {
-        if (score.MasterBars.Count == 0 || !TryShortSignature(score.MasterBars[0], out int numerator, out int denominator))
+        if (score.MasterBars.Count == 0)
         {
             return;
         }
 
-        var passes = lookup.MasterBars.ToList();
-        for (int index = 0; index < passes.Count; index++)
+        bool hasPickup = TryShortSignature(score.MasterBars[0], out int shortNumerator, out int shortDenominator);
+        var written = WrittenSignatures(midiFile);
+        bool isAfterPickup = false;
+        // alphaTab writes a time signature where a bar differs from the bar it looked at last, also when that one was left out (a skipped ending). The next
+        // bar it plays can then have none, although the one played before it had another. So each played bar is compared with what is in force in the file.
+        foreach (var pass in lookup.MasterBars)
         {
-            if (passes[index].MasterBar != score.MasterBars[0])
+            bool isPickup = hasPickup && pass.MasterBar == score.MasterBars[0];
+            var signature = isPickup
+                ? (shortNumerator, shortDenominator)
+                : ((int)pass.MasterBar.TimeSignatureNumerator, (int)pass.MasterBar.TimeSignatureDenominator);
+            double tick = pass.Start + handler.TickShift;
+            if (isPickup || isAfterPickup || InForce(written, tick) != signature)
             {
-                continue;
+                Write(midiFile, handler, pass.Start, signature.Item1, signature.Item2);
+                written[tick] = signature;
             }
 
-            Write(midiFile, handler, passes[index].Start, numerator, denominator);
-            if (index + 1 < passes.Count)
-            {
-                var next = passes[index + 1];
-                Write(midiFile, handler, next.Start, next.MasterBar.TimeSignatureNumerator, next.MasterBar.TimeSignatureDenominator);
-            }
+            isAfterPickup = isPickup;
         }
+    }
+
+    private static SortedList<double, (int, int)> WrittenSignatures(MidiFile midiFile)
+    {
+        var written = new SortedList<double, (int, int)>();
+        foreach (var signature in midiFile.Tracks.SelectMany(track => track.Events).OfType<TimeSignatureEvent>())
+        {
+            written[signature.Tick] = ((int)signature.Numerator, 1 << (int)signature.DenominatorIndex);
+        }
+
+        return written;
+    }
+
+    private static (int, int)? InForce(SortedList<double, (int, int)> written, double tick)
+    {
+        var before = written.LastOrDefault(signature => signature.Key <= tick);
+        return before.Value.Item1 > 0 ? before.Value : null;
     }
 
     /// <summary>The pickup's length in the largest note value that fits it exactly; false for a full bar, or a length no note value fits.</summary>

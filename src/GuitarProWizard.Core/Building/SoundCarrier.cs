@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Building;
 
@@ -33,10 +34,38 @@ public static class SoundCarrier
         var bar = FirstStaffBar(partTrack, position);
         if (startsAfterGap)
         {
-            AddMissingChanges(bar, sourceSounds, partSounds);
+            AddMissingChanges(bar, WithOwnSounds(sourceSounds, partSounds.Keys, partTrack), partSounds);
         }
 
         ApplyChanges(bar, partSounds);
+    }
+
+    /// <summary>
+    /// The sounds in force, with the track's own sound for each of the given kinds that was never changed up to there: after a change of it, the own one has
+    /// to be set again.
+    /// </summary>
+    public static Dictionary<AutomationType, double> WithOwnSounds(
+        Dictionary<AutomationType, double> inForce, IEnumerable<AutomationType> kinds, Track track)
+    {
+        var sounds = new Dictionary<AutomationType, double>(inForce);
+        foreach (var kind in kinds)
+        {
+            sounds.TryAdd(kind, OwnSoundOf(track, kind));
+        }
+
+        return sounds;
+    }
+
+    /// <summary>The track's own instrument, volume or pan; the levels are the song's, not the mixer's.</summary>
+    private static double OwnSoundOf(Track track, AutomationType type)
+    {
+        var levels = TrackOwnLevels.Known(track) ?? new TrackLevels(track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
+        return type switch
+        {
+            AutomationType.Instrument => track.PlaybackInfo.Program,
+            AutomationType.Volume => levels.Volume,
+            _ => levels.Balance,
+        };
     }
 
     private static void AddMissingChanges(

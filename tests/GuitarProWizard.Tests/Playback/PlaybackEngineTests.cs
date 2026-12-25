@@ -607,13 +607,14 @@ public class PlaybackEngineTests
     [Fact]
     public void ACountInAtTheFirstBar_CarriesItsMeterBack_AndAPickupUsesTheNextFullBar()
     {
-        var pickup = new[] { new PlayedBar(0, 500, 4, 4, 500), new PlayedBar(500, 2500, 4, 4, 500) };
+        // The pickup is beat 4 of its bar, so the count is 4 1 2 3.
+        var pickup = new[] { new PlayedBar(0, 500, 4, 4, 500, LeadMilliseconds: 1500), new PlayedBar(500, 2500, 4, 4, 500) };
 
         var countIn = ClickTrack.CountInBefore(pickup, 0)!;
 
         Assert.Equal(2000, countIn.LengthMilliseconds);
         Assert.Equal([0, 500, 1000, 1500], countIn.Clicks.Where(click => click.IsNoteOn).Select(click => click.Milliseconds));
-        Assert.Equal(76, countIn.Clicks.First(click => click.IsNoteOn).Data1);
+        Assert.Equal([77, 76, 77, 77], countIn.Clicks.Where(click => click.IsNoteOn).Select(click => (int)click.Data1));
     }
 
     [Fact]

@@ -106,7 +106,8 @@ public class JumpPlaybackTests
         score.MasterBars[0].AddDirection(Direction.TargetSegno);
         score.MasterBars[1].AddDirection(Direction.JumpDalSegno);
 
-        Assert.Equal("1 2 1 2 3 4 5", PlayedOrder(score));
+        // The repeat lies behind the bar of the jump, so it is played with both its endings.
+        Assert.Equal("1 2 1 2 3 4 3 5", PlayedOrder(score));
     }
 
     /// <summary>The program that sounds when each played bar starts.</summary>

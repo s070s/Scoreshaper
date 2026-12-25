@@ -101,7 +101,8 @@ public static class OutputFormats
 }
 
 /// <summary>A bar as it is played (a repeat plays its bars again): its start and end in MIDI ticks.</summary>
-public sealed record PlayedMasterBar(double StartTick, double EndTick, MasterBar Bar);
+/// <remarks><c>BeatsPerMinute</c> is the tempo written at the bar's start, without the hold of a fermata; 0 when it is not known.</remarks>
+public sealed record PlayedMasterBar(double StartTick, double EndTick, MasterBar Bar, double BeatsPerMinute = 0);
 
 /// <summary>Standard MIDI File type 1 ".mid" bytes with all tracks of the score.</summary>
 public static class MidiWriter
@@ -173,24 +174,36 @@ public static class MidiWriter
         }
 
         RemoveEmptyInstrumentChanges(score);
-        var (midiFile, handler, generator) = playsRepeats ? PlayAsWritten(score) : PlayInOrder(score, [.. Enumerable.Range(0, score.MasterBars.Count)]);
+        var (midiFile, handler, generator) = PlayWithSlides(score, playsRepeats);
         double tickShift = handler.Inner.TickShift;
         NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NoteStrokes.AtPickingSpeed(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        // While the wheel events still are where alphaTab wrote them; the marks it leaves out first, so a legato slide moves them with the rest.
+        LeftOutMarks.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
+        LegatoSlideWheel.Apply(score, midiFile, generator.TickLookup, tickShift, handler.WheelKeys);
         // After the strokes and before the exact values, which look for the grace notes at their new times.
         OpeningGraces.Apply(score, midiFile, handler.Pairs);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         // Before the fermatas, which slow the tempo the gradual change has reached.
         GradualTempo.Apply(score, midiFile, generator.TickLookup, tickShift);
+        // After the gradual changes, so no tick gets two tempos.
+        JumpBackChanges.RestoreTempo(score, midiFile, generator.TickLookup, tickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
         // Before the hairpins and the fades, which work on the volumes as they sound.
         MixerChanges.Apply(score, midiFile, generator.TickLookup, tickShift);
+        // After the mixer, whose levels it writes itself, and before the hairpins.
+        JumpBackChanges.RestoreSounds(score, midiFile, generator.TickLookup, tickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, tickShift);
         FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, tickShift);
         PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
         var writtenTracks = leavesOutHiddenTracks ? RemoveHiddenTracks(score, midiFile) : [.. score.Tracks];
-        IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
+        var curve = new Music.TempoCurve(score);
+        IReadOnlyList<PlayedMasterBar> playedBars =
+        [
+            .. generator.TickLookup.MasterBars.Select(played =>
+                new PlayedMasterBar(played.Start, played.End, played.MasterBar, curve.At(curve.BarStart((int)played.MasterBar.Index)))),
+        ];
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
         return new MidiDraft(bytes, playedBars, [.. writtenTracks.Select(track => track.Name)], tickShift);
     }
@@ -210,13 +223,27 @@ public static class MidiWriter
         return score.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
     }
 
-    /// <summary>The song with its repeats and jumps; after a D.C. or D.S. a repeat takes its last ending only.</summary>
+    /// <summary>alphaTab's writer run over the song as it is played; the master bars of the bars it played are the song's own.</summary>
+    private static (MidiFile File, PairedNotesHandler Handler, MidiFileGenerator Generator) PlayWithSlides(Score score, bool playsRepeats)
+    {
+        var played = LegatoSlides.AsPlayed(score);
+        var made = playsRepeats ? PlayAsWritten(played) : PlayInOrder(played, [.. Enumerable.Range(0, played.MasterBars.Count)]);
+        foreach (var bar in made.Generator.TickLookup.MasterBars)
+        {
+            // The steps after the writer compare the song's own master bars, also when a copy was played.
+            bar.MasterBar = score.MasterBars[(int)bar.MasterBar.Index];
+        }
+
+        return made;
+    }
+
+    /// <summary>The song with its repeats and jumps, in the order of <see cref="PlayedBarOrder"/> where alphaTab's own order is not the written one.</summary>
     private static (MidiFile File, PairedNotesHandler Handler, MidiFileGenerator Generator) PlayAsWritten(Score score)
     {
         var written = Play(score);
         var playedOrder = written.Generator.TickLookup.MasterBars.Select(played => (int)played.MasterBar.Index).ToList();
         // Written again, not cut: a sound or time signature change that a left-out ending had first must still be written.
-        return JumpEndings.OrderWithoutEarlierEndings(score, playedOrder) is { } order ? PlayInOrder(score, order) : written;
+        return PlayedBarOrder.Correction(score, playedOrder) is { } order ? PlayInOrder(score, order) : written;
     }
 
     /// <summary>The bars of the song in the given order, without repeat signs, endings and jumps.</summary>

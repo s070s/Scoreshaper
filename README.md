@@ -169,7 +169,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Guitar Pro output is Guitar Pro 7 format (opens in Guitar Pro 7 and 8). Guitar Pro 8-only details that alphaTab cannot read are lost.
 - MIDI comes from alphaTab, not Guitar Pro's own exporter, so playback can differ slightly.
 - D.C./D.S./Coda jumps are not written out (a warning is shown).
-- "Write out repeats" reads endings the way written music does: "1.", "2.", "3." play in turn, whatever count the repeat signs carry. alphaTab's own playback (and so MIDI of songs with repeats not written out) can differ on unusual ending layouts.
+- "Write out repeats" reads endings the way written music does: "1.", "2.", "3." play in turn, whatever count the repeat signs carry. Playing and MIDI files follow the same rules.
 - Section finding from the music is a rule-based estimate; section markers always win.
 - Some files cannot be read by alphaTab 1.8.4 (for example damaged files or some Guitar Pro 7/8 archives); they are reported as Failed with a plain reason and what to do (the library's own error text is kept in the "details" column of report.csv). The app first retries Guitar Pro 7/8 archives after unpacking them itself.
 - Preview plans every part and file name but does not build the scores, so problems that only appear while building (for example a failed "After split" track merge) show up during Process.

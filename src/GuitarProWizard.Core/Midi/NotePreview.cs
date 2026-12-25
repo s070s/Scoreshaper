@@ -110,6 +110,20 @@ public sealed class TempoClock
         }
     }
 
+    /// <summary>The length of one beat in ticks and the beats in a bar of the time signature in force at the tick.</summary>
+    public (long BeatTicks, int Beats) MeterAt(long tick)
+    {
+        var signature = signatures[LastIndexAtOrBefore(signatureTicks, Math.Max(0, tick))];
+        return (BeatTicks(signature), signature.Numerator);
+    }
+
+    /// <summary>The tempo in force at the tick, as MIDI writes it.</summary>
+    public long MicrosecondsPerQuarterAt(long tick)
+    {
+        const double MicrosecondsPerSecond = 1_000_000;
+        return (long)Math.Round(secondsPerTick[LastIndexAtOrBefore(startTicks, Math.Max(0, tick))] * ticksPerQuarter * MicrosecondsPerSecond);
+    }
+
     /// <summary>The tick where a bar starts, bars counted from 1 as BarBeatAtTick counts them.</summary>
     public long TickAtBar(int bar)
     {

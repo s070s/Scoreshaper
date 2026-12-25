@@ -339,15 +339,16 @@ public class SoundTimelineTests
     public void CountIn_APickup_CountsInOneFullBarOfItsOwnSignature_AndTwoBarsCountTwoOfThem()
     {
         // A 3/4 pickup of one beat (500 ms a beat) before bars of 4/4: the count-in is the pickup's own 3/4 bar, not the next bar's four beats.
-        var bars = new[] { new PlayedBar(0, 500, 3, 4, 500), new PlayedBar(500, 2500, 4, 4, 500) };
+        // The pickup is the third beat of its bar, so the count ends before beat 3.
+        var bars = new[] { new PlayedBar(0, 500, 3, 4, 500, LeadMilliseconds: 1000), new PlayedBar(500, 2500, 4, 4, 500) };
 
         var one = ClickTrack.CountInBefore(bars, 0)!;
         var two = ClickTrack.CountInBefore(bars, 0, ClickTrack.LoudestVolumePercent, ClickSound.Click, ClickSounds.TwoBars)!;
 
         Assert.Equal(1500, one.LengthMilliseconds);
-        Assert.Equal([(0, 76, 110), (500, 77, 85), (1000, 77, 85)], Onsets(one.Clicks));
+        Assert.Equal([(0, 77, 85), (500, 76, 110), (1000, 77, 85)], Onsets(one.Clicks));
         Assert.Equal(3000, two.LengthMilliseconds);
-        Assert.Equal([76, 77, 77, 76, 77, 77], Onsets(two.Clicks).Select(onset => onset.Key));
+        Assert.Equal([77, 76, 77, 77, 76, 77], Onsets(two.Clicks).Select(onset => onset.Key));
         Assert.Equal([0, 500, 1000, 1500, 2000, 2500], Onsets(two.Clicks).Select(onset => onset.Milliseconds));
     }
 

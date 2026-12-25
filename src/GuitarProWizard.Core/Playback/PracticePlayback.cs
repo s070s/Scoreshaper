@@ -127,8 +127,9 @@ public static class PracticePlayback
             return false;
         }
 
-        long shift = request.CountIn ? clock.FirstBeatTicks * clock.FirstBarBeats * ClickSounds.CountInBarsOf(request.CountInBars) : 0;
-        byte[] practiceBytes = MakeBytes(midi, request, shift, clock);
+        var meter = CountInMeterOf(clock, request);
+        long shift = request.CountIn ? meter.BeatTicks * meter.Beats * ClickSounds.CountInBarsOf(request.CountInBars) : 0;
+        byte[] practiceBytes = MakeBytes(midi, request, shift, meter);
         var practiceClock = new TempoClock(MidiFileReader.Read(practiceBytes));
         PracticeLoop? loop = null;
         if (request.FirstBar.HasValue)
@@ -145,7 +146,24 @@ public static class PracticePlayback
 
     private static TimeSpan TimeAt(TempoClock clock, long tick) => TimeSpan.FromSeconds(clock.SecondsAt(tick));
 
-    private static byte[] MakeBytes(byte[] midi, PracticeRequest request, long shift, TempoClock clock)
+    /// <summary>What the count-in clicks: its beat and beats, its tempo, and the tempo the file starts with (both at full speed).</summary>
+    private sealed record CountInMeter(long BeatTicks, int Beats, long Tempo, long StartTempo);
+
+    // A count-in before a loop that starts later is heard with that bar's time signature and tempo.
+    private static CountInMeter CountInMeterOf(TempoClock clock, PracticeRequest request)
+    {
+        long startTempo = clock.MicrosecondsPerQuarterAt(0);
+        if (request.FirstBar is not { } firstBar || firstBar == 1)
+        {
+            return new CountInMeter(clock.FirstBeatTicks, clock.FirstBarBeats, startTempo, startTempo);
+        }
+
+        long loopStart = clock.TickAtBar(firstBar);
+        var (beatTicks, beats) = clock.MeterAt(loopStart);
+        return new CountInMeter(beatTicks, beats, clock.MicrosecondsPerQuarterAt(loopStart), startTempo);
+    }
+
+    private static byte[] MakeBytes(byte[] midi, PracticeRequest request, long shift, CountInMeter meter)
     {
         MidiFile file;
         using (var input = new MemoryStream(midi))
@@ -158,7 +176,12 @@ public static class PracticePlayback
         if (shift > 0)
         {
             ShiftNotesAndLaterEvents(chunks, shift);
-            AddClicks(chunks[0], clock.FirstBeatTicks, clock.FirstBarBeats, ClickSounds.CountInBarsOf(request.CountInBars), request.ClickVolumePercent, request.Sound, DrumChannelVolume(chunks));
+            if (meter.Tempo != meter.StartTempo)
+            {
+                SetCountInTempo(chunks, ScaledMicroseconds(meter.Tempo, request.SpeedPercent), ScaledMicroseconds(meter.StartTempo, request.SpeedPercent), shift);
+            }
+
+            AddClicks(chunks[0], meter.BeatTicks, meter.Beats, ClickSounds.CountInBarsOf(request.CountInBars), request.ClickVolumePercent, request.Sound, DrumChannelVolume(chunks));
         }
 
         using var output = new MemoryStream();
@@ -209,6 +232,24 @@ public static class PracticePlayback
                 timed.Time += shift;
             }
         }
+    }
+
+    /// <summary>The count-in's tempo at the start of the file, and the file's own start tempo again where the clicks end.</summary>
+    private static void SetCountInTempo(List<TrackChunk> chunks, long countInTempo, long startTempo, long shift)
+    {
+        foreach (var chunk in chunks)
+        {
+            using var manager = chunk.ManageTimedEvents();
+            var atStart = manager.Objects.Where(timed => timed.Time == 0 && timed.Event is SetTempoEvent).ToList();
+            foreach (var timed in atStart)
+            {
+                manager.Objects.Remove(timed);
+            }
+        }
+
+        using var first = chunks[0].ManageTimedEvents();
+        first.Objects.Add(new TimedEvent(new SetTempoEvent(countInTempo), 0));
+        first.Objects.Add(new TimedEvent(new SetTempoEvent(startTempo), shift));
     }
 
     /// <summary>The drum channel's volume at the start of the part (its last controller 7 there), or the General MIDI default when the part sets none.</summary>

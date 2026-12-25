@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Export;
 /// </summary>
 internal static class JumpEndings
 {
-    private static readonly HashSet<Direction> JumpsBack = [.. JumpCheck.Instructions.Except([Direction.JumpDaCoda, Direction.JumpDaDoubleCoda])];
+    internal static readonly HashSet<Direction> JumpsBack = [.. JumpCheck.Instructions.Except([Direction.JumpDaCoda, Direction.JumpDaDoubleCoda])];
 
     /// <summary>The played bar indexes without the earlier endings that were played after the jump; null when none was.</summary>
     public static List<int>? OrderWithoutEarlierEndings(Score score, IReadOnlyList<int> playedOrder)
@@ -26,7 +26,7 @@ internal static class JumpEndings
     }
 
     /// <summary>The bars of each ending that a later ending of the same repeat follows, up to <paramref name="lastBar"/>.</summary>
-    private static HashSet<int> EarlierEndings(IList<MasterBar> bars, int lastBar)
+    internal static HashSet<int> EarlierEndings(IList<MasterBar> bars, int lastBar)
     {
         var earlier = new HashSet<int>();
         var waiting = new List<int>();

@@ -48,13 +48,14 @@ internal static class MixerChanges
         return Clamped(Math.Round(songLevel * MidiPerLevel * share, MidpointRounding.AwayFromZero));
     }
 
-    private static double PanMessage(Track track, double songLevel)
+    /// <summary>The pan message (controller 10) a pan change of the song gives, as the mixer has the track.</summary>
+    public static double PanMessage(Track track, double songLevel)
     {
         double moved = track.PlaybackInfo.Balance - OwnOf(track).Balance;
         return Clamped((songLevel + moved) * MidiPerLevel);
     }
 
-    private static TrackLevels OwnOf(Track track) =>
+    public static TrackLevels OwnOf(Track track) =>
         TrackOwnLevels.Known(track) ?? new TrackLevels(track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
 
     private static bool IsChanged(Track track) => OwnOf(track) != new TrackLevels(track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
