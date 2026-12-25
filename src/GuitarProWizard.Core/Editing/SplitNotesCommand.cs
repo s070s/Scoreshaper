@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -60,8 +61,8 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
     /// <summary>The ticks from the bar start where the note is cut: the split points strictly inside the beat.</summary>
     private List<int> CutPoints(Beat beat)
     {
-        int start = (int)Math.Round(beat.PlaybackStart);
-        int end = start + (int)Math.Round(beat.DisplayDuration);
+        // The written place: a grace note delays the sound of its note, not its place on the page.
+        var (start, end) = TupletTime.WrittenSpan(beat);
         var masterBar = beat.Voice.Bar.MasterBar;
         if (place == SplitPlace.Cursor)
         {
@@ -82,8 +83,7 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
     /// <summary>One slice per piece (a new attack each), or one slice with all lengths when tied; null when a piece cannot be written (the beat is skipped).</summary>
     private IReadOnlyList<BeatSlice>? Plan(Beat beat)
     {
-        int start = (int)Math.Round(beat.PlaybackStart);
-        int end = start + (int)Math.Round(beat.DisplayDuration);
+        var (start, end) = TupletTime.WrittenSpan(beat);
         List<int> edges = [start, .. CutPoints(beat), end];
         var allNotes = Enumerable.Range(0, beat.Notes.Count).ToList();
         var slices = new List<BeatSlice>();

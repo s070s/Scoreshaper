@@ -1088,6 +1088,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
 - **Clear exact playback** has no dialog. The selected notes lose the exact values that move their sound off the written grid (the start shift that Humanize, Strum, Swing and
   dragging in the roll write, the sound length and the exact velocity), so they start where they are written and play at the velocity of their dynamic. A note's pitch-wheel curve and keyswitch stay.
+  A grace note moves with its note.
   A note with no such values is left alone, and a run that changes no note is refused with a sentence. One undo step brings every value back. A Guitar Pro save keeps no exact values (it rounds them,
   see **What a Guitar Pro save keeps**); a MIDI save keeps them, so this is the way back to the grid before a save.
 - **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (%)** (50 is straight) up to 75 (about 67 is a
@@ -1095,6 +1096,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   set is the amount you hear), so 50 takes the swing away. Other notes of the same bar, also of another track, simply get the amount you set.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
+  A grace note moves with its note.
   grace notes and a tie out of the range are refused.
 - **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
   the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.

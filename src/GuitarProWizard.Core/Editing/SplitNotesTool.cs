@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The settings and the run of the Split notes tool: where the notes are cut, and whether the pieces are attacked again or tied (<see cref="SplitNotesCommand"/>).</summary>
@@ -64,5 +66,5 @@ public static class SplitNotesTool
 
     /// <summary>The song position in ticks of the beat under the cursor; -1 when the cursor is on no beat.</summary>
     private static double CursorTick(EditorScreen screen) =>
-        screen.Cursor.CurrentBeat is { } beat ? beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart : -1;
+        screen.Cursor.CurrentBeat is { } beat ? beat.Voice.Bar.MasterBar.Start + TupletTime.WrittenSpan(beat).Start : -1;
 }

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -61,11 +62,19 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
         }
 
         // The accent and the feel are read after the swing, so a note keeps the delay the swing gave it.
-        foreach (var note in notes)
+        var mainNotes = notes.Where(note => note.Beat.GraceType == GraceType.None).ToList();
+        foreach (var note in mainNotes)
         {
             var now = NotePerformances.Get(note) ?? new NotePerformance();
             int? velocity = IsOnBeat(note) && accent > 0 ? VelocityNotes.Clamp(VelocityNotes.Of(note) + accent) : now.Velocity;
             changes.Write(note, now with { Velocity = velocity, OffsetTicks = now.OffsetTicks + FeelOffset() });
+        }
+
+        // A grace note keeps its distance from its note; the accent stays with the main note.
+        foreach (var grace in GraceNotesBefore.Of(mainNotes))
+        {
+            var now = NotePerformances.Get(grace) ?? new NotePerformance();
+            changes.Write(grace, now with { OffsetTicks = now.OffsetTicks + FeelOffset() });
         }
 
         bars.AddRange(changes.Bars);
@@ -80,7 +89,13 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
         swing?.Undo(score);
     }
 
-    private static bool IsOnBeat(Note note) => note.Beat.PlaybackStart % BeatTicks(note.Beat.Voice.Bar.MasterBar) < OnGridTolerance;
+    private static bool IsOnBeat(Note note)
+    {
+        int beatTicks = BeatTicks(note.Beat.Voice.Bar.MasterBar);
+        double inBeat = TupletTime.StartInBar(note.Beat) % beatTicks;
+        // Both sides: the exact places of tuplet notes can add up to a hair under the beat.
+        return inBeat < OnGridTolerance || beatTicks - inBeat < OnGridTolerance;
+    }
 
     /// <summary>The beat of the bar's time signature: a dotted quarter in 6/8, 9/8 and 12/8, else the note value of the denominator (a quarter in 4/4, an eighth in 3/8, a half in 2/2).</summary>
     private static int BeatTicks(MasterBar bar)

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -47,6 +48,7 @@ public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeE
 ///   beat before it gets longer or shorter by the same distance, so the bar keeps its length; the sound stays where it was and is then
 ///   quantized by the strength. A beat that is in a tuplet, a grace note, first in its bar, or whose own or earlier beat could not be written
 ///   as one length is left where it is and named in the message. Beats on the grid are untouched.
+/// - A grace note has no grid place of its own: it gets the same shift as the sound of its main note.
 /// Undo puts every note's earlier values and every changed beat back.
 /// </summary>
 public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeSettings settings) : IEditCommand, ICarriesMarks
@@ -76,17 +78,25 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         changes.Clear();
         snapshot = null;
         movedBars = [];
-        var before = notes.ToDictionary(note => note, note => (Start: note.Beat.PlaybackStart, Length: NoteLength.WrittenTicks(note)));
+        var mainNotes = notes.Where(note => note.Beat.GraceType == GraceType.None).ToList();
+        var before = mainNotes.ToDictionary(note => note, note => (Start: TupletTime.StartInBar(note.Beat), Length: NoteLength.WrittenTicks(note)));
+        var graces = GraceNotesBefore.Of(mainNotes).Select(grace => (Note: grace, Start: grace.Beat.PlaybackStart, Main: MainNoteOf(grace, mainNotes))).ToList();
+        var soundBefore = graces.Select(grace => grace.Main).Distinct().ToDictionary(main => main, SoundStartOf);
         var skipped = new List<Beat>();
-        string moveProblem = settings.MoveWritten ? MoveWrittenBeats(notes, skipped) : "";
+        string moveProblem = settings.MoveWritten ? MoveWrittenBeats(mainNotes, skipped) : "";
         if (moveProblem.Length > 0)
         {
             return EditResult.Refused(moveProblem);
         }
 
-        foreach (var note in notes)
+        foreach (var note in mainNotes)
         {
             QuantizeSound(note, before[note].Start, before[note].Length);
+        }
+
+        foreach (var (grace, oldStart, main) in graces)
+        {
+            MoveWithMain(grace, SoundStartOf(main) - soundBefore[main] - (grace.Beat.PlaybackStart - oldStart));
         }
 
         var changedBars = changes.Bars.Union(movedBars.Select(bar => (int)bar.Index)).Order().ToList();
@@ -124,11 +134,26 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         return time + ((target - time) * strength / PercentBase);
     }
 
+    /// <summary>The first of the chosen notes of the beat the grace note leads to.</summary>
+    private static Note MainNoteOf(Note grace, List<Note> mainNotes)
+    {
+        var main = grace.Beat.Voice.Beats.Skip((int)grace.Beat.Index + 1).First(beat => beat.GraceType == GraceType.None);
+        return mainNotes.First(note => note.Beat == main);
+    }
+
+    private static double SoundStartOf(Note note) => TupletTime.StartInBar(note.Beat) + (NotePerformances.Get(note)?.OffsetTicks ?? 0);
+
+    private void MoveWithMain(Note grace, double shift)
+    {
+        var now = NotePerformances.Get(grace) ?? new NotePerformance();
+        changes.Write(grace, now.WithOffset(now.OffsetTicks + (int)Math.Round(shift, MidpointRounding.AwayFromZero)));
+    }
+
     /// <summary>Gives the note the offset (and with ends the sound length) that moves its sound toward the grid; its sound start and length before any written move are given.</summary>
     private void QuantizeSound(Note note, double oldStart, int oldWrittenLength)
     {
         var now = NotePerformances.Get(note) ?? new NotePerformance();
-        double start = note.Beat.PlaybackStart;
+        double start = TupletTime.StartInBar(note.Beat);
         double oldSoundStart = oldStart + now.OffsetTicks;
         int offset = (int)Math.Round(Snapped(oldSoundStart, settings.GridTicks, settings.Strength) - start, MidpointRounding.AwayFromZero);
         int? length = now.LengthTicks;
@@ -194,7 +219,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         foreach (var beat in beats)
         {
             var previous = beat.Index > 0 ? beat.Voice.Beats[(int)beat.Index - 1] : null;
-            double start = starts.GetValueOrDefault(beat, beat.DisplayStart);
+            double start = starts.GetValueOrDefault(beat, TupletTime.StartInBar(beat));
             double distance = start % settings.GridTicks;
             bool isOffGrid = distance >= OnGridTolerance && settings.GridTicks - distance >= OnGridTolerance;
             if (!isOffGrid)

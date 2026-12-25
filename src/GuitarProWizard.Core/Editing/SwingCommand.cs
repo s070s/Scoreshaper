@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -56,7 +57,13 @@ public static class SwingMarks
     /// <summary>True when the note is the second of a pair of <paramref name="unitTicks"/> notes, counted from the bar start.</summary>
     internal static bool IsOffBeat(Note note, int unitTicks)
     {
-        double inPair = note.Beat.PlaybackStart % (unitTicks * 2);
+        // A grace note stands where its main note does and goes along with it: it has no place of its own.
+        if (note.Beat.GraceType != GraceType.None)
+        {
+            return false;
+        }
+
+        double inPair = TupletTime.StartInBar(note.Beat) % (unitTicks * 2);
         return Math.Abs(inPair - unitTicks) < OnGridTolerance;
     }
 
@@ -122,7 +129,8 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         int unitTicks = unit == SwingUnit.Eighth ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
         int delay = SwingMarks.DelayTicks(unitTicks, amount);
         changes.Clear();
-        foreach (var note in notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)))
+        var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
+        foreach (var note in offBeat.Concat(GraceNotesBefore.Of(offBeat)))
         {
             var now = NotePerformances.Get(note) ?? new NotePerformance();
             changes.Write(note, now with { OffsetTicks = now.OffsetTicks - now.SwingTicks + delay, SwingTicks = delay });
