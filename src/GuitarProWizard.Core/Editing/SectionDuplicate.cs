@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Duplicate section: the section of the cursor's bar (from its marker to the bar before the next marker, or the song's end) is copied in every track right after
 /// the section, with its time signatures, keys, tempos and repeat signs. The copy's marker takes the next free letter and the name with " 2" added. The copy has no
-/// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). One undo step.
+/// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). A note held into the section is struck at the start of the copy; a note
+/// held out of the section is held from the copy. One undo step.
 /// </summary>
 public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMarks
 {
@@ -32,18 +33,14 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
         int last = LastBarOfSection(score, first);
         var marker = SectionMarker.Of(bars[first]);
-        string tooLong = marker.Name.Length + NameAddition.Length > SectionMarker.MostNameCharacters ? $"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters." : "";
-        string tied = BarLayout.StavesOf(score).Any(staff => staff.Bars[first].Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Any(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index != first))
-            ? "A tie reaches into the section from the bar before it: remove the tie first." : "";
-        string problem = tooLong.Length > 0 ? tooLong : tied;
-        if (problem.Length > 0)
+        if (marker.Name.Length + NameAddition.Length > SectionMarker.MostNameCharacters)
         {
-            return EditResult.Refused(problem);
+            return EditResult.Refused($"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters.");
         }
 
         int count = last - first + 1;
         var copyMarker = new SectionMarker(marker.Letter.Length > 0 ? SectionLetters.NextFree(score) : "", marker.Name.Length > 0 ? marker.Name + NameAddition : "");
-        insert = new InsertBarsCommand(last + 1, count);
+        insert = new InsertBarsCommand(last + 1, count, cutsHeldNotes: true);
         var inserted = insert.Apply(score);
         if (!inserted.Success)
         {
@@ -59,14 +56,71 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         copyMarker.WriteTo(bars[last + 1]);
         BarLayout.Relink(score);
         CopyMusic(score, first, last, count);
+        var struck = StrikeHeldIntoCopy(score, first, count);
+        KeepCutTies(insert.Cuts, first, last, count);
         BarLayout.Settle(score, last + 1, count);
         var newBars = BarLayout.Neighbourhood(score, last + 1, count);
         NoteCommand.RefreshBars(newBars);
         name = $"Duplicate section {(marker.Label.Length > 0 ? marker.Label : $"at bar {first + 1}")}";
-        return EditResult.Done(Enumerable.Range(last + 1, count).ToList());
+        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = StruckSentence(struck) };
     }
 
     public void Undo(Score score) => insert?.Undo(score);
+
+    /// <summary>The copies of the notes held into the section: another bar stands before them now, so they are struck. Returns these copies.</summary>
+    private static List<Note> StrikeHeldIntoCopy(Score score, int first, int count)
+    {
+        var heldIn = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[first].Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index < first);
+        var copies = heldIn.Select(note => CopyOf(note, count)).ToList();
+        foreach (var copy in copies)
+        {
+            copy.IsTieDestination = false;
+            NoteLength.ForgetExactLength(copy);
+        }
+
+        return copies;
+    }
+
+    /// <summary>A note held out of the section is held from the copy now, and the copy of its first note has the exact values the original had.</summary>
+    private static void KeepCutTies(CutTies? cuts, int first, int last, int count)
+    {
+        if (cuts is null)
+        {
+            return;
+        }
+
+        foreach (var (note, values) in cuts.FirstNotes)
+        {
+            double bar = note.Beat.Voice.Bar.Index;
+            if (bar >= first && bar <= last)
+            {
+                NotePerformances.Set(CopyOf(note, count), values);
+            }
+        }
+
+        cuts.HoldAgain();
+    }
+
+    /// <summary>The note at the same place as this one, so many bars later.</summary>
+    private static Note CopyOf(Note note, int count)
+    {
+        var beat = note.Beat;
+        var voice = beat.Voice;
+        var bar = voice.Bar.Staff.Bars[(int)voice.Bar.Index + count];
+        return bar.Voices[(int)voice.Index].Beats[(int)beat.Index].Notes[(int)note.Index];
+    }
+
+    private static string StruckSentence(List<Note> struck)
+    {
+        if (struck.Count == 0)
+        {
+            return "";
+        }
+
+        string what = struck.Count == 1 ? "1 held note is" : $"{struck.Count} held notes are";
+        return $"{what} struck again at the start of the copy ({CutTies.TrackNames(struck)}).";
+    }
 
     /// <summary>The nearest bar at or before the cursor's bar that has a marker (a letter or a name; a sign alone is no section); -1 when there is none.</summary>
     private int FirstBarOfSection(Score score)

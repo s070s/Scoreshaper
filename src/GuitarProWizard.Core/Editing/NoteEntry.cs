@@ -119,6 +119,10 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
 {
     private Voice? voice;
     private int added;
+    private NoteMarks? marks;
+
+    /// <summary>After Apply: how many notes held into the next bar are struck again, as the new rests stand before them.</summary>
+    internal int StruckNotes { get; private set; }
 
     public string Description => $"Fill bar with rests 1/{(int)length}";
 
@@ -146,6 +150,8 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
             : Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
                 .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
         var ids = new IdSource(score);
+        marks = NoteMarks.Take([voice.Bar], keepsLinks: true);
+        var held = HeldNotes.At(voice.Bar.NextBar is { } next ? [next] : []);
         foreach (var piece in pieces)
         {
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
@@ -161,7 +167,8 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
         }
 
         NoteCommand.RefreshBars([voice.Bar]);
-        return EditResult.Done([(int)voice.Bar.Index]);
+        StruckNotes = held.Count(note => !note.IsTieDestination);
+        return EditResult.Done([(int)voice.Bar.Index]) with { Message = HeldNotes.StruckSentence(StruckNotes) };
     }
 
     public void Undo(Score score)
@@ -171,8 +178,10 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
             voice!.Beats.RemoveAt(voice.Beats.Count - 1);
         }
 
+        marks?.Restore();
         BarRules.Finish([voice!.Bar]);
         NoteCommand.RefreshBars([voice.Bar]);
+        marks?.RestoreAfterFinishing();
     }
 }
 

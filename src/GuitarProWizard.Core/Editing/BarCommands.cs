@@ -69,11 +69,14 @@ internal static class BarLayout
     /// "" when no tie crosses an edge of the bars <paramref name="first"/> to <paramref name="last"/> (such a tie would be cut). For an insert before a bar
     /// there are no bars in between: <paramref name="first"/> is that bar and <paramref name="last"/> the bar before it.
     /// </summary>
-    public static string CheckNoTies(Score score, int first, int last)
+    public static string CheckNoTies(Score score, int first, int last) => TiesCut(score, first, last).Count > 0 ? TieProblem : "";
+
+    /// <summary>The tied notes that an edge of the bars <paramref name="first"/> to <paramref name="last"/> parts from the note before them.</summary>
+    public static List<Note> TiesCut(Score score, int first, int last)
     {
         var bars = StavesOf(score).SelectMany(staff => Enumerable.Range(first, Math.Min(last + 1, score.MasterBars.Count - 1) - first + 1).Select(index => staff.Bars[index]));
         var tied = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination);
-        return tied.Any(note => IsCut(note, first, last)) ? TieProblem : "";
+        return tied.Where(note => IsCut(note, first, last)).ToList();
     }
 
     /// <summary>Whether the tied note and the note it continues are on different sides of an edge (a tie with no known first note counts as cut).</summary>
@@ -164,10 +167,21 @@ internal static class BarLayout
     }
 }
 
-/// <summary>Adds empty bars (whole-bar rests, the time signature and key of the bar before) in every track, before a bar or at the end.</summary>
-public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, ICarriesMarks
+/// <summary>
+/// Adds empty bars (whole-bar rests, the time signature and key of the bar before) in every track, before a bar or at the end. A note held over that place
+/// refuses it, unless <paramref name="cutsHeldNotes"/>: then its tie is taken off (<see cref="CutTies"/>). Commands that move the notes themselves keep the refusal.
+/// </summary>
+public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNotes = false) : IEditCommand, ICarriesMarks
 {
     private int added;
+
+    private NoteMarks? marks;
+
+    /// <summary>After Apply: the ties that were taken off where the bars went in; null when there were none to look for.</summary>
+    internal CutTies? Cuts { get; private set; }
+
+    /// <summary>The old first bar, when it got a repeat start sign because new bars went before it.</summary>
+    private MasterBar? signedBar;
 
     /// <summary>The tempo marks the old first bar had, when bars went in before it; null when they did not.</summary>
     private List<Automation>? oldFirstTempos;
@@ -194,11 +208,16 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, 
             return EditResult.Refused("The first bar is a pickup bar, so no bar can go before it: take the pickup off first, or insert after it.");
         }
 
-        string problem = beforeBar < score.MasterBars.Count ? BarLayout.CheckNoTies(score, beforeBar, beforeBar - 1) : "";
+        bool isInside = beforeBar < score.MasterBars.Count;
+        string problem = isInside && !cutsHeldNotes ? BarLayout.CheckNoTies(score, beforeBar, beforeBar - 1) : "";
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
+
+        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, beforeBar, 0), keepsLinks: true);
+        Cuts = isInside && cutsHeldNotes ? CutTies.Release(score, beforeBar, beforeBar - 1) : null;
+        signedBar = beforeBar == 0 ? RepeatSignCut.StartForFirstEnd(score) : null;
 
         // The next free ids are looked up once and counted up for each new bar and voice (a scan of the song for each new column is slow for many bars).
         var allBars = ScoreFacts.AllBars(score).ToList();
@@ -220,7 +239,8 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, 
         var newBars = BarLayout.StavesOf(score).SelectMany(staff => Enumerable.Range(beforeBar, count).Select(index => staff.Bars[index])).ToList();
         FillWithRests(newBars);
         BarLayout.Settle(score, beforeBar, count);
-        return EditResult.Done(Enumerable.Range(beforeBar, count).ToList());
+        string where = count == 1 ? "where the new bar went in" : "where the new bars went in";
+        return EditResult.Done(Enumerable.Range(beforeBar, count).ToList()) with { Message = Cuts?.Sentence(where) ?? "" };
     }
 
     public void Undo(Score score)
@@ -231,7 +251,15 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, 
         }
 
         RestoreFirstTempos(score);
+        if (signedBar is not null)
+        {
+            signedBar.IsRepeatStart = false;
+        }
+
+        Cuts?.Undo();
+        marks?.Restore();
         BarLayout.Settle(score, beforeBar, 0);
+        marks?.RestoreAfterFinishing();
     }
 
     /// <summary>
@@ -318,7 +346,8 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, 
 }
 
 /// <summary>
-/// Deletes the bars (0-based, ends included) in every track. A repeat sign goes with its bar, so a start must not be left without its end.
+/// Deletes the bars (0-based, ends included) in every track. A note held over an edge of these bars loses its tie (<see cref="CutTies"/>). A repeat sign goes
+/// with its bar; no repeat may be left in half (<see cref="RepeatSignCut"/>).
 /// Deleting every bar keeps the first one, cleared to one whole-bar rest in voice 1 of every track (the other voices empty) with its time signature, key and tempo.
 /// The tempo, instrument, volume and pan in force at the end of the deleted bars are carried to the bar that follows them.
 /// </summary>
@@ -346,19 +375,28 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     /// <summary>The marks of the notes around the deleted bars: a slide or hammer-on into them loses its mark when no note is left to lead to.</summary>
     private NoteMarks? marks;
 
+    private CutTies? cuts;
+
+    /// <summary>The bar that got the repeat start sign of a deleted bar; null when no sign moved.</summary>
+    private MasterBar? signedBar;
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
 
     public EditResult Apply(Score score)
     {
         int last = Math.Min(lastBar, score.MasterBars.Count - 1);
-        string problem = CheckRange(score, last);
-        if (problem.Length > 0)
+        if (firstBar < 0 || firstBar > last)
         {
-            return EditResult.Refused(problem);
+            return EditResult.Refused(NoBarsProblem(score));
         }
 
-        bool repeatsWereFine = OutputValidator.CheckRepeatSigns(score).Length == 0;
+        var (repeatProblem, newStart) = RepeatSignCut.Plan(score, firstBar, last);
+        if (repeatProblem.Length > 0)
+        {
+            return EditResult.Refused(repeatProblem);
+        }
+
         var jumpsFailingBefore = JumpCheck.Problems(score).Select(jump => jump.Bar).ToHashSet();
         automationsBefore = BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1)
             .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList())).ToList();
@@ -370,17 +408,18 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         bool hasBarAfter = last < score.MasterBars.Count - 1;
         double tempoInForce = BarLayout.TempoBefore(score, last + 1);
         var soundsInForce = hasBarAfter ? CarriedSounds.Read(score, last + 1) : [];
-        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1));
+        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, firstBar, last - firstBar + 1), keepsLinks: true);
+        cuts = CutTies.Release(score, firstBar, last);
+        signedBar = newStart;
+        if (signedBar is not null)
+        {
+            signedBar.IsRepeatStart = true;
+        }
+
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
         {
             ClearFirstBar(score);
-        }
-
-        if (repeatsWereFine && OutputValidator.CheckRepeatSigns(score).Length > 0)
-        {
-            Undo(score);
-            return EditResult.Refused("A repeat start would be left without its end: delete the whole repeat.");
         }
 
         if (hasBarAfter)
@@ -390,7 +429,8 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         BarLayout.Settle(score, removedFrom, 0);
-        return new EditResult(true, DependentJumps(score, jumpsFailingBefore), [firstBar]);
+        var sentences = new[] { DependentJumps(score, jumpsFailingBefore), cuts.Sentence("at the edge of the deleted bars") };
+        return new EditResult(true, string.Join(" ", sentences.Where(sentence => sentence.Length > 0)), [firstBar]);
     }
 
     /// <summary>
@@ -447,8 +487,15 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         RestoreFirstBar(score);
+        if (signedBar is not null)
+        {
+            signedBar.IsRepeatStart = false;
+        }
+
+        cuts?.Undo();
         marks?.Restore();
         BarLayout.Settle(score, removedFrom, removed.Count);
+        marks?.RestoreAfterFinishing();
         foreach (var (beat, automations) in automationsBefore)
         {
             beat.Automations.Clear();
@@ -480,22 +527,6 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     }
 
     protected virtual string NoBarsProblem(Score score) => BarLayout.NoSuchBar(score);
-
-    private string CheckRange(Score score, int last)
-    {
-        if (firstBar < 0 || firstBar > last)
-        {
-            return NoBarsProblem(score);
-        }
-
-        // Every bar goes (the first one stays, cleared): a tie then has both its ends in the cleared bars.
-        if (firstBar == 0 && last == score.MasterBars.Count - 1)
-        {
-            return "";
-        }
-
-        return BarLayout.CheckNoTies(score, firstBar, last);
-    }
 }
 
 /// <summary>Deletes the bars at the end of the song that hold no notes, in one step; at least one bar stays.</summary>
@@ -550,6 +581,9 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
     private ArrangeIntoBarsCommand? arrange;
     private SilentVoiceBars? silent;
 
+    /// <summary>The marks of the notes of the run and of the bar after it: rests added at the end of a bar take the tie off the next bar's first note.</summary>
+    private NoteMarks? marks;
+
     public TimeSignatureCommand(int barIndex, int beats, int unit)
     {
         this.barIndex = barIndex;
@@ -598,6 +632,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         int newTicks = newBeats * BeatChunker.TicksPerWhole / newUnit;
         // Silent bars get rests of the length they have now, so this is measured before the signature changes.
         var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
+        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, barIndex, run.Count), keepsLinks: true);
         silent = SilentVoiceBars.OfLaterVoices(score, run);
         // Also filled before the change: a whole rest alone in its bar counts as long as the bar is when the bar is finished.
         silent.Fill(run, barTicks);
@@ -685,9 +720,11 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         }
 
         silent?.UndoFilling();
+        marks?.Restore();
 
         BarLayout.Settle(score, barIndex, oldSignatures.Count);
         silent?.RecountVoices();
+        marks?.RestoreAfterFinishing();
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>

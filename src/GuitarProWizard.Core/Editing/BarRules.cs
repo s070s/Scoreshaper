@@ -124,6 +124,12 @@ public static class BarRules
         foreach (var note in tied)
         {
             var origin = TieOriginOf(note);
+            // A start that loses its note must not still point at it: it would sound on to that note's end.
+            if (note.TieOrigin is { } oldOrigin && oldOrigin != origin && oldOrigin.TieDestination == note)
+            {
+                oldOrigin.TieDestination = null;
+            }
+
             note.IsTieDestination = origin is not null;
             note.TieOrigin = origin;
             if (origin is null)

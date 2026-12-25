@@ -68,7 +68,7 @@ public static class RollBarTools
     }
 
     public static EditResult InsertBars(EditorScreen screen, ToolValues values) =>
-        screen.Apply(new InsertBarsCommand(values.Int(BarKey) - FirstBarNumber, values.Int(CountKey)));
+        screen.Apply(new InsertBarsCommand(values.Int(BarKey) - FirstBarNumber, values.Int(CountKey), cutsHeldNotes: true));
 
     public static EditResult DeleteBars(EditorScreen screen, ToolValues values)
     {

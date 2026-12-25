@@ -45,7 +45,7 @@ public sealed class FillRestsCommand(IReadOnlyList<SelectedItem> items) : IEditC
             changedBars.UnionWith(result.ChangedBars);
         }
 
-        return EditResult.Done([.. changedBars]);
+        return EditResult.Done([.. changedBars]) with { Message = HeldNotes.StruckSentence(applied.Sum(command => command.StruckNotes)) };
     }
 
     public void Undo(Score score)

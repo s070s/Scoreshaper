@@ -695,7 +695,10 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   takes a bar number, a marker's letter or its name.
 - **Duplicate section** (**Bar** menu) copies the section of the cursor's bar (from its marker to the bar before the next marker, or to the end of the song) in every
   track right after it, with its time signatures, keys, tempos and repeat signs. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
-  of its own. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
+  of its own. A note held into the section is struck again at the start of the copy, and the status line says so; a note held out of the section is held from the copy. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
+- A note held over the edge of bars you delete, or over the place where **Insert bar** puts new ones, is no reason to refuse: its tie is cut, the later part is struck
+  again and the status line says how many held notes were cut, and in which tracks. No repeat is left in half: when you delete the bar a repeat starts on, the next bar
+  gets the start sign, and deleting only the end of a repeat, or a start where the next bar cannot take the sign, is refused.
 - A marker stays with its music: when bars are added, deleted or laid out again (a new time signature, **Arrange into bars**), each marker goes to the bar that
   holds the start of its old bar, and a deleted bar takes its marker with it. When a new time signature or **Arrange into bars** lays the music out again, tempo changes go with their notes, and repeats, endings, jumps, key changes and double lines move to the new bar lines; one that would fall inside a bar stays on its bar number, and the status line names it.
 - **Jump…** (**Bar** menu) gives a bar a **jump** (**Instruction**: **D.C.**, **D.S.**, **D.S.S.**, each also **al Coda**, **al Double Coda** or **al Fine**, **To Coda** or **To Double Coda**) and
@@ -1138,7 +1141,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   signatures say. A note across a new bar line is cut and tied; the order, lengths and rests stay; bars are added after the last
   selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a tuplet that is not complete and a tie out of the range are refused.
 - **Fill with rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
-  signature (beats end on beats). Full bars and bars that are too long are left.
+  signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**).
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
   and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
@@ -1183,7 +1186,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 - **New part** saves the selected music (the selected tracks, from the first to the last selected bar, only the selected notes) as a
   new Guitar Pro song in the songs folder, called "Title part.gp", and opens it in the Editor. A song that is already
   there is never replaced. The song you were working on does not change. The Demo does not save, so **New part** is refused there. A held (tied) note stays one note; when its first part is not
-  selected, the selected part starts a new note.
+  selected, the selected part starts a new note. A repeat sign whose partner stays behind is taken off; a MIDI export of a selection does the same.
 
 #### Generate
 

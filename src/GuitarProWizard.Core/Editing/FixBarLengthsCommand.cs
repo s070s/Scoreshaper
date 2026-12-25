@@ -11,12 +11,14 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand, ICarriesMarks
 {
     private readonly List<Action<Score>> undoSteps = [];
+    private int struckNotes;
 
     public string Description => "Fix bar lengths";
 
     public EditResult Apply(Score score)
     {
         undoSteps.Clear();
+        struckNotes = 0;
         var changedBars = new SortedSet<int>();
         foreach (var problem in problems.Where(item => item.Kind == SongCheckKind.BarLength))
         {
@@ -35,7 +37,12 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
             changedBars.UnionWith(result.ChangedBars);
         }
 
-        return undoSteps.Count == 0 ? EditResult.Refused("No bar could be fixed.") : EditResult.Done([.. changedBars]);
+        if (undoSteps.Count == 0)
+        {
+            return EditResult.Refused("No bar could be fixed.");
+        }
+
+        return EditResult.Done([.. changedBars]) with { Message = HeldNotes.StruckSentence(struckNotes) };
     }
 
     public void Undo(Score score)
@@ -102,6 +109,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
         if (result.Success)
         {
             undoSteps.Add(fill.Undo);
+            struckNotes += fill.StruckNotes;
         }
 
         return result;

@@ -55,6 +55,43 @@ public class NewPartTests
         Assert.Equal(ScoreFacts.AllNotes(score).Where(note => note.Beat.Voice.Bar.Index == 0).Select(note => (int)note.RealValue), ScoreFacts.AllNotes(part).Select(note => (int)note.RealValue));
     }
 
+    /// <summary>Eight one-note bars with these repeat start signs and end signs (0-based bars).</summary>
+    private static Score EightBars(int[] starts, int[] ends)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + string.Concat(Enumerable.Repeat("1.6.1 | ", 8)));
+        foreach (int start in starts)
+        {
+            score.MasterBars[start].IsRepeatStart = true;
+        }
+
+        foreach (int end in ends)
+        {
+            score.MasterBars[end].RepeatCount = 2;
+        }
+
+        score.RebuildRepeatGroups();
+        return score;
+    }
+
+    [Theory]
+    [InlineData(new[] { 0 }, new[] { 7 }, 4, 7, 4, "start ; end ")]
+    [InlineData(new[] { 2 }, new[] { 5 }, 1, 6, 6, "start 2; end 5")]
+    [InlineData(new[] { 0, 3 }, new[] { 4, 7 }, 2, 7, 6, "start 2; end 3")]
+    [InlineData(new[] { 0, 3 }, new[] { 4, 7 }, 0, 5, 6, "start 4; end 5")]
+    [InlineData(new int[0], new[] { 1, 5 }, 1, 6, 6, "start 2; end 5")]
+    [InlineData(new int[0], new[] { 5 }, 0, 7, 8, "start ; end 6")]
+    public void APartHasNoHalfRepeat(int[] starts, int[] ends, int first, int last, int bars, string signs)
+    {
+        var items = Enumerable.Range(first, last - first + 1).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+
+        var part = NewPart.Build(EightBars(starts, ends), items, out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal(bars, part!.MasterBars.Count);
+        string Bars(Func<MasterBar, bool> has) => string.Join(",", part.MasterBars.Where(has).Select(masterBar => masterBar.Index + 1));
+        Assert.Equal(signs, $"start {Bars(masterBar => masterBar.IsRepeatStart)}; end {Bars(masterBar => masterBar.RepeatCount > 0)}");
+    }
+
     [Fact]
     public void ANameThatIsTakenIsNeverReplaced_TheNextFreeNameIsUsed()
     {

@@ -55,6 +55,32 @@ public class LetRingAndPalmMuteTests
     }
 
     [Theory]
+    [InlineData(LetRing, "delete")]
+    [InlineData(PalmMute, "delete")]
+    [InlineData(LetRing, "insert")]
+    [InlineData(PalmMute, "duplicate")]
+    public void RestsBesideChangedBars_HaveTheLineOfAReopenedSong_AlsoAfterUndo(string mark, string change)
+    {
+        var screen = Open($"3.6{{{mark}}} r r r", $"r r r r | 3.6{{{mark}}} r r r | r r r r");
+        Assert.True(screen.Apply(new SetSectionCommand(2, new SectionMarker("A", ""))).Success);
+        IEditCommand command = change switch
+        {
+            "delete" => new DeleteBarsCommand(2, 2),
+            "insert" => new InsertBarsCommand(1, 1),
+            _ => new DuplicateSectionCommand(2),
+        };
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var marksBefore = BeatMarks(screen.Score);
+
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        AssertMarksAsAfterReopening(screen.Score);
+        AssertUndoGivesTheSongBack(screen, before, marksBefore);
+        AssertMarksAsAfterReopening(screen.Score);
+    }
+
+    [Theory]
     [InlineData(PalmMute)]
     [InlineData(LetRing)]
     public void ClearTechniques_OnTheMarkedNoteOfAChord_LeavesTheOtherNoteWithoutAMark(string mark)

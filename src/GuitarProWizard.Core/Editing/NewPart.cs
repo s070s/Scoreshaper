@@ -81,6 +81,7 @@ public static class NewPart
 
         int firstBar = items.Min(item => item.Position.Bar);
         int lastBar = items.Max(item => item.Position.Bar);
+        RepeatSignCut.MendKept(part, firstBar, lastBar);
         TakeOffLonelyRepeats(part, firstBar, lastBar);
         var commands = Enumerable.Range(0, part.Tracks.Count).Reverse().Where(index => !selectedTracks.Contains(index)).Select(index => (IEditCommand)new DeleteTrackCommand(index)).ToList();
         commands.AddRange(BarCuts(part, firstBar, lastBar));

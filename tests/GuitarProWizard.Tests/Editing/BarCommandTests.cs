@@ -108,8 +108,6 @@ public class BarCommandTests
     public void InsertBars_ThroughATieIsRefused()
     {
         AssertRefused(Song(TieOverTheBarLine), new InsertBarsCommand(1, 1), TieProblem);
-        AssertRefused(Song(TieOverTheBarLine), new DeleteBarsCommand(1, 1), TieProblem);
-        AssertRefused(Song(TieOverTheBarLine), new DeleteBarsCommand(0, 0), TieProblem);
     }
 
     private const string TieOverTheBarLine = "0.6 2.6 3.6 0.6 | -.6 2.6 3.6 0.6 |";
@@ -122,6 +120,152 @@ public class BarCommandTests
         Prove(Song(TieInsideBarTwo), () => new InsertBarsCommand(1, 1), Song("0.6.4 2.6.4 3.6.4 0.6.4 | r.1 | 0.6.4 -.6.4 3.6.4 0.6.4 |"));
         Prove(Song(TieInsideBarTwo), () => new DeleteBarsCommand(1, 1), Song("0.6.4 2.6.4 3.6.4 0.6.4 |"));
         Prove(Song(TieInsideBarTwo), () => new DeleteBarsCommand(0, 0), Song("0.6.4 -.6.4 3.6.4 0.6.4 |"));
+    }
+
+    // Track A holds a note into bar 2 and one out of it; track B holds one note through all of bar 2.
+    private const string HeldAroundBarTwo = Header +
+        "\\track \"A\" :4 0.6 2.6 3.6 0.6 | -.6 2.6 3.6 5.6 | -.6 2.6 3.6 0.6 | \\track \"B\" :4 0.5 0.5 0.5 7.5 | -.5.1 | -.5.4 1.5 1.5 1.5 |";
+
+    [Fact]
+    public void DeleteBars_HeldNotesAreCutAtTheEdges_AndTheSentenceNamesTheTracks()
+    {
+        var score = TestSongs.FromAlphaTex(HeldAroundBarTwo);
+
+        var result = new DeleteBarsCommand(1, 1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("3 held notes were cut at the edge of the deleted bars (A, B).", result.Message);
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), note => note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+        Prove(HeldAroundBarTwo, () => new DeleteBarsCommand(1, 1), Header +
+            "\\track \"A\" :4 0.6.4 2.6.4 3.6.4 0.6.4 | 5.6.4 2.6.4 3.6.4 0.6.4 | \\track \"B\" :4 0.5.4 0.5.4 0.5.4 7.5.4 | 7.5.4 1.5.4 1.5.4 1.5.4 |");
+        EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(HeldAroundBarTwo), new DeleteBarsCommand(1, 1));
+    }
+
+    [Fact]
+    public void InsertBar_BetweenTwoTiedNotes_CutsTheTie()
+    {
+        string song = Song("0.6 2.6 3.6 0.6{h} | -.6 2.6 3.6 0.6 |");
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new InsertBarsCommand(1, 1, cutsHeldNotes: true).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith("1 held note was cut where the new bar went in (", result.Message);
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), note => note.IsTieDestination || note.TieDestination is not null);
+        EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(song), new InsertBarsCommand(1, 1, cutsHeldNotes: true));
+    }
+
+    /// <summary>One note held over three bars; the first piece has a velocity and an exact length of its own.</summary>
+    private static Score LongHeldNote()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6 2.6 3.6 5.6 | -.6.1 | -.6.4 2.6 3.6 0.6 |"));
+        NotePerformances.Set(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].Notes[0], new NotePerformance(Velocity: 40, LengthTicks: 2800));
+        return score;
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("insert")]
+    public void ATieOfThreeNotesCutInTheMiddle_UndoGivesTheExactValuesBack(string change)
+    {
+        IEditCommand Command() => change == "delete" ? new DeleteBarsCommand(1, 1) : new InsertBarsCommand(1, 1, cutsHeldNotes: true);
+        var score = LongHeldNote();
+        var midiBefore = MidiWriter.ToBytes(score);
+        var command = Command();
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Null(NotePerformances.Get(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].Notes[0])!.LengthTicks);
+        command.Undo(score);
+        Assert.Equal(midiBefore, MidiWriter.ToBytes(score));
+        EditTestHelper.AssertUndoAndRedo(LongHeldNote(), Command());
+    }
+
+    /// <summary>A song of so many one-note bars with these repeats (0-based first and last bar).</summary>
+    private static Score Repeated(int bars, params (int Start, int End)[] repeats)
+    {
+        var score = TestSongs.FromAlphaTex(Song(string.Concat(Enumerable.Repeat("1.6.1 | ", bars))));
+        foreach (var (start, end) in repeats)
+        {
+            score.MasterBars[start].IsRepeatStart = true;
+            score.MasterBars[end].RepeatCount = 2;
+        }
+
+        score.RebuildRepeatGroups();
+        return score;
+    }
+
+    /// <summary>The bar numbers with a repeat start and those with a repeat end.</summary>
+    private static string Signs(Score score)
+    {
+        string Bars(Func<MasterBar, bool> has) => string.Join(",", score.MasterBars.Where(has).Select(masterBar => masterBar.Index + 1));
+        return $"start {Bars(masterBar => masterBar.IsRepeatStart)}; end {Bars(masterBar => masterBar.RepeatCount > 0)}";
+    }
+
+    [Theory]
+    [InlineData(false, "start 9; end 15")]
+    [InlineData(true, "start 1,9; end 4,15")]
+    public void DeleteBars_TheFirstBarOfARepeat_ItsSignGoesToTheNextBar(bool hasEarlierRepeat, string expected)
+    {
+        Func<Score> song = () => hasEarlierRepeat ? Repeated(20, (0, 3), (8, 15)) : Repeated(20, (8, 15));
+
+        var score = AssertUndoable(song, () => new DeleteBarsCommand(8, 8));
+
+        Assert.Equal(expected, Signs(score));
+        EditTestHelper.AssertUndoAndRedo(song(), new DeleteBarsCommand(8, 8));
+    }
+
+    [Fact]
+    public void DeleteBars_HalfARepeatIsRefused_AndAWholeRepeatLeavesNoSign()
+    {
+        const string endLeft = "A repeat end would be left without its start: delete the whole repeat.";
+        var two = Repeated(10, (0, 3), (4, 7));
+        Assert.Equal("A repeat start would be left without its end: delete the whole repeat.", new DeleteBarsCommand(2, 5).Apply(two).Message);
+        Assert.Equal("start 1,5; end 4,8", Signs(two));
+
+        var nested = Repeated(10, (1, 7), (2, 4));
+        Assert.Equal(endLeft, new DeleteBarsCommand(1, 1).Apply(nested).Message);
+
+        var whole = Repeated(10, (4, 7));
+        Assert.True(new DeleteBarsCommand(4, 7).Apply(whole).Success);
+        Assert.Equal("start ; end ", Signs(whole));
+
+        var onlyEnd = Repeated(10);
+        onlyEnd.MasterBars[3].RepeatCount = 2;
+        onlyEnd.RebuildRepeatGroups();
+        Assert.True(new DeleteBarsCommand(6, 6).Apply(onlyEnd).Success);
+        Assert.Equal("start ; end 4", Signs(onlyEnd));
+    }
+
+    [Theory]
+    [InlineData(false, "start 2; end 3")]
+    [InlineData(true, "start 2; end 3")]
+    public void InsertBars_BeforeARepeatWithoutAStartSign_TheNewBarIsNotRepeated(bool hasStartSign, string expected)
+    {
+        Func<Score> song = () =>
+        {
+            var score = Repeated(4);
+            score.MasterBars[0].IsRepeatStart = hasStartSign;
+            score.MasterBars[1].RepeatCount = 2;
+            score.RebuildRepeatGroups();
+            return score;
+        };
+
+        var changed = AssertUndoable(song, () => new InsertBarsCommand(0, 1));
+
+        Assert.Equal(expected, Signs(changed));
+    }
+
+    [Theory]
+    [InlineData(4, 11)]
+    [InlineData(2, 4)]
+    public void PrintableBytes_OfBarsThatCutRepeats_AreNotRefused(int first, int last)
+    {
+        var score = first == 4 ? Repeated(16, (0, 7), (8, 15)) : Repeated(8, (0, 7), (2, 4));
+
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null, (first + 1, last + 1)));
+
+        Assert.Equal(last - first + 1, printed.MasterBars.Count);
     }
 
     [Fact]

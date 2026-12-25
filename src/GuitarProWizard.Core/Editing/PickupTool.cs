@@ -20,6 +20,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
     private bool wasPickup;
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private BeatSnapshot? beatsBefore;
+    private NoteMarks? marks;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => sixteenths == 0 ? "Remove pickup bar" : "Set pickup bar";
@@ -81,6 +82,8 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         oldVoices = voices.Select(voice => (voice, voice.Beats.ToList())).ToList();
         // A later command may change these beats and its undo may swap them for copies, so undo puts back copies of what they held now, not the beats themselves.
         beatsBefore = BeatSnapshot.Take(oldVoices.SelectMany(entry => entry.Beats));
+        marks = NoteMarks.Take(BarLayout.Neighbourhood(score, 0, 1), keepsLinks: true);
+        var held = HeldNotes.At(BarLayout.Neighbourhood(score, 0, 1).Where(bar => bar.Index == 1));
         first.IsAnacrusis = sixteenths > 0;
         var ids = new IdSource(score);
         foreach (var voice in voices)
@@ -90,7 +93,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         }
 
         BarLayout.Settle(score, 0, 1);
-        return EditResult.Done([0]);
+        return EditResult.Done([0]) with { Message = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination)) };
     }
 
     public void Undo(Score score)
@@ -109,6 +112,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
 
         beatsBefore?.Restore();
         BarLayout.Settle(score, 0, 1);
+        marks?.RestoreAfterFinishing();
     }
 
     /// <summary>How many beats from the start of the voice end inside the new length (a beat that reaches over the end is not kept).</summary>

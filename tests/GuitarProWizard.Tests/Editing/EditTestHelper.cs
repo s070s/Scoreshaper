@@ -111,6 +111,32 @@ public static class EditTestHelper
         return content;
     }
 
+    /// <summary>Every note's tie: the mark, and a link to the note before (&lt;) and to the note after (&gt;).</summary>
+    public static string TieLinks(Score score) => string.Join(" ", ScoreFacts.AllNotes(score).Select(note =>
+        $"{(note.TieOrigin is null ? "" : "<")}{(note.IsTieDestination ? "t" : ".")}{(note.TieDestination is null ? "" : ">")}"));
+
+    /// <summary>Apply, Undo, Redo and Undo again: every Undo gives the old song back with both links of every tie, Redo gives the changed one again.</summary>
+    public static void AssertUndoAndRedo(Score score, IEditCommand command)
+    {
+        var history = new EditHistory(score);
+        var before = SavedContent(score);
+        string tiesBefore = TieLinks(score);
+        var result = history.Do(command);
+        Assert.True(result.Success, result.Message);
+        var after = SavedContent(score);
+        string tiesAfter = TieLinks(score);
+
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, SavedContent(score));
+        Assert.Equal(tiesBefore, TieLinks(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, SavedContent(score));
+        Assert.Equal(tiesAfter, TieLinks(score));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, SavedContent(score));
+        Assert.Equal(tiesBefore, TieLinks(score));
+    }
+
     /// <summary>Every note with its place, string, fret, sounding pitch and length.</summary>
     public static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score)
     {

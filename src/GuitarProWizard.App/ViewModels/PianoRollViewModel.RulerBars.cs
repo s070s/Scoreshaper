@@ -50,8 +50,8 @@ public sealed partial class PianoRollViewModel
             new RollMenuLine(MinorLabel, Children: KeyLines(bar, KeyQuality.Minor)),
             .. SameAsBeforeLines(bar, KeySignatureCommand.Remove(bar)),
         ]);
-        yield return new RollMenuLine($"Insert bars before bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar, 1)));
-        yield return new RollMenuLine($"Insert bars after bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar + 1, 1)));
+        yield return new RollMenuLine($"Insert bars before bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar, 1, cutsHeldNotes: true)));
+        yield return new RollMenuLine($"Insert bars after bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar + 1, 1, cutsHeldNotes: true)));
         yield return new RollMenuLine($"Delete bars (bar {number})", Run: () => ApplyStructureChange(new DeleteBarsCommand(bar, bar)));
     }
 

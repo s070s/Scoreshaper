@@ -104,9 +104,88 @@ public class DuplicateSectionTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
         Assert.True(TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[2].Voices[0].Beats[1].Notes[0].IsTieDestination);
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private static Note NoteOf(Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    private static Score Marked(string alphaTex, params int[] sectionStarts)
+    {
+        var score = TestSongs.FromAlphaTex(alphaTex);
+        foreach (int start in sectionStarts)
+        {
+            Assert.True(new SetSectionCommand(start, new SectionMarker("A", "")).Apply(score).Success);
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void ANoteHeldIntoTheSection_StaysHeldInTheOriginal_AndOnlyTheFirstPieceOfTheCopyIsStruck()
+    {
+        const string song = "\\title \"T\" . \\track \"G\" :4 1.6 1.6 1.6 3.6 | -.6.1 | -.6.4 2.6 2.6 2.6 |";
+        var score = Marked(song, 1);
+
+        var result = new DuplicateSectionCommand(1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 held note is struck again at the start of the copy (G).", result.Message);
+        Assert.Equal([true, true, false, true], [NoteOf(score, 1, 0).IsTieDestination, NoteOf(score, 2, 0).IsTieDestination, NoteOf(score, 3, 0).IsTieDestination, NoteOf(score, 4, 0).IsTieDestination]);
+        EditTestHelper.AssertUndoAndRedo(Marked(song, 1), new DuplicateSectionCommand(1));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void ANoteHeldOutOfTheSection_IsHeldFromTheCopy(int length)
+    {
+        string filler = string.Concat(Enumerable.Repeat("1.6 1.6 1.6 1.6 | ", length - 1));
+        string song = "\\title \"T\" . \\track \"G\" :4 " + filler + "1.6 1.6 1.6 3.6 | -.6 2.6 2.6 2.6 |";
+        var score = Marked(song, 0, length);
+
+        var result = new DuplicateSectionCommand(0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Same(NoteOf(score, 2 * length - 1, 3), NoteOf(score, 2 * length, 0).TieOrigin);
+        Assert.Null(NoteOf(score, length - 1, 3).TieDestination);
+        EditTestHelper.AssertUndoAndRedo(Marked(song, 0, length), new DuplicateSectionCommand(0));
+    }
+
+    [Fact]
+    public void TheHeldNoteOfTheCopyKeepsTheExactLength_TheOriginalLosesIt()
+    {
+        Score Song()
+        {
+            var score = Marked("\\title \"T\" . \\track \"G\" :4 1.6 1.6 1.6 3.6 | -.6 2.6 2.6 2.6 |", 0, 1);
+            NotePerformances.Set(NoteOf(score, 0, 3), new NotePerformance(Velocity: 40, LengthTicks: 2800));
+            return score;
+        }
+
+        var score = Song();
+
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+
+        Assert.Null(NotePerformances.Get(NoteOf(score, 0, 3))!.LengthTicks);
+        Assert.Equal(2800, NotePerformances.Get(NoteOf(score, 1, 3))!.LengthTicks);
+        EditTestHelper.AssertUndoAndRedo(Song(), new DuplicateSectionCommand(0));
+    }
+
+    [Fact]
+    public void ATieInTheFirstBarInAnotherTrackAndVoice_IsCopied_AndNothingIsSaid()
+    {
+        var score = Marked("\\title \"T\" . \\track \"A\" :4 1.6 1.6 1.6 1.6 | \\track \"B\" \\voice :4 r r r r | \\voice 2.5 2.5 r r |", 0);
+        score.Tracks[1].Staves[0].Bars[0].Voices[1].Beats[1].Notes[0].IsTieDestination = true;
+        GuitarProWizard.Core.Editing.BarRules.Finish(score.Tracks[1].Staves[0].Bars);
+
+        var result = new DuplicateSectionCommand(0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.True(score.Tracks[1].Staves[0].Bars[1].Voices[1].Beats[1].Notes[0].IsTieDestination);
     }
 
     [Fact]
