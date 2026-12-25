@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -43,8 +44,10 @@ public static class ExactCopies
             }
         }
 
-        foreach (var group in groups.Where(candidate => candidate.Count > 1))
+        foreach (var sameBytes in groups.Where(candidate => candidate.Count > 1))
         {
+            // One file reached under two names is no copy of itself: moving "the copy" would move the only file.
+            var group = sameBytes.DistinctBy(RealPaths.Of, StringComparer.OrdinalIgnoreCase).ToList();
             string original = KeptFile(group);
             foreach (string file in group.Where(candidate => candidate != original))
             {

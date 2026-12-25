@@ -261,7 +261,8 @@ Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 
 **All settings** → **Library**: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
-Process asks before it moves anything. **Skip same music** leaves out songs whose music equals an earlier song, even in another
+Process asks before it moves anything. A folder reached through links is read once, and one file seen under two names is no
+copy of itself. **Skip same music** leaves out songs whose music equals an earlier song, even in another
 file type. The music is the notes, how they are played, the time signatures, tempos, repeat signs and endings; the order
 of the tracks and empty tracks do not matter. A song is only left out for a song whose files are saved: when that one fails, is filtered out or saves nothing,
 the next one is written. Songs come in the order of their names, with exact copies and files named like a copy (`Song (1)`,

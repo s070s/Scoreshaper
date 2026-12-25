@@ -399,7 +399,8 @@ public static class OutputCleaner
             return "The save folder is a whole drive; choose a folder on it instead.";
         }
 
-        bool inputIsInside = !string.IsNullOrWhiteSpace(inputFolder) && SourceScanner.IsSameOrInside(inputFolder, outputFolder);
+        bool inputIsInside = !string.IsNullOrWhiteSpace(inputFolder)
+            && SourceScanner.IsSameOrInside(RealPaths.Of(inputFolder), RealPaths.Of(outputFolder));
         return inputIsInside
             ? "The songs folder is the save folder or inside it, so cleaning could delete your songs."
             : "";

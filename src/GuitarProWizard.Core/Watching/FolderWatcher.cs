@@ -94,7 +94,7 @@ public sealed class FolderWatcher : IDisposable
     /// <summary>A song file of a chosen type, outside the save folder, and not a temporary copy or download file.</summary>
     public bool IsSongFile(string path)
     {
-        if (outputFolder.Length > 0 && SourceScanner.IsSameOrInside(Path.GetDirectoryName(path) ?? "", outputFolder))
+        if (outputFolder.Length > 0 && SourceScanner.IsSameOrInside(RealPaths.Of(Path.GetDirectoryName(path) ?? ""), RealPaths.Of(outputFolder)))
         {
             return false;
         }

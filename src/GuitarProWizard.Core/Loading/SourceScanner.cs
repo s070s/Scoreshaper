@@ -30,21 +30,23 @@ public static class SourceScanner
         var allowedTypes = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
         // A folder shortcut (junction or link) can point back up; each real folder is read once, so songs never repeat.
         var visitedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var pending = new Stack<string>();
-        pending.Push(input.InputFolder);
+        // Each folder goes with its real path, so only the two start folders and each link are asked for it.
+        string realOutputFolder = RealPaths.Of(outputFolder);
+        var pending = new Stack<(string Folder, string RealFolder)>();
+        pending.Push((input.InputFolder, RealPaths.Of(input.InputFolder)));
         while (pending.Count > 0 && files.Count < stopAfter)
         {
             cancel.ThrowIfCancellationRequested();
-            string folder = pending.Pop();
+            var (folder, realFolder) = pending.Pop();
             // The output folder (and its _reports folder inside it) is never read as input.
-            if (IsSameOrInside(folder, outputFolder))
+            if (IsSameOrInside(realFolder, realOutputFolder))
             {
                 continue;
             }
 
             try
             {
-                if (!visitedFolders.Add(RealFolder(folder)))
+                if (!visitedFolders.Add(NormalizeFolder(realFolder)))
                 {
                     continue;
                 }
@@ -52,7 +54,7 @@ public static class SourceScanner
                 AddMatchingFiles(folder, allowedTypes, files, skipped);
                 if (input.IncludeSubfolders)
                 {
-                    AddSubfolders(folder, pending);
+                    AddSubfolders(folder, realFolder, pending);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -133,22 +135,20 @@ public static class SourceScanner
         allowedTypes.Contains(extension)
         || (extension.Equals(InputFileTypes.MidiRiff, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
 
-    private static void AddSubfolders(string folder, Stack<string> pending)
+    private static void AddSubfolders(string folder, string realFolder, Stack<(string Folder, string RealFolder)> pending)
     {
         foreach (string subfolder in Directory.GetDirectories(folder))
         {
-            if (!IsHiddenOrSystem(File.GetAttributes(subfolder)))
+            var attributes = File.GetAttributes(subfolder);
+            if (IsHiddenOrSystem(attributes))
             {
-                pending.Push(subfolder);
+                continue;
             }
-        }
-    }
 
-    /// <summary>The folder a shortcut points to, or the folder itself.</summary>
-    private static string RealFolder(string folder)
-    {
-        var target = new DirectoryInfo(folder).ResolveLinkTarget(returnFinalTarget: true);
-        return NormalizeFolder(target?.FullName ?? folder);
+            bool isLink = (attributes & FileAttributes.ReparsePoint) != 0;
+            string realSubfolder = isLink ? RealPaths.Of(subfolder) : Path.Combine(realFolder, Path.GetFileName(subfolder));
+            pending.Push((subfolder, realSubfolder));
+        }
     }
 
     /// <summary>True when the folder is the parent folder itself or anywhere inside it.</summary>

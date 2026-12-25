@@ -79,7 +79,7 @@ public static class SettingsValidator
         }
 
         // The output folder is never read as input, so an input folder inside it would find no songs.
-        if (SourceScanner.IsSameOrInside(input, output))
+        if (SourceScanner.IsSameOrInside(RealPaths.Of(input), RealPaths.Of(output)))
         {
             problems.Add(new("Output.OutputFolder", "The save folder must be different from the songs folder and must not contain it."));
         }
