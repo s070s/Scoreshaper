@@ -349,6 +349,10 @@ Sound
 - The metronome and the count-in stay as loud as you set them, whatever the volume of the drum track is.
 - The sustain pedal is heard in Play and written into MIDI and audio files.
 - Volume and pan changes and fades inside Guitar Pro 6, 7 and 8 songs are heard now. A Guitar Pro file cannot keep them; the question at saving names them.
+- The Tuner also hears a guitar in the second or a later input of an audio interface.
+- The Tuner hears strings down to 20 Hz, such as those of a low bass, and names a string that is too low to hear.
+- Check again reads every file of the Audio Add-on, and a missing file is named instead of an error box.
+- An Audio Add-on unzipped one folder too deep is recognised, and the page says what to do.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -408,6 +412,8 @@ Windows
 - The waveform of an audio file you add appears at once, without pressing Play first.
 - Starting ScoreShaper a second time brings the open window to the front.
 - After Stop, All settings reads tunings, keys and tracks again when you open the page the next time.
+- The Tuner shows the buttons of all strings, also with eight to ten of them.
+- A screen reader says whether the string is too high, too low or in tune.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
