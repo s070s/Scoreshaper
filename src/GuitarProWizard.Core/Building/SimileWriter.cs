@@ -46,11 +46,23 @@ public static class SimileWriter
     /// sign there, because the merged bar then repeats all of them. Every other marked bar gets its own copies of the voices
     /// it plays, so its music is in the bar when the voices are put together.
     /// </summary>
-    internal static List<WrittenOutBar> WriteOutForMerge(IReadOnlyList<Staff> staves)
+    internal static List<WrittenOutBar> WriteOutForMerge(IReadOnlyList<Staff> staves) =>
+        WriteOutBars(staves, bar => !SignStays(staves, (int)bar.Index));
+
+    /// <summary>Before bars are cut into pieces: every marked bar gets its notes, because "the bar before" would then be only a piece of it.</summary>
+    internal static void WriteOutEveryMark(Score score)
+    {
+        foreach (var track in score.Tracks)
+        {
+            WriteOutBars([.. track.Staves], _ => true);
+        }
+    }
+
+    private static List<WrittenOutBar> WriteOutBars(IReadOnlyList<Staff> staves, Func<Bar, bool> losesItsSign)
     {
         // Looked up for every bar before the first sign comes off, because a sign can lead back through other signs.
         var marked = staves.SelectMany(staff => staff.Bars)
-            .Where(bar => bar.SimileMark != SimileMark.None && !SignStays(staves, (int)bar.Index))
+            .Where(bar => bar.SimileMark != SimileMark.None && losesItsSign(bar))
             .Select(bar => (Bar: bar, Played: PlayedBar(bar)))
             .ToList();
         if (marked.Count == 0)

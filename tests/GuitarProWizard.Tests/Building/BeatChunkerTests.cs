@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Tests.Export;
 
 namespace GuitarProWizard.Tests.Building;
 
@@ -191,5 +192,68 @@ public class BeatChunkerTests
 
         Assert.Equal("Bar 2: a tempo of 0 BPM was ignored.", Assert.Single(warnings));
         Assert.Empty(score.MasterBars[1].TempoAutomations);
+    }
+
+    // The frets of each bar of the first track, one list per bar.
+    private static List<List<int>> FretsPerBar(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.Fret).ToList())];
+
+    [Fact]
+    public void Cut_AOneBarRepeatSign_GivesEveryPieceTheNotesOfTheBarItRepeats()
+    {
+        var score = PercentBarSongs.Marked(TestSongs.FromAlphaTex("\\track \"G\" :4 1.6 2.6 3.6 4.6 | r | 5.6 6.6 7.6 8.6 |"), [1]);
+
+        BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal([[1, 2], [3, 4], [1, 2], [3, 4], [5, 6], [7, 8]], FretsPerBar(score));
+        Assert.All(score.Tracks[0].Staves[0].Bars, bar => Assert.Equal(SimileMark.None, bar.SimileMark));
+    }
+
+    [Fact]
+    public void Cut_ATwoBarRepeatSign_GivesEveryPieceTheNotesOfTheBarItRepeats()
+    {
+        var score = PercentBarSongs.Marked(TestSongs.FromAlphaTex("\\track \"G\" :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 | r | r |"), [2, 3]);
+
+        BeatChunker.Cut(score, 2, [0]);
+
+        Assert.Equal([[1, 2], [3, 4], [5, 6], [7, 8], [1, 2], [3, 4], [5, 6], [7, 8]], FretsPerBar(score));
+    }
+
+    [Theory]
+    [InlineData(":16 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} :4 2.6 3.6 4.6")]
+    [InlineData(":8 1.6{tu 7} :16 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} :4 2.6 3.6 4.6")]
+    [InlineData(":32 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} :4 2.6 3.6 4.6")]
+    public void Cut_AfterAnUnevenTupletGroup_CutsOnEveryBeat(string bar)
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" " + bar + " |");
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.Empty(song.Warnings);
+    }
+
+    [Fact]
+    public void Cut_ASeptupletOfDrumHits_CutsOnEveryBeat()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\track \"D\" \\instrument percussion :16 36{tu 7} 36{tu 7} 36{tu 7} 36{tu 7} 36{tu 7} 36{tu 7} 36{tu 7} :4 38 38 38 |");
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.Empty(song.Warnings);
+    }
+
+    [Fact]
+    public void Cut_AHeldNoteAfterASeptuplet_IsStillNotCut()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\track \"G\" :16 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} 1.6{tu 7} :2 2.6 :4 3.6 |");
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(3, score.MasterBars.Count);
+        Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
     }
 }

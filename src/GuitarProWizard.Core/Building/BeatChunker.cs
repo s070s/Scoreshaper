@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Building;
@@ -77,6 +78,7 @@ public static class BeatChunker
         int beatsInPart = Math.Max(1, beatsPerPart);
         var outputSet = outputTracks.ToHashSet();
         ClearUnwrittenTracks(score, outputSet);
+        SimileWriter.WriteOutEveryMark(score);
         var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
         var oldMasterBars = score.MasterBars.ToList();
         var oldBars = staves.Select(staff => staff.Bars.ToList()).ToList();
@@ -213,24 +215,26 @@ public static class BeatChunker
     private static List<BeatSpan> BeatSpans(Voice voice, int barTicks)
     {
         var spans = new List<BeatSpan>();
-        int cursor = 0;
+        // Counted exactly and rounded only for a span: alphaTab cuts each note of a septuplet to whole ticks, and the sum would fall short.
+        double cursor = 0;
         foreach (var beat in voice.Beats)
         {
+            int start = (int)Math.Round(cursor);
             if (beat.GraceType != GraceType.None)
             {
-                spans.Add(new BeatSpan(beat, cursor, cursor));
+                spans.Add(new BeatSpan(beat, start, start));
                 continue;
             }
 
-            int end = cursor + (int)beat.DisplayDuration;
+            double exactEnd = cursor + TupletTime.ExactDuration(beat);
             bool isLast = beat == voice.Beats[^1];
-            if (beat.IsRest && (isLast || end > barTicks))
+            if (beat.IsRest && (isLast || Math.Round(exactEnd) > barTicks))
             {
-                end = Math.Max(cursor, barTicks);
+                exactEnd = Math.Max(cursor, barTicks);
             }
 
-            spans.Add(new BeatSpan(beat, cursor, end));
-            cursor = end;
+            spans.Add(new BeatSpan(beat, start, (int)Math.Round(exactEnd)));
+            cursor = exactEnd;
         }
 
         return spans;
