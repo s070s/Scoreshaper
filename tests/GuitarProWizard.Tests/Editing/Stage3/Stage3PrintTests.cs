@@ -97,6 +97,44 @@ public sealed class Stage3PrintTests : IDisposable
         Assert.All(new[] { Make(score, new PrintRequest([])), Make(score, new PrintRequest([null]), isDemo: true) }, job => Assert.Empty(job.Pages));
     }
 
+    [Theory]
+    [InlineData(2, 2, new[] { 2 })]
+    [InlineData(1, 2, new[] { 1, 2 })]
+    [InlineData(3, 2, new[] { 2, 3 })] // typed the wrong way round
+    [InlineData(5, 9, new[] { 3 })] // past the last page
+    [InlineData(0, 1, new[] { 1 })]
+    public void WithPages_HoldsOnlyTheChosenPages(int first, int last, int[] kept)
+    {
+        var pages = Enumerable.Range(1, 3).Select(number => new PrintPage("All tracks", number, 3, [])).ToList();
+        var job = new PrintJob("", "Long", pages, 595, 842);
+
+        var chosen = job.WithPages(first, last);
+
+        Assert.Equal(kept, chosen.Pages.Select(page => page.PageNumber));
+        Assert.Equal(("Long", 595f, 842f), (chosen.Title, chosen.PageWidth, chosen.PageHeight));
+    }
+
+    /// <summary>The printer call is in the App, which the tests do not reference: its text is read.</summary>
+    [Fact]
+    public void SendToPrinter_SendsTheChosenPagesAndCatchesThePrinterErrors()
+    {
+        var folderAbove = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folderAbove is not null && !File.Exists(Path.Combine(folderAbove.FullName, "GuitarProWizard.sln")))
+        {
+            folderAbove = folderAbove.Parent;
+        }
+
+        Assert.NotNull(folderAbove);
+        string code = File.ReadAllText(Path.Combine(folderAbove.FullName, "src", "GuitarProWizard.App", "Dialogs.cs"));
+
+        Assert.Contains("PageRangeSelection.UserPages", code);
+        Assert.Contains(".WithPages(", code);
+        int cancelled = code.IndexOf("catch (PrintingCanceledException)", StringComparison.Ordinal);
+        int failed = code.IndexOf("error is PrintSystemException or IOException or InvalidOperationException", StringComparison.Ordinal);
+        Assert.True(cancelled >= 0 && failed > cancelled);
+        Assert.Contains("PrintPageRange.NotTakenLine", code);
+    }
+
     [Fact]
     public void Menu_FileHasPrint_OnCtrlP_OnWhenASongCanBeSaved_OffInTheDemo()
     {

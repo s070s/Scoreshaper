@@ -30,10 +30,14 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        if (Dialogs.SendToPrinter(job))
+        if (Dialogs.SendToPrinter(job, out string problem))
         {
             ShowSaveNotice(EditorPrint.SentLine, NoticeKind.Success);
             SaveNoticeFolder = "";
+        }
+        else if (problem.Length > 0)
+        {
+            ShowSaveNotice(problem, NoticeKind.Error);
         }
     }
 }

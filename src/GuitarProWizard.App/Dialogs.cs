@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Printing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,6 +14,7 @@ using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using Microsoft.Win32;
 
 namespace GuitarProWizard.App;
@@ -250,17 +252,37 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.Request : null;
     }
 
-    /// <summary>Shows the Windows print dialog and sends the pages to the printer the musician picks. False after Cancel (nothing is sent).</summary>
-    public static bool SendToPrinter(PrintJob job)
+    /// <summary>
+    /// Shows the Windows print dialog and sends the chosen pages to the printer the musician picks. False after Cancel (nothing is
+    /// sent) and when the printer did not take the pages; <paramref name="problem"/> then holds the sentence for that.
+    /// </summary>
+    public static bool SendToPrinter(PrintJob job, out string problem)
     {
-        var dialog = new PrintDialog { UserPageRangeEnabled = true, MinPage = 1, MaxPage = (uint)job.Pages.Count };
-        if (dialog.ShowDialog() != true)
+        problem = "";
+        try
         {
+            var dialog = new PrintDialog { UserPageRangeEnabled = true, MinPage = 1, MaxPage = (uint)job.Pages.Count };
+            if (dialog.ShowDialog() != true)
+            {
+                return false;
+            }
+
+            var chosen = dialog.PageRangeSelection == PageRangeSelection.UserPages
+                ? job.WithPages(dialog.PageRange.PageFrom, dialog.PageRange.PageTo)
+                : job;
+            dialog.PrintDocument(new PrintedPages(chosen).DocumentPaginator, chosen.Title);
+            return true;
+        }
+        catch (PrintingCanceledException)
+        {
+            // For example Cancel in the file name window of Microsoft Print to PDF: nothing to say.
             return false;
         }
-
-        dialog.PrintDocument(new PrintedPages(job).DocumentPaginator, job.Title);
-        return true;
+        catch (Exception error) when (error is PrintSystemException or IOException or InvalidOperationException)
+        {
+            problem = PrintPageRange.NotTakenLine;
+            return false;
+        }
     }
 
     /// <summary>The tuning window: true when the musician pressed Apply (the state then holds the chosen strings and the keep choice).</summary>
