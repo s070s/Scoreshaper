@@ -200,6 +200,12 @@ Piano roll
 - The piano roll's side buttons and track list scroll, and long track names end in dots.
 - Bend and vibrato finishes its shape at the end of the note.
 - The Stamp tool's chord preview button shows its loudspeaker picture again.
+- Songs with the same drum twice in a beat can be edited around those hits, and Remove duplicate notes keeps the loudest.
+- Duplicate and Repeat keep the distance of the whole selection, also when it begins or ends with a triplet.
+- A handle of the selection box goes as far as you move the mouse, and a click on it changes nothing.
+- A curve that goes up, down and up and then stays there is saved as a bend, not as a vibrato.
+- A drum clip from a music program can be merged into a drum track even when it is not on the drum channel.
+- A click on the ruler puts the cursor into the voice you edit.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
