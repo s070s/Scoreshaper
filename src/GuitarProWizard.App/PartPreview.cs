@@ -105,6 +105,7 @@ public sealed class PartPreview : FrameworkElement
     public PartPreview()
     {
         Focusable = true;
+        SetResourceReference(FocusVisualStyleProperty, "ListFocus");
         SnapsToDevicePixels = true;
         // The picture has one pixel per bar of notes; smoothing it where the strip sits between two screen pixels would
         // blur every line into a lighter colour.

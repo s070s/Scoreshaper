@@ -1,6 +1,7 @@
 <Window x:Class="GuitarProWizard.App.PresetNameWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="Save as preset"
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
@@ -8,11 +9,7 @@
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+  <app:WindowFrame>
     <StackPanel Margin="24" Width="360">
       <TextBlock Text="Preset name" Margin="0,0,0,6" />
       <TextBox x:Name="NameBox" Margin="0,0,0,16" AutomationProperties.Name="Preset name"
@@ -32,11 +29,13 @@
       </StackPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,0,0,8" />
     </StackPanel>
-    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
-        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
-      </StackPanel>
-    </Border>
-  </Grid>
+    <app:WindowFrame.Footer>
+      <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
+          <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+        </StackPanel>
+      </Border>
+    </app:WindowFrame.Footer>
+  </app:WindowFrame>
 </Window>

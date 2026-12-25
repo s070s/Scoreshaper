@@ -283,6 +283,96 @@ public sealed class BendGraphEditor(BendGraph graph)
 
     public event Action? Changed;
 
+    private int chosen;
+
+    /// <summary>The point the keyboard is on (the last one when the curve lost points since).</summary>
+    public int Chosen => Math.Min(chosen, graph.Points.Count - 1);
+
+    /// <summary>The chosen point in words, such as "Point 2 of 3, half way, 1 tone".</summary>
+    public string ChosenText => $"Point {Chosen + 1} of {graph.Points.Count}, {TimeWords(graph.Points[Chosen].Offset)}, {HeightWords(graph.Points[Chosen].Value)}";
+
+    /// <summary>Goes this many points on (back when negative), no further than the first and last; the sentence to say.</summary>
+    public string Choose(int step)
+    {
+        chosen = Math.Clamp(Chosen + step, 0, graph.Points.Count - 1);
+        return ChosenText;
+    }
+
+    public string RaiseChosen(int quarters) => MoveChosen(0, quarters);
+
+    public string ShiftChosen(int steps) => MoveChosen(steps * BendGraph.OffsetPerStep, 0);
+
+    /// <summary>A new point on the line, half way to the next one, which is then the chosen point; else why none was added.</summary>
+    public string AddAfterChosen()
+    {
+        if (Chosen == graph.Points.Count - 1)
+        {
+            return "No point can be added after the end of the note.";
+        }
+
+        if (graph.Points.Count >= BendGraph.MostPoints)
+        {
+            return "A curve keeps at most four points.";
+        }
+
+        double middle = (graph.Points[Chosen].Offset + graph.Points[Chosen + 1].Offset) / 2.0;
+        int added = graph.Add(middle, graph.ValueAt(middle));
+        if (added < 0)
+        {
+            return "No room for a point here.";
+        }
+
+        chosen = added;
+        Changed?.Invoke();
+        return ChosenText;
+    }
+
+    /// <summary>Takes the chosen point off and chooses the one before it.</summary>
+    public string DeleteChosen()
+    {
+        int removed = Chosen;
+        if (!graph.Remove(removed))
+        {
+            return "The first and last points stay.";
+        }
+
+        chosen = removed - 1;
+        Changed?.Invoke();
+        return ChosenText;
+    }
+
+    private string MoveChosen(int offsetChange, int heightChange)
+    {
+        var (offset, value) = graph.Points[Chosen];
+        if (graph.Move(Chosen, offset + offsetChange, value + heightChange))
+        {
+            Changed?.Invoke();
+        }
+
+        return ChosenText;
+    }
+
+    private static string TimeWords(int offset) => (offset / BendGraph.OffsetPerStep) switch
+    {
+        0 => "at the start",
+        BendGraph.TimeSteps / 4 => "a quarter of the way",
+        BendGraph.TimeSteps / 2 => "half way",
+        BendGraph.TimeSteps * 3 / 4 => "three quarters of the way",
+        BendGraph.TimeSteps => "at the end",
+        int step => $"step {step} of {BendGraph.TimeSteps}",
+    };
+
+    private static string HeightWords(int quarters)
+    {
+        if (quarters == 0)
+        {
+            return "0 tones";
+        }
+
+        string size = WhammyTool.ToneWords(Math.Abs(quarters));
+        return quarters < 0 ? $"{size} down" : size;
+    }
+
     /// <summary>The place of a point on the graph: 0 to 1 across the note and 0 to 1 from the lowest height to the highest.</summary>
     public (double X, double Y) UnitOf((int Offset, int Value) point) =>
         ((double)point.Offset / GuitarBendKind.EndOffset, (double)(point.Value - graph.Lowest) / (graph.Highest - graph.Lowest));
@@ -318,6 +408,9 @@ public sealed class BendGraphEditor(BendGraph graph)
                 Changed?.Invoke();
             }
         }
+
+        // The keys go on from the point the mouse took.
+        chosen = Grabbed >= 0 ? Grabbed : Chosen;
 
         return Grabbed >= 0;
     }

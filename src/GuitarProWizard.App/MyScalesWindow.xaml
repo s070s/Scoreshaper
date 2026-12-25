@@ -1,6 +1,7 @@
 <Window x:Class="GuitarProWizard.App.MyScalesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="My scales"
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
@@ -9,11 +10,7 @@
         Style="{StaticResource WindowStyle}">
   <!-- Saved scales: a name and the notes it holds, ticked as steps above the root. Every scale list offers them after the built-in scales. -->
   <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+  <app:WindowFrame>
     <StackPanel Margin="24" Width="420">
       <TextBlock Text="Saved scales" Margin="0,0,0,6" />
       <ListBox x:Name="SavedList" MaxHeight="160" MinHeight="60" AutomationProperties.Name="Saved scales" SelectionChanged="OnSavedScaleSelected" />
@@ -21,7 +18,7 @@
       <TextBlock Text="Name" Margin="0,16,0,6" />
       <TextBox x:Name="NameBox" AutomationProperties.Name="Scale name" ToolTip="The name the scale lists show, for example &quot;My minor&quot;." />
       <TextBlock Text="Notes above the root" Margin="0,16,0,6" />
-      <ItemsControl x:Name="NoteBoxes">
+      <ItemsControl x:Name="NoteBoxes" IsTabStop="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <UniformGrid Columns="4" />
@@ -32,13 +29,15 @@
                  Text="The root is always in the scale. Pick a saved scale to change it: check its notes, then press Save; type a new name and press Rename to rename it." />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
     </StackPanel>
-    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="Save" MinWidth="90" Style="{StaticResource AccentButtonStyle}" IsDefault="True" Click="OnSaveClick" ToolTip="Save the ticked notes under the name." />
-        <Button Content="Rename" MinWidth="90" Margin="8,0,0,0" Click="OnRenameClick" ToolTip="Give the picked scale the typed name." />
-        <Button Content="Delete" MinWidth="90" Margin="8,0,0,0" Click="OnDeleteClick" ToolTip="Delete the picked scale." />
-        <Button Content="Close" MinWidth="90" Margin="8,0,0,0" IsCancel="True" />
-      </StackPanel>
-    </Border>
-  </Grid>
+    <app:WindowFrame.Footer>
+      <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Save" MinWidth="90" Style="{StaticResource AccentButtonStyle}" IsDefault="True" Click="OnSaveClick" ToolTip="Save the ticked notes under the name." />
+          <Button Content="Rename" MinWidth="90" Margin="8,0,0,0" Click="OnRenameClick" ToolTip="Give the picked scale the typed name." />
+          <Button Content="Delete" MinWidth="90" Margin="8,0,0,0" Click="OnDeleteClick" ToolTip="Delete the picked scale." />
+          <Button Content="Close" MinWidth="90" Margin="8,0,0,0" IsCancel="True" />
+        </StackPanel>
+      </Border>
+    </app:WindowFrame.Footer>
+  </app:WindowFrame>
 </Window>

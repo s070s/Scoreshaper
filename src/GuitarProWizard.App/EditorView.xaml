@@ -598,7 +598,7 @@
              One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
         <ScrollViewer x:Name="TrackStripScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
           <StackPanel Orientation="Horizontal">
-          <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
+          <ItemsControl x:Name="TrackStrip" IsTabStop="False" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
                         ItemsPanel="{StaticResource HorizontalPanel}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>

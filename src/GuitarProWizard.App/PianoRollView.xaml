@@ -62,7 +62,7 @@
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="220">
             <TextBlock Text="{Binding KeyGuessHeader}" Margin="0,0,0,6" />
-            <ItemsControl ItemsSource="{Binding KeyGuesses}">
+            <ItemsControl ItemsSource="{Binding KeyGuesses}" IsTabStop="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Button Content="{Binding Label}" HorizontalContentAlignment="Left" Margin="0,2,0,0"
@@ -92,7 +92,7 @@
                       AutomationProperties.Name="Delete all notes off the scale" />
             </StackPanel>
             <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
-              <ItemsControl ItemsSource="{Binding OutOfScaleRows}">
+              <ItemsControl ItemsSource="{Binding OutOfScaleRows}" IsTabStop="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <DockPanel Margin="0,2,0,0">
@@ -156,12 +156,15 @@
       <ToggleButton Style="{StaticResource ToolbarToggle}" IsChecked="{Binding IsStampPreviewOn}" Focusable="False" Margin="6,0,0,0"
                     Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
                     ToolTip="Chord preview: on, the Stamp plays each chord it places. The wheel changes the chord; with Shift held it changes the inversion, with Ctrl held the chord family."
-                    AutomationProperties.Name="Stamp chord preview on or off">
-        <Grid Width="26" Height="26">
-          <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
-                Data="M2,6 H5 L9,3 V13 L5,10 H2 Z M11,5.5 Q13,8 11,10.5 M12.5,3.5 Q16,8 12.5,12.5" />
-        </Grid>
+                    AutomationProperties.Name="Stamp chord preview on or off" Content="Chord preview">
+        <!-- A loudspeaker drawn as lines; as the content itself it would show as its type name (the style turns content into an icon text). -->
+        <ToggleButton.ContentTemplate>
+          <DataTemplate>
+            <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.2" StrokeLineJoin="Round"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                  Data="M2,6 H5 L9,3 V13 L5,10 H2 Z M11,5.5 Q13,8 11,10.5 M12.5,3.5 Q16,8 12.5,12.5" />
+          </DataTemplate>
+        </ToggleButton.ContentTemplate>
       </ToggleButton>
     </WrapPanel>
     <Grid x:Name="Surface" Grid.Row="1" ClipToBounds="True" Background="Transparent" Cursor="{Binding PointerCursor}" SizeChanged="OnSurfaceSizeChanged" MouseWheel="OnSurfaceWheel"

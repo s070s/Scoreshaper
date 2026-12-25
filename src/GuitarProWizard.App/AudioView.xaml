@@ -239,7 +239,7 @@
           <ProgressBar Maximum="100" Value="{Binding Audio.Percent, Mode=OneWay}" VerticalAlignment="Center" AutomationProperties.Name="Progress" />
           <TextBlock Grid.Column="1" Text="{Binding Audio.Percent, StringFormat={}{0}%}" HorizontalAlignment="Right" Style="{StaticResource Caption}" />
         </Grid>
-        <ItemsControl ItemsSource="{Binding Audio.StepRows}" ItemTemplate="{StaticResource StepRowTemplate}" AutomationProperties.Name="Steps" />
+        <ItemsControl ItemsSource="{Binding Audio.StepRows}" IsTabStop="False" ItemTemplate="{StaticResource StepRowTemplate}" AutomationProperties.Name="Steps" />
       </DockPanel>
 
       <!-- Screen 10: the result. The song is written once, by Check the notes or Later. -->

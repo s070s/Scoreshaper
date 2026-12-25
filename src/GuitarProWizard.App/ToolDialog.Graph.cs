@@ -24,16 +24,22 @@ public partial class ToolDialog
         var presetList = field.CurvePresets ?? BendGraphPreset.All;
         var presets = new ComboBox { ItemsSource = presetList.Select(preset => preset.Name), Margin = new Thickness(0, 8, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(presets, "Curve preset");
+        var pointLine = new TextBlock { Style = (Style)FindResource("Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        LiveText.SetAnnounces(pointLine, true);
+        var graph = new BendGraphControl(editor);
+        graph.Said += sentence => LiveText.SayAgain(pointLine, sentence);
         presets.SelectionChanged += (sender, eventArgs) =>
         {
             if (presets.SelectedIndex >= 0)
             {
                 editor.LoadPreset(presetList[presets.SelectedIndex]);
                 presets.SelectedIndex = -1;
+                LiveText.SayAgain(pointLine, editor.ChosenText);
             }
         };
         var panel = new StackPanel();
-        panel.Children.Add(new BendGraphControl(editor));
+        panel.Children.Add(graph);
+        panel.Children.Add(pointLine);
         panel.Children.Add(presets);
         panel.Children.Add(new TextBlock { Text = PresetHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         return (panel, presets, () => editor.Graph.ToText(), curveText => SetCurve(editor, curveText));

@@ -27,6 +27,7 @@ public sealed class BendGraphControl : FrameworkElement
     private const double LabelSize = 12;
     private const int QuartersPerTone = 4;
     private const int FallbackWidth = 340;
+    private const string KeyHelp = "Keys: Left and Right choose a point, Up and Down change its height, Ctrl+Left and Ctrl+Right its time, Space adds a point, Delete removes it.";
 
     private readonly BendGraphEditor editor;
 
@@ -34,10 +35,15 @@ public sealed class BendGraphControl : FrameworkElement
     {
         this.editor = editor;
         editor.Changed += InvalidateVisual;
-        Focusable = false;
-        ToolTip = "Drag a point to move it. Click the line to add a point. Right-click a point to delete it.";
+        Focusable = true;
+        SetResourceReference(FocusVisualStyleProperty, "ListFocus");
+        ToolTip = "Drag a point to move it. Click the line to add a point. Right-click a point to delete it.\n" + KeyHelp;
         System.Windows.Automation.AutomationProperties.SetName(this, "Bend graph");
+        System.Windows.Automation.AutomationProperties.SetHelpText(this, KeyHelp);
     }
+
+    /// <summary>The sentence about the point the keyboard is on, or why a key did nothing.</summary>
+    public event Action<string>? Said;
 
     private double PlotWidth => Math.Max(1, ActualWidth - LeftMargin - RightMargin);
 
@@ -75,8 +81,8 @@ public sealed class BendGraphControl : FrameworkElement
 
         for (int index = 0; index < points.Count; index++)
         {
-            Brush fill = index == editor.Grabbed ? accent : surface;
-            drawingContext.DrawEllipse(fill, new Pen(index == editor.Grabbed ? ink : accent, CurveThickness), points[index], PointRadius, PointRadius);
+            bool isMarked = index == editor.Grabbed || (IsKeyboardFocused && index == editor.Chosen);
+            drawingContext.DrawEllipse(isMarked ? accent : surface, new Pen(isMarked ? ink : accent, CurveThickness), points[index], PointRadius, PointRadius);
         }
     }
 
@@ -106,9 +112,61 @@ public sealed class BendGraphControl : FrameworkElement
         }
     }
 
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        InvalidateVisual();
+        Said?.Invoke(editor.ChosenText);
+    }
+
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        InvalidateVisual();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (Step(e.Key, Keyboard.Modifiers) is not { } sentence)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        InvalidateVisual();
+        Said?.Invoke(sentence);
+    }
+
+    /// <summary>What a key does on the graph (<see cref="BendGraphEditor"/>), as the sentence to say; null for a key the window keeps.</summary>
+    private string? Step(Key key, ModifierKeys modifiers)
+    {
+        if (modifiers == ModifierKeys.Control)
+        {
+            return key switch { Key.Left => editor.ShiftChosen(-1), Key.Right => editor.ShiftChosen(1), _ => null };
+        }
+
+        if (modifiers != ModifierKeys.None)
+        {
+            return null;
+        }
+
+        return key switch
+        {
+            Key.Left => editor.Choose(-1),
+            Key.Right => editor.Choose(1),
+            Key.Up => editor.RaiseChosen(1),
+            Key.Down => editor.RaiseChosen(-1),
+            Key.Space => editor.AddAfterChosen(),
+            Key.Delete => editor.DeleteChosen(),
+            _ => null,
+        };
+    }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
+        Focus();
         var (x, y) = UnitOf(e.GetPosition(this));
         if (editor.Press(x, y, GrabReach / PlotWidth, GrabReach / PlotHeight, LineReach / PlotHeight))
         {

@@ -226,6 +226,7 @@ public partial class ToolDialog : Window
         int pitchClass = ((pitch % PitchClassNames.Length) + PitchClassNames.Length) % PitchClassNames.Length;
         var names = new ComboBox { ItemsSource = PitchClassShownNames, SelectedIndex = pitchClass, MinWidth = 80 };
         var octaves = new ComboBox { ItemsSource = OctaveNames, SelectedItem = NoteNames.ToName(pitch)[PitchClassNames[pitchClass].Length..], MinWidth = 80, Margin = new Thickness(8, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(names, field.Label);
         System.Windows.Automation.AutomationProperties.SetName(octaves, $"{field.Label} octave");
         names.SelectionChanged += (sender, eventArgs) => OnChanged();
         octaves.SelectionChanged += (sender, eventArgs) => OnChanged();

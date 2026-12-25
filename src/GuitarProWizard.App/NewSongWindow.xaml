@@ -9,11 +9,7 @@
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+  <app:WindowFrame>
     <StackPanel Margin="24" Width="360">
       <TextBlock Text="Title" Margin="0,0,0,6" />
       <TextBox x:Name="TitleBox" AutomationProperties.Name="Title" ToolTip="The name of the song. You choose the file name when you save." />
@@ -43,11 +39,13 @@
       </StackPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
     </StackPanel>
-    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="Create" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnCreateClick" />
-        <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
-      </StackPanel>
-    </Border>
-  </Grid>
+    <app:WindowFrame.Footer>
+      <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Create" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnCreateClick" />
+          <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
+        </StackPanel>
+      </Border>
+    </app:WindowFrame.Footer>
+  </app:WindowFrame>
 </Window>

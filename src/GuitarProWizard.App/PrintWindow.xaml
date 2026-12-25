@@ -1,6 +1,7 @@
 <Window x:Class="GuitarProWizard.App.PrintWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="Print"
         SizeToContent="WidthAndHeight"
         ResizeMode="NoResize"
@@ -8,11 +9,7 @@
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+  <app:WindowFrame>
     <StackPanel Margin="24" Width="420">
       <TextBlock Text="Parts" Margin="0,0,0,6" />
       <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
@@ -32,11 +29,13 @@
                    ToolTip="The bars from the first to the last selected one." />
       <TextBlock Text="The next window is the Windows print dialog: the printer, the pages and the copies." TextWrapping="Wrap" Margin="0,16,0,0" />
     </StackPanel>
-    <Border Grid.Row="1" Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Content="Cancel" MinWidth="90" IsCancel="True" />
-        <Button Content="Next" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnNextClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Next" />
-      </StackPanel>
-    </Border>
-  </Grid>
+    <app:WindowFrame.Footer>
+      <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Cancel" MinWidth="90" IsCancel="True" />
+          <Button Content="Next" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnNextClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Next" />
+        </StackPanel>
+      </Border>
+    </app:WindowFrame.Footer>
+  </app:WindowFrame>
 </Window>

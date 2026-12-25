@@ -10,7 +10,8 @@ namespace GuitarProWizard.App;
 /// <summary>
 /// Makes a TextBlock a live region: <c>app:LiveText.Announces="True"</c> sets its LiveSetting to Polite and tells a screen reader
 /// whenever its text changes or it appears with text (WPF raises no live-region event by itself). For the status and error lines
-/// of the Audio area; a notice with a bold first sentence is a NoticeText.
+/// of the Audio area and of every
+/// line with the ErrorText style; a notice with a bold first sentence is a NoticeText.
 /// </summary>
 public static class LiveText
 {
@@ -20,6 +21,8 @@ public static class LiveText
     // At most one announcement waits for a line, so a text emptied and set again is spoken once.
     private static readonly DependencyProperty IsWaitingProperty = DependencyProperty.RegisterAttached(
         "IsWaiting", typeof(bool), typeof(LiveText), new PropertyMetadata(false));
+
+    private static readonly DependencyPropertyDescriptor TextChanges = DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
 
     /// <summary>
     /// Says a sentence once more on a line whose text is set in code. A line bound to a view model must not be set from outside, or it loses its
@@ -42,18 +45,40 @@ public static class LiveText
             return;
         }
 
-        var textChanges = DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
         if ((bool)eventArgs.NewValue)
         {
             AutomationProperties.SetLiveSetting(block, AutomationLiveSetting.Polite);
-            textChanges.AddValueChanged(block, OnTextChanged);
+            block.Loaded += OnLoaded;
+            block.Unloaded += OnUnloaded;
             block.IsVisibleChanged += OnVisibleChanged;
+            if (block.IsLoaded)
+            {
+                Watch(block);
+            }
+
             return;
         }
 
         AutomationProperties.SetLiveSetting(block, AutomationLiveSetting.Off);
-        textChanges.RemoveValueChanged(block, OnTextChanged);
+        block.Loaded -= OnLoaded;
+        block.Unloaded -= OnUnloaded;
         block.IsVisibleChanged -= OnVisibleChanged;
+        TextChanges.RemoveValueChanged(block, OnTextChanged);
+    }
+
+    // The descriptor keeps a watched line, and with it its whole closed window, in memory: a line is watched only while it is loaded.
+    private static void Watch(TextBlock block)
+    {
+        // Loaded can come twice in a row; one handler is enough.
+        TextChanges.RemoveValueChanged(block, OnTextChanged);
+        TextChanges.AddValueChanged(block, OnTextChanged);
+    }
+
+    private static void OnLoaded(object sender, RoutedEventArgs eventArgs) => Watch((TextBlock)sender);
+
+    private static void OnUnloaded(object sender, RoutedEventArgs eventArgs)
+    {
+        TextChanges.RemoveValueChanged((TextBlock)sender, OnTextChanged);
     }
 
     private static void OnTextChanged(object? sender, EventArgs eventArgs) => Announce((TextBlock)sender!);

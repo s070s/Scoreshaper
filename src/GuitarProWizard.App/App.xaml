@@ -108,6 +108,7 @@
 
       <!-- Shows a settings problem under its field; hidden when there is no problem. -->
       <Style x:Key="ErrorText" TargetType="TextBlock">
+        <Setter Property="app:LiveText.Announces" Value="True" />
         <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,0,0,4" />
@@ -231,8 +232,42 @@
         </Setter>
       </Style>
 
+      <!-- The keyboard focus mark of the lists and of the app's own buttons: shown by WPF only when focus came by keyboard, not after a click. -->
+      <Style x:Key="ListFocus">
+        <Setter Property="Control.Template">
+          <Setter.Value>
+            <ControlTemplate>
+              <Border CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" Margin="-1" IsHitTestVisible="False" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- The frame of every window that grows with its content: the content scrolls, the footer stays under it (WindowFrame.cs). -->
+      <Style TargetType="app:WindowFrame">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="app:WindowFrame">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <ContentPresenter />
+                </ScrollViewer>
+                <ContentPresenter Grid.Row="1" ContentSource="Footer" />
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- "Choose a folder, or drop one here": a dashed area that is also a button. -->
       <Style x:Key="DropZoneButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Height" Value="56" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Template">
@@ -263,6 +298,7 @@
 
       <!-- A quick-choice button under the preset list; marked (accent outline) while the chosen preset is one of its groups. -->
       <Style x:Key="ChipButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Margin" Value="0,0,8,8" />
         <Setter Property="Template">
           <Setter.Value>
@@ -341,6 +377,7 @@
 
       <!-- Rail item (a RadioButton: one item on, arrow keys move it). Content = the word (12 px), Tag = the icon code (18 px). 64 x 56 in a 76-px rail; the active item has a 3-px accent bar on its left. -->
       <Style x:Key="RailItem" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Width" Value="64" />
         <Setter Property="Height" Value="56" />
         <Setter Property="Margin" Value="0,2" />
@@ -379,6 +416,7 @@
 
       <!-- Toggle button for the editor toolbar: 32 x 32, Content = the icon code. On = accent tint with a 1-px accent outline. Put the shortcut in the tooltip where it is used. -->
       <Style x:Key="ToolbarToggle" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="0" />
@@ -438,6 +476,7 @@
         <ListBox Style="{StaticResource SegmentedControl}"><ListBoxItem Content="Tab" />...
       -->
       <Style x:Key="SegmentedItem" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Padding" Value="9,0" />
         <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -539,6 +578,7 @@
 
       <!-- Count chip that filters the results (a RadioButton: one chip on). Content = the word and its number; the chosen chip has an accent tint and outline. -->
       <Style x:Key="FilterChip" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Margin" Value="0,0,8,0" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />

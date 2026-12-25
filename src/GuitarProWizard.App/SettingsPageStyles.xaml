@@ -116,17 +116,6 @@
   </Style>
 
   <!-- One choice of a list that reads like radio buttons: a circle, the name, and one line about what it does. -->
-  <!-- The keyboard focus mark of the lists: shown by WPF only when focus came by keyboard, not after a click. -->
-  <Style x:Key="ListFocus">
-    <Setter Property="Control.Template">
-      <Setter.Value>
-        <ControlTemplate>
-          <Border CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" Margin="-1" IsHitTestVisible="False" />
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <Style x:Key="RadioRow" TargetType="ListBoxItem">
     <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
     <Setter Property="Padding" Value="0,6" />

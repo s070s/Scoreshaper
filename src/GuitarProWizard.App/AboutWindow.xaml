@@ -1,6 +1,7 @@
 <Window x:Class="GuitarProWizard.App.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:GuitarProWizard.App"
         xmlns:coreSettings="clr-namespace:GuitarProWizard.Core.Settings;assembly=GuitarProWizard.Core"
         Title="About ScoreShaper"
         SizeToContent="WidthAndHeight"
@@ -15,35 +16,39 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Window.Resources>
-  <StackPanel Margin="24" Width="420">
-    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-      <Border Width="48" Height="48" CornerRadius="10" Margin="0,0,14,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
-        <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="28" FontWeight="Bold"
-                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </Border>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock x:Name="NameText" Style="{StaticResource AppTitle}" />
-        <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" />
+  <app:WindowFrame>
+    <StackPanel Margin="24,24,24,0" Width="420">
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+        <Border Width="48" Height="48" CornerRadius="10" Margin="0,0,14,0" Background="{DynamicResource AccentFillColorDefaultBrush}">
+          <TextBlock Text="&#x266B;" FontFamily="Segoe UI Symbol" FontSize="28" FontWeight="Bold"
+                     Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="NameText" Style="{StaticResource AppTitle}" />
+          <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" />
+        </StackPanel>
       </StackPanel>
+      <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+                 Text="{x:Static coreSettings:ProductInfo.Description}" />
+      <!-- Only in the free Demo: one line with the Buy link. -->
+      <TextBlock x:Name="DemoLine" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <Button Content="Product page" Style="{StaticResource LinkButton}" Margin="0,0,16,0" Click="OnProductPageClick"
+                ToolTip="Opens the ScoreShaper page of the store in your web browser." />
+        <Button Content="Support" Style="{StaticResource LinkButton}" Click="OnSupportClick"
+                ToolTip="How to get help, and the details to send." />
+      </StackPanel>
+      <TextBlock Text="Copyright © 2026 s070s. All rights reserved." Margin="0,0,0,10" />
+      <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,10"
+                 Text="Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or supported by Arobas Music." />
+      <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,18"
+                 Text="Built with alphaTab (MPL 2.0), DryWetMIDI (MIT), SkiaSharp (MIT), MeltySynth (MIT), NAudio (MIT), the GeneralUser GS sound bank and the Bravura music font (OFL); licences in Help → Third-party notices." />
     </StackPanel>
-    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
-               Text="{x:Static coreSettings:ProductInfo.Description}" />
-    <!-- Only in the free Demo: one line with the Buy link. -->
-    <TextBlock x:Name="DemoLine" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed" />
-    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-      <Button Content="Product page" Style="{StaticResource LinkButton}" Margin="0,0,16,0" Click="OnProductPageClick"
-              ToolTip="Opens the ScoreShaper page of the store in your web browser." />
-      <Button Content="Support" Style="{StaticResource LinkButton}" Click="OnSupportClick"
-              ToolTip="How to get help, and the details to send." />
-    </StackPanel>
-    <TextBlock Text="Copyright © 2026 s070s. All rights reserved." Margin="0,0,0,10" />
-    <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,10"
-               Text="Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or supported by Arobas Music." />
-    <TextBlock TextWrapping="Wrap" Style="{StaticResource Hint}" Margin="0,0,0,18"
-               Text="Built with alphaTab (MPL 2.0), DryWetMIDI (MIT), SkiaSharp (MIT), MeltySynth (MIT), NAudio (MIT), the GeneralUser GS sound bank and the Bravura music font (OFL); licences in Help → Third-party notices." />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
-    </StackPanel>
-  </StackPanel>
+    <app:WindowFrame.Footer>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,0,24,24">
+        <Button Content="Close" MinWidth="90" IsCancel="True" IsDefault="True" Style="{StaticResource AccentButtonStyle}" />
+      </StackPanel>
+    </app:WindowFrame.Footer>
+  </app:WindowFrame>
 </Window>
