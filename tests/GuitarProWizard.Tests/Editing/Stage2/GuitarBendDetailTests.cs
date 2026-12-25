@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -222,6 +223,34 @@ public class GuitarBendDetailTests
 
         NoBendAndUndo(score, Place(1), () => AssertBends(score, Place(1), "none"));
     }
+
+    [Fact]
+    public void ANewFretThenNoBend_OnAHeldBend_UndoneAndDoneAgain_GivesTheSameSongEachTime()
+    {
+        var score = TestSongs.FromAlphaTex(NoteCommandTests.Song("5.6 {b (0 4)} -.6 r.2 |"));
+        var history = new EditHistory(score);
+        string start = FileAndMidi(score);
+
+        Assert.True(history.Do(new SetFretCommand(Place(0), (int)FirstNoteAt(score, Place(0)).String, 9)).Success);
+        // The new fret ends the tie, so the note after it goes on from no bend.
+        Assert.False(FirstNoteAt(score, Place(1)).IsTieDestination);
+        Assert.Null(FirstNoteAt(score, Place(1)).BendOrigin);
+        string afterFret = FileAndMidi(score);
+        Assert.True(history.Do(new NoBendCommand(Beats(GuitarTrack, 0))).Success);
+        string afterBoth = FileAndMidi(score);
+
+        history.Undo();
+        Assert.Equal(afterFret, FileAndMidi(score));
+        history.Undo();
+        Assert.Equal(start, FileAndMidi(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(afterFret, FileAndMidi(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(afterBoth, FileAndMidi(score));
+    }
+
+    private static string FileAndMidi(Score score) =>
+        string.Join("|", EditTestHelper.SavedContent(score).Select(entry => $"{entry.Key}={entry.Value}")) + Convert.ToHexString(MidiWriter.ToBytes(score));
 
     [Fact]
     public void NoBend_OnARelease_LeavesTheBendBeforeIt()

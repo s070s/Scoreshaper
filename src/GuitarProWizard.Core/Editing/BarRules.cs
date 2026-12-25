@@ -172,14 +172,14 @@ public static class BarRules
     /// <summary>
     /// Links every tied note of the bars (and of the bar after each, whose first notes may be tied to them) to the note
     /// before it, as alphaTab does when it opens a file. Its own finishing does not link without a file's shared data,
-    /// and a copy of a beat (undo) has lost its links. A tie without a note before it is dropped, as alphaTab does.
+    /// and a copy of a beat (undo) has lost its links. A tie without a note before it is dropped, as alphaTab does. The link to the bend that a held note
+    /// goes on from follows its tie (<see cref="LinkBend"/>).
     /// </summary>
     private static void LinkTies(List<Bar> bars)
     {
         var linked = bars.Concat(bars.Select(bar => bar.NextBar).OfType<Bar>()).Distinct();
-        var tied = linked.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
-            .Where(note => note.IsTieDestination);
-        foreach (var note in tied)
+        var notes = linked.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+        foreach (var note in notes.Where(note => note.IsTieDestination))
         {
             var origin = TieOriginOf(note);
             // A start that loses its note must not still point at it: it would sound on to that note's end.
@@ -200,6 +200,24 @@ public static class BarRules
             note.Octave = origin.Octave;
             note.Tone = origin.Tone;
         }
+
+        notes.ForEach(LinkBend);
+    }
+
+    /// <summary>
+    /// A held note goes on from the bend of the note it is held from, and any other note from none. A link left from before the edit would draw the note at
+    /// the height of a bend it no longer belongs to, and alphaTab fails on it once that bend is taken off.
+    /// </summary>
+    private static void LinkBend(Note note)
+    {
+        if (note.IsTieDestination && note.TieOrigin is { HasBend: true } bent)
+        {
+            note.BendOrigin = bent;
+            return;
+        }
+
+        note.BendOrigin = null;
+        note.IsContinuedBend = false;
     }
 
     /// <summary>The note a tied note continues: the one in the beat before, or the one further back that it is held from already.</summary>
