@@ -402,11 +402,11 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private EditResult Spell(NoteAccidentalMode mode)
     {
         // A bar, range or song selection holds whole beats: they count by their notes.
-        var targets = Selection.Atoms(screen.Score, screen.Selection.Items).Where(item => item.NoteKey is not null).Select(item => (item.Position, String: item.NoteKey!.Value)).ToList();
+        var targets = Selection.Atoms(screen.Score, screen.Selection.Items).Where(item => item.NoteKey is not null).Select(item => (item.Position, Key: item.NoteKey!.Value)).ToList();
         var note = Cursor.MatchingNote;
         if (targets.Count == 0 && note is not null)
         {
-            targets.Add((BeatPosition.Of(note.Beat), (int)note.String));
+            targets.Add((BeatPosition.Of(note.Beat), Selection.NoteKey(note)));
         }
 
         if (targets.Count == 0)
@@ -414,7 +414,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             return EditResult.Refused(NoNote);
         }
 
-        var steps = targets.Select(target => (IEditCommand)new SpellingCommand(target.Position, target.String, mode)).ToList();
+        var steps = targets.Select(target => (IEditCommand)new SpellingCommand(target.Position, target.Key, mode)).ToList();
         return screen.Apply(new EntryCommand(steps));
     }
 }

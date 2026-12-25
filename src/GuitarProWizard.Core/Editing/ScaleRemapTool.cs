@@ -1,4 +1,3 @@
-using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -55,19 +54,11 @@ public static class ScaleRemapTool
         return screen.Apply(new RemapScaleCommand(screen.Selection.Items, source, target, rule, match));
     }
 
-    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: how many selected notes change pitch and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
         var (source, target, rule, match) = Read(screen, values);
-        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => ScaleRemap.Map((int)note.RealValue, source, target, rule, match) != (int)note.RealValue);
-        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+        return new RemapScaleCommand(screen.Selection.Items, source, target, rule, match).Preview(screen.Score).ChangingSentence();
     }
 
     private static (ScaleChoice Source, ScaleChoice Target, OutOfScaleRule Rule, NoteMatch Match) Read(EditorScreen screen, ToolValues values)

@@ -1,4 +1,3 @@
-using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -35,19 +34,11 @@ public static class DiatonicTransposeTool
         return screen.Apply(new TransposeDiatonicallyCommand(screen.Selection.Items, scale, steps, outside));
     }
 
-    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: how many selected notes change pitch and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
         var (scale, steps, outside) = Read(screen, values);
-        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => DiatonicStep.Step((int)note.RealValue, scale, steps, outside) != (int)note.RealValue);
-        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+        return new TransposeDiatonicallyCommand(screen.Selection.Items, scale, steps, outside).Preview(screen.Score).ChangingSentence();
     }
 
     private static (ScaleChoice Scale, int Steps, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values) =>

@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Adds harmony notes to the selected beats (<see cref="Harmonize"/>): a diatonic third, fourth, fifth, sixth or octave above or below
 /// the note, or the triad or seventh chord built on it in the scale. The note stays where it is and the new notes go on free strings
-/// near the hand. A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
+/// near the hand (on a track without strings they are just written). A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
 /// note is harmonized and the chord's other notes are taken out. A beat where a new note has no playable string or fret, or a note to take out is
 /// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed.
 /// A note held by a tie gets its harmony note held by a tie too, when the beat before got that harmony note; otherwise the new note is untied.
@@ -27,6 +27,41 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             return EditResult.Refused(problem);
         }
 
+        var (plan, skipped, left) = PlanBeats(notesByBeat);
+        string sentence = Sentence(skipped, left);
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(sentence.Length > 0 ? sentence : "No harmony note is new: the selected notes have them already.");
+        }
+
+        var result = ChordWriting.Write(plan, out var before);
+        snapshot = before;
+        return result.Success && sentence.Length > 0 ? result with { Message = sentence } : result;
+    }
+
+    public void Undo(Score score)
+    {
+        snapshot!.Restore();
+        BarRules.Finish(snapshot.Bars);
+        NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>What a run would do, without changing the song: the beats that get the harmony, the chords left and the sentence about skipped beats.</summary>
+    internal (string Problem, int Beats, int Left, string Skipped) Preview(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return (problem, 0, 0, "");
+        }
+
+        var (plan, skipped, left) = PlanBeats(notesByBeat);
+        return ("", plan.Count, left, Sentence(skipped, 0));
+    }
+
+    private (List<BeatChange> Plan, List<Beat> Skipped, int Left) PlanBeats(Dictionary<Beat, List<Note>> notesByBeat)
+    {
         var plan = new List<BeatChange>();
         var planned = new Dictionary<Note, IReadOnlyList<ChordPlace>>(ReferenceEqualityComparer.Instance);
         var skipped = new List<Beat>();
@@ -51,31 +86,16 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             }
         }
 
-        string sentence = Sentence(skipped, left);
-        if (plan.Count == 0)
-        {
-            return EditResult.Refused(sentence.Length > 0 ? sentence : "No harmony note is new: the selected notes have them already.");
-        }
-
-        var result = ChordWriting.Write(plan, out var before);
-        snapshot = before;
-        return result.Success && sentence.Length > 0 ? result with { Message = sentence } : result;
+        return (plan, skipped, left);
     }
 
-    public void Undo(Score score)
-    {
-        snapshot!.Restore();
-        BarRules.Finish(snapshot.Bars);
-        NoteCommand.RefreshBars(snapshot.Bars);
-    }
-
-    /// <summary>What the beat gets, or null when it cannot take it (no strings, a tied note to take out, a new note with no place).</summary>
+    /// <summary>What the beat gets, or null when it cannot take it (a drum hit, a tied note to take out, a new note with no place).</summary>
     private BeatChange? Plan(Beat beat, List<Note> selected, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
     {
         var staff = beat.Voice.Bar.Staff;
         var source = selected.OrderByDescending(note => note.RealValue).First();
         var remove = beat.Notes.Where(note => note != source).ToList();
-        if (!staff.IsStringed || !remove.All(ChordWriting.IsRemovable))
+        if (staff.IsPercussion || !remove.All(ChordWriting.IsRemovable))
         {
             return null;
         }
@@ -90,6 +110,11 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
 
         // A harmony note the beat before already has on a string is held by a tie when the source note is held, not struck again.
         var tiedStrings = TiedStrings(source, pitches, planned);
+        if (!staff.IsStringed)
+        {
+            return new BeatChange(beat, remove, [.. pitches.Select(pitch => new ChordPlace(pitch, 0, 0, tiedStrings.ContainsKey(pitch)))], source);
+        }
+
         var freePitches = pitches.Where(pitch => !tiedStrings.ContainsKey(pitch)).ToList();
         var usedStrings = tiedStrings.Values.Append((int)source.String).ToHashSet();
         var strings = StaffPitch.ChooseStrings(staff, freePitches, usedStrings, StaffPitch.HandPositionBefore(beat));
@@ -136,7 +161,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         var sentences = new List<string>();
         if (skipped.Count > 0)
         {
-            sentences.Add(RemapNotesCommand.SkippedSentence(skipped));
+            sentences.Add(SkipReport.ForWrittenPitches(skipped, new HashSet<Beat>()).Sentence());
         }
 
         if (left > 0)

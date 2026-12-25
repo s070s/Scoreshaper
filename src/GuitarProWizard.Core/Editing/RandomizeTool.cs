@@ -58,7 +58,7 @@ public static class RandomizeTool
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
         screen.Apply(new RandomizeCommand(screen.Selection.Items, Read(screen, values), values.Int(HumanizeNotes.SeedKey)));
 
-    /// <summary>The sentence under the settings: how many notes and which properties.</summary>
+    /// <summary>The sentence under the settings: how many notes, which properties and which beats cannot take a new pitch.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
@@ -73,10 +73,23 @@ public static class RandomizeTool
         AddWhenOn(names, values, StartsOnKey, "note starts");
         AddWhenOn(names, values, EndsOnKey, "note ends");
         AddWhenOn(names, values, PitchOnKey, "pitch");
-        return names.Count == 0
-            ? "Nothing changes: switch a property on."
-            : $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} a random {string.Join(", ", names)}.";
+        if (names.Count == 0)
+        {
+            return "Nothing changes: switch a property on.";
+        }
+
+        var pitch = PitchPreview(screen, values);
+        // With the pitch alone on, only the notes that get another pitch change.
+        bool isPitchOnly = pitch is not null && names.Count == 1;
+        int count = isPitchOnly ? pitch!.Changing : notes.Count;
+        string sentence = $"{count} {(count == 1 ? "note gets" : "notes get")} a random {string.Join(", ", names)}.";
+        return $"{sentence} {pitch?.Skipped}".TrimEnd();
     }
+
+    /// <summary>What the pitch part of the run would do (the same numbers, so the same pitches); null when the pitch is off.</summary>
+    private static PitchPreview? PitchPreview(EditorScreen screen, ToolValues values) => Read(screen, values).Pitch is { } range
+        ? RandomizeCommand.PitchPart(screen.Selection.Items, range, values.Int(HumanizeNotes.SeedKey)).Preview(screen.Score)
+        : null;
 
     private static void AddWhenOn(List<string> names, ToolValues values, string onKey, string name)
     {

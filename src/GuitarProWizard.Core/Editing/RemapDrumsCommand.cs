@@ -24,6 +24,33 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
     public EditResult Apply(Score score)
     {
         changed.Clear();
+        var (planned, skipped) = Plan(score);
+        foreach (var (note, index) in planned)
+        {
+            changed.Add((note, note.PercussionArticulation));
+            note.PercussionArticulation = index;
+        }
+
+        if (changed.Count == 0)
+        {
+            return EditResult.Refused(skipped.Count == 0 ? "No selected drum hit changes with this table." : SkippedSentence(skipped));
+        }
+
+        var bars = changed.Select(entry => (int)entry.Note.Beat.Voice.Bar.Index).Distinct().Order().ToList();
+        return EditResult.Done(bars) with { Message = skipped.Count == 0 ? "" : SkippedSentence(skipped) };
+    }
+
+    /// <summary>What a run would do, without changing the song: how many drum hits change and the sentence about those that stay ("" when none).</summary>
+    public (int Changing, string Skipped) Preview(Score score)
+    {
+        var (planned, skipped) = Plan(score);
+        return (planned.Count, skipped.Count == 0 ? "" : SkippedSentence(skipped));
+    }
+
+    /// <summary>The kit place each changing drum hit gets, and the hits that stay.</summary>
+    private (List<(Note Note, int Index)> Planned, List<string> Skipped) Plan(Score score)
+    {
+        var changes = new List<(Note Note, int Index)>();
         var skipped = new List<string>();
         foreach (var (beat, notes) in DrumNotes(score, items))
         {
@@ -40,18 +67,11 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
                     continue;
                 }
 
-                changed.Add((note, note.PercussionArticulation));
-                note.PercussionArticulation = index;
+                changes.Add((note, index));
             }
         }
 
-        if (changed.Count == 0)
-        {
-            return EditResult.Refused(skipped.Count == 0 ? "No selected drum hit changes with this table." : SkippedSentence(skipped));
-        }
-
-        var bars = changed.Select(entry => (int)entry.Note.Beat.Voice.Bar.Index).Distinct().Order().ToList();
-        return EditResult.Done(bars) with { Message = skipped.Count == 0 ? "" : SkippedSentence(skipped) };
+        return (changes, skipped);
     }
 
     public void Undo(Score score)

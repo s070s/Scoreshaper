@@ -96,7 +96,8 @@ public class HarmonizeToolTests
         Assert.Equal("3 beats get a third above, 1 chord is left as it is.", Tool().Preview!(screen, values));
 
         var rebuild = values.With("chords", "Rebuild them").With("add", "Fifth").With("direction", "Below").With("scale", "Natural Minor").With("root", "A");
-        Assert.Equal("4 beats get a fifth below.", Tool().Preview!(screen, rebuild));
+        // A fifth below the three low notes is under the open low string, so the run leaves them and the sentence says so.
+        Assert.StartsWith("1 beat gets a fifth below. Skipped 3 beats with a note that cannot be played there:", Tool().Preview!(screen, rebuild));
         Assert.True(Tool().Run(screen, rebuild).Success);
 
         // E3 (52) is the chord's highest note; a fifth below it in A minor is A2 (45).

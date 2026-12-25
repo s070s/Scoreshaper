@@ -101,6 +101,9 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
         pitchCommand?.Undo(score);
     }
 
+    /// <summary>The pitch part of a run with this number (a number of its own, apart from the one of the other properties).</summary>
+    internal static RandomizePitchCommand PitchPart(IReadOnlyList<SelectedItem> items, RandomPitchRange range, int seed) => new(items, range, seed + 1);
+
     /// <summary>Runs the pitch part when it is on. <see cref="pitchCommand"/> stays set only when it changed something; the result is null when the pitch is off.</summary>
     private EditResult? ApplyPitch(Score score)
     {
@@ -109,7 +112,7 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             return null;
         }
 
-        var command = new RandomizePitchCommand(items, range, seed + 1);
+        var command = PitchPart(items, range, seed);
         var result = command.Apply(score);
         pitchCommand = result.Success ? command : null;
         return result;

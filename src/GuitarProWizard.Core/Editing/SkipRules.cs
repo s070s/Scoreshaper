@@ -67,6 +67,9 @@ public enum SkipReason
 
     /// <summary>A shift or legato slide whose next note on the string is too far on for a Guitar Pro file to keep the slide.</summary>
     SlideTooFar,
+
+    /// <summary>Two notes of a beat on a track without strings would get the same pitch.</summary>
+    EqualNotes,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -95,6 +98,21 @@ public sealed class SkipReport
     }
 
     /// <summary>
+    /// The same for a tool that writes pitches on tracks without strings too; <paramref name="withEqualNotes"/> are the beats of those where two notes
+    /// would get one pitch.
+    /// </summary>
+    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes)
+    {
+        var report = new SkipReport();
+        foreach (var beat in beats)
+        {
+            report.Add(beat, withEqualNotes.Contains(beat) ? SkipReason.EqualNotes : SkipRules.PitchReasonFor(beat, needsStrings: false));
+        }
+
+        return report;
+    }
+
+    /// <summary>
     /// "Skipped 1 beat with a tied note: bar 2 beat 3. Select both notes of the tie, or untie them first (L)." One such pair per reason,
     /// in the order of <see cref="SkipReason"/>; "" when nothing was skipped.
     /// </summary>
@@ -113,8 +131,11 @@ public sealed class SkipReport
 /// <summary>The reasons a tool skips a beat, and what the musician can do about each.</summary>
 public static class SkipRules
 {
-    /// <summary>Why a pitch tool could not change the beat: the first of drums, no strings, a tie, a harmonic; else no playable place.</summary>
-    public static SkipReason PitchReasonFor(Beat beat)
+    /// <summary>
+    /// Why a pitch tool could not change the beat: the first of drums, no strings (only for a tool that <paramref name="needsStrings"/>), a tie, a harmonic;
+    /// else no playable place.
+    /// </summary>
+    public static SkipReason PitchReasonFor(Beat beat, bool needsStrings = true)
     {
         var staff = beat.Voice.Bar.Staff;
         if (staff.IsPercussion)
@@ -122,7 +143,7 @@ public static class SkipRules
             return SkipReason.Drum;
         }
 
-        if (!staff.IsStringed)
+        if (needsStrings && !staff.IsStringed)
         {
             return SkipReason.NoStrings;
         }
@@ -203,6 +224,7 @@ public static class SkipRules
         SkipReason.NotHiHat => "with no hi-hat hit selected",
         SkipReason.NotSnare => "with no snare hit selected",
         SkipReason.SlideTooFar => "whose next note on the same string is too far on for a Guitar Pro file to keep the slide",
+        SkipReason.EqualNotes => "where two notes would get the same pitch",
         _ => "with a note that cannot be played there",
     };
 
@@ -228,6 +250,7 @@ public static class SkipRules
         SkipReason.NoBendToContinue => "A release or hold goes on a note tied after a bent note: bend the first note, tie the next note to it, then select that note.",
         SkipReason.NotHiHat => "Select closed, half-open or open hi-hat hits (the pedal hi-hat has no state).",
         SkipReason.NotSnare => "Select snare hits; a rim shot is a snare hit.",
+        SkipReason.EqualNotes => "A track without strings has each pitch once in a chord: choose another setting, or select only one of the two notes.",
         SkipReason.SlideTooFar => "A Guitar Pro file keeps a slide only to a note in the same bar or on the first beat of the next bar: put the note to slide to there, or choose a slide in or out.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };

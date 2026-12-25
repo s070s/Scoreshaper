@@ -41,6 +41,16 @@ internal static class ChordWriting
     /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
 
+    /// <summary>Puts the note of the place on the beat: on its string and fret, or by its pitch on a staff without strings.</summary>
+    public static Note AddAt(Beat beat, ChordPlace place, IdSource ids) => beat.Voice.Bar.Staff.IsStringed
+        ? NoteCommand.AddNote(beat, place.String, place.Fret, ids)
+        : StaffPitch.AddPitched(beat, place.Pitch, ids);
+
+    /// <summary>Whether the beat sounds the pitch of the place (on its string, where the staff has strings).</summary>
+    public static bool Sounds(Beat beat, ChordPlace place) => beat.Voice.Bar.Staff.IsStringed
+        ? (int?)beat.GetNoteOnString(place.String)?.RealValue == place.Pitch
+        : beat.Notes.Any(note => (int)note.RealValue == place.Pitch);
+
     /// <summary>Whether the chord has a diagram (some string is played), not only a name.</summary>
     public static bool HasDiagram(Chord? chord) => chord is not null && chord.Strings.Any(fret => fret >= 0);
 
@@ -76,7 +86,7 @@ internal static class ChordWriting
             var dynamicsWithoutSource = NoteCommand.DynamicsAt(beat);
             foreach (var place in add)
             {
-                var added = NoteCommand.AddNote(beat, place.String, place.Fret, ids!);
+                var added = AddAt(beat, place, ids!);
                 added.IsTieDestination = place.IsTied;
                 if (soundFrom is null)
                 {
@@ -98,7 +108,7 @@ internal static class ChordWriting
         }
 
         var wrong = plan.SelectMany(change => change.Add.Select(place => (change.Beat, Place: place)))
-            .FirstOrDefault(entry => (int?)entry.Beat.GetNoteOnString(entry.Place.String)?.RealValue != entry.Place.Pitch);
+            .FirstOrDefault(entry => !Sounds(entry.Beat, entry.Place));
         if (wrong.Beat is not null)
         {
             snapshot.Restore();

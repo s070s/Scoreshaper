@@ -25,7 +25,7 @@ public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, in
 /// (a beat with its selected notes, a chord is one unit) and unit n gets the pitches of unit <see cref="SourceUnit"/>. A unit and its
 /// source with the same number of selected notes swap pitch for pitch; with a different number the unit's selected notes are taken out and
 /// the source's pitches put in on free strings (as Chord builder does), so every pitch moves exactly once. A beat that cannot take them
-/// (a tied note to take out, no string for a pitch, no strings) is skipped whole and named in the result's message.
+/// (a tied note to take out, no string for a pitch, one pitch twice on a track without strings) is skipped whole and named in the result's message.
 /// </summary>
 public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
 {
@@ -84,15 +84,20 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
         return changes;
     }
 
-    /// <summary>What the beat gets, or null when it cannot take it (no strings, a tied note to take out, a pitch with no playable string).</summary>
-    private static BeatChange? PlanResize(Beat beat, List<Note> selected, List<int> pitches)
+    /// <summary>What the beat gets, or null when it cannot take it (a drum hit, a tied note to take out, a pitch with no playable string or there twice).</summary>
+    private BeatChange? PlanResize(Beat beat, List<Note> selected, List<int> pitches)
     {
         var staff = beat.Voice.Bar.Staff;
-        bool isPlayable = staff.IsStringed && selected.All(ChordWriting.IsRemovable)
+        bool isPlayable = !staff.IsPercussion && selected.All(ChordWriting.IsRemovable)
             && pitches.All(pitch => pitch >= MusicLimits.LowestMidiNumber && pitch <= MusicLimits.HighestMidiNumber);
         if (!isPlayable)
         {
             return null;
+        }
+
+        if (!staff.IsStringed)
+        {
+            return PlanPitchedResize(beat, selected, pitches);
         }
 
         var kept = beat.Notes.Except(selected).Select(note => (int)note.String).ToHashSet();
@@ -104,6 +109,19 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
 
         var places = pitches.Select((pitch, index) => new ChordPlace(pitch, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitch))).ToList();
         return new BeatChange(beat, selected, places);
+    }
+
+    /// <summary>On a track without strings the new notes are named by their pitch, and a chord has each pitch once.</summary>
+    private BeatChange? PlanPitchedResize(Beat beat, List<Note> selected, List<int> pitches)
+    {
+        var after = beat.Notes.Except(selected).Select(note => (int)note.RealValue).Concat(pitches).ToList();
+        if (after.Distinct().Count() < after.Count)
+        {
+            EqualNoteBeats.Add(beat);
+            return null;
+        }
+
+        return new BeatChange(beat, selected, [.. pitches.Select(pitch => new ChordPlace(pitch, 0, 0))]);
     }
 }
 

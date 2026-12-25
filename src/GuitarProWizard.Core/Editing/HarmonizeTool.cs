@@ -1,4 +1,3 @@
-using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -55,24 +54,21 @@ public static class HarmonizeTool
         return screen.Apply(new HarmonizeCommand(screen.Selection.Items, scale, kind, above, outside, rebuild));
     }
 
-    /// <summary>The sentence under the settings: how many beats get the harmony and how many chords are left (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: how many beats get the harmony, how many chords are left and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        var (kind, above, rebuild, scale, outside) = Read(screen, values);
+        var (problem, harmonized, left, skipped) = new HarmonizeCommand(screen.Selection.Items, scale, kind, above, outside, rebuild).Preview(screen.Score);
         if (problem.Length > 0)
         {
             return problem;
         }
 
-        var (kind, above, rebuild, _, _) = Read(screen, values);
-        int left = rebuild ? 0 : notesByBeat.Keys.Count(beat => beat.Notes.Count > 1);
-        int harmonized = notesByBeat.Count - left;
         string phrase = Additions.First(addition => addition.Kind == kind).Phrase;
         bool isDyad = kind is not (HarmonyKind.Triad or HarmonyKind.Seventh);
         string direction = isDyad ? (above ? " above" : " below") : "";
         string leftText = left > 0 ? $", {left} {(left == 1 ? "chord is" : "chords are")} left as {(left == 1 ? "it is" : "they are")}" : "";
-        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{leftText}.";
+        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{leftText}. {skipped}".TrimEnd();
     }
 
     private static (HarmonyKind Kind, bool Above, bool Rebuild, ScaleChoice Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)

@@ -83,7 +83,7 @@ public static class PitchRemapTool
         return screen.Apply(command);
     }
 
-    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs), .</summary>
+    /// <summary>The sentence under the settings: how many selected notes and drum hits change pitch and which cannot.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         if (values.Text(ActionKey) == RenameTable)
@@ -104,8 +104,18 @@ public static class PitchRemapTool
             return problem;
         }
 
-        int changing = notesByBeat.Sum(entry => RemapPitchesCommand.PitchesOf(table, entry.Key, entry.Value).Where((pitch, index) => pitch != (int)entry.Value[index].RealValue).Count());
-        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+        return ChangeSentence(screen, table);
+    }
+
+    /// <summary>Both parts of a run are asked what they would do: the pitched notes and the drum hits.</summary>
+    private static string ChangeSentence(EditorScreen screen, PitchRemap table)
+    {
+        var pitchedItems = RemapMixedCommand.PitchedItems(screen.Score, screen.Selection.Items);
+        var pitched = new RemapPitchesCommand(pitchedItems, table).Preview(screen.Score);
+        var drums = new RemapDrumsCommand(screen.Selection.Items, table).Preview(screen.Score);
+        int changing = pitched.Changing + drums.Changing;
+        string sentence = $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+        return string.Join(" ", new[] { sentence, pitched.Skipped, drums.Skipped }.Where(part => part.Length > 0));
     }
 
     /// <summary>The typed rules, or the saved table of the name when the action is to load it.</summary>

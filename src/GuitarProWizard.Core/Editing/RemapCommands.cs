@@ -10,8 +10,9 @@ namespace GuitarProWizard.Core.Editing;
 /// What the commands that give the selected notes new pitches (a scale remap, a pitch remap) share. Every new pitch is worked out from
 /// the original pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at
 /// the same time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. Tied notes change only
-/// together: every note of the tie selected, all getting the same pitch on the string they are on. A beat where a changed note has no
-/// playable string or fret, is half of a tie, a harmonic or on a track without strings, is skipped whole (nothing of it is written,
+/// together: every note of the tie selected, all getting the same pitch on the string they are on. On a track without strings (piano,
+/// strings, flute) the note just gets the new pitch, and two notes of different pitch never get the same one. A beat where a changed note has no
+/// playable string or fret, is half of a tie, a harmonic or a drum hit, is skipped whole (nothing of it is written,
 /// nor of the other beats of its ties) and named with the fix in the result's message; the other beats are changed. Nothing is written
 /// when every beat is skipped.
 /// </summary>
@@ -21,6 +22,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     private BeatSnapshot? snapshot;
     private SecondVoiceWrite? secondVoice;
     private List<BeatChange> resized = [];
+
+    /// <summary>Beats of a track without strings where two notes would get the same pitch.</summary>
+    private protected HashSet<Beat> EqualNoteBeats { get; } = [];
+
+    /// <summary>What a run does, worked out before anything changes.</summary>
+    private sealed record PitchPlan(
+        Dictionary<Note, int> NewPitches, List<(Beat Beat, List<NoteMove> Moves)> Beats, SecondVoiceWrite Overflow, Dictionary<Note, int> SecondNotes, List<Beat> Skipped);
 
     public abstract string Description { get; }
 
@@ -51,6 +59,67 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(problem);
         }
 
+        var (newPitches, plan, overflow, secondNotes, skipped) = Plan(notesByBeat);
+        if (plan.Count == 0)
+        {
+            return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped) : NothingChangesSentence);
+        }
+
+        var ids = new IdSource(score);
+        var result = MovePlanner.Write(plan, out var before, () =>
+        {
+            WritePitched(plan, notesByBeat, newPitches);
+            overflow.Write(secondNotes, ids);
+            WriteResized(ids);
+            WriteSecondNotes(plan, secondNotes);
+        }, overflow.Beats);
+        snapshot = before;
+        secondVoice = overflow;
+        if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
+        {
+            Undo(score);
+            return EditResult.Refused("A note moved to voice 2 would not sound right, so nothing was changed.");
+        }
+
+        if (!result.Success)
+        {
+            overflow.Undo();
+            BarRules.Finish(before.Bars);
+            NoteCommand.RefreshBars(before.Bars);
+        }
+        else
+        {
+            WrittenBeats([.. plan.Select(entry => entry.Beat).Where(beat => notesByBeat.TryGetValue(beat, out var notes) && notes.Count == beat.Notes.Count)]);
+        }
+
+        return result.Success && skipped.Count > 0 ? result with { Message = PitchSkipSentence(skipped) } : result;
+    }
+
+    /// <summary>What a run would do, without changing the song: the tool's window counts exactly the notes the run changes.</summary>
+    internal PitchPreview Preview(Score score)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
+        {
+            return new PitchPreview(problem, 0, 0, 0, "");
+        }
+
+        var plan = Plan(notesByBeat);
+        // A set: a whole song skips thousands of drum beats, and looking each selected beat up in the list took seconds.
+        var skippedBeats = plan.Skipped.ToHashSet();
+        var covered = notesByBeat.Where(entry => !skippedBeats.Contains(entry.Key)).ToList();
+        int noteCount = covered.Sum(entry => entry.Value.Count);
+        int changing = covered.SelectMany(entry => entry.Value).Count(note => plan.NewPitches[note] != (int)note.RealValue);
+        string skipped = plan.Skipped.Count > 0 ? PitchSkipSentence(plan.Skipped) : "";
+        return new PitchPreview("", covered.Count, noteCount, changing, skipped);
+    }
+
+    private string PitchSkipSentence(List<Beat> skipped) => SkipReport.ForWrittenPitches(skipped, EqualNoteBeats).Sentence();
+
+    private PitchPlan Plan(Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        EqualNoteBeats.Clear();
         Prepare(notesByBeat);
         var skipped = new List<Beat>();
         resized = PlanResizedBeats(skipped);
@@ -77,7 +146,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             {
                 skipped.Add(beat);
             }
-            else if (moves.Count > 0 || overflow.Has(beat) || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
+            else if (changing.Count > 0 || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
             {
                 plan.Add((beat, moves));
                 trills.ToList().ForEach(trill => secondNotes[trill.Key] = trill.Value);
@@ -88,39 +157,17 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         // A beat skipped after its notes were planned for voice 2 sends none there.
         skipped.ForEach(overflow.Forget);
         plan.AddRange(resized.Select(change => (change.Beat, new List<NoteMove>())));
+        return new PitchPlan(newPitches, plan, overflow, secondNotes, skipped);
+    }
 
-        if (plan.Count == 0)
+    /// <summary>The notes of tracks without strings get their new written pitch (the others were moved to their strings and frets).</summary>
+    private static void WritePitched(List<(Beat Beat, List<NoteMove> Moves)> plan, Dictionary<Beat, List<Note>> notesByBeat, Dictionary<Note, int> newPitches)
+    {
+        var pitched = plan.Select(entry => entry.Beat).Where(beat => !beat.Voice.Bar.Staff.IsStringed && notesByBeat.ContainsKey(beat));
+        foreach (var note in pitched.SelectMany(beat => notesByBeat[beat]).Where(note => newPitches[note] != (int)note.RealValue))
         {
-            return EditResult.Refused(skipped.Count > 0 ? SkippedSentence(skipped) : NothingChangesSentence);
+            StaffPitch.MovePitched(note, newPitches[note]);
         }
-
-        var ids = new IdSource(score);
-        var result = MovePlanner.Write(plan, out var before, () =>
-        {
-            overflow.Write(secondNotes, ids);
-            WriteResized(ids);
-            WriteSecondNotes(plan, secondNotes);
-        }, overflow.Beats);
-        snapshot = before;
-        secondVoice = overflow;
-        if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
-        {
-            Undo(score);
-            return EditResult.Refused("A note moved to voice 2 would not sound right, so nothing was changed.");
-        }
-
-        if (!result.Success)
-        {
-            overflow.Undo();
-            BarRules.Finish(before.Bars);
-            NoteCommand.RefreshBars(before.Bars);
-        }
-        else
-        {
-            WrittenBeats([.. plan.Select(entry => entry.Beat).Where(beat => notesByBeat.TryGetValue(beat, out var notes) && notes.Count == beat.Notes.Count)]);
-        }
-
-        return result.Success && skipped.Count > 0 ? result with { Message = SkippedSentence(skipped) } : result;
     }
 
     /// <summary>
@@ -199,13 +246,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         {
             remove.ToList().ForEach(beat.RemoveNote);
             var dynamics = NoteCommand.DynamicsAt(beat);
-            add.ToList().ForEach(place => NoteCommand.AddNote(beat, place.String, place.Fret, ids).Dynamics = dynamics);
+            add.ToList().ForEach(place => ChordWriting.AddAt(beat, place, ids).Dynamics = dynamics);
             NoteCommand.NumberNotes(beat);
         }
     }
 
     private bool ResizedSoundRight() =>
-        resized.All(change => change.Add.All(place => (int?)change.Beat.GetNoteOnString(place.String)?.RealValue == place.Pitch));
+        resized.All(change => change.Add.All(place => ChordWriting.Sounds(change.Beat, place)));
 
     private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches)
     {
@@ -213,6 +260,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         if (!isPlayable)
         {
             return false;
+        }
+
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return TryPlanPitched(beat, changing);
         }
 
         if (changing.Any(entry => !ChordWriting.IsRemovable(entry.Note)))
@@ -239,14 +291,26 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         return false;
     }
 
+    /// <summary>A beat of a track without strings takes the pitches unless two different notes would become equal.</summary>
+    private bool TryPlanPitched(Beat beat, List<(Note Note, int Pitch)> changing)
+    {
+        if (!StaffPitch.MakesTwoEqual(beat, changing))
+        {
+            return true;
+        }
+
+        EqualNoteBeats.Add(beat);
+        return false;
+    }
+
     /// <summary>
-    /// Whether the note can get the new pitch: a plain note on strings; a tied note only when every note of its tie is selected and gets the
-    /// same pitch, which its own string can play.
+    /// Whether the note can get the new pitch: a plain note that is no drum hit; a tied note only when every note of its tie is selected and gets the
+    /// same pitch, which its own string can play on a track with strings.
     /// </summary>
     private static bool IsMovable(Note note, int pitch, Dictionary<Note, int> newPitches)
     {
         var staff = note.Beat.Voice.Bar.Staff;
-        if (!staff.IsStringed || !StaffPitch.IsPlain(note))
+        if (staff.IsPercussion || !StaffPitch.IsPlain(note))
         {
             return false;
         }
@@ -257,7 +321,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         bool wholeTieMoves = SkipRules.TieOf(note).All(tied => newPitches.TryGetValue(tied, out int tiedPitch) && tiedPitch == pitch);
-        return wholeTieMoves && StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch));
+        return wholeTieMoves && (!staff.IsStringed || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)));
     }
 
     /// <summary>A tie never changes in part: a planned beat with a note tied to a note of a skipped beat is skipped too.</summary>
@@ -267,7 +331,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         while (hasChanged)
         {
             var skippedBeats = skipped.ToHashSet();
-            int index = plan.FindIndex(entry => notesByBeat[entry.Beat].Any(note => SkipRules.TieOf(note).Any(tied => skippedBeats.Contains(tied.Beat))));
+            int index = plan.FindIndex(entry => notesByBeat[entry.Beat].Any(note => !ChordWriting.IsRemovable(note) && SkipRules.TieOf(note).Any(tied => skippedBeats.Contains(tied.Beat))));
             hasChanged = index >= 0;
             if (hasChanged)
             {
@@ -277,8 +341,21 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
     }
 
-    /// <summary>The skipped beats by reason, each with its places and its fix (<see cref="SkipReport"/>).</summary>
+    /// <summary>The beats a command that needs strings skipped, by reason, each with its places and its fix (<see cref="SkipReport"/>).</summary>
     internal static string SkippedSentence(List<Beat> skipped) => SkipReport.ForPitchChanges(skipped).Sentence();
+}
+
+/// <summary>
+/// What a pitch tool would do: the beats and notes it can write, the notes whose pitch changes and the sentence about the beats it skips
+/// ("" when none); <paramref name="Problem"/> says why it cannot run at all.
+/// </summary>
+internal sealed record PitchPreview(string Problem, int Beats, int Notes, int Changing, string Skipped)
+{
+    /// <summary>The tool window's sentence: the problem, else the tool's words with what it skips.</summary>
+    public string Sentence(string words) => Problem.Length > 0 ? Problem : $"{words} {Skipped}".Trim();
+
+    /// <summary>"3 notes change pitch." for the tools that move some of the selected notes.</summary>
+    public string ChangingSentence() => Sentence($"{Changing} {(Changing == 1 ? "note changes" : "notes change")} pitch.");
 }
 
 /// <summary>Moves the selected notes from one scale to another (<see cref="ScaleRemap"/>).</summary>

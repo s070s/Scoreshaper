@@ -1,5 +1,3 @@
-using AlphaTab.Model;
-
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -21,18 +19,12 @@ public static class RotateTool
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
         screen.Apply(new RotatePitchesCommand(screen.Selection.Items, values.Int(PlacesKey)));
 
-    /// <summary>The sentence under the settings: how many beats the rotation covers (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: how many beats the rotation covers and which cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
         int places = values.Int(PlacesKey);
-        int count = notesByBeat.Count;
-        return $"The pitches of {count} {(count == 1 ? "beat" : "beats")} move {Math.Abs(places)} {(Math.Abs(places) == 1 ? "place" : "places")} {(places < 0 ? "earlier" : "later")}.";
+        var preview = new RotatePitchesCommand(screen.Selection.Items, places).Preview(screen.Score);
+        int count = preview.Beats;
+        return preview.Sentence($"The pitches of {count} {(count == 1 ? "beat" : "beats")} move {Math.Abs(places)} {(Math.Abs(places) == 1 ? "place" : "places")} {(places < 0 ? "earlier" : "later")}.");
     }
 }

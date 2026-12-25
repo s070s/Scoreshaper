@@ -21,8 +21,7 @@ public sealed class RemapMixedCommand(IReadOnlyList<SelectedItem> items, PitchRe
     public EditResult Apply(Score score)
     {
         applied.Clear();
-        var pitchedItems = items.Where(item => Selection.Find(score, item.Position) is { } beat && !beat.Voice.Bar.Staff.IsPercussion).ToList();
-        IEditCommand[] parts = [new RemapPitchesCommand(pitchedItems, table), new RemapDrumsCommand(items, table)];
+        IEditCommand[] parts = [new RemapPitchesCommand(PitchedItems(score, items), table), new RemapDrumsCommand(items, table)];
         var results = new List<EditResult>();
         foreach (var part in parts)
         {
@@ -45,6 +44,10 @@ public sealed class RemapMixedCommand(IReadOnlyList<SelectedItem> items, PitchRe
         var bars = results.SelectMany(result => result.ChangedBars).Distinct().Order().ToList();
         return EditResult.Done(bars) with { Message = string.Join(" ", sentences) };
     }
+
+    /// <summary>The selected notes and beats that are no drum hits: the part <see cref="RemapPitchesCommand"/> works on.</summary>
+    public static IReadOnlyList<SelectedItem> PitchedItems(Score score, IReadOnlyList<SelectedItem> items) =>
+        [.. items.Where(item => Selection.Find(score, item.Position) is { } beat && !beat.Voice.Bar.Staff.IsPercussion)];
 
     public void Undo(Score score)
     {

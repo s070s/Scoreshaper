@@ -1,4 +1,3 @@
-using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -25,20 +24,14 @@ public static class TransposeTool
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
         screen.Apply(new TransposeNotesCommand(screen.Selection.Items, Amount(values)));
 
-    /// <summary>The sentence under the settings: the total move and how many notes it covers (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: the total move, how many notes it moves and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        var notesByBeat = new Dictionary<Beat, List<Note>>();
-        string problem = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
         int semitones = Amount(values);
-        int count = notesByBeat.Values.Sum(notes => notes.Count);
+        var preview = new TransposeNotesCommand(screen.Selection.Items, semitones).Preview(screen.Score);
+        int count = preview.Notes;
         string direction = semitones < 0 ? "down" : "up";
-        return $"{count} {(count == 1 ? "note moves" : "notes move")} {Math.Abs(semitones)} {(Math.Abs(semitones) == 1 ? "semitone" : "semitones")} {direction}.";
+        return preview.Sentence($"{count} {(count == 1 ? "note moves" : "notes move")} {Math.Abs(semitones)} {(Math.Abs(semitones) == 1 ? "semitone" : "semitones")} {direction}.");
     }
 
     private static int Amount(ToolValues values) => (values.Int(OctavesKey) * MusicLimits.SemitonesPerOctave) + values.Int(SemitonesKey);

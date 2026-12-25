@@ -755,7 +755,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 #### Rhythm and notation
 
 - **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print.
-- **Spell sharp** and **Spell flat** (**Note** menu) respell the selected notes; the sound does not change.
+- **Spell sharp** and **Spell flat** (**Note** menu) respell the selected notes, on tracks with and without strings; the sound does not change.
 - **Clean up** (**Bar** menu) sends the beams, stems and spelling of the selected bars back to what the page works out by itself, in one undo step; the notes, the timing, the voices and the marks stay. It is meant for a song opened from another format.
 - **Multi-bar rests** (**View** menu) draws two or more empty bars in a row as one number over a thick bar. The bars under the cursor open, and clicking one puts the cursor in it. Only the screen changes; the sheets keep their own setting.
 - **Stem up**, **Stem down**, **Stem auto**, **Break beam here** and **Reset beams** are described under **Marks on notes**.
@@ -850,6 +850,9 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
 - **Repeat last tool** (**Ctrl+6**) runs the tool you used last again, with the same settings, on the notes selected now, and
   without a dialog. It is off, with a tooltip, until a tool has run. A tool you cancelled or that was refused does not count.
 - Every tool is **one undo step**: **Ctrl+Z** takes the whole change back. The tools that only select have no undo step.
+- The pitch tools (**Transpose**, **Remap to scale**, **Remap pitches**, **Transpose diatonically**, **Mirror pitches**, **Reverse pitch only**,
+  **Rotate pitches**, **Harmonize** and **Randomize** pitch) work on tracks with and without strings, such as a piano. Without strings a chord has each pitch
+  once: a beat where two different notes would become one is skipped and named. Drum hits are skipped. The sentence in the dialog counts what OK changes.
 - A tool that cannot play a note it made (no string and fret for it, a length that cannot be written) skips that beat,
   does the rest, and the message under the music names the skipped beats. A tool that cannot do its job says why, in a plain
   sentence, and changes nothing.

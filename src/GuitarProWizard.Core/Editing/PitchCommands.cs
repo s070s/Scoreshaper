@@ -42,6 +42,34 @@ internal static class StaffPitch
         note.Tone = written % MusicLimits.SemitonesPerOctave;
     }
 
+    /// <summary>Gives a note of a staff without strings a new pitch; the second note of a trill keeps its distance.</summary>
+    public static void MovePitched(Note note, int pitch)
+    {
+        ShiftTrill(note, pitch - (int)note.RealValueWithoutHarmonic);
+        SetWrittenPitch(note, note.Beat.Voice.Bar.Staff, pitch);
+    }
+
+    /// <summary>Puts a new note of the pitch on a beat of a staff without strings.</summary>
+    public static Note AddPitched(Beat beat, int pitch, IdSource ids)
+    {
+        var note = new Note { Id = ids.TakeNoteId() };
+        SetWrittenPitch(note, beat.Voice.Bar.Staff, pitch);
+        beat.IsEmpty = false;
+        beat.AddNote(note);
+        return note;
+    }
+
+    /// <summary>
+    /// Whether a changed note would land on a note of its beat that had another pitch before. Notes that had one pitch already
+    /// (a unison of a MusicXML chord) move together and stay equal.
+    /// </summary>
+    public static bool MakesTwoEqual(Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets)
+    {
+        var newPitches = targets.ToDictionary(target => target.Note, target => target.Pitch);
+        var after = beat.Notes.GroupBy(note => newPitches.GetValueOrDefault(note, (int)note.RealValue));
+        return after.Any(samePitch => samePitch.Select(note => (int)note.RealValue).Distinct().Count() > 1);
+    }
+
     public static NoteWriting WritingOf(Staff staff) => staff.IsPercussion ? NoteWriting.Drums : staff.IsStringed ? NoteWriting.Strings : NoteWriting.PlainPitch;
 
     /// <summary>Takes string, fret, written pitch and drum off a note: what is left of another kind of track would win over what is written next.</summary>
@@ -289,7 +317,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
 }
 
 /// <summary>Sets how a note is spelled (sharp, flat, natural, double sharp, double flat; Default = automatic). The sound stays the same.</summary>
-public sealed class SpellingCommand(BeatPosition position, int stringNumber, NoteAccidentalMode accidental) : NoteCommand(position)
+public sealed class SpellingCommand(BeatPosition position, int noteKey, NoteAccidentalMode accidental) : NoteCommand(position)
 {
     public override string Description => accidental switch
     {
@@ -299,19 +327,33 @@ public sealed class SpellingCommand(BeatPosition position, int stringNumber, Not
         _ => "Write as the key says",
     };
 
+    /// <summary>A note is named by its <see cref="Selection.NoteKey"/>: the string, or the pitch on a track without strings.</summary>
+    protected override bool NeedsStrings => false;
+
     protected override string Check(Beat beat)
     {
-        string problem = CheckStringExists(stringNumber);
+        var staff = beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return "A drum hit has no pitch, so it has no sharp or flat.";
+        }
+
+        string problem = staff.IsStringed ? CheckStringExists(noteKey) : "";
         if (problem.Length > 0)
         {
             return problem;
         }
 
         // Spelling is only how the note is shown, so a tied note may change it too.
-        return beat.GetNoteOnString(stringNumber) is null ? $"String {StringLabel(stringNumber)} has no note on this beat." : "";
+        if (Selection.NoteByKey(beat, noteKey) is not null)
+        {
+            return "";
+        }
+
+        return staff.IsStringed ? $"String {StringLabel(noteKey)} has no note on this beat." : "This beat has no such note.";
     }
 
-    protected override void Change(Beat beat) => beat.GetNoteOnString(stringNumber)!.AccidentalMode = accidental;
+    protected override void Change(Beat beat) => Selection.NoteByKey(beat, noteKey)!.AccidentalMode = accidental;
 }
 
 /// <summary>Moves a note to the string next to its own (higher or lower) and keeps its pitch.</summary>
@@ -520,8 +562,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
     {
         foreach (var (note, pitch) in pitchedNotes)
         {
-            StaffPitch.ShiftTrill(note, pitch - (int)note.RealValueWithoutHarmonic);
-            StaffPitch.SetWrittenPitch(note, note.Beat.Voice.Bar.Staff, pitch);
+            StaffPitch.MovePitched(note, pitch);
         }
     }
 
@@ -582,12 +623,10 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
         return "";
     }
 
-    /// <summary>A beat of a track without strings: two notes of one beat never get the same pitch. "" or the refusal sentence.</summary>
+    /// <summary>A beat of a track without strings: two notes of different pitch never get the same one (<see cref="StaffPitch.MakesTwoEqual"/>). "" or the refusal sentence.</summary>
     private string PlanPitchedBeat(Beat beat, List<(Note Note, int Pitch)> targets)
     {
-        var staying = beat.Notes.Except(targets.Select(target => target.Note)).Select(note => (int)note.RealValue);
-        var pitches = targets.Select(target => target.Pitch).Concat(staying).ToList();
-        if (pitches.Distinct().Count() < pitches.Count)
+        if (StaffPitch.MakesTwoEqual(beat, targets))
         {
             return $"Two notes in bar {beat.Voice.Bar.Index + 1} would have the same pitch, so nothing was changed.";
         }

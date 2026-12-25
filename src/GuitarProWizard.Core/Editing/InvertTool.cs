@@ -50,7 +50,7 @@ public static class InvertTool
         return axis is null ? EditResult.Refused(NoSelectedNote) : screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, axis.Value, scale, outside));
     }
 
-    /// <summary>The sentence under the settings: how many selected notes change pitch (a beat without a playable place is only found when OK runs).</summary>
+    /// <summary>The sentence under the settings: how many selected notes change pitch and which beats cannot take it.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -61,13 +61,7 @@ public static class InvertTool
         }
 
         var (axis, scale, outside) = Read(screen, values);
-        if (axis is null)
-        {
-            return NoSelectedNote;
-        }
-
-        int changing = notesByBeat.Values.SelectMany(notes => notes).Count(note => Melodic.Invert((int)note.RealValue, axis.Value, scale, outside) != (int)note.RealValue);
-        return $"{changing} {(changing == 1 ? "note changes" : "notes change")} pitch.";
+        return axis is null ? NoSelectedNote : new InvertIntervalsCommand(screen.Selection.Items, axis.Value, scale, outside).Preview(screen.Score).ChangingSentence();
     }
 
     private static (int? Axis, ScaleChoice? Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)
