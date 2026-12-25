@@ -26,6 +26,20 @@ public sealed record FoundItem(MenuBarItem Line, string Label, string Group, str
 /// </summary>
 public static class ToolSearch
 {
+    /// <summary>The sentence of an empty list, under the box and for a screen reader.</summary>
+    public const string NothingFound = "No tool or menu line fits these words.";
+
+    /// <summary>What a screen reader says when the choice moves: the row, why it cannot run, and its place ("Undo, Edit, Ctrl+Z, 2 of 7").</summary>
+    public static string SpokenChoice(IList<FoundItem> found, FoundItem? chosen)
+    {
+        if (found.Count == 0)
+        {
+            return NothingFound;
+        }
+
+        return chosen is null ? "" : $"{chosen.ToString().TrimEnd('.')}, {found.IndexOf(chosen) + 1} of {found.Count}";
+    }
+
     private const int NameStartsWithText = 0;
     private const int NameWordsStart = 1;
     private const int NameHoldsWords = 2;

@@ -32,6 +32,9 @@ public partial class PianoRollView : UserControl
     private const int WordBits = 16;
     private HwndSource? windowSource;
 
+    /// <summary>The height of all the roll has around its ruler and notes: the tool bar, the sideways scroll bar and the status line.</summary>
+    public double BarsHeight => ToolBar.DesiredSize.Height + SidewaysBar.DesiredSize.Height + RollStatusText.DesiredSize.Height;
+
     private void OnLoaded(object sender, RoutedEventArgs eventArgs)
     {
         windowSource = PresentationSource.FromVisual(this) as HwndSource;

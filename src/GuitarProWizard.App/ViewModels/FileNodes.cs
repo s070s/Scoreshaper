@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using GuitarProWizard.Core.Editing;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -14,12 +15,20 @@ public abstract partial class FileNode : ObservableObject
     /// <summary>Whether the tree has this row selected (the tree row binds it, so a rebuilt tree can select the row again).</summary>
     [ObservableProperty]
     private bool isSelected;
+
+    /// <summary>What a screen reader calls the row.</summary>
+    public abstract string SpokenName { get; }
+
+    /// <summary>A song row has a menu of its own; a group has none.</summary>
+    public bool IsSong => this is SongEntry;
 }
 
 /// <summary>A group of the tree ("Your songs", "From audio" inside it, "Made by ScoreShaper", "Recent"): songs and other groups.</summary>
 public sealed class FileGroup(string name) : FileNode
 {
     public string Name { get; } = name;
+
+    public override string SpokenName => Name;
 
     public ObservableCollection<FileNode> Items { get; } = new RowCollection<FileNode>();
 }
@@ -41,11 +50,13 @@ public sealed partial class SongEntry : FileNode
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PinText))]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
     private bool isPinned;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ToCheckText))]
     [NotifyPropertyChangedFor(nameof(HasToCheck))]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
     private int toCheck;
 
     /// <summary>"12 to check" beside the name; "" when the song has nothing to check.</summary>
@@ -54,4 +65,6 @@ public sealed partial class SongEntry : FileNode
     public bool HasToCheck => ToCheckText.Length > 0;
 
     public string PinText => IsPinned ? "Unpin" : "Pin to top";
+
+    public override string SpokenName => FilesRowText.Spoken(Name, IsPinned, ToCheckText);
 }

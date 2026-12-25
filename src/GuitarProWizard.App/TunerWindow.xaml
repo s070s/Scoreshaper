@@ -14,8 +14,8 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <StackPanel Margin="24" Width="440">
-      <TextBlock x:Name="NoteText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" AutomationProperties.Name="Note heard" />
-      <TextBlock x:Name="CentsText" HorizontalAlignment="Center" Margin="0,2,0,12" AutomationProperties.Name="How far from the note" />
+      <TextBlock x:Name="NoteText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Note heard: {0}'}" />
+      <TextBlock x:Name="CentsText" HorizontalAlignment="Center" Margin="0,2,0,12" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='How far from the note: {0}'}" />
       <Canvas x:Name="NeedleBar" Width="400" Height="32" HorizontalAlignment="Center" AutomationProperties.Name="Needle from minus 50 to plus 50 cents">
         <Border Width="400" Height="32" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}" />
         <Rectangle x:Name="InTuneZone" Width="40" Height="32" Canvas.Left="180" Fill="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />

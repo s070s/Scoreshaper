@@ -11,7 +11,11 @@ public sealed partial class RollTrackItem(int index) : ObservableObject
     public int Index { get; } = index;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameTip))]
     private string name = "";
+
+    /// <summary>The tooltip of the name: the whole name (a long one is cut short in the list), then what a click does.</summary>
+    public string NameTip => $"{Name}\nMake this the active track: the cursor goes into it and edits go to it.";
 
     [ObservableProperty]
     private bool isShown;

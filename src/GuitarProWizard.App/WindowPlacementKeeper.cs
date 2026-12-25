@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using GuitarProWizard.Core.Layout;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
@@ -17,6 +18,7 @@ public static class WindowPlacementKeeper
     private const int EffectiveDpi = 0;
     private const double NormalDpi = 96;
     private const uint MainMonitorDefault = 1;
+    private const uint NearestMonitor = 2;
     private const uint ShowNormal = 1;
     private const uint ShowMaximised = 3;
     private const uint ShowMinimised = 2;
@@ -80,6 +82,9 @@ public static class WindowPlacementKeeper
 
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromPoint(PixelPoint point, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
 
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
@@ -164,6 +169,72 @@ public static class WindowPlacementKeeper
             isMaximised, WindowPlacement.CurrentVersion));
     }
 
+    /// <summary>For a window that stands beside its owner, from OnSourceInitialized: no higher than the owner's monitor allows.</summary>
+    public static void LimitHeight(Window window, Window? owner)
+    {
+        if (ReadScreenOf(owner ?? window) is { } screen)
+        {
+            window.MaxHeight = ToolWindowPlace.MaxHeight(screen);
+        }
+    }
+
+    /// <summary>Puts a loaded window at the right edge of its owner, on the owner's monitor (<see cref="ToolWindowPlace.Beside"/>).</summary>
+    public static void PlaceBeside(Window window, Window? owner)
+    {
+        if (ReadScreenOf(owner ?? window) is not { } screen)
+        {
+            return;
+        }
+
+        double right = screen.Right;
+        double top = screen.Top;
+        if (owner is not null && GetWindowRect(HandleOf(owner), out PixelRect music))
+        {
+            right = music.Right;
+            top = music.Top;
+        }
+
+        (double left, double placedTop) = ToolWindowPlace.Beside(screen, right, top, window.ActualWidth * screen.Scale, window.ActualHeight * screen.Scale);
+        MoveTo(window, left, placedTop);
+    }
+
+    /// <summary>A window that grew moves up as far as its bottom needs to stay on the screen it is on.</summary>
+    public static void KeepBottomInside(Window window)
+    {
+        if (ReadScreenOf(window) is not { } screen || !GetWindowRect(HandleOf(window), out PixelRect now))
+        {
+            return;
+        }
+
+        double top = ToolWindowPlace.TopInside(screen, now.Top, window.ActualHeight * screen.Scale);
+        if (top < now.Top)
+        {
+            MoveTo(window, now.Left, top);
+        }
+    }
+
+    private static IntPtr HandleOf(Window window) => new WindowInteropHelper(window).Handle;
+
+    private static void MoveTo(Window window, double left, double top) =>
+        SetWindowPos(HandleOf(window), IntPtr.Zero, (int)left, (int)top, 0, 0, KeepSize | KeepStackingAndFocus);
+
+    private static ScreenArea? ReadScreenOf(Window window) => ReadScreen(MonitorFromWindow(HandleOf(window), NearestMonitor), out _);
+
+    /// <summary>The usable area of one screen in device pixels with its scale; null when Windows cannot tell.</summary>
+    private static ScreenArea? ReadScreen(IntPtr monitor, out bool isMain)
+    {
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        bool isRead = GetMonitorInfoW(monitor, ref info);
+        isMain = info.Flags == MainMonitorFlag;
+        if (!isRead)
+        {
+            return null;
+        }
+
+        PixelRect work = info.WorkArea;
+        return new ScreenArea(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top, ReadScale(monitor));
+    }
+
     /// <summary>How far the work area of the main screen starts from the screen's corner (a taskbar at the top or left).</summary>
     private static PixelPoint WorkAreaOffset()
     {
@@ -184,16 +255,11 @@ public static class WindowPlacementKeeper
         var otherScreens = new List<ScreenArea>();
         bool Collect(IntPtr monitor, IntPtr deviceContext, IntPtr area, IntPtr data)
         {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            if (!GetMonitorInfoW(monitor, ref info))
+            if (ReadScreen(monitor, out bool isMain) is { } screen)
             {
-                return true;
+                (isMain ? mainScreens : otherScreens).Add(screen);
             }
 
-            double scale = ReadScale(monitor);
-            PixelRect work = info.WorkArea;
-            var screen = new ScreenArea(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top, scale);
-            (info.Flags == MainMonitorFlag ? mainScreens : otherScreens).Add(screen);
             return true;
         }
 

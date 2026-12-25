@@ -61,13 +61,31 @@
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
           <!-- The text gets the whole width and the button goes under it, so a name such as "Standard" is never broken inside a word. -->
           <StackPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
-            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Text}" AutomationProperties.Name="{Binding Label}" />
+            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Text}">
+              <AutomationProperties.Name>
+                <MultiBinding StringFormat="{}{0}: {1}">
+                  <Binding Path="Label" />
+                  <Binding Path="Text" />
+                </MultiBinding>
+              </AutomationProperties.Name>
+            </TextBlock>
             <Button Tag="{Binding Field}" Content="Change" HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnChangeTuningClick" AutomationProperties.Name="Change tuning"
                     ToolTip="Change the tuning of this track." />
           </StackPanel>
         </Grid>
       </DockPanel>
     </DataTemplate>
+    <!-- The menu of a song in the files panel. It hangs on the tree row, which has the keyboard, so the Menu key and Shift+F10 open it too. -->
+    <ContextMenu x:Key="SongMenu" Style="{StaticResource IconContextMenu}">
+      <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
+      <MenuItem Icon="&#xE8D6;" Header="Open in piano roll" Click="OnOpenSongInRollClick" />
+      <MenuItem Icon="&#xE8AB;" Header="Compare…" Click="OnCompareSongClick" ToolTip="Choose a second song and list the bars that differ." />
+      <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
+      <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
+      <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
+      <MenuItem Icon="&#xE838;" Header="Show in folder" Click="OnShowSongInFolderClick" />
+    </ContextMenu>
+
   </UserControl.Resources>
   <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line in the middle; the side panel (this note, track, bar) on the right. The music is one picture of the bars in view (EditorViewModel). -->
   <Border x:Name="EditorRoot" Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
@@ -132,8 +150,13 @@
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource FileTreeItem}">
                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding SpokenName}" />
                 <EventSetter Event="Selected" Handler="OnSongTreeItemSelected" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsSong}" Value="True">
+                    <Setter Property="ContextMenu" Value="{StaticResource SongMenu}" />
+                  </DataTrigger>
+                </Style.Triggers>
               </Style>
             </TreeView.ItemContainerStyle>
             <TreeView.Resources>
@@ -142,17 +165,6 @@
               </HierarchicalDataTemplate>
               <DataTemplate DataType="{x:Type vm:SongEntry}">
                 <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Path}">
-                  <StackPanel.ContextMenu>
-                    <ContextMenu Style="{StaticResource IconContextMenu}">
-                      <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
-                      <MenuItem Icon="&#xE8D6;" Header="Open in piano roll" Click="OnOpenSongInRollClick" />
-                      <MenuItem Icon="&#xE8AB;" Header="Compare…" Click="OnCompareSongClick" ToolTip="Choose a second song and list the bars that differ." />
-                      <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
-                      <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
-                      <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
-                      <MenuItem Icon="&#xE838;" Header="Show in folder" Click="OnShowSongInFolderClick" />
-                    </ContextMenu>
-                  </StackPanel.ContextMenu>
                   <local:IconText Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"
                                 Visibility="{Binding IsPinned, Converter={StaticResource ShowWhenTrue}}" />
                   <TextBlock Text="{Binding Name}" />
@@ -199,6 +211,8 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <TextBlock Text="{Binding ToolFinderMessage}" Style="{StaticResource ErrorText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+            <!-- The chosen row, for a screen reader: the keyboard stays in the box, so the list itself says nothing. Seen by nobody (1 pixel, clear). -->
+            <TextBlock Text="{Binding ToolFinderSpoken}" Width="1" Height="1" Opacity="0" IsHitTestVisible="False" local:LiveText.Announces="True" />
           </StackPanel>
         </Border>
       </Popup>
@@ -277,7 +291,7 @@
                      ToolTip="This song has changes that are not saved." Visibility="{Binding HasUnsavedChanges, Converter={StaticResource ShowWhenTrue}}" />
           <Border HorizontalAlignment="Left" BorderThickness="1" CornerRadius="11" Padding="10,2" VerticalAlignment="Center" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                   Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
-            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLocation}" AutomationProperties.Name="Where the song lives" />
+            <TextBlock Text="{Binding FileLocation}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileLocation}" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Where the song lives: {0}'}" />
           </Border>
         </DockPanel>
       </DockPanel>
@@ -325,8 +339,8 @@
           </Ellipse>
           <ComboBox ItemsSource="{x:Static vm:EditorViewModel.SpeedChoices}" SelectedItem="{Binding PlaySpeedPercent}" ItemStringFormat="{}Speed {0}%" DropDownClosed="OnToolbarChoiceClosed" MinWidth="110" Margin="0,0,4,0"
                     AutomationProperties.Name="Speed" ToolTip="{Binding SpeedTip}" ToolTipService.ShowOnDisabled="True" IsEnabled="{Binding CanChangeSpeed}" />
-          <TextBlock Text="{Binding CounterText}" VerticalAlignment="Center" Margin="4,0,0,0" AutomationProperties.Name="Position" ToolTip="The bar and beat of the play line, and the time at the chosen speed" />
-          <TextBlock Text="{Binding ScoreTempoText}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Tempo" ToolTip="The tempo of this bar" />
+          <TextBlock Text="{Binding CounterText}" VerticalAlignment="Center" Margin="4,0,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Position: {0}'}" ToolTip="The bar and beat of the play line, and the time at the chosen speed" />
+          <TextBlock Text="{Binding ScoreTempoText}" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Tempo: {0}'}" ToolTip="The tempo of this bar" />
         </WrapPanel>
         <ItemsControl ItemsSource="{Binding LengthChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,6,0" />
         <ItemsControl ItemsSource="{Binding MarkChoices}" Focusable="False" ItemTemplate="{StaticResource ToolbarChoiceTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" Margin="0,0,10,0" />
@@ -345,7 +359,7 @@
           <ListBoxItem Content="Add" Focusable="False" AutomationProperties.Name="Add to selection" />
           <ListBoxItem Content="Subtract" Focusable="False" AutomationProperties.Name="Subtract from selection" />
         </ListBox>
-        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" AutomationProperties.Name="Tracks" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
+        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
         <Popup IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
           <Border PreviewKeyDown="OnTracksListKeyDown" Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
@@ -418,7 +432,7 @@
         </local:InfoBar>
       </StackPanel>
 
-      <Grid Grid.Row="4" Grid.Column="1">
+      <Grid x:Name="MusicColumn" Grid.Row="4" Grid.Column="1" SizeChanged="OnSplitRoomChanged">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -429,7 +443,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <!-- Overview strip: one row per track and one cell per bar for the whole song; a click jumps there, a drag selects bars, a right-click or the menu key opens the track menu. -->
-        <StackPanel Grid.ColumnSpan="2">
+        <StackPanel x:Name="OverviewStrips" Grid.ColumnSpan="2" SizeChanged="OnSplitRoomChanged">
           <local:EditorOverview x:Name="Overview" Margin="0,0,0,8" Focusable="True" Model="{Binding Overview}" Version="{Binding OverviewVersion}"
                                 AutomationProperties.Name="Song overview" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}"
                                 MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
@@ -539,7 +553,7 @@
                           ToolTip="The first note of the chord." />
               </WrapPanel>
             </DockPanel>
-            <TextBlock Text="{Binding ScaleDescription}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="Scale intervals and notes"
+            <TextBlock Text="{Binding ScaleDescription}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Scale intervals and notes: {0}'}"
                        Visibility="{Binding HasScale, Converter={StaticResource ShowWhenTrue}}" />
             <TextBlock Text="{Binding HearProblem}" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="{Binding HasHearProblem, Converter={StaticResource ShowWhenTrue}}" />
             <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" Frets="{Binding Frets}" SpotClicked="OnFretSpotClicked"
@@ -582,7 +596,7 @@
         <!-- Track strip: every track with its name (a click puts the cursor in it), Show, Mute, Solo, its volume and pan (View menu, Mixer) and its menu (...). Mute and Solo last for this session.
              The mixer's two sliders are narrow, and open to full size while the mouse is over them or the keyboard is in them, so a track still fits one row at 1366 pixels.
              One row that scrolls sideways, so the music keeps its height however many tracks there are. -->
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
+        <ScrollViewer x:Name="TrackStripScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,8,0,0">
           <StackPanel Orientation="Horizontal">
           <ItemsControl x:Name="TrackStrip" ItemsSource="{Binding TrackChoices}" AutomationProperties.Name="Track strip" KeyboardNavigation.TabNavigation="Local"
                         ItemsPanel="{StaticResource HorizontalPanel}">
@@ -665,17 +679,17 @@
           <!-- A DockPanel: the hint gets what is left and is cut short (its tooltip has all of it) instead of running under the Details panel. -->
           <DockPanel>
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Bar}" Tag="{x:Static edit:StatusPickKind.Bar}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="Bar" ToolTip="Go to a bar" />
+                    ToolTip="Go to a bar" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Beat}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Track}" Tag="{x:Static edit:StatusPickKind.Track}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="Track" ToolTip="Choose the active track" />
+                    AutomationProperties.Name="{Binding Status.Track, StringFormat='Track, {0}'}" ToolTip="Choose the active track" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Position}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Typing}" Tag="{x:Static edit:StatusPickKind.Typing}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="Typing goes to" ToolTip="{local:KeyText Text='Choose where typing goes: the tab or the staff', Editor=SwitchStaff}" />
+                    ToolTip="{local:KeyText Text='Choose where typing goes: the tab or the staff', Editor=SwitchStaff}" />
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Mode}" Tag="{x:Static edit:StatusPickKind.Mode}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="Entry mode" ToolTip="{local:KeyText Text='Choose overwrite or insert mode', Editor=InsertMode}" />
+                    ToolTip="{local:KeyText Text='Choose overwrite or insert mode', Editor=InsertMode}" />
             <Button DockPanel.Dock="Left" Style="{StaticResource StatusPickButton}" Content="{Binding Status.Voice}" Tag="{x:Static edit:StatusPickKind.Voice}" Click="OnStatusPickClick"
-                    AutomationProperties.Name="Active voice" ToolTip="{local:KeyText Text='Change the voice typing goes to', Editor=ActiveVoice}" />
+                    ToolTip="{local:KeyText Text='Change the voice typing goes to', Editor=ActiveVoice}" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.UndoSteps}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding Status.Text}" Style="{StaticResource Caption}" Margin="0,0,20,0" TextTrimming="CharacterEllipsis" />
             <!-- The spoken cursor: a live region a screen reader announces when the cursor moves ("Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"). It is on screen but 1 pixel big and clear, so it is in the UI Automation tree without being seen; its name is its text. -->
@@ -720,12 +734,12 @@
             <!-- Text: the free text of the beat, read only here; the Note menu's Text… changes it. -->
             <DockPanel Margin="0,4">
               <TextBlock DockPanel.Dock="Left" Text="Text" Width="92" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding BeatText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BeatText}" VerticalAlignment="Center" AutomationProperties.Name="Text of this beat" />
+              <TextBlock Text="{Binding BeatText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding BeatText}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Text of this beat: {0}'}" />
             </DockPanel>
             <!-- Section: the marker of the bar, read only here; the Bar menu's Section… changes it. -->
             <DockPanel Margin="0,4">
               <TextBlock DockPanel.Dock="Left" Text="Section" Width="92" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding SectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionText}" VerticalAlignment="Center" AutomationProperties.Name="Section of this bar" />
+              <TextBlock Text="{Binding SectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SectionText}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Section of this bar: {0}'}" />
             </DockPanel>
             <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding DataContext.HasCurrentUnsure, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
               <Button Content="Keep note" Style="{StaticResource AccentButtonStyle}" Command="{Binding DataContext.KeepUnsureCommand, ElementName=EditorRoot}" Margin="0,0,8,0"
@@ -736,7 +750,7 @@
             <TextBlock Text="Track" Style="{StaticResource SectionTitle}" />
             <ItemsControl ItemsSource="{Binding TrackFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />
             <DockPanel>
-              <TextBlock DockPanel.Dock="Right" Text="{Binding BarText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" AutomationProperties.Name="Bar number" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding BarText}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Bar number: {0}'}" />
               <TextBlock Text="Bar" Style="{StaticResource SectionTitle}" />
             </DockPanel>
             <ItemsControl ItemsSource="{Binding BarFields}" Focusable="False" ItemTemplate="{StaticResource PanelFieldTemplate}" />

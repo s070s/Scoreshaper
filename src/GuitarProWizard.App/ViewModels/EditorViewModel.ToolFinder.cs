@@ -20,6 +20,10 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     private string toolFinderMessage = "";
 
+    /// <summary>What a screen reader is told about the choice (<see cref="ToolSearch.SpokenChoice"/>).</summary>
+    [ObservableProperty]
+    private string toolFinderSpoken = "";
+
     public ObservableCollection<FoundItem> FoundTools { get; } = [];
 
     /// <summary>The ids (<see cref="ToolSearch.IdOf"/>) of the items run from the box, latest first; they rank first among equal matches.</summary>
@@ -87,10 +91,18 @@ public sealed partial class EditorViewModel
         ChosenFoundTool = FoundTools.FirstOrDefault(row => row.IsEnabled) ?? FoundTools.FirstOrDefault();
         if (FoundTools.Count == 0)
         {
-            ToolFinderMessage = "Nothing has these words in its name.";
+            ToolFinderMessage = ToolSearch.NothingFound;
         }
+
+        SayFoundChoice();
     }
 
+    private void SayFoundChoice() => ToolFinderSpoken = ToolSearch.SpokenChoice(FoundTools, ChosenFoundTool);
+
     /// <summary>A greyed row says why it cannot run as soon as it is chosen; any other row clears the sentence.</summary>
-    partial void OnChosenFoundToolChanged(FoundItem? value) => ToolFinderMessage = value is { IsEnabled: false } ? value.OffReason : "";
+    partial void OnChosenFoundToolChanged(FoundItem? value)
+    {
+        ToolFinderMessage = value is { IsEnabled: false } ? value.OffReason : "";
+        SayFoundChoice();
+    }
 }

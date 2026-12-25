@@ -321,7 +321,7 @@ Nothing changes in a song file until you save.
 - The **files panel** at the left lists **Recent** songs, **Your songs** (the songs folder, with **From audio** inside it)
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
   it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Compare…**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
-  and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
+  and **Show in folder** (from the keyboard: the **Menu key** or **Shift+F10** on the song). Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
 - When you move your songs to another folder or drive and choose it as the songs folder (pick it, drop it, or leave its box),
   the parts, track colours, pitch ranges, added audio files and remembered views of the songs follow them to the songs that
   are at the same place in the new folder. The old entries stay, so a copy you keep loses nothing. A pinned or recent song
@@ -839,13 +839,15 @@ roll tool do nearly the same job (**Mirror pitches** and **Flip upside down**, *
 settings ends in "…" and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
 tools, selected music. The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
+A tool's window opens at the right edge of the Editor, on the same screen, and moves up when it grows, so its **OK** stays in sight.
 
 **Find a tool** (**Ctrl+Q**, the first line of **Tools**) lists every tool and every other line of the menu bar (**Undo**, **Paste**,
 **Zoom in**, **Mute track** and the rest), each with its key as you set it in **Keyboard shortcuts**; the column beside the name says the
 tool group or the menu. A tool that is also a menu line shows once. Type words of the name: names that start with them come first,
 then names that hold them, then lines found by their group or key words; among equal matches the ones you ran lately from the box come
 first. **Up** and **Down** choose, **Enter** or a double click does what the menu line does. A line that cannot work now is greyed, and
-the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first.").
+the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first."). A screen reader says the
+chosen line, why it cannot run and its place in the list.
 
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.10.0-tools-menu.png)
 
@@ -1796,6 +1798,9 @@ the other way round. Nothing changes in a song file until you save.
 
 ![The piano roll in the split view: the score on top and the roll under it](images/guide-2.10.0-roll-split.png)
 
+Drag the line between the two views to share the height. The roll always keeps a few rows of notes: on a low window the overview strip,
+and then the track strip under the music, are hidden in the split view to make room, and come back in the other views.
+
 ### Draw, move, resize and erase notes
 
 The tool bar has seven tools. The key of each is shown on its button.
@@ -2075,7 +2080,8 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 ### Several tracks
 
 - The **track list** at the right of the roll has a line for every track: its colour in the roll, an **eye** that shows or hides its faint notes
-  (the same as the **Tracks** box; the active track stays shown), and its name. Click a name to edit that track.
+  (the same as the **Tracks** box; the active track stays shown), and its name. Click a name to edit that track. A low roll scrolls
+  the list, and the side buttons beside it; a long name ends in dots and its tooltip has all of it.
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
   active track.

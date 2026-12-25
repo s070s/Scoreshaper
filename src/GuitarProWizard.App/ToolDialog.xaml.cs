@@ -19,10 +19,7 @@ public partial class ToolDialog : Window
     private const int LowestOctave = -1;
     private const int OctaveCount = 11;
     private const int FallbackPitch = 40;
-    private const double HighestShareOfScreen = 0.9;
-    private const double EdgeGap = 16;
     private const double MultilineBoxHeight = 72;
-    private const double TopGap = 80;
     private static readonly TimeSpan TrialWait = TimeSpan.FromMilliseconds(250);
 
     private static readonly string[] PitchClassNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -61,7 +58,7 @@ public partial class ToolDialog : Window
         WhenTicked(ShowChangeBox, OnShowChangeTicked);
         Closed += (sender, eventArgs) => trialTimer.Stop();
         OnChanged();
-        MaxHeight = SystemParameters.WorkArea.Height * HighestShareOfScreen;
+        SourceInitialized += (sender, eventArgs) => WindowPlacementKeeper.LimitHeight(this, Owner);
         Loaded += (sender, eventArgs) => PlaceBesideTheMusic();
         Loaded += (sender, eventArgs) => FocusRow(FirstFocusedRow()?.Focus);
     }
@@ -69,15 +66,14 @@ public partial class ToolDialog : Window
     /// <summary>The settings of the OK press; null when the dialog was cancelled.</summary>
     public ToolValues? Chosen { get; private set; }
 
-    /// <summary>At the right edge of the Editor (inside the screen), so the music it changes stays in sight.</summary>
+    /// <summary>
+    /// At the right edge of the Editor, on its monitor, so the music it changes stays in sight. A window that grows later (a choice shows more
+    /// settings) moves up, so OK stays on the screen.
+    /// </summary>
     private void PlaceBesideTheMusic()
     {
-        var area = SystemParameters.WorkArea;
-        bool isOwnerMaximized = Owner?.WindowState == WindowState.Maximized;
-        double ownerRight = Owner is null ? area.Right : isOwnerMaximized ? area.Right : Owner.Left + Owner.ActualWidth;
-        double ownerTop = Owner is null || isOwnerMaximized ? area.Top : Owner.Top;
-        Left = Math.Max(area.Left, Math.Min(ownerRight, area.Right) - ActualWidth - EdgeGap);
-        Top = Math.Max(area.Top, Math.Min(ownerTop + TopGap, area.Bottom - ActualHeight));
+        WindowPlacementKeeper.PlaceBeside(this, Owner);
+        SizeChanged += (sender, eventArgs) => WindowPlacementKeeper.KeepBottomInside(this);
     }
 
     /// <summary>One setting on screen: what comes and goes with its visibility, the control that takes the keyboard, and how its text is read.</summary>

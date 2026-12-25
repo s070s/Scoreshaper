@@ -31,7 +31,7 @@
         <app:ChordBoxGrid x:Name="BoxGrid" AutomationProperties.Name="Chord box grid"
                           ToolTip="Click a cell to set a dot, and again to remove it. Click above the nut for an open or a muted string. Arrow keys move, Space clicks." />
       </Border>
-      <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.Name="Looks like" />
+      <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Looks like: {0}'}" />
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button Content="From notes" MinWidth="90" Click="OnFromNotesClick" AutomationProperties.Name="From notes"
                 ToolTip="Fill the dots from the strings and frets of the beat's notes." />

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
-using System.Windows.Input;
 using System.Windows.Media;
 using GuitarProWizard.Core.Editing;
 
@@ -42,6 +41,8 @@ public sealed class FretboardControl : FrameworkElement
 
     /// <summary>A click on the board: the spot it hit.</summary>
     public event Action<FretSpot>? SpotClicked;
+
+    public FretboardControl() => SameSpotMouse.Listen<FretSpot>(this, SpotUnder, spot => SpotClicked?.Invoke(spot));
 
     public Fretboard? Board
     {
@@ -153,19 +154,5 @@ public sealed class FretboardControl : FrameworkElement
         }
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
-    {
-        base.OnMouseLeftButtonUp(e);
-        if (Board is not { } board)
-        {
-            return;
-        }
-
-        var point = e.GetPosition(this);
-        if (board.SpotAt(point.X - LabelWidth, point.Y, GridWidth, GridHeight) is { } spot)
-        {
-            SpotClicked?.Invoke(spot);
-            e.Handled = true;
-        }
-    }
+    private FretSpot? SpotUnder(Point point) => Board?.SpotAt(point.X - LabelWidth, point.Y, GridWidth, GridHeight);
 }

@@ -79,4 +79,45 @@ public class WindowLayoutTests
         Assert.True(WindowLayout.StagesWidth(LayoutMode.Narrow) < WindowLayout.StagesWidth(LayoutMode.Wide));
         Assert.True(WindowLayout.StagesWidth(LayoutMode.Compact) < WindowLayout.StagesWidth(LayoutMode.Narrow));
     }
+
+    [Fact]
+    public void TheSmallestMusicHeight_Is80()
+    {
+        Assert.Equal(80, WindowLayout.SmallestMusicHeight);
+    }
+
+    [Fact]
+    public void TheSmallestRoll_HoldsItsBars_TheRuler_AndFourRowsOfNotes()
+    {
+        // A tool bar on two lines, the scroll bar and the status line, 105 units; the ruler 52; four rows of 14.
+        Assert.Equal(213, WindowLayout.SmallestRollHeight(105));
+    }
+
+    [Theory]
+    // Room for both: the share rules, and nothing gives way.
+    [InlineData(600, 0.5, true, true, 300, 300)]
+    // The share would leave the roll or the score too little.
+    [InlineData(305, 0.5, true, true, 92, 213)]
+    [InlineData(600, 0.95, true, true, 80, 520)]
+    // Too little: the overview strip goes first, then the track strip, and only then the score shrinks.
+    [InlineData(260, 0.5, false, true, 87, 213)]
+    [InlineData(220, 0.5, false, false, 87, 213)]
+    [InlineData(150, 0.5, false, false, 17, 213)]
+    [InlineData(80, 0.5, false, false, 0, 160)]
+    public void TheSplitView_KeepsRowsOfNotes(double height, double share, bool overview, bool tracks, double score, double roll)
+    {
+        SplitRoom room = WindowLayout.Split(height, share, 213, overviewHeight: 40, trackStripHeight: 40);
+
+        Assert.Equal(new SplitRoom(overview, tracks, score, roll), room);
+    }
+
+    [Fact]
+    public void TheEditor_AsksWindowLayoutForTheSplitView()
+    {
+        string code = GuitarProWizard.Tests.Editing.AppSource.File("EditorView.xaml.cs");
+
+        Assert.Contains("WindowLayout.Split(", code);
+        Assert.Contains("WindowLayout.SmallestRollHeight(", code);
+        Assert.Contains("FitSplitView();", GuitarProWizard.Tests.Editing.AppSource.Method(code, "private void ApplyMusicView()"));
+    }
 }

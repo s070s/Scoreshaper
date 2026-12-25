@@ -58,6 +58,8 @@ public partial class EditorView : UserControl
         MusicArea.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Score;
         RollView.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Roll;
         PerfProbes.WatchInput(this, "Editor");
+        // A tool bar that wraps onto a second line leaves the roll less room for notes.
+        RollView.ToolBar.SizeChanged += OnSplitRoomChanged;
     }
 
     private EditorViewModel? Model => MusicArea.DataContext as EditorViewModel;
@@ -233,7 +235,51 @@ public partial class EditorView : UserControl
         RollSplitter.Visibility = isSplit ? Visibility.Visible : Visibility.Collapsed;
         ScoreRow.Height = showsScore ? new GridLength(isSplit ? 1 - share : 1, GridUnitType.Star) : new GridLength(0);
         RollRow.Height = showsRoll ? new GridLength(isSplit ? share : 1, GridUnitType.Star) : new GridLength(0);
+        FitSplitView();
     }
+
+    // The heights of the two strips when they were last shown: what each gives back while the split view hides it.
+    private double overviewStripHeight;
+    private double trackStripHeight;
+
+    private void OnSplitRoomChanged(object sender, SizeChangedEventArgs eventArgs) => FitSplitView();
+
+    /// <summary>
+    /// In the split view the heights follow <see cref="WindowLayout.Split"/>: the roll keeps rows of notes, and on a low window the strips above
+    /// and below give way. The other views show both strips.
+    /// </summary>
+    private void FitSplitView()
+    {
+        if (Model is not { MusicView: MusicViewKind.Split } model)
+        {
+            OverviewStrips.Visibility = Visibility.Visible;
+            TrackStripScroll.Visibility = Visibility.Visible;
+            return;
+        }
+
+        overviewStripHeight = StripHeight(OverviewStrips, overviewStripHeight);
+        trackStripHeight = StripHeight(TrackStripScroll, trackStripHeight);
+        double givenByTrackStrip = TrackStripScroll.Visibility == Visibility.Visible ? 0 : trackStripHeight;
+        // The room the score and the roll have while both strips show.
+        double height = LayoutInformation.GetLayoutSlot(MusicColumn).Height - overviewStripHeight - givenByTrackStrip - RollSplitter.Height;
+        if (height <= 0)
+        {
+            return; // not laid out yet
+        }
+
+        double smallestRoll = WindowLayout.SmallestRollHeight(RollView.BarsHeight);
+        var room = WindowLayout.Split(height, model.RollSplitShare, smallestRoll, overviewStripHeight, trackStripHeight);
+        ShowStrip(OverviewStrips, room.ShowsOverview);
+        ShowStrip(TrackStripScroll, room.ShowsTrackStrip);
+        ScoreRow.Height = new GridLength(room.ScoreHeight, GridUnitType.Star);
+        RollRow.Height = new GridLength(room.RollHeight, GridUnitType.Star);
+    }
+
+    private static double StripHeight(FrameworkElement strip, double lastHeight) => strip.DesiredSize.Height > 0 ? strip.DesiredSize.Height : lastHeight;
+
+    /// <summary>A strip that has the keyboard stays, or the keyboard would be lost with it.</summary>
+    private static void ShowStrip(UIElement strip, bool isShown) =>
+        strip.Visibility = isShown || strip.IsKeyboardFocusWithin ? Visibility.Visible : Visibility.Collapsed;
 
     private void FocusMusicView()
     {
@@ -254,6 +300,8 @@ public partial class EditorView : UserControl
         {
             model.RollSplitShare = RollRow.ActualHeight / total;
         }
+
+        FitSplitView();
     }
 
     /// <summary>A click on a mark in the music opened its field: the keyboard goes into its box (after the panel has been shown, when it was hidden).</summary>

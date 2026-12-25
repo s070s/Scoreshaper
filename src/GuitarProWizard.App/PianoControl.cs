@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
-using System.Windows.Input;
 using System.Windows.Media;
 using GuitarProWizard.Core.Editing;
 
@@ -31,6 +30,8 @@ public sealed class PianoControl : FrameworkElement
 
     /// <summary>A click on the keyboard: the pitch of the key it hit.</summary>
     public event Action<int>? KeyClicked;
+
+    public PianoControl() => SameSpotMouse.Listen<int>(this, PitchUnder, pitch => KeyClicked?.Invoke(pitch));
 
     public PianoKeyboard? Layout
     {
@@ -89,19 +90,5 @@ public sealed class PianoControl : FrameworkElement
         }
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
-    {
-        base.OnMouseLeftButtonUp(e);
-        if (Layout is not { } keyboard)
-        {
-            return;
-        }
-
-        var point = e.GetPosition(this);
-        if (keyboard.KeyAt(point.X, point.Y, ActualWidth, KeyboardHeight) is { } key)
-        {
-            KeyClicked?.Invoke(key.Pitch);
-            e.Handled = true;
-        }
-    }
+    private int? PitchUnder(Point point) => Layout?.KeyAt(point.X, point.Y, ActualWidth, KeyboardHeight)?.Pitch;
 }

@@ -134,7 +134,7 @@
         <app:IconText Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Text="{Binding Audio.AddonTitle}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,10" />
         <TextBlock Text="{Binding Audio.ProblemText}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Visibility="{Binding Audio.HasProblem, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Add-on problem" app:LiveText.Announces="True" />
+                   Visibility="{Binding Audio.HasProblem, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Add-on problem: {0}'}" app:LiveText.Announces="True" />
         <TextBlock Text="{x:Static audio:AudioAddonScreen.MissingText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap"
                    Visibility="{Binding Audio.ShowMissingText, Converter={StaticResource ShowWhenTrue}}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">

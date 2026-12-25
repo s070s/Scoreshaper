@@ -1,7 +1,12 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Layout;
 
 /// <summary>How much room the window has for its columns: Wide (a big screen), Narrow (a 1366 or 1280 px laptop) or Compact (down to the smallest window).</summary>
 public enum LayoutMode { Wide, Narrow, Compact }
+
+/// <summary>What the split view of the Editor shows and how high its two views are (window units).</summary>
+public sealed record SplitRoom(bool ShowsOverview, bool ShowsTrackStrip, double ScoreHeight, double RollHeight);
 
 /// <summary>
 /// The one place for the window sizes where the layout changes (width and height to layout mode), and for the panel widths each mode uses.
@@ -9,6 +14,33 @@ public enum LayoutMode { Wide, Narrow, Compact }
 /// </summary>
 public static class WindowLayout
 {
+    /// <summary>The smallest height of the music: of the score in the split view.</summary>
+    public const double SmallestMusicHeight = 80;
+
+    // The split view keeps this many rows of notes in the roll, at the row height the roll starts with.
+    private const int FewestRollRows = 4;
+    private const double RollRowHeight = 14;
+
+    /// <summary>The smallest height of the roll: what stands around its ruler and notes (<paramref name="barsHeight"/>), the ruler and a few rows.</summary>
+    public static double SmallestRollHeight(double barsHeight) => barsHeight + RollViewport.RulerHeight + (FewestRollRows * RollRowHeight);
+
+    /// <summary>
+    /// The heights of the split view. The roll gets its share, but never less than it needs, and the score at least
+    /// <see cref="SmallestMusicHeight"/>. When both do not fit, the overview strip gives way first, then the track strip, and only then the
+    /// score. <paramref name="height"/> is the room of score and roll while both strips show.
+    /// </summary>
+    public static SplitRoom Split(double height, double rollShare, double smallestRoll, double overviewHeight, double trackStripHeight)
+    {
+        double needed = SmallestMusicHeight + smallestRoll;
+        bool showsOverview = height >= needed;
+        double room = showsOverview ? height : height + overviewHeight;
+        bool showsTrackStrip = room >= needed;
+        room += showsTrackStrip ? 0 : trackStripHeight;
+        double roll = Math.Min(Math.Max(room * rollShare, smallestRoll), room - SmallestMusicHeight);
+        roll = Math.Max(roll, Math.Min(smallestRoll, room));
+        return new SplitRoom(showsOverview, showsTrackStrip, room - roll, roll);
+    }
+
     /// <summary>The smallest window the app can be dragged to.</summary>
     public const double MinimumWidth = 900;
     public const double MinimumHeight = 600;

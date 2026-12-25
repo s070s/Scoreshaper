@@ -16,7 +16,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <StackPanel Margin="24">
-      <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="Song check result" />
+      <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Song check result: {0}'}" />
       <DataGrid x:Name="ProblemGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
                 SelectionMode="Single" SelectionUnit="FullRow" Height="280" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Song check list"
                 SelectionChanged="OnRowPicked">
