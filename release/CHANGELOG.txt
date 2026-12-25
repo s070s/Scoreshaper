@@ -158,6 +158,9 @@ Editing
 - A track that is muted or soloed in the song file shows it, and Duplicate track copies the keyswitches too.
 - Changing the fret of a bent note that is held into the next one no longer leads to an error when you take the bend off, and the next note is drawn at its own height.
 - Remap pitches gives drums rows of their own, so changing a note no longer changes a drum with the same number; it says how to use its rows and refuses a selection without notes.
+- A drum keeps its name and its button when you give it another MIDI number in the Kit map, and Load kit finds the open hi-hat and ride of the song.
+- The Snare and Kick buttons and Rim shot use the snare and kick your song has, also when it is the second one of the kit.
+- A grace note or flam stays with its note when you change the swing.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -298,6 +301,7 @@ Files
 - Export, Print and Save as template include a value you are still typing.
 - Export selection MIDI with Leave out bends writes no slide glides, and the end note of a legato slide is in the file.
 - Sheets keep their joined rests in songs where the PDF and PNG lost all of them.
+- A drum name, tempo word or text with &, < or a hidden control letter no longer makes a Guitar Pro file that other programs cannot read.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
