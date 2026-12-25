@@ -323,7 +323,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private List<MasterBar> markedBars = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
-    private readonly List<int> barsWithoutBarre = [];
+    private HandLosses handLosses = new();
 
     /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
     private BarRebuild standIns = new();
@@ -342,7 +342,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         markedBars = [];
         addedChords.Clear();
         boxesNotKept = 0;
-        barsWithoutBarre.Clear();
+        handLosses = new HandLosses();
         standIns = new BarRebuild();
         standInBars.Clear();
         addedVoices.Clear();
@@ -404,7 +404,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids, piece, addedChords, barsWithoutBarre, ref boxesNotKept);
+            problem = Write(target, pasted, ids, piece, addedChords, handLosses, ref boxesNotKept);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -423,7 +423,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         PasteMarkers(score);
         var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
-        string message = string.Join(" ", new[] { boxes, BarreLine.Sentence(barsWithoutBarre) }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, handLosses.Sentence() }.Where(part => part.Length > 0));
         return new EditResult(true, message, barsChanged);
     }
 
@@ -751,7 +751,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords,
-        List<int> barsWithoutBarre, ref int boxesNotKept)
+        HandLosses handLosses, ref int boxesNotKept)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -814,7 +814,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
-        return PlaceOnStrings(written, barNumber, barsWithoutBarre);
+        return PlaceOnStrings(written, barNumber, handLosses);
     }
 
     /// <summary>
@@ -991,7 +991,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         written.SelectMany(entry => entry.Beat.Notes).ToList().ForEach(note => StaffPitch.ShiftTrill(note, semitones));
 
     /// <summary>Another tuning, capo or string count: every note goes on a free string that plays its pitch (and the second note of its trill).</summary>
-    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber, List<int> barsWithoutBarre)
+    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber, HandLosses handLosses)
     {
         foreach (var (beat, pitches) in written.Where(entry => entry.Beat.Notes.Count > 0))
         {
@@ -1022,10 +1022,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             var moves = beat.Notes.Select((note, index) => (note, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList();
-            if (NoteCommand.PlaceNotes(beat, moves))
-            {
-                barsWithoutBarre.Add(barNumber);
-            }
+            NoteCommand.PlaceNotes(beat, moves, losses: handLosses);
         }
 
         return "";

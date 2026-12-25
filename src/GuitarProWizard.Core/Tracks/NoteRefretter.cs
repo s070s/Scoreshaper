@@ -40,13 +40,13 @@ internal sealed class NoteRefretter
         }
     }
 
-    private readonly List<int> barsWithoutBarre = [];
+    private readonly HandLosses handLosses = new();
 
     /// <summary>The sentences about marks that came off (a target staff without strings).</summary>
     public IReadOnlyList<string> Sentences()
     {
-        string barreLines = BarreLine.Sentence(barsWithoutBarre);
-        return barreLines.Length > 0 ? [.. removal.Sentences(), barreLines] : removal.Sentences();
+        string lost = handLosses.Sentence();
+        return lost.Length > 0 ? [.. removal.Sentences(), lost] : removal.Sentences();
     }
 
     /// <summary>Call while the voice still belongs to sourceStaff; changes nothing when no re-fretting is needed.</summary>
@@ -66,7 +66,7 @@ internal sealed class NoteRefretter
         int trillShift = (int)(targetStaff.TranspositionPitch - sourceStaff.TranspositionPitch);
         if (sourceStaff.IsStringed && targetStaff.IsStringed)
         {
-            barsWithoutBarre.AddRange(Repitcher.ApplyPlacements(voice.Beats, placements, trillShift));
+            Repitcher.ApplyPlacements(voice.Beats, placements, trillShift, losses: handLosses);
             return;
         }
 
@@ -162,6 +162,11 @@ internal sealed class NoteRefretter
         // Read pitches first, then remove and re-add notes so the beat's string lookups stay correct.
         var notes = beat.Notes.ToList();
         var pitches = notes.Select(note => targetStaff.IsStringed ? SourcePitch(note) : removal.HeightOf(note)).ToList();
+        if (!targetStaff.IsStringed)
+        {
+            handLosses.LeaveStrings(beat);
+        }
+
         foreach (var note in notes)
         {
             beat.RemoveNote(note);

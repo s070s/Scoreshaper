@@ -105,10 +105,10 @@ public static class Repitcher
         var placements = placer.PlaceAll();
         return () =>
         {
-            var barsWithoutBarre = ApplyPlacements(staff, placements, plan.Semitones);
-            if (barsWithoutBarre.Count > 0)
+            string lost = ApplyPlacements(staff, placements, plan.Semitones).Sentence();
+            if (lost.Length > 0)
             {
-                warnings.Add($"Track \"{trackName}\": {BarreLine.Sentence(barsWithoutBarre)}");
+                warnings.Add($"Track \"{trackName}\": {lost}");
             }
 
             if (newTuning != null)
@@ -120,14 +120,14 @@ public static class Repitcher
     }
 
     /// <summary>Notes are taken out and put back per beat, because a beat looks its notes up by string.</summary>
-    internal static List<int> ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones, int stringShift = 0) =>
+    internal static HandLosses ApplyPlacements(Staff staff, Dictionary<Note, Placement> placements, int semitones, int stringShift = 0) =>
         ApplyPlacements(staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats), placements, semitones, stringShift);
 
     /// <param name="trillShift">How far the stored second note of a trill moves.</param>
-    /// <returns>The numbers (from 1) of the bars in which a barre line could not follow its notes and was taken off.</returns>
-    internal static List<int> ApplyPlacements(IEnumerable<Beat> beats, Dictionary<Note, Placement> placements, int trillShift, int stringShift = 0)
+    /// <returns>The barre lines and finger numbers taken off; <paramref name="losses"/> when one is given, so several calls add up.</returns>
+    internal static HandLosses ApplyPlacements(IEnumerable<Beat> beats, Dictionary<Note, Placement> placements, int trillShift, int stringShift = 0, HandLosses? losses = null)
     {
-        var barsWithoutBarre = new List<int>();
+        losses ??= new HandLosses();
         foreach (var beat in beats)
         {
             var notes = beat.Notes.ToList();
@@ -152,13 +152,10 @@ public static class Repitcher
                 beat.AddNote(note);
             }
 
-            if (BarreLine.Follow(beat, before, stringShift))
-            {
-                barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
-            }
+            losses.Follow(beat, before, stringShift);
         }
 
-        return barsWithoutBarre;
+        return losses;
     }
 
     // ----- Piano-style staves (no strings) -----

@@ -179,9 +179,11 @@ internal static class BarLayout
 /// Adds empty bars (whole-bar rests, the time signature and key of the bar before) in every track, before a bar or at the end. A note held over that place
 /// refuses it, unless <paramref name="cutsHeldNotes"/>: then its tie is taken off (<see cref="CutTies"/>). Commands that move the notes themselves keep the refusal.
 /// </summary>
-public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNotes = false) : IEditCommand, ICarriesMarks
+public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNotes = false, bool isChosenByUser = false) : IEditCommand, ICarriesMarks
 {
     private int added;
+
+    private LeadingMarks? leading;
 
     private NoteMarks? marks;
 
@@ -226,6 +228,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         }
 
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, beforeBar, 0), keepsLinks: true);
+        leading = LeadingMarks.Take(score, beforeBar - 1);
         writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), OrderWithNewBars(score.MasterBars.Count));
         Cuts = isInside && cutsHeldNotes ? CutTies.Release(score, beforeBar, beforeBar - 1) : null;
         signedBar = beforeBar == 0 ? RepeatSignCut.StartForFirstEnd(score) : null;
@@ -250,8 +253,28 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         var newBars = BarLayout.StavesOf(score).SelectMany(staff => Enumerable.Range(beforeBar, count).Select(index => staff.Bars[index])).ToList();
         FillWithRests(newBars);
         BarLayout.Settle(score, beforeBar, count);
+        // When this is a step of another command, that one fills the new bars and judges the marks afterwards.
+        string dropped = isChosenByUser ? JudgeMarksBefore(score) : "";
         string where = count == 1 ? "where the new bar went in" : "where the new bars went in";
-        return EditResult.Done(Enumerable.Range(beforeBar, count).ToList()) with { Message = Cuts?.Sentence(where) ?? "" };
+        string message = string.Join(" ", new[] { Cuts?.Sentence(where) ?? "", dropped }.Where(part => part.Length > 0));
+        return EditResult.Done(Enumerable.Range(beforeBar, count).ToList()) with { Message = message };
+    }
+
+    /// <summary>For a command that copies music into the new bars: the copy is made from notes that have their marks.</summary>
+    internal void GiveBackMarksBefore() => leading!.GiveBack();
+
+    /// <summary>
+    /// Gives the bar before the new bars its slides and hammer-ons again and takes off those a Guitar Pro file cannot keep with what stands after it now;
+    /// the sentence about these, or "". Call it when the new bars have their music.
+    /// </summary>
+    internal string JudgeMarksBefore(Score score)
+    {
+        leading!.GiveBack();
+        BarLayout.Settle(score, beforeBar, added);
+        string dropped = leading.TakeOffFar();
+        BarLayout.Settle(score, beforeBar, added);
+        NoteCommand.RefreshBars(BarLayout.Neighbourhood(score, beforeBar, added));
+        return dropped;
     }
 
     public void Undo(Score score)

@@ -42,7 +42,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || Note.NextNoteOnSameLine(note) is not null);
+        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note)));
         if (!canTake)
         {
             return EffectPlan.Skip;
@@ -51,8 +51,15 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
         return notes.All(note => Has(note) == isOn) ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.Voice.Bar.Staff.IsStringed ? SkipReason.NoNoteToHammerTo : SkipRules.PitchReasonFor(beat);
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return SkipRules.PitchReasonFor(beat);
+        }
+
+        return notes.Any(note => Note.NextNoteOnSameLine(note) is null) ? SkipReason.NoNoteToHammerTo : SkipReason.HammerTooFar;
+    }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {

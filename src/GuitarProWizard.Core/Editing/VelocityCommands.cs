@@ -33,6 +33,24 @@ public static class VelocityNotes
         notes = [.. notesByBeat.Values.SelectMany(beatNotes => beatNotes).Select(SkipRules.FirstOfTie).Distinct().OrderBy(StartOf).ThenBy(note => note.RealValue)];
         return problem;
     }
+
+    /// <summary>
+    /// <see cref="Collect"/> for the pitch wheel tools: a wheel works on a whole channel, and all drums share one, so drum hits are left out.
+    /// <paramref name="skipped"/> names their beats; a selection of drum hits only is refused.
+    /// </summary>
+    public static string CollectPitched(Score score, IReadOnlyList<SelectedItem> items, out List<Note> notes, out string skipped)
+    {
+        string problem = Collect(score, items, out var all);
+        notes = [.. all.Where(note => !note.Beat.Voice.Bar.Staff.IsPercussion)];
+        var report = new SkipReport();
+        foreach (var beat in all.Except(notes).Select(note => note.Beat).Distinct())
+        {
+            report.Add(beat, SkipReason.MarkNotOnDrums);
+        }
+
+        skipped = report.Sentence();
+        return problem.Length == 0 && notes.Count == 0 ? PianoRoll.RollCurveCommand.DrumRefusal : problem;
+    }
 }
 
 /// <summary>

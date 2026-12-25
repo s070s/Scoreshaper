@@ -45,6 +45,14 @@ public sealed class EditorGuideTests
     }
 
     [Fact]
+    public void Guide_SaysHowFarASlideOrHammerOnReachesInAGuitarProFile()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        Assert.Contains("go only to a note in the same bar or on the first beat of the next bar; others in a song you open are left out.", guide, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Guide_KeyTables_MatchTheEditorKeyList()
     {
         string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md"))).Replace("\r\n", "\n");

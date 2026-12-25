@@ -32,7 +32,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
             return EditResult.Refused($"Influence is 0 to {PercentBase}%.");
         }
 
-        string problem = VelocityNotes.Collect(score, items, out var notes);
+        string problem = VelocityNotes.CollectPitched(score, items, out var notes, out string skipped);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -48,7 +48,7 @@ public sealed class BendRampCommand(IReadOnlyList<SelectedItem> items, int start
             WriteNote(note, ramp, NotePerformances.Get(note) ?? new NotePerformance());
         }
 
-        return changes.Any ? changes.Done() : EditResult.Refused("No selected note changes with this ramp.");
+        return changes.Any ? changes.Done(skipped) : EditResult.Refused("No selected note changes with this ramp.");
     }
 
     public void Undo(Score score) => changes.Undo();

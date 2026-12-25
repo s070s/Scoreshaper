@@ -231,8 +231,8 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     /// Puts the notes of one beat on new strings with new frets. The beat finds notes by string, so every note is taken
     /// out before its string changes and put back after (two notes may swap strings).
     /// </summary>
-    /// <returns>True when a barre line could not follow the notes and was taken off.</returns>
-    internal static bool PlaceNotes(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> moves, int stringShift = 0)
+    /// <param name="losses">Gets the barre line and finger numbers that could not follow the notes.</param>
+    internal static void PlaceNotes(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> moves, int stringShift = 0, HandLosses? losses = null)
     {
         var before = BarreLine.PlacesOf(beat);
         foreach (var move in moves)
@@ -248,7 +248,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
 
         NumberNotes(beat);
-        return BarreLine.Follow(beat, before, stringShift);
+        (losses ?? new HandLosses()).Follow(beat, before, stringShift);
     }
 
     /// <summary>Voice.Finish (done by BarRules) leaves the bar's own flags (empty, filled voices) as they were; Bar.Finish brings them up to date.</summary>
@@ -289,6 +289,7 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
 
         StaffPitch.ShiftTrill(note, fret - (int)note.Fret);
         note.Fret = fret;
+        BarreLine.TakeFingerOffOpenString(note);
         KeepNaturalHarmonic(note);
     }
 }
@@ -355,10 +356,13 @@ public sealed class MoveNoteCommand : NoteCommand
         if (toString == fromString)
         {
             note.Fret = fret;
+            BarreLine.TakeFingerOffOpenString(note);
         }
-        else if (PlaceNotes(beat, [(note, toString, fret)]))
+        else
         {
-            Notice = BarreLine.Sentence([(int)beat.Voice.Bar.Index + 1]);
+            var losses = new HandLosses();
+            PlaceNotes(beat, [(note, toString, fret)], losses: losses);
+            Notice = losses.Sentence();
         }
 
         KeepNaturalHarmonic(note);

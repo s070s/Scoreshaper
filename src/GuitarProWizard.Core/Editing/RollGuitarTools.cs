@@ -83,7 +83,9 @@ public static class RollGuitarTools
         }
 
         var notes = isHammerOn ? NotesWithANextSelectedOneOnTheirString(marked.Notes) : marked.Notes;
-        bool isOn = !notes.All(note => Has(note, technique));
+        // A note whose next one is too far on never gets a hammer-on, so it does not keep the second press from taking the marks off.
+        var takers = notes.Where(note => !isHammerOn || Has(note, technique) || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))).ToList();
+        bool isOn = takers.Count == 0 || !takers.All(note => Has(note, technique));
         return marked.Apply(screen, new RollTechniqueCommand(MarkedNotes.ItemsOf(notes), technique, isOn));
     }
 

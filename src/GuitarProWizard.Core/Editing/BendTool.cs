@@ -132,7 +132,7 @@ public static class BendTool
             return error;
         }
 
-        string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
+        string problem = VelocityNotes.CollectPitched(screen.Score, screen.Selection.Items, out var notes, out _);
         if (problem.Length > 0)
         {
             return problem;

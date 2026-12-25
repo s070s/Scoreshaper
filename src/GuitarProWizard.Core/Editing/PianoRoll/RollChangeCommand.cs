@@ -70,6 +70,9 @@ public sealed class RollChangeCommand(
     private List<SelectedItem> placed = [];
     private List<BarredMove> barredMoves = [];
 
+    /// <summary>Every moved or copied note of a stringed track, for its left-hand finger.</summary>
+    private List<BarredMove> handMoves = [];
+
     /// <summary>A moved note of a beat with a barre line: the plan that writes it and the note as it was.</summary>
     private sealed record BarredMove(int Plan, PlacedNote Source);
 
@@ -247,6 +250,7 @@ public sealed class RollChangeCommand(
 
         var items = SetPlacedAndDynamics(score, plans, written, startsWithNotes);
         var barsWithoutBarre = MoveBarreLines(score, items);
+        int fingersLost = TakeOffFingers(score, items);
         BarRules.Finish(bars);
         // The bars beside the written ones are read for ties only, so an old fault in one of them is no reason to refuse.
         problem = BarRules.Check(bars.Where(bar => written.ChangedBars.Contains((int)bar.Index)));
@@ -258,7 +262,7 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(problem);
         }
 
-        Notice = string.Join(" ", new[] { layout.Notice, BarreLine.Sentence(barsWithoutBarre) }.Where(text => text.Length > 0));
+        Notice = string.Join(" ", new[] { layout.Notice, BarreLine.Sentence(barsWithoutBarre, fingersLost) }.Where(text => text.Length > 0));
         NoteCommand.RefreshBars(bars);
         return EditResult.Done(written.ChangedBars);
     }
@@ -371,6 +375,8 @@ public sealed class RollChangeCommand(
 
         var notesAsRead = layout.Notes.ToList();
         barredMoves = BarredBeatsTaken(sources, notesAsRead);
+        handMoves = [.. sources.Select((source, index) => (source, index))
+            .Where(entry => entry.source is { StringNumber: not null, Template.IsDead: false }).Select(entry => new BarredMove(entry.index, entry.source!))];
         removed.ForEach(note => layout.Notes.Remove(note));
         for (int index = 0; index < additions.Count; index++)
         {
@@ -626,6 +632,29 @@ public sealed class RollChangeCommand(
             .Where(beat => BarreLine.Follow(beat.Key, beat.Select(place => (place.Note, place.String, place.Fret)).ToList()))
             .Select(beat => (int)beat.Key.Voice.Bar.Index + 1)
             .ToList();
+    }
+
+    /// <summary>The finger rule of <see cref="BarreLine.TakeOffFingers"/> for the written notes, those of one old beat together; how many notes lost one.</summary>
+    private int TakeOffFingers(Score score, SelectedItem?[] items)
+    {
+        int count = 0;
+        foreach (var oldBeat in handMoves.GroupBy(move => move.Source.WrittenStart))
+        {
+            var places = oldBeat.Select(move => (Note: WrittenNote(score, items[move.Plan]), move.Source))
+                .Where(entry => entry.Note is { IsStringed: true })
+                .Select(entry => (entry.Note!, entry.Source.StringNumber!.Value, (int)entry.Source.Template.Fret))
+                .ToList();
+            var lost = BarreLine.TakeOffFingers(places);
+            // A held note has its finger on every tied part.
+            foreach (var piece in lost.SelectMany(SkipRules.TieOf))
+            {
+                piece.LeftHandFinger = Fingers.Unknown;
+            }
+
+            count += lost.Count;
+        }
+
+        return count;
     }
 
     private static Note? WrittenNote(Score score, SelectedItem? item) =>

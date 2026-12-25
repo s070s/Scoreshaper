@@ -73,10 +73,10 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         boxes.Plan(staff);
         snapshot = BeatSnapshot.Take(beats);
         (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);
-        var barsWithoutBarre = new List<int>();
+        var losses = new HandLosses();
         if (placements is not null)
         {
-            barsWithoutBarre = Repitcher.ApplyPlacements(staff, placements, 0, shift);
+            losses = Repitcher.ApplyPlacements(staff, placements, 0, shift);
         }
         else
         {
@@ -100,7 +100,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 
         NoteCommand.RefreshBars(snapshot.Bars);
         boxes.Write(staff, shift);
-        return barsWithoutBarre.Count > 0 ? result with { Message = BarreLine.Sentence(barsWithoutBarre) } : result;
+        string lost = losses.Sentence();
+        return lost.Length > 0 ? result with { Message = lost } : result;
     }
 
     public void Undo(Score score)

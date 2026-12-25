@@ -35,7 +35,7 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || IsKeptByGuitarPro(note)));
+        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))));
         if (!isPlayable)
         {
             return EffectPlan.Skip;
@@ -52,21 +52,6 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         }
 
         return notes.Any(note => Note.NextNoteOnSameLine(note) is null) ? SkipReason.NoNoteAfter : SkipReason.SlideTooFar;
-    }
-
-    /// <summary>
-    /// Whether a Guitar Pro file keeps a shift or legato slide of the note. alphaTab links the slide to its target when it reads the file, bar by bar,
-    /// before the beats of the next bar are chained: it finds a target in the same bar, or the first beat of the next bar, and drops the slide otherwise.
-    /// </summary>
-    private static bool IsKeptByGuitarPro(Note note)
-    {
-        if (Note.NextNoteOnSameLine(note) is not { } target)
-        {
-            return false;
-        }
-
-        int barsAhead = (int)(target.Beat.Voice.Bar.Index - note.Beat.Voice.Bar.Index);
-        return barsAhead == 0 || (barsAhead == 1 && target.Beat.Index == 0);
     }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)

@@ -22,7 +22,7 @@ public sealed class BendCommand(IReadOnlyList<SelectedItem> items, BendSettings 
             return EditResult.Refused(problem);
         }
 
-        problem = VelocityNotes.Collect(score, items, out var notes);
+        problem = VelocityNotes.CollectPitched(score, items, out var notes, out string skipped);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -40,7 +40,7 @@ public sealed class BendCommand(IReadOnlyList<SelectedItem> items, BendSettings 
             }
         }
 
-        return changes.Any ? changes.Done() : EditResult.Refused("The selected notes have this bend already.");
+        return changes.Any ? changes.Done(skipped) : EditResult.Refused("The selected notes have this bend already.");
     }
 
     public void Undo(Score score) => changes.Undo();

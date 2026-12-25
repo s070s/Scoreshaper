@@ -261,6 +261,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         {
             StaffPitch.ShiftTrill(note, placedFret - (int)note.Fret);
             note.Fret = placedFret;
+            BarreLine.TakeFingerOffOpenString(note);
         }
 
         beat.GetNoteOnString(placedString)!.AccidentalMode = accidental;
@@ -408,10 +409,9 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
 
     protected override void Change(Beat beat)
     {
-        if (PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)]))
-        {
-            Notice = BarreLine.Sentence([(int)beat.Voice.Bar.Index + 1]);
-        }
+        var losses = new HandLosses();
+        PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)], losses: losses);
+        Notice = losses.Sentence();
     }
 }
 
@@ -759,14 +759,11 @@ internal static class MovePlanner
     public static EditResult Write(List<(Beat Beat, List<NoteMove> Moves)> plan, out BeatSnapshot snapshot, Action? alsoChange = null, IEnumerable<Beat>? alsoSaved = null)
     {
         snapshot = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(alsoSaved ?? []).Distinct());
-        var barsWithoutBarre = new List<int>();
+        var losses = new HandLosses();
         foreach (var (beat, moves) in plan)
         {
             moves.ForEach(move => StaffPitch.ShiftTrill(move.Note, move.Pitch - (int)move.Note.RealValueWithoutHarmonic));
-            if (NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList()))
-            {
-                barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
-            }
+            NoteCommand.PlaceNotes(beat, moves.Select(move => (move.Note, move.String, move.Fret)).ToList(), losses: losses);
         }
 
         alsoChange?.Invoke();
@@ -784,7 +781,8 @@ internal static class MovePlanner
             NoteCommand.RefreshBars(snapshot.Bars);
         }
 
-        return result.Success && barsWithoutBarre.Count > 0 ? result with { Message = BarreLine.Sentence(barsWithoutBarre) } : result;
+        string lost = losses.Sentence();
+        return result.Success && lost.Length > 0 ? result with { Message = lost } : result;
     }
 
     private static string RefusalFor(Beat beat, int pitch)

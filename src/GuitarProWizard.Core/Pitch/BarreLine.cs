@@ -40,8 +40,44 @@ internal static class BarreLine
         return true;
     }
 
-    /// <summary>The sentence about the barre lines taken off in these bars (numbered from 1); "" when none was.</summary>
-    public static string Sentence(IEnumerable<int> barNumbers)
+    /// <summary>
+    /// Call after the notes moved, with the places of one beat. Left-hand finger numbers belong to a hand shape: they stay while the notes keep their
+    /// strings and stay fretted. A note that changed its string or went to an open string loses its finger, and every note of a beat does when one of
+    /// its open strings became fretted. Returns the notes that lost one.
+    /// </summary>
+    public static List<Note> TakeOffFingers(IReadOnlyList<(Note Note, int String, int Fret)> before, int stringShift = 0)
+    {
+        bool openBecameFretted = before.Any(place => place.Fret == 0 && place.Note.Fret > 0);
+        var lost = before
+            .Where(place => openBecameFretted || place.Note.String != place.String + stringShift || (place.Fret > 0 && place.Note.Fret == 0))
+            .Select(place => place.Note)
+            .Where(note => note.LeftHandFinger != Fingers.Unknown)
+            .ToList();
+        lost.ForEach(note => note.LeftHandFinger = Fingers.Unknown);
+        return lost;
+    }
+
+    /// <summary>For one note that got another fret on its own string, the rest of its chord unmoved: an open string takes no finger.</summary>
+    public static void TakeFingerOffOpenString(Note note)
+    {
+        if (note.Fret == 0)
+        {
+            note.LeftHandFinger = Fingers.Unknown;
+        }
+    }
+
+    /// <summary>The sentences about the barre lines taken off in these bars (numbered from 1) and about the finger numbers taken off; "" when none was.</summary>
+    public static string Sentence(IEnumerable<int> barNumbers, int fingers = 0) =>
+        string.Join(" ", new[] { BarreSentence(barNumbers), FingerSentence(fingers) }.Where(part => part.Length > 0));
+
+    private static string FingerSentence(int fingers) => fingers switch
+    {
+        0 => "",
+        1 => "1 finger number was taken off, because the note is played in another place now.",
+        _ => $"{fingers} finger numbers were taken off, because the notes are played in another place now.",
+    };
+
+    private static string BarreSentence(IEnumerable<int> barNumbers)
     {
         var bars = barNumbers.Distinct().Order().ToList();
         if (bars.Count == 0)
@@ -57,4 +93,42 @@ internal static class BarreLine
         string more = bars.Count > MostBarsNamed ? $" and {bars.Count - MostBarsNamed} more" : "";
         return $"The barre lines in bars {string.Join(", ", bars.Take(MostBarsNamed))}{more} were taken off, because their notes moved to other places.";
     }
+}
+
+/// <summary>What the notes of a change lost because the hand plays them elsewhere now: barre lines and left-hand finger numbers.</summary>
+internal sealed class HandLosses
+{
+    private readonly List<int> barsWithoutBarre = [];
+    private int fingers;
+
+    /// <summary>Call after the notes of the beat moved, with <see cref="BarreLine.PlacesOf"/> read before.</summary>
+    public void Follow(Beat beat, IReadOnlyList<(Note Note, int String, int Fret)> before, int stringShift = 0)
+    {
+        if (BarreLine.Follow(beat, before, stringShift))
+        {
+            barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
+        }
+
+        fingers += BarreLine.TakeOffFingers(before, stringShift).Count;
+    }
+
+    /// <summary>For a beat that goes to a track without strings: there is no hand on strings there. Call while its notes are still on their strings.</summary>
+    public void LeaveStrings(Beat beat)
+    {
+        if (beat.BarreShape != BarreShape.None)
+        {
+            beat.BarreShape = BarreShape.None;
+            beat.BarreFret = -1;
+            barsWithoutBarre.Add((int)beat.Voice.Bar.Index + 1);
+        }
+
+        foreach (var note in beat.Notes.Where(note => note.LeftHandFinger != Fingers.Unknown))
+        {
+            note.LeftHandFinger = Fingers.Unknown;
+            fingers++;
+        }
+    }
+
+    /// <summary>"" when nothing was lost.</summary>
+    public string Sentence() => BarreLine.Sentence(barsWithoutBarre, fingers);
 }

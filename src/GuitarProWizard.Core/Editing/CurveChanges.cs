@@ -31,7 +31,12 @@ internal sealed class CurveChanges
     }
 
     /// <summary>The result of a command that changed something, with the sentence about replaced slides.</summary>
-    public EditResult Done() => BendSlideExclusion.Say(EditResult.Done(Bars), replacedSlides, "bend", "slide");
+    public EditResult Done(string alsoSay = "")
+    {
+        var result = BendSlideExclusion.Say(EditResult.Done(Bars), replacedSlides, "bend", "slide");
+        string message = string.Join(" ", new[] { result.Message, alsoSay }.Where(part => part.Length > 0));
+        return result with { Message = message };
+    }
 
     /// <summary>
     /// Gives the note these values; false (and nothing written) when it already has them. <paramref name="bendUnder"/> is the bend under a vibrato

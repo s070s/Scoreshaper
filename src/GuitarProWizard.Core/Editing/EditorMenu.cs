@@ -226,7 +226,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return
         [
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
-            Key(EditorAction.InsertBar, () => screen.Apply(new InsertBarsCommand(bar, 1, cutsHeldNotes: true))),
+            Key(EditorAction.InsertBar, () => screen.Apply(new InsertBarsCommand(bar, 1, cutsHeldNotes: true, isChosenByUser: true))),
             Key(EditorAction.InsertBarAfter, () => InsertBarsAfter(bar)),
             Key(EditorAction.DeleteBar, () => DeleteBars(bar)),
             Key(EditorAction.ClearBar),
@@ -364,7 +364,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private EditResult InsertBarsAfter(int bar)
     {
         int? count = askBarCount is null ? 1 : askBarCount();
-        return count is { } howMany ? screen.Apply(new InsertBarsCommand(bar + 1, howMany, cutsHeldNotes: true)) : EditResult.Done([]);
+        return count is { } howMany ? screen.Apply(new InsertBarsCommand(bar + 1, howMany, cutsHeldNotes: true, isChosenByUser: true)) : EditResult.Done([]);
     }
 
     /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the bar the menu was opened for.</summary>

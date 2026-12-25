@@ -67,6 +67,7 @@ public enum SkipReason
 
     /// <summary>A shift or legato slide whose next note on the string is too far on for a Guitar Pro file to keep the slide.</summary>
     SlideTooFar,
+    HammerTooFar,
 
     /// <summary>Two notes of a beat on a track without strings would get the same pitch.</summary>
     EqualNotes,
@@ -224,6 +225,7 @@ public static class SkipRules
         SkipReason.NotHiHat => "with no hi-hat hit selected",
         SkipReason.NotSnare => "with no snare hit selected",
         SkipReason.SlideTooFar => "whose next note on the same string is too far on for a Guitar Pro file to keep the slide",
+        SkipReason.HammerTooFar => "whose next note on the same string is too far on for a hammer-on or pull-off in a Guitar Pro file",
         SkipReason.EqualNotes => "where two notes would get the same pitch",
         _ => "with a note that cannot be played there",
     };
@@ -252,6 +254,7 @@ public static class SkipRules
         SkipReason.NotSnare => "Select snare hits; a rim shot is a snare hit.",
         SkipReason.EqualNotes => "A track without strings has each pitch once in a chord: choose another setting, or select only one of the two notes.",
         SkipReason.SlideTooFar => "A Guitar Pro file keeps a slide only to a note in the same bar or on the first beat of the next bar: put the note to slide to there, or choose a slide in or out.",
+        SkipReason.HammerTooFar => "A Guitar Pro file keeps a hammer-on or pull-off only to a note in the same bar or on the first beat of the next bar: put the note it goes to there.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

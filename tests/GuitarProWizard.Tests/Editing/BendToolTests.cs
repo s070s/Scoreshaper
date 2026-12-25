@@ -1,5 +1,8 @@
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -182,5 +185,57 @@ public class BendToolTests
         Assert.True(line.Run!().Success);
         Assert.NotEmpty(WheelOf(screen, 0));
         Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    private const string GuitarAndDrums = "\\title \"T\" . \\track \"G\" :4 5.6 r r r | \\track \"D\" \\instrument percussion :4 42 r r r |";
+
+    private const int CentredWheel = 8192;
+
+    private static SelectedItem FirstBeatOfTrack(int track) => new(new BeatPosition(track, 0, 0, 0, 0), null);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DrumHits_AreLeftAlone_AndNamed(bool isRamp)
+    {
+        var score = TestSongs.FromAlphaTex(GuitarAndDrums);
+        SelectedItem[] both = [FirstBeatOfTrack(0), FirstBeatOfTrack(1)];
+        IEditCommand command = isRamp ? new BendRampCommand(both, 100, 200, RampCurve.Straight, 100) : new BendCommand(both, new BendSettings());
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("Skipped 1 beat on a drum track: bar 1 beat 1.", result.Message);
+        var drum = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Empty(NotePerformances.Get(drum)?.Wheel ?? []);
+        var midi = MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)));
+        Assert.DoesNotContain(midi.GetTimedEvents(), timed => timed.Event is PitchBendEvent bend && (int)bend.Channel == 9 && bend.PitchValue != CentredWheel);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyDrumHits_AreRefused(bool isRamp)
+    {
+        var score = TestSongs.FromAlphaTex(GuitarAndDrums);
+        SelectedItem[] drums = [FirstBeatOfTrack(1)];
+        IEditCommand command = isRamp ? new BendRampCommand(drums, 100, 200, RampCurve.Straight, 100) : new BendCommand(drums, new BendSettings());
+
+        var result = command.Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(RollCurveCommand.DrumRefusal, result.Message);
+    }
+
+    [Theory]
+    [InlineData(EditorAction.Bend, "1 note gets")]
+    [InlineData(EditorAction.BendRamp, "1 note goes")]
+    public void ThePreview_CountsOnlyTheNotesThatGetACurve(EditorAction action, string start)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(GuitarAndDrums), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 1, 0, 0);
+        var tool = EditorTools.Registry.ForAction(action)!;
+
+        Assert.StartsWith(start, tool.Preview!(screen, ToolValues.Defaults(tool.Fields)));
     }
 }

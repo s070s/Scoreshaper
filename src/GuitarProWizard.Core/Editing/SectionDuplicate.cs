@@ -61,15 +61,17 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         copyMarker.WriteTo(bars[last + 1]);
         StartAtSectionTempo(bars[last + 1], tempoAtStart, tempoAtEnd);
         BarLayout.Relink(score);
+        insert.GiveBackMarksBefore();
         CopyMusic(score, first, last, count);
         CarriedSounds.Carry(score, last + 1, CarriedSounds.ReadForCopy(score, first, last + 1));
         var struck = StrikeHeldIntoCopy(score, first, count);
         KeepCutTies(insert.Cuts, first, last, count);
         BarLayout.Settle(score, last + 1, count);
+        string droppedMarks = insert.JudgeMarksBefore(score);
         var newBars = BarLayout.Neighbourhood(score, last + 1, count);
         NoteCommand.RefreshBars(newBars);
         name = $"Duplicate section {(marker.Label.Length > 0 ? marker.Label : $"at bar {first + 1}")}";
-        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = StruckSentence(struck) };
+        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = string.Join(" ", new[] { StruckSentence(struck), droppedMarks }.Where(part => part.Length > 0)) };
     }
 
     public void Undo(Score score) => insert?.Undo(score);

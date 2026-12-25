@@ -33,7 +33,7 @@ public static class BendRampTool
     /// <summary>The sentence under the settings: the ramp and how many notes it covers.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
+        string problem = VelocityNotes.CollectPitched(screen.Score, screen.Selection.Items, out var notes, out _);
         if (problem.Length > 0)
         {
             return problem;

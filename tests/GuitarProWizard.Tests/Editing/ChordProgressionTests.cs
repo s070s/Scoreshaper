@@ -43,9 +43,33 @@ public class ChordProgressionTests
     public void AScaleWithoutSevenNotes_AndAnEmptyText_AreRefused()
     {
         Assert.Null(ChordProgression.Parse("I V", Key("Major Pentatonic", CRoot), out string scaleProblem));
-        Assert.Equal("Roman numerals need a scale of seven notes: Major Pentatonic has 5.", scaleProblem);
+        Assert.Equal("I is a Roman numeral and needs a scale of seven notes: Major Pentatonic has 5. Choose chord names instead.", scaleProblem);
         Assert.Null(ChordProgression.Parse("  ", Key("Major", CRoot), out string emptyProblem));
         Assert.Equal("Add a chord with + Chord.", emptyProblem);
+    }
+
+    [Fact]
+    public void ChordNames_AreAcceptedInAScaleWithoutSevenNotes_AndANumeralIsNamed()
+    {
+        var pentatonic = Key("Minor Pentatonic", ARoot);
+        Assert.Equal(["Am", "C", "G"], Names("Am C G", pentatonic));
+
+        Assert.Null(ChordProgression.Parse("Am IV", pentatonic, out string problem));
+
+        Assert.Equal("IV is a Roman numeral and needs a scale of seven notes: Minor Pentatonic has 5. Choose chord names instead.", problem);
+    }
+
+    [Fact]
+    public void EveryChordThatFitsAScale_IsAcceptedInThatScale()
+    {
+        foreach (var key in ScaleTable.All.SelectMany(scale => Enumerable.Range(0, 12).Select(root => new ScaleChoice(scale, root))))
+        {
+            string typed = string.Join(" ", ChordFit.For(key).Select(chord => chord.Text));
+            if (typed.Length > 0)
+            {
+                Assert.True(ChordProgression.Parse(typed, key, out string problem) is not null, $"{key.Scale.Name} {key.Root}: {problem}");
+            }
+        }
     }
 
     private const string EmptyC = "\\title \"T\" . r.1 | r.1 | r.1 | r.1 |";
