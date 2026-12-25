@@ -94,6 +94,8 @@ Files
 - Older Guitar Pro songs show their tunings above the music again, and Show and Hide in Track names work for them.
 - Lyrics of old Guitar Pro songs (.gp3, .gp4, .gp5) stand under the right notes: held and grace notes take no syllable.
 - Export selection MIDI writes every staff and voice, so also the left hand of a piano, and held notes with their full length; New part keeps ties.
+- The watch folder no longer writes over the parts of a song with the same name from another songs folder.
+- Print sends only the pages typed in the print window; Cancel no longer shows a problem, and a printer that does not take the pages gets a plain sentence.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -116,6 +118,7 @@ Sound
 - Audio export of selected bars keeps the first note of the selection and leaves out the first note after it at every tempo.
 - Loops, the speed trainer and recordings no longer stop in closing rests, and a recording goes on past the last bar until you stop it.
 - A recording that is the first sound of the session waits for the sounds, and the cursor no longer jumps to bar 1 while they load.
+- A stretch of a recording with no clear beat is counted at the speed around it instead of being squeezed into one beat, and the page says so.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
