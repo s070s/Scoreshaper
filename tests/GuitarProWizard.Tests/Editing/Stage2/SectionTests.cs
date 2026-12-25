@@ -63,7 +63,7 @@ public class SectionTests
 
         var bars = BarInfoReader.Read(TestSongs.RoundTrip(score));
 
-        Assert.Equal(["Intro", null, "B", null], bars.Select(bar => bar.Marker));
+        Assert.Equal(["A Intro", null, "B", null], bars.Select(bar => bar.Marker));
     }
 
     [Fact]

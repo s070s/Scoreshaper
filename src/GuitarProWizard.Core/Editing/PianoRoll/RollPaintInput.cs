@@ -60,7 +60,7 @@ public sealed record RollRulerMarks(
                 repeats.Add((bar, false));
             }
 
-            string sectionName = SectionName(masterBar.Section);
+            string sectionName = SectionMarker.TitleOf(masterBar.Section);
             if (sectionName.Length > 0)
             {
                 sections.Add((bar, sectionName));
@@ -88,17 +88,6 @@ public sealed record RollRulerMarks(
         }
 
         return [.. names.Select(pair => (pair.Key, pair.Value))];
-    }
-
-    /// <summary>The name of a section as the score shows it: its text, else its short marker (A, B, Verse); "" when it has neither.</summary>
-    private static string SectionName(Section? section)
-    {
-        if (section is null)
-        {
-            return "";
-        }
-
-        return !string.IsNullOrWhiteSpace(section.Text) ? section.Text.Trim() : (section.Marker ?? "").Trim();
     }
 }
 

@@ -43,15 +43,9 @@ public static class BarInfoReader
             bool timeChange = previous != null
                 && (previous.TimeSignatureNumerator != masterBar.TimeSignatureNumerator
                     || previous.TimeSignatureDenominator != masterBar.TimeSignatureDenominator);
-            string? marker = masterBar.Section?.Text;
-            if (string.IsNullOrWhiteSpace(marker))
-            {
-                marker = masterBar.Section?.Marker;
-            }
-
             bars.Add(new BarInfo(
                 (int)masterBar.Index,
-                masterBar.Section == null ? null : (marker ?? "").Trim(),
+                masterBar.Section == null ? null : Editing.SectionMarker.TitleOf(masterBar.Section),
                 masterBar.IsRepeatStart,
                 masterBar.IsRepeatEnd,
                 (int)masterBar.RepeatCount,

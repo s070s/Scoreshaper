@@ -91,7 +91,7 @@ public sealed class SongOverview(EditorScreen screen)
         filled = score.Tracks.Select(track => Enumerable.Range(0, BarCount).Select(bar => HasNotes(track, bar)).ToArray()).ToArray();
         marks = MarksOf(score);
         labels = [.. score.MasterBars.Select(masterBar => (Bar: (int)masterBar.Index, Marker: SectionMarker.Of(masterBar)))
-            .Where(entry => entry.Marker.HasSection).Select(entry => (entry.Bar, $"{entry.Marker.Letter} {entry.Marker.Name}".Trim()))];
+            .Where(entry => entry.Marker.HasSection).Select(entry => (entry.Bar, entry.Marker.Title))];
         builtRevision = screen.History.SongRevision;
         RefreshSelection();
     }

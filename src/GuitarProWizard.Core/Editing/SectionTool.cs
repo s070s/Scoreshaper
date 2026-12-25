@@ -19,6 +19,12 @@ public sealed record SectionMarker(string Letter, string Name, bool Segno = fals
 
     public static SectionMarker None { get; } = new("", "");
 
+    /// <summary>Letter and name together ("A Verse"), or the one of them there is: what the sheet, the strips and the parts call the section.</summary>
+    public string Title => $"{Letter} {Name}".Trim();
+
+    /// <summary>The <see cref="Title"/> of the section; "" when there is none.</summary>
+    public static string TitleOf(Section? section) => new SectionMarker((section?.Marker ?? "").Trim(), (section?.Text ?? "").Trim()).Title;
+
     public bool HasSection => Letter.Length > 0 || Name.Length > 0;
 
     public bool IsEmpty => !HasSection && !Segno && !Coda && !Fine && !DoubleCoda;
