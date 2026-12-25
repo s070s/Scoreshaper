@@ -173,6 +173,34 @@ public sealed class SameMusicNotesTests
     }
 
     [Theory]
+    [InlineData(CompareMode.Exact)]
+    [InlineData(CompareMode.NotesAndRhythm)]
+    public void NotesTiedInsideABar_AreTheOneLongNote(CompareMode mode)
+    {
+        Assert.Equal(Bar(Song(":2 3.6 r |"), 0, mode), Bar(Song(":4 3.6 -.6 :2 r |"), 0, mode));
+        Assert.Equal(Bar(Song(":1 3.6 |"), 0, mode), Bar(Song(":4 3.6 -.6 -.6 -.6 |"), 0, mode));
+        Assert.Equal(Bar(Song(":4 3.6 r r r |"), 0, mode), Bar(Swung(":8 3.6 -.6 :4 r r r |", TripletFeel.Triplet8th), 0, mode));
+        Assert.Empty(SongCompare.Find(Song(":4 3.6 -.6 :2 r |"), Song(":2 3.6 r |")).Differences);
+    }
+
+    [Fact]
+    public void AMarkOnTheHeldPartOfATie_StaysADifferenceInExact()
+    {
+        Assert.NotEqual(Bar(Song(":1 3.6 |")), Bar(Song(":2 3.6 -.6{v} |")));
+    }
+
+    [Fact]
+    public void ANoteHeldOverTheBarLine_LeavesItsBarNotEmpty_AndCountsInTheSecondBarOfAPart()
+    {
+        var held = Song(":1 3.6 | :2 -.6 -.6 |");
+        var struck = Song(":1 3.6 | :1 3.6 |");
+
+        Assert.False(MusicReader.Read(held, [0], CompareMode.NotesAndRhythm).IsBarEmpty(1));
+        Assert.NotEqual(Key(struck, 0, 1), Key(held, 0, 1));
+        Assert.Equal(Key(struck, 1), Key(held, 1));
+    }
+
+    [Theory]
     [InlineData(46)]
     [InlineData(38)]
     [InlineData(49)]

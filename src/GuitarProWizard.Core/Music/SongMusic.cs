@@ -3,8 +3,9 @@ namespace GuitarProWizard.Core.Music;
 /// <summary>
 /// One sounding note inside a bar. Start and Duration are MIDI ticks (960 per quarter) relative to the bar start.
 /// Pitch is the sounding MIDI pitch, or the drum sound number on drum tracks.
-/// Technique is empty when comparing "Notes and rhythm"; with "Exact" it lists techniques and dynamics. In both it ends
-/// with a mark when the note is tied to a note before it (see <see cref="MusicReader"/>).
+/// Technique is empty when comparing "Notes and rhythm"; with "Exact" it lists techniques and dynamics. Notes tied inside
+/// a bar are one long note; in both choices Technique ends with a mark when the note is tied to an earlier note that it
+/// does not follow straight on (see <see cref="MusicReader"/>).
 /// </summary>
 public readonly record struct NoteEvent(int Start, int Duration, int Pitch, string Technique);
 
@@ -35,6 +36,9 @@ public sealed class SongMusic
 {
     public required IReadOnlyList<TrackMusic> Tracks { get; init; }
     public required int BarCount { get; init; }
+
+    /// <summary>The time signature of each bar: bars of another length are other music.</summary>
+    public required IReadOnlyList<(int Beats, int Unit)> Meters { get; init; }
 
     /// <summary>
     /// The tracks that play a note in one of these bars, so a silent track makes no other music; every track when none

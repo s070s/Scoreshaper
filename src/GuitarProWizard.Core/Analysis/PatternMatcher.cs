@@ -13,7 +13,6 @@ public sealed class PatternMatcher : IMusicComparer
     public const int AllTracks = -1;
 
     private const int FullSimilarityPercent = 100;
-    private const int EmptyBarKey = 0;
 
     // Bar keys are built on first use; they are a cheap "can these bars match at all?" filter.
     private int[][]? barKeysByTrack;
@@ -42,7 +41,7 @@ public sealed class PatternMatcher : IMusicComparer
     /// </summary>
     public BlockMatch Compare(int trackPositionA, IReadOnlyList<int> barsA, int trackPositionB, IReadOnlyList<int> barsB)
     {
-        if (barsA.Count != barsB.Count)
+        if (barsA.Count != barsB.Count || !HaveSameMeters(barsA, barsB))
         {
             return new BlockMatch(false, 0);
         }
@@ -97,6 +96,20 @@ public sealed class PatternMatcher : IMusicComparer
         for (int offset = 0; offset < length; offset++)
         {
             if (BarKey(trackA, barsA[startA + offset]) != BarKey(trackB, barsB[startB + offset]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Each pair of bars has the same time signature, so a 3/4 bar is no repeat of a 4/4 bar, also when both are silent.</summary>
+    private bool HaveSameMeters(IReadOnlyList<int> barsA, IReadOnlyList<int> barsB)
+    {
+        for (int offset = 0; offset < barsA.Count; offset++)
+        {
+            if (Music.Meters[barsA[offset]] != Music.Meters[barsB[offset]])
             {
                 return false;
             }
@@ -294,7 +307,7 @@ public sealed class PatternMatcher : IMusicComparer
             keys[trackPosition] = new int[Music.BarCount];
             for (int barIndex = 0; barIndex < Music.BarCount; barIndex++)
             {
-                keys[trackPosition][barIndex] = ComputeBarKey(track, track.Bars[barIndex].Notes);
+                keys[trackPosition][barIndex] = ComputeBarKey(track, barIndex);
             }
         }
 
@@ -322,16 +335,18 @@ public sealed class PatternMatcher : IMusicComparer
     /// When copies may be moved, pitches are stored relative to the bar's first note so that moved copies get the
     /// same key; octave-only matching also keeps the first note's pitch class.
     /// </summary>
-    private int ComputeBarKey(TrackMusic track, IReadOnlyList<NoteEvent> notes)
+    private int ComputeBarKey(TrackMusic track, int barIndex)
     {
+        var notes = track.Bars[barIndex].Notes;
         if (notes.Count == 0)
         {
-            return EmptyBarKey;
+            return Music.Meters[barIndex].GetHashCode();
         }
 
         bool relativePitches = TranspositionAllowed && !track.IsDrums;
         int basePitch = relativePitches ? notes[0].Pitch : 0;
         var hash = new HashCode();
+        hash.Add(Music.Meters[barIndex]);
         if (relativePitches && !Settings.TransposedCopiesMatch)
         {
             hash.Add(((notes[0].Pitch % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave);

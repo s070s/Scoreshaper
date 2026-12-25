@@ -39,7 +39,8 @@ public static class DuplicateTestHelpers
         Bars = bars,
     };
 
-    public static SongMusic Song(params TrackMusic[] tracks) => new() { Tracks = tracks, BarCount = tracks[0].Bars.Count };
+    public static SongMusic Song(params TrackMusic[] tracks) =>
+        new() { Tracks = tracks, BarCount = tracks[0].Bars.Count, Meters = [.. Enumerable.Repeat((4, 4), tracks[0].Bars.Count)] };
 
     /// <summary>Analysis of track 0 with Patterns found by PatternFinder and repeat blocks given by hand.</summary>
     public static SongAnalysis Analysis(Score score, MatchSettings match, params RepeatBlock[] repeatBlocks)

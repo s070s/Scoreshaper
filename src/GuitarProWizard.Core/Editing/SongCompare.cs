@@ -121,7 +121,9 @@ public static class SongCompare
             return null;
         }
 
-        bool isSamePitch = first.Notes.Select(note => note.Pitch).Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Order());
+        // A held note against the same note struck twice has another count of notes, but each pitch sounds as long.
+        bool isSamePitch = first.Notes.Select(note => note.Pitch).Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Order())
+            || SoundingTimes(first).SequenceEqual(SoundingTimes(second));
         bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Order().SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Order());
         if (isSameShape)
         {
@@ -131,4 +133,7 @@ public static class SongCompare
 
         return isSamePitch ? LengthDiffers : PitchAndLengthDiffer;
     }
+
+    private static IEnumerable<(int Pitch, int Ticks)> SoundingTimes(BarMusic bar) =>
+        bar.Notes.GroupBy(note => note.Pitch).Select(pitch => (pitch.Key, pitch.Sum(note => note.Duration))).Order();
 }

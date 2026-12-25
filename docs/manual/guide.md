@@ -166,7 +166,8 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
    **Delete results…** (under **More**) clears the list too.
 
 What counts as the same riff: the same notes, rhythm, playing techniques, dynamics and time signature, also when
-it is played in another key or octave. A held (tied) note is not a struck one, a swung bar is not a straight one, the
+it is played in another key or octave. A held (tied) note is not a struck one (two notes tied inside a bar are the one
+long note they sound like), a swung bar is not a straight one, the
 height of a bend, the note of a trill, a strum, a fade or a half-open hi-hat make another riff, and a silent track
 makes none. Riffs are compared within one kind of instrument (guitar riffs with guitar
 riffs, bass with bass); drum grooves count as the same only with the same drums and rhythm. Bars in which the track

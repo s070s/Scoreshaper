@@ -38,7 +38,7 @@ public static class SplitTestData
     /// <summary>Analysis with no tracks; by default every bar holds different music.</summary>
     public static SongAnalysis Analysis(IReadOnlyList<BarInfo> bars, int[]? musicIds = null)
     {
-        var music = new SongMusic { Tracks = [], BarCount = bars.Count };
+        var music = new SongMusic { Tracks = [], BarCount = bars.Count, Meters = [.. Enumerable.Repeat((4, 4), bars.Count)] };
         return new SongAnalysis
         {
             Bars = bars,

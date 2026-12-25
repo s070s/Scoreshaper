@@ -145,6 +145,21 @@ public class PatternMatcherTests
         Assert.False(matcher.Compare(0, [1], 1, [1]).IsSame);
     }
 
+    [Fact]
+    public void BarsOfAnotherTimeSignature_AreNotTheSameMusic_AlsoWhenSilent()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\ts 3 4 :4 0.6 0.6 0.6 | \\ts 4 4 0.6 0.6 0.6 r | 0.6 0.6 0.6 r | \\ts 7 8 r | \\ts 4 4 0.6 0.6 0.6 r | r |");
+        var settings = Settings();
+        var matcher = new PatternMatcher(ReadMusic(score, settings), settings);
+
+        Assert.False(matcher.SameMusic([0], [1]));
+        Assert.True(matcher.SameMusic([1], [2]));
+        Assert.False(matcher.SameMusic([2, 3], [4, 5]));
+        Assert.NotEqual(matcher.BarKey(0, 0), matcher.BarKey(0, 1));
+        Assert.Equal(matcher.BarKey(0, 1), matcher.BarKey(0, 2));
+    }
+
     private static bool Matches(AlphaTab.Model.Score score, int similarityPercent)
     {
         var settings = new MatchSettings { SimilarityPercent = similarityPercent };

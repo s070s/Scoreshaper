@@ -9,8 +9,13 @@ namespace GuitarProWizard.Core.Music;
 /// <summary>Turns alphaTab tracks into plain note lists per bar (bar fingerprints) for analysis and matching.</summary>
 public static class MusicReader
 {
-    /// <summary>Ends the Technique of a note tied to a note before it in the same bar.</summary>
+    /// <summary>Ends the Technique of a note tied to a note before it in the same bar that does not last up to it.</summary>
     public const string TiedMark = "tie;";
+
+    private const string LoudnessMark = "dyn";
+    private const char MarkEnd = ';';
+    // Tick values are cut to whole numbers, so a tuplet's note can end one tick beside the next one.
+    private const int RoundingTicks = 1;
 
     /// <summary>Ends the Technique of a note held over from the bar before; a part that is cut there strikes it.</summary>
     public const string HeldOverMark = "held;";
@@ -40,7 +45,8 @@ public static class MusicReader
             });
         }
 
-        return new SongMusic { Tracks = tracks, BarCount = barCount };
+        var meters = score.MasterBars.Select(bar => ((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator)).ToList();
+        return new SongMusic { Tracks = tracks, BarCount = barCount, Meters = meters };
     }
 
     private static BarMusic ReadBar(Track track, int barIndex, CompareMode compareMode)
@@ -73,7 +79,8 @@ public static class MusicReader
 
     private static void AddVoiceNotes(Voice voice, CompareMode compareMode, List<NoteEvent> notes)
     {
-        var linesInBar = new HashSet<int>();
+        // For each string (or pitch) of this voice: where its last note stands in the list.
+        var lastOnLine = new Dictionary<int, int>();
         foreach (var beat in voice.Beats)
         {
             if (beat.IsRest)
@@ -85,11 +92,34 @@ public static class MusicReader
             foreach (var note in beat.Notes)
             {
                 string technique = compareMode == CompareMode.Exact ? DescribeTechnique(beat, note) : "";
-                bool playedInThisBar = !linesInBar.Add(PartFixer.NoteLine(note));
+                int line = PartFixer.NoteLine(note);
+                bool playedInThisBar = lastOnLine.TryGetValue(line, out int held);
+                if (note.IsTieDestination && playedInThisBar && LastsUpTo(notes[held], start))
+                {
+                    notes[held] = HeldOn(notes[held], start + duration, technique);
+                    continue;
+                }
+
                 string tie = TieText(note, playedInThisBar);
+                lastOnLine[line] = notes.Count;
                 notes.Add(new NoteEvent(start, duration, SoundingPitch(note), technique + tie));
             }
         }
+    }
+
+    private static bool LastsUpTo(NoteEvent earlier, int start) => Math.Abs(earlier.Start + earlier.Duration - start) <= RoundingTicks;
+
+    /// <summary>
+    /// The one long note of a note and the tie that holds it up to <paramref name="end"/>. A mark that only the held part
+    /// has is added; the held part is not struck, so its loudness is not heard.
+    /// </summary>
+    private static NoteEvent HeldOn(NoteEvent earlier, int end, string heldTechnique)
+    {
+        var known = earlier.Technique.Split(MarkEnd);
+        var added = heldTechnique.Split(MarkEnd, StringSplitOptions.RemoveEmptyEntries)
+            .Where(mark => !mark.StartsWith(LoudnessMark, StringComparison.Ordinal) && !known.Contains(mark))
+            .Select(mark => mark + MarkEnd);
+        return earlier with { Duration = end - earlier.Start, Technique = earlier.Technique + string.Concat(added) };
     }
 
     /// <summary>A held note and a struck one are different rhythm, in every compare mode.</summary>
@@ -149,7 +179,7 @@ public static class MusicReader
         if (note.Vibrato == VibratoType.Slight || beat.Vibrato == VibratoType.Slight) text.Append("vib;");
         if (note.Vibrato == VibratoType.Wide || beat.Vibrato == VibratoType.Wide) text.Append("widevib;");
         DescribeDrumStrike(note, text);
-        text.Append("dyn").Append((int)note.Dynamics).Append(';');
+        text.Append(LoudnessMark).Append((int)note.Dynamics).Append(MarkEnd);
         return text.ToString();
     }
 
