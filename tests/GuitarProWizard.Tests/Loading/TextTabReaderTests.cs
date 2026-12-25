@@ -180,7 +180,7 @@ public sealed class TextTabReaderTests : IDisposable
     [Fact]
     public void Read_SeveralTabs_AreTracksInTheOrderOfTheText()
     {
-        string text = Tab(Bar("-5"), Bar("-5")) + "\n" + Tab(Bar("-7"));
+        string text = "  1\n" + Tab(Bar("-5"), Bar("-5")) + "\n  1\n" + Tab(Bar("-7"));
 
         var score = Open(text);
 
@@ -212,13 +212,14 @@ public sealed class TextTabReaderTests : IDisposable
         var result = Read(text);
 
         Assert.Equal(4, result.IgnoredLines);
-        Assert.Equal(2, result.Score!.Tracks.Count);
+        Assert.Single(result.Score!.Tracks);
+        Assert.Equal(2, result.Score.MasterBars.Count);
     }
 
     [Fact]
     public void Read_NoTab_SaysSo_AndOpensNothing()
     {
-        foreach (string text in new[] { "", "Just some words.\nNothing else here.", "e|-0-|\nB|-0-|\nG|-0-|\n", "e|-0-|\nB|-0--|\nG|-0-|\nD|-0-|\n" })
+        foreach (string text in new[] { "", "Just some words.\nNothing else here.", "e|-0-|\nB|-0-|\nG|-0-|\n" })
         {
             var result = Read(text);
 

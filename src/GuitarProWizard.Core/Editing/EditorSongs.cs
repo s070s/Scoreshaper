@@ -113,7 +113,7 @@ public static class EditorSongs
                 }
 
                 score = tab.Score;
-                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count);
+                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count, tab.RowsWithoutNumbers, tab.TracksOfThoseRows);
             }
             else
             {
@@ -158,10 +158,20 @@ public static class EditorSongs
         return string.Join(" ", sentences);
     }
 
-    /// <summary>The notice after a text tab was opened: the rhythm came from the spacing, the lines that were not part of a tab, and what the Song check found.</summary>
-    public static string TextTabNotice(int ignoredLines, int checkProblems)
+    /// <summary>
+    /// The notice after a text tab was opened: the rhythm came from the spacing, how rows without bar numbers were joined, the lines that were not part of a
+    /// tab, and what the Song check found.
+    /// </summary>
+    public static string TextTabNotice(int ignoredLines, int checkProblems, int rowsWithoutNumbers = 0, int tracksOfThoseRows = 0)
     {
         var sentences = new List<string> { "Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth." };
+        // Only when rows were put together: two instruments without names cannot be told from two rows of one.
+        if (rowsWithoutNumbers > tracksOfThoseRows)
+        {
+            string tracks = tracksOfThoseRows == 1 ? "one track" : $"{tracksOfThoseRows} tracks";
+            sentences.Add($"{rowsWithoutNumbers} rows were read as {tracks}.");
+        }
+
         if (ignoredLines > 0)
         {
             sentences.Add(ignoredLines == 1 ? "1 other line of the text was ignored." : $"{ignoredLines} other lines of the text were ignored.");
