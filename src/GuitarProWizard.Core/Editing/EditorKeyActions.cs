@@ -24,6 +24,19 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>Does what the key's row says. <paramref name="keyName"/> is the pressed key (a digit or letter row needs to know which).</summary>
     public EditResult Do(EditorKey key, string keyName)
     {
+        var stepBefore = screen.History.LastCommand;
+        int staffBefore = screen.Cursor.StaffIndex;
+        var result = Perform(key, keyName);
+        if (result.Success)
+        {
+            toolbar.Answer(AnswerTo(key.Action, stepBefore, staffBefore));
+        }
+
+        return result;
+    }
+
+    private EditResult Perform(EditorKey key, string keyName)
+    {
         var cursor = screen.Cursor;
         char typed = EditorKeys.Normalize(keyName)[0];
         return key.Action switch
@@ -90,6 +103,21 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             _ => throw new ArgumentOutOfRangeException(nameof(key), key.Action, "This key has no command."),
         };
     }
+
+    /// <summary>The short sentence a screen reader hears after a key that changed something; "" when the cursor's place says it already.</summary>
+    private string AnswerTo(EditorAction action, IEditCommand? stepBefore, int staffBefore) => action switch
+    {
+        EditorAction.InsertMode => screen.Entry.IsInsertMode ? "Insert mode" : "Overwrite mode",
+        EditorAction.ActiveVoice => $"Voice {screen.Cursor.ActiveVoice + 1}",
+        // A change to another staff of the track is named by the place sentence, which this must not replace.
+        EditorAction.SwitchStaff when screen.Cursor.StaffIndex == staffBefore => screen.Cursor.Kind == StaffKind.Tab ? "Tab" : "Staff",
+        EditorAction.ExtendLeft or EditorAction.ExtendRight or EditorAction.SelectAll or EditorAction.ClearSelection => SpokenAnswers.OfSelection(screen),
+        EditorAction.SelectionMode => SpokenAnswers.OfSelectionMode(screen.Selection.Mode),
+        EditorAction.Copy => $"Copied {SpokenAnswers.SizeOf(screen.Score, Targets())}",
+        EditorAction.Undo => $"Undone: {stepBefore?.Description}",
+        EditorAction.Redo => $"Redone: {screen.History.LastCommand?.Description}",
+        _ => "",
+    };
 
     /// <summary>Does what the action's first key does (the context menu's Cut, Copy, Paste and Delete run through here).</summary>
     public EditResult Do(EditorAction action)

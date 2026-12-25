@@ -180,17 +180,20 @@ public static class SongCheck
             var next = note.Beat.NextBeat?.GetNoteOnString(note.String);
             if (next is null)
             {
-                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {note.String} has no note on the same string after it"));
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} has no note on the same string after it"));
             }
             else if (next.Fret == note.Fret)
             {
                 // A lower fret is a pull-off, which Guitar Pro's H covers too.
-                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {note.String} goes to the same fret"));
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} goes to the same fret"));
             }
         }
 
         return problems;
     }
+
+    /// <summary>The string as Guitar Pro counts it: 1 is the highest.</summary>
+    private static int StringOf(Note note) => StaffPitch.Label(note.Beat.Voice.Bar.Staff, (int)note.String);
 
     // ----- Frets above the track's highest fret -----
 
@@ -202,7 +205,7 @@ public static class SongCheck
             int highest = BarRules.HighestFret(note.Beat.Voice.Bar.Staff);
             if (note.Fret > highest)
             {
-                problems.Add(At(SongCheckKind.HighFret, note.Beat, $"fret {note.Fret} on string {note.String}; this track's frets go up to {highest}"));
+                problems.Add(At(SongCheckKind.HighFret, note.Beat, $"fret {note.Fret} on string {StringOf(note)}; this track's frets go up to {highest}"));
             }
         }
 

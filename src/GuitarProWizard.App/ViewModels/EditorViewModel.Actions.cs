@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Help;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -114,12 +115,15 @@ public sealed partial class EditorViewModel
                 break;
             case EditorAction.ToggleLoop:
                 PlayLoops = !PlayLoops;
+                SayAnswer(PlaySettingWords.Loop(PlayLoops));
                 break;
             case EditorAction.ToggleMetronome:
                 HasMetronome = !HasMetronome;
+                SayAnswer(PlaySettingWords.Metronome(HasMetronome));
                 break;
             case EditorAction.ToggleCountIn:
                 HasCountIn = !HasCountIn;
+                SayAnswer(PlaySettingWords.CountIn(HasCountIn));
                 break;
             case EditorAction.SlowerPlay:
                 StepSpeed(-1);
@@ -129,6 +133,10 @@ public sealed partial class EditorViewModel
                 break;
             case EditorAction.SpeedTrainer:
                 OpenSpeedTrainer();
+                break;
+            case EditorAction.SelectBar:
+                RunMenuLine(action);
+                SayAnswer(SpokenAnswers.OfSelection(screen));
                 break;
             default:
                 RunMenuLine(action);
@@ -400,7 +408,7 @@ public sealed partial class EditorViewModel
         }
 
         var result = StatusPicks.Pick(screen, kind, index);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         UpdateOverlay();
     }
 

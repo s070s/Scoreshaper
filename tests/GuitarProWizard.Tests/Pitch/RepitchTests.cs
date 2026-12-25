@@ -414,7 +414,7 @@ public sealed class RepitchTests
 
         string problem = verifier.Check(clashing);
 
-        Assert.Contains("two notes at the same time are on string 5", problem);
+        Assert.Contains("two notes at the same time are on string 2", problem);
     }
 
     [Theory]

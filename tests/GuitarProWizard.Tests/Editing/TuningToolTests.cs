@@ -229,4 +229,29 @@ public sealed class TuningToolTests : IDisposable
         Assert.Equal([38, 45, 50, 55, 59, 64], Tunings.LowToHigh(screen.Score.Tracks[0].Staves[0]));
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void TheWindow_OpensWithNoStringsAndNoNotes_AfterARunOnAnotherTrack_AndKeepsTheTwoTastes()
+    {
+        var screen = Open("\\track \"One\" :4 0.6 2.5 0.1 0.1 | \\track \"Two\" :4 0.6 2.5 0.1 0.1 |");
+        var tool = EditorTools.Registry.ForId("tuning")!;
+        ToolValues? opened = null;
+        ToolValues? chosen = Values(tuning: "D2 A2 D3 G3 B3 E4", keep: "Keep the frets", end: "High end").With("savedName", "Drop D");
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            opened = request.Values;
+            return chosen;
+        });
+        Assert.True(runner.Run(tool, screen).Success);
+        screen.Cursor.NextTrack();
+        chosen = null;
+
+        runner.Run(tool, screen);
+
+        Assert.Equal(ToolValues.Defaults(tool.Fields).Text("strings"), opened!.Text("strings"));
+        Assert.Equal("", opened.Text("tuning"));
+        Assert.Equal("", opened.Text("savedName"));
+        Assert.Equal("Keep the frets", opened.Text("keep"));
+        Assert.Equal("High end", opened.Text("end"));
+    }
 }

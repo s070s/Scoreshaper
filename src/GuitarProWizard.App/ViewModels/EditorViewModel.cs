@@ -216,7 +216,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Shows what an edit said: a refusal as an Error, the sentence of a finished edit as an Info.</summary>
-    private void ShowResult(EditResult result) => ShowResult(result.Message, result.Success);
+    private void ShowResult(EditResult result)
+    {
+        var line = EditMessage.Of(result);
+        ShowResult(line.Text, success: !line.IsError);
+    }
+
+    /// <summary>Playing again after an edit clears the message line, so the edit's warning is shown once more.</summary>
+    private void ShowWarningAgain(EditResult result)
+    {
+        if (result.Success && result.Message.Length > 0)
+        {
+            ShowResult(result);
+        }
+    }
 
     private void ShowResult(string text, bool success)
     {
@@ -887,7 +900,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bool wasPlaying = transport?.IsPlaying == true;
         int shownTracksBefore = screen.ShownTracks.Count;
         var result = keys.Do(key, keyName);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         ShowActiveTrack(screen.Cursor.Track);
         bool isTrackShownAgain = screen.ShownTracks.Count != shownTracksBefore;
         if (isTrackShownAgain)
@@ -915,6 +928,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             {
                 PlayAgainIfWasPlaying(wasPlaying);
             }
+
+            ShowWarningAgain(result);
         }
 
         if (result.Success && (isPaging || isTrackShownAgain || screen.ShowCursor() || key.Action is EditorAction.Undo or EditorAction.Redo))
@@ -1125,6 +1140,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PublishScoreVoice();
         mouse = null;
         toolbar = null;
+        keptClipboard = EditorClipboard;
         keys = null;
         sidePanel = null;
         menu = null;
@@ -1162,7 +1178,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var result = action(sidePanel);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         if (result.Success && result.ChangedBars.Count == 0)
         {
             // A change that names no bar (a track's name or instrument) can show anywhere: all lines are drawn again.
@@ -1188,7 +1204,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var result = action(toolbar);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         ShowPartNotes();
         if (screen is not null)
         {
@@ -1540,7 +1556,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ApplyPlaySettings();
         mouse = new EditorMouse(screen);
         toolbar = new EditorToolbar(screen);
-        keys = new EditorKeyActions(screen, toolbar) { Clipboard = keys?.Clipboard, ChoosePiece = pieces => PastePieceChooser.Choose(pieces, toolRunner, screen) };
+        keys = new EditorKeyActions(screen, toolbar) { Clipboard = EditorClipboard, ChoosePiece = pieces => PastePieceChooser.Choose(pieces, toolRunner, screen) };
         sidePanel = new EditorSidePanel(screen, toolbar);
         menu = new EditorMenu(screen, toolbar, keys, question => Dialogs.Ask(question, "Delete track"), toolRunner, showKitMap: state => Dialogs.AskKitMap(state, Redraw), askBarCount: Dialogs.AskBarCount, askSound: track => Dialogs.AskSound(screen.Score, track));
         songOverview = new SongOverview(screen);
@@ -1633,7 +1649,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var result = Apply(isVolume ? new SetTrackVolumeCommand(screen.Mixer, track, changed.Volume) : new SetTrackPanCommand(screen.Mixer, track, changed.Pan));
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         ShowTrackStates();
     }
 
@@ -1930,7 +1946,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         var history = screen.History;
-        Status = toolbar.Status(transport?.IsPlaying == true);
+        ShowStatus();
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
@@ -2489,6 +2505,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         PlaySpeedPercent = PlaybackSpeeds.Step(PlaySpeedPercent, steps);
+        SayAnswer(PlaySettingWords.Speed(PlaySpeedPercent));
     }
 
     private void ApplyPlaySettings()
@@ -2607,10 +2624,35 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The status line's spoken sentence follows playing: nothing while it plays, the cursor's place once at pause or stop.</summary>
     private void ShowSpokenPlace()
     {
-        if (toolbar is not null)
+        ShowStatus();
+    }
+
+    private void ShowStatus()
+    {
+        if (toolbar is null)
         {
-            Status = toolbar.Status(transport?.IsPlaying == true);
+            return;
         }
+
+        // A key pressed twice can have the same answer: the line is emptied first, so it is spoken once more.
+        if (toolbar.TakeNewAnswer())
+        {
+            Status = Status with { Spoken = "" };
+        }
+
+        Status = toolbar.Status(transport?.IsPlaying == true);
+    }
+
+    /// <summary>Speaks what a key of the window did, through the status line's hidden live text.</summary>
+    private void SayAnswer(string sentence)
+    {
+        if (toolbar is null)
+        {
+            return;
+        }
+
+        toolbar.Answer(sentence);
+        ShowStatus();
     }
 
     /// <summary>Stops the sound and the timer without touching the cursor (a song change, closing the song).</summary>

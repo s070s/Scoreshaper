@@ -9,7 +9,7 @@ public class EditorKeyBindingsTests
 {
     private const string OneGuitar = "\\title \"Keys\" . \\track \"Guitar\" :4 3.6 3.6 3.6 | :4 0.6 2.5 2.4 3.5 |";
 
-    private static readonly KeyChord FreeKey = new("X", false, false, true);
+    private static readonly KeyChord FreeKey = new("X", true, false, true);
 
     private static IReadOnlyList<EditorKey> RowsOf(Dictionary<string, string> overrides) => EditorKeyOverrides.Apply(EditorKeys.Defaults, overrides);
 
@@ -24,10 +24,10 @@ public class EditorKeyBindingsTests
         Assert.Null(bindings.TrySet(EditorAction.Rest, FreeKey));
 
         var rows = RowsOf(overrides);
-        var row = EditorKeys.Find(rows, "X", false, false, alt: true);
+        var row = EditorKeys.Find(rows, "X", true, false, alt: true);
         Assert.Equal(EditorAction.Rest, row?.Action);
         Assert.Null(EditorKeys.Find(rows, "R", false, false));
-        Assert.Equal("Alt+X", EditorKeys.ShortcutOf(FirstRow(rows, EditorAction.Rest)));
+        Assert.Equal("Ctrl+Alt+X", EditorKeys.ShortcutOf(FirstRow(rows, EditorAction.Rest)));
         Assert.Equal(EditorAction.Rest, EditorKeys.Find(EditorKeys.Defaults, "R", false, false)?.Action);
 
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(OneGuitar), "", SongPlace.New, [], []));
@@ -98,7 +98,7 @@ public class EditorKeyBindingsTests
 
         var rows = RowsOf(overrides);
         Assert.Equal(EditorAction.Dot, EditorKeys.Find(rows, "R", false, false)?.Action);
-        Assert.Equal(EditorAction.Rest, EditorKeys.Find(rows, "X", false, false, alt: true)?.Action);
+        Assert.Equal(EditorAction.Rest, EditorKeys.Find(rows, "X", true, false, alt: true)?.Action);
     }
 
     [Fact]
@@ -108,13 +108,13 @@ public class EditorKeyBindingsTests
         var overrides = new Dictionary<string, string>();
         var bindings = new EditorKeyBindings(overrides, () => changes++);
         bindings.TrySet(EditorAction.Rest, FreeKey);
-        bindings.TrySet(EditorAction.Tie, new KeyChord("Y", false, false, true));
+        bindings.TrySet(EditorAction.Tie, new KeyChord("Y", true, false, true));
 
         bindings.Reset(EditorAction.Rest);
 
         Assert.Single(overrides);
         Assert.Equal(EditorAction.Rest, EditorKeys.Find(RowsOf(overrides), "R", false, false)?.Action);
-        Assert.Equal(EditorAction.Tie, EditorKeys.Find(RowsOf(overrides), "Y", false, false, alt: true)?.Action);
+        Assert.Equal(EditorAction.Tie, EditorKeys.Find(RowsOf(overrides), "Y", true, false, alt: true)?.Action);
 
         bindings.ResetAll();
 
@@ -169,9 +169,9 @@ public class EditorKeyBindingsTests
         Assert.Equal(EditorAction.Rest, bindings.Changing);
         Assert.Contains("\"Undo\"", bindings.Message);
 
-        bindings.Press("X", false, false, true);
+        bindings.Press("X", true, false, true);
         Assert.Null(bindings.Changing);
-        Assert.Equal("Alt+X", overrides["Rest"]);
+        Assert.Equal("Ctrl+Alt+X", overrides["Rest"]);
 
         bindings.BeginChange(EditorAction.Fret);
         Assert.Null(bindings.Changing);
@@ -187,12 +187,12 @@ public class EditorKeyBindingsTests
         var all = bindings.Rows();
 
         Assert.Equal(Enum.GetValues<EditorAction>().Count(action => action != EditorAction.Letter), all.Count);
-        Assert.Equal("Alt+X", all.Single(row => row.Action == EditorAction.Rest).Key);
+        Assert.Equal("Ctrl+Alt+X", all.Single(row => row.Action == EditorAction.Rest).Key);
         Assert.True(all.Single(row => row.Action == EditorAction.Rest).IsChanged);
         Assert.False(all.Single(row => row.Action == EditorAction.Undo).IsChanged);
         Assert.False(all.Single(row => row.Action == EditorAction.Fret).CanChange);
         Assert.Contains(bindings.Rows("undo"), row => row.Action == EditorAction.Undo);
-        Assert.Equal(EditorAction.Rest, bindings.Rows("alt+x").Single().Action);
+        Assert.Equal(EditorAction.Rest, bindings.Rows("ctrl+alt+x").Single().Action);
         Assert.Contains(bindings.Rows("piano roll pencil"), row => row.Action == EditorAction.RollPencil);
         Assert.Empty(bindings.Rows("zzzzqq"));
     }
@@ -218,11 +218,65 @@ public class EditorKeyBindingsTests
 
         var loaded = store.LoadLast();
 
-        Assert.Equal(new Dictionary<string, string> { ["Rest"] = "Alt+X" }, loaded.Editor.KeyOverrides);
-        Assert.Equal(EditorAction.Rest, EditorKeys.Find(RowsOf(loaded.Editor.KeyOverrides), "X", false, false, alt: true)?.Action);
+        Assert.Equal(new Dictionary<string, string> { ["Rest"] = "Ctrl+Alt+X" }, loaded.Editor.KeyOverrides);
+        Assert.Equal(EditorAction.Rest, EditorKeys.Find(RowsOf(loaded.Editor.KeyOverrides), "X", true, false, alt: true)?.Action);
 
         File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"PresetName\": \"Old\" }");
         Assert.Empty(store.LoadLast().Editor.KeyOverrides);
+    }
+
+    [Theory]
+    [InlineData(EditorAction.Rest, "X", false, false, true, "a key with Alt does nothing")]
+    [InlineData(EditorAction.Undo, "U", false, true, true, "a key with Alt does nothing")]
+    [InlineData(EditorAction.ToggleFretboard, "T", false, false, true, "opens the Tools menu")]
+    [InlineData(EditorAction.RollTapping, "Q", true, false, false, "a plain key, or Shift and a key")]
+    [InlineData(EditorAction.RollTapping, "Q", false, false, true, "a plain key, or Shift and a key")]
+    [InlineData(EditorAction.Rest, "F6", false, false, false, "between the parts of the Editor")]
+    [InlineData(EditorAction.RollTapping, "F6", false, true, false, "between the parts of the Editor")]
+    [InlineData(EditorAction.Rest, "C", false, true, false, "A to G")]
+    public void AKeyThatCanNeverWork_IsRefusedWithASentence(EditorAction action, string key, bool ctrl, bool shift, bool alt, string words)
+    {
+        var overrides = new Dictionary<string, string>();
+
+        string? refusal = new EditorKeyBindings(overrides).TrySet(action, KeyChord.Of(key, ctrl, shift, alt));
+
+        Assert.Contains(words, refusal);
+        Assert.Empty(overrides);
+    }
+
+    [Theory]
+    [InlineData(EditorAction.PalmMute, "X", false, false, true)]
+    [InlineData(EditorAction.ToggleFretboard, "T", false, true, true)]
+    [InlineData(EditorAction.ToggleFretboard, "T", true, false, true)]
+    [InlineData(EditorAction.RollTapping, "Y", false, true, false)]
+    public void AKeyThatWorks_StaysAllowed(EditorAction action, string key, bool ctrl, bool shift, bool alt)
+    {
+        Assert.Null(new EditorKeyBindings([]).TrySet(action, KeyChord.Of(key, ctrl, shift, alt)));
+    }
+
+    [Theory]
+    [InlineData(EditorAction.GuitarBend, "B", false)]
+    [InlineData(EditorAction.InsertBarAfter, "Insert", true)]
+    public void AnActionsOwnDefaultKey_CanAlwaysBeTypedAgain(EditorAction action, string key, bool alt)
+    {
+        var overrides = new Dictionary<string, string>();
+        var bindings = new EditorKeyBindings(overrides);
+        Assert.Null(bindings.TrySet(action, new KeyChord("X", true, false, true)));
+
+        Assert.Null(bindings.TrySet(action, KeyChord.Of(key, false, false, alt)));
+
+        Assert.Empty(overrides);
+    }
+
+    [Fact]
+    public void EveryDefaultKey_PassesTheRule_AndASavedKeyThatCannotWorkFallsBackToTheDefault()
+    {
+        var changeable = EditorKeys.Defaults.Where(EditorKeyOverrides.CanChange);
+        Assert.All(changeable, row => Assert.Null(EditorKeyOverrides.FindProblem(EditorKeys.Defaults, row)));
+
+        var rows = RowsOf(new Dictionary<string, string> { ["Rest"] = "Alt+X", ["RollTapping"] = "Ctrl+Q", ["Dot"] = "F6" });
+
+        Assert.Equal(EditorKeys.Defaults, rows);
     }
 }
 
@@ -241,14 +295,14 @@ public class EditorKeyOverridesLiveTests
     {
         try
         {
-            EditorKeys.UseOverrides(new Dictionary<string, string> { ["Print"] = "Alt+X", ["Transpose"] = "Alt+Y", ["Undo"] = "Alt+U" });
+            EditorKeys.UseOverrides(new Dictionary<string, string> { ["Print"] = "Alt+X", ["Transpose"] = "Alt+Y", ["Undo"] = "Ctrl+Alt+U" });
 
             Assert.Equal(EditorAction.Print, EditorKeys.Find("X", false, false, alt: true)?.Action);
             Assert.Null(EditorKeys.Find("P", true, false));
             Assert.Equal(EditorAction.Transpose, EditorKeys.Find("Y", false, false, alt: true)?.Action);
             Assert.Equal("Alt+Y", EditorKeys.ShortcutOf(EditorKeys.Live(EditorTools.Registry.ForAction(EditorAction.Transpose)!.Key)));
             Assert.Equal("Alt+X", EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Label == EditorMenuBar.PrintLine).KeyText);
-            Assert.Equal("Undo (Alt+U)", EditorKeys.WithKey("Undo", EditorAction.Undo));
+            Assert.Equal("Undo (Ctrl+Alt+U)", EditorKeys.WithKey("Undo", EditorAction.Undo));
             Assert.Contains("Alt+X  Print the song", EditorKeys.HelpText());
             Assert.DoesNotContain("Ctrl+P  Print the song", EditorKeys.HelpText());
         }

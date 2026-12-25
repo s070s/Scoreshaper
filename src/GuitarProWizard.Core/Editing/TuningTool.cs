@@ -61,6 +61,11 @@ public static class TuningTool
     private static int StringCount(ToolValues values) =>
         int.TryParse(values.Text(StringsKey), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int count) ? count : AsNow;
 
+    /// <summary>
+    /// What describes one track is not remembered: the window opens with "As now" and no notes, and the sentence under the settings names the track's tuning.
+    /// </summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [StringsKey, TuningKey, SavedKey, NameKey, NewNameKey];
+
     /// <summary>The settings of the Tuning dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [

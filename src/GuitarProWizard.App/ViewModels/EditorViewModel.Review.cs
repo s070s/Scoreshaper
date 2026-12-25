@@ -117,7 +117,7 @@ public sealed partial class EditorViewModel
         }
 
         var result = screen.Finish(action(review));
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         if (!result.Success)
         {
             UpdateOverlay();

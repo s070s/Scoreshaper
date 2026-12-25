@@ -27,8 +27,13 @@ public sealed class EditorToolbar(EditorScreen screen)
     // Where the cursor was spoken last and before that; the sentence says first what changed.
     private SpokenPlace? spokenPlace;
     private SpokenPlace? earlierPlace;
-    private bool wasPlaying;
     private bool namesTrack;
+    private int? trackSaidWhilePlaying;
+
+    // What the last key did; it is spoken in place of the cursor's place until that place or what stands there changes.
+    private string answer = "";
+    private (SpokenPlace Place, string Sentence)? answeredAt;
+    private bool hasNewAnswer;
 
     /// <summary>The selected beat, else the beat under the cursor; null at the end of the song.</summary>
     private Beat? Current
@@ -64,6 +69,35 @@ public sealed class EditorToolbar(EditorScreen screen)
     public bool IsTupletOf(int notes) => IsTuplet && Current!.TupletNumerator == notes;
 
     public bool IsRest => Current is { } beat && beat.Notes.Count == 0;
+
+    /// <summary>The spoken line says what a key did ("" keeps the cursor's place). Another track than the one heard last is named after it.</summary>
+    public void Answer(string sentence)
+    {
+        if (sentence.Length == 0)
+        {
+            return;
+        }
+
+        int track = screen.Cursor.Track;
+        bool isNewTrack = HeardTrack is { } heard && heard != track;
+        answer = isNewTrack ? $"{sentence}, {TrackWords(track)}" : sentence;
+        answeredAt = PlaceNow();
+        hasNewAnswer = true;
+    }
+
+    /// <summary>True once after each answer, also when its words are those of the one before: the window then has them spoken again.</summary>
+    public bool TakeNewAnswer()
+    {
+        bool isNew = hasNewAnswer;
+        hasNewAnswer = false;
+        return isNew;
+    }
+
+    private int? HeardTrack => trackSaidWhilePlaying ?? spokenPlace?.Track;
+
+    private (SpokenPlace Place, string Sentence) PlaceNow() => (SpokenPlace.Of(screen.Cursor), SpokenCursor.Sentence(screen.Score, screen.Cursor));
+
+    private string TrackWords(int track) => $"Track {track + 1}, {screen.Score.Tracks[track].Name}";
 
     /// <summary>Blue dot of the file name: the song has changes since it was opened or last saved (undo back to that point is clean).</summary>
     public bool HasUnsavedChanges => screen.History.IsModified;
@@ -161,7 +195,7 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     /// <summary>
     /// Bar and beat, track, string and fret, where typing goes, the number of undo steps and the active voice (the voice box). While the song plays the
-    /// spoken sentence is empty; it comes once at pause or stop.
+    /// place is not spoken (it comes once at pause or stop); the answer to a key is.
     /// </summary>
     public StatusLine Status(bool isPlaying = false)
     {
@@ -180,27 +214,52 @@ public sealed class EditorToolbar(EditorScreen screen)
         return new StatusLine($"Bar {cursor.Bar + 1} of {score.MasterBars.Count}", $"Beat {BeatNumber(cursor.CurrentBeat)}", score.Tracks[cursor.Track].Name, StringAndFret(), typing, mode, undo, TextOf(cursor.CurrentBeat), voice, SpokenSentence(isPlaying));
     }
 
-    /// <summary>The sentence of the cursor's place; a second call without a move gives the same sentence.</summary>
+    /// <summary>The answer to the last key, else the sentence of the cursor's place; a second call without a change gives the same words.</summary>
     private string SpokenSentence(bool isPlaying)
     {
         if (isPlaying)
         {
-            wasPlaying = true;
-            return "";
+            return SentenceWhilePlaying();
         }
 
+        trackSaidWhilePlaying = null;
         var place = SpokenPlace.Of(screen.Cursor);
-        if (place != spokenPlace)
+        bool hasMoved = place != spokenPlace;
+        if (hasMoved)
         {
-            // A track changed while the song played was not heard yet.
-            namesTrack = wasPlaying && spokenPlace is not null && spokenPlace.Track != place.Track;
+            namesTrack = spokenPlace is not null && spokenPlace.Track != place.Track;
             earlierPlace = spokenPlace;
             spokenPlace = place;
         }
 
-        wasPlaying = false;
+        if (answeredAt == PlaceNow())
+        {
+            return answer;
+        }
+
+        // A change at the same place after an answer speaks the place without naming the track once more.
+        if (answeredAt is not null && !hasMoved)
+        {
+            namesTrack = false;
+        }
+
+        answeredAt = null;
         string sentence = SpokenCursor.Sentence(screen.Score, screen.Cursor, earlierPlace);
-        return namesTrack ? $"{screen.Score.Tracks[place.Track].Name}, {sentence}" : sentence;
+        return namesTrack ? $"{TrackWords(place.Track)}, {sentence}" : sentence;
+    }
+
+    /// <summary>While the song plays only answers are spoken: what a key did, or the track the musician went to.</summary>
+    private string SentenceWhilePlaying()
+    {
+        int track = screen.Cursor.Track;
+        if (HeardTrack is { } heard && heard != track)
+        {
+            trackSaidWhilePlaying = track;
+            answer = TrackWords(track);
+            answeredAt = null;
+        }
+
+        return answeredAt is null && trackSaidWhilePlaying is null ? "" : answer;
     }
 
     /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>

@@ -56,6 +56,7 @@ public sealed record KeyChord(string Key, bool Ctrl, bool Shift, bool Alt)
 public static class EditorKeyOverrides
 {
     private const string NoteLetters = "ABCDEFG";
+    private const string PartKey = "F6";
 
     /// <summary>The rows with each valid own key put on the first row of its action (an action's other rows keep their keys). Unknown action names, texts that are not a key, actions with a range of keys (the digits) and keys that clash are left out, so a hand-edited file never breaks the Editor.</summary>
     public static IReadOnlyList<EditorKey> Apply(IReadOnlyList<EditorKey> defaults, IReadOnlyDictionary<string, string> overrides)
@@ -79,15 +80,18 @@ public static class EditorKeyOverrides
         }
     }
 
-    /// <summary>Why this row's key cannot be taken (the sentence says which action has it), or null when it is free. The row's own action is never a clash.</summary>
+    /// <summary>
+    /// Why this row's key cannot be taken (it could never work, or the sentence says which action has it), or null when it is free. The row's own action
+    /// is never a clash.
+    /// </summary>
     public static string? FindProblem(IReadOnlyList<EditorKey> rows, EditorKey row)
     {
         string key = EditorKeys.Normalize(row.Keys);
         string shortcut = EditorKeys.ShortcutOf(row);
-        bool isNoteLetter = row.Scope == EditorKeyScope.Editor && !row.Ctrl && !row.Shift && !row.Alt && key.Length == 1 && NoteLetters.Contains(key[0]);
-        if (isNoteLetter)
+        // The standard key of an action can always be typed again (B for Bend), so only a clash can refuse it.
+        if (!IsStandardKey(row) && NeverWorks(row, key, shortcut) is { } never)
         {
-            return $"{shortcut} cannot be used: the letters A to G are kept for notes.";
+            return never;
         }
 
         var other = rows.FirstOrDefault(candidate => candidate.Action != row.Action && candidate.Scope == row.Scope && candidate.Alt == row.Alt
@@ -101,6 +105,45 @@ public static class EditorKeyOverrides
         var appKey = AppKeys.All.Append(AppKeys.ShortcutsSecondKey)
             .FirstOrDefault(candidate => candidate.Group == AppKeys.EverywhereGroup && candidate.Ctrl == row.Ctrl && !row.Alt && !row.Shift && EditorKeys.Normalize(candidate.KeyName) == key);
         return appKey is null ? null : $"{shortcut} is already used in the whole window: {appKey.Words}.";
+    }
+
+    /// <summary>Why the Editor window or the piano roll would never run an action with this key, or null.</summary>
+    private static string? NeverWorks(EditorKey row, string key, string shortcut)
+    {
+        if (key == PartKey && !row.Ctrl && !row.Alt)
+        {
+            return $"{shortcut} cannot be used: F6 and Shift+F6 move between the parts of the Editor.";
+        }
+
+        if (row.Scope == EditorKeyScope.Roll)
+        {
+            return row.Ctrl || row.Alt ? $"{shortcut} cannot be used: in the piano roll an action takes a plain key, or Shift and a key." : null;
+        }
+
+        if (!row.Ctrl && !row.Alt && key.Length == 1 && NoteLetters.Contains(key[0]))
+        {
+            return $"{shortcut} cannot be used: the letters A to G are kept for notes.";
+        }
+
+        return row.Alt && !row.Ctrl ? AltProblem(row, key, shortcut) : null;
+    }
+
+    /// <summary>Alt with a menu's letter opens the menu; the music drops every other key with Alt, so only the window's own actions keep it.</summary>
+    private static string? AltProblem(EditorKey row, string key, string shortcut)
+    {
+        var menu = row.Shift || key.Length != 1 ? null : EditorMenuBar.Menus.FirstOrDefault(candidate => candidate.AccessLetter == key[0]);
+        if (menu is not null)
+        {
+            return $"{shortcut} cannot be used: it opens the {menu.Title} menu.";
+        }
+
+        return EditorKeys.IsRunByWindow(row.Action) ? null : $"{shortcut} cannot be used for this: in the music a key with Alt does nothing. Add Ctrl, or use another key.";
+    }
+
+    private static bool IsStandardKey(EditorKey row)
+    {
+        var standard = EditorKeys.Defaults.First(candidate => candidate.Action == row.Action);
+        return KeyChord.Of(standard.Keys, standard.Ctrl, standard.Shift, standard.Alt) == KeyChord.Of(row.Keys, row.Ctrl, row.Shift, row.Alt);
     }
 
     private static Dictionary<EditorAction, KeyChord> ReadValid(IReadOnlyList<EditorKey> defaults, IReadOnlyDictionary<string, string> overrides)

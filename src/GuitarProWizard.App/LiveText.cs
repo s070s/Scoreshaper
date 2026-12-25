@@ -17,6 +17,20 @@ public static class LiveText
     public static readonly DependencyProperty AnnouncesProperty = DependencyProperty.RegisterAttached(
         "Announces", typeof(bool), typeof(LiveText), new PropertyMetadata(false, OnAnnouncesChanged));
 
+    // At most one announcement waits for a line, so a text emptied and set again is spoken once.
+    private static readonly DependencyProperty IsWaitingProperty = DependencyProperty.RegisterAttached(
+        "IsWaiting", typeof(bool), typeof(LiveText), new PropertyMetadata(false));
+
+    /// <summary>
+    /// Says a sentence once more on a line whose text is set in code. A line bound to a view model must not be set from outside, or it loses its
+    /// binding: there the view model empties its text and sets it again.
+    /// </summary>
+    public static void SayAgain(TextBlock block, string sentence)
+    {
+        block.Text = "";
+        block.Text = sentence;
+    }
+
     public static bool GetAnnounces(DependencyObject element) => (bool)element.GetValue(AnnouncesProperty);
 
     public static void SetAnnounces(DependencyObject element, bool value) => element.SetValue(AnnouncesProperty, value);
@@ -55,8 +69,15 @@ public static class LiveText
     private static void Announce(TextBlock block)
     {
         // The binding sets the text after the change that raised this, so the announcement waits until the text is there.
+        if ((bool)block.GetValue(IsWaitingProperty))
+        {
+            return;
+        }
+
+        block.SetValue(IsWaitingProperty, true);
         block.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
+            block.SetValue(IsWaitingProperty, false);
             if (block.IsVisible && block.Text.Length > 0)
             {
                 UIElementAutomationPeer.CreatePeerForElement(block)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);

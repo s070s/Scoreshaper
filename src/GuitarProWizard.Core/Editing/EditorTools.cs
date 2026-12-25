@@ -504,6 +504,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             RunAsking = TuningTool.RunAsking,
             Fields = TuningTool.Fields,
+            ForgottenKeys = TuningTool.ForgottenKeys,
             SavedItems = TuningTool.Saved,
             Preview = TuningTool.Preview,
         })
@@ -1786,6 +1787,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollBarTools.TimeSignatureFields,
+            ForgottenKeys = RollBarTools.ForgottenKeys,
+            StartWith = RollBarTools.StartWith,
         })
         .Register(new EditorTool("key-signature-from-bar", "Bar key signature", BarTools.Group,
             RollNoKey(EditorAction.KeySignatureFromBar, "Set a key signature from a bar on, until the next change"),
@@ -1793,6 +1796,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollBarTools.KeySignatureFields,
+            ForgottenKeys = RollBarTools.ForgottenKeys,
+            StartWith = RollBarTools.StartWith,
         })
         .Register(new EditorTool("insert-bars-from-ruler", "Insert bars", BarTools.Group,
             RollNoKey(EditorAction.InsertBarsFromRuler, "Put empty bars in every track before a bar"),
@@ -1800,6 +1805,9 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollBarTools.InsertFields,
+            ForgottenKeys = RollBarTools.ForgottenKeys,
+            StartWith = RollBarTools.StartWith,
+            Preview = RollBarTools.PreviewInsert,
         })
         .Register(new EditorTool("delete-bars-from-ruler", "Delete bars", BarTools.Group,
             RollNoKey(EditorAction.DeleteBarsFromRuler, "Take bars out of every track"),
@@ -1807,6 +1815,9 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollBarTools.DeleteFields,
+            ForgottenKeys = RollBarTools.DeleteForgottenKeys,
+            StartWith = RollBarTools.StartDeleteWith,
+            Preview = RollBarTools.PreviewDelete,
         })
         // Piano roll help (FR-P11): a searchable list of the roll's keys and mouse gestures. Opens a list only; no song change, no undo step.
         .RegisterRoll(new EditorTool("roll-help", "Piano roll help", RollViewTools.ViewGroup,

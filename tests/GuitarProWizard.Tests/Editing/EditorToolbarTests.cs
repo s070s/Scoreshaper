@@ -344,4 +344,34 @@ public class EditorToolbarTests
 
         Assert.DoesNotContain(shapes, shape => shape.Kind == OverlayKind.HoverNote);
     }
+
+    [Fact]
+    public void TheSpokenPlace_NamesTheTrackWhenTheCursorComesIntoAnotherOne_AndOnlyThen()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        var overview = new SongOverview(screen);
+        overview.Rebuild();
+        toolbar.Status();
+
+        Assert.True(overview.Move(OverviewMove.TrackBelow));
+        string arrived = toolbar.Status().Spoken;
+        Assert.StartsWith("Track 2, Bass, Bar 1, beat 1", arrived);
+        Assert.Equal(arrived, toolbar.Status().Spoken);
+
+        screen.Cursor.NextBeat();
+        Assert.StartsWith("Bar 1, beat 2", toolbar.Status().Spoken);
+    }
+
+    [Fact]
+    public void ATrackChangedWhileTheSongPlays_IsSaidAtOnce()
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        toolbar.Status();
+
+        screen.Cursor.NextTrack();
+
+        Assert.Equal("Track 2, Bass", toolbar.Status(isPlaying: true).Spoken);
+    }
 }

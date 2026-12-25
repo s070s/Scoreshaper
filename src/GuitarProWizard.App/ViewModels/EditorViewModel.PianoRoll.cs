@@ -158,7 +158,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         var result = screen.Apply(command);
 
         // A change that dropped techniques says so (FR-Q33, BR-GB46); the roll shows the same sentence on its own status line.
-        ShowResult(result.Success ? command.Notice : result.Message, result.Success);
+        ShowRollResult(result, command.Notice);
         if (!result.Success)
         {
             return;
@@ -168,7 +168,15 @@ public sealed partial class EditorViewModel : IPianoRollHost
         ChangeSelection(command.Placed, SelectionMode.Add);
         Finished(result);
         PlayAgainIfWasPlaying(wasPlaying);
+        if (result.Message.Length > 0)
+        {
+            ShowRollResult(result, command.Notice);
+        }
     }
+
+    /// <summary>A roll edit says its own notice and the warning of the edit, such as notes now outside the track's range.</summary>
+    private void ShowRollResult(EditResult result, string notice) =>
+        ShowResult(result.Success ? $"{notice} {result.Message}".Trim() : result.Message, result.Success);
 
     /// <summary>A finished take (FR-N06) runs like any other edit of the Editor: one undo step, redrawn, marked unsaved; the Demo records too, only saving is off (FR-N20).</summary>
     public bool ApplyRollTake(RollRecordTakeCommand command)
@@ -179,7 +187,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         var result = screen.Apply(command);
-        ShowResult(result.Success ? command.Notice : result.Message, result.Success);
+        ShowRollResult(result, command.Notice);
         if (!result.Success)
         {
             return false;
@@ -208,11 +216,12 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         if (result.Success)
         {
             Finished(result);
             PlayAgainIfWasPlaying(wasPlaying);
+            ShowWarningAgain(result);
         }
     }
 
@@ -226,11 +235,12 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         if (result.Success)
         {
             Finished(result);
             PlayAgainIfWasPlaying(wasPlaying);
+            ShowWarningAgain(result);
         }
     }
 
@@ -250,11 +260,15 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void ShowMessage(string message) => ShowResult(message, success: false);
 
+    // The copied music lives as long as the Editor: with the open song's keys, and here while no song is open.
+    private ClipboardContent? keptClipboard;
+
     public ClipboardContent? EditorClipboard
     {
-        get => keys?.Clipboard;
+        get => keys?.Clipboard ?? keptClipboard;
         set
         {
+            keptClipboard = value;
             if (keys is not null)
             {
                 keys.Clipboard = value;

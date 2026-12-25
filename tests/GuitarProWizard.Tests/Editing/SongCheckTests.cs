@@ -246,4 +246,21 @@ public sealed class SongCheckTests
         Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range"], names);
         Assert.Empty(KindsOf(TestSongs.FromAlphaTex(Clean)));
     }
+
+    // ----- String numbers -----
+
+    [Fact]
+    public void StringNumbers_AreCountedAsGuitarProDoes_OneIsTheHighestString()
+    {
+        // alphaTex counts as Guitar Pro does: 0.6 is the low E string, 0.1 the high E string.
+        // A rest follows each hammer-on; the later note on the same string keeps alphaTab from dropping the mark.
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6{h} r 3.6 r | 0.1{h} r 3.1 r | 30.5 r r r |");
+
+        var details = SongCheck.Run(score).Where(problem => problem.Kind is SongCheckKind.HammerOn or SongCheckKind.HighFret)
+            .Select(problem => problem.Detail).ToList();
+
+        Assert.Contains("fret 0 on string 6 has no note on the same string after it", details);
+        Assert.Contains("fret 0 on string 1 has no note on the same string after it", details);
+        Assert.Contains(details, detail => detail.StartsWith("fret 30 on string 5; ", StringComparison.Ordinal));
+    }
 }

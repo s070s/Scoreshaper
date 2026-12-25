@@ -882,4 +882,19 @@ public class EditorKeysTests
         Assert.Contains("Ctrl+P  Print the song", EditorKeys.HelpText());
         Assert.Equal("Ctrl+P", EditorMenuBar.Menus.Single(menu => menu.Title == "File").Lines.Single(item => item.Label == EditorMenuBar.PrintLine).KeyText);
     }
+
+    [Fact]
+    public void CopiedMusic_HandedToAnotherSongsKeys_IsPastedThere()
+    {
+        var (first, firstKeys) = Open();
+        first.Selection.SelectBars(first.Score, 0, 0, 1, 1);
+        Assert.True(firstKeys.Do(EditorAction.Copy).Success);
+        var (second, secondKeys) = Open();
+        secondKeys.Clipboard = firstKeys.Clipboard;
+
+        var result = secondKeys.Do(EditorAction.Paste);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(4, BeatAt(second, 0, 0).Voice.Beats.Count);
+    }
 }

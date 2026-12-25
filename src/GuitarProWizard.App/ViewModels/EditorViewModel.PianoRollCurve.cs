@@ -24,11 +24,12 @@ public sealed partial class EditorViewModel
 
         bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
-        Message = result.Success ? "" : result.Message;
+        ShowResult(result);
         if (result.Success)
         {
             Finished(result);
             PlayAgainIfWasPlaying(wasPlaying);
+            ShowWarningAgain(result);
             if (command is RollCurvePointCommand pointEdit)
             {
                 HearBend(pointEdit.Item.Position);

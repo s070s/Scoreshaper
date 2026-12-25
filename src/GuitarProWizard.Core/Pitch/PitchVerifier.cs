@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Pitch;
@@ -161,12 +162,14 @@ public sealed class PitchVerifier
                     bool fretFits = note.Fret >= 0 && note.Fret <= fretLimit;
                     if (!fretFits || note.String > staff.Tuning.Count)
                     {
-                        return $"{where}: a note is on string {note.String}, fret {note.Fret} (the staff has {staff.Tuning.Count} strings and frets 0-{fretLimit}).";
+                        // A string the staff does not have keeps its own number: counted from the top it would be 0 or less.
+                        int shown = note.String > staff.Tuning.Count ? (int)note.String : StaffPitch.Label(staff, (int)note.String);
+                        return $"{where}: a note is on string {shown}, fret {note.Fret} (the staff has {staff.Tuning.Count} strings and frets 0-{fretLimit}).";
                     }
 
                     if (!strings.Add((int)note.String))
                     {
-                        return $"{where}: two notes at the same time are on string {note.String}.";
+                        return $"{where}: two notes at the same time are on string {StaffPitch.Label(staff, (int)note.String)}.";
                     }
                 }
             }
@@ -182,7 +185,7 @@ public sealed class PitchVerifier
             if (!oldClashes.Contains(meeting))
             {
                 string trackName = staff.Track.Name ?? "";
-                return $"Pitch check failed in bar {meeting.Bar + 1}, track \"{trackName}\": two notes at the same time are on string {stringNumber}.";
+                return $"Pitch check failed in bar {meeting.Bar + 1}, track \"{trackName}\": two notes at the same time are on string {StaffPitch.Label(staff, stringNumber)}.";
             }
         }
 

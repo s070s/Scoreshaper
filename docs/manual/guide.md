@@ -441,7 +441,11 @@ Nothing changes in a song file until you save.
   "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. When
   only the string, pitch or drum changes, it is said first. Notes that share a beat are counted ("beat 1, 2 of 4"), the voice is named when it is not voice 1 or
   the bar holds more voices, a tied note is "held", a dead note is called so, and a chord gives its size, for example "Bar 1, beat 2, string 6, fret 3, held half
-  note, G, chord of 3". While the song plays nothing is said; the place comes at pause or stop.
+  note, G, chord of 3". When the cursor comes into another track, the track is said first ("Track 2, Bass"). While the song plays the place is not said; it comes at pause
+  or stop.
+  Keys that change something say so: "Insert mode" or "Overwrite mode", "Staff" or "Tab", "Voice 2", how much is selected ("12 notes selected, bars 3 to 4"),
+  "Copied 12 notes", "Undone: …" and "Redone: …", and for the playback keys the new speed or "Loop on", "Metronome off", "Count-in on". These are said while the song
+  plays too.
 
 ### Enter notes
 
@@ -630,7 +634,7 @@ While you hold keys, the message line names the chord they make.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
-  Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.
+  Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song, also after you close this one.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
   is not possible the paste is refused. Music copied from one voice goes into the voice you have chosen; music copied from several voices keeps its voices. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
   Notes keep their time: where you left out notes or rests between them, the paste writes rests. A held (tied) note stays
@@ -855,7 +859,9 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   puts the music back as it was. Turn this off with **Show the change in the music** in the dialog. Saving, renaming, moving
   or deleting a saved item, and **New part**, happen only on OK. Numbers have **-** and **+** buttons, notes are chosen as a
   note and an octave, and the dialog opens at the right side of the Editor with **OK** and **Cancel** always in view.
-- The dialog opens with the settings you used last time. They are kept in `tool-settings.json` (see below).
+- The dialog opens with the settings you used last time. They are kept in `tool-settings.json` (see below). What belongs to the song is read from it each time: the bar,
+  the tempo, the section, the clef, a text or the lyrics stand as they are at the cursor or in the selection. **Bend…** and **Whammy bar…** show the curve of the selected
+  note when it has one.
 - Where a tool uses chance (**Humanize**, **Randomize**, **Random pattern**, **Polymeter**, random **Chord to arpeggio**), the
   row **Random pattern number** has a **New random** button. **New random** puts a new number in the box. The same number on the same notes always gives the
   same result, so you can come back to a result you liked.
@@ -1168,8 +1174,8 @@ These tools change how long a note sounds or is written.
 | Repeat last tool | **Ctrl+6** | Runs the last tool again on the selection. |
 | Bar time signature… | no key | Sets a time signature from a bar on, until the next change. |
 | Bar key signature… | no key | Sets a key signature from a bar on, until the next change. |
-| Insert bars… | no key | Puts empty bars in every track before or after a bar. |
-| Delete bars… | no key | Takes bars out of every track. The bar that follows keeps the tempo, instrument, volume and pan that were in force. |
+| Insert bars… | no key | Puts empty bars in every track before a bar. |
+| Delete bars… | no key | Takes bars out of every track; the window starts with the selected bars, else the cursor's bar. The bar that follows keeps the tempo, instrument, volume and pan that were in force. |
 | Join bars | no key | Makes the selected bars one bar, in every track. |
 | Split bar | no key | Cuts the cursor's bar in two, in front of the cursor's beat, in every track. |
 
@@ -1294,6 +1300,7 @@ These tools change the track under the cursor and need only an open song.
 - **Tuning**: **Strings** (**As now**, or 3 to 10), **Add or remove strings at** (**Low end** or **High end**), **Tuning** (a note and an octave per string,
   lowest string first; **+** adds a string a fourth higher, **-** takes the last off; none = as now) and **Existing notes** (**Keep the sound** or **Keep the frets**, as in the tuning window under **Details**). **Saved tunings** keeps your own tunings next to the built-in ones:
   **Load** puts a tuning's notes in **Tuning**, **Save** keeps the notes chosen there, **Rename…** and **Delete** act at once. If a note would fit no string, the notes that do not fit are listed and nothing changes.
+  The window always opens with **As now** and no notes, and the sentence under the settings names the tuning of the track you are in; the end and **Existing notes** stay as you last had them.
 - **Pitch range**: **Range** (**Set the range** with **Lowest note** and **Highest note**, opening with the range the cursor's track has now, which the sentence under the settings also names after **Now:**, or **Use the instrument's default**). Notes
   **outside the range are drawn red**, and an edit that leaves notes outside it shows a warning that lists them. The song is not changed by the range; the
   red only tells you that an instrument cannot play the note. A drum track has no range.
@@ -1404,6 +1411,8 @@ from the same table the program uses.
 - A few keys stay as they were because they would clash: the voices on **Ctrl+Alt+1** to **Ctrl+Alt+4**, **P** for palm mute, **Ctrl+P** for print, **Alt+Insert** for **Insert bars after**.
 
 You can also choose your own key for any score action: open **All settings** (**Ctrl+,**), **Editor keys**, find the action, press **Change**, then the key you want (**Esc** cancels). A key another action has is refused with its name, and **Reset** or **Reset all** gives the standard keys back.
+
+A key that could never work is refused too, with the reason: **A** to **G** (with or without **Shift**), which write notes; **F6** and **Shift+F6**, which move between the parts of the Editor; **Alt** with the letter of a menu; **Alt** without **Ctrl** for an action that works in the music; and for an action of the piano roll anything but a plain key or **Shift** and a key. An action's own standard key can always be typed again.
 
 <!-- keys:start -->
 **Everywhere**

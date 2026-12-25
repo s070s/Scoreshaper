@@ -407,7 +407,7 @@ public class EditorCursorTests
     }
 
     [Fact]
-    public void Status_SaysNoPlaceWhileTheSongPlays_AndAtThePauseTheTrackWhenItChanged()
+    public void Status_SaysOnlyTheNewTrackWhileTheSongPlays_AndAtThePauseTheTrackAndThePlace()
     {
         var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
         var toolbar = new EditorToolbar(screen);
@@ -417,8 +417,8 @@ public class EditorCursorTests
         string whilePlaying = toolbar.Status(isPlaying: true).Spoken;
         string paused = toolbar.Status().Spoken;
 
-        Assert.Equal("", whilePlaying);
-        Assert.StartsWith("B, Bar 1, beat 1, ", paused);
+        Assert.Equal("Track 2, B", whilePlaying);
+        Assert.StartsWith("Track 2, B, Bar 1, beat 1, ", paused);
         Assert.Equal(paused, toolbar.Status().Spoken);
     }
 
