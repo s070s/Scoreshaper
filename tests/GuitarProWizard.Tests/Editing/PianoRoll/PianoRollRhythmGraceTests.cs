@@ -1,6 +1,8 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
 using SkiaSharp;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
@@ -504,5 +506,49 @@ public class PianoRollRhythmGraceTests
         Assert.Equal(group, tool.Group);
         Assert.Same(tool, EditorTools.Registry.ForAction(action));
         Assert.Equal(EditorKeyScope.Roll, tool.Key.Scope);
+    }
+
+    private const string ChordWhole = Header + "\\track \"A\" :1 (0.6 2.5 2.4) |";
+
+    private static int[] ArpeggioOffsets(EditorScreen screen) => [.. ScoreFacts.AllNotes(screen.Score).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
+
+    private static void SwingFirstBar(EditorScreen screen, int amount)
+    {
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        screen.Apply(new SwingCommand(screen.Selection.Items, SwingUnit.Eighth, amount));
+    }
+
+    [Fact]
+    public void ArpeggioSwing_IsKeptAsSwing_SoAGuitarProSaveHasTheFeel_AndApplySwingReplacesIt()
+    {
+        using var folder = new TempFolder("arpeggioswing");
+        var screen = Open(ChordWhole);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(Run(screen, "arpeggio", ("subdivision", "1/8"), ("swingAmount", "66")).Success);
+        int[] swung = ArpeggioOffsets(screen);
+        Assert.Equal([0, 153, 0, 153, 0, 153, 0, 153], swung);
+
+        string path = Path.Combine(folder.Path, "arpeggio.gp");
+        Assert.Equal("", SaveAs(screen.Score, path, out _));
+        Assert.Equal(AlphaTab.Model.TripletFeel.Triplet8th, ScoreReader.LoadFile(path).MasterBars[0].TripletFeel);
+
+        SwingFirstBar(screen, 66);
+        Assert.Equal(swung, ArpeggioOffsets(screen));
+        SwingFirstBar(screen, 50);
+        Assert.Equal(new int[8], ArpeggioOffsets(screen));
+    }
+
+    [Fact]
+    public void ArpeggioSwing_CountsThePairsFromTheBar_NotFromTheChord()
+    {
+        var screen = Open(Header + "\\track \"A\" :8 r (0.6 2.5 2.4).4{d} r.2 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectNote(Beats(screen)[1].Notes[0]);
+
+        Assert.True(Run(screen, "arpeggio", ("subdivision", "1/8"), ("swingAmount", "66")).Success);
+
+        Assert.Equal([153, 0, 153], ArpeggioOffsets(screen));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 }

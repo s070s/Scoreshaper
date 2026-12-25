@@ -54,17 +54,39 @@ public static class SwingMarks
     /// <summary>How many ticks the off-beat note of a pair of <paramref name="unitTicks"/> notes starts later at this amount (50 = none).</summary>
     internal static int DelayTicks(int unitTicks, int amount) => unitTicks * 2 * (amount - Straight) / PercentBase;
 
-    /// <summary>True when the note is the second of a pair of <paramref name="unitTicks"/> notes, counted from the start of the measure (<see cref="TupletTime.StartInMeasure"/>).</summary>
+    /// <summary>
+    /// True when the note swings: it is the second of a pair of <paramref name="unitTicks"/> notes and at least that long. A shorter note and a note
+    /// in a tuplet stay straight, as with a swing sign: delayed alone it would run into the next note.
+    /// </summary>
     internal static bool IsOffBeat(Note note, int unitTicks)
     {
         // A grace note stands where its main note does and goes along with it: it has no place of its own.
-        if (note.Beat.GraceType != GraceType.None)
+        if (note.Beat.GraceType != GraceType.None || VoiceFlow.IsTuplet(note.Beat) || LengthWithTies(note) < unitTicks - OnGridTolerance)
         {
             return false;
         }
 
-        double inPair = TupletTime.StartInMeasure(note.Beat) % (unitTicks * 2);
-        return Math.Abs(inPair - unitTicks) < OnGridTolerance;
+        return IsOffBeatPlace(TupletTime.StartInMeasure(note.Beat), unitTicks);
+    }
+
+    /// <summary>True when the place (ticks from the start of the measure) is the second of a pair of <paramref name="unitTicks"/>.</summary>
+    internal static bool IsOffBeatPlace(double startInMeasure, int unitTicks) =>
+        Math.Abs((startInMeasure % (unitTicks * 2)) - unitTicks) < OnGridTolerance;
+
+    /// <summary>The note's values with this swing delay in place of the swing they had; the rest of the timing offset stays.</summary>
+    internal static NotePerformance WithSwing(NotePerformance now, int delayTicks) =>
+        now with { OffsetTicks = now.OffsetTicks - now.SwingTicks + delayTicks, SwingTicks = delayTicks };
+
+    /// <summary>The written length of the note with the notes tied after it.</summary>
+    private static double LengthWithTies(Note note)
+    {
+        double ticks = note.Beat.DisplayDuration;
+        for (var tied = note.TieDestination; tied is not null; tied = tied.TieDestination)
+        {
+            ticks += tied.Beat.DisplayDuration;
+        }
+
+        return ticks;
     }
 
     private static SwingMark? MarkOf(Note note)
@@ -104,8 +126,8 @@ public static class SwingMarks
 /// so the pair splits amount : (100 - amount) instead of 50 : 50. The delay is added to the note's MIDI timing offset (50 percent adds nothing); the
 /// notation stays as it is, so pitch, string and rhythm never change and no beat can be skipped. The note remembers the delay
 /// (<see cref="NotePerformance.SwingTicks"/>), from which <see cref="SwingMarks"/> works out the triplet feel a Guitar Pro save carries. A second Apply
-/// swing first takes off what the note carries, so the amount set is the amount heard (50 takes the swing away). Notes in a tuplet or off the pair grid
-/// are left alone. Undo puts every note's earlier values back.
+/// swing first takes off what the note carries, so the amount set is the amount heard (50 takes the swing away). Notes shorter than the unit, in a tuplet or off the pair
+/// grid are left alone. Undo puts every note's earlier values back.
 /// </summary>
 public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int amount) : IEditCommand
 {
@@ -132,8 +154,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
         foreach (var note in offBeat.Concat(GraceNotesBefore.Of(offBeat)))
         {
-            var now = NotePerformances.Get(note) ?? new NotePerformance();
-            changes.Write(note, now with { OffsetTicks = now.OffsetTicks - now.SwingTicks + delay, SwingTicks = delay });
+            changes.Write(note, SwingMarks.WithSwing(NotePerformances.Get(note) ?? new NotePerformance(), delay));
         }
 
         return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused("No selected note is an off-beat note that swings with this amount.");

@@ -53,12 +53,12 @@ public class SwingCommandTests
     [Fact]
     public void Swing_ASecondSwingOfTheOtherUnitKeepsTheEarlierDelay()
     {
-        var score = TestSongs.FromAlphaTex(Sixteenths);
-        Assert.True(Swing(SwingUnit.Eighth, 60, 16).Apply(score).Success);
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" 0.6.8 2.6.8 3.6.16 5.6.16 0.6.16 2.6.16 3.6.2 |");
+        Assert.True(Swing(SwingUnit.Eighth, 60, 7).Apply(score).Success);
 
-        Assert.True(Swing(SwingUnit.Sixteenth, 60, 16).Apply(score).Success);
+        Assert.True(Swing(SwingUnit.Sixteenth, 60, 7).Apply(score).Success);
 
-        Assert.Equal([.. Enumerable.Range(0, 16).Select(index => index % 2 == 1 ? 48 : index % 4 == 2 ? 96 : 0)], Offsets(score));
+        Assert.Equal([0, 96, 0, 48, 0, 48, 0], Offsets(score));
     }
 
     [Fact]
@@ -304,5 +304,45 @@ public class SwingCommandTests
 
         Assert.Null(SwingMarks.Get(score.MasterBars[0]));
         Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
+    }
+
+    // Beat 1: 1/16 sextuplets. Beat 2: two eighths. Beat 3: an eighth and three 1/16 triplets. Beat 4: an eighth and four 1/32 notes.
+    private const string FastRuns = "\\title \"T\" . \\track \"A\" 0.6.16{tu 6} 0.6.16{tu 6} 0.6.16{tu 6} 0.6.16{tu 6} 0.6.16{tu 6} 0.6.16{tu 6} "
+        + "0.6.8 0.6.8 0.6.8 0.6.16{tu 3} 0.6.16{tu 3} 0.6.16{tu 3} 0.6.8 0.6.32 0.6.32 0.6.32 0.6.32 |";
+
+    [Fact]
+    public void Swing_NotesShorterThanTheUnit_AndTuplets_StayStraight()
+    {
+        var score = TestSongs.FromAlphaTex(FastRuns);
+
+        Assert.True(Swing(SwingUnit.Eighth, 66, 17).Apply(score).Success);
+
+        Assert.Equal([.. Enumerable.Range(0, 17).Select(index => index == 7 ? 153 : 0)], Offsets(score));
+    }
+
+    [Theory]
+    [InlineData(SwingUnit.Eighth)]
+    [InlineData(SwingUnit.Sixteenth)]
+    public void Swing_NoNoteStartsAtOrAfterTheNextOne_AtAnyAmount(SwingUnit unit)
+    {
+        for (int amount = SwingMarks.Straight + 1; amount <= SwingMarks.Hardest; amount++)
+        {
+            var score = TestSongs.FromAlphaTex(FastRuns);
+            new SwingCommand(Beats(17), unit, amount).Apply(score);
+
+            var starts = ScoreFacts.AllNotes(score).Select(note => note.Beat.DisplayStart + (NotePerformances.Get(note)?.OffsetTicks ?? 0)).ToList();
+
+            Assert.Equal(starts.Order().Distinct(), starts);
+        }
+    }
+
+    [Fact]
+    public void Swing_AShortNoteTiedToAnother_CountsBothLengths()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" 0.6.8 0.6.16 -.6.16 0.6.2{d} |");
+
+        Assert.True(Swing(SwingUnit.Eighth, 66, 4).Apply(score).Success);
+
+        Assert.Equal(153, Offsets(score)[1]);
     }
 }
