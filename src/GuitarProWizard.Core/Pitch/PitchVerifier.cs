@@ -8,23 +8,31 @@ namespace GuitarProWizard.Core.Pitch;
 /// <summary>
 /// Proves a pitch change is exact. Before the change it records every note (track, bar, voice, beat, sounding pitch
 /// moved by the plan, playing techniques); after the change the saved and re-opened song must hold exactly those notes,
-/// with every guitar and bass note on its own string within the frets, and every retuned track in its new tuning.
+/// with every guitar and bass note on its own string within the frets (two voices share none at the same time, unless the
+/// song already did), and every retuned track in its new tuning.
 /// </summary>
 public sealed class PitchVerifier
 {
     private readonly List<NoteFact> expected;
     private readonly Dictionary<int, int[]> expectedTunings;
     private readonly Dictionary<(int Track, int Staff), int> fretLimits;
+    /// <summary>The places where the unchanged song already had two voices on one string.</summary>
+    private readonly HashSet<VoiceMeeting> oldClashes;
 
     private readonly record struct NoteFact(int Track, int Staff, int Bar, int Voice, int Beat, int Pitch, string Techniques);
 
+    /// <summary>Two beats of different voices that sound at the same time.</summary>
+    private readonly record struct VoiceMeeting(int Track, int Staff, int Bar, int FirstVoice, int FirstBeat, int SecondVoice, int SecondBeat);
+
     private const int DeadNotePitch = -1;
 
-    private PitchVerifier(List<NoteFact> expected, Dictionary<int, int[]> expectedTunings, Dictionary<(int, int), int> fretLimits)
+    private PitchVerifier(
+        List<NoteFact> expected, Dictionary<int, int[]> expectedTunings, Dictionary<(int, int), int> fretLimits, HashSet<VoiceMeeting> oldClashes)
     {
         this.expected = expected;
         this.expectedTunings = expectedTunings;
         this.fretLimits = fretLimits;
+        this.oldClashes = oldClashes;
     }
 
     /// <summary>Call before changing the song.</summary>
@@ -45,7 +53,11 @@ public sealed class PitchVerifier
             }
         }
 
-        return new PitchVerifier(Facts(score, plan.Semitones), tunings, limits);
+        var clashes = limits.Keys
+            .SelectMany(key => Clashes(score.Tracks[key.Item1].Staves[key.Item2], key.Item1, key.Item2))
+            .Select(clash => clash.Meeting)
+            .ToHashSet();
+        return new PitchVerifier(Facts(score, plan.Semitones), tunings, limits, clashes);
     }
 
     /// <summary>A guitar or bass staff gets new frets when the song moves or its track gets a tuning with as many strings.</summary>
@@ -121,6 +133,11 @@ public sealed class PitchVerifier
                 }
 
                 string problem = CheckFrets(staff, track.Name ?? "", fretLimit);
+                if (problem.Length == 0)
+                {
+                    problem = CheckVoices(staff, trackIndex, staffIndex);
+                }
+
                 if (problem.Length > 0)
                 {
                     return problem;
@@ -138,8 +155,7 @@ public sealed class PitchVerifier
             foreach (var beat in bar.Voices.SelectMany(voice => voice.Beats))
             {
                 var strings = new HashSet<int>();
-                // Dead notes and tied notes are not fretted: they have no pitch or only hold the note before.
-                foreach (var note in beat.Notes.Where(note => note.IsStringed && !note.IsDead && !note.IsTieDestination))
+                foreach (var note in beat.Notes.Where(IsFretted))
                 {
                     string where = $"Pitch check failed in bar {bar.Index + 1}, track \"{trackName}\"";
                     bool fretFits = note.Fret >= 0 && note.Fret <= fretLimit;
@@ -158,6 +174,35 @@ public sealed class PitchVerifier
 
         return "";
     }
+
+    private string CheckVoices(Staff staff, int trackIndex, int staffIndex)
+    {
+        foreach (var (meeting, stringNumber) in Clashes(staff, trackIndex, staffIndex))
+        {
+            if (!oldClashes.Contains(meeting))
+            {
+                string trackName = staff.Track.Name ?? "";
+                return $"Pitch check failed in bar {meeting.Bar + 1}, track \"{trackName}\": two notes at the same time are on string {stringNumber}.";
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>Where two voices of the staff use one string at the same time, by the start and end of their beats.</summary>
+    private static IEnumerable<(VoiceMeeting Meeting, int String)> Clashes(Staff staff, int trackIndex, int staffIndex) =>
+        staff.Bars.SelectMany(VoiceOverlaps.Of).SelectMany(pair =>
+        {
+            var (first, second) = pair;
+            var meeting = new VoiceMeeting(trackIndex, staffIndex, (int)first.Voice.Bar.Index,
+                (int)first.Voice.Index, (int)first.Index, (int)second.Voice.Index, (int)second.Index);
+            return Strings(first).Intersect(Strings(second)).Select(stringNumber => (meeting, stringNumber));
+        });
+
+    private static IEnumerable<int> Strings(Beat beat) => beat.Notes.Where(IsFretted).Select(note => (int)note.String);
+
+    // Dead notes and tied notes are not fretted: they have no pitch or only hold the note before.
+    private static bool IsFretted(Note note) => note.IsStringed && !note.IsDead && !note.IsTieDestination;
 
     /// <summary>Every note in song order; pitched notes are moved by the semitones, drums stay.</summary>
     private static List<NoteFact> Facts(Score score, int semitones)

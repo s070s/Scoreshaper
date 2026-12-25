@@ -12,7 +12,8 @@ public sealed record Placement(int String, int Fret, HarmonicType HarmonicType, 
 /// new pitch exactly. Notes joined by a tie, slide or hammer-on/pull-off must stay on one string, so such a group
 /// ("chain") always moves as a whole. A tie, slide or hammer-on joins a note to the next note on its string in the same
 /// voice, so a chain keeps its string to itself from its first to its last note: no other note of that voice may land on
-/// the string in between. Each note stays on its own string when it fits there; otherwise its chain moves to the free
+/// the string in between. Nor may a note of another voice that sounds at the same time, unless the song already had the
+/// two on one string. Each note stays on its own string when it fits there; otherwise its chain moves to the free
 /// string with the lowest frets. Where a note has to move, or a chord the hand could hold (frets at most four apart) gets
 /// wider, the chains that start on that beat are placed again together: natural harmonics stay natural where they can, then
 /// the smallest stretch between the fretted notes, then the lowest frets. When a note finds no free string, the chains that
@@ -35,6 +36,8 @@ internal sealed class StringPlacer
     /// <summary>The beats of each voice in time order, across all bars, and each beat's voice and place in that order.</summary>
     private readonly Dictionary<int, List<Beat>> beatsByVoice = [];
     private readonly Dictionary<Beat, (int Voice, int Position)> beatPlaces = [];
+    /// <summary>The beats of the other voices that sound during a beat; found once for each bar.</summary>
+    private readonly Dictionary<Beat, List<Beat>> overlappingBeats = [];
 
     private sealed class NoteSpot
     {
@@ -108,6 +111,7 @@ internal sealed class StringPlacer
         var chainOf = new Dictionary<Note, Chain>();
         foreach (var bar in staff.Bars)
         {
+            RememberOverlaps(bar);
             foreach (var beat in bar.Voices.SelectMany(voice => voice.Beats))
             {
                 RememberBeatPlace(beat);
@@ -146,6 +150,28 @@ internal sealed class StringPlacer
         beats.Add(beat);
         beatsInOrder.Add(beat);
     }
+
+    private void RememberOverlaps(Bar bar)
+    {
+        foreach (var (first, second) in VoiceOverlaps.Of(bar))
+        {
+            AddOverlap(first, second);
+            AddOverlap(second, first);
+        }
+    }
+
+    private void AddOverlap(Beat beat, Beat other)
+    {
+        if (!overlappingBeats.TryGetValue(beat, out var others))
+        {
+            others = [];
+            overlappingBeats[beat] = others;
+        }
+
+        others.Add(other);
+    }
+
+    private IEnumerable<Beat> Overlapping(Beat beat) => overlappingBeats.TryGetValue(beat, out var others) ? others : [];
 
     /// <summary>Every beat of the chain's voice from its first to its last note; just its own beats when it spans voices.</summary>
     private List<Beat> HeldBeats(Chain chain)
@@ -263,17 +289,13 @@ internal sealed class StringPlacer
 
     private bool TryMakeRoom(Chain chain, int stringNumber)
     {
-        var blockers = chain.HeldBeats
-            .Select(beat => stringsInUse.GetValueOrDefault(beat)?.GetValueOrDefault(stringNumber))
-            .Where(blocker => blocker != null)
-            .Distinct()
-            .ToList();
+        var blockers = Blockers(chain, stringNumber).Distinct().ToList();
         if (blockers.Count != 1)
         {
             return false;
         }
 
-        var blocker = blockers[0]!;
+        var blocker = blockers[0];
         Release(blocker);
         // The blocker must not take the string the waiting chain needs.
         foreach (int otherString in StringsByPreference(blocker).Where(other => other != stringNumber))
@@ -289,9 +311,20 @@ internal sealed class StringPlacer
         return false;
     }
 
-    private bool IsFree(Chain chain, int stringNumber) =>
-        chain.HeldBeats.All(beat =>
-            !stringsInUse.TryGetValue(beat, out var used) || !used.TryGetValue(stringNumber, out Chain? holder) || holder == chain);
+    private bool IsFree(Chain chain, int stringNumber) => !Blockers(chain, stringNumber).Any();
+
+    /// <summary>The other chains that use this string while the chain would hold it, in its own voice or in another one.</summary>
+    private IEnumerable<Chain> Blockers(Chain chain, int stringNumber)
+    {
+        var atItsBeats = chain.HeldBeats.Select(beat => HolderAt(beat, stringNumber));
+        // Two voices the song already had on one string stay allowed to share one.
+        var inOtherVoices = chain.HeldBeats.SelectMany(Overlapping)
+            .Select(beat => HolderAt(beat, stringNumber))
+            .Where(holder => holder?.OriginalString != chain.OriginalString);
+        return atItsBeats.Concat(inOtherVoices).OfType<Chain>().Where(holder => holder != chain);
+    }
+
+    private Chain? HolderAt(Beat beat, int stringNumber) => stringsInUse.GetValueOrDefault(beat)?.GetValueOrDefault(stringNumber);
 
     private void Take(Chain chain, int stringNumber, List<Placement> placements)
     {
@@ -322,10 +355,27 @@ internal sealed class StringPlacer
 
     // ----- Choosing the strings of several chains together -----
 
-    /// <summary>Places every chain that overlaps with this one, directly or through others, again; false leaves them as they were.</summary>
+    /// <summary>
+    /// Places every chain that overlaps with this one, directly or through others, again; false leaves them as they were.
+    /// The chains of its own voice are tried first, so the other voice only moves when it has to.
+    /// </summary>
     private bool TryPlaceWithNeighbours(Chain waiting)
     {
-        var group = ConnectedChains(waiting);
+        var ownVoice = ConnectedChains(waiting, chain => chain.HeldBeats);
+        if (TryPlaceGroup(ownVoice))
+        {
+            return true;
+        }
+
+        var allVoices = ConnectedChains(waiting, BeatsInReach);
+        // With no other voice in reach the second search would only repeat the first.
+        return allVoices.Count > ownVoice.Count && TryPlaceGroup(allVoices);
+    }
+
+    private IEnumerable<Beat> BeatsInReach(Chain chain) => chain.HeldBeats.Concat(chain.HeldBeats.SelectMany(Overlapping));
+
+    private bool TryPlaceGroup(List<Chain> group)
+    {
         var present = group.Where(chain => chain.AssignedString != NoString).Select(chain => (Chain: chain, String: chain.AssignedString)).ToList();
         present.ForEach(entry => Release(entry.Chain));
         var beats = group.SelectMany(chain => chain.Spots.Select(spot => spot.Note.Beat)).Distinct().ToList();
@@ -340,21 +390,25 @@ internal sealed class StringPlacer
         return true;
     }
 
-    /// <summary>The chains whose held beats overlap with this one or with each other, the earliest first.</summary>
-    private List<Chain> ConnectedChains(Chain start)
+    /// <summary>The chains held on a beat that this one or another of them reaches, the earliest first.</summary>
+    private List<Chain> ConnectedChains(Chain start, Func<Chain, IEnumerable<Beat>> reach)
     {
         var group = new HashSet<Chain> { start };
-        var covered = new HashSet<Beat>(start.HeldBeats);
+        var covered = new HashSet<Beat>(reach(start));
         List<Chain> more;
         do
         {
             more = chains.Where(chain => !group.Contains(chain) && chain.HeldBeats.Any(covered.Contains)).ToList();
             group.UnionWith(more);
-            more.ForEach(chain => covered.UnionWith(chain.HeldBeats));
+            more.ForEach(chain => covered.UnionWith(reach(chain)));
         }
         while (more.Count > 0);
 
-        return group.OrderBy(chain => beatPlaces[chain.HeldBeats[0]].Position).ToList();
+        return group
+            .OrderBy(chain => chain.HeldBeats[0].Voice.Bar.Index)
+            .ThenBy(chain => chain.HeldBeats[0].PlaybackStart)
+            .ThenBy(chain => beatPlaces[chain.HeldBeats[0]].Position)
+            .ToList();
     }
 
     /// <summary>
@@ -516,6 +570,20 @@ internal sealed class StringPlacer
     private Placement? PlacementOn(NoteSpot spot, int stringNumber)
     {
         var note = spot.Note;
+        var placement = WantedPlacement(spot, stringNumber);
+        if (note.IsDead)
+        {
+            // A dead note has no pitch; it stays on its string (or the chain's string) at the nearest fret.
+            return placement with { Fret = Math.Clamp(placement.Fret, 0, fretLimit) };
+        }
+
+        return FitsFrets(placement, note, newOpenPitches[stringNumber - 1]) ? placement : null;
+    }
+
+    /// <summary>The fret and harmonic the string would need, also when that is off its frets.</summary>
+    private Placement WantedPlacement(NoteSpot spot, int stringNumber)
+    {
+        var note = spot.Note;
         // A tied note holds the note it is tied from (for example a harmonic), so that note decides its fret.
         var heldNote = MusicReader.TieStart(note);
         int open = newOpenPitches[stringNumber - 1];
@@ -541,13 +609,7 @@ internal sealed class StringPlacer
             placement = placement with { HarmonicType = note.HarmonicType, HarmonicValue = note.HarmonicValue };
         }
 
-        if (note.IsDead)
-        {
-            // A dead note has no pitch; it stays on its string (or the chain's string) at the nearest fret.
-            return placement with { Fret = Math.Clamp(placement.Fret, 0, fretLimit) };
-        }
-
-        return FitsFrets(placement, note, open) ? placement : null;
+        return placement;
     }
 
     private static Placement NaturalHarmonicPlacement(Note note, int stringNumber, int aboveOpen, int harmonicAbove)
@@ -567,20 +629,13 @@ internal sealed class StringPlacer
 
     private bool FitsFrets(Placement placement, Note note, int open)
     {
-        if (placement.Fret < 0 || placement.Fret > fretLimit)
-        {
-            return false;
-        }
-
-        if (!note.IsTrill)
-        {
-            return true;
-        }
-
-        // The trill's second note is stored as a pitch (fret + open string), so it moves with the note.
-        int trillFret = (int)note.TrillValue + semitones + transposition - (int)staff.TranspositionPitch - open;
-        return trillFret >= 0 && trillFret <= fretLimit;
+        return IsOnTheFrets(placement.Fret) && (!note.IsTrill || IsOnTheFrets(TrillFret(note, open)));
     }
+
+    private bool IsOnTheFrets(int fret) => fret >= 0 && fret <= fretLimit;
+
+    // The trill's second note is stored as a pitch (fret + open string), so it moves with the note.
+    private int TrillFret(Note note, int open) => (int)note.TrillValue + semitones + transposition - (int)staff.TranspositionPitch - open;
 
     // ----- Messages -----
 
@@ -608,13 +663,36 @@ internal sealed class StringPlacer
             return $"{where}: the note {noteName} would be higher than fret {fretLimit}, the highest this track can play.";
         }
 
-        if (chain.Spots.Count == 1)
+        if (FirstFittingString(spot) == NoString)
         {
-            return $"{where}: the note {noteName} cannot be played after this change (its trill would go above fret {fretLimit}).";
+            return $"{where}: the note {noteName} {WhyNoStringHolds(spot)}";
         }
 
         return $"{where}: the note {noteName} cannot be played after this change " +
             "(it belongs to tied or slid notes that must stay on one string, and no string holds them all).";
+    }
+
+    /// <summary>Why a note within the track's range fits no string: its trill's second note, or its harmonic.</summary>
+    private string WhyNoStringHolds(NoteSpot spot)
+    {
+        // The trill's frets on the strings where the note itself would fit.
+        var trillFrets = Enumerable.Range(1, newOpenPitches.Length)
+            .Where(number => spot.Note.IsTrill && IsOnTheFrets(WantedPlacement(spot, number).Fret))
+            .Select(number => TrillFret(spot.Note, newOpenPitches[number - 1]))
+            .ToList();
+        if (trillFrets.Any(fret => fret > fretLimit))
+        {
+            return $"cannot be played after this change (its trill would go above fret {fretLimit}).";
+        }
+
+        if (trillFrets.Any(fret => fret < 0))
+        {
+            return "cannot be played after this change (its trill would go below the open string).";
+        }
+
+        return MusicReader.TieStart(spot.Note).HarmonicType == HarmonicType.None
+            ? "cannot be played after this change (no string of the tuning reaches it)."
+            : "cannot be played: this harmonic has no place on any string after the change.";
     }
 
     private int FirstFittingString(NoteSpot spot)

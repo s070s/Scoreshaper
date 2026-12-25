@@ -321,6 +321,115 @@ public sealed class RepitchTests
         Assert.Equal(4, Notes(score).Select(note => (int)note.String).Distinct().Count());
     }
 
+    private static readonly int[] EbSix = [39, 44, 49, 54, 58, 63];
+    private static readonly int[] DSix = [38, 43, 48, 53, 57, 62];
+    private static readonly int[] DropASix = [33, 40, 45, 50, 54, 59];
+
+    [Fact]
+    public void ARiffOverAnOpenLowString_StaysInTheHandInDropA()
+    {
+        // Drop D, frets 0, 5 and 7: every note fits its own string in Drop A, but then at frets 5, 10 and 12.
+        const string riff = Title + "\\tuning E4 B3 G3 D3 A2 D2 . (0.6 5.5 7.3)";
+
+        AssertInTheHand(riff, score => Repitcher.Apply(score, Retune(0, DropASix, "Drop A")), 0);
+    }
+
+    [Fact]
+    public void AnOpenLowE_WithFretsAboveIt_StaysInTheHandWhenTunedDown()
+    {
+        foreach (int[] tuning in new[] { EbSix, DSix })
+        {
+            AssertInTheHand(Title + "(0.6 7.5 9.4)", score => Repitcher.Apply(score, Retune(0, tuning, "Tuned down")), 0);
+        }
+    }
+
+    [Theory]
+    [InlineData("(5.6 7.5 7.4)")]
+    [InlineData("(3.6 2.5 0.4 0.3 0.2 3.1)")]
+    public void AChordThatNeedsNoBetterPlace_KeepsItsStrings(string chord)
+    {
+        foreach (int[] tuning in new[] { EbSix, DSix })
+        {
+            var score = TestSongs.FromAlphaTex(Title + chord);
+            var strings = Notes(score).Select(note => (int)note.String).ToList();
+
+            Repitcher.Apply(score, Retune(0, tuning, "Tuned down"));
+
+            Assert.Equal(strings, Notes(score).Select(note => (int)note.String));
+        }
+    }
+
+    // One semitone down the open high E needs another string: B fret 4 is taken by the second voice's note.
+    [Theory]
+    [InlineData("\\voice :1 0.1 | \\voice :1 1.2 |")]
+    [InlineData("\\voice :2 r 0.1 | \\voice :1 1.2 |")]
+    public void TwoVoices_NeverGetTheSameStringAtTheSameTime(string voices)
+    {
+        var score = TestSongs.FromAlphaTex(Title + voices);
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = -1 });
+
+        Assert.Equal([59, 63], Notes(changed).Select(note => (int)note.RealValue).Order());
+        Assert.Equal(2, Notes(changed).Select(note => (int)note.String).Distinct().Count());
+    }
+
+    [Fact]
+    public void TwoVoices_OneAfterTheOther_MayUseTheSameString()
+    {
+        var score = TestSongs.FromAlphaTex(Title + "\\voice :2 0.1 r | \\voice :2 r 1.2 |");
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = -1 });
+
+        Assert.Equal([5, 5], Notes(changed).Select(note => (int)note.String));
+    }
+
+    [Fact]
+    public void TwoVoices_WhenOnlyOneStringHoldsBothNotes_TheSongFailsWithBarAndNote()
+    {
+        // The open A string and fret 5 of the low E string: one semitone down both only fit on the low E string.
+        var score = TestSongs.FromAlphaTex(Title + "\\voice :1 0.5 | \\voice :1 5.6 |");
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = -1 }));
+
+        Assert.StartsWith("Bar 1, track", error.Message);
+        Assert.Contains("has no free string", error.Message);
+    }
+
+    [Fact]
+    public void TwoVoices_AClashTheSongHadBefore_StillPasses()
+    {
+        var score = TestSongs.FromAlphaTex(Title + "\\voice :1 3.2 | \\voice :1 1.2 |");
+
+        var changed = ChangeAndCheck(score, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal([5, 5], Notes(changed).Select(note => (int)note.String));
+    }
+
+    [Fact]
+    public void Verifier_CatchesTwoVoicesOnOneStringAtTheSameTime()
+    {
+        var score = TestSongs.FromAlphaTex(Title + "\\voice :1 0.1 | \\voice :1 1.2 |");
+        var verifier = PitchVerifier.Before(score, new PitchPlan { Semitones = -1 });
+        var clashing = TestSongs.FromAlphaTex(Title + "\\voice :1 4.2 | \\voice :1 0.2 |");
+
+        string problem = verifier.Check(clashing);
+
+        Assert.Contains("two notes at the same time are on string 5", problem);
+    }
+
+    [Theory]
+    [InlineData(":4 12.6{nh} r r r |", "cannot be played: this harmonic has no place on any string after the change.")]
+    [InlineData(":4 1.6{tr 0 16} r r r |", "cannot be played after this change (its trill would go below the open string).")]
+    public void Transpose_NamesTheRealReasonWhenANoteHasNoPlace(string bar, string reason)
+    {
+        var score = TestSongs.FromAlphaTex(Title + bar);
+
+        var error = Assert.Throws<PitchException>(() => Repitcher.Apply(score, new PitchPlan { Semitones = -1 }));
+
+        Assert.Contains("Bar 1", error.Message);
+        Assert.EndsWith(reason, error.Message);
+    }
+
     [Fact]
     public void Trill_MovesWithItsNote()
     {

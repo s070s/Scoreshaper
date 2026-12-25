@@ -234,7 +234,8 @@ Similar presets remove the bass or the drums.
    riffs), the song is not moved but listed with all fitting keys. A notice above the results says so; press its button **Choose keys**, pick each song's key and press **Move chosen songs**.
 
 A song where any note cannot be played after the move (below the lowest string or above fret 24) fails with the
-bar and note named; nothing half-changed is ever written.
+bar and note named; nothing half-changed is ever written. Two voices of a track never get the same string at the same time,
+unless the song already had them there.
 
 ### Retune to Drop D, Eb or your own tuning
 
@@ -970,8 +971,8 @@ These tools turn a melody round. A chord moves as one unit.
   as one undo step, with its name above (as **Chord builder** names it) and the notes of the beat replaced; while the piano roll is on screen the same click writes the chord's pitches at the roll's play line instead.
   Every note's pitch is the string's pitch plus its fret, so a fingering is right on guitar, drop D, bass and 7 strings. A chord the strings cannot play within 4 frets says so under the list;
   a track without strings is refused with a sentence.
-
   On a ukulele or banjo, whose strings do not go up one after the other, the usual open shapes are found (C on a ukulele is 0003), and an inversion still sounds its tone lowest.
+
 - **Chord builder** writes the same chord on every selected beat, rests included, on the track's tuning: **Root note**, **Chord**
   (the kind), **Leave out the root**, **third** or **fifth**, **Add interval**, **Bass note** (**Chord root** or another note, for a slash
   chord), **Inversion**, **Voicing** (**Guitar shape**, **Close**, **Open**, **Drop 2**, **Drop 3**), **Root octave** (hidden for **Guitar shape**) and **Write
