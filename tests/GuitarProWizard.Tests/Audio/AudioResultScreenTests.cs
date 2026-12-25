@@ -272,6 +272,61 @@ public sealed class AudioResultScreenTests : IDisposable
             Screen().SaveLine);
     }
 
+    /// <summary>
+    /// Beats every half second up to 9.5 s and again from the given time on, with a note at 9 s and one at 80 s. Half is every other
+    /// beat and Double has a beat between each two, as the add-on works them out from the beats it found.
+    /// </summary>
+    private AudioResultScreen ScreenWithAHole(double secondStart)
+    {
+        List<double> found = [.. Beats(20, FoundBeat), .. Enumerable.Range(0, 40).Select(index => secondStart + index * FoundBeat)];
+        var half = found.Where((_, index) => index % 2 == 0).ToList();
+        var twice = found.SelectMany((beat, index) => index + 1 < found.Count ? new[] { beat, (beat + found[index + 1]) / 2 } : [beat]).ToList();
+        FoundNote[] notes = [new(52, 9.0, 9.4, Sure: true, 52, AfterBend: false), new(55, 18.0, 18.4, Sure: true, 55, AfterBend: false)];
+        var job = new AudioJobResult(notes, found, 120, new TempoChoice(60, half), new TempoChoice(240, twice));
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    // The quarter note of the song (counted from 0, in 4/4) each pitch starts on.
+    private static List<double> QuartersOf(string path) =>
+        [.. ScoreReader.LoadFile(path).Tracks[0].Staves[0].Bars
+            .SelectMany(bar => bar.Voices[0].Beats)
+            .Where(beat => beat.Notes.Count > 0 && !beat.Notes[0].IsTieDestination)
+            .Select(beat => (beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart) / NoteMark.TicksPerQuarter)];
+
+    [Theory]
+    [InlineData(AudioTempo.Found, 120, new[] { 18.0, 36.0 })]
+    [InlineData(AudioTempo.Half, 60, new[] { 9.0, 18.0 })]
+    [InlineData(AudioTempo.Double, 240, new[] { 36.0, 72.0 })]
+    public void Holes_HalfAndDoubleAreWorkedOutFromTheFilledBeats(AudioTempo tempo, double written, double[] quarters)
+    {
+        var screen = ScreenWithAHole(17.5);
+
+        Assert.Equal("", screen.ChooseTempo(tempo));
+        string path = screen.Leave().Path;
+
+        Assert.Equal(written, WrittenTempo(path), 0);
+        Assert.Equal(quarters, QuartersOf(path));
+    }
+
+    [Theory]
+    [InlineData(AudioTempo.Half)]
+    [InlineData(AudioTempo.Double)]
+    public void Holes_LongerThanAMidiTempoCanHold_StillMakeASong(AudioTempo tempo)
+    {
+        var screen = ScreenWithAHole(79.5);
+
+        Assert.Equal("", screen.ChooseTempo(tempo));
+        Assert.Equal(tempo == AudioTempo.Half ? "60 BPM" : "240 BPM", screen.TempoText);
+        Assert.Equal("", screen.ChooseTimeSignature(2));
+    }
+
+    [Fact]
+    public void Holes_ThePageSaysThatPartOfTheSongHadNoClearBeat()
+    {
+        Assert.Equal("Part of the song had no clear beat, so beats were filled in there at the speed around it.", ScreenWithAHole(17.5).TempoNote);
+        Assert.Equal("", Screen().TempoNote);
+    }
+
     // --- SS-AU2-TIMESIG: the time signature list ---
 
     private const double BeatSeconds = 0.5;

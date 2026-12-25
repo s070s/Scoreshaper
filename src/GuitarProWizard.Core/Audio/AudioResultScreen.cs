@@ -33,7 +33,10 @@ public sealed class AudioResultScreen
     public const string LaterButton = "Later";
     public const string BringInAnotherButton = "Bring in another";
 
+    private const string FilledBeatsNote = "Part of the song had no clear beat, so beats were filled in there at the speed around it.";
+
     private readonly AudioJobResult job;
+    private readonly bool hasFilledBeats;
     private readonly AudioKind kind;
     private readonly string soundFilePath;
     private readonly AudioSongSaver saver;
@@ -49,14 +52,16 @@ public sealed class AudioResultScreen
     /// <param name="songsFolder">The songs folder; the song goes in its "From audio" folder.</param>
     public AudioResultScreen(AudioJobResult job, AudioKind kind, string soundFilePath, string songsFolder, int? songLimit = null)
     {
-        this.job = job;
+        // Filled before Half or Double is chosen, so both are counted through the whole song.
+        this.job = BeatHoles.Fill(job);
+        hasFilledBeats = !ReferenceEquals(this.job, job);
         this.kind = kind;
         this.soundFilePath = soundFilePath;
         saver = new AudioSongSaver(songsFolder, songLimit);
         foundSignature = AudioTimeSignature.All.FirstOrDefault(known => known.Beats == job.TimeSignatureBeats && known.Unit == job.TimeSignatureUnit)
             ?? AudioTimeSignature.FourFour;
         signature = foundSignature;
-        song = AudioSongBuilder.Build(job, kind);
+        song = AudioSongBuilder.Build(this.job, kind);
         foundStartTempo = StartTempoOf(song);
     }
 
@@ -88,10 +93,12 @@ public sealed class AudioResultScreen
     /// <summary>True when no beat was found at all: the tempo is a guess of 120.</summary>
     public bool TempoIsUnknown => job.TempoUnsure && job.BeatSeconds.Count == 0;
 
-    /// <summary>The one plain line next to the tempo when the add-on is not sure of it ("" when it is sure).</summary>
+    /// <summary>The plain line next to the tempo: the add-on is not sure of it, or beats were filled in ("" when neither).</summary>
     public string TempoNote => TempoIsUnknown
         ? "No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong."
-        : job.TempoUnsure ? "The two ways of finding the tempo disagree, so check it. Half or Double may be the right one." : "";
+        : string.Join(" ", new[] { UnsureTempoNote, hasFilledBeats ? FilledBeatsNote : "" }.Where(note => note.Length > 0));
+
+    private string UnsureTempoNote => job.TempoUnsure ? "The two ways of finding the tempo disagree, so check it. Half or Double may be the right one." : "";
 
     public bool HasTempoNote => TempoNote.Length > 0;
 

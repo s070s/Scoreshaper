@@ -180,6 +180,45 @@ public sealed class AudioSongBuilderTests
         Assert.Equal(90, tempos[^1].BeatsPerMinute, 0);
     }
 
+    // Beats every half second up to 9.5 s and again from the given time on: the stretch between has no beat.
+    private static List<double> BeatsWithAHole(double secondStart) =>
+        [.. Beats(20), .. Enumerable.Range(0, 20).Select(index => secondStart + index * SteadyBeat)];
+
+    [Theory]
+    [InlineData(17.5, 4)]
+    [InlineData(17.5, 8)]
+    [InlineData(79.5, 4)]
+    [InlineData(79.5, 8)]
+    public void Holes_AreFilledSoTheTempoStaysAndTheNotesStandOnTheirBeats(double secondStart, int unit)
+    {
+        var notes = new[] { Note(52, 9.0), Note(55, 12.0), Note(59, secondStart + 0.5) };
+        var result = Result(notes, BeatsWithAHole(secondStart)) with { TimeSignatureBeats = unit == 8 ? 6 : 4, TimeSignatureUnit = unit };
+
+        var song = AudioSongBuilder.Build(result, AudioKind.Guitar);
+
+        var timeline = AudioTimeline.Build(result, notes[^1].EndSeconds);
+        Assert.All(notes, note => Assert.Equal((long)(note.StartSeconds / SteadyBeat) * timeline.TicksPerBeat, timeline.ToTick(note.StartSeconds)));
+        var only = Assert.Single(ReadMidi(result, AudioKind.Guitar).Tempos);
+        Assert.Equal(unit == 8 ? 60 : 120, only.BeatsPerMinute, 3);
+        Assert.Equal([52, 55, 59], SongPitches(song));
+    }
+
+    [Fact]
+    public void Holes_OneMissedBeatIsPutBack()
+    {
+        var beats = Beats(16).Where(seconds => seconds != 4.0).ToList();
+
+        Assert.Equal(Beats(16), BeatHoles.Fill(beats));
+    }
+
+    [Fact]
+    public void Holes_ASlowDownOfAQuarterIsLeftAsItIs()
+    {
+        var beats = Beats(8).Concat(Enumerable.Range(0, 8).Select(index => 4.0 + index * 60.0 / 90)).ToList();
+
+        Assert.Equal(beats, BeatHoles.Fill(beats));
+    }
+
     [Fact]
     public void Key_CMajorNotesSuggestCAndRelativeMinorAndWriteNothingIntoTheSong()
     {

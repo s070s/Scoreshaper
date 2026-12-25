@@ -11,7 +11,7 @@ public sealed record BeatTempo(int Beat, double BeatsPerMinute);
 /// or slows down. The beats are extended back to the start of the file and forward past the last note, at the speed of the
 /// first and the last beat. A beat is a quarter note, or an eighth note in 6/8 (the unit of the job's time signature). When the job
 /// names where its first bar starts (the first downbeat), a shorter first bar (the pickup) holds what comes before, so the first
-/// downbeat starts a bar.
+/// downbeat starts a bar. A stretch with no beat is first filled with beats (<see cref="BeatHoles"/>).
 /// </summary>
 public sealed class AudioTimeline
 {
@@ -55,6 +55,7 @@ public sealed class AudioTimeline
             beats = [0, 60 / result.TempoBeatsPerMinute];
         }
 
+        beats = [.. BeatHoles.Fill(beats)];
         double firstInterval = beats[1] - beats[0];
         double lastInterval = beats[^1] - beats[^2];
         while (beats[0] > 0)
