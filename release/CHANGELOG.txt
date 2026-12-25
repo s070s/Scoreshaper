@@ -100,6 +100,11 @@ Editing
 - Split notes, Quantize, Swing and Groove count right after a grace note, and grace notes move with their note.
 - A new time signature keeps all tracks together, also with empty or short bars and repeat-the-bar signs.
 - The chord tools read every chord name ScoreShaper writes, power chords and N.C.
+- Transpose, Harmonize, Rotate, Randomize and the other pitch tools work on piano, flute and other tracks without strings, and their windows count only the notes that will change.
+- Spell sharp, Spell flat and Spell natural work on tracks without strings.
+- A new fret on a natural harmonic moves the harmonic there, or makes a plain note where nothing rings.
+- The first note in a new voice goes where the cursor stands, not to the start of the bar.
+- Apply swing, Groove and swing and Quantize count the beats of a pickup bar from its end.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -189,6 +194,10 @@ Files
 - Rows of a text tab without bar numbers follow one another in one track, and instrument names above the rows keep instruments apart.
 - Text tabs of Guitar Pro songs have no hole at the start of every bar any more.
 - Guitar and bass parts from MusicXML have a five-line music staff again.
+- MusicXML files of songs with drums keep the order the format asks for, and drum parts have their note heads.
+- MusicXML files keep every slide of a chord and of a run, a tempo change in the middle of a bar at its exact place, and a first ending of several bars up to its repeat sign.
+- The notice of a MusicXML file names what it does not hold, such as lyrics, chord names, sections, jumps and dynamics.
+- A text tab that letters only some strings, such as a single D, gets that tuning.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
