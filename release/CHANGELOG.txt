@@ -109,6 +109,9 @@ Files
 - Write out repeats writes every repeat, and says so when a song would get longer than 10,000 bars.
 - A text tab in Drop A, Drop B flat or another very low tuning opens at the right octave.
 - A song that is only in OneDrive's cloud is named as such, and the Library page no longer downloads it.
+- Repeats inside repeats are kept in parts and whole songs, a repeat without a start sign gets one in a part, and a repeat cut by a split is now only a note.
+- A pickup bar that comes again, in the speed-up file or with repeats written out, stays short instead of becoming a full bar with silence.
+- A part that starts with a "repeat the previous bar" sign gets the right notes, also when the song was changed before the cut.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
