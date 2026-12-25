@@ -395,21 +395,59 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// A crescendo and an octave line are a mark on every beat they cover, so a new beat with the same mark on both sides of it in its voice
     /// (across a bar line too) gets the mark: without it the line would break in two. At the end of a line nothing is added.
     /// </summary>
-    /// <param name="otherNewBeats">Further new beats of the same change: they have no marks yet, so they are looked past.</param>
-    protected internal static void GiveRunningMarks(Beat beat, IReadOnlySet<Beat>? otherNewBeats = null)
+    protected internal static void GiveRunningMarks(Beat beat)
     {
         var voice = beat.Voice;
         var bars = voice.Bar.Staff.Bars;
         int bar = (int)voice.Bar.Index;
         int place = voice.Beats.IndexOf(beat);
         IEnumerable<Beat> BeatsOfBar(int number) => bars[number].Voices.ElementAtOrDefault((int)voice.Index)?.Beats ?? Enumerable.Empty<Beat>();
-        bool IsOld(Beat other) => otherNewBeats is null || !otherNewBeats.Contains(other);
         var before = voice.Beats.Take(place).Reverse()
             .Concat(Enumerable.Range(0, bar).Reverse().SelectMany(number => BeatsOfBar(number).Reverse()))
-            .FirstOrDefault(IsOld);
+            .FirstOrDefault();
         var after = voice.Beats.Skip(place + 1)
             .Concat(Enumerable.Range(bar + 1, bars.Count - bar - 1).SelectMany(BeatsOfBar))
-            .FirstOrDefault(IsOld);
+            .FirstOrDefault();
+        TakeSharedMarks(beat, before, after);
+    }
+
+    /// <summary>
+    /// The same for all new beats of one change. New beats in a row lie between the same two old beats, so each voice is walked once:
+    /// a search for each beat takes a minute when a whole song changes.
+    /// </summary>
+    protected internal static void GiveRunningMarks(IReadOnlySet<Beat> newBeats)
+    {
+        foreach (var (staff, voiceIndex) in newBeats.Select(beat => (beat.Voice.Bar.Staff, (int)beat.Voice.Index)).Distinct())
+        {
+            var beatsOfVoice = staff.Bars.SelectMany(bar => bar.Voices.ElementAtOrDefault(voiceIndex)?.Beats ?? Enumerable.Empty<Beat>());
+            GiveRunningMarks(beatsOfVoice, newBeats);
+        }
+    }
+
+    private static void GiveRunningMarks(IEnumerable<Beat> beatsOfVoice, IReadOnlySet<Beat> newBeats)
+    {
+        Beat? before = null;
+        var newInARow = new List<Beat>();
+        foreach (var beat in beatsOfVoice)
+        {
+            if (newBeats.Contains(beat))
+            {
+                newInARow.Add(beat);
+                continue;
+            }
+
+            foreach (var newBeat in newInARow)
+            {
+                TakeSharedMarks(newBeat, before, beat);
+            }
+
+            newInARow.Clear();
+            before = beat;
+        }
+    }
+
+    private static void TakeSharedMarks(Beat beat, Beat? before, Beat? after)
+    {
         if (before is null || after is null)
         {
             return;

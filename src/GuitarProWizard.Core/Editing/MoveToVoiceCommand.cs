@@ -307,10 +307,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         plan.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         // A rest left in the place of a moved note stays on the hairpin or octave line that runs on both sides of it.
-        foreach (var rest in leftRests)
-        {
-            RhythmCommand.GiveRunningMarks(rest, leftRests);
-        }
+        RhythmCommand.GiveRunningMarks(leftRests);
 
         VoiceSlots.HandOverStart(oldStart, bars);
         AddVoiceCommand.Finish(bars);
