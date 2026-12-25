@@ -119,7 +119,6 @@ public sealed class OneBendPerNoteTests
         var score = Song();
         Do(score, BendWindow(score));
         var bent = BendValues(First(score));
-        var bentContent = EditTestHelper.SavedContent(score);
         var vibrato = Vibrato(score);
 
         Do(score, vibrato);
@@ -136,6 +135,7 @@ public sealed class OneBendPerNoteTests
 
         var again = Song();
         Do(again, BendWindow(again));
+        var bentContent = EditTestHelper.SavedContent(again);
         var once = Vibrato(again);
         Do(again, once);
         once.Undo(again);

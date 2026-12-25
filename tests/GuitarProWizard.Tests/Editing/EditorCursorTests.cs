@@ -464,7 +464,7 @@ public class EditorCursorTests
     public void ACursorFromAGuitarTrack_StandsOnAPieceOfTheKit()
     {
         var score = TestSongs.FromAlphaTex("\\title \"D\" . \\track \"G\" :4 0.6 r r r | \\track \"Drums\" \\instrument percussion :4 36 38 42 38 |");
-        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 40);
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 60);
 
         cursor.NextTrack();
 
