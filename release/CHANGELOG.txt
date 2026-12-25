@@ -118,6 +118,12 @@ Editing
 - Paste after the last bar adds the bars it needs.
 - Shift with an arrow or a click makes a selection made with the mouse longer or shorter.
 - A right-click on a note of another voice takes the cursor there.
+- Insert bar, Delete bar, Join bars and Duplicate track keep the music of bars marked 'repeat the previous bar'.
+- Join bars and Split bar keep the double line, the jump and the swing, and music after a bar that is too short stays in its place.
+- Barline 'Normal' also takes away a double line that came with an opened file.
+- A shorter time signature takes the bars that became empty out again instead of leaving a tail at the end of the song.
+- Deleting the last bars leaves no slur that points past the end, so the last bar can always be drawn.
+- Delete bars, New part, Export selection as MIDI and Duplicate section keep the sound, volume and pan that were in force.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
