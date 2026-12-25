@@ -609,7 +609,7 @@ While you hold keys, the message line names the chord they make.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
-  is not possible the paste is refused. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
+  is not possible the paste is refused. Music copied from one voice goes into the voice you have chosen; music copied from several voices keeps its voices. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
   Notes keep their time: where you left out notes or rests between them, the paste writes rests. A held (tied) note stays
   held when you copy both of its parts; a copy that starts on the second part writes a new note. The sound changes of a
   track are not copied, and the ones under the pasted music stay where they are.

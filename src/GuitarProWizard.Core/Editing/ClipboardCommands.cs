@@ -42,9 +42,13 @@ public sealed class ClipboardContent
     {
         Groups = groups;
         Markers = markers ?? [];
+        IsFromOneVoice = groups.Select(group => (group.TrackOffset, group.Staff, group.Voice)).Distinct().Count() == 1;
     }
 
     internal IReadOnlyList<ClipGroup> Groups { get; }
+
+    /// <summary>The music was copied from one voice of one staff, so a paste may put it into another voice.</summary>
+    internal bool IsFromOneVoice { get; }
 
     /// <summary>
     /// The section markers of the bars that were copied whole, by bar offset: a marker goes with its bar, except the signs that would repeat (Fine and Segno).
@@ -247,8 +251,10 @@ public sealed class ClipboardContent
 /// Between drum and melodic tracks only the rhythm goes: melodic music pasted into a drum track becomes hits of <paramref name="piece"/> (one hit for each
 /// copied chord), and drum music pasted into a melodic track becomes rests of the same lengths. Drum music pasted into another drum track keeps its drums:
 /// each is found in the target kit by its number, then by its name, and the paste is refused naming the drums the kit lacks.
+/// Music copied from one voice goes into <paramref name="chosenVoice"/> (the voice typing goes to, which the cursor's bar may not have yet;
+/// null = the voice of <paramref name="cursor"/>); music of several voices keeps its voices.
 /// </summary>
-public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, DrumPiece? piece = null) : IEditCommand
+public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, DrumPiece? piece = null, int? chosenVoice = null) : IEditCommand
 {
     private const double TickTolerance = 1;
 
@@ -418,6 +424,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
     private Staff StaffFor(Score score, ClipGroup group) => score.Tracks[cursor.Track + group.TrackOffset].Staves[content.TargetStaff(group, cursor)];
 
+    private int TargetVoice(ClipGroup group) => content.IsFromOneVoice ? chosenVoice ?? cursor.Voice : group.Voice;
+
     /// <summary>"" when every copied track and staff has a track and staff of the same kind to go into.</summary>
     private string CheckTracks(Score score)
     {
@@ -504,19 +512,20 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         {
             var bar = StaffFor(score, group).Bars[cursor.Bar + group.BarOffset];
             int before = AddVoiceCommand.VoiceCount(bar);
-            if (group.Voice < before)
+            int voice = TargetVoice(group);
+            if (voice < before)
             {
                 continue;
             }
 
-            var added = VoiceSlots.Ensure(score, [bar], group.Voice, ids, out string problem);
+            var added = VoiceSlots.Ensure(score, [bar], voice, ids, out string problem);
             if (added is null)
             {
                 return problem;
             }
 
             addedVoices.AddRange(added);
-            madeVoices.UnionWith(bar.Voices.Skip(before).Take(group.Voice + 1 - before));
+            madeVoices.UnionWith(bar.Voices.Skip(before).Take(voice + 1 - before));
         }
 
         return "";
@@ -548,7 +557,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         {
             int barIndex = cursor.Bar + group.BarOffset;
             var bar = StaffFor(score, group).Bars[barIndex];
-            var voice = bar.Voices[group.Voice];
+            var voice = bar.Voices[TargetVoice(group)];
             if (BarRebuild.IsUnused(voice))
             {
                 OpenUnusedBar(voice, ids);

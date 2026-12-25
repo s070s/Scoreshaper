@@ -299,7 +299,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             }
         }
 
-        return screen.Apply(new PasteCommand(Clipboard, position, piece));
+        return screen.Apply(new PasteCommand(Clipboard, position, piece, screen.Cursor.ActiveVoice));
     }
 
     private EditResult Delete()

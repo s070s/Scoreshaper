@@ -107,4 +107,85 @@ public sealed class PasteVoicesTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("0/4 2/4 3/4 5/4", Voice(score, 1, 0));
     }
+
+    // Bar 1 and bar 2 each have two voices.
+    private const string TwoVoiceBars = Header + ":4 0.6 2.6 3.6 5.6 | 7.6 7.6 7.6 7.6 | \\voice :4 0.5 2.5 3.5 5.5 | 7.5 7.5 7.5 7.5 |";
+
+    /// <summary>Copies the items, chooses the voice (1 to 4), puts the cursor on the beat and pastes, all as the Editor's keys do.</summary>
+    private static EditorScreen PasteInVoice(string song, List<SelectedItem> items, int voiceNumber, int bar, int beat = 0)
+    {
+        var screen = LowerStaffSongs.Open(TestSongs.FromAlphaTex(song));
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        keys.Clipboard = ClipboardContent.Copy(screen.Score, items, out string problem);
+        Assert.Equal("", problem);
+        var target = screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+        screen.Cursor.MoveTo(target, screen.Cursor.Kind, null, null);
+        Assert.True(screen.Cursor.SetVoice(voiceNumber).Success);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var place = screen.Cursor.Place;
+
+        var result = keys.Do(EditorAction.Paste);
+
+        Assert.True(result.Success, result.Message);
+        var after = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(place, screen.Cursor.Place);
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(place, screen.Cursor.Place);
+        return screen;
+    }
+
+    [Fact]
+    public void Paste_MusicOfVoiceOne_GoesIntoTheChosenVoiceTwo()
+    {
+        var screen = PasteInVoice(TwoVoiceBars, [.. Beats(0, 0, 2)], voiceNumber: 2, bar: 1);
+
+        Assert.Equal("7/4 7/4 7/4 7/4", Voice(screen.Score, 1, 0));
+        Assert.Equal("0/4 2/4 7/4 7/4", Voice(screen.Score, 1, 1));
+    }
+
+    [Fact]
+    public void Paste_MusicOfVoiceTwo_GoesIntoTheChosenVoiceOne()
+    {
+        var screen = PasteInVoice(TwoVoiceBars, [.. Beats(0, 1, 2)], voiceNumber: 1, bar: 1);
+
+        Assert.Equal("0/4 2/4 7/4 7/4", Voice(screen.Score, 1, 0));
+        Assert.Equal("7/4 7/4 7/4 7/4", Voice(screen.Score, 1, 1));
+    }
+
+    [Fact]
+    public void Paste_IntoAChosenVoiceTheBarDoesNotHave_MakesItWithRests()
+    {
+        var screen = PasteInVoice(OneTwoVoiceBar, [.. Beats(0, 0, 2)], voiceNumber: 2, bar: 1, beat: 2);
+
+        Assert.Equal("r/4 r/4 r/4 r/4", Voice(screen.Score, 1, 0));
+        Assert.Equal("r/2 0/4 2/4", Voice(screen.Score, 1, 1));
+    }
+
+    [Fact]
+    public void Paste_MusicOfTwoVoices_KeepsItsVoicesWhateverIsChosen()
+    {
+        var screen = PasteInVoice(TwoVoiceBars, TwoVoiceBar(), voiceNumber: 2, bar: 1);
+
+        Assert.Equal("0/4 2/4 3/4 5/4", Voice(screen.Score, 1, 0));
+    }
+
+    [Fact]
+    public void Paste_BothStavesOfAPiano_KeepTheirVoicesWhateverIsChosen()
+    {
+        var screen = LowerStaffSongs.OpenPiano();
+        var score = screen.Score;
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        List<SelectedItem> bothStaves = [new(new BeatPosition(0, 0, 0, 0, 0), null), new(new BeatPosition(0, 1, 0, 0, 0), null)];
+        keys.Clipboard = ClipboardContent.Copy(score, bothStaves, out _);
+        screen.Cursor.GoToBar(1);
+        screen.Cursor.SetVoice(2);
+
+        var result = keys.Do(EditorAction.Paste);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(score.Tracks[0].Staves, staff => Assert.Equal(1, AddVoiceCommand.VoiceCount(staff.Bars[1])));
+    }
 }
