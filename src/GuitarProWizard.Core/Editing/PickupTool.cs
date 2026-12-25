@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// with rests. Notes of the bar that reach past the new end are cut off (the Pickup bar window asks first, naming them); the rest of the bar is filled with rests. Only the
 /// first bar can be a pickup: a Guitar Pro file keeps the flag of that bar only. One undo step.
 /// </summary>
-public sealed class PickupBarCommand(int sixteenths) : IEditCommand
+public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMarks
 {
     /// <summary>The length of one sixteenth note in ticks.</summary>
     public const int TicksPerSixteenth = BeatChunker.TicksPerWhole / 16;

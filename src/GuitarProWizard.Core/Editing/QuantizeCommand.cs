@@ -49,7 +49,7 @@ public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeE
 ///   as one length is left where it is and named in the message. Beats on the grid are untouched.
 /// Undo puts every note's earlier values and every changed beat back.
 /// </summary>
-public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeSettings settings) : IEditCommand
+public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeSettings settings) : IEditCommand, ICarriesMarks
 {
     private const int PercentBase = 100;
     private const double OnGridTolerance = 0.5;

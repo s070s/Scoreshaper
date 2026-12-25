@@ -153,9 +153,9 @@ internal sealed class KeptSelection
 
     private bool IsNewAndInSong(Beat beat) => !beatsBefore.Contains(beat) && IsInSong(beat);
 
-    private bool IsNoteInSong(Note note) => IsInSong(note.Beat) && note.Beat.Notes.Contains(note);
+    private bool IsNoteInSong(Note note) => Selection.Holds(score, note);
 
-    private bool IsInSong(Beat beat) => ReferenceEquals(Selection.Find(score, BeatPosition.Of(beat)), beat);
+    private bool IsInSong(Beat beat) => Selection.Holds(score, beat);
 
     // A deleted track keeps its bars, so the track has to be checked too: its number may be the next track's now.
     private bool IsBarInSong(Bar bar) =>

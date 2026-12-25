@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// that ends with a note, or whose rests are longer than the extra length, is left as it is (<see cref="WhyNotFixed"/> says why in the list).
 /// Refused when no bar could be fixed. Undo puts every bar back as it was.
 /// </summary>
-public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand
+public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand, ICarriesMarks
 {
     private readonly List<Action<Score>> undoSteps = [];
 

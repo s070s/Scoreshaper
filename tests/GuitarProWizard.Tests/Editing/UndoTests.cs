@@ -329,7 +329,6 @@ public class UndoTests(ITestOutputHelper output)
         review => new KeepUnsureNoteCommand(review, review.UnsureNotes[0]),
         review => new DeleteUnsureNoteCommand(review, review.UnsureNotes[0]),
         review => new AcceptAllUnsureNotesCommand(review),
-        review => new ChangeUnsureNoteCommand(review, review.UnsureNotes[0], new SetFretCommand(Beat(0, 0), 1, 5)),
     ];
 
     private static AudioReview ReviewOver(Score score, EditHistory history)

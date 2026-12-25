@@ -32,7 +32,7 @@ public static class InstrumentSetups
 /// A note that cannot be played on the new strings, or lies outside the instrument's range, refuses the change with a plain sentence and nothing is changed.
 /// One undo step.
 /// </summary>
-public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setup, bool resetCapo) : IEditCommand
+public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setup, bool resetCapo) : IEditCommand, ICarriesMarks
 {
     private SetTuningCommand? tuning;
     private double oldProgram;

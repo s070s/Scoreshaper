@@ -165,7 +165,7 @@ internal static class BarLayout
 }
 
 /// <summary>Adds empty bars (whole-bar rests, the time signature and key of the bar before) in every track, before a bar or at the end.</summary>
-public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
+public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand, ICarriesMarks
 {
     private int added;
 
@@ -322,7 +322,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count) : IEditCommand
 /// Deleting every bar keeps the first one, cleared to one whole-bar rest in voice 1 of every track (the other voices empty) with its time signature, key and tempo.
 /// The tempo, instrument, volume and pan in force at the end of the deleted bars are carried to the bar that follows them.
 /// </summary>
-public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand
+public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarriesMarks
 {
     private List<BarColumn> removed = [];
 
@@ -533,7 +533,7 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 /// new bar line would cut a tuplet or a grace note. A voice that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is
 /// refused for a tie) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
-public sealed class TimeSignatureCommand : IEditCommand
+public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 {
     private const int MostBeats = 32;
     private static readonly int[] Units = [1, 2, 4, 8, 16, 32];

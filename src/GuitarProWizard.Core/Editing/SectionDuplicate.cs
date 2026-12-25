@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// the section, with its time signatures, keys, tempos and repeat signs. The copy's marker takes the next free letter and the name with " 2" added. The copy has no
 /// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). One undo step.
 /// </summary>
-public sealed class DuplicateSectionCommand(int bar) : IEditCommand
+public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMarks
 {
     private const string NameAddition = " 2";
 

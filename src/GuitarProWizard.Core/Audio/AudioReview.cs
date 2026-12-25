@@ -7,22 +7,36 @@ namespace GuitarProWizard.Core.Audio;
 /// <summary>The unsure notes still to check and the one the musician is looking at; what undo puts back.</summary>
 public sealed record ReviewState(IReadOnlyList<NoteMark> UnsureNotes, int CurrentIndex);
 
+/// <summary>The list before and after one step of the history that changed it.</summary>
+internal sealed record MarkStep(ReviewState Before, ReviewState After);
+
 /// <summary>
 /// Checking the unsure notes of a song made from audio, in the editor: step to the next or previous one, keep it (it is sure now),
-/// delete it, change it (a new fret, pitch or length makes it sure) or accept them all. Every action is a command in the
-/// <see cref="EditHistory"/>, so it is undone with the marks it changed. <see cref="Check"/> is what a save writes into the file;
-/// at 0 left it says checked and the song is normal input again.
+/// delete it or accept them all. Every such action is a command in the <see cref="EditHistory"/>, so it is undone with the marks it changed.
+/// Every other edit of the history moves the marks along with their notes, or takes the mark off the note it corrects (a new string, fret,
+/// pitch or length) or removes (<see cref="FollowedMarks"/>). <see cref="Check"/> is what a save writes into the file; at 0 left it says
+/// checked and the song is normal input again.
 /// </summary>
-/// <param name="score">The song in the editor.</param>
-/// <param name="history">The editor's undo list; every action goes through it.</param>
-/// <param name="unsureNotes">The marks still unchecked, as the song file's check entry holds them.</param>
-public sealed class AudioReview(Score score, EditHistory history, IEnumerable<NoteMark> unsureNotes)
+public sealed class AudioReview
 {
-    private IReadOnlyList<NoteMark> unsure = unsureNotes.ToList();
+    private readonly Score score;
+    private readonly EditHistory history;
+    private IReadOnlyList<NoteMark> unsure;
     private int currentIndex;
 
     // Where the cursor is while it is on no unsure note; null while the note at currentIndex is the current one.
     private (int Bar, int TickInBar)? cursorPlace;
+
+    /// <param name="score">The song in the editor.</param>
+    /// <param name="history">The editor's undo list; every action goes through it.</param>
+    /// <param name="unsureNotes">The marks still unchecked, as the song file's check entry holds them.</param>
+    public AudioReview(Score score, EditHistory history, IEnumerable<NoteMark> unsureNotes)
+    {
+        this.score = score;
+        this.history = history;
+        unsure = unsureNotes.ToList();
+        history.Review = this;
+    }
 
     /// <summary>The counter: how many notes are still unchecked.</summary>
     public int Left => unsure.Count;
@@ -69,9 +83,6 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
     /// <summary>The note is wrong: it is removed from the song.</summary>
     public EditResult Delete(NoteMark mark) => history.Do(new DeleteUnsureNoteCommand(this, mark));
 
-    /// <summary>Runs a change of the note (fret, pitch or length); once it worked the note is sure.</summary>
-    public EditResult Change(NoteMark mark, IEditCommand change) => history.Do(new ChangeUnsureNoteCommand(this, mark, change));
-
     /// <summary>Makes every unsure note sure. Always available; the musician's own choice.</summary>
     public EditResult AcceptAll() => history.Do(new AcceptAllUnsureNotesCommand(this));
 
@@ -84,6 +95,35 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
         cursorPlace = null;
     }
 
+    /// <summary>
+    /// The notes of the marks before a command changes the song; null when there is nothing to follow: no note is left, or the command is one of
+    /// the check list's own, which keeps the list itself.
+    /// </summary>
+    internal FollowedMarks? Follow(IEditCommand command) =>
+        unsure.Count == 0 || command is ReviewCommand ? null : FollowedMarks.Capture(score, unsure);
+
+    /// <summary>Takes the marks as they are after the command; null when the list is as it was.</summary>
+    internal MarkStep? Settle(FollowedMarks followed, IEditCommand command)
+    {
+        var now = followed.After(command);
+        if (now.SequenceEqual(unsure.Select(mark => (NoteMark?)mark)))
+        {
+            return null;
+        }
+
+        var before = Capture();
+        var current = now[currentIndex];
+        // The current note was corrected or removed: the next step goes on from its place.
+        if (current is null)
+        {
+            cursorPlace ??= (unsure[currentIndex].Bar, unsure[currentIndex].TickInBar);
+        }
+
+        unsure = [.. now.OfType<NoteMark>().OrderBy(mark => mark.Bar).ThenBy(mark => mark.TickInBar)];
+        currentIndex = current is null ? 0 : unsure.TakeWhile(mark => mark != current).Count();
+        return new MarkStep(before, Capture());
+    }
+
     internal bool IsUnsure(NoteMark mark) => unsure.Contains(mark);
 
     /// <summary>Takes the notes out of the list; the one after the current place becomes the current note.</summary>
@@ -94,21 +134,16 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
         cursorPlace = null;
     }
 
-    /// <summary>
-    /// Why a bar may not be added or deleted now, or "" when it may. Marks are found by bar and tick, so a bar put in or taken out in
-    /// front of an unchecked note would move it away from its mark: the bar change waits until the notes are checked.
-    /// </summary>
-    public string BarChangeRefusal => unsure.Count == 0 ? "" : AudioReviewText.BarsRefusal;
-
     // The beat that starts at the mark's place and holds the marked note, in any voice (piano notes of different lengths are in different voices);
     // when no beat holds it, the first beat at that place (its note was changed or removed).
     internal static Beat? FindBeat(Score score, NoteMark mark) => FindNote(score, mark)?.Beat ?? BeatsAt(score, mark).FirstOrDefault();
 
+    // Every staff of the track: a piano track keeps its low notes in the second one.
     private static IEnumerable<Beat> BeatsAt(Score score, NoteMark mark)
     {
-        var bar = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0)?.Bars.ElementAtOrDefault(mark.Bar);
-        var beats = bar?.Voices.SelectMany(voice => voice.Beats) ?? [];
-        return beats.Where(beat => (int)beat.PlaybackStart == mark.TickInBar);
+        var staves = score.Tracks.ElementAtOrDefault(mark.Track)?.Staves ?? [];
+        var voices = staves.SelectMany(staff => staff.Bars.ElementAtOrDefault(mark.Bar)?.Voices ?? []);
+        return voices.SelectMany(voice => voice.Beats).Where(beat => (int)beat.PlaybackStart == mark.TickInBar);
     }
 
     /// <summary>True for a note without a string on a track that is not a drum kit: a piano note, which the words name like any other note.</summary>
@@ -116,9 +151,12 @@ public sealed class AudioReview(Score score, EditHistory history, IEnumerable<No
         mark.String == 0 && score.Tracks.ElementAtOrDefault(mark.Track)?.Staves.ElementAtOrDefault(0) is { IsPercussion: false };
 
     /// <summary>The note of the mark in the song, or null when it is not there any more.</summary>
-    public static Note? FindNote(Score score, NoteMark mark)
+    public static Note? FindNote(Score score, NoteMark mark) => FindNote(score, mark, null);
+
+    /// <summary>As <see cref="FindNote(Score, NoteMark)"/>, leaving out the notes that have a mark already.</summary>
+    internal static Note? FindNote(Score score, NoteMark mark, IReadOnlySet<Note>? taken)
     {
-        var marked = BeatsAt(score, mark).SelectMany(beat => beat.Notes).Where(note => IsMarkedNote(note, mark)).ToList();
+        var marked = BeatsAt(score, mark).SelectMany(beat => beat.Notes).Where(note => IsMarkedNote(note, mark) && taken?.Contains(note) != true).ToList();
         // Two voices can hold a note on one string at one place, so the one of the mark's pitch comes first.
         return marked.FirstOrDefault(note => EditorCursor.SoundOf(note) == mark.Pitch) ?? marked.FirstOrDefault();
     }
@@ -302,29 +340,4 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
     }
-}
-
-/// <summary>Runs a change of an unsure note (a fret, pitch or length command); once it worked the note is sure.</summary>
-public sealed class ChangeUnsureNoteCommand(AudioReview review, NoteMark mark, IEditCommand change) : ReviewCommand(review)
-{
-    public override string Description => change.Description;
-
-    protected override EditResult Change(Score score)
-    {
-        var check = CheckUnsure(mark);
-        if (!check.Success)
-        {
-            return check;
-        }
-
-        var result = change.Apply(score);
-        if (result.Success)
-        {
-            Review.Resolve([mark]);
-        }
-
-        return result;
-    }
-
-    protected override void UndoChange(Score score) => change.Undo(score);
 }

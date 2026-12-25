@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 /// notes stay where they are, as do tied notes, harmonics and notes of a track without strings, and the message says how many stayed. Every moved note is
 /// checked to sound exactly as before (<see cref="MovePlanner.Write"/>). Refused with a sentence when no note can move.
 /// </summary>
-public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int highestString, int lowestString, int lowestFret, int highestFret) : IEditCommand
+public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int highestString, int lowestString, int lowestFret, int highestFret) : IEditCommand, ICarriesMarks
 {
     private BeatSnapshot? snapshot;
 

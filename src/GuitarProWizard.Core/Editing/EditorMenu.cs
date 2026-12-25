@@ -229,7 +229,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return
         [
             Key(EditorAction.SelectBar, () => SelectBar(track, bar)),
-            Key(EditorAction.InsertBar, () => ApplyBarChange(new InsertBarsCommand(bar, 1))),
+            Key(EditorAction.InsertBar, () => screen.Apply(new InsertBarsCommand(bar, 1))),
             Key(EditorAction.InsertBarAfter, () => InsertBarsAfter(bar)),
             Key(EditorAction.DeleteBar, DeleteBars),
             Key(EditorAction.ClearBar),
@@ -252,13 +252,6 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         return hasEnding
             ? Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 0)), "Remove ending")
             : Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 1)));
-    }
-
-    /// <summary>A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar).</summary>
-    private EditResult ApplyBarChange(IEditCommand command)
-    {
-        string refusal = screen.Review?.BarChangeRefusal ?? "";
-        return refusal.Length > 0 ? EditResult.Refused(refusal) : screen.Apply(command);
     }
 
     private List<MenuEntry> TrackItems()
@@ -374,7 +367,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private EditResult InsertBarsAfter(int bar)
     {
         int? count = askBarCount is null ? 1 : askBarCount();
-        return count is { } howMany ? ApplyBarChange(new InsertBarsCommand(bar + 1, howMany)) : EditResult.Done([]);
+        return count is { } howMany ? screen.Apply(new InsertBarsCommand(bar + 1, howMany)) : EditResult.Done([]);
     }
 
     /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the cursor's bar.</summary>
@@ -383,7 +376,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
         int first = selectedBars.Count > 0 ? selectedBars.Min() : Bar;
         int last = selectedBars.Count > 0 ? selectedBars.Max() : Bar;
-        return ApplyBarChange(new DeleteBarsCommand(first, last));
+        return screen.Apply(new DeleteBarsCommand(first, last));
     }
 
     private EditResult SelectBar(int track, int bar)

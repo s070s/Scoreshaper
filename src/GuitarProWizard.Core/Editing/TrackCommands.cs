@@ -213,7 +213,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
 }
 
 /// <summary>Deletes a track with its music; the last track of a song cannot be deleted.</summary>
-public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
+public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesMarks
 {
     private Track? removed;
     private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
@@ -250,7 +250,7 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand
 }
 
 /// <summary>Moves a track up (steps -1) or down (+1) in the track list.</summary>
-public sealed class MoveTrackCommand(int trackIndex, int steps) : IEditCommand
+public sealed class MoveTrackCommand(int trackIndex, int steps) : IEditCommand, ICarriesMarks
 {
     public string Description => steps < 0 ? "Move track up" : "Move track down";
 

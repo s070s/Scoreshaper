@@ -1869,8 +1869,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   before**), **Insert bars before bar** and **Insert bars after bar**, and **Delete bars**. A time signature or a key holds from that bar
   until the next change. Each is one undo step, for every track.
 - The same four things are tools, with the bar number in their window: **Bar time signature**, **Bar key signature**,
-  **Insert bars** and **Delete bars** (**Tools**, **Bars and repeats**, or **Find a tool**). A song made from audio cannot have bars put in or taken out
-  while it still has notes to check.
+  **Insert bars** and **Delete bars** (**Tools**, **Bars and repeats**, or **Find a tool**).
 - **Stop all sound** stops every note that is still ringing. It is also in the **Tools** menu, **Piano roll playback**.
 
 ### Hear notes
@@ -2249,9 +2248,17 @@ Notes that are not sure are shown in a second colour with a dotted outline.
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
 - A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
+- Changing means a new string, fret, pitch or length, by typing, by a key or in the piano roll, and **Undo** brings the note back
+  to the list. What only carries the music along leaves a note unsure, wherever it lands: a new time signature, the bar
+  tools, moving, copying or deleting a track, a new tuning with **Keep the sound** (also by **Change instrument**), and the
+  tools that change every selected note by one rule: **Half/double time**, **Quantize**, **Close gaps**, **Lengthen into gaps**,
+  **Remove overlapping notes**, **Fix bar lengths**, **Arrange into bars**, **Rhythmic displacement**, **Transpose**, **Transpose
+  diatonically**, **Refret**, and **Halve lengths** (**H**),
+  **Double lengths** (**Shift+H**), **Shorten by** and **Lengthen by** on more than one note.
 - **Accept all unsure notes** makes every note sure at once, without checking it. That is your choice: ScoreShaper has not
   checked them for you. **Undo** (**Ctrl+Z**) takes it back.
-- **Insert** and **Delete** of a bar are refused while notes are still to check. Check or accept them first.
+- **Move to track**, **Split chord by pitch**, **Split voices into tracks** and **Merge tracks as voices** take an unsure note
+  along to its new track, still unsure.
 - The copies the Editor keeps while you work (see **Save, rename and delete**) keep the list of notes to check, so a crash
   does not lose your place.
 - When the last note is checked, the bar says "All notes are checked. Save the song and runs can use it." Press **Ctrl+S**

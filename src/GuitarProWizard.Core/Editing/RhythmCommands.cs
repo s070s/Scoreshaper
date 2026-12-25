@@ -569,9 +569,12 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
 }
 
 /// <summary>Makes every beat one step longer or shorter (a range doubles or halves). Shorter beats leave rests, longer ones must fit the bar.</summary>
-public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, bool longer) : RhythmCommand(positions)
+public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, bool longer) : RhythmCommand(positions), ICarriesMarks
 {
     public override string Description => longer ? "Lengthen notes" : "Shorten notes";
+
+    // One chosen place is the user correcting that note's length; several are one rule for all, which nobody has listened to.
+    public bool CarriesMarks => Positions.Count > 1;
 
     protected override bool PushesMusic => true;
 

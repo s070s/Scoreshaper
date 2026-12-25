@@ -23,7 +23,7 @@ public enum LengthByUnit
 /// length commands (<see cref="SetLengthCommand"/>): a longer beat uses up the rests after it, else pushes the music on and ties at bar lines;
 /// a shorter beat keeps its start and leaves rests. A beat that keeps its written length is left as it is.
 /// </summary>
-public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool longer, LengthByUnit unit, int amount) : RhythmCommand(positions)
+public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool longer, LengthByUnit unit, int amount) : RhythmCommand(positions), ICarriesMarks
 {
     private const int PercentBase = 100;
     private const int ShortestTicks = BeatChunker.TicksPerWhole / 64;
@@ -39,6 +39,9 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
     ];
 
     private readonly Dictionary<int, double> tempoOfBar = [];
+
+    // One chosen place is the user correcting that note's length; several are one rule for all, which nobody has listened to.
+    public bool CarriesMarks => Positions.Count > 1;
 
     public override string Description => longer ? "Lengthen by" : "Shorten by";
 

@@ -10,8 +10,6 @@ public static class AudioReviewText
 
     public const string AllCheckedLine = "All notes are checked. Save the song and runs can use it.";
 
-    public const string BarsRefusal = "Bars cannot be added or deleted while notes are still to check. Check them or accept them first.";
-
     /// <summary>"12 notes to check." (the bold start of the bar), or "" when none is left.</summary>
     public static string CountLine(int left)
     {

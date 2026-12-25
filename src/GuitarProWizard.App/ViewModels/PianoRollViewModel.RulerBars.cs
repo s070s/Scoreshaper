@@ -50,9 +50,9 @@ public sealed partial class PianoRollViewModel
             new RollMenuLine(MinorLabel, Children: KeyLines(bar, KeyQuality.Minor)),
             .. SameAsBeforeLines(bar, KeySignatureCommand.Remove(bar)),
         ]);
-        yield return new RollMenuLine($"Insert bars before bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar, 1)));
-        yield return new RollMenuLine($"Insert bars after bar {number}", Run: () => ApplyBarChange(new InsertBarsCommand(bar + 1, 1)));
-        yield return new RollMenuLine($"Delete bars (bar {number})", Run: () => ApplyBarChange(new DeleteBarsCommand(bar, bar)));
+        yield return new RollMenuLine($"Insert bars before bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar, 1)));
+        yield return new RollMenuLine($"Insert bars after bar {number}", Run: () => ApplyStructureChange(new InsertBarsCommand(bar + 1, 1)));
+        yield return new RollMenuLine($"Delete bars (bar {number})", Run: () => ApplyStructureChange(new DeleteBarsCommand(bar, bar)));
     }
 
     private List<RollMenuLine> TimeSignatureLines(int bar)
@@ -79,19 +79,6 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    /// <summary>A signature change: one undo step, a refusal shows on the Editor's message line.</summary>
+    /// <summary>A signature or bar change: one undo step, a refusal shows on the Editor's message line.</summary>
     private void ApplyStructureChange(IEditCommand command) => host.ApplyRollCurve(command);
-
-    /// <summary>Bars put in or taken out wait while notes of a song made from audio are still to check; the sentence says so.</summary>
-    private void ApplyBarChange(IEditCommand command)
-    {
-        string refusal = screen is null ? "" : RollBarTools.BarChangeRefusal(screen);
-        if (refusal.Length > 0)
-        {
-            host.ShowMessage(refusal);
-            return;
-        }
-
-        host.ApplyRollCurve(command);
-    }
 }

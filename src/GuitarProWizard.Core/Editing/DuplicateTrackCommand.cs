@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// volume and pan, and every staff, bar, voice and beat of the music (ties, tuplets, chord diagrams, pedal marks too), with new ids and its own MIDI
 /// channels (a drum track stays on the drum channel). Refused when no MIDI channel is free. Undo takes the copy out again.
 /// </summary>
-public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand
+public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarriesMarks
 {
     private const string CopyWord = " copy";
 

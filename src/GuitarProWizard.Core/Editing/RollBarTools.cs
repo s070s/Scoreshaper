@@ -68,23 +68,11 @@ public static class RollBarTools
     }
 
     public static EditResult InsertBars(EditorScreen screen, ToolValues values) =>
-        Apply(screen, new InsertBarsCommand(values.Int(BarKey) - FirstBarNumber, values.Int(CountKey)));
+        screen.Apply(new InsertBarsCommand(values.Int(BarKey) - FirstBarNumber, values.Int(CountKey)));
 
     public static EditResult DeleteBars(EditorScreen screen, ToolValues values)
     {
         int first = values.Int(BarKey) - FirstBarNumber;
-        return Apply(screen, new DeleteBarsCommand(first, first + values.Int(CountKey) - 1));
-    }
-
-    /// <summary>
-    /// A bar put in or taken out moves the bars after it, so it waits while notes of a song made from audio are still to check (their marks are found by bar):
-    /// the sentence that says so, or "" when the bars may change.
-    /// </summary>
-    public static string BarChangeRefusal(EditorScreen screen) => screen.Review?.BarChangeRefusal ?? "";
-
-    private static EditResult Apply(EditorScreen screen, IEditCommand command)
-    {
-        string refusal = BarChangeRefusal(screen);
-        return refusal.Length > 0 ? EditResult.Refused(refusal) : screen.Apply(command);
+        return screen.Apply(new DeleteBarsCommand(first, first + values.Int(CountKey) - 1));
     }
 }

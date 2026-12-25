@@ -25,3 +25,23 @@ public interface IEditCommand
 public interface IKeepsPlaying
 {
 }
+
+/// <summary>
+/// A command that writes notes into other tracks: a mark whose note left its track is looked for there, at the same start and pitch.
+/// </summary>
+public interface IMovesNotesToTracks : ICarriesMarks
+{
+    /// <summary>Valid after Apply: the 0-based tracks the notes were written to.</summary>
+    IReadOnlyList<int> TargetTracks { get; }
+}
+
+/// <summary>
+/// A command that only carries music along (bar and track tools, a new tuning that keeps the sound, tools that change every selected note by one rule):
+/// an unsure note stays unsure where it lands, with its new string, length and pitch. After any other command a new string, fret, pitch or length makes
+/// the note sure.
+/// </summary>
+public interface ICarriesMarks
+{
+    /// <summary>False for a choice of the command that does change the notes (a new tuning that keeps the frets).</summary>
+    bool CarriesMarks => true;
+}

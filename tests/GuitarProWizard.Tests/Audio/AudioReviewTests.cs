@@ -250,7 +250,7 @@ public sealed class AudioReviewTests : IDisposable
         var session = Start();
         var note = session.First;
 
-        var result = session.Review.Change(note, new SetFretCommand(session.Review.PositionOf(note)!, note.String, 7));
+        var result = session.History.Do(new SetFretCommand(session.Review.PositionOf(note)!, note.String, 7));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(7, session.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].Fret);
@@ -263,7 +263,7 @@ public sealed class AudioReviewTests : IDisposable
         var session = Start();
         var note = session.First;
 
-        var result = session.Review.Change(note, new SetPitchCommand(session.Review.PositionOf(note)!, note.Pitch + 2, note.String));
+        var result = session.History.Do(new SetPitchCommand(session.Review.PositionOf(note)!, note.Pitch + 2, note.String));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(note.Pitch + 2, session.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].RealValue);
@@ -276,7 +276,7 @@ public sealed class AudioReviewTests : IDisposable
         var session = Start();
         var note = session.First;
 
-        var result = session.Review.Change(note, new SetLengthCommand([session.Review.PositionOf(note)!], Duration.Eighth));
+        var result = session.History.Do(new SetLengthCommand([session.Review.PositionOf(note)!], Duration.Eighth));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(Duration.Eighth, session.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
@@ -289,7 +289,7 @@ public sealed class AudioReviewTests : IDisposable
         var session = Start();
         var before = session.Saved;
         var note = session.First;
-        session.Review.Change(note, new SetFretCommand(session.Review.PositionOf(note)!, note.String, 7));
+        session.History.Do(new SetFretCommand(session.Review.PositionOf(note)!, note.String, 7));
 
         session.History.Undo();
 
@@ -303,7 +303,7 @@ public sealed class AudioReviewTests : IDisposable
         var session = Start();
         var note = session.First;
 
-        var result = session.Review.Change(note, new SetFretCommand(session.Review.PositionOf(note)!, 9, 7));
+        var result = session.History.Do(new SetFretCommand(session.Review.PositionOf(note)!, 9, 7));
 
         Assert.False(result.Success);
         Assert.Equal(NoteCount, session.Review.Left);

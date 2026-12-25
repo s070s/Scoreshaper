@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 /// - A note tied from another note is left (its origin carries the whole sound).
 /// Nothing is written when no selected note changes. Undo puts every note's earlier values and Let ring back.
 /// </summary>
-public sealed class RemoveOverlapCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
+public sealed class RemoveOverlapCommand(IReadOnlyList<SelectedItem> items) : IEditCommand, ICarriesMarks
 {
     private const int MostNamed = 5;
 

@@ -23,7 +23,7 @@ public static class TuningPitches
 /// added or taken off at the low end (<paramref name="lowEndStrings"/>: plus added, minus taken off) move every string number
 /// by that many, with either choice; null = work it out from the open pitches of the old and the new tuning.
 /// </summary>
-public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep, int? lowEndStrings = null) : IEditCommand
+public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep, int? lowEndStrings = null) : IEditCommand, ICarriesMarks
 {
     private const int HighestCapo = 12;
     private const int MostPlacesListed = 8;
@@ -37,6 +37,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     private double oldShift;
 
     public string Description => keep == TuningKeep.Sound ? "Change tuning and keep the sound" : "Change tuning and keep the frets";
+
+    public bool CarriesMarks => keep == TuningKeep.Sound;
 
     /// <summary>True when the last Apply was refused only because some notes cannot keep their sound (the message is the question).</summary>
     public bool IsQuestion { get; private set; }
@@ -352,11 +354,13 @@ internal sealed class ChordBoxTuning
 }
 
 /// <summary>Puts the capo on a fret (1 to 12) or takes it off (0), keeping the frets or the sound as <see cref="SetTuningCommand"/> does.</summary>
-public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : IEditCommand
+public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : IEditCommand, ICarriesMarks
 {
     private SetTuningCommand? inner;
 
     public string Description => capo == 0 ? "Take the capo off" : $"Put the capo on fret {capo}";
+
+    public bool CarriesMarks => keep == TuningKeep.Sound;
 
     /// <summary>True when the last Apply was refused only because some notes cannot keep their sound.</summary>
     public bool IsQuestion => inner?.IsQuestion ?? false;

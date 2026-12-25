@@ -162,7 +162,7 @@ public sealed class AudioReviewBarTests : IDisposable
     }
 
     [Fact]
-    public void InsertBarAndDeleteBar_AreRefusedWhileNotesAreToCheck_AndWorkAfterwards()
+    public void InsertBarAndDeleteBar_WorkWhileNotesAreToCheck_AndTheMarksFollow()
     {
         var score = TestSongs.FromAlphaTex(Song);
         var screen = DrawnScreen(score, TwoMarks(score));
@@ -170,20 +170,48 @@ public sealed class AudioReviewBarTests : IDisposable
         var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
         var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
         menu.Select(new Hit(0, StaffKind.Tab, beat, null, 3, null), 0);
-        var items = menu.Items(MenuTarget.Bar);
+        var before = screen.Review!.UnsureNotes;
 
-        var refused = items.Single(item => item.Label == "Insert bar before").Run!();
-        var refusedDelete = items.Single(item => item.Label == "Delete bar").Run!();
+        var inserted = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Insert bar before").Run!();
 
-        Assert.False(refused.Success);
-        Assert.Equal(AudioReviewText.BarsRefusal, refused.Message);
-        Assert.False(refusedDelete.Success);
-        Assert.Equal(2, score.MasterBars.Count);
+        Assert.True(inserted.Success, inserted.Message);
+        Assert.Equal(before.Select(mark => mark with { Bar = mark.Bar + 1 }), screen.Review.UnsureNotes);
+        Assert.All(screen.Review.UnsureNotes, mark => Assert.NotNull(AudioReview.FindNote(score, mark)));
+        screen.Undo();
+        Assert.Equal(before, screen.Review.UnsureNotes);
 
-        screen.Finish(screen.Review!.AcceptAll());
-        var done = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Insert bar before").Run!();
+        // Bar 1 goes with its unsure note; the one of bar 2 moves up and stays on its note.
+        menu.Select(new Hit(0, StaffKind.Tab, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0], null, 3, null), 0);
+        var deleted = menu.Items(MenuTarget.Bar).Single(item => item.Label == "Delete bar").Run!();
 
-        Assert.True(done.Success);
-        Assert.Equal(3, score.MasterBars.Count);
+        Assert.True(deleted.Success, deleted.Message);
+        Assert.Equal([before[1] with { Bar = 0 }], screen.Review.UnsureNotes);
+        screen.Undo();
+        Assert.Equal(before, screen.Review.UnsureNotes);
+    }
+
+    [Fact]
+    public void DeletingABar_DoesNotGiveItsMarkToTheSameNoteOfTheNextBar()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 5.6 5.6 5.6 | 5.6 5.6 5.6 5.6 |");
+        var screen = DrawnScreen(score, new AudioCheck(Checked: false, [Mark(score, 0, 0, 60)]));
+
+        var result = screen.Apply(new DeleteBarsCommand(0, 0));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Empty(screen.Review!.UnsureNotes);
+    }
+
+    [Fact]
+    public void RollInsertBars_WorksWhileNotesAreToCheck()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var screen = DrawnScreen(score, TwoMarks(score));
+        var values = ToolValues.Defaults(RollBarTools.InsertFields);
+
+        var result = RollBarTools.InsertBars(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([1, 2], screen.Review!.UnsureNotes.Select(mark => mark.Bar));
     }
 }

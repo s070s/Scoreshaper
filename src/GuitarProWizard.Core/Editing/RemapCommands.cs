@@ -299,7 +299,7 @@ public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleCh
 /// Moves the selected notes by scale steps in a scale (<see cref="DiatonicStep"/>; two steps are a third). A note outside the scale first
 /// moves to the nearest scale note in the stated direction, then the steps are counted. The spelling stays the staff's own, by the key.
 /// </summary>
-public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, int steps, OutsideDirection outside) : RemapNotesCommand(items)
+public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, int steps, OutsideDirection outside) : RemapNotesCommand(items), ICarriesMarks
 {
     public override string Description => $"Move by {steps} scale {(Math.Abs(steps) == 1 ? "step" : "steps")}";
 
@@ -317,7 +317,7 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 /// A note keeps its string when the new fret fits, else goes to a free string. The chord name above a beat whose notes all moved moves with them (a chord box keeps its drawing: a box
 /// never changes unless it is edited); an undo puts the names back.
 /// </summary>
-public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items)
+public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items), ICarriesMarks
 {
     private readonly List<(Beat Beat, string? ChordId)> namesBefore = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];

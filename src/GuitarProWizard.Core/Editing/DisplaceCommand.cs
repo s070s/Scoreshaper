@@ -22,7 +22,7 @@ public enum DisplaceEdge
 /// reaches out of the range, a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
 /// A slide, hammer-on or pull-off whose next note is no longer the next note is dropped and counted in the message. Undo puts every beat back.
 /// </summary>
-public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, DisplaceEdge edge) : IEditCommand
+public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, DisplaceEdge edge) : IEditCommand, ICarriesMarks
 {
     /// <summary>The displaced music of one voice: its bars, and its beats in their original order.</summary>
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);

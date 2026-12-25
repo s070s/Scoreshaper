@@ -152,7 +152,7 @@ internal sealed class BarRebuild
 /// differs in a later bar, a repeat that starts or ends between the bars, other endings, a section marker or jump in a later bar, a pickup bar, voices that differ in number, or a result
 /// of more than <see cref="MostBeats"/> beats. Tempo changes, fermatas and pedals keep their time. One undo step: the bars go back as they were.
 /// </summary>
-public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand
+public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarriesMarks
 {
     /// <summary>The most beats (the top number of the time signature) the joined bar may have.</summary>
     public const int MostBeats = 16;
@@ -381,7 +381,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand
 /// of the same kind; empty space stays empty space. Refused: a note or tuplet that crosses the cut, a pickup bar, a cut that no time signature fits, a tie into the next bar.
 /// One undo step: the bar is whole again.
 /// </summary>
-public sealed class SplitBarCommand(BeatPosition position) : IEditCommand
+public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarriesMarks
 {
     private const double TickTolerance = 1;
     private static readonly int[] Units = [1, 2, 4, 8, 16, 32];

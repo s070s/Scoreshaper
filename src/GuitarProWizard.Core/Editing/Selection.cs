@@ -381,6 +381,12 @@ public sealed class Selection
     /// <summary>The note of the beat with this <see cref="NoteKey"/>, or null.</summary>
     internal static Note? NoteByKey(Beat beat, int key) => beat.Notes.FirstOrDefault(note => NoteKey(note) == key);
 
+    /// <summary>True when this very beat is in the song: not deleted, not replaced by a new one, its track and bar still there.</summary>
+    internal static bool Holds(Score score, Beat beat) => ReferenceEquals(Find(score, BeatPosition.Of(beat)), beat);
+
+    /// <summary>True when this very note is in the song.</summary>
+    internal static bool Holds(Score score, Note note) => Holds(score, note.Beat) && note.Beat.Notes.Contains(note);
+
     private static bool Exists(Score score, SelectedItem item)
     {
         var beat = Find(score, item.Position);

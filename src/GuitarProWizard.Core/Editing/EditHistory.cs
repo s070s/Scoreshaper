@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -13,6 +14,8 @@ public sealed class EditHistory(Score score)
     private readonly List<IEditCommand> undoList = [];
     private readonly List<IEditCommand> redoList = [];
     private readonly ConditionalWeakTable<IEditCommand, CursorPlace> places = new();
+    // The list of unsure notes before and after each step that changed it.
+    private readonly ConditionalWeakTable<IEditCommand, MarkStep> markSteps = new();
     private int savedSteps;
     // The notes outside their track's range as the song is now (null when not known: after an undo or redo); an edit needs it twice and the song has 64,000 notes.
     private HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
@@ -74,6 +77,12 @@ public sealed class EditHistory(Score score)
     /// <summary>"Redo Set fret 5" for the next redo, or "" when there is nothing to redo.</summary>
     public string RedoText => redoList.Count == 0 ? "" : $"Redo {redoList[^1].Description}";
 
+    /// <summary>
+    /// The check list of a song made from audio (it sets this itself; null for any other song). Its marks follow every change made here, and
+    /// Undo, Redo and Withdraw give back the list of that step.
+    /// </summary>
+    internal AudioReview? Review { get; set; }
+
     /// <summary>Applies the command. A change that worked is recorded and ends the redo list; a refused one is not recorded.</summary>
     public EditResult Do(IEditCommand command)
     {
@@ -81,6 +90,7 @@ public sealed class EditHistory(Score score)
         var outsideBefore = outsideKeys ?? TrackRanges.OutsideKeys(score);
         int tracksBefore = score.Tracks.Count;
         int barsBefore = score.MasterBars.Count;
+        var followed = Review?.Follow(command);
         var result = ReadGate.Edit(() => command.Apply(score));
         SongRevision++;
         if (!result.Success)
@@ -98,6 +108,7 @@ public sealed class EditHistory(Score score)
         result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
         Remember(command, place, result);
+        RememberMarks(command, followed is null ? null : Review!.Settle(followed, command));
         undoList.Add(command);
         redoList.Clear();
         RaiseChanged(command);
@@ -133,6 +144,12 @@ public sealed class EditHistory(Score score)
             places.AddOrUpdate(joined, firstPlace);
         }
 
+        var changes = steps.Select(MarksOf).OfType<MarkStep>().ToList();
+        if (changes.Count > 0)
+        {
+            RememberMarks(joined, new MarkStep(changes[0].Before, changes[^1].After));
+        }
+
         undoList.Add(joined);
         Changed?.Invoke();
     }
@@ -151,7 +168,7 @@ public sealed class EditHistory(Score score)
         for (int step = 0; step < steps; step++)
         {
             var command = undoList[^1];
-            ReadGate.Edit(() => command.Undo(score));
+            UndoChange(command);
             SongRevision++;
             outsideKeys = null;
             LastMovedPlace = PlaceOf(command);
@@ -182,7 +199,7 @@ public sealed class EditHistory(Score score)
         }
 
         var command = undoList[^1];
-        ReadGate.Edit(() => command.Undo(score));
+        UndoChange(command);
         SongRevision++;
         outsideKeys = null;
         LastMovedPlace = PlaceOf(command);
@@ -215,8 +232,35 @@ public sealed class EditHistory(Score score)
         LastMovedPlace = PlaceOf(command);
         redoList.RemoveAt(redoList.Count - 1);
         undoList.Add(command);
+        if (MarksOf(command) is { } marks)
+        {
+            Review!.Restore(marks.After);
+        }
+
         RaiseChanged(command);
         return result;
+    }
+
+    private void UndoChange(IEditCommand command)
+    {
+        ReadGate.Edit(() => command.Undo(score));
+        if (MarksOf(command) is { } marks)
+        {
+            Review!.Restore(marks.Before);
+        }
+    }
+
+    private MarkStep? MarksOf(IEditCommand command) => markSteps.TryGetValue(command, out var marks) ? marks : null;
+
+    private void RememberMarks(IEditCommand command, MarkStep? marks)
+    {
+        if (marks is null)
+        {
+            markSteps.Remove(command);
+            return;
+        }
+
+        markSteps.AddOrUpdate(command, marks);
     }
 
     private CursorPlace? PlaceOf(IEditCommand command) => places.TryGetValue(command, out var place) ? place : null;
