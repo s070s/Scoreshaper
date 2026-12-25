@@ -770,5 +770,172 @@ public class EditorScreenTests(ITestOutputHelper output)
         AssertStaysAndShows(screen, 1);
     }
 
+    // ----- The cursor and the selection stay with their track (R4-U04-001) -----
+
+    private const string FourTracks =
+        "\\title \"T\" . \\track \"A\" :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 2.6 2.6 2.6 2.6 | 2.6 2.6 2.6 2.6 | "
+        + "\\track \"C\" :4 3.6 3.6 3.6 3.6 | 3.6 3.6 3.6 3.6 | \\track \"D\" :4 4.6 4.6 4.6 4.6 | 4.6 4.6 4.6 4.6 |";
+
+    // The cursor is on the second beat of track C, and its first two notes are selected.
+    private static EditorScreen OpenInTrackC()
+    {
+        var screen = OpenScreen(FourTracks);
+        screen.ActiveTrack = 2;
+        screen.Cursor.NextBeat();
+        var beats = screen.Score.Tracks[2].Staves[0].Bars[0].Voices[0].Beats;
+        screen.Selection.SelectNotes([beats[0].Notes[0], beats[1].Notes[0]]);
+        return screen;
+    }
+
+    private static void AssertCursorIn(EditorScreen screen, string track, int index)
+    {
+        Assert.Equal((index, track), (screen.Cursor.Track, screen.Score.Tracks[screen.Cursor.Track].Name));
+        Assert.Equal((0, 1), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    private static void AssertSelectionIn(EditorScreen screen, string track) =>
+        Assert.Equal([track, track], screen.Selection.Items.Select(item => screen.Score.Tracks[item.Position.Track].Name));
+
+    [Fact]
+    public void MoveUpTwice_TakesTheTrackUpTwoPlaces_AndUndoAndRedoKeepTheCursorAndTheSelectionInIt()
+    {
+        using var screen = OpenInTrackC();
+
+        Assert.True(screen.Apply(new MoveTrackCommand(screen.Cursor.Track, -1)).Success);
+        AssertCursorIn(screen, "C", 1);
+        AssertSelectionIn(screen, "C");
+        Assert.True(screen.Apply(new MoveTrackCommand(screen.Cursor.Track, -1)).Success);
+        AssertCursorIn(screen, "C", 0);
+        AssertSelectionIn(screen, "C");
+
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+        AssertCursorIn(screen, "C", 2);
+        AssertSelectionIn(screen, "C");
+
+        Assert.True(screen.Redo().Success);
+        AssertCursorIn(screen, "C", 1);
+        AssertSelectionIn(screen, "C");
+        Assert.True(screen.Redo().Success);
+        AssertCursorIn(screen, "C", 0);
+        AssertSelectionIn(screen, "C");
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(1, 3)]
+    public void MovingATrackPastAHiddenNeighbour_KeepsTheCursorAndTheSelectionInIt(int steps, int newPlace)
+    {
+        using var screen = OpenInTrackC();
+        screen.SetTracks([0, 2]);
+
+        Assert.True(screen.Apply(new MoveTrackCommand(2, steps)).Success);
+
+        AssertCursorIn(screen, "C", newPlace);
+        AssertSelectionIn(screen, "C");
+        Assert.Contains(newPlace, screen.ShownTracks);
+    }
+
+    [Fact]
+    public void DeletingOrDuplicatingAnEarlierTrack_KeepsTheCursorAndTheSelection_AlsoThroughItsUndo()
+    {
+        using var screen = OpenInTrackC();
+
+        foreach (var (command, newPlace) in new (IEditCommand, int)[] { (new DeleteTrackCommand(0), 1), (new DuplicateTrackCommand(0), 3) })
+        {
+            Assert.True(screen.Apply(command).Success);
+            AssertCursorIn(screen, "C", newPlace);
+            AssertSelectionIn(screen, "C");
+
+            Assert.True(screen.Undo().Success);
+            AssertCursorIn(screen, "C", 2);
+            AssertSelectionIn(screen, "C");
+        }
+    }
+
+    [Fact]
+    public void DeletingTheSelectionsOwnTrack_EmptiesIt_LeavesTheCursorAtItsPlace_AndUndoGivesItBack()
+    {
+        using var screen = OpenInTrackC();
+        var selected = screen.Selection.Items;
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(2)).Success);
+
+        Assert.True(screen.Selection.IsEmpty);
+        AssertCursorIn(screen, "D", 2);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(selected, screen.Selection.Items);
+    }
+
+    [Fact]
+    public void MovingAPianoTrack_KeepsTheCursorAndTheSelectionInItsLowerStaff()
+    {
+        var song = TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 c5 c3 e4 g2 | \\track \"Bass\" :4 1.6 1.6 1.6 1.6 |");
+        Assert.True(new SetStavesCommand(0, true).Apply(song).Success);
+        using var screen = LowerStaffSongs.Open(song);
+        LowerStaffSongs.GoLower(screen, beat: 1);
+        screen.Selection.SelectNote(LowerStaffSongs.BeatAt(screen, LowerStaffSongs.Lower, 0, 1).Notes[0]);
+        var selected = Assert.Single(screen.Selection.Items);
+
+        Assert.True(screen.Apply(new MoveTrackCommand(0, 1)).Success);
+
+        Assert.Equal((1, LowerStaffSongs.Lower, 1), (screen.Cursor.Track, screen.Cursor.StaffIndex, screen.Cursor.Beat));
+        Assert.Equal(selected with { Position = selected.Position with { Track = 1 } }, Assert.Single(screen.Selection.Items));
+    }
+
+    [Fact]
+    public void InsertBarAndDeleteBar_WithoutARoll_KeepTheSelectionOnTheSameNote_AlsoThroughUndoAndRedo()
+    {
+        using var screen = OpenScreen(Band(6));
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[1].Notes[0]);
+
+        Assert.True(screen.Apply(new InsertBarsCommand(1, 2)).Success);
+        Assert.Equal(4, Assert.Single(screen.Selection.Items).Position.Bar);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(2, Assert.Single(screen.Selection.Items).Position.Bar);
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(4, Assert.Single(screen.Selection.Items).Position.Bar);
+        Assert.True(screen.Apply(new DeleteBarsCommand(0, 0)).Success);
+        Assert.Equal(3, Assert.Single(screen.Selection.Items).Position.Bar);
+    }
+
+    [Fact]
+    public void DeletingTheSelectedBars_LeavesNothingSelected_SoNoOtherBarsGoWithTheNextDelete()
+    {
+        using var screen = OpenScreen(Band(8));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 4, 5);
+
+        Assert.True(screen.Apply(new DeleteBarsCommand(4, 5)).Success);
+
+        Assert.Equal(6, screen.Score.MasterBars.Count);
+        Assert.True(screen.Selection.IsEmpty);
+    }
+
+    [Fact]
+    public void FortyThousandSelectedBeats_AreKeptThroughAnEditAndAnInsertedBar_EachInUnderASecond()
+    {
+        const int Bars = 2500;
+        string bar = ":16 " + string.Join(" ", Enumerable.Repeat("0.6", 16)) + " |";
+        using var screen = OpenScreen("\\track \"A\" " + string.Join(" ", Enumerable.Repeat(bar, Bars)));
+        screen.Selection.SelectSong(screen.Score);
+        var selected = screen.Selection.Items;
+        var pushed = selected.Select(item => item with { Position = item.Position with { Bar = item.Position.Bar + 1 } }).ToList();
+        Assert.Equal(40000, selected.Count);
+
+        var watch = Stopwatch.StartNew();
+        Assert.True(screen.Apply(new SetTrackNameCommand(0, "B", "")).Success);
+        double edit = watch.Elapsed.TotalSeconds;
+        Assert.Equal(selected, screen.Selection.Items);
+
+        watch.Restart();
+        Assert.True(screen.Apply(new InsertBarsCommand(0, 1)).Success);
+        double insert = watch.Elapsed.TotalSeconds;
+        Assert.Equal(pushed, screen.Selection.Items);
+
+        output.WriteLine($"40,000 selected beats: rename {edit * 1000:F0} ms, insert bar {insert * 1000:F0} ms");
+        Assert.InRange(edit, 0, 1);
+        Assert.InRange(insert, 0, 1);
+    }
+
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
 }

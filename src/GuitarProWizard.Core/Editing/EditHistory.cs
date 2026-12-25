@@ -43,6 +43,9 @@ public sealed class EditHistory(Score score)
     /// <summary>The command the next undo takes back (null when there is none).</summary>
     public IEditCommand? LastCommand => undoList.Count == 0 ? null : undoList[^1];
 
+    /// <summary>Where the cursor was when the next redo's change was first made (null when there is none or the history did not know).</summary>
+    public CursorPlace? NextRedoPlace => redoList.Count == 0 ? null : PlaceOf(redoList[^1]);
+
     /// <summary>
     /// True when the song is not as it was when it was opened or last saved. Undo back to that point is clean again; a new change after
     /// an undo past it is not, even when the number of steps is the same (the last step is a different one).

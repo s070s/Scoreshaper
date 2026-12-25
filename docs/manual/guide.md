@@ -356,8 +356,10 @@ Nothing changes in a song file until you save.
 
 ![The Sound window of a track: "nylon" typed in the Sound box, the list narrowed to Acoustic guitar (nylon) under Guitar, and the Change and Cancel buttons](images/guide-2.10.0-sound.png)
 
-- Each track has a **volume** and a **pan** in the track strip, between **S** and **…**. The volume slider goes from 0 to 100 percent,
-  where 100 is the volume the track has in the song (it cannot be made louder than the song wrote it), with its number beside it. The pan slider goes from
+- Each track has a **volume** and a **pan** in the track strip, between **S** and **…**. The volume slider is in percent,
+  where 100 is the volume the track has in the song, with its number beside it. It goes on above 100 up to the loudest level Guitar Pro has (for a track
+  written at 13 of 16 levels that is 123), so a track that was saved quieter can be turned up again after you open the song. A track that is silent
+  in the song shows 0, and there 100 is the loudest level. The pan slider goes from
   **Left 100** over **Centre** (0) to **Right 100**. Both are narrow until the mouse is over them or the keyboard is in them, then they open to full size, and the pan says
   **C**, **L** or **R** with its number. Click and drag, or click a slider and use the arrow keys; they move in the steps Guitar Pro has (16 levels), so what you hear is what is saved.
   The sound changes at once, also while the song plays, and the play line and a recording go on. One drag is one undo step. **Mute** only silences the track: its slider keeps its value.
@@ -575,6 +577,10 @@ While you hold keys, the message line names the chord they make.
   beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
   to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
   A drag, **Shift** and a click and **Invert selection** take only the tracks that are shown, never a hidden track between them.
+- The selection stays on its notes and beats when a change moves them: to another string or place (**Transpose**, **Refret**, a new tuning, **Half/double
+  time**), or when a track or a bar is moved, added or deleted. A beat cut at a bar line stays selected with its tied part, and what is deleted leaves the
+  selection. The cursor stays with its track when the track moves in the list. **Undo** gives back the selection from before the change, unless you have
+  selected something else since; an undo that adds or removes bars keeps what is selected now on its notes.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the

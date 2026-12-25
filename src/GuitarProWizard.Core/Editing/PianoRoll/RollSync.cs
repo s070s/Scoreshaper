@@ -28,15 +28,15 @@ public sealed record RollBarChange(int FirstBar, int Delta, RollTimeMap Before, 
 
 /// <summary>
 /// Keeps the piano roll in step with the Editor (SS-PR-S1-22, FR-T01 to T20): one place that owns the roll's <see cref="RollModel"/> and says when it must be read
-/// again, maps the Editor's selection and the roll's notes to each other (tie chains and chords included), and keeps the selection and the time selection on the same
-/// music when bars are inserted or deleted. One instance belongs to one open song (<see cref="EditorScreen"/>); a song that is reloaded gets a new one.
+/// again, maps the Editor's selection and the roll's notes to each other (tie chains and chords included), and keeps the time selection on the same
+/// music when bars are inserted or deleted (the Editor's selection is kept by <see cref="EditorScreen"/> itself). One instance belongs to one open song (<see cref="EditorScreen"/>); a song that is reloaded gets a new one.
 /// <para>
 /// Rules:
 /// - Every change of the history (an edit, undo, redo, a tool's trial) counts as one change; the model is read again at the next <see cref="Refresh"/>: only the
 ///   bars of the edit when it is the only change and the bars stand where they stood, else the whole track. A track switch, another staff or voice, and bars that
 ///   moved (a time signature change, a bar inserted or deleted) read the whole track.
-/// - <see cref="Run"/> is the one way the roll (or the score) changes the song: it keeps the changed bars of the edit, and after a bar insert or delete (also by
-///   undo and redo) it puts the Editor's selection on the notes it named before, wherever they are now.
+/// - <see cref="Run"/> is the one way the roll (or the score) changes the song: it keeps the changed bars of the edit, and notes where a change (also an undo or
+///   redo) inserted or deleted bars.
 /// - The roll's selection is the Editor's selection: a tie chain is one roll note addressed by its first note, so any note of the chain names it, and the score
 ///   gets every note of the chain.
 /// </para>
@@ -129,14 +129,13 @@ public sealed class RollSync : IDisposable
 
     /// <summary>
     /// Runs one change of the song (<c>screen.Apply(command)</c>, <c>screen.Undo</c>, <c>screen.Redo</c>) and keeps what the roll needs from it: the changed
-    /// bars of an edit (so one edit reads only its bars), and the selection on the same notes after bars were inserted or deleted.
+    /// bars of an edit (so one edit reads only its bars), and where bars were inserted or deleted.
     /// </summary>
     public EditResult Run(Func<EditResult> change)
     {
         var score = screen.Score;
         var barsBefore = score.MasterBars.ToList();
         var timeBefore = RollTimeMap.From(score);
-        var kept = KeptSelection.Capture(score, screen.Selection);
         int changesBefore = pendingChanges;
         LastBarChange = null;
 
@@ -149,10 +148,6 @@ public sealed class RollSync : IDisposable
         bool isOneEdit = pendingChanges - changesBefore == 1;
         changedBars = isOneEdit && result.ChangedBars.Count > 0 ? result.ChangedBars : null;
         LastBarChange = BarChangeOf(barsBefore, score, timeBefore);
-        if (LastBarChange is not null)
-        {
-            kept.Restore(score, screen.Selection);
-        }
 
         return result;
     }
@@ -555,71 +550,4 @@ public sealed class RollSync : IDisposable
     }
 
     private static long BarStartOrEnd(RollTimeMap time, int bar) => bar < time.BarCount ? time.BarStart(bar) : time.SongEnd;
-
-    // ----- The selection through a bar change -----
-
-    /// <summary>
-    /// The selected notes and beats as the objects of the song: bar commands move the same bar objects, so after a bar insert or delete each item is found again by
-    /// its object. An item whose bar is gone is dropped; one whose object was replaced inside a bar that is still there keeps its old address.
-    /// </summary>
-    private sealed class KeptSelection(List<(SelectedItem Item, Beat? Beat, Note? Note)> entries, Beat? anchor, BeatPosition? anchorPosition)
-    {
-        public static KeptSelection Capture(Score score, Selection selection)
-        {
-            var entries = new List<(SelectedItem, Beat?, Note?)>();
-            foreach (var item in selection.Items)
-            {
-                var beat = Selection.Find(score, item.Position);
-                var note = beat is null || item.NoteKey is null ? null : Selection.NoteByKey(beat, item.NoteKey.Value);
-                entries.Add((item, beat, note));
-            }
-
-            var anchor = selection.Anchor is null ? null : Selection.Find(score, selection.Anchor);
-            return new KeptSelection(entries, anchor, selection.Anchor);
-        }
-
-        public void Restore(Score score, Selection selection)
-        {
-            if (entries.Count == 0)
-            {
-                return;
-            }
-
-            var items = new List<SelectedItem>();
-            // The set tells at once whether an item is in the list already (a search of the list for each item takes seconds for a whole song).
-            var seen = new HashSet<SelectedItem>();
-            foreach (var (item, beat, note) in entries)
-            {
-                var found = Relocated(score, item, beat, note);
-                if (found is not null && seen.Add(found))
-                {
-                    items.Add(found);
-                }
-            }
-
-            var newAnchor = anchor is not null && IsInSong(score, anchor) ? BeatPosition.Of(anchor) : anchorPosition;
-            selection.Restore(items, newAnchor);
-            selection.Refresh(score);
-        }
-
-        private static SelectedItem? Relocated(Score score, SelectedItem item, Beat? beat, Note? note)
-        {
-            if (beat is null)
-            {
-                return item;
-            }
-
-            if (IsInSong(score, beat) && (note is null || beat.Notes.Contains(note)))
-            {
-                return new SelectedItem(BeatPosition.Of(beat), note is null ? null : Selection.NoteKey(note));
-            }
-
-            return IsBarInSong(beat.Voice.Bar) ? item : null;
-        }
-
-        private static bool IsInSong(Score score, Beat beat) => ReferenceEquals(Selection.Find(score, BeatPosition.Of(beat)), beat);
-
-        private static bool IsBarInSong(Bar bar) =>
-            bar.Staff is { } staff && ReferenceEquals(staff.Bars.ElementAtOrDefault((int)bar.Index), bar);
-    }
 }

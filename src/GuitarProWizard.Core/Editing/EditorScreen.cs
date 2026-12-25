@@ -35,6 +35,7 @@ public sealed class EditorScreen : IDisposable
     private const string NotDrawn = "These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.";
 
     private readonly Score score;
+    private readonly StepSelections stepSelections = new();
     private List<int> shownTracks;
     private List<Track> knownTracks;
     private EditorPage? page;
@@ -787,7 +788,7 @@ public sealed class EditorScreen : IDisposable
     /// <summary>
     /// The piano roll's keeper of the song (SS-PR-S1-22), set by the window once the roll shows; null while there is none. Every change of the song made here
     /// (<see cref="Apply"/>, <see cref="Undo"/>, <see cref="Redo"/>, <see cref="Withdraw"/>) runs through <see cref="RollSync.Run"/>, so the roll reads only the
-    /// changed bars and the selection stays on the same notes when bars are inserted or deleted.
+    /// changed bars and learns where bars came or went.
     /// </summary>
     public RollSync? RollSync { get; set; }
 
@@ -866,7 +867,7 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
-    public EditResult Apply(IEditCommand command) => RunSynced(() => Finish(History.Do(command)));
+    public EditResult Apply(IEditCommand command) => RunSynced(() => ApplyKeepingPlaces(command));
 
     /// <summary>Runs a change through the roll's keeper; a change inside a change (a tool that applies several edits) is part of the outer one.</summary>
     private EditResult RunSynced(Func<EditResult> change)
@@ -938,13 +939,85 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Takes back the last change. An undo does not name its bars, so the whole window is drawn again.</summary>
-    public EditResult Undo() => RunSynced(() => FinishWholeSong(History.Undo()));
+    public EditResult Undo() => RunSynced(UndoKeepingSelection);
 
     /// <summary>Takes back the last changes and forgets them (<see cref="EditHistory.Withdraw"/>); the whole window is drawn again.</summary>
-    public EditResult Withdraw(int steps) => RunSynced(() => FinishWholeSong(History.Withdraw(steps)));
+    public EditResult Withdraw(int steps) => RunSynced(() => KeepingSelection(() => FinishWholeSong(History.Withdraw(steps))));
 
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
-    public EditResult Redo() => RunSynced(() => FinishWholeSong(History.Redo()));
+    public EditResult Redo() => RunSynced(RedoKeepingPlaces);
+
+    /// <summary>The change, with the selection on the same notes and beats afterwards (<see cref="KeptSelection"/>).</summary>
+    private EditResult KeepingSelection(Func<EditResult> change)
+    {
+        var kept = KeptSelection.Capture(score, Selection);
+        var result = change();
+        if (result.Success)
+        {
+            kept.Restore(Selection);
+        }
+
+        return result;
+    }
+
+    /// <summary>An edit: the cursor stays with its track and the selection on its notes, and the step keeps the selection from before it.</summary>
+    private EditResult ApplyKeepingPlaces(IEditCommand command)
+    {
+        var place = Cursor.Place;
+        var cursorTrack = score.Tracks.ElementAtOrDefault(place.Track);
+        var selectedBefore = Selection.Items;
+        var anchorBefore = Selection.Anchor;
+        var result = KeepingSelection(() => Finish(History.Do(command)));
+        if (result.Success)
+        {
+            StayWithTrack(cursorTrack, place);
+            stepSelections.Remember(command, selectedBefore, anchorBefore, Selection.Items);
+        }
+
+        return result;
+    }
+
+    /// <summary>As an edit; the cursor goes to the track that was at the place of the first run, wherever the redone change puts it.</summary>
+    private EditResult RedoKeepingPlaces()
+    {
+        var place = History.NextRedoPlace;
+        var cursorTrack = place is null ? null : score.Tracks.ElementAtOrDefault(place.Track);
+        var selectedBefore = Selection.Items;
+        var anchorBefore = Selection.Anchor;
+        var result = KeepingSelection(() => FinishWholeSong(History.Redo()));
+        if (result.Success)
+        {
+            StayWithTrack(cursorTrack, place);
+            stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
+        }
+
+        return result;
+    }
+
+    private EditResult UndoKeepingSelection()
+    {
+        var command = History.LastCommand;
+        var selectedAtUndo = Selection.Items;
+        int barsBefore = score.MasterBars.Count;
+        var result = KeepingSelection(() => FinishWholeSong(History.Undo()));
+        // Bars put in or taken out move the music: there the selection only follows its notes, so a note of a deleted bar stays unselected.
+        if (result.Success && command is not null && score.MasterBars.Count == barsBefore)
+        {
+            stepSelections.PutBack(command, selectedAtUndo, Selection, score);
+        }
+
+        return result;
+    }
+
+    /// <summary>After a change that moved the cursor's track in the list: the cursor goes with it. A deleted track leaves the cursor at its place.</summary>
+    private void StayWithTrack(Track? track, CursorPlace? place)
+    {
+        int index = track is null ? -1 : score.Tracks.IndexOf(track);
+        if (place is not null && index >= 0 && index != place.Track)
+        {
+            Cursor.Restore(place with { Track = index });
+        }
+    }
 
     /// <summary>Draws the whole window again after an edit (lines may break differently). False when nothing was waiting.</summary>
     public bool Settle()
