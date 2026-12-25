@@ -245,4 +245,45 @@ public class SongFilesTests
 
         Assert.Equal($"/select,\"{path}\"", SongFiles.ShowInFolder(path));
     }
+
+    [Fact]
+    public void Rename_WhenTheLastStepFailsAfterTheOtherSongWentToTheBin_SaysSo()
+    {
+        using var folder = new TempFolder("files");
+        string song = SongFile(folder, "one.gp", "one");
+        string other = SongFile(folder, "two.gp", "two");
+        string bin = Path.Combine(folder.Path, "bin.gp");
+        FileStream? locked = null;
+        var files = new SongFiles(path =>
+        {
+            File.Move(path, bin);
+            locked = new FileStream(song, FileMode.Open, FileAccess.Read, FileShare.None);
+            return "";
+        }, _ => true, isDemo: false);
+
+        var change = files.Rename(song, "two", new FileAnswers(ReplaceExisting: true));
+        locked!.Dispose();
+
+        Assert.Contains("Recycle Bin", change.Problem);
+        Assert.Equal(song, change.Path);
+        Assert.Equal("one", File.ReadAllText(song));
+        Assert.Equal("two", File.ReadAllText(bin));
+        Assert.False(File.Exists(other));
+    }
+
+    [Fact]
+    public void Rename_ToANameThatMakesALongPath_CanStillBeSaved()
+    {
+        using var folder = new TempFolder("files");
+        string deep = LongPaths.FolderOfLength(folder.Path, 259 - "\\longer.gp".Length);
+        string song = Path.Combine(deep, "a.gp");
+        File.WriteAllText(song, "one");
+        var moved = new List<string>();
+
+        var change = Files(moved).Rename(song, "longer");
+
+        Assert.Equal("", change.Problem);
+        Assert.Equal("", new SongSaver(path => { File.Delete(path); return ""; }, _ => true, isDemo: false)
+            .Save(TestSongs.FromBarFrets(1), change.Path));
+    }
 }

@@ -29,6 +29,9 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     Func<Score, bool, byte[]>? makeBytes = null, bool? isDemo = null)
 {
     private const string CheckingEnding = ".checking";
+    private const string KeptCopyEnding = " (saved copy)";
+    private const int MoveAttempts = 4;
+    private static readonly TimeSpan MoveWait = TimeSpan.FromMilliseconds(100);
     private const int DiskFullCode = 0x70; // ERROR_DISK_FULL
     private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
     public const string DemoMessage = "The Demo does not save songs. The full version saves them as Guitar Pro or MIDI files.";
@@ -142,7 +145,8 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
             return OnlyTheseTypes;
         }
 
-        if ((Path.GetFullPath(targetPath) + CheckingEnding + SafeFile.TemporaryEnding).Length > DragMidi.LongestPath)
+        // Only the file's own path counts: .NET writes the longer temporary names without trouble.
+        if (DragMidi.IsTooLong(targetPath))
         {
             return PathTooLongMessage;
         }
@@ -181,27 +185,78 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     private string WriteAndSwap(byte[] bytes, string targetPath, bool replaces)
     {
         string checkedPath = targetPath + CheckingEnding;
+        bool isOldFileInTheBin = false;
         try
         {
             SafeFile.WriteAllBytes(checkedPath, bytes);
             if (replaces)
             {
-                string moved = driveHasRecycleBin(targetPath) ? moveOldFile(targetPath) : "";
+                bool goesToTheBin = driveHasRecycleBin(targetPath);
+                string moved = goesToTheBin ? moveOldFile(targetPath) : "";
                 if (moved.Length > 0)
                 {
                     File.Delete(checkedPath);
                     return $"The old file could not be moved to the Recycle Bin, so nothing was saved: {moved}";
                 }
+
+                isOldFileInTheBin = goesToTheBin;
             }
 
-            File.Move(checkedPath, targetPath, overwrite: true);
+            MoveWithRetries(checkedPath, targetPath);
             return "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            if (isOldFileInTheBin)
+            {
+                return KeepNewFile(checkedPath, targetPath);
+            }
+
             RemoveQuietly(checkedPath);
             return WriteProblem(error, targetPath);
         }
+    }
+
+    /// <summary>A virus scanner or a sync program often holds a new file for a moment, so the move is tried a few times.</summary>
+    internal static void MoveWithRetries(string from, string to)
+    {
+        for (int attempt = 1; attempt < MoveAttempts; attempt++)
+        {
+            try
+            {
+                File.Move(from, to, overwrite: true);
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(MoveWait);
+            }
+        }
+
+        File.Move(from, to, overwrite: true);
+    }
+
+    /// <summary>
+    /// The old file is gone already, so the checked new one stays. It gets a free name of its own that the Editor can open,
+    /// where no later save writes over it.
+    /// </summary>
+    private static string KeepNewFile(string checkedPath, string targetPath)
+    {
+        string name = Path.GetFileName(targetPath);
+        string copyName = Path.GetFileNameWithoutExtension(targetPath) + KeptCopyEnding + Path.GetExtension(targetPath);
+        string copyPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetPath)) ?? "", copyName);
+        string keptPath = FileNamer.ResolveConflict(copyPath, ExistingFileMode.AddNumber, new HashSet<string>()) ?? copyPath;
+        try
+        {
+            File.Move(checkedPath, keptPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            keptPath = checkedPath;
+        }
+
+        return $"The new version could not be given the name \"{name}\". It is kept as \"{Path.GetFileName(keptPath)}\" in the same folder, "
+            + "and the old version is in the Recycle Bin.";
     }
 
     internal static string WriteProblem(Exception error, string targetPath)

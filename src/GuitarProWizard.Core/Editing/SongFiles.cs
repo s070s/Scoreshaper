@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <param name="ConfirmedForGood">A file may be gone for good; needed only on a drive without a Recycle Bin.</param>
 public sealed record FileAnswers(bool ReplaceExisting = false, bool ConfirmedForGood = false);
 
-/// <summary>"" in Problem when it worked, otherwise why not (then nothing was changed); Path is the song's file after the call.</summary>
+/// <summary>"" in Problem when it worked, otherwise why not (the sentence says what was changed, if anything); Path is the song's file after the call.</summary>
 public sealed record FileChange(string Problem, string Path);
 
 /// <summary>
@@ -40,14 +40,17 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
         string name = NameWithoutEnding(path, newName);
         string newPath = NewPathFor(path, newName);
         string problem = demo ? DemoMessage : CheckRename(path, name, newPath);
+        bool isOtherSongInTheBin = false;
         if (problem.Length == 0 && !SamePath(path, newPath) && File.Exists(newPath))
         {
+            bool goesToTheBin = driveHasRecycleBin(newPath);
             problem = CheckReplacing(newPath, answers);
+            isOtherSongInTheBin = problem.Length == 0 && goesToTheBin;
         }
 
         if (problem.Length == 0)
         {
-            problem = Move(path, newPath);
+            problem = Move(path, newPath, isOtherSongInTheBin);
         }
 
         return new FileChange(problem, problem.Length == 0 ? newPath : path);
@@ -133,7 +136,7 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
             return nameProblem;
         }
 
-        if (newPath.Length > DragMidi.LongestPath)
+        if (DragMidi.IsTooLong(newPath))
         {
             return SongSaver.PathTooLongMessage;
         }
@@ -163,7 +166,7 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
         return moved.Length == 0 ? "" : $"The old file could not be moved to the Recycle Bin, so nothing was changed: {moved}";
     }
 
-    private static string Move(string path, string newPath)
+    private static string Move(string path, string newPath, bool isOtherSongInTheBin)
     {
         if (Path.GetFullPath(path) == newPath)
         {
@@ -172,12 +175,13 @@ public sealed class SongFiles(Func<string, string>? moveToRecycleBin = null, Fun
 
         try
         {
-            File.Move(path, newPath, overwrite: true);
+            SongSaver.MoveWithRetries(path, newPath);
             return "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"The file \"{Path.GetFileName(path)}\" could not be renamed: the folder is read-only or the file is open in another program. Nothing was changed.";
+            string done = isOtherSongInTheBin ? "The song that had the new name is in the Recycle Bin." : "Nothing was changed.";
+            return $"The file \"{Path.GetFileName(path)}\" could not be renamed: the folder is read-only or the file is open in another program. {done}";
         }
     }
 

@@ -46,7 +46,7 @@ public sealed class AudioSongSaver(string songsFolder, int? songLimit = null)
 
         string folder = Path.Combine(songsFolder, EditorFiles.FromAudioFolder);
         string path = PlanPath(folder, soundFilePath);
-        if ((path + SafeFile.TemporaryEnding).Length > DragMidi.LongestPath)
+        if (DragMidi.IsTooLong(path))
         {
             return new AudioSaveResult("", SongSaver.PathTooLongMessage);
         }

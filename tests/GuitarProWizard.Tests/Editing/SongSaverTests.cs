@@ -327,4 +327,55 @@ public class SongSaverTests
 
         Assert.Contains(QuietVelocity, MidiVelocities(target));
     }
+
+    [Theory]
+    [InlineData(250)]
+    [InlineData(259)]
+    public void Save_ALongPathIsSaved_AlsoOverAnExistingFile(int length)
+    {
+        using var folder = new TempFolder("save");
+        string target = Path.Combine(LongPaths.FolderOfLength(folder.Path, length - "\\song.gp".Length), "song.gp");
+        var moved = new List<string>();
+
+        Assert.Equal("", Saver(moved).Save(Song(), target));
+        Assert.Equal("", Saver(moved).Save(Song(), target));
+
+        Assert.Equal(length, target.Length);
+        Assert.Equal([target], moved);
+        Assert.Equal(8, ScoreFacts.CountNotes(ScoreReader.LoadFile(target)));
+    }
+
+    [Fact]
+    public void Save_APathOf260LettersIsRefusedWithTheSentence()
+    {
+        using var folder = new TempFolder("save");
+        string target = Path.Combine(LongPaths.FolderOfLength(folder.Path, 260 - "\\song.gp".Length), "song.gp");
+
+        Assert.Equal("The path of the file would be longer than 259 characters. Choose a shorter folder or name.", Saver([]).Save(Song(), target));
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public void Save_WhenTheNewFileCannotTakeTheName_KeepsItAndSaysWhereBothAre()
+    {
+        using var folder = new TempFolder("save");
+        string target = OldFile(folder, "song.gp");
+        string bin = Path.Combine(folder.Path, "bin.gp");
+        FileStream? locked = null;
+        // The old file leaves for the bin, and another program then holds a file at its place.
+        var saver = new SongSaver(path =>
+        {
+            File.Move(path, bin);
+            locked = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            return "";
+        }, _ => true, isDemo: false);
+
+        string message = saver.Save(Song(), target);
+        locked!.Dispose();
+
+        Assert.Contains("Recycle Bin", message);
+        Assert.Contains("song (saved copy).gp", message);
+        Assert.Equal(8, ScoreFacts.CountNotes(ScoreReader.LoadFile(Path.Combine(folder.Path, "song (saved copy).gp"))));
+        Assert.Equal(OldText, File.ReadAllText(bin));
+    }
 }

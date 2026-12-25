@@ -145,4 +145,17 @@ public sealed class AudioSongSaverTests : IDisposable
         Assert.Contains("longer than", result.Problem);
         Assert.False(Directory.Exists(deepFolder));
     }
+
+    [Fact]
+    public void Save_APathOf255LettersIsSaved()
+    {
+        const int Length = 255;
+        string songs = LongPaths.FolderOfLength(temp.Path, Length - "\\From audio\\riff.gp".Length);
+
+        var result = new AudioSongSaver(songs).Save(SongWithUnsureNotes(0), "riff.wav");
+
+        Assert.Equal("", result.Problem);
+        Assert.Equal(Length, result.Path.Length);
+        Assert.True(File.Exists(result.Path));
+    }
 }

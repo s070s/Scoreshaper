@@ -48,6 +48,9 @@ public static class DragMidi
     // Windows paths longer than this fail in many programs; the temporary ".saving" name must fit too.
     internal const int LongestPath = 259;
 
+    /// <summary>True for a path that many programs cannot open.</summary>
+    internal static bool IsTooLong(string path) => Path.GetFullPath(path).Length > LongestPath;
+
     /// <summary>Finds or makes the MIDI of one part. Problem is a short plain sentence when the part cannot be dragged.</summary>
     public static bool TryGetFile(IReadOnlyList<string> outputs, string saveFolder, out string? midiPath, out string problem)
     {
