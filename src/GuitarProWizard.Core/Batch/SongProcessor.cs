@@ -647,7 +647,7 @@ public sealed partial class SongProcessor
         var variants = PlanOutputs(report, song, job, part, partReport);
         if (previewOnly)
         {
-            PreviewOutputs(variants, partReport);
+            PreviewOutputs(variants, partReport, NoTextTabReason(song.Score, job.Group));
             return partReport;
         }
 
@@ -779,11 +779,29 @@ public sealed partial class SongProcessor
         File.Exists(path) && (ownedPaths?.Contains(path) == true
             || (settings.Output.IfFileExists == ExistingFileMode.Overwrite && isUsersFile?.Invoke(path) != true));
 
-    /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
-    private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport)
+    /// <summary>
+    /// Why the run would skip the text tab of this group, or "". Track operations after the split can still give a part strings, so nothing is said then.
+    /// </summary>
+    private string NoTextTabReason(Score song, TrackGroup group)
     {
+        bool tracksChangeLater = settings.Tracks.Operations.Any(operation => operation.When == OperationTiming.AfterSplit);
+        if (group.Name.Length == 0 || tracksChangeLater)
+        {
+            return "";
+        }
+
+        bool HasStrings(int trackIndex) => TextTabWriter.StringedStaff(song.Tracks[trackIndex]) is not null;
+        bool onlyOtherTracksHaveStrings = Enumerable.Range(0, song.Tracks.Count).Any(HasStrings) && !group.TrackIndexes.Any(HasStrings);
+        return onlyOtherTracksHaveStrings ? PartWriter.NoTextTabReason(group.Name) : "";
+    }
+
+    /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists". <paramref name="noTextTabReason"/> = no text tab is made.</summary>
+    private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport, string noTextTabReason)
+    {
+        bool IsTextTab(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
+        bool lacksTextTab = noTextTabReason.Length > 0 && variants.SelectMany(variant => variant.Paths).Any(IsTextTab);
         bool anyToWrite = false;
-        foreach (var paths in variants.Select(variant => variant.Paths))
+        foreach (var paths in variants.Select(variant => lacksTextTab ? variant.Paths.Where(path => !IsTextTab(path)).ToList() : variant.Paths))
         {
             var finalPaths = FileNamer.ResolveConflicts(paths, settings.Output.IfFileExists, usedPaths);
             for (int index = 0; index < paths.Count; index++)
@@ -800,6 +818,11 @@ public sealed partial class SongProcessor
 
         partReport.Status = anyToWrite ? FileStatus.Pending : FileStatus.Skipped;
         partReport.Reason = anyToWrite ? "" : PartWriter.ExistsReason;
+        if (lacksTextTab)
+        {
+            partReport.Status = FileStatus.Skipped;
+            partReport.Reason = noTextTabReason;
+        }
     }
 
     private static PartReport DescribePart(LoadedSong song, SongJob job, PartPlan part)

@@ -180,6 +180,23 @@ public sealed class ConvertOnlyTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TextTab_OneFilePerTrack_PreviewNamesTheFilesOfTheRun(bool makesSheets)
+    {
+        var settings = Settings(OutputFormat.TextTab);
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
+        settings.Sheets.MakeSheets = makesSheets;
+
+        var preview = (await new BatchProcessor().RunAsync(settings, previewOnly: true, null, CancellationToken.None)).Files.Single();
+        var report = await Run(settings);
+
+        Assert.Equal(report.Parts.Select(part => part.Reason), preview.Parts.Select(part => part.Reason));
+        Assert.Equal(report.Parts.SelectMany(part => part.Outputs), preview.Parts.SelectMany(part => part.Outputs));
+        Assert.Equal(FileStatus.Skipped, preview.Parts.Single(part => part.Group == "Drums").Status);
+    }
+
+    [Theory]
     [InlineData(OutputFormat.MusicXml, ".musicxml")]
     [InlineData(OutputFormat.TextTab, ".txt")]
     public async Task ANameThatIsTaken_GetsANumber_LikeEveryOtherFile(OutputFormat format, string ending)

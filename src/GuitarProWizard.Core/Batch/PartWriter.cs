@@ -357,6 +357,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
     }
 
+    /// <summary>Why a part of only some tracks has no text tab, in the run and in Preview.</summary>
+    internal static string NoTextTabReason(string groupName) => $"{groupName} has no strings, so it has no text tab.";
+
     private static bool IsConvertedFormat(string extension) =>
         extension.Equals(MusicXmlWriter.Extension, StringComparison.OrdinalIgnoreCase) || extension.Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
@@ -376,7 +379,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
                 }
 
                 // No file and no failure: the sheet of this part and the other parts are still made.
-                noTabReason = $"{namedGroupBesideStrings} has no strings, so it has no text tab.";
+                noTabReason = NoTextTabReason(namedGroupBesideStrings);
                 return "";
             }
 
