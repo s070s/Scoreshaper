@@ -43,6 +43,9 @@ public sealed class PartStore
     /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
     public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 
+    /// <summary>The songs folder moved: each song keeps its parts at its new place.</summary>
+    public void Follow(FolderMove move) => SongEntries.Follow(file, move);
+
     /// <summary>The song file was deleted: what is kept for it goes too.</summary>
     public void Remove(string path) => SongEntries.Remove(file, path);
 

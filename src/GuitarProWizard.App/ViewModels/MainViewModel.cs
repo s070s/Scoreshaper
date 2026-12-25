@@ -113,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
             () => Dialogs.Ask("Put every key back to its default?\n\nEvery Editor action gets its default key again. The keys you chose are lost.", "Reset all keys"));
         Audio = new AudioViewModel(() => Settings.CurrentSettings, SaveLastSettings, () => FolderPaths.Clean(Settings.InputFolder), OpenSongInEditorArea, BrowseInputFolder);
         lastSongsFolder = startSettings.Input.InputFolder;
+        lastGoodSongsFolder = startSettings.Input.InputFolder;
         AppLook.Apply(startSettings.Look);
         // Settings saved before the save folder filled itself in (or edited by hand) can have songs but no save folder.
         if (FolderPaths.Clean(Settings.OutputFolder).Length == 0)
@@ -595,6 +596,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void BrowseOutputFolder()
+            _ = FollowMovedSongs();
     {
         string? folder = Dialogs.PickFolder("Choose where the new files go", FolderPaths.Clean(Settings.OutputFolder));
         if (folder is not null)

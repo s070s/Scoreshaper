@@ -379,6 +379,13 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>A songs folder typed into the box counts as chosen when the box is left.</summary>
+    private void OnSongsFolderBoxLostFocus(object sender, RoutedEventArgs eventArgs)
+    {
+        _ = viewModel.FollowMovedSongs();
+        OnFolderBoxChanged(sender, eventArgs);
+    }
+
     /// <summary>A save folder box left empty gets the default folder again, so the box always holds a usable folder.</summary>
     private void OnSaveFolderBoxLostFocus(object sender, RoutedEventArgs eventArgs)
     {

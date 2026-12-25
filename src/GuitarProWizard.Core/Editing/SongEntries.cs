@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The files that keep something for each song under the song's full path (parts, pitch ranges, track colours, backing audio): the one key, and what
-/// a rename or delete of the song does to its entry. A file that cannot be read or written is left as it is.
+/// a rename, delete or move of the song does to its entry. A file that cannot be read or written is left as it is.
 /// </summary>
 internal static class SongEntries
 {
@@ -32,6 +32,45 @@ internal static class SongEntries
 
             return hadOtherEntry ? "" : null;
         });
+    }
+
+    /// <summary>
+    /// The songs folder moved: an entry is copied to the song's new path. An entry the new path already has stays, except
+    /// when the old drive is gone, where the last songs folder has the newer work and the two entries change places.
+    /// </summary>
+    /// <param name="moved">The entry as it is at the new path.</param>
+    public static void Follow<TValue>(KeptFile<Dictionary<string, TValue>> file, FolderMove move, Func<TValue, TValue>? moved = null) =>
+        file.Change(songs =>
+        {
+            bool isChanged = false;
+            foreach (string oldKey in songs.Keys.ToList())
+            {
+                if (move.NewPathFor(oldKey) is { } newPath)
+                {
+                    isChanged |= CopyEntry(songs, oldKey, KeyOf(newPath), move.IsOldDriveMissing, moved);
+                }
+            }
+
+            return isChanged ? "" : null;
+        });
+
+    private static bool CopyEntry<TValue>(
+        Dictionary<string, TValue> songs, string oldKey, string newKey, bool isOldDriveMissing, Func<TValue, TValue>? moved)
+    {
+        bool hasNewEntry = songs.TryGetValue(newKey, out var newEntry);
+        if (hasNewEntry && !isOldDriveMissing)
+        {
+            return false;
+        }
+
+        var oldEntry = songs[oldKey];
+        songs[newKey] = moved is null ? oldEntry : moved(oldEntry);
+        if (hasNewEntry)
+        {
+            songs[oldKey] = newEntry!;
+        }
+
+        return true;
     }
 
     public static void Remove<TValue>(KeptFile<Dictionary<string, TValue>> file, string path) =>

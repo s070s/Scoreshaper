@@ -29,6 +29,15 @@ public partial class SettingsPage : UserControl
         e.Handled = true;
     }
 
+    /// <summary>A songs folder typed into the box counts as chosen when the box is left.</summary>
+    private void OnSongsFolderBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            _ = viewModel.FollowMovedSongs();
+        }
+    }
+
     /// <summary>The Change button lost the keyboard (a click or Tab elsewhere): the page stops waiting for a key.</summary>
     private void OnChangeButtonLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {

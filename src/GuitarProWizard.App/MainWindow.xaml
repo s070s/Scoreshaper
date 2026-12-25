@@ -160,7 +160,7 @@
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
                     <TextBox x:Name="SongsFolderBox" Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
                              KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
-                             TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnFolderBoxChanged" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
+                             TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnSongsFolderBoxLostFocus" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                   </DockPanel>
                   <TextBlock Style="{StaticResource ErrorText}" Margin="0,4,0,0" Text="{Binding Errors[Input.InputFolder]}" />
                   <TextBlock Text="{Binding SongCountText}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" Tag="Extra">

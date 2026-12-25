@@ -70,6 +70,10 @@ public sealed class BackingAudioStore
     /// <summary>The song file was renamed: its audio goes with it.</summary>
     public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 
+    /// <summary>The songs folder moved: each song keeps its audio, and an audio file that moved with the songs is found at its new place.</summary>
+    public void Follow(FolderMove move) => SongEntries.Follow(
+        file, move, entry => new Entry { Path = move.NewPathFor(entry.Path) ?? entry.Path, Offset = entry.Offset });
+
     /// <summary>The audio file saved for the song's path, or null when it has none.</summary>
     public BackingAudioEntry? Load(string songPath)
     {

@@ -319,6 +319,10 @@ Nothing changes in a song file until you save.
   and **Made by ScoreShaper** (the save folder). Type in **Find a song** to narrow the list. Double-click a song, or select
   it and press Enter, to open it. Right-click a song for **Open**, **Open in piano roll**, **Compare…**, **Pin to top** (or **Unpin**), **Rename file…**, **Delete song…**
   and **Show in folder**. Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
+- When you move your songs to another folder or drive and choose it as the songs folder (pick it, drop it, or leave its box),
+  the parts, track colours, pitch ranges, added audio files and remembered views of the songs follow them to the songs that
+  are at the same place in the new folder. The old entries stay, so a copy you keep loses nothing. A pinned or recent song
+  changes to the new place when the old file is no longer there.
   **Files** (above the music) shows or hides the panel.
 - **Compare…** (right-click a song in the files panel) asks for a second song, then lists the bars that differ, for every track name both songs
   have: **pitch differs**, **length or place differs**, or both. A copy that was transposed counts as different. A link beside each line opens the
@@ -691,7 +695,7 @@ A **part** is a named choice of whole tracks of a song, such as "Guitar and bass
 3. **Rename** gives the picked part the name in the box, **Duplicate** copies it (type a new name first, or the copy is named after it with "copy"), and **Delete** removes it after asking; the tracks stay in the song.
 4. Close the window, then choose the part in **View** > **Part**. The Editor shows only its tracks; choose **All tracks** to see every track again. One part is open at a time.
 
-If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **beside the song** when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; the Editor has no print or PDF button of its own yet.
+If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **on this PC for the song's file**, not inside or beside it, when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; the Editor has no print or PDF button of its own yet.
 
 #### Song structure and information
 

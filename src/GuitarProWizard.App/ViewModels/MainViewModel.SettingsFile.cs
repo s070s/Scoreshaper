@@ -41,6 +41,7 @@ public sealed partial class MainViewModel
         EditorKeys.UseOverrides(fresh.Editor.KeyOverrides);
         EditorKeyList.ShowRows();
         lastSongsFolder = fresh.Input.InputFolder;
+        lastGoodSongsFolder = fresh.Input.InputFolder;
         CheckSettings();
         SaveLastSettings();
     }

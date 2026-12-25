@@ -119,7 +119,8 @@
                 <DockPanel Width="360">
                   <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
                           AutomationProperties.Name="Browse for the songs folder" />
-                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}" />
+                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
+                           LostKeyboardFocus="OnSongsFolderBoxLostFocus" />
                 </DockPanel>
               </app:SettingRow>
               <app:SettingRow Title="Include subfolders" Description="Also look for songs in the folders inside the songs folder.">

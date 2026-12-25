@@ -295,6 +295,58 @@ public sealed partial class MainViewModel
         isFillingInSaveFolder = false;
     }
 
+    // ----- What is kept for songs follows them to a new songs folder -----
+
+    /// <summary>The last songs folder that was chosen and there; a half-typed path never takes its place.</summary>
+    private string lastGoodSongsFolder;
+
+    /// <summary>
+    /// Called when a songs folder was chosen: picked, dropped, or its box was left. Parts, colours, ranges, audio, views and
+    /// pins of songs that are in the new folder under the same path follow them.
+    /// </summary>
+    public async Task FollowMovedSongs()
+    {
+        string oldFolder = FolderPaths.Clean(lastGoodSongsFolder);
+        string newFolder = FolderPaths.Clean(Settings.InputFolder);
+        if (!Path.IsPathFullyQualified(newFolder) || string.Equals(oldFolder, newFolder, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var editor = Settings.CurrentSettings.Editor;
+        var pinnedAndRecent = editor.PinnedSongs.Concat(editor.RecentSongs).ToList();
+        var viewed = editor.SongViews.Select(view => view.Path).ToList();
+        var moved = await Task.Run(() => FollowOnDisk(oldFolder, newFolder, pinnedAndRecent, viewed));
+        if (moved is null)
+        {
+            return;
+        }
+
+        lastGoodSongsFolder = newFolder;
+        moved.ApplyTo(Settings.CurrentSettings.Editor);
+        SaveLastSettings();
+        Editor.Files.ShowRecent();
+    }
+
+    /// <summary>Null when the new folder is not there. Looks only at the songs the lists hold, never through the library.</summary>
+    private static MovedListEntries? FollowOnDisk(
+        string oldFolder, string newFolder, IReadOnlyList<string> pinnedAndRecent, IReadOnlyList<string> viewed)
+    {
+        if (!Directory.Exists(newFolder))
+        {
+            return null;
+        }
+
+        if (!Path.IsPathFullyQualified(oldFolder))
+        {
+            return new MovedListEntries(new Dictionary<string, string>(), [], false);
+        }
+
+        var move = FolderMove.Between(oldFolder, newFolder);
+        new MovedSongs(SongParts.Store, TrackColours.Store, TrackRanges.Store, new BackingAudioStore()).Follow(move);
+        return MovedListEntries.Find(move, pinnedAndRecent, viewed);
+    }
+
     /// <summary>A save folder box left empty gets the default made from the songs folder again; with no songs folder it stays empty.</summary>
     public void FillInEmptySaveFolder()
     {
@@ -317,6 +369,7 @@ public sealed partial class MainViewModel
     {
         bool isSameFolder = string.Equals(Settings.InputFolder, folder, StringComparison.OrdinalIgnoreCase);
         Settings.InputFolder = folder;
+        _ = FollowMovedSongs();
         droppedFoldersNote = droppedCount > 1 ? $"Several folders were dropped; using {folder}. " : "";
         if (isSameFolder)
         {
