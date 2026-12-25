@@ -795,8 +795,10 @@ public sealed partial class BatchProcessor
 
             // Songs with a part left alone because its files were there: skipped as a whole, or only partly written.
             // A song whose files the watch folder left alone as the user's own is not told to choose "Overwrite": that would not change it.
+            // Nor is a song that only got its song PDF: the PDF was what was missing.
             var withExisting = result.Files
                 .Where(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason) && UsersFilesLeftAlone(file).Count == 0)
+                .Where(file => !(file.HasNewSongSheet && file.Parts.All(part => part.Status == FileStatus.Skipped)))
                 .ToList();
             int existing = withExisting.Count;
             if (existing > 0)

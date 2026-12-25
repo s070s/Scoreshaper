@@ -36,7 +36,9 @@ public static partial class RunSizeNotices
         int songs = songsToWrite.Count;
         int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
         string about = songLimit == null ? "" : "about ";
-        return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}, {Count(parts, "part")}).";
+        // A song whose PDF is the only new file has no part to count.
+        string partsText = parts == 0 ? "" : $", {Count(parts, "part")}";
+        return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}{partsText}).";
     }
 
     /// <summary>The question in the middle of a run that reaches the limit without a Preview having shown it.</summary>
@@ -84,7 +86,7 @@ public static partial class RunSizeNotices
     }
 
     private static int PlannedFilesOf(FileReport file) =>
-        file.Status == FileStatus.Failed ? 0 : file.Parts.Sum(PlannedFilesOf);
+        file.Status == FileStatus.Failed ? 0 : file.Parts.Sum(PlannedFilesOf) + (file.HasNewSongSheet ? 1 : 0);
 
     // A preview part with something to write is Pending; a skipped name is only a file name, a planned one is a full path.
     private static int PlannedFilesOf(PartReport part) =>

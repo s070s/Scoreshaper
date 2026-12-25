@@ -215,10 +215,46 @@ public sealed class SongPdfTests : IDisposable
     {
         await RunAsync(SettingsFor(onePdfPerSong: false));
 
-        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+        var result = await new BatchProcessor().RunAsync(SettingsFor(onePdfPerSong: true), false, null, CancellationToken.None);
 
+        var song = result.Files.Single();
         Assert.Equal(Path.Combine(output, "song", SongPdfName), song.SongSheet);
         Assert.Equal(3, BookmarkTitlesOf(File.ReadAllBytes(song.SongSheet)).Count);
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.All(song.Parts, part => Assert.Equal(FileStatus.Skipped, part.Status));
+        Assert.DoesNotContain(result.Notices, notice => notice.Contains("already exist", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ASecondRunWithTheSongPdfThere_StaysSkipped()
+    {
+        await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        var song = await RunAsync(SettingsFor(onePdfPerSong: true));
+
+        Assert.Equal(FileStatus.Skipped, song.Status);
+    }
+
+    [Fact]
+    public async Task APreviewOfASongWhosePartsAreAllLeftOutAsTheSameMusic_StaysSkipped()
+    {
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        string songs = Path.Combine(temp.Path, "twins");
+        Directory.CreateDirectory(songs);
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} | :1 r |")));
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = output;
+        settings.Sheets.MakeSheets = true;
+        settings.Sheets.OnePdfPerSong = true;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+
+        var twin = result.Files.Single(file => file.RelativePath == "b.gp");
+        Assert.All(twin.Parts, part => Assert.Equal(FileStatus.Skipped, part.Status));
+        Assert.Equal(FileStatus.Skipped, twin.Status);
     }
 
     [Fact]

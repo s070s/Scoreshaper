@@ -711,11 +711,6 @@ public sealed partial class SongProcessor
         return partReport;
     }
 
-    /// <summary>No further file can be written, so this song's other parts and the rest of the run are not started.</summary>
-    private void StopTheRun(Exception error)
-    {
-        isDiskGone = true;
-        stopRun?.Invoke(error);
     /// <summary>Asks the guard with the files that will really be written: files that are there already and skipped do not count.</summary>
     private bool MayWrite(RunSizeGuard guard, IReadOnlyList<OutputVariant> variants)
     {
@@ -723,6 +718,11 @@ public sealed partial class SongProcessor
         return newFiles == 0 || guard.MayWrite(newFiles);
     }
 
+    /// <summary>No further file can be written, so this song's other parts and the rest of the run are not started.</summary>
+    private void StopTheRun(Exception error)
+    {
+        isDiskGone = true;
+        stopRun?.Invoke(error);
     }
 
     /// <summary>
@@ -1078,8 +1078,8 @@ public sealed partial class SongProcessor
             return FileStatus.Failed;
         }
 
-        // In Preview a part that would be written is Pending.
-        bool wroteSomething = report.Parts.Any(part =>
+        // In Preview a part that would be written is Pending. The song's PDF belongs to no part, and it can be the only new file.
+        bool wroteSomething = report.HasNewSongSheet || report.Parts.Any(part =>
             part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
         int cancelledParts = report.Parts.Count(part => part.Status == FileStatus.Cancelled);
         if (cancelledParts > 0)

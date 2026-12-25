@@ -42,6 +42,34 @@ public sealed class RunSizeNoticesTests
     }
 
     [Fact]
+    public void FileCountLine_CountsAPlannedSongPdf()
+    {
+        var song = Song(PlannedPart(2));
+        song.SongSheet = Path.Combine(Folder, "song - sheets.pdf");
+
+        Assert.Equal("Process will write 3 files (1 song, 1 part).", RunSizeNotices.FileCountLine(new BatchResult { Files = [song] }));
+    }
+
+    [Fact]
+    public void FileCountLine_OfASongPdfAlone_NamesNoParts()
+    {
+        var existing = new PartReport { Status = FileStatus.Skipped, Reason = PartWriter.ExistsReason, Outputs = ["old.gp (exists, skipped)"] };
+        var song = Song(existing);
+        song.SongSheet = Path.Combine(Folder, "song - sheets.pdf");
+
+        Assert.Equal("Process will write 1 file (1 song).", RunSizeNotices.FileCountLine(new BatchResult { Files = [song] }));
+    }
+
+    [Fact]
+    public void FileCountLine_LeavesOutTheSongPdfOfASongWithOnlyLeftOutCopies()
+    {
+        var song = Song(new PartReport { Status = FileStatus.Skipped, Reason = "Same music as a.gp." });
+        song.SongSheet = Path.Combine(Folder, "song - sheets.pdf");
+
+        Assert.Equal("", RunSizeNotices.FileCountLine(new BatchResult { Files = [song] }));
+    }
+
+    [Fact]
     public void FileCountLine_IsEmptyWhenNothingWillBeWritten() =>
         Assert.Equal("", RunSizeNotices.FileCountLine(new BatchResult { Files = [Song()] }));
 

@@ -146,8 +146,18 @@ public sealed class FileReport
     /// <summary>The full path the run planned for the song's PDF, or "" when it makes none.</summary>
     public string PlannedSongSheet { get; set; } = "";
 
+    /// <summary>
+    /// The song's PDF is written by this run, or (Preview) will be by Process. A Preview names a PDF also when every part is left out as the same music, and
+    /// Process then makes none, so at least one part must be written or be there already.
+    /// </summary>
+    public bool HasNewSongSheet => Path.IsPathRooted(SongSheet)
+        && Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending || part.Reason == PartWriter.ExistsReason);
+
     /// <summary>The key after a pitch change ("" = unchanged).</summary>
     public string KeyAfter { get; set; } = "";
+
+    /// <summary>The tuning names of the song after a retune, for file names; empty when no tuning changed.</summary>
+    public IReadOnlyList<string> TuningsAfter { get; set; } = [];
 
     /// <summary>What the pitch change did, such as "Guitar: Standard → Drop D".</summary>
     public List<string> Changes { get; set; } = [];
@@ -156,9 +166,6 @@ public sealed class FileReport
     public bool NeedsKeyChoice { get; set; }
 
     /// <summary>With one file set per track: the name of every track of the song, else empty.</summary>
-    /// <summary>The tuning names of the song after a retune, for file names; empty when no tuning changed.</summary>
-    public IReadOnlyList<string> TuningsAfter { get; set; } = [];
-
     public IReadOnlyList<string> TrackNames { get; set; } = [];
 
     /// <summary>The earlier song (path in the input folder) with exactly the same music, or "".</summary>
