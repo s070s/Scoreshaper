@@ -294,7 +294,10 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         int denominator = (int)played.Bar.TimeSignatureDenominator;
         double beatTicks = WholeNoteTicks / Math.Max(1, denominator);
         double start = MillisecondsOn(tempoClock, played.StartTick);
-        return new PlayedBar(start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start);
+        var written = SpanOf(played);
+        return new PlayedBar(
+            start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start,
+            (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength));
     }
 
     /// <summary>

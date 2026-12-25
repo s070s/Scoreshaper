@@ -12,19 +12,12 @@ public readonly record struct RollPlayedRun(double StartMilliseconds, double End
 /// How the song plays its bars, for recording: a song with repeats, alternate endings or jumps plays bars in another order than written, so the song time a key
 /// is pressed at (as the play line sees it) says which written bar was sounding. It uses the same two sources as the roll's play line: the map from song
 /// time to written tick (<see cref="EditorPlayback.WrittenTickAt"/>) and the bars in play order (<see cref="EditorPlayback.PlayedBars"/>).
+/// <paramref name="songEndTick"/> is the end of the written song, where the bars a take adds are put.
 /// </summary>
-public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyList<PlayedBar> playedBars)
+public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyList<PlayedBar> playedBars, long songEndTick)
 {
     /// <summary>The step of the look back from a song time where no bar sounds (past the end of the song).</summary>
     private const double LookBackMilliseconds = 10;
-
-    /// <summary>The time taken off the end of a bar to ask for its last tick: the bar's end time itself belongs to the next bar.</summary>
-    private const double JustBeforeBarEndMilliseconds = 0.5;
-
-    /// <summary>The written ticks two neighbouring runs may be apart and still be one run (the rounding of the tick found just before a bar end).</summary>
-    private const long JoinToleranceTicks = 2;
-
-    private long? highestWrittenTick;
 
     /// <summary>
     /// The written tick that sounds at the song time. Past the end of the last bar the ticks count on (<see cref="TickPastTheEnd"/>); where else no bar sounds it is
@@ -49,8 +42,8 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
     }
 
     /// <summary>
-    /// After the last bar the ticks count on from the end of the written song at the last bar's tempo: a recording goes on there until Stop, and its notes are
-    /// written in added bars. Null before that end.
+    /// After the last played bar the ticks count on from the end of the written song at that bar's tempo: a recording goes on there until Stop, and its notes are
+    /// written in added bars. The last played bar is not always the one written last (D.S. al Fine). Null before that time.
     /// </summary>
     private long? TickPastTheEnd(double songMilliseconds)
     {
@@ -60,41 +53,24 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
         }
 
         var last = playedBars[^1];
-        double firstInside = last.StartMilliseconds + JustBeforeBarEndMilliseconds;
-        double lastInside = last.EndMilliseconds - JustBeforeBarEndMilliseconds;
-        if (writtenTickAt(firstInside) is not { } firstTick || writtenTickAt(lastInside) is not { } lastTick)
-        {
-            return null;
-        }
-
-        double ticksPerMillisecond = (lastTick - firstTick) / (lastInside - firstInside);
-        // The bar played last is not always the one written last (D.S. al Fine), so the end of the written song is that of the highest bar.
-        highestWrittenTick ??= playedBars.Max(bar => writtenTickAt(bar.EndMilliseconds - JustBeforeBarEndMilliseconds) ?? 0);
-        double pastTheEnd = JustBeforeBarEndMilliseconds + songMilliseconds - last.EndMilliseconds;
-        return highestWrittenTick.Value + (long)Math.Round(pastTheEnd * ticksPerMillisecond);
+        double ticksPerMillisecond = (last.WrittenEndTick - last.WrittenStartTick) / (last.EndMilliseconds - last.StartMilliseconds);
+        return songEndTick + (long)Math.Round((songMilliseconds - last.EndMilliseconds) * ticksPerMillisecond);
     }
 
     /// <summary>
     /// The unbroken stretches of written ticks that sound from one song time to another, in play order: a bar that follows the one before it in the written
-    /// order joins it; a repeat or a jump starts a new run. The last run of a bar that is played whole ends where that bar ends.
+    /// order joins it; a repeat or a jump starts a new run. A bar played from its start or to its end has the written edge of the bar there.
     /// </summary>
     public IReadOnlyList<RollPlayedRun> RunsBetween(double fromMilliseconds, double untilMilliseconds)
     {
         var runs = new List<RollPlayedRun>();
-        // After the last bar the take goes on until Stop: one more stretch, without an end.
-        IEnumerable<PlayedBar> stretches = playedBars.Count == 0
-            ? playedBars
-            : playedBars.Append(playedBars[^1] with { StartMilliseconds = playedBars[^1].EndMilliseconds, EndMilliseconds = double.PositiveInfinity });
-        foreach (var bar in stretches.Where(bar => bar.EndMilliseconds > fromMilliseconds && bar.StartMilliseconds < untilMilliseconds))
+        foreach (var bar in BarsAndBeyond().Where(bar => bar.EndMilliseconds > fromMilliseconds && bar.StartMilliseconds < untilMilliseconds))
         {
             double start = Math.Max(fromMilliseconds, bar.StartMilliseconds);
             double end = Math.Min(untilMilliseconds, bar.EndMilliseconds);
-            long fromTick = TickAt(start, fromMilliseconds);
-            bool playsToBarEnd = end >= bar.EndMilliseconds;
-
-            // The tick found just before the end of a bar is its last tick, so the run ends one tick after it.
-            long untilTick = playsToBarEnd ? TickAt(end - JustBeforeBarEndMilliseconds, fromMilliseconds) + 1 : TickAt(end, fromMilliseconds);
-            if (runs.Count > 0 && Math.Abs(runs[^1].UntilTick - fromTick) <= JoinToleranceTicks && runs[^1].FromTick <= fromTick)
+            long fromTick = start <= bar.StartMilliseconds ? bar.WrittenStartTick : TickInside(bar, start, fromMilliseconds);
+            long untilTick = end >= bar.EndMilliseconds ? bar.WrittenEndTick : TickInside(bar, end, fromMilliseconds);
+            if (runs.Count > 0 && runs[^1].UntilTick == fromTick)
             {
                 var previous = runs[^1];
                 runs[^1] = previous with { EndMilliseconds = end, UntilTick = untilTick };
@@ -105,6 +81,36 @@ public sealed class RollPlayOrder(Func<double, long?> writtenTickAt, IReadOnlyLi
         }
 
         return runs;
+    }
+
+    /// <summary>The played bars, and one more stretch without an end behind them: after the last bar the take goes on until Stop.</summary>
+    private IEnumerable<PlayedBar> BarsAndBeyond()
+    {
+        if (playedBars.Count == 0)
+        {
+            return playedBars;
+        }
+
+        var last = playedBars[^1];
+        return playedBars.Append(last with
+        {
+            StartMilliseconds = last.EndMilliseconds,
+            EndMilliseconds = double.PositiveInfinity,
+            WrittenStartTick = songEndTick,
+            WrittenEndTick = long.MaxValue,
+        });
+    }
+
+    /// <summary>
+    /// The written tick of an edge of the take inside a played bar. Half a tick before a jump the clock already answers with the place jumped to, so late in a
+    /// bar an answer outside the bar, or its very start, is the end of the bar.
+    /// </summary>
+    private long TickInside(PlayedBar bar, double songMilliseconds, double fromMilliseconds)
+    {
+        long tick = TickAt(songMilliseconds, fromMilliseconds);
+        bool isLateInBar = songMilliseconds > (bar.StartMilliseconds + bar.EndMilliseconds) / 2;
+        bool hasJumped = isLateInBar && (tick <= bar.WrittenStartTick || tick > bar.WrittenEndTick);
+        return hasJumped ? bar.WrittenEndTick : Math.Clamp(tick, bar.WrittenStartTick, bar.WrittenEndTick);
     }
 
     /// <summary>The runs as written stretches, without overlaps: a bar played twice is one stretch.</summary>

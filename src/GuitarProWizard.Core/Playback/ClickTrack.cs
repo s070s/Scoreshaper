@@ -3,9 +3,10 @@ namespace GuitarProWizard.Core.Playback;
 /// <summary>
 /// A bar as it is played (a repeated bar is played more than once): its start and end in song milliseconds and its time signature.
 /// <paramref name="BeatMilliseconds"/> is the length of one beat of that signature (the lower number) when known: a bar shorter than the signature (a pickup) then clicks fewer beats;
-/// null takes the bar as full.
+/// null takes the bar as full. <paramref name="WrittenStartTick"/> and <paramref name="WrittenEndTick"/> are the written place of the bar (alphaTab ticks, in written bar order).
 /// </summary>
-public sealed record PlayedBar(double StartMilliseconds, double EndMilliseconds, int Numerator, int Denominator, double? BeatMilliseconds = null)
+public sealed record PlayedBar(
+    double StartMilliseconds, double EndMilliseconds, int Numerator, int Denominator, double? BeatMilliseconds = null, long WrittenStartTick = 0, long WrittenEndTick = 0)
 {
     /// <summary>The length of one beat: the signature's own, else the bar's length shared out over its beats.</summary>
     public double BeatLengthMilliseconds => BeatMilliseconds ?? ((EndMilliseconds - StartMilliseconds) / Math.Max(1, Numerator));

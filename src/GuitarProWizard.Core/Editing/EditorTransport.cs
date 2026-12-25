@@ -382,7 +382,7 @@ public sealed class EditorTransport : IDisposable
     public long? WrittenTickAt(double milliseconds) => playback.WrittenTickAt(milliseconds);
 
     /// <summary>How the song plays its bars now, for a take: a fixed copy, so a later change of the song cannot empty it.</summary>
-    public RollPlayOrder PlayOrderForTake() => new(playback.FixedWrittenTickMap(), playback.PlayedBars());
+    public RollPlayOrder PlayOrderForTake() => new(playback.FixedWrittenTickMap(), playback.PlayedBars(), TimeMap.SongEnd);
 
     /// <summary>The bars in the order they play, in milliseconds (a repeated bar is there once per time it plays); empty before the song is prepared.</summary>
     public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
