@@ -167,6 +167,7 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
 
             NoteCommand.NumberNotes(grace);
             main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
+            RhythmCommand.GiveRunningMarks(grace);
             added.Add(grace);
         }
 

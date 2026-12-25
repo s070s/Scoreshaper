@@ -279,6 +279,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         addedVoices = ensured;
         changedBars = bars;
         var plan = new List<(Voice Voice, List<Beat> Beats)>();
+        var leftRests = new HashSet<Beat>();
         // A chord of which only some notes leave stays in its voice; a new beat takes those notes to the target voice.
         var divided = moving.Where(beat => beat.Notes.Any(note => !leaving.Contains(note)))
             .ToDictionary(beat => beat, beat => BeatWithoutNotes(beat, ids));
@@ -291,7 +292,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, sources, stays, ids)));
             foreach (var voice in sources.Select(source => source.Voice).Distinct())
             {
-                plan.Add((voice, SourceBeats(voice, whole, ids)));
+                plan.Add((voice, SourceBeats(voice, whole, ids, leftRests)));
             }
         }
 
@@ -305,6 +306,12 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         }
 
         plan.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
+        // A rest left in the place of a moved note stays on the hairpin or octave line that runs on both sides of it.
+        foreach (var rest in leftRests)
+        {
+            RhythmCommand.GiveRunningMarks(rest, leftRests);
+        }
+
         VoiceSlots.HandOverStart(oldStart, bars);
         AddVoiceCommand.Finish(bars);
         string wrong = BarRules.Check(bars);
@@ -386,17 +393,27 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         return result;
     }
 
-    /// <summary>The source voice with a rest of the same length where each wholly moved beat was.</summary>
-    private static List<Beat> SourceBeats(Voice source, List<Beat> moved, IdSource ids) =>
-    [
-        .. source.Beats.Select(beat => moved.Contains(beat)
-            ? new Beat
+    /// <summary>The source voice with a rest of the same length where each wholly moved beat was; the rests are added to <paramref name="leftRests"/>.</summary>
+    private static List<Beat> SourceBeats(Voice source, List<Beat> moved, IdSource ids, HashSet<Beat> leftRests)
+    {
+        Beat RestFor(Beat beat)
+        {
+            var rest = new Beat
             {
-                Voice = source, Duration = beat.Duration, Dots = beat.Dots, TupletNumerator = beat.TupletNumerator, TupletDenominator = beat.TupletDenominator,
-                Id = ids.TakeBeatId(), Dynamics = beat.Dynamics,
-            }
-            : beat),
-    ];
+                Voice = source,
+                Duration = beat.Duration,
+                Dots = beat.Dots,
+                TupletNumerator = beat.TupletNumerator,
+                TupletDenominator = beat.TupletDenominator,
+                Id = ids.TakeBeatId(),
+                Dynamics = beat.Dynamics,
+            };
+            leftRests.Add(rest);
+            return rest;
+        }
+
+        return [.. source.Beats.Select(beat => moved.Contains(beat) ? RestFor(beat) : beat)];
+    }
 
     /// <summary>
     /// The rests that fill the time from <paramref name="start"/> to <paramref name="end"/>: written rests when they fit exactly, else (a gap beside a tuplet) rests

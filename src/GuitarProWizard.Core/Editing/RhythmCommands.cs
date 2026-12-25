@@ -388,6 +388,42 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             Dynamics = dynamics,
         });
         Renumber(voice, index);
+        GiveRunningMarks(voice.Beats[index]);
+    }
+
+    /// <summary>
+    /// A crescendo and an octave line are a mark on every beat they cover, so a new beat with the same mark on both sides of it in its voice
+    /// (across a bar line too) gets the mark: without it the line would break in two. At the end of a line nothing is added.
+    /// </summary>
+    /// <param name="otherNewBeats">Further new beats of the same change: they have no marks yet, so they are looked past.</param>
+    protected internal static void GiveRunningMarks(Beat beat, IReadOnlySet<Beat>? otherNewBeats = null)
+    {
+        var voice = beat.Voice;
+        var bars = voice.Bar.Staff.Bars;
+        int bar = (int)voice.Bar.Index;
+        int place = voice.Beats.IndexOf(beat);
+        IEnumerable<Beat> BeatsOfBar(int number) => bars[number].Voices.ElementAtOrDefault((int)voice.Index)?.Beats ?? Enumerable.Empty<Beat>();
+        bool IsOld(Beat other) => otherNewBeats is null || !otherNewBeats.Contains(other);
+        var before = voice.Beats.Take(place).Reverse()
+            .Concat(Enumerable.Range(0, bar).Reverse().SelectMany(number => BeatsOfBar(number).Reverse()))
+            .FirstOrDefault(IsOld);
+        var after = voice.Beats.Skip(place + 1)
+            .Concat(Enumerable.Range(bar + 1, bars.Count - bar - 1).SelectMany(BeatsOfBar))
+            .FirstOrDefault(IsOld);
+        if (before is null || after is null)
+        {
+            return;
+        }
+
+        if (before.Crescendo == after.Crescendo)
+        {
+            beat.Crescendo = before.Crescendo;
+        }
+
+        if (before.Ottava == after.Ottava)
+        {
+            beat.Ottava = before.Ottava;
+        }
     }
 
     /// <summary>alphaTab numbers new beats from one shared counter that opening any song resets; the saved file needs every id once, so take the next free one.</summary>

@@ -172,6 +172,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
                 }
 
                 main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
+                RhythmCommand.GiveRunningMarks(grace);
                 added.Add(grace);
             }
         }

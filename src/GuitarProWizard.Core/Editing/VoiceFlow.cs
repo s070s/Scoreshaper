@@ -411,6 +411,13 @@ internal sealed class VoiceFlow
             at += layout[number].Count;
         }
 
+        // The new rests (the beat of insert mode, too) join the hairpin or octave line that runs on both sides of them.
+        var newBeats = made.Where((_, index) => slots[index].Source is null).ToHashSet();
+        foreach (var beat in made.Where(newBeats.Contains))
+        {
+            RhythmCommand.GiveRunningMarks(beat, newBeats);
+        }
+
         NoteCommand.RenumberCopiedNotes(copies, ids);
     }
 
