@@ -80,6 +80,7 @@ Editing
 - The held part of a soft note no longer counts as loud in Details and Select by criteria.
 - Ukulele and banjo tracks take the usual open chords (C on a ukulele is 0003), in the Chord builder, the Chord library and when you move chords.
 - A muted note on an open string no longer stops a new tuning or a capo with Keep the sound.
+- Merging tracks keeps the music of bars with the percent sign.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -149,6 +150,7 @@ Files
 - The watch folder says when the songs folder is not reachable, goes on when it is back, and no longer misses songs with old dates.
 - The small ._ files that a Mac puts into a zip are no longer taken for songs.
 - Transpose and Retune never put notes of two voices on the same string at the same time, and a song that cannot be moved names the real reason.
+- MusicXML files and text tabs hold the notes of bars with the percent sign.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -177,6 +179,7 @@ Sound
 - A track that starts at volume 0 and is turned up before anything is heard opens with that volume.
 - Old Guitar Pro songs keep every tempo change of a bar, also a return to an earlier tempo, and a change on the very first beat now counts.
 - After you correct a part and save it, Play, the notes strip, dragging and Copy as MIDI use the corrected music.
+- Merged tracks play the first track's sound, volume and pan.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -188,6 +191,12 @@ Results
 - The riff library saves the riffs of a corrected song again after a track was renamed or the song was saved as .gp.
 - With Which repeats = Last and Overwrite, a saved riff file is no longer deleted by the run that just wrote it.
 - Undo after Delete results brings the files back on PCs whose clock differs from world time.
+
+Bars with different time signatures no longer count as repeats.
+- Notes tied inside a bar count as the one long note you hear when repeats are looked for.
+
+Dragging and Copy as MIDI use the new music when a file changed after you selected its row.
+- undefined
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
