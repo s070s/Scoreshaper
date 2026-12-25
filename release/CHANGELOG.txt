@@ -82,6 +82,12 @@ Editing
 - A muted note on an open string no longer stops a new tuning or a capo with Keep the sound.
 - Merging tracks keeps the music of bars with the percent sign.
 - Editing a bar no longer strikes held notes again or changes bend shapes in notes near it.
+- Setting a pitch or octave the notes already have no longer adds an undo step that crashes.
+- Deleting a repeat or making a new part no longer leaves a second ending without its repeat.
+- A new time signature no longer fills up the pickup bar.
+- Insert bar also says so when it cuts a note that is held over rest bars.
+- Editing near a grace note no longer shortens the last note of the bar before.
+- Remap pitches keeps every note of a chord it says it skipped, also after Undo.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -100,6 +106,9 @@ Piano roll
 - Adding or removing bars with the whole song selected no longer freezes the Editor after the piano roll was shown.
 - The roll shows and edits the staff the cursor is in, so a piano's left hand can be seen and edited; the other staff is drawn faintly.
 - A note drawn on a piano with two staves goes to the staff of its hand, split at middle C.
+- A note made longer, moved or pasted up to a triplet or other tuplet no longer breaks it apart.
+- Drawing, moving, splitting or pasting notes no longer adds a stray loudness mark or breaks a hairpin or octave line.
+- Notes can be drawn, typed, stamped, pasted and recorded into voice 2, 3 or 4 of a track that has one voice.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -153,6 +162,7 @@ Files
 - Transpose and Retune never put notes of two voices on the same string at the same time, and a song that cannot be moved names the real reason.
 - MusicXML files and text tabs hold the notes of bars with the percent sign.
 - Printing or exporting some bars no longer fails on a slur at the last bar, and a refusal says why.
+- Chord boxes that are switched off in a .gp4 or .gp5 song stay off.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -183,6 +193,9 @@ Sound
 - After you correct a part and save it, Play, the notes strip, dragging and Copy as MIDI use the corrected music.
 - Merged tracks play the first track's sound, volume and pan.
 - A duplicated section plays at the same tempo, instrument, volume and pan as the original.
+- A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song is now heard from its own beat, also after saving.
+- After a D.C. or D.S., only the last ending is played.
+- A loop, Play from a bar and audio export no longer lose a first hit that sounds a little early.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -194,21 +207,13 @@ Results
 - The riff library saves the riffs of a corrected song again after a track was renamed or the song was saved as .gp.
 - With Which repeats = Last and Overwrite, a saved riff file is no longer deleted by the run that just wrote it.
 - Undo after Delete results brings the files back on PCs whose clock differs from world time.
-
-Bars with different time signatures no longer count as repeats.
+- Bars with different time signatures no longer count as repeats.
 - Notes tied inside a bar count as the one long note you hear when repeats are looked for.
+- Dragging and Copy as MIDI use the new music when a file changed after you selected its row.
+- Soft hiss in the pauses of a recording no longer turns into low notes.
 
-Dragging and Copy as MIDI use the new music when a file changed after you selected its row.
-- undefined
-
-Deleting a repeat or making a new part no longer leaves a second ending without its repeat.
-- A new time signature no longer fills up the pickup bar.
-
-Insert bar also says so when it cuts a note that is held over rest bars.
-- undefined
-
-Editing near a grace note no longer shortens the last note of the bar before.
-- undefined
+Windows
+- Windows contrast themes keep their colours in the app.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
