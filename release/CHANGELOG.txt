@@ -133,6 +133,8 @@ Files
 - The Editor says what could not be read when it opens a song, such as notes left out or a MIDI file that ends early, and so does adding a MIDI file in the piano roll.
 - A song's own audio track is named when a save or split parts cannot keep it.
 - Capella (.capx) is no longer offered: it could never be read. Export the song from Capella as MusicXML instead.
+- Delete results and the watch folder touch only files that ScoreShaper wrote and you did not change since. A changed song now replaces its own files from earlier days, and a notice says when old files are left in the save folder.
+- Songs can be cut at other places than before, also with the same settings. Use a new save folder or delete the old results first.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
