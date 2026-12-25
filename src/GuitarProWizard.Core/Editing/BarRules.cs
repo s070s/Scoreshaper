@@ -22,18 +22,22 @@ public static class BarRules
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         var barList = bars.ToList();
-        foreach (var voice in barList.SelectMany(bar => bar.Voices))
+        var voices = barList.SelectMany(bar => bar.Voices).ToList();
+        foreach (var voice in voices)
         {
             ChainBeats(voice);
         }
 
         LinkTies(barList);
         NoteLinks.DropStale(barList);
-        foreach (var voice in barList.SelectMany(bar => bar.Voices))
+        // Finishing only ever adds these marks to a beat, so they start off and come from the notes alone.
+        LetRingAndPalmMute.TakeOffBeats(voices);
+        foreach (var voice in voices)
         {
             voice.Finish(settings);
         }
 
+        LetRingAndPalmMute.SetOnRests(voices);
         NoteLinks.RedrawArcs(barList, settings);
 
         // A pickup bar is as long as its notes: when they changed, every later bar starts at another tick.
@@ -102,6 +106,10 @@ public static class BarRules
         bool hasVoice = barBefore is not null && beat.Voice.Index < barBefore.Voices.Count;
         return hasVoice ? barBefore!.Voices[(int)beat.Voice.Index].Beats.LastOrDefault() : null;
     }
+
+    /// <summary>The beat after in the same voice, in the bar after when this is the last beat.</summary>
+    internal static Beat? BeatAfter(Beat beat) =>
+        beat.Index < beat.Voice.Beats.Count - 1 ? beat.Voice.Beats[(int)beat.Index + 1] : FirstBeatAfter(beat.Voice);
 
     /// <summary>
     /// Links every tied note of the bars (and of the bar after each, whose first notes may be tied to them) to the note

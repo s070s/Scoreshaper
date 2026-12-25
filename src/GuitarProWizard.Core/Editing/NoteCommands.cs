@@ -215,6 +215,8 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             bar.Finish(settings);
         }
 
+        // alphaTab's finishing gives a rest the line of the beat before it, also where the notes after the rest do not have it.
+        LetRingAndPalmMute.SetOnRests(barList.SelectMany(bar => bar.Voices));
         // Finishing a bar a second time gives a chain of hammer-ons a second arc, so the arcs are set once more.
         NoteLinks.RedrawArcs(barList, settings);
     }

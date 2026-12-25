@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Clear techniques: takes every playing technique off the selected notes in one undo step (the marks Select by criteria lists as Technique, a tie
 /// excepted: it is rhythm, not a technique). Texts, lyrics, dynamics and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
-/// the note it goes to (and a bend its tied notes), so no half link is left. A let ring or palm mute that sits on the whole beat is taken off the beat and kept
-/// on the notes of it that were not selected.
+/// the note it goes to (and a bend its tied notes), so no half link is left. Let ring and palm mute come off the selected notes only; finishing the bar
+/// works the line of the beat out again.
 /// </summary>
 public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
 {
@@ -19,7 +19,6 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        KeepBeatMarksOnTheOtherNotes(beat, notes);
         foreach (var note in notes)
         {
             ClearHammerOnOrPullOff(note);
@@ -42,8 +41,6 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     private static bool HasATechnique(Note note) =>
         (NoteFilter.TechniquesOf(note) & ~NoteTechnique.Tie) != NoteTechnique.None
-        || note.Beat.IsPalmMute
-        || note.Beat.IsLetRing
         || note.Beat.WhammyBarType != WhammyType.None
         || RollCurves.Of(note) is not null;
 
@@ -56,22 +53,6 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
         for (var tied = note.TieDestination; tied is not null; tied = tied.TieDestination)
         {
             yield return tied;
-        }
-    }
-
-    private static void KeepBeatMarksOnTheOtherNotes(Beat beat, IReadOnlyList<Note> notes)
-    {
-        var others = beat.Notes.Where(note => !notes.Contains(note)).ToList();
-        if (beat.IsPalmMute)
-        {
-            beat.IsPalmMute = false;
-            others.ForEach(note => note.IsPalmMute = true);
-        }
-
-        if (beat.IsLetRing)
-        {
-            beat.IsLetRing = false;
-            others.ForEach(note => note.IsLetRing = true);
         }
     }
 

@@ -112,7 +112,7 @@ public sealed record RollNote(
             note.Vibrato != VibratoType.None)
         {
             IsPalmMute = note.IsPalmMute,
-            IsLetRing = note.IsLetRing || beat.IsLetRing,
+            IsLetRing = note.IsLetRing,
             IsHammerPullOrigin = note.IsHammerPullOrigin,
             IsHammerPullDestination = note.HammerPullOrigin is not null,
             SlideIn = note.SlideInType,
@@ -134,7 +134,7 @@ public sealed record RollNote(
     /// <summary>A let-ring note rings until the next note on its string starts (looked for from the last piece of its tie chain), else to the end of that piece's bar.</summary>
     private static int RingTicksOf(Note first, long soundStart, int soundTicks)
     {
-        if (!first.IsLetRing && !first.Beat.IsLetRing)
+        if (!first.IsLetRing)
         {
             return 0;
         }

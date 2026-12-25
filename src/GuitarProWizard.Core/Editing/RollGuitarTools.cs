@@ -104,7 +104,7 @@ public static class RollGuitarTools
     {
         RollTechnique.HammerOnPullOff => note.IsHammerPullOrigin,
         RollTechnique.PalmMute => note.IsPalmMute,
-        RollTechnique.LetRing => note.IsLetRing || note.Beat.IsLetRing,
+        RollTechnique.LetRing => note.IsLetRing,
         _ => note.IsDead,
     };
 

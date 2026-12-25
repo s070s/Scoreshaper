@@ -140,7 +140,7 @@ public static class RollMarks
         marks |= beat.Slap ? RollMark.Slap : RollMark.None;
         marks |= beat.Pop ? RollMark.Pop : RollMark.None;
         marks |= note.IsPalmMute ? RollMark.PalmMute : RollMark.None;
-        marks |= note.IsLetRing || beat.IsLetRing ? RollMark.LetRing : RollMark.None;
+        marks |= note.IsLetRing ? RollMark.LetRing : RollMark.None;
         marks |= note.IsHammerPullOrigin ? RollMark.HammerOnPullOff : RollMark.None;
         marks |= note.IsDead ? RollMark.Dead : RollMark.None;
         marks |= note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? RollMark.Slide : RollMark.None;

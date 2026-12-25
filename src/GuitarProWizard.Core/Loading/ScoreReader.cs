@@ -50,6 +50,7 @@ public static class ScoreReader
             var score = importer.ReadScore();
             DrumKitFixer.Fix(score);
             ChannelFixer.Fix(score);
+            LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
             MixedDrumTrackSplitter.Fix(score);
             return score;
@@ -150,6 +151,7 @@ public static class ScoreReader
             MusicXmlInstrumentFixer.Fix(score, bytes);
             DrumKitFixer.Fix(score);
             ChannelFixer.Fix(score);
+            LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);
             ConcertKeyFixer.Fix(score, bytes, musicXml);

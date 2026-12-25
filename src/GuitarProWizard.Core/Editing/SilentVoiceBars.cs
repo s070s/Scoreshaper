@@ -96,10 +96,13 @@ internal sealed class SilentVoiceBars
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         // The undo takes the added bars out again.
-        foreach (var bar in FilledBars.Concat(emptiedBars).Distinct().Where(bar => bar.Staff.Bars.Contains(bar)))
+        var bars = FilledBars.Concat(emptiedBars).Distinct().Where(bar => bar.Staff.Bars.Contains(bar)).ToList();
+        foreach (var bar in bars)
         {
             bar.Finish(settings);
         }
+
+        LetRingAndPalmMute.SetOnRests(bars.SelectMany(bar => bar.Voices));
     }
 
     /// <summary>Takes <see cref="EmptyRestBars"/> back.</summary>

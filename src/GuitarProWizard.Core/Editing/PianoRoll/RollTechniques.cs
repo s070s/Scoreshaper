@@ -60,13 +60,6 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
         {
             Write(note);
         }
-
-        if (technique == RollTechnique.LetRing && !isOn && beat.IsLetRing)
-        {
-            // The beat's own let ring covers all its notes: take it off and keep it on the notes that were not selected.
-            beat.IsLetRing = false;
-            beat.Notes.Where(note => !notes.Contains(note)).ToList().ForEach(note => note.IsLetRing = true);
-        }
     }
 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
@@ -79,7 +72,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
     {
         RollTechnique.HammerOnPullOff => note.IsHammerPullOrigin,
         RollTechnique.PalmMute => note.IsPalmMute,
-        RollTechnique.LetRing => note.IsLetRing || note.Beat.IsLetRing,
+        RollTechnique.LetRing => note.IsLetRing,
         _ => note.IsDead,
     };
 

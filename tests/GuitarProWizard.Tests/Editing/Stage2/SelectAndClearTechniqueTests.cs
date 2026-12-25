@@ -98,7 +98,8 @@ public class SelectAndClearTechniqueTests
     {
         var screen = Open("(3.6 4.5) 3.6 3.6 3.6", Plain);
         var chord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
-        chord.IsLetRing = true;
+        chord.Notes[0].IsLetRing = true;
+        chord.Notes[1].IsLetRing = true;
         screen.Selection.SelectNote(chord.Notes[0]);
 
         var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
