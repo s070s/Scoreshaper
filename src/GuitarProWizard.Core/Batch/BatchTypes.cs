@@ -93,7 +93,14 @@ public static class InformationNote
     public const string RepeatCut = "This part is cut inside a repeat, so the repeat sign was taken off.";
     public const string RepeatBarsLeftOut = "Bars inside a repeat were left out, so the repeat sign was taken off.";
 
-    public static bool Is(string note) => note is RepeatCut or RepeatBarsLeftOut;
+    /// <summary>The endings of the two notes about a jump, after "D.C. at bar 16 ".</summary>
+    public const string JumpLeftOut = "left out: its place is not in this part.";
+
+    public const string JumpNotInSpeedUp = "left out of the speed-up file: it would go back to the slowest round.";
+
+    public static bool Is(string note) =>
+        note is RepeatCut or RepeatBarsLeftOut
+        || note.EndsWith(JumpLeftOut, StringComparison.Ordinal) || note.EndsWith(JumpNotInSpeedUp, StringComparison.Ordinal);
 }
 
 /// <summary>Notes that say a step changed nothing; a song with only such notes (and no change) is "Done, unchanged".</summary>

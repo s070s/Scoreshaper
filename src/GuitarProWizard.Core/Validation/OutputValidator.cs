@@ -24,7 +24,8 @@ public static class OutputValidator
             return counts;
         }
 
-        return CheckRepeatSigns(score); // a built part keeps the jumps of its song as they were: a batch run never refuses a song for its jumps
+        // A built part keeps only the jumps whose places it holds (see JumpFixer), as they were: a batch run never refuses a song for its jumps.
+        return CheckRepeatSigns(score);
     }
 
     /// <summary>

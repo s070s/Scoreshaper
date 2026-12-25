@@ -20,9 +20,12 @@ public static class ScoreBuilder
     /// bars = source bar indexes (0-based) in output order (gaps and repeats allowed); trackIndexes = source tracks.
     /// Applies the per-part fix-ups and drops optional content per KeepSettings.
     /// removeRepeatSigns = true when repeats were written out (all repeat signs become plain bars).
+    /// isSpeedUp = the same bars come once per practice speed (every jump is then left out).
+    /// songBars = the song's own number (1-based) of each bar of the part, for warnings; null = the pool is the song.
     /// </summary>
     public static BuildResult Build(
-        BarPool pool, IReadOnlyList<int> bars, IReadOnlyList<int> trackIndexes, KeepSettings keep, bool removeRepeatSigns = false)
+        BarPool pool, IReadOnlyList<int> bars, IReadOnlyList<int> trackIndexes, KeepSettings keep, bool removeRepeatSigns = false,
+        bool isSpeedUp = false, IReadOnlyList<int>? songBars = null)
     {
         var part = new Score();
         CopySongInfo(pool.Template, part);
@@ -40,7 +43,7 @@ public static class ScoreBuilder
         }
 
         var result = new BuildResult { Score = part, NotesWrittenOut = SimileWriter.WriteOut(part, bars, trackIndexes, pool) };
-        PartFixer.Apply(part, bars, trackIndexes, pool, removeRepeatSigns, result.Warnings);
+        PartFixer.Apply(part, bars, trackIndexes, pool, removeRepeatSigns, result.Warnings, isSpeedUp, songBars);
         OptionalContentFilter.Apply(part, keep);
         ScoreFacts.FinishChanges(part);
         return result;

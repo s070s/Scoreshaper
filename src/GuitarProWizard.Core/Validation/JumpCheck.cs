@@ -59,6 +59,44 @@ public static class JumpCheck
     /// <summary>Every target sign a jump goes to (Segno, Segno Segno, Coda, Double Coda, Fine).</summary>
     public static IEnumerable<Direction> Targets => SignWords.Keys;
 
+    /// <summary>Whether the jump goes back to the first bar (a D.C.).</summary>
+    internal static bool GoesToStart(Direction jump) => Rules[jump].GoesToStart;
+
+    /// <summary>The target signs the jump uses.</summary>
+    internal static IEnumerable<Direction> SignsOf(Direction jump) =>
+        new[] { Rules[jump].EarlierSign, Rules[jump].LaterSign, Rules[jump].AnySign }.OfType<Direction>();
+
+    /// <summary>The first and last bar the jump of the bar at <paramref name="index"/> plays between; null when a sign it needs is missing.</summary>
+    internal static (int First, int Last)? PlacesOf(IList<MasterBar> bars, int index, Direction jump)
+    {
+        var rule = Rules[jump];
+        var places = new List<int?> { index };
+        if (rule.GoesToStart || rule.EarlierSign is not null)
+        {
+            places.Add(StartOf(bars, index, rule));
+        }
+
+        if (rule.LaterSign is { } later)
+        {
+            places.Add(FirstFrom(bars, index + 1, later));
+        }
+
+        if (rule.AnySign is { } any)
+        {
+            places.Add(EndSignOf(bars, StartOf(bars, index, rule) ?? 0, any));
+        }
+
+        return places.Contains(null) ? null : (places.Min()!.Value, places.Max()!.Value);
+    }
+
+    /// <summary>The Fine or Coda the player reaches from the bar it went back to; a Coda is looked for from the To Coda on.</summary>
+    private static int? EndSignOf(IList<MasterBar> bars, int from, Direction sign)
+    {
+        bool isCoda = sign is Direction.TargetCoda or Direction.TargetDoubleCoda;
+        int searchFrom = isCoda ? FirstFrom(bars, from, ToCodaOf(sign)) ?? from : from;
+        return FirstFrom(bars, searchFrom, sign) ?? LastUpTo(bars, searchFrom, sign);
+    }
+
     /// <summary>Whether the bar carries a jump instruction (D.C., D.S., To Coda).</summary>
     public static bool HasJump(MasterBar masterBar) => Rules.Keys.Any(jump => masterBar.Directions?.Has(jump) == true);
 

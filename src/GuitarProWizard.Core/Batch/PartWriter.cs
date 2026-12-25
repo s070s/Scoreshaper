@@ -62,7 +62,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         sheetSongBars = songBars;
         partBars = ReportWriter.BarsText(report.OriginalBars);
         fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
-        var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
+        var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats, songBars: songBars);
         report.Warnings.AddRange(built.Warnings);
         var score = built.Score;
         var expected = new ExpectedContent(part.Bars.Count, group.TrackIndexes.Count, pool.CountNotes(part.Bars, group.TrackIndexes) + built.NotesWrittenOut);
@@ -166,7 +166,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         int barCount = part.MasterBars.Count;
         var bars = Enumerable.Range(0, speeds.Count).SelectMany(_ => Enumerable.Range(0, barCount)).ToList();
         var tracks = Enumerable.Range(0, part.Tracks.Count).ToList();
-        var built = ScoreBuilder.Build(partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats);
+        var songBars = sheetSongBars == null ? null : bars.Select(bar => sheetSongBars[bar]).ToList();
+        var built = ScoreBuilder.Build(
+            partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats, isSpeedUp: speeds.Count > 1, songBars: songBars);
         // Only the rounds can bring up a new warning, for example a pickup bar that now comes again.
         report.Warnings.AddRange(built.Warnings.Except(report.Warnings).ToList());
         TempoScaler.ApplyRounds(built.Score, barCount, speeds);

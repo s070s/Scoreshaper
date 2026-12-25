@@ -570,6 +570,19 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task SpeedUpFile_WithADaCapo_PlaysEveryRoundOnce()
+    {
+        var song = TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7);
+        song.MasterBars[3].AddDirection(AlphaTab.Model.Direction.TargetFine);
+        song.MasterBars[7].AddDirection(AlphaTab.Model.Direction.JumpDaCapoAlFine);
+
+        var rounds = await SpeedUpFileOf(song);
+
+        Assert.All(rounds.MasterBars, masterBar => Assert.True(masterBar.Directions is null || masterBar.Directions.Size == 0));
+        Assert.Equal(string.Join(" ", Enumerable.Range(1, 24)), PlayedBars(rounds));
+    }
+
+    [Fact]
     public async Task SpeedUpFile_PickupStaysShortInEveryRound()
     {
         var song = TestSongs.FromAlphaTex(":4 3.6 | 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 |");

@@ -15,7 +15,7 @@ public static class PartFixer
 
     public static void Apply(
         Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<int> trackIndexes, BarPool pool, bool removeRepeatSigns,
-        List<string> warnings)
+        List<string> warnings, bool isSpeedUp = false, IReadOnlyList<int>? songBars = null)
     {
         double partTempo = -1;
         bool changedBarLengths = false;
@@ -55,8 +55,10 @@ public static class PartFixer
         // A tie out of the last bar would point into the song the bars came from, and the MIDI writer would hold it past the end.
         ClearTiesAcrossGap(part, sourceBars.Count);
         DropTiesWithoutTheirNote(part, sourceBars);
+        GapLinks.TakeOff(part, sourceBars, pool);
 
         FixInvalidKeySignatures(part, warnings);
+        JumpFixer.Apply(part, sourceBars, pool, removeRepeatSigns, isSpeedUp, songBars, warnings);
         if (removeRepeatSigns)
         {
             RemoveAllRepeatSigns(part);

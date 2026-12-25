@@ -14,12 +14,15 @@ public sealed class BarPool
     private readonly ScoreSource source;
     private readonly List<Score> copies = [];
     private readonly Dictionary<int, int> barUses = [];
+    private readonly Dictionary<Voice, int> songBarOfVoice = [];
 
     public BarPool(ScoreSource source, Score? firstCopy = null)
     {
         this.source = source;
         Template = firstCopy ?? source.LoadFresh();
         copies.Add(Template);
+        RememberSongBars(Template);
+        JumpPlaces = JumpFixer.ReadPlaces(Template.MasterBars);
         BarInfos = BarInfoReader.Read(Template);
         Sections = Template.MasterBars.Select(masterBar => masterBar.Section).ToList();
         NoteCounts = Template.Tracks.Select(CountNotesPerBar).ToList();
@@ -63,6 +66,12 @@ public sealed class BarPool
     /// <summary>True when the song has D.C./D.S./Coda style jumps.</summary>
     public bool HasJumps { get; }
 
+    /// <summary>For each jump of the song: the first and last bar it plays between, or null when one of its signs is missing.</summary>
+    internal IReadOnlyDictionary<(int Bar, Direction Jump), (int First, int Last)?> JumpPlaces { get; }
+
+    /// <summary>The song bar a voice of one of the copies stood in; unknown voices count as past the end.</summary>
+    internal int SongBarOf(Voice voice) => songBarOfVoice.GetValueOrDefault(voice, int.MaxValue);
+
     public int BarCount => BarInfos.Count;
 
     public int CopiesLoaded => copies.Count;
@@ -74,7 +83,9 @@ public sealed class BarPool
         barUses[barIndex] = use + 1;
         while (copies.Count <= use)
         {
-            copies.Add(source.LoadFresh());
+            var copy = source.LoadFresh();
+            RememberSongBars(copy);
+            copies.Add(copy);
         }
 
         // Bars are about to be moved out, so this copy no longer equals its source bytes.
@@ -104,6 +115,18 @@ public sealed class BarPool
         }
 
         return total;
+    }
+
+    // Read before any bar moves: a moved bar takes the number of its place in the part.
+    private void RememberSongBars(Score copy)
+    {
+        foreach (var bar in ScoreFacts.AllBars(copy))
+        {
+            foreach (var voice in bar.Voices)
+            {
+                songBarOfVoice[voice] = (int)bar.Index;
+            }
+        }
     }
 
     private static int[] CountNotesPerBar(Track track)
@@ -190,7 +213,7 @@ public static class ScoreFacts
         score.RebuildRepeatGroups();
         Tracks.TrackListEditor.RenumberIds(score);
         ClearBeatLinksAtBarEdges(score);
-        ClearTieLinks(score);
+        ClearNoteLinks(score);
         FinishWithinLimit(score, Export.TimeLimit.Limit);
     }
 
@@ -232,17 +255,22 @@ public static class ScoreFacts
     }
 
     /// <summary>
-    /// A tied note keeps its link to the note it was tied from in the song, which may now sit in another copy of the
+    /// A note keeps its tie, hammer-on and slide links to notes of the song, which may now sit in another copy of the
     /// song or elsewhere in this score (the first pass of a written-out repeat), and alphaTab's finish step keeps such
-    /// a link. Cleared first, alphaTab finds every tie's note in this score's own beat order, as when the saved file
-    /// is opened; the tie marks themselves stay.
+    /// a link. A legato slide from a note that is not there even keeps the note out of the MIDI file. Cleared first,
+    /// alphaTab finds every link's note in this score's own beat order, as when the saved file is opened; the marks
+    /// themselves stay.
     /// </summary>
-    private static void ClearTieLinks(Score score)
+    private static void ClearNoteLinks(Score score)
     {
         foreach (var note in AllBeats(score).SelectMany(beat => beat.Notes))
         {
             note.TieOrigin = null;
             note.TieDestination = null;
+            note.HammerPullOrigin = null;
+            note.HammerPullDestination = null;
+            note.SlideOrigin = null;
+            note.SlideTarget = null;
         }
     }
 }
