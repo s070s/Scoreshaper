@@ -502,6 +502,22 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Equal([72, 74, 76, 77], Xml(score).Descendants("pitch").Select(PitchNumber));
     }
 
+    [Fact]
+    public void Pitched_ATieOnAStaffWrittenAnOctaveHigher_StaysThroughExportAndOpening()
+    {
+        var score = Song("\\tuning piano :4 c4 d4 e4 f4 | f4{t} d4 e4 c4 |");
+        score.Tracks[0].Staves[0].DisplayTranspositionPitch = -12;
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].IsTieDestination);
+
+        var read = ThroughMusicXml(score);
+
+        var held = read.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
+        Assert.True(held.IsTieDestination);
+        Assert.Equal(65, (int)held.RealValue);
+        Assert.Equal(65, (int)held.TieOrigin!.RealValue);
+        Assert.Equal(Beats(score), Beats(read));
+    }
+
     private static int PitchNumber(XElement pitch)
     {
         int step = "C.D.EF.G.A.B".IndexOf(pitch.Element("step")!.Value, StringComparison.Ordinal);

@@ -161,6 +161,72 @@ public sealed class MusicXmlNoteTests : IDisposable
         Assert.Equal([72, 70], held.Select(note => (int)note.TieOrigin!.RealValue));
     }
 
+    private const string TrebleClef = "<clef><sign>G</sign><line>2</line></clef>";
+
+    private static string Rests(int count) => string.Concat(Enumerable.Repeat("<note><rest/><duration>1</duration><voice>1</voice><type>quarter</type></note>", count));
+
+    private static long[] MidiLengthsOf(Score score, int pitch) =>
+        MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Where(note => (int)note.NoteNumber == pitch).Select(note => note.Length).ToArray();
+
+    [Fact]
+    public void AClarinetPart_HoldsAD5AndTenBarsLaterAC5AsOneLongNoteEach()
+    {
+        string[] between = [.. Enumerable.Repeat(Rests(4), 10)];
+        string[] measures =
+        [
+            Rests(3) + Note("D", 5, Tied("start")),
+            Note("D", 5, Tied("stop")) + Rests(3),
+            .. between,
+            Rests(3) + Note("C", 5, Tied("start")),
+            Note("C", 5, Tied("stop")) + Rests(3),
+        ];
+
+        var score = ScoreReader.Load(Song(TrebleClef + "<transpose><chromatic>-2</chromatic></transpose>", measures));
+
+        Assert.Equal([2 * 960L], MidiLengthsOf(score, 72));
+        Assert.Equal([2 * 960L], MidiLengthsOf(score, 70));
+    }
+
+    [Theory]
+    [InlineData("<transpose><chromatic>0</chromatic><octave-change>-1</octave-change></transpose>", 28)]
+    [InlineData("", 40)]
+    public void APartAnOctaveLower_OrWithoutAShift_HoldsItsTiedNote(string transpose, int sounding)
+    {
+        var score = ScoreReader.Load(Song(
+            "<clef><sign>F</sign><line>4</line></clef>" + transpose,
+            Rests(3) + Note("E", 2, Tied("start")),
+            Note("E", 2, Tied("stop")) + Rests(3)));
+
+        var held = Assert.Single(AllNotes(score), note => note.IsTieDestination);
+        Assert.Equal(sounding, (int)held.RealValue);
+        Assert.Equal(sounding, (int)held.TieOrigin!.RealValue);
+        Assert.Equal([2 * 960L], MidiLengthsOf(score, sounding));
+    }
+
+    [Fact]
+    public void ATieFromVoice1ToVoice2_Stays()
+    {
+        string inVoice2 = "<backup><duration>4</duration></backup>" + Note("D", 4, Tied("stop")).Replace("<voice>1</voice>", "<voice>2</voice>");
+        var score = ScoreReader.Load(Song(TrebleClef, Rests(3) + Note("D", 4, Tied("start")), Rests(4) + inVoice2));
+
+        var held = Assert.Single(AllNotes(score), note => note.IsTieDestination);
+        Assert.Equal(62, (int)held.RealValue);
+        Assert.NotEqual(held.TieOrigin!.Beat.Voice.Index, held.Beat.Voice.Index);
+        Assert.Equal([2 * 960L], MidiLengthsOf(score, 62));
+    }
+
+    [Fact]
+    public void ATiedElementWithANumber_HoldsItsNote()
+    {
+        static string Numbered(string type) => $"<tied type=\"{type}\" number=\"1\"/>";
+        var score = ScoreReader.Load(Song(
+            TrebleClef + "<transpose><chromatic>-2</chromatic></transpose>",
+            Rests(3) + Note("D", 5, Numbered("start")),
+            Note("D", 5, Numbered("stop")) + Rests(3)));
+
+        Assert.Equal([2 * 960L], MidiLengthsOf(score, 72));
+    }
+
     private static byte[] CircledStringSong(string technical) =>
         Song("<clef><sign>G</sign><line>2</line></clef>", Note("E", 5, technical) + Note("C", 4, "") + Note("C", 4, "") + Note("C", 4, ""));
 
