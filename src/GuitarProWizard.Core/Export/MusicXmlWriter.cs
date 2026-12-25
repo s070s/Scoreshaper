@@ -16,8 +16,8 @@ public sealed record MusicXmlResult(byte[] Bytes, IReadOnlyList<string> Notices)
 /// partwise form. Written: bars with their time signature, key, clef, repeat signs and endings; the tempo; each track's name and tuning (a track with strings is a tab staff with
 /// its tuning and capo, each note with its string and fret); notes with pitch, length, dots, tuplets, chords, ties and voices; rests; empty space (as a forward); drums as unpitched
 /// notes with the General MIDI key as the instrument id; and the marks hammer-on, pull-off, slide (between two notes), bend and harmonic. What else a note or beat carries (vibrato, palm mute,
-/// a grace note …) is left out and named in <see cref="MusicXmlResult.Notices"/>. Lyrics, chord names, texts, dynamics, section markers, jumps, manual line and page breaks
-/// and the song information other than the title are not written. A note below C0 or above B9 cannot be written (<see cref="InvalidDataException"/>).
+/// a grace note …) and what a bar, a beat or the song carries (lyrics, chord names, texts, dynamics, section markers, jumps, the song information other than the title …) is left
+/// out and named in <see cref="MusicXmlResult.Notices"/>. Manual line and page breaks are not written either. A note below C0 or above B9 cannot be written (<see cref="InvalidDataException"/>).
 /// </summary>
 public static class MusicXmlWriter
 {
@@ -55,6 +55,7 @@ public static class MusicXmlWriter
         }
 
         var dropped = new MusicXmlDropped();
+        MusicXmlSongLosses.Count(score, dropped);
         using var stream = new MemoryStream();
         using (var writer = XmlWriter.Create(stream, WriterSettings))
         {
@@ -156,24 +157,39 @@ public static class MusicXmlWriter
         var drumSounds = DrumSoundsOf(track);
         if (drumSounds.Count == 0)
         {
-            WriteInstrument(writer, track, MusicXmlPart.InstrumentId(partNumber, 1), Text(track.Name ?? ""), null);
+            WriteScoreInstrument(writer, MusicXmlPart.InstrumentId(partNumber, 1), Text(track.Name ?? ""));
         }
 
         foreach (int sound in drumSounds)
         {
-            WriteInstrument(writer, track, MusicXmlPart.InstrumentId(partNumber, sound), DrumKit.NameOf(sound), sound);
+            WriteScoreInstrument(writer, MusicXmlPart.InstrumentId(partNumber, sound), DrumKit.NameOf(sound));
+        }
+
+        // The format wants every name of a part before the first MIDI sound.
+        if (drumSounds.Count == 0)
+        {
+            WriteMidiInstrument(writer, track, MusicXmlPart.InstrumentId(partNumber, 1), null);
+        }
+
+        foreach (int sound in drumSounds)
+        {
+            WriteMidiInstrument(writer, track, MusicXmlPart.InstrumentId(partNumber, sound), sound);
         }
 
         writer.WriteEndElement();
     }
 
-    /// <summary>One instrument of a part: its name and MIDI sound; a drum sound also names its General MIDI key (MusicXML counts keys from 1).</summary>
-    private static void WriteInstrument(XmlWriter writer, Track track, string id, string name, int? drumSound)
+    private static void WriteScoreInstrument(XmlWriter writer, string id, string name)
     {
         writer.WriteStartElement("score-instrument");
         writer.WriteAttributeString("id", id);
         writer.WriteElementString("instrument-name", name);
         writer.WriteEndElement();
+    }
+
+    /// <summary>The MIDI sound of an instrument of a part; a drum sound names its General MIDI key (MusicXML counts keys from 1).</summary>
+    private static void WriteMidiInstrument(XmlWriter writer, Track track, string id, int? drumSound)
+    {
         writer.WriteStartElement("midi-instrument");
         writer.WriteAttributeString("id", id);
         int channel = Math.Clamp((int)track.PlaybackInfo.PrimaryChannel + 1, LowestChannelNumber, HighestChannelNumber);
@@ -216,9 +232,19 @@ public static class MusicXmlWriter
 /// <summary>What the file leaves out, counted by name, for the one sentence that tells the musician.</summary>
 internal sealed class MusicXmlDropped
 {
+    public const string Jump = "jump";
+
     private readonly Dictionary<string, int> counts = [];
 
-    public void Add(string what) => counts[what] = counts.GetValueOrDefault(what) + 1;
+    public void Add(string what) => Add(what, 1);
+
+    public void Add(string what, int count)
+    {
+        if (count > 0)
+        {
+            counts[what] = counts.GetValueOrDefault(what) + count;
+        }
+    }
 
     public IReadOnlyList<string> Notices()
     {
@@ -227,7 +253,9 @@ internal sealed class MusicXmlDropped
             return [];
         }
 
-        string list = string.Join(", ", counts.Select(pair => $"{pair.Key} ({pair.Value})"));
-        return [$"The MusicXML file does not hold: {list}. It keeps hammer-ons, pull-offs, slides between two notes, bends and harmonics."];
+        // Jumps come first: without them the song plays in another order.
+        string list = string.Join(", ", counts.OrderByDescending(pair => pair.Key == Jump).Select(pair => $"{pair.Key} ({pair.Value})"));
+        string playsStraight = counts.ContainsKey(Jump) ? " Without the jumps the song plays straight through." : "";
+        return [$"The MusicXML file does not hold: {list}.{playsStraight} It keeps hammer-ons, pull-offs, slides between two notes, bends and harmonics."];
     }
 }

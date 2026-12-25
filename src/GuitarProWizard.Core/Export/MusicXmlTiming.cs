@@ -20,7 +20,9 @@ internal sealed class MusicXmlTiming
     private readonly long tupletScale;
     private readonly long ticksPerUnit;
 
-    public MusicXmlTiming(IEnumerable<Beat> beats)
+    /// <param name="beats">Every beat of the part.</param>
+    /// <param name="tempoTicks">The places in their bars of the tempos the part writes: the unit is fine enough to reach them, when a sensible unit can.</param>
+    public MusicXmlTiming(IEnumerable<Beat> beats, IEnumerable<double> tempoTicks)
     {
         var timed = beats.Where(beat => beat.GraceType == GraceType.None).ToList();
         long exactScale = timed.Select(TupletNotesOf).Aggregate(1L, LeastCommonMultiple);
@@ -31,6 +33,12 @@ internal sealed class MusicXmlTiming
             (tupletScale, ticksPerUnit) = Measure(timed, 1);
         }
 
+        long finer = tempoTicks.Select(ticks => (long)Math.Round(ticks * tupletScale)).Aggregate(ticksPerUnit, GreatestCommonDivisor);
+        if (TicksPerQuarter * tupletScale / finer <= MostDivisions)
+        {
+            ticksPerUnit = finer;
+        }
+
         Divisions = (int)(TicksPerQuarter * tupletScale / ticksPerUnit);
     }
 
@@ -39,6 +47,9 @@ internal sealed class MusicXmlTiming
 
     /// <summary>The length of a beat in units (at least 1).</summary>
     public int DurationOf(Beat beat) => (int)Math.Max(1, Scaled(beat, tupletScale) / ticksPerUnit);
+
+    /// <summary>A place in a bar in units, counted from the bar's start.</summary>
+    public int UnitsOf(double ticks) => (int)Math.Round(ticks * tupletScale / ticksPerUnit);
 
     /// <summary>The finest unit that holds every length: the scale (ticks are counted in 1/scale) and how many of those fine ticks one unit is.</summary>
     private static (long Scale, long TicksPerUnit) Measure(List<Beat> beats, long scale)

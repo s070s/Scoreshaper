@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
@@ -62,7 +63,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             writer.WriteEndElement();
         }
 
-        WriteShape(beat, slot);
+        var drum = RimShots.DrumOf(note);
+        WriteShape(beat, slot, drum is null ? null : KitMap.MusicXmlHeadOf(drum));
         WriteNotations(note, sounding, ties);
         writer.WriteEndElement();
     }
@@ -112,8 +114,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
     // ----- Length, ties -----
 
-    /// <summary>The voice, the kind of note, its dots, its tuplet and its staff, in the order the format asks for.</summary>
-    private void WriteShape(Beat beat, MusicXmlSlot slot)
+    /// <summary>The voice, the kind of note, its dots, its tuplet, its head and its staff, in the order the format asks for.</summary>
+    private void WriteShape(Beat beat, MusicXmlSlot slot, string? noteHead = null)
     {
         WriteNumber("voice", slot.VoiceNumber);
         writer.WriteElementString("type", TypeNameOf(beat.Duration));
@@ -128,6 +130,11 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             WriteNumber("actual-notes", (int)beat.TupletNumerator);
             WriteNumber("normal-notes", (int)beat.TupletDenominator);
             writer.WriteEndElement();
+        }
+
+        if (noteHead is not null)
+        {
+            writer.WriteElementString("notehead", noteHead);
         }
 
         if (slot.StaffNumber > 0)
@@ -175,7 +182,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
     private void WriteNotations(Note note, Note sounding, (bool Stops, bool Starts) ties)
     {
         bool isTied = ties.Stops || ties.Starts;
-        bool hasSlide = IsSlideStart(note) || note.SlideOrigin is not null;
+        var arriving = note.SlideOrigin is { } from && IsSlideStart(from) ? from : null;
+        bool hasSlide = IsSlideStart(note) || arriving is not null;
         var technical = TechnicalMarksOf(note, sounding);
         if (!isTied && !hasSlide && technical.Count == 0)
         {
@@ -185,8 +193,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         writer.WriteStartElement("notations");
         WriteTied(ties.Stops, "stop");
         WriteTied(ties.Starts, "start");
-        WriteSlide(IsSlideStart(note), "start");
-        WriteSlide(note.SlideOrigin is not null, "stop");
+        // The slide that arrives ends before the next one starts: in a run of slides both have the same number.
+        WriteSlide(arriving, "stop");
+        WriteSlide(IsSlideStart(note) ? note : null, "start");
         if (technical.Count > 0)
         {
             writer.WriteStartElement("technical");
@@ -209,18 +218,24 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         writer.WriteEndElement();
     }
 
-    private static bool IsSlideStart(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato && note.SlideTarget is not null;
+    /// <summary>A slide between two notes of the file: a grace note is not written, and an end without its other end would join another slide.</summary>
+    private static bool IsSlideStart(Note note) =>
+        note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato && note.SlideTarget is { } target
+        && note.Beat.GraceType == GraceType.None && target.Beat.GraceType == GraceType.None;
 
-    private void WriteSlide(bool isSlide, string type)
+    /// <summary>The number that joins the two ends of a slide, hammer-on or pull-off: the string of the note it starts on (without strings, its place in the chord).</summary>
+    private static int MarkNumberOf(Note start) => start.IsStringed ? (int)start.String : start.Beat.Notes.IndexOf(start) + 1;
+
+    private void WriteSlide(Note? start, string type)
     {
-        if (!isSlide)
+        if (start is null)
         {
             return;
         }
 
         writer.WriteStartElement("slide");
         writer.WriteAttributeString("type", type);
-        writer.WriteAttributeString("number", "1");
+        writer.WriteAttributeString("number", MarkNumberOf(start).ToString(CultureInfo.InvariantCulture));
         if (type == "start")
         {
             writer.WriteAttributeString("line-type", "solid");
@@ -241,14 +256,15 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             marks.Add(() => WriteNumber("fret", (int)sounding.Fret));
         }
 
-        if (note.IsHammerPullOrigin)
+        // A grace note is not written, so a mark to or from one would have only one of its two ends.
+        if (note.HammerPullOrigin is { } origin && origin.Beat.GraceType == GraceType.None)
         {
-            marks.Add(() => WriteHammerOrPull(HammerPullName(note, note.HammerPullDestination), "start"));
+            marks.Add(() => WriteHammerOrPull(HammerPullName(origin, note), "stop", MarkNumberOf(origin)));
         }
 
-        if (note.HammerPullOrigin is { } origin)
+        if (note.IsHammerPullOrigin && note.HammerPullDestination is { } target && target.Beat.GraceType == GraceType.None)
         {
-            marks.Add(() => WriteHammerOrPull(HammerPullName(origin, note), "stop"));
+            marks.Add(() => WriteHammerOrPull(HammerPullName(note, target), "start", MarkNumberOf(note)));
         }
 
         marks.AddRange(BendStepsOf(note).Select(step => (Action)(() => WriteBend(step))));
@@ -261,14 +277,14 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
     }
 
     /// <summary>"pull-off" when the note it goes to is lower, else "hammer-on".</summary>
-    private static string HammerPullName(Note from, Note? to) =>
-        to is not null && MusicReader.SoundingPitch(to) < MusicReader.SoundingPitch(from) ? "pull-off" : "hammer-on";
+    private static string HammerPullName(Note from, Note to) =>
+        MusicReader.SoundingPitch(to) < MusicReader.SoundingPitch(from) ? "pull-off" : "hammer-on";
 
-    private void WriteHammerOrPull(string name, string type)
+    private void WriteHammerOrPull(string name, string type, int number)
     {
         writer.WriteStartElement(name);
         writer.WriteAttributeString("type", type);
-        writer.WriteAttributeString("number", "1");
+        writer.WriteAttributeString("number", number.ToString(CultureInfo.InvariantCulture));
         writer.WriteEndElement();
     }
 
@@ -341,6 +357,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         CountIf(note.IsSlurOrigin, "slur");
         CountIf(note.SlideInType != SlideInType.None, "slide into a note");
         CountIf(note.SlideOutType != SlideOutType.None && !IsSlideStart(note), "slide out of a note");
+        // Their General MIDI numbers are those of the open hi-hat and the snare, so another program plays those.
+        CountIf(HiHatStates.Of(note) == HiHatState.HalfOpen, "half-open hi-hat");
+        CountIf(RimShots.IsRimShotHit(note), "rim shot");
         if (!isFirstNote)
         {
             return;

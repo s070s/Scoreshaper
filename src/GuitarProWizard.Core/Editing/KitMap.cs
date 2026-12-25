@@ -84,6 +84,13 @@ public static class KitMap
         return plain >= 0 ? plain : drums.FindIndex(drum => (int)drum.OutputMidiNumber == sound);
     }
 
+    /// <summary>The MusicXML names of the heads, in the order of <see cref="KitHead"/>; the normal head needs none.</summary>
+    private static readonly string?[] MusicXmlHeadNames = [null, "x", "circle-x", "diamond", "triangle"];
+
+    /// <summary>The MusicXML name of the drum's head, or null for the normal head. The half-open hi-hat's head (a circle with a slash) is none of <see cref="KitHead"/>.</summary>
+    internal static string? MusicXmlHeadOf(InstrumentArticulation drum) =>
+        HiHatStates.Of(drum) == HiHatState.HalfOpen ? "circled" : MusicXmlHeadNames[(int)HeadOf(drum)];
+
     /// <summary>The words of the heads, in the order of <see cref="KitHead"/>.</summary>
     public static IReadOnlyList<string> HeadWords { get; } = ["Normal", "x", "Circled x", "Diamond", "Triangle"];
 
