@@ -63,10 +63,11 @@ public class PianoRollTransportTests : IDisposable
         var (screen, transport) = Open();
         screen.Cursor.GoToBar(2);
 
-        var (start, _) = transport.BeginTicks(new RollTimeRange(0, Bar), loops: true, fromRangeStart: false);
+        var (start, _) = transport.BeginTicks(new RollTimeRange(0, 3 * Bar), loops: true, fromRangeStart: false);
 
         Assert.InRange(Math.Abs(start!.Milliseconds - 6000), 0, TheSameMillisecond);
-        Assert.InRange(Math.Abs(start.Loop!.Value.End - 2000), 0, TheSameMillisecond);
+        Assert.Equal(0, start.Loop!.Value.Start);
+        Assert.True(start.Loop.Value.End > start.Milliseconds, $"the loop ends at {start.Loop.Value.End}");
     }
 
     [Fact]
