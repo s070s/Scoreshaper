@@ -117,4 +117,83 @@ public class HeldNoteBarTests
         var again = Held(song, 2);
         EditTestHelper.AssertUndoAndRedo(again, Command(again));
     }
+
+    private static IEditCommand EditBesideTheHeldNote(string change)
+    {
+        var lastBar = new BeatPosition(0, 0, 3, 0, 0);
+        return change switch
+        {
+            "type-a-note" => new SetFretCommand(lastBar, 1, 5),
+            "type-on-the-held-beat" => new SetFretCommand(new BeatPosition(0, 0, 2, 0, 0), 2, 5),
+            "type-between" => new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 2, 5),
+            "length" => new SetLengthCommand([lastBar], Duration.Eighth),
+            "delete" => new DeleteBarsCommand(3, 3),
+            "insert" => new InsertBarsCommand(3, 1, cutsHeldNotes: true),
+            "fill-rests" => new FillRestsCommand([new SelectedItem(lastBar, null)]),
+            _ => new TimeSignatureCommand(3, 5, 4),
+        };
+    }
+
+    private static string Curve(Note note) => $"{note.BendType} {string.Join(" ", note.BendPoints!.Select(point => $"{point.Offset}:{point.Value}"))}";
+
+    [Theory]
+    [InlineData("type-a-note")]
+    [InlineData("type-on-the-held-beat")]
+    [InlineData("type-between")]
+    [InlineData("length")]
+    [InlineData("delete")]
+    [InlineData("insert")]
+    [InlineData("fill-rests")]
+    [InlineData("time-signature")]
+    public void AnEditBesideAFarTieAndABendCurve_KeepsBoth(string change)
+    {
+        var score = AsOpened();
+        var origin = FirstNote(score, 0);
+        var held = FirstNote(score, 2);
+        string curve = Curve(held);
+
+        var result = EditBesideTheHeldNote(change).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(held.IsTieDestination);
+        Assert.Same(origin, held.TieOrigin);
+        Assert.Same(held, origin.TieDestination);
+        Assert.Equal(curve, Curve(held));
+        EditTestHelper.AssertUndoAndRedo(AsOpened(), EditBesideTheHeldNote(change));
+    }
+
+    [Theory]
+    [InlineData("delete-the-start", "")]
+    [InlineData("insert-a-bar-between", "1 held note was cut where the new bar went in (")]
+    public void AFarTieWhoseStartGoesOrIsPartedByANewBar_DoesNotComeBack(string change, string message)
+    {
+        IEditCommand command = change == "delete-the-start" ? new DeleteBarsCommand(0, 0) : new InsertBarsCommand(1, 1, cutsHeldNotes: true);
+        var score = AsOpened();
+        var held = FirstNote(score, 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(message, result.Message);
+        Assert.False(held.IsTieDestination);
+        Assert.Null(held.TieOrigin);
+    }
+
+    [Fact]
+    public void AHeldDrumHitWhoseStartBecomesAnotherDrum_IsStruck()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 36 36 38 38 |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var held = beats[1].Notes[0];
+        held.IsTieDestination = true;
+        BarRules.Finish(ScoreFacts.AllBars(score));
+        Assert.Same(beats[0].Notes[0], held.TieOrigin);
+        int snare = (int)beats[2].Notes[0].PercussionArticulation;
+        var change = new TestEditCommand(0, 0, 0, beat => beat.Notes[0].PercussionArticulation = snare, "Another drum");
+
+        Assert.True(change.Apply(score).Success);
+
+        Assert.False(held.IsTieDestination);
+        Assert.Null(held.TieOrigin);
+    }
 }

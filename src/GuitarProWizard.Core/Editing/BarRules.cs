@@ -30,6 +30,7 @@ public static class BarRules
 
         LinkTies(barList);
         NoteLinks.DropStale(barList);
+        var curves = KeptBendCurves.Of(voices);
         // Finishing only ever adds these marks to a beat, so they start off and come from the notes alone.
         LetRingAndPalmMute.TakeOffBeats(voices);
         foreach (var voice in voices)
@@ -37,8 +38,10 @@ public static class BarRules
             voice.Finish(settings);
         }
 
+        curves.PutBack();
         LetRingAndPalmMute.SetOnRests(voices);
         NoteLinks.RedrawArcs(barList, settings);
+        SetPlayLengthsAtBarEnds(voices);
 
         // A pickup bar is as long as its notes: when they changed, every later bar starts at another tick.
         var pickup = barList.FirstOrDefault(bar => bar.Index == 0 && bar.MasterBar.IsAnacrusis);
@@ -47,6 +50,61 @@ public static class BarRules
             BarLayout.SetStarts(pickup.Staff.Track.Score);
         }
     }
+
+    /// <summary>
+    /// alphaTab's finishing of whole bars, for the bars' own flags (empty, filled voices), with the same care as <see cref="Finish"/> for bend
+    /// curves and for the play lengths before a grace note.
+    /// </summary>
+    internal static void FinishWholeBars(IReadOnlyList<Bar> bars, AlphaTab.Settings settings)
+    {
+        var voices = bars.SelectMany(bar => bar.Voices).ToList();
+        var curves = KeptBendCurves.Of(voices);
+        foreach (var bar in bars)
+        {
+            bar.Finish(settings);
+        }
+
+        curves.PutBack();
+        // alphaTab's finishing gives a rest the line of the beat before it, also where the notes after the rest do not have it.
+        LetRingAndPalmMute.SetOnRests(voices);
+        SetPlayLengthsAtBarEnds(voices);
+    }
+
+    /// <summary>For a command that writes a new bend curve: alphaTab names its shape here, as finishing the bars leaves a curve as it is.</summary>
+    internal static void ShapeCurve(Note note) => note.Finish(ScoreReader.CreateAlphaTabSettings());
+
+    /// <summary>
+    /// A grace note takes its time from a beat beside it, and each finishing of its bar takes it again, also from the last beat of the bar before. So the
+    /// last beats of the finished bars and of the bars before them get their play lengths set anew, never shortened step by step.
+    /// </summary>
+    private static void SetPlayLengthsAtBarEnds(IReadOnlyList<Voice> voices)
+    {
+        var lastBeats = voices.SelectMany(voice => new[] { voice, SameVoice(voice.Bar.PreviousBar, voice) })
+            .Select(voice => voice?.Beats.LastOrDefault()).OfType<Beat>().Distinct();
+        foreach (var last in lastBeats)
+        {
+            last.UpdateDurations();
+            last.PlaybackDuration -= GraceTimeTakenFrom(last);
+        }
+    }
+
+    /// <summary>The time the grace notes before the beat that open the next bar, and those on the beat right before this one, take from it.</summary>
+    private static double GraceTimeTakenFrom(Beat last)
+    {
+        if (last.GraceType != GraceType.None)
+        {
+            return 0;
+        }
+
+        var next = SameVoice(last.Voice.Bar.NextBar, last.Voice)?.Beats ?? [];
+        var opening = next.TakeWhile(beat => beat.GraceType != GraceType.None).ToList();
+        var own = last.Voice.Beats.Take((int)last.Index).Reverse().TakeWhile(beat => beat.GraceType != GraceType.None).Reverse().ToList();
+        double before = opening.FirstOrDefault()?.GraceType == GraceType.BeforeBeat ? opening.Sum(beat => beat.PlaybackDuration) : 0;
+        double onBeat = own.FirstOrDefault()?.GraceType == GraceType.OnBeat ? own.Sum(beat => beat.PlaybackDuration) : 0;
+        return before + onBeat;
+    }
+
+    private static Voice? SameVoice(Bar? bar, Voice voice) => bar is not null && voice.Index < bar.Voices.Count ? bar.Voices[(int)voice.Index] : null;
 
     /// <summary>
     /// Links the beats of the voice to each other in their order, and its first and last beat to the beats of the same voice in the bars
@@ -144,17 +202,46 @@ public static class BarRules
         }
     }
 
-    /// <summary>The note a tied note continues: on a stringed staff the note on the same string in the beat before, else (a keyboard) the note of the same pitch.</summary>
+    /// <summary>The note a tied note continues: the one in the beat before, or the one further back that it is held from already.</summary>
     private static Note? TieOriginOf(Note note)
     {
         var before = BeatBefore(note.Beat);
-        if (before is null)
+        return (before is null ? null : NoteContinuedIn(before, note)) ?? FarTieStartOf(note);
+    }
+
+    /// <summary>On a stringed staff the note on the same string, else (a keyboard) the note of the same pitch.</summary>
+    private static Note? NoteContinuedIn(Beat beat, Note note)
+    {
+        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed;
+        return isStringed ? beat.GetNoteOnString(note.String) : beat.Notes.FirstOrDefault(candidate => candidate.RealValue == note.RealValue);
+    }
+
+    /// <summary>
+    /// An opened song can hold a note over rests, from up to three bars back. The note stays held from there while that note is still the last one on its
+    /// line and the command put nothing new right after it and no new bar between (a beat that was never finished has no play length).
+    /// </summary>
+    private static Note? FarTieStartOf(Note note)
+    {
+        if (note.TieOrigin is not { } start)
         {
             return null;
         }
 
-        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed;
-        return isStringed ? before.GetNoteOnString(note.String) : before.Notes.FirstOrDefault(candidate => candidate.RealValue == note.RealValue);
+        double earliestBar = note.Beat.Voice.Bar.Index - NoteLinks.ReachInBars;
+        for (var beat = BeatBefore(note.Beat); beat is not null && beat.Voice.Bar.Index >= earliestBar; beat = BeatBefore(beat))
+        {
+            if (NoteContinuedIn(beat, note) is { } found)
+            {
+                return found == start && BeatAfter(beat)!.PlaybackDuration > 0 ? start : null;
+            }
+
+            if (beat.Index == 0 && beat.PlaybackDuration == 0)
+            {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

@@ -219,7 +219,9 @@ internal static class NoteLinks
     {
         foreach (var note in beat.Notes.Where(note => ArcTarget(note) is not null).ToList())
         {
+            var curve = KeptBendCurves.Of(note);
             note.Finish(settings);
+            curve.PutBack();
         }
 
         if (!beat.Notes.Any(note => note.IsVisible && note.HasEffectSlur))

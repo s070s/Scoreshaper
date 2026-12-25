@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -164,5 +165,42 @@ public class BarRulesTests
         Assert.Equal(2, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[notes].Notes.Count);
         merge.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private const string GraceBar = "1.6.8{gr} 3.6.4 5.6 5.6 5.6";
+
+    private static string PlayLengths(Score score) => string.Join(" ", ScoreFacts.AllBars(score)
+        .SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty).SelectMany(voice => voice.Beats).Select(beat => beat.PlaybackDuration));
+
+    [Theory]
+    [InlineData("0.6 2.6 3.6 0.6", 840)]
+    [InlineData("0.6 2.6 3.6 :16 0.6 0.6 0.6 0.6", 120)]
+    [InlineData("0.6 2.6 3.6.8{gr ob} 0.6.4 5.6", 840)]
+    public void TheNoteBeforeAGraceNoteInTheNextBar_KeepsItsPlayLength_HoweverOftenEitherBarIsChanged(string firstBar, int lastLength)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 {firstBar} | {GraceBar} |");
+        var history = new EditHistory(score);
+        var inGraceBar = new BeatPosition(0, 0, 1, 0, 2);
+        for (int step = 0; step < 5; step++)
+        {
+            Assert.True(history.Do(new SetFretCommand(inGraceBar, 1, 7)).Success);
+            Assert.True(history.Undo().Success);
+        }
+
+        Assert.True(history.Do(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), 1, 7)).Success);
+
+        Assert.Equal(lastLength, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[^1].PlaybackDuration);
+        Assert.Equal(PlayLengths(TestSongs.RoundTrip(score)), PlayLengths(score));
+    }
+
+    [Fact]
+    public void FourBarsThatAllOpenWithAGraceNote_HaveThePlayLengthsOfTheReopenedSongAfterEdits()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 {string.Join(" | ", Enumerable.Repeat(GraceBar, 4))} |");
+
+        Assert.True(new SetFretCommand(new BeatPosition(0, 0, 2, 0, 2), 1, 7).Apply(score).Success);
+        Assert.True(new SetFretCommand(new BeatPosition(0, 0, 3, 0, 2), 1, 7).Apply(score).Success);
+
+        Assert.Equal(PlayLengths(TestSongs.RoundTrip(score)), PlayLengths(score));
     }
 }

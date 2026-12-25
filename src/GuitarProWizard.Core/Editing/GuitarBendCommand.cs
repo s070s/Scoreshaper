@@ -153,6 +153,8 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             {
                 note.AddBendPoint(new BendPoint(offset, value));
             }
+
+            BarRules.ShapeCurve(note);
         }
     }
 

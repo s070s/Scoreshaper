@@ -51,7 +51,8 @@ public sealed class BeatSnapshot
             snapshot.PickupTicks ??= BarRules.PickupLength(beat.Voice.Bar.Staff.Track.Score);
             var notes = beat.Notes.ToArray();
             var noteIds = notes.Select(note => note.Id).ToArray();
-            snapshot.saved.Add(new SavedBeat(beat.Voice, (int)beat.Index, beat.Id, beat, notes, noteIds, beat.Automations.ToArray(), Copy(beat)));
+            var ties = notes.Select(note => (note.TieOrigin, note.TieDestination)).ToArray();
+            snapshot.saved.Add(new SavedBeat(beat.Voice, (int)beat.Index, beat.Id, beat, notes, noteIds, ties, beat.Automations.ToArray(), Copy(beat)));
         }
 
         snapshot.marks = NoteMarks.Take(snapshot.Bars);
@@ -76,7 +77,27 @@ public sealed class BeatSnapshot
             entry.Voice.Beats[entry.Index] = beat;
         }
 
+        // After all beats: the copies have no links, and finishing cannot find again the start of a tie that reaches further back than one beat.
+        saved.ForEach(RestoreTies);
         marks?.Restore();
+    }
+
+    private static void RestoreTies(SavedBeat entry)
+    {
+        for (int index = 0; index < entry.Notes.Length; index++)
+        {
+            var note = entry.Notes[index];
+            (note.TieOrigin, note.TieDestination) = entry.Ties[index];
+            if (note.TieOrigin is not null)
+            {
+                note.TieOrigin.TieDestination = note;
+            }
+
+            if (note.TieDestination is not null)
+            {
+                note.TieDestination.TieOrigin = note;
+            }
+        }
     }
 
     /// <summary>A detached copy of the beat; the copy's notes carry the same per-note MIDI values (<see cref="NotePerformances"/>).</summary>
@@ -133,5 +154,6 @@ public sealed class BeatSnapshot
     }
 
     /// <summary>One beat of the snapshot: where it was, the objects it held, and a copy that keeps their values.</summary>
-    private sealed record SavedBeat(Voice Voice, int Index, double Id, Beat Beat, Note[] Notes, double[] NoteIds, Automation[] Automations, Beat Values);
+    private sealed record SavedBeat(
+        Voice Voice, int Index, double Id, Beat Beat, Note[] Notes, double[] NoteIds, (Note? Origin, Note? Destination)[] Ties, Automation[] Automations, Beat Values);
 }

@@ -146,5 +146,10 @@ internal sealed class CurveChanges
         {
             note.AddBendPoint(new BendPoint(offset, value));
         }
+
+        if (points.Count > 0)
+        {
+            BarRules.ShapeCurve(note);
+        }
     }
 }
