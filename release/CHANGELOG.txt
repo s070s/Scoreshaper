@@ -143,6 +143,12 @@ Editing
 - Select with offset counts right after a pickup bar and after bars that are no whole number of grid steps.
 - The tie button ties or unties only the chord note you chose.
 - The music follows the cursor after Delete note, the Rest button and the Chord name window.
+- Hi-hat state and Rim shot on a held hit change the whole held hit and strike nothing twice.
+- Acciaccatura means before the beat and appoggiatura on the beat; what each setting plays is unchanged.
+- Let ring switched off by Remove overlap is off on the page and in the piano roll too.
+- Chord to strum keeps the swing and timing of the chords and leaves held notes quiet.
+- No bend takes the bend off a held note or grace note and leaves the bend of the note before alone.
+- A typed chord name is the name on the sheet, also in a transposed song.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -191,6 +197,7 @@ Piano roll
 - A barre line moves with its chord when you move all its notes up or down, and is taken off, with a message, when they no longer lie on one fret.
 - The split view keeps rows of notes in the piano roll on a small screen.
 - The piano roll's side buttons and track list scroll, and long track names end in dots.
+- Bend and vibrato finishes its shape at the end of the note.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -274,6 +281,7 @@ Files
 - A MIDI file has the right time signature after an ending in another one.
 - Export, Print and Save as template include a value you are still typing.
 - Export selection MIDI with Leave out bends writes no slide glides, and the end note of a legato slide is in the file.
+- Sheets keep their joined rests in songs where the PDF and PNG lost all of them.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
