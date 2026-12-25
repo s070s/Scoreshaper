@@ -92,7 +92,7 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
     private static bool IsOnBeat(Note note)
     {
         int beatTicks = BeatTicks(note.Beat.Voice.Bar.MasterBar);
-        double inBeat = TupletTime.StartInBar(note.Beat) % beatTicks;
+        double inBeat = TupletTime.StartInMeasure(note.Beat) % beatTicks;
         // Both sides: the exact places of tuplet notes can add up to a hair under the beat.
         return inBeat < OnGridTolerance || beatTicks - inBeat < OnGridTolerance;
     }

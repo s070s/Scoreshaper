@@ -28,6 +28,13 @@ internal static class TupletTime
         return isTuplet ? RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) * beat.TupletDenominator / beat.TupletNumerator : beat.DisplayDuration;
     }
 
+    /// <summary>The time a pickup bar lacks at its front (the time signature's length minus its own); 0 for any other bar.</summary>
+    public static double MissingBeforeBar(MasterBar bar) =>
+        bar.IsAnacrusis ? Math.Max(0, bar.CalculateDuration(respectAnacrusis: false) - bar.CalculateDuration()) : 0;
+
+    /// <summary>Where the beat stands in its measure: its start in the bar, in a pickup bar after the time the bar lacks, as a pickup is the end of a measure.</summary>
+    public static double StartInMeasure(Beat beat) => StartInBar(beat) + MissingBeforeBar(beat.Voice.Bar.MasterBar);
+
     /// <summary>Where the beat starts in its bar, counting the beats of its voice before it at their exact lengths.</summary>
     public static double StartInBar(Beat beat)
     {

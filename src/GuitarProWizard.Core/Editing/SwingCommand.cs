@@ -54,7 +54,7 @@ public static class SwingMarks
     /// <summary>How many ticks the off-beat note of a pair of <paramref name="unitTicks"/> notes starts later at this amount (50 = none).</summary>
     internal static int DelayTicks(int unitTicks, int amount) => unitTicks * 2 * (amount - Straight) / PercentBase;
 
-    /// <summary>True when the note is the second of a pair of <paramref name="unitTicks"/> notes, counted from the bar start.</summary>
+    /// <summary>True when the note is the second of a pair of <paramref name="unitTicks"/> notes, counted from the start of the measure (<see cref="TupletTime.StartInMeasure"/>).</summary>
     internal static bool IsOffBeat(Note note, int unitTicks)
     {
         // A grace note stands where its main note does and goes along with it: it has no place of its own.
@@ -63,7 +63,7 @@ public static class SwingMarks
             return false;
         }
 
-        double inPair = TupletTime.StartInBar(note.Beat) % (unitTicks * 2);
+        double inPair = TupletTime.StartInMeasure(note.Beat) % (unitTicks * 2);
         return Math.Abs(inPair - unitTicks) < OnGridTolerance;
     }
 
@@ -100,7 +100,7 @@ public static class SwingMarks
 }
 
 /// <summary>
-/// Apply swing: the off-beat notes of the unit (the second eighth, or the second sixteenth, of every pair counted from the bar start) start later,
+/// Apply swing: the off-beat notes of the unit (the second eighth, or the second sixteenth, of every pair counted from the start of the measure) start later,
 /// so the pair splits amount : (100 - amount) instead of 50 : 50. The delay is added to the note's MIDI timing offset (50 percent adds nothing); the
 /// notation stays as it is, so pitch, string and rhythm never change and no beat can be skipped. The note remembers the delay
 /// (<see cref="NotePerformance.SwingTicks"/>), from which <see cref="SwingMarks"/> works out the triplet feel a Guitar Pro save carries. A second Apply

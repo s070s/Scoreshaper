@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
@@ -75,7 +76,7 @@ internal sealed class NotePerformanceRounding
         foreach (var bar in score.MasterBars)
         {
             var feel = SwingMarks.Get(bar) is { } mark ? SwingMarks.FeelOf(mark) : TripletFeel.NoTripletFeel;
-            if (feel == TripletFeel.NoTripletFeel)
+            if (feel == TripletFeel.NoTripletFeel || StartsBetweenPairs(bar, feel))
             {
                 continue;
             }
@@ -85,6 +86,17 @@ internal sealed class NotePerformanceRounding
             undo.Add(() => bar.TripletFeel = before);
             counts.Swing++;
         }
+    }
+
+    /// <summary>
+    /// The sign of a Guitar Pro save counts its pairs from the first note of the bar. In a pickup bar that lacks an odd number of the swing unit
+    /// that would swing the wrong notes, so such a bar gets no sign.
+    /// </summary>
+    private static bool StartsBetweenPairs(MasterBar bar, TripletFeel feel)
+    {
+        bool isEighth = feel is TripletFeel.Triplet8th or TripletFeel.Dotted8th;
+        int unit = isEighth ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
+        return TupletTime.MissingBeforeBar(bar) % (unit * 2) == unit;
     }
 
     /// <summary>A trill whose speed is not the sixteenth Guitar Pro reads back loses its speed in the file; it is counted for the warning.</summary>

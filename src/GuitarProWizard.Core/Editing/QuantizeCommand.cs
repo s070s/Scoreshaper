@@ -39,7 +39,7 @@ public static class QuantizeGrid
 public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeEnds = false, bool MoveWritten = false);
 
 /// <summary>
-/// Quantize: moves the sound of each selected note toward the nearest point of a grid (counted from the bar start), by the strength (100 =
+/// Quantize: moves the sound of each selected note toward the nearest point of a grid (counted from the start of the measure, which a pickup bar is the end of), by the strength (100 =
 /// onto the point, 50 = half way, 0 = nothing). The sound's start is its written place plus its MIDI timing offset, so by default only the
 /// offset changes and the notation stays as it is; 100 % on a note that sits on the grid clears its offset. Choices where the task left room:
 /// - With ends, the sound's end (start plus sound length) is moved toward the nearest grid point after the start, by the same strength, and
@@ -127,10 +127,10 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         NoteCommand.RefreshBars(movedBars);
     }
 
-    /// <summary>The time moved toward its nearest grid point (never before the bar start) by the strength percent.</summary>
-    internal static double Snapped(double time, int gridTicks, int strength)
+    /// <summary>The time moved toward its nearest grid point (never before <paramref name="earliest"/>) by the strength percent.</summary>
+    internal static double Snapped(double time, int gridTicks, int strength, double earliest = 0)
     {
-        double target = Math.Max(0, Math.Round(time / gridTicks, MidpointRounding.AwayFromZero) * gridTicks);
+        double target = Math.Max(earliest, Math.Round(time / gridTicks, MidpointRounding.AwayFromZero) * gridTicks);
         return time + ((target - time) * strength / PercentBase);
     }
 
@@ -155,18 +155,20 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         var now = NotePerformances.Get(note) ?? new NotePerformance();
         double start = TupletTime.StartInBar(note.Beat);
         double oldSoundStart = oldStart + now.OffsetTicks;
-        int offset = (int)Math.Round(Snapped(oldSoundStart, settings.GridTicks, settings.Strength) - start, MidpointRounding.AwayFromZero);
+        double missing = TupletTime.MissingBeforeBar(note.Beat.Voice.Bar.MasterBar);
+        double snapped = Snapped(oldSoundStart + missing, settings.GridTicks, settings.Strength, earliest: missing) - missing;
+        int offset = (int)Math.Round(snapped - start, MidpointRounding.AwayFromZero);
         int? length = now.LengthTicks;
         if (settings.IncludeEnds && !NoteLength.SoundsByItsMarks(note))
         {
             double oldEnd = oldSoundStart + (now.LengthTicks ?? oldWrittenLength);
-            length = NoteLength.StoredTicks(note, SoundLength(start + offset, oldEnd));
+            length = NoteLength.StoredTicks(note, SoundLength(start + offset + missing, oldEnd + missing));
         }
 
         changes.Write(note, now.WithOffset(offset) with { LengthTicks = length });
     }
 
-    /// <summary>The sound length that puts the end toward the grid point after the start.</summary>
+    /// <summary>The sound length that puts the end toward the grid point after the start (both times counted in the measure).</summary>
     private int SoundLength(double soundStart, double oldEnd)
     {
         double target = Math.Round(oldEnd / settings.GridTicks, MidpointRounding.AwayFromZero) * settings.GridTicks;
@@ -219,7 +221,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         foreach (var beat in beats)
         {
             var previous = beat.Index > 0 ? beat.Voice.Beats[(int)beat.Index - 1] : null;
-            double start = starts.GetValueOrDefault(beat, TupletTime.StartInBar(beat));
+            double start = starts.GetValueOrDefault(beat, TupletTime.StartInMeasure(beat));
             double distance = start % settings.GridTicks;
             bool isOffGrid = distance >= OnGridTolerance && settings.GridTicks - distance >= OnGridTolerance;
             if (!isOffGrid)
