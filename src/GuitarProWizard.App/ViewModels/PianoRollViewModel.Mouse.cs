@@ -664,6 +664,7 @@ public sealed partial class PianoRollViewModel
     private void ShowNoteMenu(long? pasteTick)
     {
         var lines = MenuLines(onNote: true, pasteTick);
+        lines.AddRange(PitchedTieLines());
         if (GuitarMenuLine() is { } guitar)
         {
             lines.Add(guitar);

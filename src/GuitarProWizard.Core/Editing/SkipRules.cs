@@ -71,6 +71,12 @@ public enum SkipReason
 
     /// <summary>Two notes of a beat on a track without strings would get the same pitch.</summary>
     EqualNotes,
+
+    /// <summary>A 1/1 note that would be made longer, or a 1/64 note that would be made shorter.</summary>
+    AtLengthLimit,
+
+    /// <summary>A tuplet beat in a change of lengths: selecting the whole tuplet does not help there.</summary>
+    TupletLength,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -206,7 +212,7 @@ public static class SkipRules
     public static string WhatOf(SkipReason reason) => reason switch
     {
         SkipReason.Tied => "with a tied note",
-        SkipReason.Tuplet => "of a tuplet",
+        SkipReason.Tuplet or SkipReason.TupletLength => "of a tuplet",
         SkipReason.Grace => "with a grace note",
         SkipReason.Drum => "on a drum track",
         SkipReason.NoStrings => "on a track without strings",
@@ -227,12 +233,15 @@ public static class SkipRules
         SkipReason.SlideTooFar => "whose next note on the same string is too far on for a Guitar Pro file to keep the slide",
         SkipReason.HammerTooFar => "whose next note on the same string is too far on for a hammer-on or pull-off in a Guitar Pro file",
         SkipReason.EqualNotes => "where two notes would get the same pitch",
+        SkipReason.AtLengthLimit => "already at the shortest or longest length",
         _ => "with a note that cannot be played there",
     };
 
     /// <summary>The sentence that says how to make the tool work there.</summary>
     public static string FixFor(SkipReason reason) => reason switch
     {
+        SkipReason.AtLengthLimit => "A length goes from a 1/1 note to a 1/64 note.",
+        SkipReason.TupletLength => "Take the tuplet off first to change these lengths (the tuplet button again).",
         SkipReason.Tied => $"Select both notes of the tie, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
         SkipReason.Tuplet => "Select the whole tuplet, or make its notes plain first (the tuplet button again).",
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",

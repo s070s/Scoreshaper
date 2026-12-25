@@ -92,7 +92,7 @@ internal static class TupletGroups
     }
 
     /// <summary>How many beats from the front are as long as the ratio's notes of a plain note value; 0 when there is no such point.</summary>
-    private static int SizeByPlainValue(List<int> lengths, int notes, bool isFirstDotted)
+    internal static int SizeByPlainValue(List<int> lengths, int notes, bool isFirstDotted)
     {
         for (int count = 2; count <= lengths.Count; count++)
         {

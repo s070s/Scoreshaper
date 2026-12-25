@@ -142,7 +142,7 @@ public static class RollTies
         }
 
         var stringsPerBeat = targets.GroupBy(target => target.Position)
-            .ToDictionary(group => group.Key, group => (IReadOnlyCollection<int>)group.Select(target => target.StringNumber).OfType<int>().ToList());
+            .ToDictionary(group => group.Key, group => (IReadOnlyCollection<int>)group.Select(target => target.NoteKey).ToList());
         return new RollInPlaceEdit(new TieCommand(stringsPerBeat.Keys.ToList(), null, stringsPerBeat), "");
     }
 

@@ -22,6 +22,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private List<Bar> bars = [];
     private readonly List<VoiceFlow> flows = [];
     private BeatSnapshot? tiesBefore;
+    private SkipReport leftOut = new();
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
@@ -68,6 +69,50 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         beat.Notes.ToList().ForEach(TieRelease.ReleaseToAfter);
     }
 
+    /// <summary>A refusal names the bar and beat when more than one beat was chosen.</summary>
+    protected virtual bool NamesRefusedPlace => false;
+
+    /// <summary>What a change that was made has to say: by default the beats it left out.</summary>
+    protected virtual string Notice => leftOut.Sentence();
+
+    /// <summary>Why one beat of several is left as it is while the others change; null when it takes the change (or refuses it whole, <see cref="Check"/>).</summary>
+    protected virtual SkipReason? LeftOutReason(Beat beat) => null;
+
+    /// <summary>The reasons of the length commands.</summary>
+    protected static SkipReason? LengthSkipReason(Beat beat, bool isAtLimit)
+    {
+        if (VoiceFlow.IsTuplet(beat))
+        {
+            return SkipReason.TupletLength;
+        }
+
+        return isAtLimit ? SkipReason.AtLengthLimit : null;
+    }
+
+    /// <summary>The one rule for "which chosen beats take this change", for the first try and for the push. One beat alone keeps its own refusal.</summary>
+    private List<Beat> LeaveOutRefused(List<Beat> beats)
+    {
+        leftOut = new SkipReport();
+        if (beats.Count < 2)
+        {
+            return beats;
+        }
+
+        var kept = new List<Beat>();
+        foreach (var beat in beats)
+        {
+            if (LeftOutReason(beat) is { } reason)
+            {
+                leftOut.Add(beat, reason);
+                continue;
+            }
+
+            kept.Add(beat);
+        }
+
+        return kept;
+    }
+
     public virtual EditResult Apply(Score score)
     {
         flows.Clear();
@@ -85,18 +130,25 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return EditResult.Refused(GraceHasNoLength);
         }
 
-        foreach (var beat in beats.OfType<Beat>())
+        var chosen = LeaveOutRefused(beats.OfType<Beat>().ToList());
+        if (chosen.Count == 0)
+        {
+            return EditResult.Refused(leftOut.Sentence());
+        }
+
+        foreach (var beat in chosen)
         {
             string problem = Check(beat);
             if (problem.Length > 0)
             {
-                return EditResult.Refused(problem);
+                bool namesPlace = NamesRefusedPlace && beats.Count > 1;
+                return EditResult.Refused(namesPlace ? $"Bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}: {problem}" : problem);
             }
         }
 
-        var voices = beats.OfType<Beat>().Select(beat => beat.Voice).Distinct().ToList();
-        var lengths = WrittenLengths.Of(beats.OfType<Beat>());
-        var untied = TiesToRelease(beats.OfType<Beat>().ToList()).ToList();
+        var voices = chosen.Select(beat => beat.Voice).Distinct().ToList();
+        var lengths = WrittenLengths.Of(chosen);
+        var untied = TiesToRelease(chosen.ToList()).ToList();
         // A tie partner outside these voices changes too (its tie goes), so it is saved as well.
         var partners = TieRelease.Partners(untied).Where(partner => !voices.Contains(partner.Voice)).ToList();
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
@@ -104,28 +156,28 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
         untied.ForEach(ReleaseTies);
 
-        Prepare(beats.OfType<Beat>().ToList());
+        Prepare(chosen.ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
-        foreach (var beat in beats.OfType<Beat>().OrderByDescending(beat => beat.Index))
+        foreach (var beat in chosen.OrderByDescending(beat => beat.Index))
         {
             Change(beat);
         }
 
-        DropEmptiedGraceBeats(beats.OfType<Beat>().ToList());
+        DropEmptiedGraceBeats(chosen.ToList());
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars, snapshot.PickupTicks);
         if (barProblem.Length > 0)
         {
             Undo(score);
             // The undo put copies of the beats back, so they are looked up again. Rests alone never push music.
-            var again = TargetBeats(score).OfType<Beat>().ToList();
+            var again = LeaveOutRefused(TargetBeats(score).OfType<Beat>().ToList());
             return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(barProblem);
         }
 
         lengths.ForgetWhereChanged();
         NoteCommand.RefreshBars(bars);
-        RememberChanged(beats.OfType<Beat>().ToList());
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        RememberChanged(chosen);
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = Notice };
     }
 
     /// <summary>Takes out the grace beats the change left without a note; only the delete does that. The undo record holds them.</summary>
@@ -205,7 +257,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
         written.ForgetWhereChanged();
         RememberChanged(beats);
-        return EditResult.Done(changed.Distinct().Order().ToList());
+        return EditResult.Done(changed.Distinct().Order().ToList()) with { Message = Notice };
     }
 
     private void UndoFlows(Score score)
@@ -597,6 +649,8 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         return problem.Length > 0 ? problem : base.Check(beat);
     }
 
+    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, false);
+
     protected override NewLength LengthFor(Beat beat) => new(duration, DotsFor(beat), false);
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
@@ -623,6 +677,8 @@ public sealed class DotCommand(IReadOnlyList<BeatPosition> positions, int dots) 
         string problem = CheckLength(beat.Duration, dots);
         return problem.Length > 0 ? problem : base.Check(beat);
     }
+
+    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, CheckLength(beat.Duration, 0).Length > 0);
 
     protected override NewLength LengthFor(Beat beat) => new(beat.Duration, dots, false);
 
@@ -651,6 +707,8 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
 
         return base.Check(beat);
     }
+
+    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, CheckLength(Scaled(beat), 0).Length > 0);
 
     protected override NewLength LengthFor(Beat beat) => new(Scaled(beat), (int)beat.Dots, false);
 
@@ -859,6 +917,8 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
         return beat.Duration == Duration.SixtyFourth ? "This note is already a 1/64 note, the shortest length, so it cannot be split." : "";
     }
 
+    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, beat.Duration == Duration.SixtyFourth);
+
     protected override void Prepare(List<Beat> beats) => secondHalves.Clear();
 
     protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats.Concat(secondHalves);
@@ -877,7 +937,8 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
 /// <summary>
 /// Joins each run of selected beats in a row (one voice, one bar) into one note with the first beat's notes and the time of
 /// them all; a time no single length can write becomes tied pieces, the longest first. Nothing after the run moves. A grace note
-/// takes no time: one before the run stays, one between two joined notes goes with the note it belongs to.
+/// takes no time: one before the run stays, one between two joined notes goes with the note it belongs to. A tie is cut only where the
+/// join changes it, and the marks of the later beats are handed on (<see cref="RemovedBeatMarks"/>).
 /// </summary>
 public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
 {
@@ -885,21 +946,84 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
     private readonly Dictionary<Beat, List<Beat>> runs = [];
     private readonly HashSet<Beat> inRuns = [];
+    private readonly List<string> lostMarks = [];
+    private List<List<Beat>> selectedRuns = [];
 
     public override string Description => "Join notes";
+
+    protected override bool NamesRefusedPlace => true;
+
+    protected override string Notice => string.Join(" ", lostMarks);
 
     protected override bool LeavesOutGraceBeats => true;
 
     public override EditResult Apply(Score score)
     {
         var beats = TargetBeats(score).OfType<Beat>().Where(beat => !IsGraceBeat(beat)).ToList();
-        return RunsOf(beats).Count == 0 ? EditResult.Refused(NothingToJoin) : base.Apply(score);
+        selectedRuns = RunsOf(beats);
+        return selectedRuns.Count == 0 ? EditResult.Refused(NothingToJoin) : base.Apply(score);
+    }
+
+    protected override string Check(Beat beat) => JoinsInsideTuplet(beat) ? "" : base.Check(beat);
+
+    /// <summary>Notes of one tuplet group join when the time of them all is one written value; the joined note stays in the tuplet.</summary>
+    private bool JoinsInsideTuplet(Beat beat)
+    {
+        var run = selectedRuns.FirstOrDefault(members => members.Contains(beat));
+        if (run is null || !VoiceFlow.IsTuplet(beat))
+        {
+            return false;
+        }
+
+        var group = TupletGroups.Of(beat.Voice.Beats).FirstOrDefault(members => members.Contains(beat));
+        int total = run.Sum(member => Ticks(member.Duration, (int)member.Dots));
+        return group is not null && run.All(group.Contains) && BeatChunker.RestPieces(total).Count == 1;
+    }
+
+    /// <summary>Only joined beats change; a selected beat outside a run keeps its ties.</summary>
+    protected override IEnumerable<Beat> TiesToRelease(List<Beat> beats) => selectedRuns.SelectMany(run => run);
+
+    /// <summary>
+    /// The first beat keeps its start, so the tie into it stays. The tie out of the last beat stays when the joined note has that note, so the
+    /// note after is then held from the joined one.
+    /// </summary>
+    protected override void ReleaseTies(Beat beat)
+    {
+        var run = selectedRuns.First(members => members.Contains(beat));
+        if (beat == run[0])
+        {
+            beat.Notes.ToList().ForEach(TieRelease.ReleaseToAfter);
+            return;
+        }
+
+        if (beat != run[^1])
+        {
+            TieRelease.Release(beat);
+            return;
+        }
+
+        foreach (var note in beat.Notes)
+        {
+            ReleaseLastNote(note, run[0]);
+        }
+    }
+
+    private static void ReleaseLastNote(Note note, Beat first)
+    {
+        TieRelease.ReleaseFromBefore(note);
+        bool isStringed = first.Voice.Bar.Staff.IsStringed;
+        bool isInFirst = first.Notes.Any(other => isStringed ? other.String == note.String && other.Fret == note.Fret : other.RealValue == note.RealValue);
+        if (!isInFirst)
+        {
+            TieRelease.ReleaseToAfter(note);
+        }
     }
 
     protected override void Prepare(List<Beat> beats)
     {
         runs.Clear();
         inRuns.Clear();
+        lostMarks.Clear();
         foreach (var run in RunsOf(beats))
         {
             runs[run[0]] = run;
@@ -958,6 +1082,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         int at = voice.Beats.IndexOf(first);
         // Everything up to the last joined beat goes, the grace beats in between too.
         int removedBeats = voice.Beats.IndexOf(run[^1]) - at;
+        var gone = WithStarts(voice.Beats.Skip(at).Take(removedBeats + 1)).Skip(1).ToList();
         for (int removed = 0; removed < removedBeats; removed++)
         {
             voice.Beats.RemoveAt(at + 1);
@@ -973,7 +1098,30 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
             InsertCopy(voice, at + index, first, pieces[index].Duration, pieces[index].Dots, tied, Ids);
         }
 
-        CutPieces.Share(voice.Beats.Skip(at).Take(pieces.Count).ToList());
+        var joined = voice.Beats.Skip(at).Take(pieces.Count).ToList();
+        CutPieces.Share(joined);
+        HandOverMarks(gone, WithStarts(joined).ToList());
+    }
+
+    /// <summary>Each beat with the ticks from the first one to its start; a grace note takes no time.</summary>
+    private static IEnumerable<(Beat Beat, int Start)> WithStarts(IEnumerable<Beat> beats)
+    {
+        int start = 0;
+        foreach (var beat in beats)
+        {
+            yield return (beat, start);
+            start += IsGraceBeat(beat) ? 0 : Ticks(beat.Duration, (int)beat.Dots);
+        }
+    }
+
+    /// <summary>A mark stays at its place when a tied piece starts there, else it goes to the joined note.</summary>
+    private void HandOverMarks(List<(Beat Beat, int Start)> gone, List<(Beat Beat, int Start)> pieces)
+    {
+        foreach (var (beat, start) in gone)
+        {
+            var target = pieces.FirstOrDefault(piece => piece.Start == start).Beat ?? pieces[0].Beat;
+            lostMarks.AddRange(RemovedBeatMarks.HandOver(beat, target));
+        }
     }
 }
 
@@ -1046,11 +1194,12 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
 /// <summary>
 /// Ties each beat to the beat before it (also across a barline): each note takes the string and fret of the note before
-/// it on its string, or a rest takes over the notes before as tied notes. <paramref name="onlyString"/> (a chord's string
-/// the cursor is on) ties only the note on that string; <paramref name="stringsPerBeat"/> (the roll's selected notes) ties only the listed strings of each beat.
+/// it on its string, or a rest takes over the notes before as tied notes. On a track without strings the note before must have the same pitch
+/// (a single note after a single note takes its pitch). <paramref name="onlyString"/> ties only the note with that key and
+/// <paramref name="keysPerBeat"/> only the listed notes of each beat; a note's key is its string, or its pitch without strings (<see cref="Selection.NoteKey"/>).
 /// alphaTab's finishing links the tie and gives the note its pitch.
 /// </summary>
-public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null, IReadOnlyDictionary<BeatPosition, IReadOnlyCollection<int>>? stringsPerBeat = null) : IEditCommand
+public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null, IReadOnlyDictionary<BeatPosition, IReadOnlyCollection<int>>? keysPerBeat = null) : IEditCommand
 {
     private BeatSnapshot? snapshot;
     private readonly List<Note> made = [];
@@ -1116,11 +1265,6 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
             return "Drum hits do not tie.";
         }
 
-        if (!beat.Voice.Bar.Staff.IsStringed)
-        {
-            return "Notes can only be tied on a track with strings.";
-        }
-
         var before = BarRules.BeatBefore(beat);
         if (before is null || before.Notes.Count == 0)
         {
@@ -1133,9 +1277,15 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
             return "";
         }
 
-        // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch).
-        var strings = stringsPerBeat?.GetValueOrDefault(BeatPosition.Of(beat));
-        var notes = beat.Notes.Where(note => (onlyString is null || note.String == onlyString) && (strings is null || strings.Contains((int)note.String))).ToList();
+        var keys = keysPerBeat?.GetValueOrDefault(BeatPosition.Of(beat));
+        var notes = beat.Notes.Where(note => onlyString is null || Selection.NoteKey(note) == onlyString)
+            .Where(note => keys is null || keys.Contains(Selection.NoteKey(note))).ToList();
+        return beat.Voice.Bar.Staff.IsStringed ? TieOnStrings(notes, before) : TiePitches(beat, notes, before);
+    }
+
+    // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch).
+    private string TieOnStrings(List<Note> notes, Beat before)
+    {
         if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
         {
             return "There is no note on this string before it to tie to.";
@@ -1151,16 +1301,58 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         return "";
     }
 
+    private string TiePitches(Beat beat, List<Note> notes, Beat before)
+    {
+        var origins = notes.Select(note => OriginByPitch(note, beat, before)).ToList();
+        if (notes.Count == 0 || origins.Contains(null))
+        {
+            return "There is no note of this pitch before it to tie to.";
+        }
+
+        made.AddRange(notes.Where(note => !note.IsTieDestination));
+        foreach (var (note, origin) in notes.Zip(origins))
+        {
+            note.Octave = origin!.Octave;
+            note.Tone = origin.Tone;
+            note.AccidentalMode = origin.AccidentalMode;
+            note.IsTieDestination = true;
+        }
+
+        return "";
+    }
+
+    private static Note? OriginByPitch(Note note, Beat beat, Beat before)
+    {
+        bool isOneAfterOne = beat.Notes.Count == 1 && before.Notes.Count == 1;
+        return before.Notes.FirstOrDefault(other => other.RealValue == note.RealValue) ?? (isOneAfterOne ? before.Notes[0] : null);
+    }
+
     private void TieRestToBefore(Beat beat, Beat before)
     {
         beat.IsEmpty = false;
         foreach (var origin in before.Notes)
         {
-            beat.AddNote(new Note { String = origin.String, Fret = origin.Fret, Id = ids.TakeNoteId(), IsTieDestination = true });
+            var held = new Note { Id = ids.TakeNoteId(), IsTieDestination = true };
+            CopyPlace(origin, held);
+            beat.AddNote(held);
         }
 
         NoteCommand.NumberNotes(beat);
         made.AddRange(beat.Notes);
+    }
+
+    private static void CopyPlace(Note from, Note to)
+    {
+        if (from.Beat.Voice.Bar.Staff.IsStringed)
+        {
+            to.String = from.String;
+            to.Fret = from.Fret;
+            return;
+        }
+
+        to.Octave = from.Octave;
+        to.Tone = from.Tone;
+        to.AccidentalMode = from.AccidentalMode;
     }
 }
 
@@ -1168,6 +1360,9 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int notes, int inTimeOf) : RhythmCommand(positions)
 {
     internal static readonly (int Notes, int InTimeOf)[] Allowed = [(3, 2), (2, 3), (5, 4), (6, 4), (7, 4), (9, 8)];
+
+    /// <summary>The time each group no longer needs, under its last beat (negative for a duplet).</summary>
+    private readonly Dictionary<Beat, int> gapAfter = [];
 
     public override string Description => Allowed.Contains((notes, inTimeOf)) ? notes switch
     {
@@ -1188,23 +1383,34 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
         }
 
         string problem = base.Check(beat);
-        return problem.Length > 0 ? problem : CheckGroups(SelectedIn(beat.Voice));
+        if (problem.Length > 0 || GroupsOf(SelectedIn(beat.Voice)) is not null)
+        {
+            return problem;
+        }
+
+        return $"Select whole groups of {notes} notes in a row with the same length for a {notes} in {inTimeOf} tuplet.";
+    }
+
+    protected override void Prepare(List<Beat> beats)
+    {
+        gapAfter.Clear();
+        foreach (var group in beats.Select(beat => beat.Voice).Distinct().SelectMany(voice => GroupsOf(SelectedIn(voice))!))
+        {
+            gapAfter[group[^1]] = group.Sum(member => Ticks(member.Duration, (int)member.Dots)) * (notes - inTimeOf) / notes;
+        }
     }
 
     protected override void Change(Beat beat)
     {
-        var selected = SelectedIn(beat.Voice);
-        int rank = selected.IndexOf(beat);
         beat.TupletNumerator = notes;
         beat.TupletDenominator = inTimeOf;
-        if (rank % notes != notes - 1)
+        if (!gapAfter.TryGetValue(beat, out int gap))
         {
             return;
         }
 
         // The last beat of a group: the time the group no longer needs becomes rests, so later notes keep their time. A duplet needs more time
         // than its two plain notes, which it takes from the rests behind it.
-        int gap = Ticks(beat.Duration, (int)beat.Dots) * (notes - inTimeOf);
         int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
         if (gap < 0)
         {
@@ -1217,16 +1423,34 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
         }
     }
 
-    private string CheckGroups(List<Beat> selected)
+    /// <summary>
+    /// The groups the selected beats make; null when they do not make whole groups. Beats of one length make groups of as many notes as the
+    /// ratio says; unequal ones (a quarter and an eighth) end a group where they add up to that many places of a plain note value.
+    /// </summary>
+    private List<List<Beat>>? GroupsOf(List<Beat> selected)
     {
-        bool inARow = selected.Select((beat, rank) => beat.Index - selected[0].Index == rank).All(isNext => isNext);
-        bool oneLength = selected.All(beat => beat.Duration == selected[0].Duration && beat.Dots == selected[0].Dots);
-        if (selected.Count % notes != 0 || !inARow || !oneLength)
+        if (!selected.Select((beat, rank) => beat.Index - selected[0].Index == rank).All(isNext => isNext))
         {
-            return $"Select whole groups of {notes} notes in a row with the same length for a {notes} in {inTimeOf} tuplet.";
+            return null;
         }
 
-        return "";
+        bool oneLength = selected.All(beat => beat.Duration == selected[0].Duration && beat.Dots == selected[0].Dots);
+        var lengths = selected.Select(beat => Ticks(beat.Duration, (int)beat.Dots)).ToList();
+        var groups = new List<List<Beat>>();
+        int start = 0;
+        while (start < selected.Count)
+        {
+            int size = oneLength ? notes : TupletGroups.SizeByPlainValue(lengths[start..], notes, false);
+            if (size == 0 || start + size > selected.Count)
+            {
+                return null;
+            }
+
+            groups.Add(selected.GetRange(start, size));
+            start += size;
+        }
+
+        return groups;
     }
 
     /// <summary>The selected beats of one voice, first to last.</summary>

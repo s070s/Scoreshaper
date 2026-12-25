@@ -479,12 +479,17 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
   to the next empty bar, and a note that no longer fits its bar is tied over the bar line. Several selected rests in a row
   are divided again: four 1/4 rests made **1/8** are eight 1/8 rests. A tied note is untied first, in the same undo
-  step. A grace note takes no time in the bar, so no change of length (these buttons, the dots, halving and doubling,
+  step. When several notes are selected, a tuplet note, and for halving, doubling and **Split** a note already at the shortest or longest
+  length, is left as it is while the others change, and the status line names it with bar and beat. **3** also takes unequal notes that add up to
+  the group, such as a quarter and an eighth (the shuffle rhythm). **Join** joins notes of one triplet when their time is one note value, keeps the ties
+  it need not cut, and keeps the text, chord name, lyrics and sound changes of the later notes (where they were when a tied piece starts there, else
+  on the joined note); the status line names what had no place. A grace note takes no time in the bar, so no change of length (these buttons, the dots, halving and doubling,
   **Shorten by**, **Lengthen by** and **Split**) touches it: with other notes selected it stays as it is, and with only
   grace notes selected the status line says so.
   **•** makes it dotted, **••** double dotted, **3** makes a triplet, **⁀** ties it to the note before (the note
   takes that note's string and fret; on a chord only the note you chose, by a click or with the cursor, is tied or untied, and a chord selected as a whole
-  takes all its notes) and **Rest** puts a rest
+  takes all its notes; on a track without strings, such as piano, strings, choir or flute, the note before must have the same pitch, and a single note
+  after a single note takes its pitch) and **Rest** puts a rest
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
   one note; a grace note takes no time, so it adds nothing to the joined note, and one between two joined notes goes with
@@ -2117,7 +2122,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   tab (a thinner string, at a lower fret); **Change string down** moves it to the next lower string. **Set fret** types an exact fret.
 - The **Guitar** submenu of the roll's right-click menu (it shows only on a track with strings) holds **Change string up**, **Change string down**,
   **Move to string**, **Set fret**, **Hammer-on/pull-off**, **Palm mute**, **Let ring**, **Dead note**, **Natural harmonic**, **Other harmonics**,
-  **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. **Accent** and **Staccato**
+  **Tapping**, **Tremolo picking**, **Trill**, **Pick stroke**, **Slap and pop**, **Slide**, **Tie to next** and **Untie**. On a track without strings **Tie to next** and **Untie** are lines of the menu itself. **Accent** and **Staccato**
   stay lines of the roll's right-click menu, because they work on any track. The score's **Technique** submenu has them too, in its **Accents** group with **Heavy
   accent** and **Tenuto**, and has more marks (bends, slides, harmonics, grace notes, fingering and others) that the roll does not: see **Marks on notes** under **Enter notes**. The other note tools of the right-click menu are in submenus named like the
   groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.

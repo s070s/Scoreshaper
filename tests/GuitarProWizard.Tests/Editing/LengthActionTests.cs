@@ -34,6 +34,23 @@ public class LengthActionTests
     }
 
     [Fact]
+    public void Join_KeepsTheTiesItNeedNotCut()
+    {
+        // Held from the bar before: the joined note starts where it did.
+        AssertProven(Song("0.6 0.6 0.6 3.6 | -.6 5.6 7.6 8.6 |"), () => new JoinCommand([Beat(1, 0), Beat(1, 1)]), "0.6 0.6 0.6 3.6 | -.6.2 7.6.4 8.6.4 |");
+        AssertProven(Song("3.6 -.6 -.6 5.6 |"), () => new JoinCommand(At(0, 1)), "3.6.2 -.6.4 5.6.4 |");
+        AssertProven(Song("3.6.8 -.6.8 -.6.8 -.6.8 -.6.8 -.6.8 r.4 |"), () => new JoinCommand(At(0, 1, 2, 3, 4)), "3.6.2 -.6.8 -.6.8 r.4 |");
+        // A tied note that is selected but not joined keeps its tie.
+        AssertProven(Song("0.6 0.6 3.6 -.6 |"), () => new JoinCommand(At(0, 1, 3)), "0.6.2 3.6.4 -.6.4 |");
+    }
+
+    [Fact]
+    public void Join_ANoteAfterTheRunThatWasTiedToAnotherPitchIsStruck()
+    {
+        AssertProven(Song("0.6 3.6 -.6 5.6 |"), () => new JoinCommand(At(0, 1)), "0.6.2 3.6.4 5.6.4 |");
+    }
+
+    [Fact]
     public void Join_NeedsTwoOrMoreBeatsInARow()
     {
         const string sentence = "Select two or more notes or rests in a row, in one bar, to join them.";

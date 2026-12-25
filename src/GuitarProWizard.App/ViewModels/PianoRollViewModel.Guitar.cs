@@ -18,6 +18,8 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     private const string AppliesInRoll = " It applies when the piano roll is shown (F3).";
     private const string GuitarMenuTitle = "Guitar";
 
+    private static readonly EditorAction[] TieActions = [EditorAction.TieToNext, EditorAction.Untie];
+
     /// <summary>The sentence the last roll edit left (techniques dropped); the status line keeps it until the next edit.</summary>
     private string editNotice = "";
 
@@ -33,8 +35,20 @@ public sealed partial class PianoRollViewModel : IRollViewHost
             return null;
         }
 
+        return new RollMenuLine(GuitarMenuTitle, Children: ToolLines(RollNoteTools.GuitarMenuActions));
+    }
+
+    /// <summary>Tie and untie for a pitched track without strings; a stringed track has them in the Guitar submenu.</summary>
+    private List<RollMenuLine> PitchedTieLines()
+    {
+        bool isPitched = screen is not null && ModelTrack >= 0 && ModelTrack < screen.Score.Tracks.Count && !screen.Score.Tracks[ModelTrack].IsPercussion;
+        return isPitched && StringsOfTrack(ModelTrack) is null ? ToolLines(TieActions) : [];
+    }
+
+    private List<RollMenuLine> ToolLines(IEnumerable<EditorAction> actions)
+    {
         var lines = new List<RollMenuLine>();
-        foreach (var action in RollNoteTools.GuitarMenuActions)
+        foreach (var action in actions)
         {
             var tool = EditorTools.Registry.ForAction(action);
             if (tool is not null)
@@ -44,7 +58,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
             }
         }
 
-        return new RollMenuLine(GuitarMenuTitle, Children: lines);
+        return lines;
     }
 
     /// <summary>Gives a roll edit to the Editor, then shows the sentence it left (FR-Q33) on the roll's status line.</summary>

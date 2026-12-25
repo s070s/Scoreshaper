@@ -217,7 +217,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             positions.Add(position);
             if (untied.Count < beat.Notes.Count)
             {
-                strings[position] = [.. untied.Select(note => (int)note.String)];
+                strings[position] = [.. untied.Select(Selection.NoteKey)];
             }
         }
 
