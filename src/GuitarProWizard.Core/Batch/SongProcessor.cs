@@ -34,6 +34,8 @@ public sealed partial class SongProcessor
     private readonly int songOrder;
     private readonly SameMusicClaims? sameMusic;
     private readonly IReadOnlySet<string>? ownedPaths;
+    private readonly NoteWritten? noteWritten;
+    private readonly Func<string, bool>? isUsersFile;
 
     /// <param name="register">With "Also across songs": the run's part register.</param>
     /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
@@ -41,8 +43,11 @@ public sealed partial class SongProcessor
     /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
-        IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null)
+        IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
+        Func<string, bool>? isUsersFile = null)
     {
+        this.isUsersFile = isUsersFile;
+        this.noteWritten = noteWritten;
         this.ownedPaths = ownedPaths;
         this.settings = settings;
         this.previewOnly = previewOnly;
@@ -172,7 +177,10 @@ public sealed partial class SongProcessor
         }
 
         string plannedPath = PlannedSongSheetPath(report);
-        bool keepsExisting = settings.Output.IfFileExists == ExistingFileMode.Skip && File.Exists(plannedPath) && ownedPaths?.Contains(plannedPath) != true;
+        report.PlannedSongSheet = plannedPath;
+        bool keepsExisting = File.Exists(plannedPath) && ownedPaths?.Contains(plannedPath) != true
+            && (settings.Output.IfFileExists == ExistingFileMode.Skip
+                || (settings.Output.IfFileExists == ExistingFileMode.Overwrite && isUsersFile?.Invoke(plannedPath) == true));
         if (!keepsExisting)
         {
             return new SongSheetBook();
@@ -206,7 +214,7 @@ public sealed partial class SongProcessor
         }
 
         string plannedPath = PlannedSongSheetPath(report);
-        string? finalPath = FileNamer.ResolveConflicts([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths)[0];
+        string? finalPath = FileNamer.ResolveConflicts([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile)[0];
         if (finalPath == null)
         {
             report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
@@ -223,7 +231,7 @@ public sealed partial class SongProcessor
         try
         {
             var sheet = songBook.Make(settings.Sheets, SongTitleOf(report, song));
-            problem = new PartWriter(settings, usedPaths, ownedPaths).WriteSongSheet(finalPath, sheet);
+            problem = new PartWriter(settings, usedPaths, ownedPaths, noteWritten).WriteSongSheet(finalPath, sheet);
         }
         catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
         {
@@ -636,7 +644,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths, ownedPaths);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile);
             var heading = SheetHeadingFor(report, song, job, part, partReport);
             songBook?.StartPart(heading.PartLine);
             var songBars = part.Bars.Select(bar => song.OriginalBars[bar] + 1).ToList();
@@ -672,6 +680,12 @@ public sealed partial class SongProcessor
             partReport.Status = FileStatus.Failed;
             partReport.Reason = ReadFailures.Unexpected(SaveProblemLog(error, $"{report.RelativePath}, part {part.PartNumber}"));
             AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
+        }
+
+        if (partReport.Status == FileStatus.Failed)
+        {
+            // A part that failed early still planned these names.
+            partReport.PlannedFiles.AddRange(variants.SelectMany(variant => variant.Paths));
         }
 
         partReport.TimeTaken = watch.Elapsed;
@@ -729,7 +743,8 @@ public sealed partial class SongProcessor
     }
 
     private bool IsWrittenOver(string path) =>
-        File.Exists(path) && (settings.Output.IfFileExists == ExistingFileMode.Overwrite || ownedPaths?.Contains(path) == true);
+        File.Exists(path) && (ownedPaths?.Contains(path) == true
+            || (settings.Output.IfFileExists == ExistingFileMode.Overwrite && isUsersFile?.Invoke(path) != true));
 
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists".</summary>
     private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport)

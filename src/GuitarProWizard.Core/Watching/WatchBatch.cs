@@ -7,7 +7,9 @@ public static class WatchBatch
 {
     /// <summary>
     /// Changes the settings copy of a watch batch. "If file exists" stays as the musician set it; a changed song writes
-    /// over the files it made itself earlier in the session (see WatchSession), never over another song's files.
+    /// over the files it made itself, in this session or on an earlier day, as long as they are as they were written
+    /// (see SavedResults). A file the reports cannot vouch for (the musician's own, or one changed since) is never written
+    /// over, whatever the setting.
     /// Nobody may be watching the screen, so exact copies are only skipped, never moved to the Recycle Bin.
     /// A new song is still compared with the whole songs folder for exact copies, and with the songs of the session for the same music.
     /// </summary>

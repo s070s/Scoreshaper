@@ -18,13 +18,27 @@ public sealed class OutputCleanerTests : IDisposable
         File.WriteAllText(Path.Combine(output, "Song", "Guitars", "Song - 01.gp"), "x");
         File.WriteAllText(Path.Combine(output, "Song", "Song - 01.mid"), "x");
         File.WriteAllText(Path.Combine(output, "Song", "Song - 02.gp.partial"), "x");
-        File.WriteAllText(Path.Combine(output, "_reports", "2026-10-03_12-00-00", "report.csv"), "x");
+        Listed(Path.Combine(output, "Song", "Guitars", "Song - 01.gp"));
+        Listed(Path.Combine(output, "Song", "Song - 01.mid"));
         File.WriteAllText(Path.Combine(output, "notes.txt"), "mine");
     }
 
     public void Dispose() => temp.Dispose();
 
     private string root => temp.Path;
+
+    /// <summary>Names a file of the save folder in the list of a run, as that run would have.</summary>
+    private void Listed(string file) => WrittenLines.Add(Path.Combine(output, "_reports", "2026-10-03_12-00-00"), output, file);
+
+    private string OneListedPdf(string name)
+    {
+        string folder = Path.Combine(root, name);
+        Directory.CreateDirectory(folder);
+        string pdf = Path.Combine(folder, "a.pdf");
+        File.WriteAllText(pdf, "x");
+        WrittenLines.Add(Path.Combine(folder, "_reports", "run"), folder, pdf);
+        return folder;
+    }
 
     /// <summary>Stands in for the Recycle Bin, so the tests never put files in the real one.</summary>
     private static string RemoveFile(string path)
@@ -90,7 +104,7 @@ public sealed class OutputCleanerTests : IDisposable
         }, RemoveFile);
 
         Assert.Equal(4, given.Count);
-        Assert.Contains("report.csv", given);
+        Assert.Contains(WrittenLines.FileName, given);
         Assert.Contains("Song - 02.gp.partial", given);
     }
 
@@ -103,7 +117,8 @@ public sealed class OutputCleanerTests : IDisposable
         OutputCleaner.Clean(plan, RemoveFiles, RemoveFile, new DirectProgress(count => done.Add(count)));
 
         Assert.Equal(4, plan.TotalFiles);
-        Assert.Equal([4], done);
+        // The reports go in a second call, after the files.
+        Assert.Equal([3, 4], done);
     }
 
     [Fact]
@@ -113,7 +128,9 @@ public sealed class OutputCleanerTests : IDisposable
         Directory.CreateDirectory(folder);
         for (int number = 1; number <= 450; number++)
         {
-            File.WriteAllText(Path.Combine(folder, $"part {number}.gp"), "x");
+            string file = Path.Combine(folder, $"part {number}.gp");
+            File.WriteAllText(file, "x");
+            WrittenLines.Add(Path.Combine(folder, "_reports", "run"), folder, file);
         }
 
         var plan = OutputCleaner.Plan(folder, input);
@@ -152,7 +169,8 @@ public sealed class OutputCleanerTests : IDisposable
 
         var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
 
-        Assert.Equal(3, result.Removed);
+        // The report that names the locked file stays, so the next Delete results knows the file.
+        Assert.Equal(2, result.Removed);
         var notMoved = Assert.Single(result.NotMoved);
         Assert.Equal(locked, notMoved.File);
         Assert.NotEmpty(notMoved.Reason);
@@ -203,7 +221,8 @@ public sealed class OutputCleanerTests : IDisposable
             clock: clock);
 
         Assert.All(result.Moved, file => Assert.Equal(DateTimeKind.Utc, file.MovedAt.Kind));
-        Assert.All(result.Moved, file => Assert.Equal(start.UtcDateTime, file.MovedAt));
+        var results = result.Moved.Where(file => !file.Path.Contains("_reports")).ToList();
+        Assert.All(results, file => Assert.Equal(start.UtcDateTime, file.MovedAt));
         Assert.All(result.Moved, file => Assert.Equal(start.AddMinutes(3).UtcDateTime, file.MovedUntil));
     }
 
@@ -259,6 +278,7 @@ public sealed class OutputCleanerTests : IDisposable
     public void Question_NamesGuitarProMidiPdfUnfinishedFilesAndTheReports()
     {
         File.WriteAllText(Path.Combine(output, "Song", "Song - 01.pdf"), "x");
+        Listed(Path.Combine(output, "Song", "Song - 01.pdf"));
 
         var plan = OutputCleaner.Plan(output, input);
 
@@ -270,6 +290,7 @@ public sealed class OutputCleanerTests : IDisposable
     public void ActionText_NamesTheVerbAndTheSameNumberOfFilesAsTheQuestion()
     {
         File.WriteAllText(Path.Combine(output, "Song", "Song - 01.pdf"), "x");
+        Listed(Path.Combine(output, "Song", "Song - 01.pdf"));
 
         var plan = OutputCleaner.Plan(output, input);
 
@@ -279,9 +300,7 @@ public sealed class OutputCleanerTests : IDisposable
     [Fact]
     public void ActionText_OneFile_IsSingular()
     {
-        string folder = Path.Combine(root, "single-action");
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "a.pdf"), "x");
+        string folder = OneListedPdf("single-action");
 
         Assert.Equal("Move 1 file", OutputCleaner.Plan(folder, input).ActionText());
     }
@@ -308,11 +327,9 @@ public sealed class OutputCleanerTests : IDisposable
     [Fact]
     public void Question_OneFileOfOneKind_IsSingular()
     {
-        string folder = Path.Combine(root, "single");
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "a.pdf"), "x");
+        string folder = OneListedPdf("single");
 
-        Assert.StartsWith("Move 1 file (PDF) to the Recycle Bin?", OutputCleaner.Plan(folder, input).Question());
+        Assert.StartsWith("Move 1 file (PDF) and the reports to the Recycle Bin?", OutputCleaner.Plan(folder, input).Question());
     }
 
     [Fact]

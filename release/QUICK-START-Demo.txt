@@ -105,8 +105,8 @@ Choose a sound file, press "Find the notes", then "Check the notes" to open the 
 GOOD TO KNOW
 - While "Verify files" is on (as it is to begin with), every saved file is checked by opening it again. A file that fails the check is deleted and the
   reason is shown in the table.
-- "Delete results…" moves only the .gp, .mid and .pdf files and the reports in the save folder to the
-  Recycle Bin (use "Restore" there to get them back), and asks first.
+- "Delete results…" moves only the files that ScoreShaper wrote into the save folder, and the reports, to the
+  Recycle Bin (use "Restore" there to get them back), and asks first. Files you made or saved again stay.
 - PDF sheets are checked note by note against their part; only the sheet is tidied, the .gp and
   .mid files keep their rests as written.
 - Settings and your own presets are kept in %AppData%\ScoreShaper\.

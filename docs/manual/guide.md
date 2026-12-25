@@ -123,9 +123,12 @@ ignored.
 - **Drag parts into your music program.** Select one or several rows (hold Ctrl or Shift to select more), then drag them into a track of your music program or into a folder. A **song row** gives one MIDI file of the whole original song, with the changes of the run (for example the new key), not the parts. **Several parts** of a song arrive as one MIDI file with the parts one after another, in table order, never on top of each other; one part alone stays its own file. **Several song rows** give one file for each song, and parts you selected in addition are joined into one more file. The empty space between joined parts is set in **All settings** (the gear), on the Output page, under **Gap between dragged parts**: **No gap** (the default) or 1 to 4 bars. The files are made in the folder **MIDI for dragging** inside your save folder (a part saved only as Guitar Pro gets its MIDI there too); they stay there, so your music program project keeps finding them. A row that cannot be dragged (it was only planned, failed or was skipped, or its file is gone) is left out, and a line above the table says how many and why. **Ctrl+C**, or right-click and **Copy as MIDI**, then paste into a folder or your music program gives exactly the same files as a drag. A music program started "as administrator" cannot take a drop from a normal program: start both normally, or use **Copy as MIDI** and paste into a folder. LMMS takes no files dropped from other programs (not even from Explorer): drag or paste the parts into a folder, then use **File > Import** in LMMS.
 - **Log** (the link at the bottom of the card) opens the log on its own page: what happened, with times. **Copy** copies it and **Open report folder** opens the folder of the newest report. The same log is saved as `log.txt` in the run's `_reports` folder.
 - **Choose keys** appears in a notice when a song's key was unclear; it opens the songs with their fitting keys in place of the table. Pick a key for each song, then press **Move chosen songs**; **Back to the results** goes back.
-- **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, unfinished files
-  and `_reports`) to the Windows Recycle Bin and keeps every other file. It always asks first, in a box that names the kinds of
-  files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
+- **Delete results…** (under **More**) moves what ScoreShaper wrote into the save folder (`.gp`, `.mid`, `.pdf`, `.musicxml`,
+  `.txt`, unfinished files and `_reports`) to the Windows Recycle Bin and keeps every other file. ScoreShaper knows its own
+  files from the reports: a file that no report names, or one you saved again since, stays, and the box says how many are
+  kept. Each report folder also holds `written-files.tsv`, a list of the files that ScoreShaper wrote. Keep it: without it
+  ScoreShaper cannot be sure which of these files are its own, and leaves them alone. It always asks first, in a box that
+  names the kinds of files and how many; the red button says what it does (for example **Move 20 files**), **Cancel** or Esc closes the box and nothing moves. Use **Restore** in the Recycle Bin to bring them back. Windows needs a few hundredths of a second per file, so thousands of files take minutes: the card
   counts the files and **Stop run** stops before the next one. Afterwards the card says "No run yet".
   A file that cannot be moved (it is open in another program) stays and is named. On a drive that has no Recycle Bin
   (a network drive, a USB stick, a memory card) the question says so, and the button then deletes the files for good.
@@ -279,6 +282,18 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**. The run before watching counts only for the songs of the watched folder that have files in the present save folder, so a song of another folder with the same name never has its files written over.
+   A changed song replaces its own files, also those made on an earlier day, as long as they are as ScoreShaper wrote
+   them (it reads this from the reports in the save folder). Every other file, one you saved again since or one no report
+   names, is never written over, also with **Overwrite**, and the song's row names it. Files that an older version of
+   ScoreShaper made are never counted as a changed song's own: with **Skip** they stay, and with **Overwrite** they are
+   replaced only when the report of a single run shows that they are unchanged.
+
+### Old files after other settings
+
+When a song was made before with other settings (other part lengths, another tuning, other file types), files of the
+earlier run can stay beside the new ones. ScoreShaper does not remove them: a notice after the run says of how many songs
+such files are left, and the song's row in the report names them. A song that you rename counts as a new song; the files
+made under its old name stay until you delete them.
 
 ## Editor
 

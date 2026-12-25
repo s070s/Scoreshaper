@@ -639,7 +639,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task AskAndCleanOutputFolderAsync()
     {
-        var plan = OutputCleaner.Plan(FolderPaths.Clean(Settings.OutputFolder), FolderPaths.Clean(Settings.InputFolder));
+        CleanPlan? plan = await CountResultsAsync(FolderPaths.Clean(Settings.OutputFolder), FolderPaths.Clean(Settings.InputFolder));
+        if (plan == null)
+        {
+            return;
+        }
+
         if (plan.Problem.Length > 0)
         {
             Dialogs.ShowMessage(plan.Problem);
@@ -648,7 +653,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (plan.Files.Count == 0 && !plan.HasReports)
         {
-            Dialogs.ShowMessage("There are no results to delete in the save folder.");
+            string kept = plan.KeptCount > 0 ? $"\n\n{plan.KeptText()}" : "";
+            Dialogs.ShowMessage($"There are no results to delete in the save folder.{kept}");
             return;
         }
 

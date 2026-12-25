@@ -10,7 +10,7 @@ using GuitarProWizard.Core.Watching;
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>Runs Preview (previewOnly = true, nothing written) or Process over the input folder.</summary>
-public sealed class BatchProcessor
+public sealed partial class BatchProcessor
 {
     private static readonly double[] EstimateCheckpoints = [0.25, 0.50, 0.75];
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(1);
@@ -56,7 +56,7 @@ public sealed class BatchProcessor
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
-    private sealed class BatchRun
+    private sealed partial class BatchRun
     {
         private readonly object gate = new();
         private readonly WizardSettings settings;
@@ -84,6 +84,10 @@ public sealed class BatchProcessor
         private readonly WatchSession? watchSession;
         // Shared by the rounds of a Demo run, so two songs never take the same output name.
         private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The list of the files this run writes; null in a Preview.</summary>
+        private WrittenList? writtenList;
+        private string reportFolder = "";
+        private DateTime startedAt;
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
@@ -103,7 +107,8 @@ public sealed class BatchProcessor
         public BatchResult Run(CancellationToken cancellationToken)
         {
             token = cancellationToken;
-            DateTime startedAt = DateTime.Now;
+            startedAt = DateTime.Now;
+            writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
             var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: CancellationToken.None);
@@ -149,6 +154,8 @@ public sealed class BatchProcessor
                 log.Write("The list of saved riffs was made by another version of ScoreShaper, so a new list is started: riffs saved before can be saved once more.");
             }
 
+            earlierResults = previewOnly ? null : SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
+            FindOwnFiles();
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
                 ProcessSongs(files, sizes);
@@ -170,7 +177,7 @@ public sealed class BatchProcessor
 
             SendSongsSkippedAfterTheRun(statusesBefore);
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
-            var result = Summarize(startedAt);
+            var result = Summarize();
             Send(null, null);
             return result;
         }
@@ -280,13 +287,14 @@ public sealed class BatchProcessor
             var first = reports[index];
             var ownFiles = WatchSession.RealOutputs(first).ToHashSet(StringComparer.OrdinalIgnoreCase);
             usedPaths.ExceptWith(ownFiles);
-            ownFiles.UnionWith(watchSession?.OwnedBy(first.RelativePath) ?? Enumerable.Empty<string>());
+            ownFiles.UnionWith(OwnFilesOf(first.RelativePath) ?? Enumerable.Empty<string>());
             register?.ResetClaims(reports, songRanks);
 
             var second = CreateProcessor(index, ownFiles).Process(first.SourcePath, first.RelativePath, _ => { }, CancellationToken.None);
             CarryOver(first, second);
             second.TimeTaken += first.TimeTaken;
             KeepReplacedMarks(first, second);
+            SayWhichFilesAreKept(second);
             reports[index] = second;
             if (second.Facts != null && !LibraryChecks.HasSavedFiles(second))
             {
@@ -488,9 +496,10 @@ public sealed class BatchProcessor
                 currentFile = report.RelativePath;
             }
 
-            var finished = CreateProcessor(index, watchSession?.OwnedBy(report.RelativePath)).Process(
+            var finished = CreateProcessor(index, OwnFilesOf(report.RelativePath)).Process(
                 report.SourcePath, report.RelativePath, fraction => estimator.SetFileProgress(index, size, fraction), token);
             CarryOver(report, finished);
+            SayWhichFilesAreKept(finished);
             reports[index] = finished;
             estimator.FinishFile(index, size);
             lock (gate)
@@ -503,7 +512,25 @@ public sealed class BatchProcessor
         }
 
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
-            new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims);
+            new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index].RelativePath),
+                IsUsersFile());
+
+        private NoteWritten? NoteWrittenFor(string song) =>
+            writtenList == null ? null : (path, bytes, bars) => writtenList.Add(path, bytes, song, bars);
+
+        /// <summary>
+        /// Made at the first written file, so a run that is cut off still has its list. A watch session keeps one report folder.
+        /// </summary>
+        private string EnsureReportFolder()
+        {
+            if (reportFolder.Length == 0)
+            {
+                reportFolder = watchSession?.EnsureReportFolder(settings.Output.OutputFolder, startedAt)
+                    ?? ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
+            }
+
+            return reportFolder;
+        }
 
         /// <summary>What was known of the song before it was processed. With "Keep" a processed song can still be a copy.</summary>
         private static void CarryOver(FileReport before, FileReport after)
@@ -559,7 +586,7 @@ public sealed class BatchProcessor
                 && lost.All(part => !File.Exists(Path.Combine(settings.Input.InputFolder, PartRegister.SongPathOf(part.SameAs))));
         }
 
-        private BatchResult Summarize(DateTime startedAt)
+        private BatchResult Summarize()
         {
             var result = new BatchResult
             {
@@ -581,6 +608,7 @@ public sealed class BatchProcessor
             }
 
             AddWatchLines(result);
+            AddOldFileNotices(result);
             result.Notices.ForEach(log.Write);
             string doneWord = previewOnly ? "ready" : "done";
             log.Write($"Summary: {result.Successful} {doneWord}, {result.Failed} failed, {result.Skipped} skipped, " +
@@ -590,7 +618,7 @@ public sealed class BatchProcessor
                 return result;
             }
 
-            SaveReport(result, startedAt);
+            SaveReport(result);
             return result;
         }
 
@@ -611,7 +639,8 @@ public sealed class BatchProcessor
                     log.Write(WatchBatch.ReplacedLine(file.RelativePath));
                 }
 
-                var oldFiles = watchSession.OldFilesNotWritten(file);
+                // A file changed since it was written is already named on the song's row as kept.
+                var oldFiles = watchSession.OldFilesNotWritten(file).Except(ChangedFilesOf(file.RelativePath), StringComparer.OrdinalIgnoreCase).ToList();
                 if (oldFiles.Count > 0)
                 {
                     result.Notices.Add(WatchBatch.OldFilesKeptLine(file.RelativePath, oldFiles.Count));
@@ -649,7 +678,7 @@ public sealed class BatchProcessor
                 "To go on, move the finished songs out of the songs folder, then press Process again. " + FullVersionSentence();
         }
 
-        private void SaveReport(BatchResult result, DateTime startedAt)
+        private void SaveReport(BatchResult result)
         {
             try
             {
@@ -661,13 +690,9 @@ public sealed class BatchProcessor
                     watchSession.Add(result.Files, log.Lines);
                     reportFiles = watchSession.Files;
                     reportLog = watchSession.LogLines;
-                    result.ReportFolder = watchSession.EnsureReportFolder(settings.Output.OutputFolder, startedAt);
-                }
-                else
-                {
-                    result.ReportFolder = ReportWriter.CreateReportFolder(settings.Output.OutputFolder, startedAt);
                 }
 
+                result.ReportFolder = EnsureReportFolder();
                 ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
                 if (WantsCatalog)
                 {
@@ -703,13 +728,17 @@ public sealed class BatchProcessor
                 result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
             }
 
-            // Only songs that wrote nothing because their files were there; a song that wrote some parts was not skipped.
-            int existing = result.Files.Count(file =>
-                file.Status == FileStatus.Skipped && file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
+            // Songs with a part left alone because its files were there: skipped as a whole, or only partly written.
+            // A song whose files the watch folder left alone as the user's own is not told to choose "Overwrite": that would not change it.
+            var withExisting = result.Files
+                .Where(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason) && UsersFilesLeftAlone(file).Count == 0)
+                .ToList();
+            int existing = withExisting.Count;
             if (existing > 0)
             {
                 string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                result.AddNotice($"{songs} skipped because their files already exist. To make them again, choose \"Overwrite\" " +
+                string howMuch = withExisting.Any(file => file.Status != FileStatus.Skipped) ? " in full or in part" : "";
+                result.AddNotice($"{songs} skipped{howMuch} because their files already exist. To make them again, choose \"Overwrite\" " +
                     "under If file exists (the gear, All settings, Output page), or use More > Delete results… to move the old results to the Recycle Bin first.",
                     NoticeAction.RunAgainAndReplace);
             }

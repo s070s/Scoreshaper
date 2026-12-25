@@ -52,6 +52,7 @@ public sealed partial class MainViewModel
     private string filesText = NoRunYet;
 
     private const string NoRunYet = "No run yet";
+    private const string CountingText = "Counting the results…";
 
     [ObservableProperty]
     private string currentFile = "";
@@ -463,6 +464,40 @@ public sealed partial class MainViewModel
         KeyChoiceRows.Clear();
         IsKeysViewOpen = false;
         OnPropertyChanged(nameof(HasKeyChoices));
+    }
+
+    /// <summary>
+    /// Looks through the save folder and its reports off the window's thread, with the buttons locked. Null when the
+    /// musician stopped it: nothing is asked and nothing moves.
+    /// </summary>
+    private async Task<CleanPlan?> CountResultsAsync(string outputFolder, string inputFolder)
+    {
+        string cardTextBefore = FilesText;
+        using var stopCounting = new CancellationTokenSource();
+        cancellation = stopCounting;
+        IsStopping = false;
+        IsMovingResults = true;
+        IsRunning = true;
+        FilesText = CountingText;
+        CurrentFile = outputFolder;
+        try
+        {
+            CleanPlan plan = await Task.Run(() => OutputCleaner.Plan(outputFolder, inputFolder, stopCounting.Token));
+            return stopCounting.IsCancellationRequested ? null : plan;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            FilesText = cardTextBefore;
+            CurrentFile = "";
+            cancellation = null;
+            IsRunning = false;
+            IsMovingResults = false;
+            IsStopping = false;
+        }
     }
 
     /// <summary>

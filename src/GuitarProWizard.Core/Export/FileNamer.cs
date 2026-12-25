@@ -268,8 +268,10 @@ public static partial class FileNamer
     /// outputs of the part get the same number, so they keep matching names.
     /// </summary>
     /// <param name="ownedPaths">Files the same song made earlier (watch folder): they count as free and are written over.</param>
+    /// <param name="isUsersFile">Watch folder: true for an existing file no report vouches for, which is left alone also with Overwrite.</param>
     public static List<string?> ResolveConflicts(
-        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null)
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
+        Func<string, bool>? isUsersFile = null)
     {
         lock (usedInThisRun)
         {
@@ -277,9 +279,10 @@ public static partial class FileNamer
             bool usedBefore = paths.Any(usedInThisRun.Contains);
             bool exists = paths.Any(IsOtherSongsFile);
             bool needsNumber = usedBefore || (exists && mode == ExistingFileMode.AddNumber);
+            bool IsLeftAlone(string path) => IsOtherSongsFile(path) && (mode == ExistingFileMode.Skip || isUsersFile?.Invoke(path) == true);
             var finalPaths = needsNumber
                 ? NextFreePaths(paths, usedInThisRun, ownedPaths)
-                : paths.Select(path => IsOtherSongsFile(path) && mode == ExistingFileMode.Skip ? null : path).ToList();
+                : paths.Select(path => IsLeftAlone(path) ? null : path).ToList();
             foreach (string? finalPath in finalPaths)
             {
                 if (finalPath != null)

@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -17,7 +16,7 @@ public static class ExactCopies
         var sameSize = sortedFiles.GroupBy(SizeOrMinusOne).Where(group => group.Key >= 0 && group.Count() > 1);
         foreach (var sizeGroup in sameSize)
         {
-            var sameHash = sizeGroup.GroupBy(HashOrEmpty).Where(group => group.Key.Length > 0 && group.Count() > 1);
+            var sameHash = sizeGroup.GroupBy(FileSum.OfFile).Where(group => group.Key.Length > 0 && group.Count() > 1);
             foreach (var hashGroup in sameHash)
             {
                 AddConfirmedCopies(hashGroup.ToList(), copies);
@@ -71,19 +70,6 @@ public static class ExactCopies
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return -1;
-        }
-    }
-
-    private static string HashOrEmpty(string file)
-    {
-        try
-        {
-            using var stream = File.OpenRead(file);
-            return Convert.ToHexString(SHA256.HashData(stream));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return "";
         }
     }
 

@@ -28,7 +28,8 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 }
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
-public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null)
+public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null,
+    NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "The files already exist.";
@@ -47,6 +48,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>True when the part is also written at full speed, which is the sheet the song's PDF keeps.</summary>
     private bool fullSpeedSheetComes;
 
+    /// <summary>The part's bars as the report has them, for the list of written files ("" for the song's PDF).</summary>
+    private string partBars = "";
+
     /// <param name="trackFamilies">The family of each of the group's tracks, decided on the whole song.</param>
     /// <param name="songBook">Where the part's drawn sheet is also collected for the song's one PDF, or null when there is none.</param>
     /// <param name="songBars">The song's own bar number (1-based) of each bar of the part; the sheet numbers its lines by it.</param>
@@ -55,6 +59,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     {
         sheetFamilies = trackFamilies;
         sheetSongBars = songBars;
+        partBars = ReportWriter.BarsText(report.OriginalBars);
         fullSpeedSheetComes = variants.Any(variant => !variant.IsSpeedUp && variant.Speed == PracticeSpeeds.FullSpeed);
         var built = ScoreBuilder.Build(pool, part.Bars, group.TrackIndexes, settings.Keep, settings.Split.WriteOutRepeats);
         report.Warnings.AddRange(built.Warnings);
@@ -133,11 +138,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         Score? readPart = null;
         bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
-        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths);
+        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile);
         for (int index = 0; index < plannedPaths.Count; index++)
         {
             string plannedPath = plannedPaths[index];
             string? finalPath = finalPaths[index];
+            // Both spellings are planned: with "Add a number" the file without the number stays in use.
+            report.PlannedFiles.Add(plannedPath);
+            report.PlannedFiles.Add(finalPath ?? plannedPath);
             string extension = Path.GetExtension(plannedPath);
             bool isSheet = extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase);
             if (finalPath == null)
@@ -311,6 +319,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             throw SafeFile.Denied(finalPath, error);
         }
 
+        noteWritten?.Invoke(finalPath, bytes, partBars);
         return "";
     }
 

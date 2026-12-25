@@ -68,7 +68,10 @@ public sealed class WatchSession
     private static bool IsFromFolder(FileReport file, string songsFolder) =>
         string.Equals(Path.GetFullPath(file.SourcePath), Path.GetFullPath(Path.Combine(songsFolder, file.RelativePath)), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The files this song made earlier in the session (written over when the song changes), or null when it made none.</summary>
+    /// <summary>
+    /// The files this song made earlier as far as the session knows, or null when it made none. What may be written over is
+    /// decided by the lists in the save folder (see SavedResults), so a file changed since is never among them.
+    /// </summary>
     public IReadOnlySet<string>? OwnedBy(string song) => ownedPaths.GetValueOrDefault(song);
 
     /// <summary>Files the song made earlier that its newest run did not write again, for example because it has fewer parts now.</summary>
@@ -83,7 +86,8 @@ public sealed class WatchSession
         return owned.Where(path => !written.Contains(path) && File.Exists(path)).Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private void Remember(string song, IEnumerable<string> outputs)
+    /// <summary>Also told the song's own files of earlier days, so the old ones among them are named.</summary>
+    internal void Remember(string song, IEnumerable<string> outputs)
     {
         if (!ownedPaths.TryGetValue(song, out var owned))
         {

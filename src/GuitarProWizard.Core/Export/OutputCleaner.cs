@@ -16,6 +16,12 @@ public sealed class CleanPlan
     public bool HasReports { get; set; }
     public string Problem { get; set; } = "";
 
+    /// <summary>For each report folder, the planned files it names; it stays while one of them is still there.</summary>
+    public Dictionary<string, List<string>> NamedByReport { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Guitar Pro, MIDI, PDF, MusicXML and text files that stay: no report names them, or they were changed later.</summary>
+    public int KeptCount { get; set; }
+
     /// <summary>Every file that will be moved: the planned files and the report files.</summary>
     public int TotalFiles => Files.Count + ReportFiles.Count;
 
@@ -25,6 +31,8 @@ public sealed class CleanPlan
     public int GuitarProCount { get; set; }
     public int MidiCount { get; set; }
     public int PdfCount { get; set; }
+    public int MusicXmlCount { get; set; }
+    public int TextTabCount { get; set; }
     public int UnfinishedCount { get; set; }
 
     /// <summary>The question asked before anything is removed; it names every kind of file that goes.</summary>
@@ -32,13 +40,26 @@ public sealed class CleanPlan
     {
         string reportsText = HasReports ? " and the reports" : "";
         string what = Files.Count == 0 ? "the reports" : $"{FilesText()}{reportsText}";
+        string kept = KeptCount > 0 ? $"{KeptText()}\n\n" : "";
         if (!HasRecycleBin)
         {
             return $"Delete {what} for good?\n\nThe save folder is on a drive with no Recycle Bin (a network drive, a USB stick or a memory card), " +
-                $"so they cannot be brought back.\n\n{Folder}";
+                $"so they cannot be brought back.\n\n{kept}{Folder}";
         }
 
-        return $"Move {what} to the Recycle Bin?\n\n{Folder}\n\nOther files in that folder are kept. You can bring the moved files back from the Recycle Bin.";
+        return $"Move {what} to the Recycle Bin?\n\n{Folder}\n\n{kept}Other files in that folder are kept. You can bring the moved files back from the Recycle Bin.";
+    }
+
+    /// <summary>How many files stay and why; "" when none.</summary>
+    public string KeptText()
+    {
+        const string Kinds = "Guitar Pro, MIDI, PDF, MusicXML or text";
+        return KeptCount switch
+        {
+            0 => "",
+            1 => $"1 other {Kinds} file is kept: no report names it, or it was changed later.",
+            _ => $"{KeptCount} other {Kinds} files are kept: no report names them, or they were changed later.",
+        };
     }
 
     /// <summary>The text of the question's main button: "Move 20 files", "Move the reports" or, with no Recycle Bin, "Delete 20 files".</summary>
@@ -63,25 +84,12 @@ public sealed class CleanPlan
 
     private IEnumerable<string> KindNames()
     {
-        if (GuitarProCount > 0)
-        {
-            yield return "Guitar Pro";
-        }
-
-        if (MidiCount > 0)
-        {
-            yield return "MIDI";
-        }
-
-        if (PdfCount > 0)
-        {
-            yield return "PDF";
-        }
-
-        if (UnfinishedCount > 0)
-        {
-            yield return "unfinished";
-        }
+        (int Count, string Name)[] kinds =
+        [
+            (GuitarProCount, "Guitar Pro"), (MidiCount, "MIDI"), (PdfCount, "PDF"), (MusicXmlCount, "MusicXML"),
+            (TextTabCount, "text tab"), (UnfinishedCount, "unfinished"),
+        ];
+        return kinds.Where(kind => kind.Count > 0).Select(kind => kind.Name);
     }
 }
 
@@ -108,17 +116,22 @@ public sealed class CleanResult
 }
 
 /// <summary>
-/// Moves what this app writes into the output folder to the Recycle Bin: Guitar Pro (.gp), MIDI (.mid) and PDF sheet (.pdf)
-/// files, unfinished temporary files and the files of the _reports folder. Other files are kept; folders left empty are removed.
+/// Moves what this app wrote into the output folder to the Recycle Bin: the files a report vouches for (see SavedResults),
+/// the MIDI made for dragging, unfinished temporary files and the files of the _reports folder. Every other file is the
+/// user's own and is kept; folders left empty are removed.
 /// </summary>
 public static class OutputCleaner
 {
     /// <summary>Files handed to Windows in one Recycle Bin call.</summary>
     private const int FilesPerCall = 200;
 
-    private static readonly string[] OutputExtensions = [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, PartWriter.TemporarySuffix];
+    private const string FolderLostReason = "The save folder cannot be reached.";
 
-    public static CleanPlan Plan(string outputFolder, string inputFolder)
+    private static readonly string[] ResultExtensions =
+        [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, MusicXmlWriter.Extension, TextTabWriter.Extension];
+
+    /// <param name="cancellationToken">Stops the look through the folder; it then throws OperationCanceledException.</param>
+    public static CleanPlan Plan(string outputFolder, string inputFolder, CancellationToken cancellationToken = default)
     {
         var plan = new CleanPlan { Folder = outputFolder };
         plan.Problem = FindProblem(outputFolder, inputFolder);
@@ -128,49 +141,95 @@ public static class OutputCleaner
         }
 
         plan.HasRecycleBin = RecycleBin.HasRecycleBin(outputFolder);
+        var saved = SavedResults.Read(outputFolder, cancellationToken);
         foreach (string file in Directory.EnumerateFiles(outputFolder, "*", SearchOption.AllDirectories))
         {
-            if (IsReportFile(outputFolder, file))
-            {
-                plan.HasReports = true;
-                plan.ReportFiles.Add(file);
-                continue;
-            }
-
-            string extension = Path.GetExtension(file);
-            if (OutputExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
-            {
-                plan.Files.Add(file);
-                CountKind(plan, extension);
-            }
+            cancellationToken.ThrowIfCancellationRequested();
+            AddToPlan(plan, saved, file);
         }
 
         return plan;
     }
 
+    private static void AddToPlan(CleanPlan plan, SavedResults saved, string file)
+    {
+        if (IsInFolder(plan.Folder, ReportWriter.ReportsFolderName, file))
+        {
+            // A report nobody could read may name files that are still there, so it stays.
+            if (saved.IsOfUnreadableReport(file))
+            {
+                return;
+            }
+
+            plan.HasReports = true;
+            plan.ReportFiles.Add(file);
+            return;
+        }
+
+        string extension = Path.GetExtension(file);
+        bool isUnfinished = extension.Equals(PartWriter.TemporarySuffix, StringComparison.OrdinalIgnoreCase);
+        if (!isUnfinished && !ResultExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        bool isForDragging = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase)
+            && IsInFolder(plan.Folder, DragMidi.FolderName, file);
+        if (!isUnfinished && !isForDragging && !saved.IsUntouched(file))
+        {
+            plan.KeptCount++;
+            return;
+        }
+
+        plan.Files.Add(file);
+        CountKind(plan, extension);
+        foreach (string reportFolder in saved.Naming(file).Select(entry => entry.ReportFolder).Distinct())
+        {
+            NoteNamedFile(plan, reportFolder, file);
+        }
+    }
+
+    private static void NoteNamedFile(CleanPlan plan, string reportFolder, string file)
+    {
+        string folder = Path.GetFullPath(reportFolder);
+        if (!plan.NamedByReport.TryGetValue(folder, out var named))
+        {
+            named = [];
+            plan.NamedByReport[folder] = named;
+        }
+
+        named.Add(file);
+    }
+
     private static void CountKind(CleanPlan plan, string extension)
     {
-        if (extension.Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        switch (extension.ToLowerInvariant())
         {
-            plan.GuitarProCount++;
-        }
-        else if (extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase))
-        {
-            plan.MidiCount++;
-        }
-        else if (extension.Equals(Sheets.SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
-        {
-            plan.PdfCount++;
-        }
-        else
-        {
-            plan.UnfinishedCount++;
+            case GuitarProWriter.Extension:
+                plan.GuitarProCount++;
+                break;
+            case MidiWriter.Extension:
+                plan.MidiCount++;
+                break;
+            case Sheets.SheetWriter.Extension:
+                plan.PdfCount++;
+                break;
+            case MusicXmlWriter.Extension:
+                plan.MusicXmlCount++;
+                break;
+            case TextTabWriter.Extension:
+                plan.TextTabCount++;
+                break;
+            default:
+                plan.UnfinishedCount++;
+                break;
         }
     }
 
     /// <summary>
-    /// Moves the planned files and the report files to the Recycle Bin (deletes them for good on a drive that has none, which
-    /// the question said first), then removes empty folders. A file that cannot be moved stays and is named in the result.
+    /// Moves the planned files and then the report files to the Recycle Bin (deletes them for good on a drive that has none,
+    /// which the question said first), then removes empty folders. A file that cannot be moved stays and is named in the result,
+    /// and the reports that name it stay too.
     /// </summary>
     /// <param name="moveMany">Moves a group of files at once; returns "" when all were moved, otherwise why not. Null = the real Recycle Bin (tests pass their own).</param>
     /// <param name="moveOne">Moves one file; used again for each file of a group that failed, so a locked file is named. Null = the real Recycle Bin.</param>
@@ -186,75 +245,128 @@ public static class OutputCleaner
             throw new InvalidOperationException(plan.Problem);
         }
 
-        Func<IReadOnlyList<string>, string> removeMany = moveMany ?? RecycleBin.MoveMany;
-        Func<string, string> removeOne = plan.HasRecycleBin ? moveOne ?? RecycleBin.Move : DeleteForGood;
-        var result = new CleanResult { DeletedForGood = !plan.HasRecycleBin };
-        TimeProvider time = clock ?? TimeProvider.System;
-        int done = 0;
-        foreach (string[] group in plan.Files.Concat(plan.ReportFiles).Chunk(FilesPerCall))
+        var run = new CleanRun(plan, moveMany ?? RecycleBin.MoveMany,
+            plan.HasRecycleBin ? moveOne ?? RecycleBin.Move : DeleteForGood,
+            progress, clock ?? TimeProvider.System, cancellationToken);
+        run.Remove(plan.Files);
+        // When the save folder went away, nobody knows which files are still there, so every report stays.
+        if (!run.FolderWasLost)
         {
-            if (cancellationToken.IsCancellationRequested)
+            run.Remove(ReportsFreeToGo(plan));
+            RemoveEmptyFolders(plan.Folder);
+        }
+
+        return run.Result;
+    }
+
+    /// <summary>The report files, without those of a report folder that names a file which is still in the save folder.</summary>
+    private static List<string> ReportsFreeToGo(CleanPlan plan)
+    {
+        var held = plan.NamedByReport.Where(report => report.Value.Any(File.Exists))
+            .Select(report => report.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return plan.ReportFiles.Where(file => !held.Contains(Path.GetFullPath(Path.GetDirectoryName(file) ?? ""))).ToList();
+    }
+
+    /// <summary>One clean-up: the result, how many files are done, and whether the save folder went away.</summary>
+    private sealed class CleanRun(
+        CleanPlan plan, Func<IReadOnlyList<string>, string> removeMany, Func<string, string> removeOne,
+        IProgress<int>? progress, TimeProvider time, CancellationToken cancellationToken)
+    {
+        private int done;
+
+        public CleanResult Result { get; } = new() { DeletedForGood = !plan.HasRecycleBin };
+
+        public bool FolderWasLost { get; private set; }
+
+        public void Remove(IReadOnlyList<string> files)
+        {
+            foreach (string[] group in files.Chunk(FilesPerCall))
             {
-                result.WasStopped = true;
-                break;
+                if (Result.WasStopped || cancellationToken.IsCancellationRequested)
+                {
+                    Result.WasStopped = true;
+                    return;
+                }
+
+                RemoveGroup(group);
+                done += group.Length;
+                progress?.Report(done);
+            }
+        }
+
+        private void RemoveGroup(string[] group)
+        {
+            if (FolderWasLost)
+            {
+                NoteNotReached(group);
+                return;
             }
 
             DateTime groupStart = time.GetUtcNow().UtcDateTime;
             bool allMoved = plan.HasRecycleBin && removeMany(group).Length == 0;
-            if (allMoved)
+            if (!allMoved)
             {
-                result.Removed += group.Length;
-                NoteMoved(group, groupStart, time, result);
-            }
-            else
-            {
-                RemoveOneByOne(group, removeOne, groupStart, time, result);
+                RemoveOneByOne(group, groupStart);
+                return;
             }
 
-            done += group.Length;
-            progress?.Report(done);
+            Result.Removed += group.Length;
+            NoteMoved(group, groupStart);
         }
 
-        RemoveEmptyFolders(plan.Folder);
-        return result;
-    }
+        private void NoteNotReached(IEnumerable<string> files) =>
+            Result.NotMoved.AddRange(files.Select(file => (file, FolderLostReason)));
 
-    /// <summary>The Recycle Bin keeps the time of each move; it lies between the start of the call and now, which is all Undo needs.</summary>
-    private static void NoteMoved(IEnumerable<string> files, DateTime callStart, TimeProvider time, CleanResult result)
-    {
-        if (result.DeletedForGood)
+        /// <summary>The Recycle Bin keeps the time of each move; it lies between the start of the call and now, which is all Undo needs.</summary>
+        private void NoteMoved(IEnumerable<string> files, DateTime callStart)
         {
-            return;
-        }
-
-        DateTime callEnd = time.GetUtcNow().UtcDateTime;
-        result.Moved.AddRange(files.Select(file => new MovedFile(file, callStart, callEnd)));
-    }
-
-    /// <summary>After a failed group call (or without a Recycle Bin): each file on its own, so the ones that cannot go are named.</summary>
-    private static void RemoveOneByOne(string[] group, Func<string, string> removeOne, DateTime groupStart, TimeProvider time, CleanResult result)
-    {
-        foreach (string file in group)
-        {
-            // The failed group call may have moved some of them already.
-            if (!File.Exists(file))
+            if (Result.DeletedForGood)
             {
-                result.Removed++;
-                NoteMoved([file], groupStart, time, result);
-                continue;
+                return;
             }
 
+            DateTime callEnd = time.GetUtcNow().UtcDateTime;
+            Result.Moved.AddRange(files.Select(file => new MovedFile(file, callStart, callEnd)));
+        }
+
+        /// <summary>After a failed group call (or without a Recycle Bin): each file on its own, so the ones that cannot go are named.</summary>
+        private void RemoveOneByOne(string[] group, DateTime groupStart)
+        {
+            for (int index = 0; index < group.Length; index++)
+            {
+                string file = group[index];
+                if (File.Exists(file))
+                {
+                    RemoveFile(file);
+                    continue;
+                }
+
+                // A file that is not found was moved by the failed group call, unless the whole folder is out of reach.
+                if (!Directory.Exists(plan.Folder))
+                {
+                    FolderWasLost = true;
+                    NoteNotReached(group.Skip(index));
+                    return;
+                }
+
+                Result.Removed++;
+                NoteMoved([file], groupStart);
+            }
+        }
+
+        private void RemoveFile(string file)
+        {
             DateTime callStart = time.GetUtcNow().UtcDateTime;
             string problem = removeOne(file);
-            if (problem.Length == 0)
+            if (problem.Length > 0)
             {
-                result.Removed++;
-                NoteMoved([file], callStart, time, result);
+                Result.NotMoved.Add((file, problem));
+                return;
             }
-            else
-            {
-                result.NotMoved.Add((file, problem));
-            }
+
+            Result.Removed++;
+            NoteMoved([file], callStart);
         }
     }
 
@@ -293,8 +405,9 @@ public static class OutputCleaner
             : "";
     }
 
-    private static bool IsReportFile(string outputFolder, string file) =>
-        SourceScanner.IsSameOrInside(Path.GetDirectoryName(file) ?? "", Path.Combine(outputFolder, ReportWriter.ReportsFolderName));
+    /// <summary>True when the file lies in the named folder of the save folder, at any depth.</summary>
+    private static bool IsInFolder(string outputFolder, string folderName, string file) =>
+        SourceScanner.IsSameOrInside(Path.GetDirectoryName(file) ?? "", Path.Combine(outputFolder, folderName));
 
     /// <summary>Deepest folders first, so a folder emptied by its subfolders is removed too. The output folder stays.</summary>
     private static void RemoveEmptyFolders(string outputFolder)

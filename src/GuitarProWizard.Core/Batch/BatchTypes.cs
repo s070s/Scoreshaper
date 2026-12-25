@@ -29,6 +29,8 @@ public sealed class PartReport
     public List<string> Outputs { get; set; } = [];
     /// <summary>Full paths of the files that were there already, so this part left them alone.</summary>
     public List<string> ExistingFiles { get; } = [];
+    /// <summary>Full paths the run planned for this part, written or not, so files of earlier runs can be told apart.</summary>
+    public List<string> PlannedFiles { get; } = [];
     /// <summary>Original 1-based bar numbers, e.g. "1-16" or "1-8, 13-16".</summary>
     public string OriginalBars { get; set; } = "";
     public string Section { get; set; } = "";
@@ -140,6 +142,9 @@ public sealed class FileReport
 
     /// <summary>The song's own PDF with every part ("One PDF per song"): its path, the "exists, skipped" note, or "" when there is none.</summary>
     public string SongSheet { get; set; } = "";
+
+    /// <summary>The full path the run planned for the song's PDF, or "" when it makes none.</summary>
+    public string PlannedSongSheet { get; set; } = "";
 
     /// <summary>The key after a pitch change ("" = unchanged).</summary>
     public string KeyAfter { get; set; } = "";

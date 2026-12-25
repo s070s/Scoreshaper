@@ -13,6 +13,8 @@ public static class ReportWriter
     public const string ReportsFolderName = "_reports";
     public const string ReportFileName = "report.csv";
     public const string LogFileName = "log.txt";
+    /// <summary>The list of the files a run wrote, beside report.csv (see WrittenList).</summary>
+    public const string WrittenFilesName = "written-files.tsv";
 
     private static readonly string[] Header =
     [
@@ -85,7 +87,8 @@ public static class ReportWriter
         return isInside ? Path.GetRelativePath(outputFolder, output) : output;
     }
 
-    private static string BarsText(string originalBars) => originalBars.Length > 0 ? "bars " + originalBars : "";
+    /// <summary>A part's bars as the Bars column has them.</summary>
+    internal static string BarsText(string originalBars) => originalBars.Length > 0 ? "bars " + originalBars : "";
 
     private static string Seconds(TimeSpan time) =>
         time.TotalSeconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
