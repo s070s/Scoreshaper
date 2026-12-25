@@ -62,6 +62,34 @@ public sealed class Selection
     /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
     public BeatPosition? Anchor { get; private set; }
 
+    // The beat the last extension went to; null when the selection was made another way (SecondEnd then takes its last beat).
+    private BeatPosition? secondEnd;
+
+    /// <summary>
+    /// The end of the selection away from the anchor, where Shift and an arrow go on: the beat the last extension went to, else the last selected beat in
+    /// time. Null when nothing is selected.
+    /// </summary>
+    public Beat? SecondEnd(Score score)
+    {
+        if (items.Count == 0)
+        {
+            return null;
+        }
+
+        var kept = secondEnd is null ? null : Find(score, secondEnd);
+        return kept ?? InTimeOrder(score).LastOrDefault();
+    }
+
+    private IEnumerable<Beat> InTimeOrder(Score score) =>
+        items.Select(item => Find(score, item.Position)).OfType<Beat>().OrderBy(TimeOf).ThenBy(TrackOf);
+
+    // Notes picked as a group (a box) have their ends at the first and the last of them in time.
+    private void AnchorAtFirstNote(Score score)
+    {
+        secondEnd = null;
+        Anchor = InTimeOrder(score).Select(BeatPosition.Of).FirstOrDefault();
+    }
+
     // The copy of the items that was handed out last; null after a change of the selection, so the next reader gets a new one.
     private IReadOnlyList<SelectedItem>? handedOut;
 
@@ -75,6 +103,7 @@ public sealed class Selection
         handedOut = null;
         items.Clear();
         Anchor = null;
+        secondEnd = null;
         lastInversion = null;
     }
 
@@ -119,6 +148,7 @@ public sealed class Selection
         var item = new SelectedItem(BeatPosition.Of(beat), note is null ? null : NoteKey(note));
         var wholeBeat = item with { NoteKey = null };
         handedOut = null;
+        secondEnd = item.Position;
         if (note is not null && items.Remove(wholeBeat))
         {
             items.AddRange(beat.Notes.Where(other => other != note).Select(other => new SelectedItem(item.Position, NoteKey(other))));
@@ -147,6 +177,8 @@ public sealed class Selection
         {
             Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
         }
+
+        AnchorAtFirstNote(score);
     }
 
     /// <summary>These notes only: replaces the selection, or with <paramref name="add"/> (Ctrl) joins it.</summary>
@@ -157,9 +189,16 @@ public sealed class Selection
             Clear();
         }
 
+        Score? score = null;
         foreach (var note in notes)
         {
+            score = note.Beat.Voice.Bar.Staff.Track.Score;
             Add(new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note)));
+        }
+
+        if (score is not null)
+        {
+            AnchorAtFirstNote(score);
         }
     }
 
@@ -191,6 +230,7 @@ public sealed class Selection
         items.AddRange(combined);
         bool anchorKept = anchor is not null && items.Any(item => item.Position == anchor);
         Anchor = anchorKept ? anchor : items.Select(item => item.Position).FirstOrDefault();
+        secondEnd = null;
         return "";
     }
 
@@ -262,6 +302,7 @@ public sealed class Selection
         items.Clear();
         items.AddRange(saved);
         Anchor = anchor;
+        secondEnd = null;
     }
 
     /// <summary>Whole bars (every beat of every voice and staff) in the given tracks; tracks and bars are 0-based, ends included.</summary>
@@ -295,6 +336,7 @@ public sealed class Selection
         var keptAnchor = BeatPosition.Of(anchor);
         SelectWholeBeats(beats);
         Anchor = keptAnchor;
+        secondEnd = BeatPosition.Of(target);
     }
 
     public void SelectTrack(Track track)
@@ -318,6 +360,11 @@ public sealed class Selection
         if (Anchor is not null && Find(score, Anchor) is null)
         {
             Anchor = null;
+        }
+
+        if (secondEnd is not null && Find(score, secondEnd) is null)
+        {
+            secondEnd = null;
         }
     }
 

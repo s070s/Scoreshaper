@@ -77,6 +77,59 @@ public class EditorMenuTests
         Assert.Null(menu.Select(null, null));
     }
 
+    private const string TwoVoices = "\\title \"Voices\" . :4 1.6 2.6 3.6 4.6 | 1.6 2.6 3.6 4.6 | \\voice 5.5 6.5 7.5 8.5 | r r r r |";
+
+    private static (EditorScreen Screen, EditorMenu Menu, EditorKeyActions Keys) OpenTwoVoices()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoVoices), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        var keys = new EditorKeyActions(screen, toolbar);
+        return (screen, new EditorMenu(screen, toolbar, keys), keys);
+    }
+
+    private static Beat VoiceBeat(EditorScreen screen, int bar, int voice, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats[beat];
+
+    [Fact]
+    public void Select_ANoteOfAnotherVoice_PutsTheCursorInThatVoice()
+    {
+        var (screen, menu, _) = OpenTwoVoices();
+
+        menu.Select(HitOn(VoiceBeat(screen, 0, 1, 2)), 0);
+
+        Assert.Equal(new BeatPosition(0, 0, 0, 1, 2), screen.Cursor.Position);
+
+        menu.Select(HitOn(VoiceBeat(screen, 0, 0, 3)), 0);
+
+        Assert.Equal(new BeatPosition(0, 0, 0, 0, 3), screen.Cursor.Position);
+    }
+
+    [Fact]
+    public void Select_ARestOfVoice2_ThenPaste_PutsTheCopiedNoteThere()
+    {
+        var (screen, menu, keys) = OpenTwoVoices();
+        screen.Selection.SelectBeat(VoiceBeat(screen, 0, 0, 0));
+        Assert.True(keys.Do(EditorAction.Copy).Success);
+        screen.Selection.Clear();
+
+        menu.Select(new Hit(1, StaffKind.Tab, VoiceBeat(screen, 1, 1, 2), null, 5, null), 0);
+        screen.Selection.Clear();
+        Assert.True(keys.Do(EditorAction.Paste).Success);
+
+        Assert.Equal(1, (int)Assert.Single(VoiceBeat(screen, 1, 1, 2).Notes).Fret);
+        Assert.Equal(1, (int)VoiceBeat(screen, 0, 0, 0).Notes[0].Fret);
+    }
+
+    [Fact]
+    public void MoveTo_AsPlayingDoes_LeavesTheActiveVoiceAsItWas()
+    {
+        var (screen, _, _) = OpenTwoVoices();
+        screen.Cursor.SetVoice(2);
+
+        screen.Cursor.MoveTo(VoiceBeat(screen, 1, 0, 0), StaffKind.Tab, null, null);
+
+        Assert.Equal(1, screen.Cursor.ActiveVoice);
+    }
+
     [Fact]
     public void Select_ANoteThatIsAlreadySelectedKeepsTheWholeSelection()
     {

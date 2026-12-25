@@ -208,12 +208,17 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         var start = screen.Cursor.CurrentBeat;
         if (start is null)
         {
+        if (screen.Selection.SecondEnd(screen.Score) is { } end)
+        {
+            screen.Cursor.MoveToBeat(end);
+        }
+
             return EditResult.Refused(NothingHere);
         }
 
         if (screen.Selection.IsEmpty)
         {
-            screen.Selection.SelectBeat(start);
+            screen.Cursor.MoveToBeat(target);
         }
 
         move();

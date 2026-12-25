@@ -200,6 +200,31 @@ public sealed class EditorCursor
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
     }
 
+    /// <summary>
+    /// Moves to the spot a click found, in its voice: a note of any voice, or a beat found in voice 2 to 4, makes that voice the active one; an empty spot
+    /// of voice 1's fallback keeps the active voice.
+    /// </summary>
+    public void MoveToHit(Hit hit)
+    {
+        if (hit.Note is not null || hit.Beat.Voice.Index > 0)
+        {
+            SetVoice((int)hit.Beat.Voice.Index + 1);
+        }
+
+        MoveTo(hit.Beat, hit.Kind, hit.StringNumber, hit.Pitch);
+    }
+
+    /// <summary>Puts the cursor on exactly this beat; the active voice changes only when the beat cannot be reached in it.</summary>
+    public void MoveToBeat(Beat beat)
+    {
+        MoveTo(beat, Kind, null, null);
+        if (CurrentBeat != beat)
+        {
+            SetVoice((int)beat.Voice.Index + 1);
+            MoveTo(beat, Kind, null, null);
+        }
+    }
+
     /// <summary>Moves to the first beat of the bar (clamped into the song), and to the track and its staff when they are given.</summary>
     public void GoToBar(int bar, int? track = null, int? staff = null)
     {

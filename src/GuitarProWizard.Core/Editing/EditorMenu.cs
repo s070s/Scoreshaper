@@ -56,10 +56,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             return MenuTarget.Track;
         }
 
-        if (hit.Beat.Voice.Index == 0)
-        {
-            Cursor.MoveTo(hit.Beat, hit.Kind, hit.StringNumber, hit.Pitch);
-        }
+        Cursor.MoveToHit(hit);
 
         if (IsInSelection(hit))
         {

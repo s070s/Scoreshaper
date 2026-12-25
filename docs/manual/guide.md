@@ -613,7 +613,8 @@ While you hold keys, the message line names the chord they make.
 ### Select, copy and delete
 
 - Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
-  beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**. Drag
+  beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**; with a selection,
+  also one made by a drag or a box, they make it longer or shorter. Drag
   to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
   A drag, **Shift** and a click and **Invert selection** take only the tracks that are shown, never a hidden track between them.
 - The selection stays on its notes and beats when a change moves them: to another string or place (**Transpose**, **Refret**, a new tuning, **Half/double
