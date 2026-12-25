@@ -491,13 +491,38 @@ public sealed class RollChangeCommand(
             items[index] = new SelectedItem(result.Position, result.NoteKey);
             var beat = Selection.Find(score, result.Position);
             long start = beat is null ? 0 : (long)Math.Round(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
-            if (beat is not null && plans[index].Velocity is { } velocity && !startsWithNotes.Contains(start))
+            if (beat is null)
+            {
+                continue;
+            }
+
+            if (plans[index].Velocity is { } velocity && !startsWithNotes.Contains(start))
             {
                 SetDynamics(beat, NotePerformanceRounding.NearestDynamics(velocity));
             }
+
+            GiveTiedPiecesTheDynamic(Selection.NoteByKey(beat, result.NoteKey));
         }
 
         placed = [.. items.OfType<SelectedItem>()];
+    }
+
+    /// <summary>
+    /// A tied piece sounds on as its note started, so it takes the loudness of the first beat (else a stray mark is drawn under the tie). A beat
+    /// where another note starts keeps its own.
+    /// </summary>
+    private static void GiveTiedPiecesTheDynamic(Note? first)
+    {
+        if (first is null)
+        {
+            return;
+        }
+
+        var tiedBeats = SkipRules.TieOf(first).Skip(1).Select(piece => piece.Beat).Where(beat => beat.Notes.All(note => note.IsTieDestination));
+        foreach (var beat in tiedBeats)
+        {
+            SetDynamics(beat, first.Beat.Dynamics);
+        }
     }
 
     private static void SetDynamics(Beat beat, DynamicValue dynamics)

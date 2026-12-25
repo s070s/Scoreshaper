@@ -14,6 +14,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     private const int NoTuplet = -1; // alphaTab's value for a beat that is not in a tuplet
 
     private double nextBeatId = firstBeatId;
+    private List<Beat> lastBuilt = [];
     private long[]? latestEndUpTo;
 
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
@@ -36,6 +37,11 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             oldBeats.TryGetValue(piece.Start, out var old);
             var style = StyleFor(piece, old, ref continuationStyle);
+            if (old is null)
+            {
+                TakeWhatGoesOn(style, SoundingAt(piece.Start, oldBeats), BeatBeforeNew(made, bar, voice));
+            }
+
             // A rest keeps the marks it had (a golpe or dead slap on a rest); a rest where notes were gets none of theirs.
             var restEffects = old is { Notes.Count: 0 } ? BeatEffects.Of(old) : null;
             BeatEffects.Apply(style, EffectsOf(piece) ?? restEffects);
@@ -48,7 +54,54 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             made.Add(beat);
         }
 
+        lastBuilt = made;
         return made;
+    }
+
+    // ----- What goes on through time -----
+
+    /// <summary>
+    /// A beat that no old beat started is no blank beat: it keeps the loudness of the beat before it (else a stray mark is drawn, R3-D03-007),
+    /// and the hairpin and octave line of the old beat that sounded at its start (else the line breaks in two, R4-E14-004).
+    /// <see cref="RhythmCommand.GiveRunningMarks(Beat)"/> is not used: it wants the mark on both sides, so the last beat of a line would lose it.
+    /// </summary>
+    private static void TakeWhatGoesOn(Beat beat, Beat? sounding, Beat? before)
+    {
+        beat.Crescendo = sounding?.Crescendo ?? CrescendoType.None;
+        beat.Ottava = sounding?.Ottava ?? Ottavia.Regular;
+        if (before is not null)
+        {
+            beat.Dynamics = before.Dynamics;
+        }
+    }
+
+    private static Beat? SoundingAt(long tick, IReadOnlyDictionary<long, Beat> oldBeats) =>
+        oldBeats.Where(entry => entry.Key < tick).OrderByDescending(entry => entry.Key).Select(entry => entry.Value).FirstOrDefault();
+
+    /// <summary>
+    /// The beat whose loudness a new beat goes on with: the last one with notes before it, in the bar or the bar before (a rest may only hold the
+    /// mark of a note that was moved away), else the rest before it.
+    /// </summary>
+    private Beat? BeatBeforeNew(List<Beat> made, BarSpan bar, Voice voice) =>
+        made.LastOrDefault(HasNotes) ?? BeatsOfBarBefore(bar, voice).LastOrDefault(HasNotes) ?? made.LastOrDefault() ?? BeatsOfBarBefore(bar, voice).LastOrDefault();
+
+    private static bool HasNotes(Beat beat) => beat.Notes.Count > 0;
+
+    /// <summary>The beats of the bar before: those just made anew, else as they stand in the song.</summary>
+    private IEnumerable<Beat> BeatsOfBarBefore(BarSpan bar, Voice voice)
+    {
+        if (bar.Index == 0)
+        {
+            return [];
+        }
+
+        var barBefore = staff.Bars[bar.Index - 1];
+        if (lastBuilt.Count > 0 && lastBuilt[0].Voice.Bar == barBefore)
+        {
+            return lastBuilt;
+        }
+
+        return barBefore.Voices.ElementAtOrDefault((int)voice.Index)?.Beats.Where(beat => !beat.IsEmpty) ?? [];
     }
 
     // ----- Pieces -----
