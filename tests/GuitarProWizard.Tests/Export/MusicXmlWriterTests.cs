@@ -8,6 +8,10 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Export;
 
@@ -257,6 +261,73 @@ public sealed class MusicXmlWriterTests : IDisposable
         AssertSameNotes(score);
         Assert.Contains("<tie type=\"stop\"", Text(score));
         Assert.Contains("<tied type=\"start\"", Text(score));
+    }
+
+    /// <summary>What the MIDI file sounds: each note with its pitch, its start and its length, so a tie joined to the wrong note shows.</summary>
+    private static List<(int Pitch, long Start, long Length)> Sounds(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Select(note => ((int)note.NoteNumber, note.Time, note.Length)).Order()];
+
+    /// <summary>The song has the same notes, strings, frets and lengths after the MusicXML file, and still after a save as .gp.</summary>
+    private static void AssertSameHeldNotes(Score score, Score read)
+    {
+        foreach (var reopened in new[] { read, TestSongs.RoundTrip(read) })
+        {
+            Assert.Equal(Beats(score), Beats(reopened));
+            Assert.Equal(Sounds(score), Sounds(reopened));
+        }
+    }
+
+    [Theory]
+    [InlineData(":4 (0.1 5.2) (-.1 -.2) :2 (-.1 -.2) |")]
+    [InlineData("r :2 (0.1 5.2) :4 (-.1 -.2) | :4 (-.1 -.2) (-.1 -.2) r r |")]
+    [InlineData("\\voice :4 0.1 -.1 -.1 r \\voice :4 5.2 -.2 -.2 r")]
+    public void RoundTrip_TwoHeldNotesOfTheSamePitch_KeepTheirStringsFretsAndLengths(string bars)
+    {
+        var score = Song(bars);
+
+        AssertSameHeldNotes(score, ThroughMusicXml(score));
+    }
+
+    [Fact]
+    public void RoundTrip_ATieFromOneVoiceToAnother_Stays()
+    {
+        static string Quarter(int voice, string content) => $"<note>{content}<duration>1</duration><voice>{voice}</voice><type>quarter</type></note>";
+        static string Held(string type) => $"<pitch><step>C</step><octave>4</octave></pitch><tie type=\"{type}\"/>";
+        static string Marked(string type) => $"<notations><tied type=\"{type}\"/></notations>";
+        const string attributes = "<attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>";
+        string first = $"<note>{Held("start")}<duration>1</duration><voice>1</voice><type>quarter</type>{Marked("start")}</note>" + Quarter(1, "<rest/>");
+        string second = Quarter(2, "<rest/>") + $"<note>{Held("stop")}<duration>1</duration><voice>2</voice><type>quarter</type>{Marked("stop")}</note>";
+        var score = ScoreReader.Load(Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
+            "<part-list><score-part id=\"P1\"><part-name>Flute</part-name></score-part></part-list><part id=\"P1\">" +
+            $"<measure number=\"1\">{attributes}{first}<backup><duration>2</duration></backup>{second}</measure></part></score-partwise>"));
+        var sound = Assert.Single(Sounds(score));
+
+        var read = ThroughMusicXml(score);
+
+        // Only as far as MusicXML: a .gp file does not say which voice a held note comes from.
+        Assert.Equal(2 * 960, sound.Length);
+        Assert.Equal(Beats(score), Beats(read));
+        Assert.Equal(Sounds(score), Sounds(read));
+    }
+
+    [Fact]
+    public void RoundTrip_APianoWithHeldNotesOnBothStaves_IsUnchanged()
+    {
+        static string Half(string step, int octave, int voice, int staff, string tie) =>
+            $"<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>2</duration><voice>{voice}</voice><type>half</type>" +
+            $"<staff>{staff}</staff><notations><tied type=\"{tie}\"/></notations></note>";
+        const string attributes = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves>" +
+            "<clef number=\"1\"><sign>G</sign><line>2</line></clef><clef number=\"2\"><sign>F</sign><line>4</line></clef></attributes>";
+        string bar = Half("C", 4, 1, 1, "start") + Half("C", 4, 1, 1, "stop") + "<backup><duration>4</duration></backup>" +
+            Half("C", 3, 5, 2, "start") + Half("C", 3, 5, 2, "stop");
+        var score = ScoreReader.Load(Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
+            "<part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list><part id=\"P1\">" +
+            $"<measure number=\"1\">{attributes}{bar}</measure></part></score-partwise>"));
+
+        var read = ThroughMusicXml(score);
+
+        Assert.Equal([3840L, 3840L], Sounds(score).Select(sound => sound.Length));
+        AssertSameHeldNotes(score, read);
     }
 
     [Fact]
