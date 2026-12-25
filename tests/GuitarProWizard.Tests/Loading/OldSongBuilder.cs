@@ -4,7 +4,7 @@ namespace GuitarProWizard.Tests.Loading;
 
 /// <summary>A change of the mix table on a beat. -1 leaves a value as it is.</summary>
 internal sealed record TestMix(int Tempo = -1, int Volume = -1, int Pan = -1, byte TempoLength = 0, byte VolumeLength = 0, byte PanLength = 0,
-    byte AllTracks = 0, bool IsTempoHidden = false);
+    byte AllTracks = 0, bool IsTempoHidden = false, sbyte Instrument = -1);
 
 /// <summary>A grace note before a note: its fret and how it goes over into the note (2 is a bend).</summary>
 internal sealed record TestGrace(byte Fret, byte Transition);
@@ -34,6 +34,9 @@ internal sealed record TestBeat
 
     /// <summary>A chord box, and its switch.</summary>
     public byte? ChordShown { get; init; }
+
+    /// <summary>The chord of <see cref="ChordShown"/> has no finger positions.</summary>
+    public bool HasNoChordFrets { get; init; }
 
     /// <summary>Bits 1 and 2 of the beat effects.</summary>
     public byte VibratoBits { get; init; }
@@ -258,7 +261,7 @@ internal sealed class OldSongBuilder
         writer.Write(beat.Duration);
         if (beat.ChordShown is { } shown)
         {
-            WriteChord(writer, shown);
+            WriteChord(writer, shown, beat.HasNoChordFrets);
         }
 
         if (beat.Text is not null)
@@ -285,7 +288,7 @@ internal sealed class OldSongBuilder
         }
     }
 
-    private void WriteChord(BinaryWriter writer, byte shown)
+    private void WriteChord(BinaryWriter writer, byte shown, bool hasNoFrets)
     {
         if (Version < 500)
         {
@@ -297,14 +300,21 @@ internal sealed class OldSongBuilder
         WriteName(writer, "Em", Version >= 400 ? 21 : 34);
         if (Version < 400)
         {
-            writer.Write(new byte[4 + (6 * 4) + 35]);
+            writer.Write(new byte[4]);
+            writer.Write(ChordFrets(6, hasNoFrets));
+            writer.Write(new byte[35]);
             writer.Write(shown);
             return;
         }
 
-        writer.Write(new byte[4 + 4 + (7 * 4) + 1 + 5 + 25]);
+        writer.Write(new byte[4 + 4]);
+        writer.Write(ChordFrets(7, hasNoFrets));
+        writer.Write(new byte[1 + 5 + 25]);
         writer.Write(shown);
     }
+
+    /// <summary>The fret of each string, four bytes each: all open, or all -1 for a chord that names no positions.</summary>
+    private static byte[] ChordFrets(int strings, bool hasNoFrets) => [.. Enumerable.Repeat((byte)(hasNoFrets ? 255 : 0), strings * 4)];
 
     private void WriteBeatEffects(BinaryWriter writer, TestBeat beat)
     {
@@ -334,7 +344,7 @@ internal sealed class OldSongBuilder
 
     private void WriteMix(BinaryWriter writer, TestMix mix)
     {
-        writer.Write((sbyte)-1); // no new instrument
+        writer.Write(mix.Instrument);
         if (Version >= 500)
         {
             writer.Write(new byte[16]);

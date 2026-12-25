@@ -11,8 +11,11 @@ public static class GuitarProWriter
 {
     public const string Extension = ".gp";
 
+    private const double TicksPerQuarter = 960;
+
     public static byte[] ToBytes(Score score)
     {
+        SetSoundChangePlaces(score);
         try
         {
             byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.");
@@ -26,6 +29,21 @@ public static class GuitarProWriter
                 ? " A note in this part is higher or lower than a MIDI file can hold (notes go from 0 to 127)."
                 : "";
             throw new InvalidDataException($"The Guitar Pro file of this part could not be written.{hint} Try again; if it happens again, send log.txt through Help > Support.", error);
+        }
+    }
+
+    /// <summary>
+    /// The file gives the place of a sound change in quarter notes from the start of its bar. The beat that holds the change is the only truth for it: a
+    /// number kept from the opened file is wrong as soon as the beat moves.
+    /// </summary>
+    private static void SetSoundChangePlaces(Score score)
+    {
+        foreach (var beat in Building.ScoreFacts.AllBeats(score))
+        {
+            foreach (var change in beat.Automations.Where(mark => mark.Type is AutomationType.Instrument or AutomationType.Bank))
+            {
+                change.RatioPosition = beat.PlaybackStart / TicksPerQuarter;
+            }
         }
     }
 

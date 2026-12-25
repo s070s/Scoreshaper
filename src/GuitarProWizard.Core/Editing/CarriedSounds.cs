@@ -65,7 +65,7 @@ internal sealed class CarriedSounds
     private void Put(Track track, int barIndex, AutomationType type, double value)
     {
         bool isInstrument = type == AutomationType.Instrument;
-        var beat = HeardBeat(track.Staves[0].Bars[barIndex]);
+        var beat = SoundPlace.HeardBeat(track.Staves[0].Bars[barIndex]);
         if (beat is null || (isInstrument && track.Staves[0].IsPercussion))
         {
             return;
@@ -92,9 +92,6 @@ internal sealed class CarriedSounds
             undoSteps.Add(_ => beat.Text = oldText);
         }
     }
-
-    /// <summary>The first beat of the first voice of the bar that is not empty: a change on an unused voice is never played.</summary>
-    private static Beat? HeardBeat(Bar bar) => bar.Voices.FirstOrDefault(voice => !voice.IsEmpty)?.Beats.FirstOrDefault();
 
     private void SetTrackSound(Track track, int program)
     {

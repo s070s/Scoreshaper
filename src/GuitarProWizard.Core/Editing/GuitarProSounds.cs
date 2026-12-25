@@ -40,26 +40,25 @@ internal static class GuitarProSounds
     {
         var writtenBars = written.Staves[0].Bars;
         var reopenedBars = reopened.Staves[0].Bars;
-        // The first bar's first beat holds the track's own sound, which is checked above.
-        for (int bar = 1; bar < writtenBars.Count && bar < reopenedBars.Count; bar++)
+        for (int bar = 0; bar < writtenBars.Count && bar < reopenedBars.Count; bar++)
         {
-            var change = writtenBars[bar].Voices[0].Beats.FirstOrDefault()?.Automations.FirstOrDefault(IsSoundChange);
-            if (change is null)
+            var back = ChangesOf(reopenedBars[bar]);
+            foreach (int before in ChangesOf(writtenBars[bar]).Where(program => !back.Contains(program)))
             {
-                continue;
+                string name = $"the sound change at bar {bar + 1} of the track {written.Name} ({InstrumentFamilies.SoundName(before)})";
+                yield return back.Count == 0 ? $"{name} was dropped" : $"{name} became {InstrumentFamilies.SoundName(back[0])}";
             }
-
-            var back = reopenedBars[bar].Voices[0].Beats.FirstOrDefault()?.Automations.Where(IsSoundChange).Select(automation => (int)automation.Value).ToList() ?? [];
-            int before = (int)change.Value;
-            if (back.Contains(before))
-            {
-                continue;
-            }
-
-            string name = $"the sound change at bar {bar + 1} of the track {written.Name} ({InstrumentFamilies.SoundName(before)})";
-            yield return back.Count == 0 ? $"{name} was dropped" : $"{name} became {InstrumentFamilies.SoundName(back[0])}";
         }
     }
+
+    /// <summary>The programs the bar changes to, in time order; a save keeps the first change of each beat.</summary>
+    private static List<int> ChangesOf(Bar bar) =>
+        [.. bar.Voices.SelectMany(voice => voice.Beats)
+            // The first bar's first beat holds the track's own sound, which is checked above.
+            .Where(beat => bar.Index > 0 || beat.Index > 0)
+            .OrderBy(beat => beat.PlaybackStart)
+            .SelectMany(beat => beat.Automations.Where(IsSoundChange).Take(1))
+            .Select(change => (int)change.Value)];
 
     private static bool IsSoundChange(Automation automation) => automation.Type == AutomationType.Instrument && !SoundCarrier.IsEmptyInstrumentChange(automation);
 }

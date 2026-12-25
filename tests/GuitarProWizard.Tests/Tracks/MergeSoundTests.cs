@@ -80,6 +80,7 @@ public sealed class MergeSoundTests
         var changes = saved.Tracks[0].Staves[0].Bars[1].Voices.SelectMany(voice => voice.Beats.Take(1)).SelectMany(beat => beat.Automations);
         Assert.Contains(changes, change => change.Type == AutomationType.Instrument && change.Value == 27);
         Assert.Contains((BarTwoTicks, 27), ProgramChanges(score));
+        Assert.Contains((BarTwoTicks, 27), ProgramChanges(saved));
     }
 
     /// <summary>Each MIDI program change with its time.</summary>

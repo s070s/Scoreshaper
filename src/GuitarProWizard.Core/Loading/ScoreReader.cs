@@ -136,6 +136,18 @@ public static class ScoreReader
                 OldMutedGraceFixer.Fix(oldSong);
             }
 
+            // Also for an old file that could not be followed: a chord without finger positions has no box.
+            if (FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5)
+            {
+                OldChordBoxFixer.Fix(score, oldSong);
+            }
+
+            // Guitar Pro 6 to 8 only: the other formats hang their sound changes on the right beats already.
+            if (FileSignatures.IsGuitarPro6To8(bytes))
+            {
+                SoundChangePlaces.Fix(score);
+            }
+
             // The XML of a MusicXML file, read once for the repairs below; null for any other file.
             var musicXml = MusicXmlFile.TryRead(bytes);
             if (musicXml is not null)
