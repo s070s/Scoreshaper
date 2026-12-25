@@ -5,6 +5,8 @@ namespace GuitarProWizard.Tests.Batch;
 /// <summary>The search box and the All / Failed / Skipped chips above the results table, and the colour of each status pill.</summary>
 public class ResultFilterTests
 {
+    private static readonly ResultLine[] MadeSongWithALeftOutPart = [Song("Made.gp"), new("Made.gp", "Part 2", false, false, true)];
+
     private static ResultLine Song(string name, bool failed = false, bool skipped = false) => new(name, "", true, failed, skipped);
 
     private static ResultLine Part(string song, string part, bool failed = false) => new(song, part, false, failed, false);
@@ -94,4 +96,38 @@ public class ResultFilterTests
     [InlineData(FileStatus.Processing, DoneKind.Plain, StatusPillKind.Working)]
     public void Pill_FollowsTheStatus(FileStatus status, DoneKind doneKind, StatusPillKind expected) =>
         Assert.Equal(expected, ResultFilter.PillOf(status, doneKind));
+
+    [Fact]
+    public void Skipped_HidesASongThatWasMade_AlsoWhenOneOfItsPartsWasLeftOut()
+    {
+        ResultLine song = MadeSongWithALeftOutPart[0];
+        ResultLine part = MadeSongWithALeftOutPart[1];
+
+        Assert.False(ResultFilter.IsShown(ResultChip.Skipped, "", song, [part]));
+        Assert.False(ResultFilter.IsShown(ResultChip.Skipped, "", part, []));
+    }
+
+    [Fact]
+    public void Skipped_ShowsALeftOutSongWithItsParts()
+    {
+        ResultLine song = Song("Left.gp", skipped: true);
+        ResultLine part = new("Left.gp", "Part 1", false, false, true, IsSongSkipped: true);
+
+        Assert.True(ResultFilter.IsShown(ResultChip.Skipped, "", song, [part]));
+        Assert.True(ResultFilter.IsShown(ResultChip.Skipped, "", part, []));
+    }
+
+    [Theory]
+    [InlineData(ResultChip.All)]
+    [InlineData(ResultChip.Failed)]
+    [InlineData(ResultChip.Skipped)]
+    public void EveryButton_ShowsAsManySongsAsItsNumberSays(ResultChip chip)
+    {
+        ResultLine[] songs = [MadeSongWithALeftOutPart[0], Song("Broken.gp", failed: true), Song("Left.gp", skipped: true)];
+        ResultLine[] parts = [MadeSongWithALeftOutPart[1], Part("Broken.gp", "Part 1", failed: true)];
+
+        int shown = songs.Count(song => ResultFilter.IsShown(chip, "", song, parts.Where(part => part.SongName == song.SongName)));
+
+        Assert.Equal(ResultFilter.Count(songs.Concat(parts)).Of(chip), shown);
+    }
 }

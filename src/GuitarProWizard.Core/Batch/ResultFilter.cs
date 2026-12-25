@@ -6,8 +6,8 @@ public enum ResultChip { All, Failed, Skipped }
 /// <summary>The colour of a status pill: green Done, amber Check, red Failed, grey Working or Skipped. None = no pill.</summary>
 public enum StatusPillKind { None, Working, Done, Check, Failed, Skipped }
 
-/// <summary>What the filter needs to know about one row of the results table.</summary>
-public sealed record ResultLine(string SongName, string PartName, bool IsSongRow, bool IsFailed, bool IsSkipped);
+/// <summary>What the filter needs to know about one row of the results table. <paramref name="IsSongSkipped"/>: on a part row, its whole song was left out.</summary>
+public sealed record ResultLine(string SongName, string PartName, bool IsSongRow, bool IsFailed, bool IsSkipped, bool IsSongSkipped = false);
 
 /// <summary>The songs counted by each chip: every song, the failed ones, the skipped ones.</summary>
 public sealed record ResultChipCounts(int All, int Failed, int Skipped)
@@ -58,7 +58,8 @@ public static class ResultFilter
     private static bool FitsChip(ResultChip chip, ResultLine line) => chip switch
     {
         ResultChip.Failed => line.IsFailed,
-        ResultChip.Skipped => line.IsSkipped,
+        // By the song, as the chip counts: a part left out of a song that was made does not bring the song up.
+        ResultChip.Skipped => line.IsSongRow ? line.IsSkipped : line.IsSongSkipped,
         _ => true,
     };
 

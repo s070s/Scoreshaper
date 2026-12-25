@@ -47,6 +47,9 @@ public sealed partial class ResultRow : ObservableObject
     /// <summary>True for a song that was skipped, or a part that was left out: the Skipped chip lists it.</summary>
     public bool IsSkipped { get; init; }
 
+    /// <summary>On a part row: its whole song was left out.</summary>
+    public bool IsSongSkipped { get; init; }
+
     /// <summary>Whether the parts of this song row are shown.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RowName))]
@@ -176,7 +179,7 @@ public sealed partial class ResultRow : ObservableObject
     }
 
     /// <summary>The row as the search box and the chips see it: the song's name, and the part's number and section.</summary>
-    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : $"{PartText} {Section}".Trim(), IsSongRow, IsFailed, IsSkipped);
+    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : $"{PartText} {Section}".Trim(), IsSongRow, IsFailed, IsSkipped, IsSongSkipped);
 
     /// <summary>The other columns of the row for the details strip; a value that is empty is left out.</summary>
     public IReadOnlyList<DetailLine> Details() =>
@@ -276,6 +279,7 @@ public sealed partial class ResultRow : ObservableObject
         PillKind = ResultFilter.PillOf(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
         IsSkipped = part.Status == FileStatus.Skipped,
+        IsSongSkipped = row.File.Status == FileStatus.Skipped,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(part.LeftOutSummary, row.Reason, WarningsWithNameNote(row, part)),
         OutputPaths = [.. part.Outputs],
