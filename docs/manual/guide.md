@@ -449,7 +449,9 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 - On the staff, **Up** and **Down** move the cursor to the next higher or lower line or space of the key, and
   **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave. **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
   that line or space (also in Insert mode); it never adds a note.
-- Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track.
+- Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track. When the note you
+  wrote (with a letter, **Enter** or a MIDI keyboard) is held over the bar line, the cursor goes past the held part, so the next
+  note does not cut it off. A note in a new bar or voice that is longer than the bar is held into the next bar too; a rest fills the bar.
 - Typing over a note keeps that note's length. A note typed on a rest, or as a new beat at the end of the song, gets the
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
@@ -1049,9 +1051,9 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Change velocity**: **Change by** (**Add or subtract points** or **Scale by percent**) with one amount row for the mode: **Points** (-126 to 126, negative = softer) or **Percent** (1 to 400, 100 = the same). The result stays within 1-127.
 - **Increase velocity** and **Decrease velocity** have no window: the selected notes get louder or softer by the **Velocity step** (10 at first; change it on the **Settings** page under **Editor velocity**, 1 to 126). The result stays within 1-127, and one undo takes it back. They work in the score and in the piano roll (also from the roll's right-click menu); **Velocity by…** is the window of **Change velocity** in a line of its own.
 - **Set velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
+  The held part of a tied note has the velocity and the keyswitch of the note it holds on from, in **Details** and in **Select by criteria**.
 - **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (%)**, as in **Pitch bend ramp**, by the notes' time.
 - **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (%)**.
-  The held part of a tied note has the velocity and the keyswitch of the note it holds on from, in **Details** and in **Select by criteria**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
 - **Humanize**: the quick version of **Randomize** for velocity, note starts and note ends: **Velocity changes by up to** (steps, 0 to 127), **Note starts move by up to (ms)**, **Note ends move by up to (ms)** (each can be 0) and

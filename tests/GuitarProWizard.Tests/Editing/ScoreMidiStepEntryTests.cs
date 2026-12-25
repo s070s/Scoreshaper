@@ -392,4 +392,70 @@ public class ScoreMidiStepEntryTests
 
         public void Send(int message) => Sent.Add(message);
     }
+
+    // ----- Notes held over the bar line -----
+
+    /// <summary>The cursor on the last rest of bar 1 with the length chosen at the end of the song, so no beat changes.</summary>
+    private static EditorScreen OpenOnTheLastBeat(string song, Duration length)
+    {
+        var screen = Open(song);
+        var last = BeatAt(screen, 0, 3);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Entry.SetLength(length).Success);
+        screen.Cursor.MoveTo(last, screen.Cursor.Kind, null, null);
+        return screen;
+    }
+
+    private static int[] HeldPitchesOf(Beat beat) => [.. beat.Notes.Where(note => note.IsTieDestination).Select(note => (int)note.RealValue).Order()];
+
+    [Fact]
+    public void APlayedChordHeldOverTheBarLine_IsNotCutByTheNextChord()
+    {
+        var screen = OpenOnTheLastBeat(Piano, Duration.Half);
+        var entry = TurnedOn();
+
+        Play(screen, entry, On(C3, 0), On(E3, 10), Off(C3, 400), Off(E3, 410));
+        Play(screen, entry, On(G3, 500), Off(G3, 900));
+
+        Assert.Equal([C3, E3], PitchesOf(BeatAt(screen, 0, 3)));
+        Assert.Equal([C3, E3], PitchesOf(BeatAt(screen, 1, 0)));
+        Assert.Equal([G3], PitchesOf(BeatAt(screen, 1, 1)));
+        Assert.Equal(Duration.Half, BeatAt(screen, 1, 1).Duration);
+    }
+
+    [Fact]
+    public void APlayedDrumHitLongerThanTheBarHasLeft_IsNotCutByTheNextHit()
+    {
+        var screen = OpenOnTheLastBeat(Drums, Duration.Half);
+        var entry = TurnedOn();
+
+        Play(screen, entry, On(Kick, 0), Off(Kick, 100));
+        Play(screen, entry, On(Snare, 500), Off(Snare, 600));
+
+        Assert.Equal(Duration.Quarter, BeatAt(screen, 0, 3).Duration);
+        Assert.Single(HeldPitchesOf(BeatAt(screen, 1, 0)));
+        Assert.Equal(Duration.Half, BeatAt(screen, 1, 1).Duration);
+        Assert.Single(BeatAt(screen, 1, 1).Notes);
+    }
+
+    [Theory]
+    [InlineData("\\title \"T\" . \\track \"K\" \\instrument 0 \\ts 3 4 :4 r r r |", C3)]
+    [InlineData("\\title \"T\" . \\track \"D\" \\instrument percussion \\ts 3 4 :4 r r r |", Kick)]
+    public void APlayedKeyAtTheEndWithALengthLongerThanTheBar_IsHeldIntoASecondNewBar(string song, int key)
+    {
+        var screen = Open(song);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Entry.SetLength(Duration.Whole).Success);
+        var entry = TurnedOn();
+
+        var results = Play(screen, entry, On(key, 0), Off(key, 100));
+
+        Assert.True(Assert.Single(results).Success, results[0].Message);
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+        Assert.Single(BeatAt(screen, 1, 0).Notes);
+        Assert.Single(HeldPitchesOf(BeatAt(screen, 2, 0)));
+        Assert.Equal((2, 1), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
 }

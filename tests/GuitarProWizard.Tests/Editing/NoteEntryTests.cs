@@ -1034,4 +1034,322 @@ public class NoteEntryTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].IsEmpty);
     }
+
+    private const string Keys = "\\title \"T\" . \\track \"K\" \\instrument 0 ";
+    private const string ThreeQuartersAndARest = Keys + ":4 C4 D4 E4 r | r r r r |";
+    private const int A4 = 69;
+
+    /// <summary>One voice of a bar as text: "69/4" a note, "~69/4" its held part, "r/2." a dotted half rest.</summary>
+    private static string Written(Score score, int bar, int voice = 0) =>
+        string.Join(" ", score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats.Select(Describe));
+
+    private static string Describe(Beat beat)
+    {
+        string notes = beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => $"{(note.IsTieDestination ? "~" : "")}{(int)note.RealValue}"));
+        return $"{notes}/{(int)beat.Duration}{new string('.', (int)beat.Dots)}";
+    }
+
+    /// <summary>A song whose time signature is named before the first beat, where alphaTex wants it.</summary>
+    private static string Timed(string bars) => "\\title \"T\" . " + bars;
+
+    private static (int Bar, int Beat) At(EditorCursor cursor) => (cursor.Bar, cursor.Beat);
+
+    [Fact]
+    public void TypeLetter_AfterANoteHeldOverTheBarLine_TheCursorStandsBehindIt_SoTheNextNoteDoesNotCutIt()
+    {
+        var start = Start(ThreeQuartersAndARest, StaffKind.Standard, beat: 3);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+
+        Assert.True(start.Entry.TypeLetter('A').Success);
+        Assert.Equal((1, 1), At(start.Cursor));
+        Assert.True(start.Entry.TypeLetter('B').Success);
+
+        Assert.Equal("60/4 62/4 64/4 69/4", Written(start.Score, 0));
+        Assert.Equal("~69/4 71/2 r/4", Written(start.Score, 1));
+        Assert.Equal((1, 2), At(start.Cursor));
+    }
+
+    [Fact]
+    public void EnterCursorPitch_AfterAHeldNote_GoesPastTheHeldPart()
+    {
+        var start = Start(ThreeQuartersAndARest, StaffKind.Standard, beat: 3, pitch: A4);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+        start.Cursor.PitchStep(1);
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        Assert.Equal("~69/4 71/2 r/4", Written(start.Score, 1));
+    }
+
+    [Fact]
+    public void EnterRest_AfterAHeldNote_DoesNotCutIt()
+    {
+        var start = Start(ThreeQuartersAndARest, StaffKind.Standard, beat: 3);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+        start.Entry.TypeLetter('A');
+
+        Assert.True(start.Entry.EnterRest().Success);
+
+        Assert.Equal("60/4 62/4 64/4 69/4", Written(start.Score, 0));
+        Assert.Equal("~69/4 r/2 r/4", Written(start.Score, 1));
+    }
+
+    [Fact]
+    public void TypeLetter_OnAHeldPartTheUserWentTo_TypesOverIt()
+    {
+        var start = Start(ThreeQuartersAndARest, StaffKind.Standard, beat: 3);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+        start.Entry.TypeLetter('A');
+        start.Cursor.PreviousBeat();
+
+        Assert.True(start.Entry.TypeLetter('B').Success);
+
+        Assert.Equal("60/4 62/4 64/4 69/4", Written(start.Score, 0));
+        Assert.Equal("71/4 r/4 r/4 r/4", Written(start.Score, 1));
+    }
+
+    [Fact]
+    public void Undo_OfTheNoteAfterAHeldNote_GivesTheHeldNoteBackWhole_WithTheCursorWhereItWas()
+    {
+        var screen = LowerStaffSongs.Open(TestSongs.FromAlphaTex(ThreeQuartersAndARest));
+        var rest = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3];
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        screen.Entry.SetLength(Duration.Half);
+        screen.Cursor.MoveTo(rest, StaffKind.Standard, null, null);
+        screen.Entry.TypeLetter('A');
+        var afterA = EditTestHelper.SavedContent(screen.Score);
+        var placeAfterA = screen.Cursor.Place;
+        screen.Entry.TypeLetter('B');
+        var afterB = EditTestHelper.SavedContent(screen.Score);
+        var placeAfterB = screen.Cursor.Place;
+
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(afterA, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal((1, 1), (placeAfterA.Bar, placeAfterA.Beat));
+        Assert.Equal(placeAfterA, screen.Cursor.Place);
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(afterB, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(placeAfterB.Bar, screen.Cursor.Bar);
+    }
+
+    [Theory]
+    [InlineData("\\ts 2 4 :4 C4 r | r r | r r |", 1, "~69/2", 2, 1)]
+    [InlineData("\\ts 3 8 :8 C4 r r | r r r | r r r | r r r |", 1, "~69/4.", 3, 0)]
+    [InlineData("\\ts 5 8 :8 C4 D4 E4 F4 r | r r r r r | r r r r r |", 4, "~69/2 ~69/8", 2, 2)]
+    public void TypeLetter_AWholeNoteOverTwoBarLines_TheCursorGoesPastEveryHeldPart(string bars, int beat, string secondBar, int cursorBar, int cursorBeat)
+    {
+        var start = Start(Keys + bars, StaffKind.Standard, beat: beat, pitch: A4);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        Assert.Equal(secondBar, Written(start.Score, 1));
+        Assert.Equal((cursorBar, cursorBeat), At(start.Cursor));
+        Assert.Empty(start.Cursor.CurrentBeat!.Notes);
+    }
+
+    [Fact]
+    public void TypeLetter_QuartersAfterAnEighth_TheNoteOverTheBarLineStaysWhole_AndTheMelodyKeepsItsPlace()
+    {
+        var start = Start(Keys + "r.1 | r.1 | r.1 |", StaffKind.Standard);
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+        Assert.True(start.Entry.TypeLetter('C').Success);
+        Assert.True(start.Entry.SetLength(Duration.Quarter).Success);
+
+        foreach (char letter in "DEFGAB")
+        {
+            Assert.True(start.Entry.TypeLetter(letter).Success);
+        }
+
+        Assert.EndsWith("/8", Written(start.Score, 0));
+        Assert.Equal(5, start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        Assert.StartsWith("~", Written(start.Score, 1));
+        var secondBar = start.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        Assert.Equal([Duration.Eighth, Duration.Quarter, Duration.Quarter], secondBar.Take(3).Select(beat => beat.Duration));
+        Assert.All(secondBar.Skip(1).Take(2), beat => Assert.False(beat.Notes.Single().IsTieDestination));
+        Assert.Equal((1, 3), At(start.Cursor));
+    }
+
+    [Fact]
+    public void EnterCursorPitch_WhenTheHeldPartFillsTheLastBar_TheCursorStandsAtTheEnd_AndTheNextNoteAddsBars()
+    {
+        var start = Start(Keys + "\\ts 2 4 :4 r r |", StaffKind.Standard, pitch: A4);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+        Assert.True(start.Cursor.IsAtEnd);
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        Assert.Equal(4, start.Score.MasterBars.Count);
+        Assert.Equal("~69/2", Written(start.Score, 1));
+        Assert.Equal("69/2", Written(start.Score, 2));
+        Assert.Equal("~69/2", Written(start.Score, 3));
+    }
+
+    [Fact]
+    public void EnterCursorPitch_InVoiceTwo_GoesPastTheHeldPart()
+    {
+        var start = Start(Keys + ":4 C4 r r r | r r r r | \\voice :4 E4 E4 E4 r | r r r r |", StaffKind.Standard, pitch: A4);
+        start.Cursor.SetVoice(2);
+        start.Cursor.BarEnd();
+        ChooseLengthAtTheEnd(start, Duration.Half);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+
+        Assert.Equal("64/4 64/4 64/4 69/4", Written(start.Score, 0, voice: 1));
+        Assert.StartsWith("~69/4", Written(start.Score, 1, voice: 1));
+        Assert.Equal((1, 1), At(start.Cursor));
+    }
+
+    [Fact]
+    public void TypeFret_ATwoDigitFretInInsertModeCutAtTheBarLine_IsOneNoteAtThePlaceOfTheFirstDigit()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), beat: 3);
+        ChooseLengthAtTheEnd(start, Duration.Half);
+        start.Entry.IsInsertMode = true;
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.TypeFret(1).Success);
+        Assert.True(start.Entry.TypeFret(2).Success);
+
+        Assert.Equal([(1d, 12d)], NotesOfBeat(start.Score, 0, 3));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeFret_ATwoDigitFretAsTheFirstNoteOfVoiceTwoInInsertMode_StaysAtItsPlace()
+    {
+        var start = Start(Timed("\\ts 2 4 :4 0.6 0.6 | 0.6 0.6 | 0.6 0.6 |"));
+        start.Cursor.SetVoice(2);
+        ChooseLengthAtTheEnd(start, Duration.Whole);
+        start.Entry.IsInsertMode = true;
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        Assert.True(start.Entry.TypeFret(1).Success);
+        Assert.Equal((2, 0), At(start.Cursor));
+        Assert.True(start.Entry.TypeFret(2).Success);
+
+        var first = start.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0];
+        Assert.Equal(12d, Assert.Single(first.Notes).Fret);
+        Assert.Equal((2, 0), At(start.Cursor));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    /// <summary>The song with the cursor behind its last beat and the length chosen there.</summary>
+    private static Setup StartAtTheEnd(string song, Duration length, StaffKind kind = StaffKind.Tab)
+    {
+        var start = Start(song, kind, pitch: A4);
+        start.Cursor.LastItem();
+        start.Cursor.NextBeat();
+        Assert.True(start.Entry.SetLength(length).Success);
+        return start;
+    }
+
+    [Fact]
+    public void TypeFret_AWholeNoteAtTheEndOfAThreeQuarterSong_IsHeldIntoASecondNewBar_InOneUndoStep()
+    {
+        var start = StartAtTheEnd(Timed("\\ts 3 4 :4 0.6 0.6 0.6 |"), Duration.Whole);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.TypeFret(5);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("45/2.", Written(start.Score, 1));
+        Assert.StartsWith("~45/4 ", Written(start.Score, 2));
+        Assert.Equal((1, 0), At(start.Cursor));
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypeFret_TwoDigitsAtTheEndWithALengthLongerThanTheBar_MakeOneNote()
+    {
+        var start = StartAtTheEnd(Timed("\\ts 3 4 :4 0.6 0.6 0.6 |"), Duration.Whole);
+
+        start.Entry.TypeFret(1);
+        Assert.True(start.Entry.TypeFret(2).Success);
+
+        Assert.Equal(3, start.Score.MasterBars.Count);
+        Assert.Equal("52/2.", Written(start.Score, 1));
+        Assert.StartsWith("~52/4 ", Written(start.Score, 2));
+        Assert.Equal(1, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeLetter_TwoLettersAtTheEndWithALengthLongerThanTheBar_BothKeepTheirLength()
+    {
+        var start = StartAtTheEnd(Keys + "\\ts 3 4 :4 C4 r r |", Duration.Whole, StaffKind.Standard);
+
+        Assert.True(start.Entry.EnterCursorPitch().Success);
+        Assert.Equal((2, 1), At(start.Cursor));
+        Assert.True(start.Entry.TypeLetter('B').Success);
+
+        Assert.Equal("69/2.", Written(start.Score, 1));
+        Assert.Equal("~69/4 71/2", Written(start.Score, 2));
+        Assert.Equal("~71/2 r/4", Written(start.Score, 3));
+    }
+
+    [Fact]
+    public void AHalfNoteAndAHalfRestAtTheEndOfAThreeEighthSong_AreNotRefused()
+    {
+        var note = StartAtTheEnd(Timed("\\ts 3 8 :4 0.6.8 0.6.8 0.6.8 |"), Duration.Half);
+        var rest = StartAtTheEnd(Timed("\\ts 3 8 :4 0.6.8 0.6.8 0.6.8 |"), Duration.Half);
+
+        Assert.True(note.Entry.TypeFret(5).Success);
+        Assert.True(rest.Entry.EnterRest().Success);
+
+        Assert.Equal("45/4.", Written(note.Score, 1));
+        Assert.StartsWith("~45/8 ", Written(note.Score, 2));
+        Assert.Equal("r/1", Written(rest.Score, 1));
+        Assert.Equal(2, rest.Score.MasterBars.Count);
+        Assert.True(rest.Cursor.IsAtEnd);
+    }
+
+    [Fact]
+    public void TypeFret_TheFirstNoteOfVoiceTwoAtTheEndAndInsideTheSong_IsHeldIntoTheNextBar()
+    {
+        var atTheEnd = Start(Timed("\\ts 3 4 :4 0.6 0.6 0.6 |"));
+        atTheEnd.Cursor.SetVoice(2);
+        atTheEnd.Cursor.LastItem();
+        atTheEnd.Cursor.NextBeat();
+        atTheEnd.Entry.SetLength(Duration.Whole);
+        var inside = Start(Timed("\\ts 3 4 :4 0.6 0.6 0.6 | 0.6 0.6 0.6 |"));
+        inside.Cursor.SetVoice(2);
+        ChooseLengthAtTheEnd(inside, Duration.Whole);
+        var before = EditTestHelper.SavedContent(inside.Score);
+
+        var endResult = atTheEnd.Entry.TypeFret(5);
+        var insideResult = inside.Entry.TypeFret(5);
+
+        Assert.True(endResult.Success, endResult.Message);
+        Assert.True(insideResult.Success, insideResult.Message);
+        Assert.Equal("45/2.", Written(atTheEnd.Score, 1, voice: 1));
+        Assert.StartsWith("~45/4 ", Written(atTheEnd.Score, 2, voice: 1));
+        Assert.Equal("45/2.", Written(inside.Score, 0, voice: 1));
+        Assert.StartsWith("~45/4 ", Written(inside.Score, 1, voice: 1));
+        Assert.Equal((0, 0), At(inside.Cursor));
+        Assert.Equal(1, inside.History.UndoSteps);
+        inside.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(inside.Score));
+    }
+
+    [Theory]
+    [InlineData(3, "45/4 r/2")]
+    [InlineData(4, "45/4 r/2.")]
+    public void TypeFret_AQuarterAtTheEnd_GivesTheSameBarAsBefore(int quarters, string expected)
+    {
+        var start = StartAtTheEnd(Timed($"\\ts {quarters} 4 :4 r |"), Duration.Quarter);
+
+        Assert.True(start.Entry.TypeFret(5).Success);
+
+        Assert.Equal(expected, Written(start.Score, 1));
+    }
 }

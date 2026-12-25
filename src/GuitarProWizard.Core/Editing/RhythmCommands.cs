@@ -513,8 +513,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 /// <summary>
 /// Sets the written length (whole to 64th) of the beats; dots stay as they are. Two or more selected rests in a row are
 /// divided again into rests of the length (their time stays: four quarter rests made eighths are eight eighth rests).
+/// With <paramref name="dots"/> the beats get that many dots in the same step, so no length in between has to fit the bar.
 /// </summary>
-public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Duration duration) : RhythmCommand(positions)
+public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Duration duration, int? dots = null) : RhythmCommand(positions)
 {
     private readonly Dictionary<Beat, List<Beat>> restRuns = [];
     private readonly HashSet<Beat> inRuns = [];
@@ -608,13 +609,15 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
 
     protected override string Check(Beat beat)
     {
-        string problem = CheckLength(duration, (int)beat.Dots);
+        string problem = CheckLength(duration, DotsFor(beat));
         return problem.Length > 0 ? problem : base.Check(beat);
     }
 
-    protected override NewLength LengthFor(Beat beat) => new(duration, (int)beat.Dots, false);
+    protected override NewLength LengthFor(Beat beat) => new(duration, DotsFor(beat), false);
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
+
+    private int DotsFor(Beat beat) => dots ?? (int)beat.Dots;
 }
 
 /// <summary>Sets no dot, one dot or two dots on the beats; the length stays as it is.</summary>
