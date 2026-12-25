@@ -101,6 +101,11 @@ Files
 - Track names and titles in MIDI files keep accented, Greek and other letters, also when several parts are dragged together.
 - An opened MIDI file keeps its bends, key signatures and instrument changes, and a warning names what is not taken over.
 - The watch folder notices .rmi files and leaves hidden files alone.
+- Made-up or damaged song files of more kinds can no longer close the program.
+- A small file that unpacks to a huge amount of data is refused instead of filling the memory.
+- Write out repeats writes every repeat, and says so when a song would get longer than 10,000 bars.
+- A text tab in Drop A, Drop B flat or another very low tuning opens at the right octave.
+- A song that is only in OneDrive's cloud is named as such, and the Library page no longer downloads it.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
