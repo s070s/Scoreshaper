@@ -15,6 +15,9 @@ public static class MidiJoiner
     private const int DefaultDenominator = 4;
     private const int QuartersPerWhole = 4;
 
+    // Latin-1 turns every byte into one character and back, so the names of the parts stay the bytes they are.
+    private static readonly System.Text.Encoding ByteForByte = System.Text.Encoding.Latin1;
+
     /// <summary>One track of one part, with its events at their time in the part.</summary>
     private sealed record PartTrack(string Key, bool HasNotes, long EndTime, List<(long Time, MidiEvent Event)> Events);
 
@@ -63,7 +66,7 @@ public static class MidiJoiner
     private static MidiFile Read(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes);
-        return MidiFile.Read(stream, new ReadingSettings { EndOfTrackStoringPolicy = EndOfTrackStoringPolicy.Store });
+        return MidiFile.Read(stream, new ReadingSettings { EndOfTrackStoringPolicy = EndOfTrackStoringPolicy.Store, TextEncoding = ByteForByte });
     }
 
     private static List<PartTrack> ReadTracks(MidiFile file)
@@ -147,7 +150,7 @@ public static class MidiJoiner
         }
 
         using var stream = new MemoryStream();
-        file.Write(stream);
+        file.Write(stream, settings: new WritingSettings { TextEncoding = ByteForByte });
         return stream.ToArray();
     }
 }

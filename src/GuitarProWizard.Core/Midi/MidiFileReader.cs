@@ -17,13 +17,17 @@ public static class MidiFileReader
 
     // Many MIDI files in the wild break small rules (an instrument number above 127, a wrong chunk size). Reading them
     // anyway, with such values corrected, is more useful than refusing the whole song.
-    internal static readonly ReadingSettings TolerantReading = new()
+    internal static ReadingSettings TolerantReading => TolerantReadingFor(OldTextCodePage.OfThisPc);
+
+    private static ReadingSettings TolerantReadingFor(int pcCodePage) => new()
     {
         InvalidChannelEventParameterValuePolicy = InvalidChannelEventParameterValuePolicy.SnapToLimits,
         InvalidMetaEventParameterValuePolicy = InvalidMetaEventParameterValuePolicy.SnapToLimits,
         InvalidChunkSizePolicy = InvalidChunkSizePolicy.Ignore,
         NotEnoughBytesPolicy = NotEnoughBytesPolicy.Ignore,
         MissedEndOfTrackPolicy = MissedEndOfTrackPolicy.Ignore,
+        // MIDI does not say which alphabet its texts use; without this the library reads English letters only.
+        DecodeTextCallback = (bytes, _) => OldTextCodePage.Decode(bytes, pcCodePage),
     };
 
     private enum CutShortOutcome { KeepWhatCouldBeRead = 1, FailTheSong = 2 }
@@ -41,8 +45,11 @@ public static class MidiFileReader
 
     public static MidiSong Read(byte[] bytes) => Read(bytes, []);
 
-    /// <param name="warnings">Gets a warning when the file ends early.</param>
-    public static MidiSong Read(byte[] bytes, List<string> warnings)
+    public static MidiSong Read(byte[] bytes, List<string> warnings) => Read(bytes, warnings, OldTextCodePage.OfThisPc);
+
+    /// <param name="warnings">Gets a warning when the file ends early, and one that names what the song does not take over.</param>
+    /// <param name="pcCodePage">The Windows code page for names that are not UTF-8.</param>
+    public static MidiSong Read(byte[] bytes, List<string> warnings, int pcCodePage)
     {
         bytes = WithoutRiffWrapper(bytes);
         var cutShort = FindCutShort(bytes);
@@ -52,7 +59,9 @@ public static class MidiFileReader
             throw new InvalidDataException(ReadFailures.CutShort);
         }
 
-        var song = SongOf(ReadFile(bytes));
+        var file = ReadFile(bytes, pcCodePage);
+        var song = SongOf(file);
+        MidiLeftOut.Warn(InTimeOrder(file.GetTrackChunks()), warnings);
         if (cutShort != null)
         {
             bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);
@@ -102,11 +111,17 @@ public static class MidiFileReader
     }
 
     /// <summary>Reads the bytes with <see cref="TolerantReading"/> into the library's file.</summary>
-    internal static MidiFile ReadFile(byte[] bytes)
+    internal static MidiFile ReadFile(byte[] bytes) => ReadFile(bytes, OldTextCodePage.OfThisPc);
+
+    private static MidiFile ReadFile(byte[] bytes, int pcCodePage)
     {
         using var stream = new MemoryStream(bytes);
-        return MidiFile.Read(stream, TolerantReading);
+        return MidiFile.Read(stream, TolerantReadingFor(pcCodePage));
     }
+
+    /// <summary>The events of the tracks as they are heard; events of one tick keep the order of their tracks.</summary>
+    private static List<TimedEvent> InTimeOrder(IEnumerable<TrackChunk> chunks) =>
+        [.. chunks.SelectMany(chunk => chunk.GetTimedEvents()).OrderBy(timed => timed.Time)];
 
     /// <summary>True when the file stops before the tracks it announces are complete.</summary>
     public static bool EndsEarly(byte[] bytes) => FindCutShort(WithoutRiffWrapper(bytes)) != null;
@@ -239,15 +254,15 @@ public static class MidiFileReader
     private static void AddParts(MidiSong song, MidiFile file)
     {
         var chunks = file.GetTrackChunks().ToList();
+        var allEvents = InTimeOrder(chunks);
+        AddKeys(song, allEvents);
+        var wheel = new MidiWheel(allEvents, Building.BeatChunker.TicksPerQuarter / (double)song.TicksPerQuarter);
         for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++)
         {
             var chunk = chunks[chunkIndex];
             var notes = chunk.GetNotes().ToList();
             // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
-            var keyOfChannel = notes
-                .Select(note => (int)note.Channel)
-                .Distinct()
-                .ToDictionary(channel => channel, channel => KeyFor(chunks, chunk, channel));
+            var keyOfChannel = KeysOfChannels(notes, InTimeOrder([chunk]), allEvents);
             var instruments = notes
                 .GroupBy(note => keyOfChannel[note.Channel])
                 .ToList();
@@ -261,7 +276,14 @@ public static class MidiFileReader
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
                 };
-                part.Notes.AddRange(instrumentNotes.Select(note => new MidiNote(note.Time, note.Time + note.Length, note.NoteNumber, note.Velocity)));
+                part.Notes.AddRange(instrumentNotes.Select(note => NoteOf(note, part.IsDrums, wheel)));
+                if (!part.IsDrums)
+                {
+                    var channels = instrumentNotes.Select(note => (int)note.Channel).Distinct();
+                    long firstNote = instrumentNotes.Min(note => note.Time);
+                    part.ProgramChanges.AddRange(MidiInstruments.Later(allEvents, channels, firstNote, part.Program));
+                }
+
                 song.Parts.Add(part);
             }
         }
@@ -273,14 +295,48 @@ public static class MidiFileReader
     private const int JoinedChannels = -1;
     private const int DefaultProgram = 0;
 
-    /// <summary>
-    /// The channel's instrument: its first instrument change in its own track, else anywhere in the file. A channel
-    /// that never sets one plays piano (0) and stays a part of its own.
-    /// </summary>
-    private static InstrumentKey KeyFor(List<TrackChunk> chunks, TrackChunk ownChunk, int channel)
+    private static MidiNote NoteOf(Melanchall.DryWetMidi.Interaction.Note note, bool isDrums, MidiWheel wheel)
     {
-        int? program = FirstProgram(ownChunk, channel)
-            ?? chunks.Select(chunk => FirstProgram(chunk, channel)).FirstOrDefault(found => found.HasValue);
+        long end = note.Time + note.Length;
+        var curve = isDrums ? [] : wheel.CurveOf(note.Channel, note.Time, end);
+        return new MidiNote(note.Time, end, note.NoteNumber, note.Velocity) { Wheel = curve };
+    }
+
+    private static void AddKeys(MidiSong song, List<TimedEvent> allEvents)
+    {
+        const int MinorScale = 1;
+        foreach (var timed in allEvents)
+        {
+            if (timed.Event is KeySignatureEvent key)
+            {
+                song.Keys.Add(new MidiKey(timed.Time, key.Key, key.Scale == MinorScale));
+            }
+        }
+    }
+
+    /// <summary>The instrument of each channel that has notes in this track, as it is at the channel's first note.</summary>
+    private static Dictionary<int, InstrumentKey> KeysOfChannels(
+        List<Melanchall.DryWetMidi.Interaction.Note> notes, List<TimedEvent> ownEvents, List<TimedEvent> allEvents)
+    {
+        var firstNotes = notes.GroupBy(note => (int)note.Channel).ToDictionary(channel => channel.Key, channel => channel.Min(note => note.Time));
+        var ownChanges = firstNotes.Keys.ToDictionary(channel => channel, channel => MidiInstruments.ChangesOf(ownEvents, channel));
+        var keys = new Dictionary<int, InstrumentKey>();
+        foreach (var (channel, firstNote) in firstNotes)
+        {
+            var own = ownChanges[channel];
+            // Channels that get the same instruments at the same times are one instrument (a guitar and its channel for bent notes),
+            // so they start together.
+            long start = own.Count == 0 ? firstNote : firstNotes.Where(other => ownChanges[other.Key].SequenceEqual(own)).Min(other => other.Value);
+            int? program = MidiInstruments.AtFirstNote(own, MidiInstruments.ChangesOf(allEvents, channel), start);
+            keys[channel] = KeyFor(channel, program);
+        }
+
+        return keys;
+    }
+
+    /// <summary>A channel that never sets an instrument plays piano (0) and stays a part of its own.</summary>
+    private static InstrumentKey KeyFor(int channel, int? program)
+    {
         bool isDrums = channel == DrumChannel;
         bool joinable = isDrums || program.HasValue;
         return new InstrumentKey(isDrums, program ?? DefaultProgram, joinable ? JoinedChannels : channel);
@@ -331,14 +387,12 @@ public static class MidiFileReader
         "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot",
     ];
 
-    private static int? FirstProgram(TrackChunk chunk, int channel)
+    private static string TrackName(TrackChunk chunk)
     {
-        var change = chunk.Events.OfType<ProgramChangeEvent>().FirstOrDefault(programEvent => programEvent.Channel == channel);
-        return change is null ? null : (int)change.ProgramNumber;
+        string text = chunk.Events.OfType<SequenceTrackNameEvent>().FirstOrDefault()?.Text ?? "";
+        // Some programs end a name with a zero byte; the song reader would take it for the end of the whole song.
+        return string.Concat(text.Where(character => !char.IsControl(character))).Trim();
     }
-
-    private static string TrackName(TrackChunk chunk) =>
-        chunk.Events.OfType<SequenceTrackNameEvent>().FirstOrDefault()?.Text?.Trim() ?? "";
 
     /// <summary>MIDI files usually keep the song title as the name of the first track, which has no notes.</summary>
     private static string FindTitle(MidiFile file)

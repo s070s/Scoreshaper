@@ -18,7 +18,75 @@ public static class MidiImporter
         var score = ScoreReader.ImportAlphaTex(alphaTex);
         MidiNoteValues.Attach(score, song, written);
         AddTempoChanges(score, song);
+        AddKeys(score, song);
+        AddInstrumentChanges(score, song);
         return score;
+    }
+
+    /// <summary>A key holds from the bar its change falls in, in every track, until the next one.</summary>
+    private static void AddKeys(Score score, MidiSong song)
+    {
+        double scale = Building.BeatChunker.TicksPerQuarter / (double)song.TicksPerQuarter;
+        var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
+        foreach (var key in song.Keys)
+        {
+            double tick = key.Tick * scale;
+            var first = score.MasterBars.LastOrDefault(bar => bar.Start <= tick);
+            // A change after the last bar has no place in the song.
+            if (first == null || tick >= first.Start + first.CalculateDuration())
+            {
+                continue;
+            }
+
+            var signature = (KeySignature)key.Sharps;
+            var type = key.IsMinor ? KeySignatureType.Minor : KeySignatureType.Major;
+            foreach (var masterBar in score.MasterBars.Skip((int)first.Index))
+            {
+                (masterBar.KeySignature, masterBar.KeySignatureType) = (signature, type);
+                staves.ForEach(staff => SetKey(staff.Bars[(int)masterBar.Index], signature, type));
+            }
+        }
+    }
+
+    private static void SetKey(Bar bar, KeySignature signature, KeySignatureType type) => (bar.KeySignature, bar.KeySignatureType) = (signature, type);
+
+    /// <summary>Each later change goes on the first beat with notes that starts at or after it: there the new sound is heard first.</summary>
+    private static void AddInstrumentChanges(Score score, MidiSong song)
+    {
+        // A change written a moment after its note still belongs to that note.
+        const double Slack = (double)Building.BeatChunker.TicksPerQuarter / BarLayout.StepsPerQuarter;
+        double scale = Building.BeatChunker.TicksPerQuarter / (double)song.TicksPerQuarter;
+        // The same parts, in the same order, as the tracks were written from.
+        var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
+        for (int index = 0; index < parts.Count && index < score.Tracks.Count; index++)
+        {
+            var beats = score.Tracks[index].Staves[0].Bars
+                .SelectMany(bar => bar.Voices)
+                .SelectMany(voice => voice.Beats)
+                .Where(beat => beat.Notes.Count > 0)
+                .OrderBy(beat => beat.AbsolutePlaybackStart)
+                .ToList();
+            foreach (var change in parts[index].ProgramChanges)
+            {
+                SetInstrument(beats.FirstOrDefault(beat => beat.AbsolutePlaybackStart >= (change.Tick * scale) - Slack), change.Program);
+            }
+        }
+    }
+
+    private static void SetInstrument(Beat? beat, int program)
+    {
+        if (beat == null)
+        {
+            return;
+        }
+
+        // Of two changes that reach the same beat, the later one counts.
+        foreach (var earlier in beat.Automations.Where(automation => automation.Type == AutomationType.Instrument).ToList())
+        {
+            beat.Automations.Remove(earlier);
+        }
+
+        beat.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = program, RatioPosition = 0, IsLinear = false });
     }
 
     /// <summary>

@@ -25,6 +25,14 @@ public static class OldTextCodePage
     /// <summary>UTF-8 cannot be the alphabet of an old file, so a PC that uses it reads such a file as Western.</summary>
     public static int ToTryFirst(int pcCodePage) => pcCodePage == Utf8 ? Western : pcCodePage;
 
+    /// <summary>A name of a MIDI file: UTF-8 when the bytes are valid UTF-8, else the Windows code page of the PC.</summary>
+    public static string Decode(byte[] bytes, int pcCodePage)
+    {
+        bool isUtf8 = System.Text.Unicode.Utf8.IsValid(bytes);
+        var encoding = isUtf8 ? Encoding.UTF8 : Encoding.GetEncoding(ToTryFirst(pcCodePage));
+        return encoding.GetString(bytes);
+    }
+
     /// <summary>
     /// False when words mix A to Z with another alphabet at least as often as whole words are written in that alphabet:
     /// the texts are then Western ones read with the wrong code page.

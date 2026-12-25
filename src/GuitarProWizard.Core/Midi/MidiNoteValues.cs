@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Midi;
 
 /// <summary>
 /// Keeps what the written music cannot hold when a MIDI file is read: the exact velocity, how far a note starts off the
-/// grid and how long it really sounds, as per-note values (<see cref="NotePerformances"/>). The notes still snap to the
+/// grid, how long it really sounds and its pitch-wheel curve, as per-note values (<see cref="NotePerformances"/>). The notes still snap to the
 /// grid, so the bars and rhythm are the same as without these values.
 /// - Velocity is kept for every note when the file uses more than one velocity; a file with one velocity throughout
 ///   (a flat file) gets no velocity values.
@@ -81,6 +81,7 @@ internal static class MidiNoteValues
         return new NotePerformance(
             Velocity: isVaried ? Math.Clamp(source.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity) : null,
             OffsetTicks: offset,
-            LengthTicks: hasOwnLength ? Math.Max(1, (int)Math.Round(exactLength)) : null);
+            LengthTicks: hasOwnLength ? Math.Max(1, (int)Math.Round(exactLength)) : null,
+            PitchWheel: source.Wheel.Count > 0 ? source.Wheel : null);
     }
 }

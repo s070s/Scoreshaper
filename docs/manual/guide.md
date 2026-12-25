@@ -240,6 +240,11 @@ strings together with a transpose, so every note keeps its string and fret.
 
 MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning, more strings or a
 lower tuning when the music goes lower), the timing is rounded to clean note values, and channel 10 becomes drums.
+The key signatures, later changes of instrument and the pitch wheel (bends, with the bend range the file sets) are
+kept. A Guitar Pro file that a run on the Process page writes holds no pitch-wheel curves; open the MIDI file in the
+**Editor** and save it there to have them as bends. A warning names what is not taken over when the file has it: the
+pedal, lyrics, markers, volume or pan changes along the song, expression and sound variations. Track names and titles
+keep their letters in any alphabet.
 Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 **Convert only** (group **Whole songs**) changes nothing in the music: no cutting, no track or pitch change, nothing left out, every Notation extra kept. It only converts each song to the file type chosen under **Save as** on the **Output** page: Guitar Pro + MIDI (the preset's start), Guitar Pro, MIDI, **MusicXML** (one **.musicxml** file per song, written as described under **Export as MusicXML…**) or **Text tab** (one **.txt** file per song holding the text tab of every track with strings, each under a line with the track's name; a song without such a track fails with a sentence saying so). Every note of the new file is the note of the song (the pitch is checked note by note); what a MusicXML file or a text tab cannot carry is listed under the two export sections and named in a notice after the run. A file name that is already taken follows the same rule as for every other file (skip, overwrite or add a number such as "(2)").
 
@@ -268,6 +273,8 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
    the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
+   Songs that arrive later in a linked folder (a folder that only points to another place) are not noticed while
+   watching; press **Process** for them.
 3. Press **Stop watching** (or **Stop** in the green notice) to end. The run settings are locked while watching (the page list, Look and MIDI input stay usable), and watching is always off when ScoreShaper
    starts. Files in the save folder and unfinished downloads are never processed, and exact copies are never moved
    while watching. A new song is checked against every song in the folder for exact copies, and against the songs processed before it (the run before watching and this watch session) for **Skip same music**. The run before watching counts only for the songs of the watched folder that have files in the present save folder, so a song of another folder with the same name never has its files written over.
@@ -1227,7 +1234,8 @@ These tools change the track under the cursor and need only an open song.
 
 Many tools write **exact MIDI values** for a note: its velocity, a small timing shift, how long it sounds, a pitch-wheel curve, a
 keyswitch. A **MIDI** file (**.mid**) keeps every one of them exactly, and so does a drag into your music program. They also stay in the
-Editor while the song is open, and a MIDI file you open keeps them. **Guitar Pro** has no place for them, so a Guitar Pro save
+Editor while the song is open. A MIDI file you open keeps the velocity, the timing shift, how long a note sounds and the
+pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a MIDI file does not mark it. **Guitar Pro** has no place for them, so a Guitar Pro save
 (**.gp**) rounds them to the nearest notation and shows **one warning** that says what was rounded and how many notes:
 
 - **Velocity** becomes the nearest dynamic (ppp to fff).

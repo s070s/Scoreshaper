@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Editing;
+
 namespace GuitarProWizard.Core.Midi;
 
 /// <summary>One note of a MIDI file, in MIDI ticks, with its note-on velocity (1-127).</summary>
@@ -5,7 +7,16 @@ public sealed record MidiNote(long StartTick, long EndTick, int Pitch, int Veloc
 {
     /// <summary>General MIDI's usual velocity, for a note made without one.</summary>
     public const int DefaultVelocity = 64;
+
+    /// <summary>The pitch wheel while the note sounds, in song ticks from its start and in the app's scale; empty = in the centre.</summary>
+    public IReadOnlyList<PitchWheelPoint> Wheel { get; init; } = [];
 }
+
+/// <summary>A change to another General MIDI program.</summary>
+public sealed record MidiProgramChange(long Tick, int Program);
+
+/// <summary>A key signature: sharps (positive) or flats (negative).</summary>
+public sealed record MidiKey(long Tick, int Sharps, bool IsMinor);
 
 /// <summary>The notes of one MIDI track and channel; becomes one track of the song.</summary>
 public sealed class MidiPart
@@ -18,6 +29,9 @@ public sealed class MidiPart
     public bool IsDrums { get; init; }
 
     public List<MidiNote> Notes { get; } = [];
+
+    /// <summary>The changes after the first note, sorted by tick.</summary>
+    public List<MidiProgramChange> ProgramChanges { get; } = [];
 }
 
 public sealed record MidiTimeSignature(long Tick, int Numerator, int Denominator);
@@ -38,4 +52,7 @@ public sealed class MidiSong
 
     /// <summary>Sorted by tick; the first one is at tick 0.</summary>
     public List<MidiTempo> Tempos { get; } = [];
+
+    /// <summary>Sorted by tick; empty when the file names no key.</summary>
+    public List<MidiKey> Keys { get; } = [];
 }

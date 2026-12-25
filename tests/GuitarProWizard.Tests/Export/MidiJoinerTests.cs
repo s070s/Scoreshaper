@@ -218,6 +218,26 @@ public sealed class MidiJoinerTests
     }
 
     [Fact]
+    public void Join_KeepsEveryByteOfAccentedAndGreekTrackNames()
+    {
+        byte[] part = MidiOf("\\title \"N\" . \\track \"José\" \\instrument 25 :4 0.6 0.6 0.6 0.6 | \\track \"Κιθάρα\" \\instrument 25 :4 2.6 2.6 2.6 2.6 |");
+
+        byte[] joined = MidiJoiner.Join([part, part], 0);
+
+        // A joined track keeps the name event of every part it is made of.
+        Assert.Equal(2, NameBytes(part).Count);
+        Assert.Equal(NameBytes(part), NameBytes(joined).Distinct());
+    }
+
+    /// <summary>Every track name, each byte as one character.</summary>
+    private static List<string> NameBytes(byte[] midi)
+    {
+        using var stream = new MemoryStream(midi);
+        var file = MidiFile.Read(stream, new ReadingSettings { TextEncoding = System.Text.Encoding.Latin1 });
+        return [.. file.GetTrackChunks().SelectMany(chunk => chunk.Events.OfType<SequenceTrackNameEvent>()).Select(name => name.Text)];
+    }
+
+    [Fact]
     public void Join_AFileThatIsNotMidi_FailsWithAPlainSentence()
     {
         var error = Assert.ThrowsAny<Exception>(() => MidiJoiner.Join([MidiOf(PartA), [1, 2, 3]], 0));

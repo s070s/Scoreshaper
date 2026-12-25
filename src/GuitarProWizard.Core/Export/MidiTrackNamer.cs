@@ -1,4 +1,5 @@
 using System.Text;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Export;
 
@@ -19,8 +20,11 @@ public static class MidiTrackNamer
     /// <summary>Long names are cut: a music program shows only their start anyway.</summary>
     private const int LongestName = 100;
 
+    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames) => Name(bytes, trackNames, OldTextCodePage.OfThisPc);
+
     /// <param name="trackNames">The score tracks' names in song order, for the MIDI tracks that have channel events (a tempo track has none).</param>
-    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames)
+    /// <param name="pcCodePage">The Windows code page of the PC, which the reader of the names goes by.</param>
+    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames, int pcCodePage)
     {
         int place = 0;
         using var output = new MemoryStream();
@@ -35,7 +39,7 @@ public static class MidiTrackNamer
             var (channel, hasName) = isTrack ? ReadStart(content) : (NoChannel, false);
             if (channel != NoChannel)
             {
-                namedContent = hasName || place >= trackNames.Count ? content : WithName(content, trackNames[place]);
+                namedContent = hasName || place >= trackNames.Count ? content : WithName(content, trackNames[place], pcCodePage);
                 place++;
             }
 
@@ -48,21 +52,23 @@ public static class MidiTrackNamer
         return output.ToArray();
     }
 
-    private static byte[] WithName(byte[] content, string name)
+    /// <summary>Latin-1, like the Windows music programs read it, when the app's own reader gives the name back; else UTF-8.</summary>
+    private static byte[] NameBytes(string name, int pcCodePage)
     {
-        string shortName = name.Trim();
+        byte[] latin = Encoding.Latin1.GetBytes(name);
+        return OldTextCodePage.Decode(latin, pcCodePage) == name ? latin : Encoding.UTF8.GetBytes(name);
+    }
+
+    private static byte[] WithName(byte[] content, string name, int pcCodePage)
+    {
+        // Cut by whole letters: a letter made of two characters is never split.
+        string shortName = string.Concat(name.Trim().EnumerateRunes().Take(LongestName));
         if (shortName.Length == 0)
         {
             return content;
         }
 
-        if (shortName.Length > LongestName)
-        {
-            shortName = shortName[..LongestName];
-        }
-
-        // Latin-1, like the Windows music programs read it; a letter outside it becomes "?".
-        byte[] text = Encoding.Latin1.GetBytes(shortName);
+        byte[] text = NameBytes(shortName, pcCodePage);
         using var output = new MemoryStream();
         output.WriteByte(0); // at the very start of the track
         output.WriteByte(MetaEvent);
