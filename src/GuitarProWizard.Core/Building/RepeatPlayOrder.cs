@@ -47,14 +47,21 @@ internal sealed class RepeatPlayOrder
         repeatsByStart = ReadRepeats(bars);
     }
 
-    /// <summary>The bar indexes in play order, after at most <paramref name="limit"/> bars walked through.</summary>
-    public List<int> Read(int limit)
+    /// <summary>Endings leave bars out, so more bars are walked through than are played.</summary>
+    private const int StepsPerPlayedBar = 32;
+
+    /// <summary>The bar indexes in play order; null when they are more than <paramref name="mostBars"/>, so that nothing is cut off unsaid.</summary>
+    public List<int>? Read(int mostBars)
     {
         var order = new List<int>();
         int index = 0;
-        for (int step = 0; step < limit && index < bars.Count; step++)
+        for (int step = 0; index < bars.Count; step++)
         {
             index = PlayBar(index, order);
+            if (order.Count > mostBars || step >= mostBars * StepsPerPlayedBar)
+            {
+                return null;
+            }
         }
 
         return order;

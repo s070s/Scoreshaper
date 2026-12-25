@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -21,9 +22,6 @@ public sealed class WrittenOutSong
 /// <summary>"Write out repeats": repeat signs and alternate endings become plain bars (spec 5.2).</summary>
 public static class RepeatWriter
 {
-    /// <summary>Safety limit so a broken repeat structure can never loop forever.</summary>
-    private const int MaximumGrowthFactor = 16;
-
     public static WrittenOutSong WriteOut(BarPool pool)
     {
         var order = ExpandOrder(pool.BarInfos);
@@ -44,9 +42,8 @@ public static class RepeatWriter
     /// Play order of the bars with repeats and alternate endings followed, as the player plays them (see
     /// <see cref="RepeatPlayOrder"/> for the one case that differs). D.C., D.S. and Coda jumps are not followed.
     /// </summary>
-    public static List<int> ExpandOrder(IReadOnlyList<BarInfo> bars)
-    {
-        int limit = Math.Max(1, bars.Count) * MaximumGrowthFactor;
-        return new RepeatPlayOrder(bars).Read(limit);
-    }
+    public static List<int> ExpandOrder(IReadOnlyList<BarInfo> bars) =>
+        new RepeatPlayOrder(bars).Read(BarLayout.MostBars)
+        ?? throw new InvalidDataException(
+            $"With its repeats written out this song would be longer than {BarLayout.MostBars:N0} bars. Lower the repeat counts, or turn off Write out repeats, then try again.");
 }

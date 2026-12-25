@@ -3,6 +3,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
 
@@ -81,5 +82,35 @@ public class RepeatOrderTests
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
             "<part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list>" +
             $"<part id=\"P1\">{measures}</part></score-partwise>");
+    }
+
+    private static string Repeated(int bars, int times) =>
+        "\\ro :1 0.6 | " + string.Concat(Enumerable.Repeat("1.6 | ", bars - 2)) + $"\\rc {times} 2.6 |";
+
+    [Fact]
+    public void ALoopOfOneBarRepeatedTwentyTimes_IsWrittenOutInFull()
+    {
+        var score = Song("\\ro \\rc 20 :1 0.6 |");
+
+        Assert.Equal(string.Join(" ", Enumerable.Repeat("1", 20)), Written(score));
+    }
+
+    [Fact]
+    public void FourBarsRepeatedTwentyFourTimes_GiveNinetySixBars()
+    {
+        var score = Song(Repeated(4, 24));
+
+        Assert.Equal(96, RepeatWriter.ExpandOrder(BarInfoReader.Read(score)).Count);
+    }
+
+    [Fact]
+    public void ASongLongerThanTheMostBars_IsRefused_NotCut()
+    {
+        var longest = BarInfoReader.Read(Song(Repeated(2, BarLayout.MostBars / 2)));
+        var tooLong = BarInfoReader.Read(Song("\\ro \\rc 10001 :1 0.6 |"));
+
+        Assert.Equal(BarLayout.MostBars, RepeatWriter.ExpandOrder(longest).Count);
+        var error = Assert.Throws<InvalidDataException>(() => RepeatWriter.ExpandOrder(tooLong));
+        Assert.Equal("With its repeats written out this song would be longer than 10,000 bars. Lower the repeat counts, or turn off Write out repeats, then try again.", error.Message);
     }
 }
