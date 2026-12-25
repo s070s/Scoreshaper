@@ -65,12 +65,31 @@ public static class SimileWriter
             .Where(bar => bar.SimileMark != SimileMark.None && losesItsSign(bar))
             .Select(bar => (Bar: bar, Played: PlayedBar(bar)))
             .ToList();
+        return WriteOutMarked(marked);
+    }
+
+    /// <summary>
+    /// Before the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> are laid out again: every marked bar among them, and every marked
+    /// bar behind them that plays one of them, gets its own copies of the voices it plays, as the music of those bars moves.
+    /// </summary>
+    internal static List<WrittenOutBar> WriteOutForLayout(IEnumerable<Staff> staves, int firstBar, int lastBar)
+    {
+        bool IsTouched(Bar bar) => bar.Index <= lastBar || (PlayedBar(bar).Index >= firstBar && PlayedBar(bar).Index <= lastBar);
+        var marked = staves.SelectMany(staff => staff.Bars.Skip(firstBar))
+            .Where(bar => bar.SimileMark != SimileMark.None && IsTouched(bar))
+            .Select(bar => (Bar: bar, Played: PlayedBar(bar)))
+            .ToList();
+        return WriteOutMarked(marked);
+    }
+
+    private static List<WrittenOutBar> WriteOutMarked(List<(Bar Bar, Bar Played)> marked)
+    {
         if (marked.Count == 0)
         {
             return [];
         }
 
-        var ids = new IdSource(staves[0].Track.Score).ScanNow();
+        var ids = new IdSource(marked[0].Bar.Staff.Track.Score).ScanNow();
         var written = new List<WrittenOutBar>();
         foreach (var (bar, played) in marked)
         {
@@ -91,6 +110,11 @@ public static class SimileWriter
     /// <summary>Gives the written-out bars their signs and old voices back.</summary>
     internal static void PutBack(IReadOnlyList<WrittenOutBar> written)
     {
+        if (written.Count == 0)
+        {
+            return;
+        }
+
         foreach (var (bar, mark, voices) in written)
         {
             bar.Voices.Clear();

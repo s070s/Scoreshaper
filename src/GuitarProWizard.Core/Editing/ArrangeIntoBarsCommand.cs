@@ -18,6 +18,11 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     private InsertBarsCommand? insertedBars;
     private int addedBars;
     private MovedMarks? marks;
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
+    private SilentVoiceBars? shortBars;
+
+    /// <summary>Over several tracks or voices a short bar gets rests at its end first. A new time signature turns this off: it has evened the bars itself.</summary>
+    internal bool FillsShortBars { get; init; } = true;
 
     /// <summary>After Apply: "" or the marks that stayed on their bars because no new bar line is where they were.</summary>
     internal string MarksMessage => marks?.Message ?? "";
@@ -49,6 +54,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             return base.Apply(score);
         }
 
+        Prepare(score);
         double[] oldLengths = MusicLengths(score);
         int barsNeeded = BarsNeeded(score);
         if (barsNeeded > 0)
@@ -57,6 +63,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             var inserted = insert.Apply(score);
             if (!inserted.Success)
             {
+                TakeBackPreparation();
                 return inserted;
             }
 
@@ -75,6 +82,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
         if (!result.Success)
         {
+            TakeBackPreparation();
             return result;
         }
 
@@ -86,15 +94,35 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     public override void Undo(Score score)
     {
         marks?.Undo(score);
-        if (insertedBars is null)
+        base.Undo(score);
+        insertedBars?.Undo(score);
+        insertedBars = null;
+        TakeBackPreparation();
+    }
+
+    /// <summary>Writes out the bars with a repeat-the-bar sign and, over several tracks or voices, fills the short bars.</summary>
+    private void Prepare(Score score)
+    {
+        var run = score.MasterBars.Skip(FirstBar).Take(LastBar - FirstBar + 1).ToList();
+        var staves = Items.Select(item => score.Tracks[item.Position.Track].Staves[item.Position.Staff]).Distinct().ToList();
+        writtenOut = SimileWriter.WriteOutForLayout(staves, FirstBar, LastBar);
+        bool isSeveral = Items.Select(item => (item.Position.Track, item.Position.Staff, item.Position.Voice)).Distinct().Count() > 1;
+        shortBars = FillsShortBars && isSeveral ? SilentVoiceBars.Of(score, Items) : null;
+        shortBars?.FillShortBars(run);
+    }
+
+    private void TakeBackPreparation()
+    {
+        if (shortBars is not null)
         {
-            base.Undo(score);
-            return;
+            shortBars.UndoFilling();
+            BarRules.Finish(shortBars.FilledBars.Distinct().ToList());
+            NoteCommand.RefreshBars(shortBars.FilledBars.Distinct().ToList());
+            shortBars = null;
         }
 
-        base.Undo(score);
-        insertedBars.Undo(score);
-        insertedBars = null;
+        SimileWriter.PutBack(writtenOut);
+        writtenOut = [];
     }
 
     private int FirstBar => Items.Min(item => item.Position.Bar);
@@ -133,13 +161,14 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         return "";
     }
 
+    /// <summary>The track's name as a sentence says it.</summary>
+    internal static string NameOf(Track track) => string.IsNullOrWhiteSpace(track.Name) ? $"track {track.Index + 1}" : track.Name;
+
     /// <summary>"" or why this tuplet group or grace note cannot move whole.</summary>
     private static string BlockProblem(List<Beat> block, bool isCut)
     {
         var bar = block[0].Voice.Bar;
-        var track = bar.Staff.Track;
-        string trackName = string.IsNullOrWhiteSpace(track.Name) ? $"track {track.Index + 1}" : track.Name;
-        string place = $"in bar {bar.Index + 1} of {trackName}";
+        string place = $"in bar {bar.Index + 1} of {NameOf(bar.Staff.Track)}";
         var group = block.Where(beat => beat.GraceType == GraceType.None).ToList();
         bool isTuplet = group.Count > 0 && VoiceFlow.IsTuplet(group[0]);
         if (isTuplet && !TupletGroups.IsComplete(group))

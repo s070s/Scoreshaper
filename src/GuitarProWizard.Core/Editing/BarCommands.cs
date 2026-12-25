@@ -580,7 +580,8 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 /// Sets, replaces or removes (the bar takes the signature before it) the time signature at a bar, for every track. It
 /// holds from that bar until the next bar with another signature. The music of every voice that has notes or rests in all bars of that run is laid
 /// out again in the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes keep their order, cross the new bar lines tied, and bars are added after the
-/// run when the music is longer now. Voices 2 to 4 go along also where they are silent (<see cref="SilentVoiceBars"/>). The whole change is refused when a
+/// run when the music is longer now. Every voice with music starts each bar with the others: silent, short and long bars are evened first and repeat-the-bar
+/// signs written out (<see cref="SilentVoiceBars"/>); a bar with more notes than it can hold refuses the change. The whole change is refused when a
 /// new bar line would cut a tuplet or a grace note. A voice that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is
 /// refused for a tie) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
@@ -600,6 +601,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private ArrangeIntoBarsCommand? arrange;
     private SilentVoiceBars? silent;
+    private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
     /// <summary>The marks of the notes of the run and of the bar after it: rests added at the end of a bar take the tie off the next bar's first note.</summary>
     private NoteMarks? marks;
@@ -655,12 +657,19 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
             return EditResult.Refused($"The pickup bar is not shorter than a {newBeats}/{newUnit} bar: take the pickup off or make it shorter first.");
         }
 
-        // Silent bars get rests of the length they have now, so this is measured before the signature changes.
-        var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, barIndex, run.Count), keepsLinks: true);
-        silent = SilentVoiceBars.OfLaterVoices(score, run);
+        writtenOut = SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), barIndex, barIndex + run.Count - 1);
+        // Silent and short bars get rests up to the length they have now, so this is measured before the signature changes.
+        var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
+        silent = SilentVoiceBars.WithMusic(score, run);
         // Also filled before the change: a whole rest alone in its bar counts as long as the bar is when the bar is finished.
-        silent.Fill(run, barTicks);
+        string unevenProblem = silent.Fill(run, barTicks);
+        if (unevenProblem.Length > 0)
+        {
+            TakeBackEvening();
+            return EditResult.Refused(unevenProblem);
+        }
+
         oldSignatures = run.Select(masterBar => (masterBar, masterBar.TimeSignatureNumerator, masterBar.TimeSignatureDenominator, masterBar.TimeSignatureCommon)).ToList();
         foreach (var masterBar in run)
         {
@@ -681,6 +690,8 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         {
             silent.UndoFilling();
             BarRules.Finish(silent.FilledBars);
+            SimileWriter.PutBack(writtenOut);
+            writtenOut = [];
         }
 
         if (cutsAGroup)
@@ -746,11 +757,23 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         }
 
         silent?.UndoFilling();
+        SimileWriter.PutBack(writtenOut);
         marks?.Restore();
 
         BarLayout.Settle(score, barIndex, oldSignatures.Count);
         silent?.RecountVoices();
         marks?.RestoreAfterFinishing();
+    }
+
+    /// <summary>Takes the written-out bars and the evened bars back when the change is refused before the signature is set.</summary>
+    private void TakeBackEvening()
+    {
+        silent!.UndoFilling();
+        marks!.Restore();
+        BarRules.Finish(silent.FilledBars.Distinct().ToList());
+        silent.RecountVoices();
+        SimileWriter.PutBack(writtenOut);
+        marks.RestoreAfterFinishing();
     }
 
     /// <summary>The master bars from the bar to the next bar with another time signature.</summary>
@@ -796,7 +819,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
             return (EditResult.Done([]), false, []);
         }
 
-        var command = new ArrangeIntoBarsCommand(items);
+        var command = new ArrangeIntoBarsCommand(items) { FillsShortBars = false };
         var result = command.Apply(score);
         arrange = result.Success ? command : null;
         var arranged = result.Success
@@ -838,7 +861,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
     }
 
     /// <summary>Takes plain rests off the end of a voice while it is longer than the bar; returns the voice's length now. Notes are never touched.</summary>
-    private static double TrimRestsPastEnd(Voice voice, int newTicks, double length, IdSource ids)
+    internal static double TrimRestsPastEnd(Voice voice, int newTicks, double length, IdSource ids)
     {
         while (voice.Beats.Count > 0 && length > newTicks)
         {

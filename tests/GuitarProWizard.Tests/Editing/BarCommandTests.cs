@@ -1188,4 +1188,188 @@ public class BarCommandTests
         Assert.Equal("The pickup bar is not shorter than a 2/4 bar: take the pickup off or make it shorter first.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    /// <summary>A band song of two guitars in one time signature; each track lists its bars.</summary>
+    private static Score Duo(int beats, string first, string second) =>
+        TestSongs.FromAlphaTex($"{Header}\\track \"A\" \\ts {beats} 4 :4 {first} | \\track \"B\" :4 {second} |");
+
+    /// <summary>The bar holds nothing, as an empty bar of a Guitar Pro file: one stand-in beat of this length.</summary>
+    private static Score Silent(Score score, int track, int bar, Duration standIn = Duration.Quarter)
+    {
+        var voice = score.Tracks[track].Staves[0].Bars[bar].Voices[0];
+        voice.Beats.Clear();
+        voice.AddBeat(new Beat { IsEmpty = true, Duration = standIn, Id = RhythmCommand.NextBeatId(score) });
+        BarRules.Finish([voice.Bar]);
+        return score;
+    }
+
+    /// <summary>The song position of every note of the track, a tied second part left out.</summary>
+    private static List<double> NoteStarts(Score score, int track) =>
+        [.. score.Tracks[track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)
+            .Where(beat => beat.Notes.Any(note => !note.IsTieDestination))
+            .Select(beat => beat.Voice.Bar.MasterBar.Start + beat.DisplayStart)];
+
+    /// <summary>The change succeeds without a message, every note of both tracks keeps its place in time, and Undo and Redo give the same song.</summary>
+    private static Score AssertLaidOutInTime(Func<Score> song, Func<IEditCommand> command)
+    {
+        var score = song();
+        var before = Enumerable.Range(0, score.Tracks.Count).Select(track => NoteStarts(score, track)).ToList();
+
+        var result = command().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.All(before, (starts, track) => Assert.Equal(starts, NoteStarts(score, track)));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        AssertAligned(score);
+        EditTestHelper.AssertUndoAndRedo(song(), command());
+        return score;
+    }
+
+    private const string ThreeNotes = "0.6 2.6 3.6";
+    private const string FourNotes = "0.6 2.6 3.6 5.6";
+
+    [Theory]
+    [InlineData(3, 4, 0, Duration.Quarter)]
+    [InlineData(3, 4, 1, Duration.Sixteenth)]
+    [InlineData(3, 4, 2, Duration.Quarter)]
+    [InlineData(4, 3, 0, Duration.Sixteenth)]
+    [InlineData(4, 3, 1, Duration.Quarter)]
+    [InlineData(4, 3, 2, Duration.Sixteenth)]
+    public void TimeSignature_ATrackWithAnEmptyBar_IsLaidOutWithTheOthers(int from, int to, int emptyBar, Duration standIn)
+    {
+        string bar = from == 3 ? ThreeNotes : FourNotes;
+        string bars = string.Join(" | ", bar, bar, bar);
+
+        AssertLaidOutInTime(() => Silent(Duo(from, bars, bars), 1, emptyBar, standIn), () => new TimeSignatureCommand(0, to, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_ASilentBarStaysEmpty()
+    {
+        string bars = string.Join(" | ", FourNotes, FourNotes, FourNotes);
+
+        var score = AssertLaidOutInTime(() => Silent(Duo(4, bars, bars), 1, 1), () => new TimeSignatureCommand(0, 2, 4));
+
+        var second = score.Tracks[1].Staves[0].Bars;
+        Assert.Equal([false, false, true, true, false, false], second.Select(bar => bar.Voices[0].IsEmpty));
+    }
+
+    [Theory]
+    [InlineData(3, 4)]
+    [InlineData(4, 3)]
+    public void TimeSignature_TracksThatAreEachSilentInAnotherBar_AreBothLaidOut(int from, int to)
+    {
+        string bar = from == 3 ? ThreeNotes : FourNotes;
+        string bars = string.Join(" | ", bar, bar, bar);
+
+        AssertLaidOutInTime(() => Silent(Silent(Duo(from, bars, bars), 0, 0), 1, 1), () => new TimeSignatureCommand(0, to, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_APickupInFrontAndATrackWithoutMusic()
+    {
+        Score Song()
+        {
+            var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" \\ac \\ts 3 4 :4 5.6 | 0.6 2.6 3.6 | 0.6 2.6 3.6 | \\track \"B\" :4 5.6 | 0.6 2.6 3.6 | 0.6 2.6 3.6 | \\track \"C\" :4 r | r r r | r r r |");
+            return Silent(score, 1, 1);
+        }
+
+        var result = AssertLaidOutInTime(Song, () => new TimeSignatureCommand(0, 4, 4));
+
+        Assert.DoesNotContain(ScoreFacts.AllNotes(result), note => note.Beat.Voice.Bar.Staff.Track.Index == 2);
+    }
+
+    [Theory]
+    // A bar of two beats and a bar with a rest too much.
+    [InlineData("0.6 2.6")]
+    [InlineData("0.6 2.6 3.6 r")]
+    public void TimeSignature_ABarThatIsShortOrHasARestTooMuch_KeepsTheTracksTogether(string oddBar)
+    {
+        var score = Duo(3, $"{ThreeNotes} | {ThreeNotes}", $"{oddBar} | {ThreeNotes}");
+        var firstTrack = NoteStarts(score, 0);
+
+        var result = new TimeSignatureCommand(0, 4, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(firstTrack[3..], NoteStarts(score, 1)[^3..]);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        EditTestHelper.AssertUndoAndRedo(Duo(3, $"{ThreeNotes} | {ThreeNotes}", $"{oddBar} | {ThreeNotes}"), new TimeSignatureCommand(0, 4, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_ABarWithANoteTooMuch_IsRefusedByName_AndChangesNothing()
+    {
+        var score = Duo(3, $"{ThreeNotes} | {ThreeNotes}", $"{FourNotes} | {ThreeNotes}");
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new TimeSignatureCommand(0, 4, 4).Apply(score);
+
+        Assert.Equal("Bar 1 of B holds more than its time signature allows, so nothing was changed: shorten it first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ArrangeIntoBars_OverTwoTracks_FillsAShortBarFirst()
+    {
+        Score Song() => Duo(4, $"{FourNotes} | {FourNotes}", $"0.6 2.6 | {FourNotes}");
+        var everything = Enumerable.Range(0, 2).SelectMany(track => Enumerable.Range(0, 2).Select(bar => new SelectedItem(new BeatPosition(track, 0, bar, 0, 0), null))).ToList();
+
+        AssertLaidOutInTime(Song, () => new ArrangeIntoBarsCommand(everything));
+    }
+
+    /// <summary>Notes, a sign, a sign, notes, notes and a pair of two-bar signs on the first track; the second plays on.</summary>
+    private static Score WithRepeatSigns(int beats)
+    {
+        string bar = beats == 4 ? FourNotes : ThreeNotes;
+        var score = Duo(beats, string.Join(" | ", bar, "r", "r", bar, bar, "r", "r"), string.Join(" | ", Enumerable.Repeat(bar, 7)));
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[1].SimileMark = SimileMark.Simple;
+        bars[2].SimileMark = SimileMark.Simple;
+        bars[5].SimileMark = SimileMark.FirstOfDouble;
+        bars[6].SimileMark = SimileMark.SecondOfDouble;
+        return Silent(Silent(Silent(Silent(score, 0, 1), 0, 2), 0, 5), 0, 6);
+    }
+
+    /// <summary>The pitch and song position of every note as played: a marked bar plays the bar it repeats.</summary>
+    private static List<(double Start, int Pitch)> Played(Score score, int track) =>
+        [.. score.Tracks[track].Staves[0].Bars.SelectMany(bar => SimileWriter.PlayedBar(bar).Voices[0].Beats.SelectMany(beat =>
+            beat.Notes.Where(note => !note.IsTieDestination).Select(note => (bar.MasterBar.Start + beat.DisplayStart, (int)note.RealValue))))];
+
+    [Theory]
+    [InlineData(4, 3)]
+    [InlineData(3, 4)]
+    public void TimeSignature_BarsWithRepeatSigns_AreWrittenOut_AndSoundAsBefore(int from, int to)
+    {
+        var score = WithRepeatSigns(from);
+        var first = Played(score, 0);
+        var second = Played(score, 1);
+
+        var result = new TimeSignatureCommand(0, to, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(first, Played(score, 0));
+        Assert.Equal(second, Played(score, 1));
+        EditTestHelper.AssertUndoAndRedo(WithRepeatSigns(from), new TimeSignatureCommand(0, to, 4));
+    }
+
+    [Fact]
+    public void TimeSignature_AMarkedBarAfterTheRun_SoundsAsBefore()
+    {
+        Score Song()
+        {
+            var score = TestSongs.FromAlphaTex($"{Header}:4 {FourNotes} | \\ts 2 2 r.1 | \\ts 2 4 0.6.4 0.6 |");
+            score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+            return Silent(score, 0, 1);
+        }
+
+        var score = Song();
+        var before = Played(score, 0).Select(note => note.Pitch).ToList();
+
+        var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(before, Played(score, 0).Select(note => note.Pitch));
+        EditTestHelper.AssertUndoAndRedo(Song(), new TimeSignatureCommand(0, 3, 4));
+    }
 }
