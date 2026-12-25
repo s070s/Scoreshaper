@@ -182,6 +182,13 @@ Piano roll
 - Keys pressed in the roll's Grid, Scale, Bend and Stamp lists work on the list, and Shift+Tab reaches the lists in the split view.
 - The keys the menus show work in the piano roll too, and Page Up and Page Down scroll it.
 - With the full piano roll, Select all and Zoom in the menus and buttons work on the roll.
+- Recorded notes land on the grid of their bar, also after a 7/8 or pickup bar and with dotted or uneven grids.
+- Recording over notes that sound a little early or late replaces them.
+- Vibrato, bend presets, ramps and curve points cover the whole of a tied note.
+- Adding a point to a deep whammy dive or a big bend no longer changes the pitch.
+- With Scale lock, dragging notes sideways never changes their pitch.
+- Hide empty rows keeps the drums of every voice.
+- A barre line moves with its chord when you move all its notes up or down, and is taken off, with a message, when they no longer lie on one fret.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -264,6 +271,7 @@ Files
 - Searching the file list stays quick with tens of thousands of songs.
 - A MIDI file has the right time signature after an ending in another one.
 - Export, Print and Save as template include a value you are still typing.
+- Export selection MIDI with Leave out bends writes no slide glides, and the end note of a legato slide is in the file.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
