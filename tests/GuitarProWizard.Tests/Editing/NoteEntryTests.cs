@@ -17,10 +17,22 @@ public class NoteEntryTests
     private sealed class HandClock : TimeProvider
     {
         private DateTimeOffset now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        private long ticks;
 
-        public void Pass(TimeSpan time) => now += time;
+        public void Pass(TimeSpan time)
+        {
+            now += time;
+            ticks += time.Ticks;
+        }
+
+        /// <summary>Windows sets its clock back; the running time does not change.</summary>
+        public void SetWallClockBack(TimeSpan time) => now -= time;
 
         public override DateTimeOffset GetUtcNow() => now;
+
+        public override long GetTimestamp() => ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
     }
 
     private sealed record Setup(Score Score, EditHistory History, EditorCursor Cursor, NoteEntry Entry, HandClock Clock);
@@ -317,6 +329,82 @@ public class NoteEntryTests
         Assert.Equal((1, 0, 0), (start.History.UndoSteps, start.Cursor.Bar, start.Cursor.Beat));
         start.History.Undo();
         Assert.Empty(NotesOfBeat(start.Score, 0, 0));
+    }
+
+    private static List<(double String, double Fret)> NotesOfTrack(Score score, int track, int voice = 0, int staff = 0) =>
+        score.Tracks[track].Staves[staff].Bars[0].Voices[voice].Beats[0].Notes.Select(note => (note.String, note.Fret)).ToList();
+
+    [Fact]
+    public void TypeFret_ADigitAfterGoingToAnotherTrack_IsNotJoinedWithTheDigitBefore()
+    {
+        var start = Start(TwoTracks);
+
+        start.Entry.TypeFret(1);
+        start.Cursor.GoToTrack(1);
+        start.Entry.TypeFret(2);
+
+        Assert.Equal([(1d, 1d)], NotesOfTrack(start.Score, 0));
+        Assert.Equal([(1d, 2d)], NotesOfTrack(start.Score, 1));
+        Assert.Equal(2, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeFret_ADigitAfterChoosingAnotherVoice_IsNotJoinedWithTheDigitBefore()
+    {
+        var start = Start(Song("r.1 |"));
+
+        start.Entry.TypeFret(1);
+        Assert.True(start.Cursor.SetVoice(2).Success);
+        start.Entry.TypeFret(2);
+
+        Assert.Equal([(1d, 1d)], NotesOfTrack(start.Score, 0));
+        Assert.Equal([(1d, 2d)], NotesOfTrack(start.Score, 0, voice: 1));
+    }
+
+    [Fact]
+    public void TypeFret_ADigitAfterGoingToTheOtherStaffOfTheTrack_IsNotJoinedWithTheDigitBefore()
+    {
+        var start = Start("\\title \"T\" . \\track \"G\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r | \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r |");
+        var lower = start.Score.Tracks[0].Staves[1].Bars[0].Voices[0].Beats[0];
+
+        start.Entry.TypeFret(1);
+        start.Cursor.MoveTo(lower, StaffKind.Tab, LowestString, null);
+        start.Entry.TypeFret(2);
+
+        Assert.Equal([(1d, 1d)], NotesOfTrack(start.Score, 0));
+        Assert.Equal([(1d, 2d)], NotesOfTrack(start.Score, 0, staff: 1));
+    }
+
+    [Fact]
+    public void TypeFret_OnTheStaff_ADigitTwoLinesHigher_MakesASecondNoteOfTheChord()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r |"), StaffKind.Standard, beat: 3, pitch: 52);
+
+        start.Entry.TypeFret(1, choosesString: true);
+        // Two lines up is four steps (lines and spaces); fret 3 then sounds nearest on another string than fret 1.
+        for (int step = 0; step < 4; step++)
+        {
+            start.Cursor.PitchStep(1);
+        }
+
+        start.Entry.TypeFret(3, choosesString: true);
+
+        var frets = NotesOfBeat(start.Score, 0, 3).Select(note => note.Fret).Order().ToList();
+        Assert.Equal([1d, 3d], frets);
+        Assert.Equal(2, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TypeFret_TheTimeBetweenTheDigitsDoesNotGoBack_WhenWindowsSetsItsClock()
+    {
+        var start = Start(Song("r.1 |"));
+
+        start.Entry.TypeFret(1);
+        start.Clock.Pass(TimeSpan.FromMilliseconds(1100));
+        start.Clock.SetWallClockBack(TimeSpan.FromHours(1));
+        start.Entry.TypeFret(2);
+
+        Assert.Equal([(1d, 2d)], NotesOfBeat(start.Score, 0, 0));
     }
 
     [Fact]

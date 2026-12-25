@@ -208,7 +208,16 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     public bool IsRhythmMode { get; private set; }
 
     /// <summary>What the last typed fret did, so a quick second digit can make it a two-digit fret.</summary>
-    private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, bool AddedBar, bool MovedOn, int Bar, int Beat, bool AtEnd, DateTimeOffset At);
+    private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, bool AddedBar, bool MovedOn, CursorSpot Spot, long At);
+
+    /// <summary>
+    /// The place a digit was typed at: two digits make one fret only when all of it is the same. <see cref="Pitch"/> (the line or space)
+    /// counts only for a digit on the staff; on the tab the string says which note is meant.
+    /// </summary>
+    private sealed record CursorSpot(int Track, int Staff, int Voice, StaffKind Kind, int Bar, int Beat, bool AtEnd, int? Pitch);
+
+    private CursorSpot SpotOfCursor(bool isOnStaff) => new(
+        cursor.Track, cursor.StaffIndex, cursor.ActiveVoice, cursor.Kind, cursor.Bar, cursor.Beat, cursor.IsAtEnd, isOnStaff ? cursor.Pitch : null);
 
     /// <summary>
     /// A digit sets or adds the note on the cursor's string and keeps the beat's other notes and its length (a new beat at the
@@ -226,7 +235,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         int stringNumber = cursor.StringNumber;
         int fret = digit;
         var earlier = pending;
-        bool isTwoDigit = earlier is not null && CanJoin(earlier, digit, checksString: !choosesString);
+        bool isTwoDigit = earlier is not null && CanJoin(earlier, digit, isOnStaff: choosesString);
         if (isTwoDigit)
         {
             TakeBack(earlier!);
@@ -242,7 +251,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
         var result = Enter(position => new SetFretCommand(position, stringNumber, fret), staysOnBeat);
         pending = result.Success && !isTwoDigit
-            ? new PendingFret(fret, stringNumber, history.UndoSteps, addsBar, !staysOnBeat, cursor.Bar, cursor.Beat, cursor.IsAtEnd, clock.GetUtcNow())
+            ? new PendingFret(fret, stringNumber, history.UndoSteps, addsBar, !staysOnBeat, SpotOfCursor(choosesString), clock.GetTimestamp())
             : null;
         return result;
     }
@@ -362,11 +371,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             .MinBy(stringNumber => Math.Abs(StaffPitch.OpenPitch(staff, stringNumber) + fret - (int)staff.TranspositionPitch - cursor.Pitch));
     }
 
-    private bool CanJoin(PendingFret earlier, int digit, bool checksString = true)
+    private bool CanJoin(PendingFret earlier, int digit, bool isOnStaff)
     {
-        bool isSameSpot = earlier.UndoSteps == history.UndoSteps && earlier.Bar == cursor.Bar && earlier.Beat == cursor.Beat
-            && earlier.AtEnd == cursor.IsAtEnd && (!checksString || earlier.StringNumber == cursor.StringNumber);
-        bool isQuick = clock.GetUtcNow() - earlier.At <= TwoDigitWindow;
+        bool isSameSpot = earlier.UndoSteps == history.UndoSteps && earlier.Spot == SpotOfCursor(isOnStaff)
+            && (isOnStaff || earlier.StringNumber == cursor.StringNumber);
+        // The running time, not the clock of Windows, which can be set back between the two digits.
+        bool isQuick = clock.GetElapsedTime(earlier.At) <= TwoDigitWindow;
         int highestFret = BarRules.HighestFret(cursor.CurrentStaff);
         return isSameSpot && isQuick && earlier.Fret > 0 && earlier.Fret * DigitBase + digit <= highestFret;
     }
