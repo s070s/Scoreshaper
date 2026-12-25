@@ -68,6 +68,7 @@ Editing
 - A shorter note, Insert mode, a grace note, a flam or Move to voice in the middle of a crescendo or an 8va line no longer cuts the line in two.
 - A fret typed quickly after moving to another track, voice or staff line is no longer joined with the digit before it.
 - While the song plays, the right-click menu, the Details boxes and the tool windows change the place they were opened for, not the bar that is playing.
+- Clear techniques, Let ring and Palm mute change only the notes you chose, and the line on the page follows the notes, also over rests.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -124,6 +125,8 @@ Files
 - MIDI files that a run makes from MIDI songs keep how loud each note is and exactly when it starts and ends, also with one file per track, a transpose or the speed-up file.
 - In old Guitar Pro songs a drum hit held over a tie stays on its own drum.
 - A part with a drum staff and a normal staff opens as two tracks, so the tune and the drums are both still there after saving as Guitar Pro.
+- Tracks of a .gp3 to .gp5 song that share a MIDI channel keep their own mute and solo.
+- Muted grace notes in .gp3 and .gp4 songs open as an x instead of fret -1 (on drum tracks they are left out), and their bars can be edited.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
