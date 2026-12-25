@@ -275,15 +275,19 @@ public sealed partial class SongProcessor
 
     private sealed record PlannedJob(LoadedSong Song, SongJob Job);
 
-    /// <summary>A bar used twice needs a second copy, which must be exported before building moves bars away.</summary>
+    /// <summary>
+    /// A bar used twice needs a second copy, which must be exported before building moves bars away. A "repeat the
+    /// previous bar" sign can use the bar before it once more.
+    /// </summary>
     private static void PrepareSourceIfBarsRepeat(LoadedSong song, List<SongJob> jobs)
     {
         var usedBars = new HashSet<int>();
         bool repeats = jobs.SelectMany(job => job.Parts).Where(part => !part.IsDropped)
             .SelectMany(part => part.Bars).Any(bar => !usedBars.Add(bar));
-        if (repeats || jobs.Count > 1)
+        bool hasRepeatBarSigns = jobs.Any(job => song.Pool.HasRepeatBarSigns(job.Group.TrackIndexes));
+        if (repeats || hasRepeatBarSigns || jobs.Count > 1)
         {
-            _ = song.Source.Bytes;
+            song.Pool.PrepareMoreCopies();
         }
     }
 

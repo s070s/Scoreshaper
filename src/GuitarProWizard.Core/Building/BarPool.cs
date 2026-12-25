@@ -25,7 +25,10 @@ public sealed class BarPool
         NoteCounts = Template.Tracks.Select(CountNotesPerBar).ToList();
         SoundsAtBarStart = Template.Tracks.Select(SoundCarrier.ReadSoundsAtBarStarts).ToList();
         PlayedBars = Template.Tracks.Select(track => track.Staves.Select(SimileWriter.FindPlayedBars).ToArray()).ToList();
-        RepeatBlocks = Analysis.RepeatBlockFinder.Find(BarInfos);
+        RepeatStarts = Analysis.RepeatBlockFinder.FindStartOfEachEnd(BarInfos);
+        ClosedRepeatStarts = RepeatStarts.Values.ToHashSet();
+        PickupLengths = Template.MasterBars.Where(masterBar => masterBar.IsAnacrusis)
+            .ToDictionary(masterBar => (int)masterBar.Index, Editing.BarRules.LengthOf);
         HasJumps = Template.MasterBars.Any(masterBar => masterBar.Directions != null && masterBar.Directions.Size > 0);
     }
 
@@ -48,8 +51,14 @@ public sealed class BarPool
     /// </summary>
     public IReadOnlyList<int[][]> PlayedBars { get; }
 
-    /// <summary>The song's repeat blocks, which say where a repeat without a start sign begins.</summary>
-    public IReadOnlyList<Analysis.RepeatBlock> RepeatBlocks { get; }
+    /// <summary>For each bar with a repeat end: the bar its repeat begins on.</summary>
+    public IReadOnlyDictionary<int, int> RepeatStarts { get; }
+
+    /// <summary>The bars on which a repeat begins that the song also closes.</summary>
+    public IReadOnlySet<int> ClosedRepeatStarts { get; }
+
+    /// <summary>The length in ticks of each pickup bar, by bar index.</summary>
+    public IReadOnlyDictionary<int, double> PickupLengths { get; }
 
     /// <summary>True when the song has D.C./D.S./Coda style jumps.</summary>
     public bool HasJumps { get; }
@@ -72,6 +81,16 @@ public sealed class BarPool
         ScoreCopier.ForgetSourceBytes(copies[use]);
         return copies[use];
     }
+
+    /// <summary>True when one of the tracks has a "repeat the previous bar" sign, whose notes may be needed once more.</summary>
+    public bool HasRepeatBarSigns(IEnumerable<int> trackIndexes) =>
+        trackIndexes.Any(track => PlayedBars[track].Any(playedBars => playedBars.Where((played, bar) => played != bar).Any()));
+
+    /// <summary>
+    /// Makes the source of further copies now. It must be called before bars are moved when a second copy may be needed:
+    /// a changed song has no bytes yet, and they must be made from the whole song.
+    /// </summary>
+    public void PrepareMoreCopies() => _ = source.Bytes;
 
     public int CountNotes(IReadOnlyList<int> bars, IReadOnlyList<int> trackIndexes)
     {

@@ -1,19 +1,24 @@
 using AlphaTab.Model;
-using RepeatBlock = GuitarProWizard.Core.Analysis.RepeatBlock;
+using GuitarProWizard.Core.Batch;
 
 namespace GuitarProWizard.Core.Building;
 
 /// <summary>
 /// Fix-ups after bars were taken out of their song: tempo and sound carry-over, ties across gaps, moved section markers,
-/// pickup bar, and broken repeat blocks / alternate endings (closed by removing the broken signs, with a warning).
+/// pickup bar, and broken repeat blocks / alternate endings (closed by removing the broken signs, with a note).
 /// </summary>
 public static class PartFixer
 {
+    private const string PickupAsFullBar =
+        "The pickup bar comes again here as a full bar, because no time signature can show its length. " +
+        "To keep it short, change the pickup in the Editor to whole sixteenths and process the song again.";
+
     public static void Apply(
         Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<int> trackIndexes, BarPool pool, bool removeRepeatSigns,
         List<string> warnings)
     {
         double partTempo = -1;
+        bool changedBarLengths = false;
         var partSounds = trackIndexes.Select(_ => new Dictionary<AutomationType, double>()).ToList();
         for (int position = 0; position < sourceBars.Count; position++)
         {
@@ -34,10 +39,17 @@ public static class PartFixer
 
             partTempo = CurrentTempo(masterBar, partTempo);
             bool isSongPickup = position == 0 && sourceBars[0] == 0;
-            if (!isSongPickup)
+            if (masterBar.IsAnacrusis && !isSongPickup)
             {
-                masterBar.IsAnacrusis = false;
+                GiveRealLength(masterBar, pool.PickupLengths[sourceBars[position]], warnings);
+                changedBarLengths = true;
             }
+        }
+
+        if (changedBarLengths)
+        {
+            // alphaTab counts where a bar starts when the bar is added, so the later starts are counted again.
+            Editing.BarLayout.SetStarts(part);
         }
 
         // A tie out of the last bar would point into the song the bars came from, and the MIDI writer would hold it past the end.
@@ -51,7 +63,36 @@ public static class PartFixer
             return;
         }
 
-        RepeatFixer.CloseBrokenRepeats(part, sourceBars, pool.RepeatBlocks, warnings);
+        RepeatFixer.CloseBrokenRepeats(part, sourceBars, pool, warnings);
+    }
+
+    /// <summary>
+    /// A pickup is as long as its notes only while it is marked as one, which only the file's first bar can be. Anywhere
+    /// else it gets the time signature of its length, or it would be a full bar with silence after its notes.
+    /// </summary>
+    private static void GiveRealLength(MasterBar masterBar, double pickupTicks, List<string> warnings)
+    {
+        masterBar.IsAnacrusis = false;
+        if (pickupTicks == masterBar.CalculateDuration())
+        {
+            return;
+        }
+
+        var signature = BeatChunker.TimeSignatureFor((int)Math.Round(pickupTicks), (int)masterBar.TimeSignatureDenominator);
+        if (signature is null)
+        {
+            if (!warnings.Contains(PickupAsFullBar))
+            {
+                warnings.Add(PickupAsFullBar);
+            }
+
+            return;
+        }
+
+        masterBar.TimeSignatureNumerator = signature.Value.Numerator;
+        masterBar.TimeSignatureDenominator = signature.Value.Denominator;
+        masterBar.TimeSignatureCommon = false;
+        masterBar.BeamingRules = null;
     }
 
     /// <summary>Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start.</summary>
@@ -242,84 +283,87 @@ public static class PartFixer
     }
 }
 
-/// <summary>Keeps only complete repeat blocks inside a part; broken signs are removed with a warning.</summary>
+/// <summary>Keeps only complete repeat blocks inside a part; broken signs are removed, and one note says so.</summary>
 public static class RepeatFixer
 {
-    /// <param name="songBlocks">The song's repeat blocks (RepeatBlockFinder), which say where each repeat really starts.</param>
-    public static void CloseBrokenRepeats(
-        Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<RepeatBlock> songBlocks, List<string> warnings)
+    /// <summary>What was taken off the part's signs, for the part's one note.</summary>
+    private sealed class Removal
+    {
+        public bool RemovedSign { get; set; }
+
+        public bool LeftOutBars { get; set; }
+    }
+
+    public static void CloseBrokenRepeats(Score part, IReadOnlyList<int> sourceBars, BarPool pool, List<string> warnings)
     {
         var bars = part.MasterBars;
+        var removal = new Removal();
         var insideValidRepeat = new bool[bars.Count];
-        int openStart = -1;
+        var keptStarts = CloseRepeatEnds(bars, sourceBars, pool, insideValidRepeat, removal);
+        RemoveUnclosedStarts(bars, sourceBars, pool, keptStarts, removal);
+        RemoveStrayAlternateEndings(bars, insideValidRepeat, sourceBars, removal);
+        if (removal.RemovedSign)
+        {
+            warnings.Add(removal.LeftOutBars ? InformationNote.RepeatBarsLeftOut : InformationNote.RepeatCut);
+        }
+    }
+
+    /// <summary>
+    /// Keeps each repeat end whose repeat is in the part without a gap. A repeat without a start sign gets one, because
+    /// the player would go back to the first bar of the file; a whole song in its own order stays as it is.
+    /// </summary>
+    /// <returns>The part positions where a kept repeat begins.</returns>
+    private static HashSet<int> CloseRepeatEnds(
+        IList<MasterBar> bars, IReadOnlyList<int> sourceBars, BarPool pool, bool[] insideValidRepeat, Removal removal)
+    {
+        bool isWholeSong = sourceBars.Count == pool.BarCount && sourceBars.SequenceEqual(Enumerable.Range(0, pool.BarCount));
+        var keptStarts = new HashSet<int>();
+        var earlierSourceBars = new HashSet<int>();
+        int firstPositionAfterGap = 0;
         for (int position = 0; position < bars.Count; position++)
         {
-            var masterBar = bars[position];
-            if (masterBar.IsRepeatStart)
-            {
-                RemoveUnclosedStart(bars, openStart, warnings);
-                openStart = position;
-            }
-
-            if (!masterBar.IsRepeatEnd)
+            firstPositionAfterGap = PartFixer.StartsAfterGap(sourceBars, position) ? position : firstPositionAfterGap;
+            earlierSourceBars.Add(sourceBars[position]);
+            if (!bars[position].IsRepeatEnd)
             {
                 continue;
             }
 
-            int blockStart = openStart >= 0 ? openStart : SongBlockStartInPart(position, sourceBars, songBlocks);
-            if (blockStart < 0 || HasGap(sourceBars, blockStart, position))
+            int songStart = pool.RepeatStarts[sourceBars[position]];
+            int start = position - (sourceBars[position] - songStart);
+            if (start < firstPositionAfterGap)
             {
-                masterBar.RepeatCount = 0;
-                RemoveUnclosedStart(bars, openStart, warnings);
-                warnings.Add($"Repeat end at bar {sourceBars[position] + 1} had no matching start in this part; repeat sign removed.");
-            }
-            else
-            {
-                MarkRange(insideValidRepeat, blockStart, position);
+                bars[position].RepeatCount = 0;
+                removal.RemovedSign = true;
+                removal.LeftOutBars |= earlierSourceBars.Contains(songStart);
+                continue;
             }
 
-            openStart = -1;
+            MarkRange(insideValidRepeat, start, position);
+            keptStarts.Add(start);
+            if (!isWholeSong && start > 0)
+            {
+                bars[start].IsRepeatStart = true;
+            }
         }
 
-        RemoveUnclosedStart(bars, openStart, warnings);
-        RemoveStrayAlternateEndings(bars, insideValidRepeat, sourceBars, warnings);
+        return keptStarts;
     }
 
-    /// <summary>
-    /// A repeat end without a start sign in the part: the part position of the bar where the song's repeat block really
-    /// starts (the song start, after the previous block, or the block an alternate ending belongs to). -1 = not in the part.
-    /// </summary>
-    private static int SongBlockStartInPart(int position, IReadOnlyList<int> sourceBars, IReadOnlyList<RepeatBlock> songBlocks)
+    /// <summary>A start the song itself never closes changes nothing when it goes, so it gets no note.</summary>
+    private static void RemoveUnclosedStarts(
+        IList<MasterBar> bars, IReadOnlyList<int> sourceBars, BarPool pool, HashSet<int> keptStarts, Removal removal)
     {
-        int sourceBar = sourceBars[position];
-        var block = songBlocks.FirstOrDefault(candidate => candidate.StartBar <= sourceBar && sourceBar <= candidate.EndBar);
-        if (block == null)
+        for (int position = 0; position < bars.Count; position++)
         {
-            return -1;
-        }
-
-        for (int candidate = position; candidate >= 0; candidate--)
-        {
-            if (sourceBars[candidate] == block.StartBar)
+            if (!bars[position].IsRepeatStart || keptStarts.Contains(position))
             {
-                return candidate;
+                continue;
             }
+
+            bars[position].IsRepeatStart = false;
+            removal.RemovedSign |= pool.ClosedRepeatStarts.Contains(sourceBars[position]);
         }
-
-        return -1;
-    }
-
-    private static bool HasGap(IReadOnlyList<int> sourceBars, int from, int to)
-    {
-        for (int position = from + 1; position <= to; position++)
-        {
-            if (sourceBars[position] != sourceBars[position - 1] + 1)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void MarkRange(bool[] marks, int from, int to)
@@ -330,20 +374,9 @@ public static class RepeatFixer
         }
     }
 
-    private static void RemoveUnclosedStart(IList<MasterBar> bars, int openStart, List<string> warnings)
-    {
-        if (openStart < 0 || !bars[openStart].IsRepeatStart)
-        {
-            return;
-        }
-
-        bars[openStart].IsRepeatStart = false;
-        warnings.Add($"Repeat start in part bar {openStart + 1} had no end in this part; repeat sign removed.");
-    }
-
     /// <summary>Alternate endings stay only inside a complete repeat or directly after one.</summary>
     private static void RemoveStrayAlternateEndings(
-        IList<MasterBar> bars, bool[] insideValidRepeat, IReadOnlyList<int> sourceBars, List<string> warnings)
+        IList<MasterBar> bars, bool[] insideValidRepeat, IReadOnlyList<int> sourceBars, Removal removal)
     {
         for (int position = 0; position < bars.Count; position++)
         {
@@ -362,7 +395,7 @@ public static class RepeatFixer
             }
 
             bars[position].AlternateEndings = 0;
-            warnings.Add($"Alternate ending at bar {sourceBars[position] + 1} lost its repeat in this part; ending removed.");
+            removal.RemovedSign = true;
         }
     }
 }

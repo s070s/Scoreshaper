@@ -27,6 +27,12 @@ public static class RepeatWriter
         var order = ExpandOrder(pool.BarInfos);
         var allTracks = Enumerable.Range(0, pool.Template.Tracks.Count).ToList();
         var keepEverything = new KeepSettings();
+        bool playsBarsAgain = order.Distinct().Count() < order.Count;
+        if (playsBarsAgain)
+        {
+            pool.PrepareMoreCopies();
+        }
+
         var built = ScoreBuilder.Build(pool, order, allTracks, keepEverything, removeRepeatSigns: true);
         // Saving and loading the whole written-out song again took most of the time; the built song is used directly.
         var song = new WrittenOutSong { Score = built.Score, Source = ScoreSource.SnapshotOf(built.Score), OriginalBars = order };

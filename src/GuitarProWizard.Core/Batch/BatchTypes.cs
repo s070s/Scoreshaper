@@ -85,6 +85,15 @@ public static class StatusWords
     };
 }
 
+/// <summary>Notes that only tell what a step did: there is nothing to check, and they say nothing about whether the song changed.</summary>
+public static class InformationNote
+{
+    public const string RepeatCut = "This part is cut inside a repeat, so the repeat sign was taken off.";
+    public const string RepeatBarsLeftOut = "Bars inside a repeat were left out, so the repeat sign was taken off.";
+
+    public static bool Is(string note) => note is RepeatCut or RepeatBarsLeftOut;
+}
+
 /// <summary>Notes that say a step changed nothing; a song with only such notes (and no change) is "Done, unchanged".</summary>
 public static class UnchangedNote
 {
@@ -103,12 +112,13 @@ public static class UnchangedNote
     /// </summary>
     public static DoneKind KindOf(IReadOnlyList<string> notes, bool somethingChanged, int partCount)
     {
-        if (notes.Any(note => !Is(note)))
+        var deciding = notes.Where(note => !InformationNote.Is(note)).ToList();
+        if (deciding.Any(note => !Is(note)))
         {
             return DoneKind.Check;
         }
 
-        return notes.Count > 0 && !somethingChanged && partCount <= 1 ? DoneKind.Unchanged : DoneKind.Plain;
+        return deciding.Count > 0 && !somethingChanged && partCount <= 1 ? DoneKind.Unchanged : DoneKind.Plain;
     }
 }
 

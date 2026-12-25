@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
@@ -423,5 +424,194 @@ public class ScoreBuilderTests
         var built = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score;
 
         Assert.Equal("Verse", built.MasterBars[1].Section?.Text);
+    }
+
+    private static string Played(Score score)
+    {
+        MidiWriter.ToBytes(score, out var played);
+        return string.Join(" ", played.Select(bar => bar.Bar.Index + 1));
+    }
+
+    /// <summary>The repeat signs and endings of every bar: "[" = start, "]2" = end played twice, "e1" = ending mask.</summary>
+    private static string Signs(Score score) => string.Join(" ", score.MasterBars.Select(masterBar =>
+        (masterBar.IsRepeatStart ? "[" : "") + (masterBar.Index + 1)
+        + (masterBar.RepeatCount > 0 ? $"]{masterBar.RepeatCount}" : "")
+        + (masterBar.AlternateEndings > 0 ? $"e{masterBar.AlternateEndings}" : "")));
+
+    /// <summary>Start and pitch of every note, in the order the song plays them.</summary>
+    private static List<(long Time, int Pitch)> PlayedNotes(Score score) =>
+        MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes()
+            .Select(note => (note.Time, (int)note.NoteNumber)).ToList();
+
+    [Theory]
+    [InlineData("\\ro :1 0.6 | \\ro \\rc 2 1.6 | \\rc 2 2.6 | 3.6 |")]
+    [InlineData("\\ro :1 0.6 | \\ro 1.6 | \\ae 1 \\rc 2 2.6 | \\ae 2 3.6 | \\rc 2 4.6 | 5.6 |")]
+    [InlineData("\\ro :1 0.6 | \\ro \\rc 2 1.6 | \\rc 2 2.6 | \\rc 2 3.6 | 4.6 |")]
+    public void Build_WholeSongWithRepeatsInside_KeepsEverySign(string alphaTex)
+    {
+        var song = TestSongs.FromAlphaTex(alphaTex);
+        var pool = PoolFor(alphaTex);
+
+        var result = ScoreBuilder.Build(pool, Enumerable.Range(0, pool.BarCount).ToList(), [0], new KeepSettings());
+
+        Assert.Empty(result.Warnings);
+        Assert.Equal(Signs(song), Signs(result.Score));
+        Assert.Equal(PlayedNotes(song), PlayedNotes(result.Score));
+    }
+
+    [Fact]
+    public void Build_PartWithOnlyTheInnerRepeat_KeepsIt()
+    {
+        var pool = PoolFor("\\ro :1 0.6 | \\ro 1.6 | \\ae 1 \\rc 2 2.6 | \\ae 2 3.6 | \\rc 2 4.6 | 5.6 |");
+
+        var result = ScoreBuilder.Build(pool, [1, 2, 3], [0], new KeepSettings());
+
+        Assert.Empty(result.Warnings);
+        Assert.Equal("1 2 1 3", Played(result.Score));
+    }
+
+    [Fact]
+    public void Build_PartInsideTheOuterRepeat_LosesOnlyTheOuterEnd()
+    {
+        var pool = PoolFor("\\ro :1 0.6 | \\ro \\rc 2 1.6 | \\rc 2 2.6 | 3.6 |");
+
+        var result = ScoreBuilder.Build(pool, [1, 2, 3], [0], new KeepSettings());
+
+        Assert.Equal("[1]2 2 3", Signs(result.Score));
+        Assert.Equal([InformationNote.RepeatCut], result.Warnings);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Build_PartCutInsideARepeatWithEndings_HasNoSignAndSaysSo(int firstBar)
+    {
+        // Bars 3-5 are the second ending, with its repeat sign on bar 5.
+        var pool = PoolFor("\\ro :1 0.6 | \\ae 1 \\rc 2 1.6 | \\ae 2 2.6 | 3.6 | \\rc 2 4.6 | \\ae 3 5.6 |");
+
+        var result = ScoreBuilder.Build(pool, Enumerable.Range(firstBar + 1, 5 - firstBar).ToList(), [0], new KeepSettings());
+
+        Assert.DoesNotContain(result.Score.MasterBars, masterBar => masterBar.IsRepeatStart || masterBar.RepeatCount > 0 || masterBar.AlternateEndings != 0);
+        Assert.Equal([InformationNote.RepeatCut], result.Warnings);
+    }
+
+    [Fact]
+    public void Build_SecondRepeatWithoutStartSign_GetsOneWhereItBegins()
+    {
+        // 32 bars with repeat ends on bars 24 and 32 and no start sign: the second repeat is bars 25-32.
+        var score = TestSongs.FromBarFrets(Enumerable.Range(0, 32).Select(bar => bar % 12).ToArray());
+        score.MasterBars[23].RepeatCount = 2;
+        score.MasterBars[31].RepeatCount = 2;
+        var pool = PoolFor(score);
+
+        var part = ScoreBuilder.Build(pool, Enumerable.Range(16, 16).ToList(), [0], new KeepSettings());
+        var whole = ScoreBuilder.Build(pool, Enumerable.Range(0, 32).ToList(), [0], new KeepSettings());
+
+        Assert.Equal([8], part.Score.MasterBars.Where(masterBar => masterBar.IsRepeatStart).Select(masterBar => (int)masterBar.Index));
+        Assert.Equal(string.Join(" ", Enumerable.Range(1, 16).Concat(Enumerable.Range(9, 8))), Played(part.Score));
+        Assert.Equal([InformationNote.RepeatCut], part.Warnings);
+        Assert.DoesNotContain(whole.Score.MasterBars, masterBar => masterBar.IsRepeatStart);
+        Assert.Empty(whole.Warnings);
+    }
+
+    [Fact]
+    public void Build_LaterEndGoesBackToTheSignedStart()
+    {
+        var pool = PoolFor("\\ro :1 0.6 | \\rc 2 1.6 | 2.6 | \\rc 2 3.6 | 4.6 | 5.6 | 6.6 | 7.6 |");
+
+        var withStart = ScoreBuilder.Build(pool, [0, 1, 2, 3, 4], [0], new KeepSettings());
+        var withoutStart = ScoreBuilder.Build(pool, [1, 2, 3, 4], [0], new KeepSettings());
+
+        Assert.Equal("[1 2]2 3 4]2 5", Signs(withStart.Score));
+        Assert.Equal("1 2 1 2 3 4 1 2 1 2 3 4 5", Played(withStart.Score));
+        Assert.Empty(withStart.Warnings);
+        Assert.Equal("1 2 3 4", Signs(withoutStart.Score));
+        Assert.Equal([InformationNote.RepeatCut], withoutStart.Warnings);
+    }
+
+    [Fact]
+    public void Build_StartTheSongNeverCloses_GoesWithoutANote()
+    {
+        var pool = PoolFor("\\ro :1 0.6 | 1.6 |");
+
+        var result = ScoreBuilder.Build(pool, [0, 1], [0], new KeepSettings());
+
+        Assert.Equal("1 2", Signs(result.Score));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void Build_BarsLeftOutInsideARepeat_SaysSoOnce()
+    {
+        var pool = PoolFor("\\ro :1 0.6 | 1.6 | \\rc 2 2.6 |");
+
+        var result = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings());
+
+        Assert.Equal("1 2", Signs(result.Score));
+        Assert.Equal([InformationNote.RepeatBarsLeftOut], result.Warnings);
+    }
+
+    [Fact]
+    public void RepeatNotes_AreNothingToCheck()
+    {
+        Assert.Equal(DoneKind.Plain, UnchangedNote.KindOf([InformationNote.RepeatCut], somethingChanged: false, partCount: 1));
+        Assert.Equal(DoneKind.Plain, UnchangedNote.KindOf([InformationNote.RepeatBarsLeftOut], somethingChanged: true, partCount: 3));
+        Assert.Equal(DoneKind.Check, UnchangedNote.KindOf([InformationNote.RepeatCut, "A real warning."], somethingChanged: false, partCount: 1));
+    }
+
+    /// <summary>A quarter-note pickup and two full bars.</summary>
+    private static Score PickupSong(string pickup = ":4 3.6")
+    {
+        var score = TestSongs.FromAlphaTex(pickup + " | :4 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 |");
+        score.MasterBars[0].IsAnacrusis = true;
+        return score;
+    }
+
+    [Fact]
+    public void Build_PickupThatComesAgain_KeepsItsLength()
+    {
+        var result = ScoreBuilder.Build(PoolFor(PickupSong()), [0, 1, 0, 1], [0], new KeepSettings());
+
+        var again = result.Score.MasterBars[2];
+        Assert.False(again.IsAnacrusis);
+        Assert.Equal((1, 4), ((int)again.TimeSignatureNumerator, (int)again.TimeSignatureDenominator));
+        Assert.Equal([0L, 960, 1920, 2880, 3840, 4800, 5760, 6720, 7680, 8640], PlayedNotes(result.Score).Select(note => note.Time));
+        Assert.Empty(result.Warnings);
+    }
+
+    [Fact]
+    public void WriteOut_RepeatBackToThePickup_IsAsLongAsThePlayedSong()
+    {
+        var score = PickupSong();
+        score.MasterBars[1].RepeatCount = 2;
+
+        var written = RepeatWriter.WriteOut(PoolFor(score));
+
+        Assert.Equal([0, 1, 0, 1, 2], written.OriginalBars);
+        Assert.Equal(PlayedNotes(TestSongs.RoundTrip(score)), PlayedNotes(written.Score));
+    }
+
+    [Fact]
+    public void Build_PickupNoTimeSignatureCanShow_StaysFullAndSaysSoOnce()
+    {
+        var pool = PoolFor(PickupSong(":8 3.6{tu 3}"));
+
+        var result = ScoreBuilder.Build(pool, [0, 1, 0, 1, 0], [0], new KeepSettings());
+
+        Assert.Equal(4, (int)result.Score.MasterBars[2].TimeSignatureNumerator);
+        Assert.Contains("pickup bar", Assert.Single(result.Warnings));
+    }
+
+    [Fact]
+    public void WriteOut_OfASongWithoutFileBytes_CopiesTheWholeSongForTheSecondPass()
+    {
+        // A converted or repaired song has no bytes yet: its copy must be made before bars are moved out of it.
+        var score = TestSongs.FromAlphaTex(":1 0.6 | \\rc 2 1.6 | 2.6 |");
+        var pool = new BarPool(ScoreSource.SnapshotOf(score), score);
+        var expected = PlayedNotes(TestSongs.FromAlphaTex(":1 0.6 | \\rc 2 1.6 | 2.6 |"));
+
+        var written = RepeatWriter.WriteOut(pool);
+
+        Assert.Equal(expected, PlayedNotes(written.Score));
     }
 }

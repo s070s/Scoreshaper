@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -535,6 +536,94 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Contains("Library.MaximumLevel", fields);
     }
 
+
+    private static string PlayedBars(AlphaTab.Model.Score score)
+    {
+        MidiWriter.ToBytes(score, out var played);
+        return string.Join(" ", played.Select(bar => bar.Bar.Index + 1));
+    }
+
+    private async Task<AlphaTab.Model.Score> SpeedUpFileOf(AlphaTab.Model.Score song)
+    {
+        File.WriteAllBytes(Path.Combine(input, "rounds.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = WholeSongSettings();
+        settings.Practice.Speeds = "70, 85, 100";
+        settings.Practice.SpeedUpFile = true;
+
+        var outputs = (await Run(settings)).Files.Single().Parts.Single().Outputs;
+
+        return ScoreReader.LoadFile(outputs.Single(path => path.EndsWith("(speed-up).gp", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task SpeedUpFile_RepeatWithoutStartSign_GoesBackToItsOwnRound()
+    {
+        var song = TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7);
+        song.MasterBars[3].RepeatCount = 2;
+
+        var rounds = await SpeedUpFileOf(song);
+
+        Assert.Equal([8, 16], rounds.MasterBars.Where(masterBar => masterBar.IsRepeatStart).Select(masterBar => (int)masterBar.Index));
+        int[] oneRound = [1, 2, 3, 4, 1, 2, 3, 4, 5, 6, 7, 8];
+        var expected = Enumerable.Range(0, 3).SelectMany(round => oneRound.Select(bar => bar + round * 8));
+        Assert.Equal(string.Join(" ", expected), PlayedBars(rounds));
+    }
+
+    [Fact]
+    public async Task SpeedUpFile_PickupStaysShortInEveryRound()
+    {
+        var song = TestSongs.FromAlphaTex(":4 3.6 | 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 |");
+        song.MasterBars[0].IsAnacrusis = true;
+
+        var rounds = await SpeedUpFileOf(song);
+
+        var signatures = rounds.MasterBars.Select(masterBar => $"{masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator}");
+        Assert.Equal(["4/4", "4/4", "4/4", "1/4", "4/4", "4/4", "1/4", "4/4", "4/4"], signatures);
+    }
+
+    /// <summary>Three tracks of 12 bars; bars 5 and 9 of the second one repeat the bar before.</summary>
+    private static AlphaTab.Model.Score SongWithRepeatBarSigns()
+    {
+        string Track(string name, int stringNumber) =>
+            $"\\track \"{name}\" :1 " + string.Join(" | ", Enumerable.Range(0, 12).Select(bar => $"{bar}.{stringNumber}")) + " |";
+        var song = TestSongs.FromAlphaTex("\\title \"Signs\" . " + Track("A", 6) + " " + Track("B", 5) + " " + Track("C", 4));
+        foreach (int bar in new[] { 4, 8 })
+        {
+            var marked = song.Tracks[1].Staves[0].Bars[bar];
+            marked.SimileMark = AlphaTab.Model.SimileMark.Simple;
+            marked.Voices[0].Beats[0].Notes.Clear();
+        }
+
+        return song;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PartStartingOnARepeatBarSign_OfAChangedSong_HasTheNotesOfTheBarBefore(bool writeOutRepeats)
+    {
+        File.WriteAllBytes(Path.Combine(input, "signs.gp"), TestSongs.ToGuitarProBytes(SongWithRepeatBarSigns()));
+        var settings = WholeSongSettings();
+        settings.Split.Method = SplitMethod.EveryNBars;
+        settings.Split.BarsPerPart = 4;
+        settings.Split.KeepRepeatBlocksWhole = false;
+        settings.Split.WriteOutRepeats = writeOutRepeats;
+        settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+        if (!writeOutRepeats)
+        {
+            settings.Tracks.Operations.Add(new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "#3" });
+        }
+
+        var parts = (await Run(settings)).Files.Single().Parts;
+
+        Assert.All(parts, part => Assert.Equal(FileStatus.Success, part.Status));
+        var written = parts.Select(part => ScoreReader.LoadFile(part.Outputs.Single(path => path.EndsWith(".gp", StringComparison.Ordinal)))).ToList();
+        // Sounding pitches of open A (45) and open low E (40), one fret per bar; bars 5 and 9 sound like the bar before.
+        int[] firstTrack = [.. Enumerable.Range(40, 12)];
+        int[] secondTrack = [45, 46, 47, 48, 48, 50, 51, 52, 52, 54, 55, 56];
+        Assert.Equal(firstTrack, written.SelectMany(score => TrackSongs.Notes(score.Tracks[0])).Select(note => (int)note.RealValue));
+        Assert.Equal(secondTrack, written.SelectMany(score => TrackSongs.Notes(score.Tracks[1])).Select(note => (int)note.RealValue));
+    }
     private const string MusicXmlSong = """
         <?xml version="1.0" encoding="UTF-8"?>
         <score-partwise version="3.1">

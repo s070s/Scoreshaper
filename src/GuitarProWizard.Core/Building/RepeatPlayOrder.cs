@@ -244,6 +244,15 @@ internal sealed class RepeatPlayOrder
         return (named, running);
     }
 
+    /// <summary>
+    /// For each bar with a repeat end that belongs to a start sign: the bar with that sign. Ends of a repeat without a
+    /// start sign are not listed.
+    /// </summary>
+    internal static Dictionary<int, int> StartSignOfEachEnd(IReadOnlyList<BarInfo> bars) =>
+        ReadRepeats(bars).Values.Where(signs => bars[signs.Start].IsRepeatStart)
+            .SelectMany(signs => signs.Ends, (signs, end) => (End: end, signs.Start))
+            .ToDictionary(pair => pair.End, pair => pair.Start);
+
     /// <summary>Groups repeat starts and ends as alphaTab does (Score.AddMasterBar); a start without any end is left out.</summary>
     private static Dictionary<int, RepeatSigns> ReadRepeats(IReadOnlyList<BarInfo> bars)
     {

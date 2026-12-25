@@ -239,7 +239,7 @@ public static class BeatChunker
     private static List<int> Edges(List<int> cuts, int barTicks) => [0, .. cuts, barTicks];
 
     /// <summary>Numerator and denominator for a length in ticks, preferring the bar's own denominator.</summary>
-    private static (int Numerator, int Denominator)? TimeSignatureFor(int lengthTicks, int preferredDenominator)
+    internal static (int Numerator, int Denominator)? TimeSignatureFor(int lengthTicks, int preferredDenominator)
     {
         foreach (int denominator in Denominators.Prepend(preferredDenominator))
         {

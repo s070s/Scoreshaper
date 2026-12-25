@@ -85,7 +85,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         foreach (var variant in variants)
         {
             // The speed-up file already has its own speed in every round.
-            var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score) : score;
+            var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score, report) : score;
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             var outcome = (Problem: "", Wrote: false);
             var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
@@ -110,16 +110,18 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// The part once per practice speed, slowest first. The part is saved once and reloaded as the source of its own
     /// bars, so only the small part (never the whole song) is copied.
     /// </summary>
-    private Score BuildSpeedUp(Score part)
+    private Score BuildSpeedUp(Score part, PartReport report)
     {
         var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
         var partPool = new BarPool(new ScoreSource(GuitarProWriter.ToBytes(part)));
         int barCount = part.MasterBars.Count;
         var bars = Enumerable.Range(0, speeds.Count).SelectMany(_ => Enumerable.Range(0, barCount)).ToList();
         var tracks = Enumerable.Range(0, part.Tracks.Count).ToList();
-        var speedUp = ScoreBuilder.Build(partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats).Score;
-        TempoScaler.ApplyRounds(speedUp, barCount, speeds);
-        return speedUp;
+        var built = ScoreBuilder.Build(partPool, bars, tracks, settings.Keep, settings.Split.WriteOutRepeats);
+        // Only the rounds can bring up a new warning, for example a pickup bar that now comes again.
+        report.Warnings.AddRange(built.Warnings.Except(report.Warnings).ToList());
+        TempoScaler.ApplyRounds(built.Score, barCount, speeds);
+        return built.Score;
     }
 
     /// <summary>Writes one file per path; Problem is "" or the reason the part failed.</summary>

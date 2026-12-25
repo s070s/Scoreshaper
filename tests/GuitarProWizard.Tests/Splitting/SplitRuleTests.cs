@@ -300,4 +300,23 @@ public class SplitRuleTests
         Assert.Equal([6, 6], PartSizes(result));
         Assert.Equal(BoundaryReason.EqualParts, result.Parts[1].StartReason);
     }
+
+    [Fact]
+    public void KeepRepeatBlocksWhole_DoesNotCutInsideASecondEndingWithItsOwnSign()
+    {
+        var bars = PlainBars(12);
+        bars[0] = Bar(0, repeatStart: true);
+        bars[1] = Bar(1, repeatEnd: true, alternateEndings: 1);
+        bars[2] = Bar(2, alternateEndings: 2);
+        bars[4] = Bar(4, repeatEnd: true);
+        bars[5] = Bar(5, alternateEndings: 4);
+        var analysis = Analysis(bars);
+        analysis.RepeatBlocks = Core.Analysis.RepeatBlockFinder.Find(bars);
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.DoesNotContain(result.Parts, part => part.Bars[0] is > 0 and <= 5);
+    }
 }

@@ -2293,11 +2293,11 @@ A setting that does not apply is greyed, with the reason under it.
 **Split** – how songs are cut. Each method is a row and the number sits in the row: Whole song, Every [N] bars, Every [N] beats,
 By sections (markers in the file or found from the music), By repeats, Into [N] equal parts, At [N] empty bars in a row.
 Also on this page: trim empty bars at the start and end, leave out silent parts (parts in which the saved tracks play
-nothing), and write out repeats as plain bars, in the order in which the song plays them (a song that would get longer than 10,000 bars this way fails and says so). The closed group **Fine tuning** holds the rules for the length of parts:
+nothing), and write out repeats as plain bars, in the order in which the song plays them (a song that would get longer than 10,000 bars this way fails and says so). A pickup bar that comes again this way, or in a speed-up file, stays as short as it is: it is written as a bar with its own time signature (for example 1/4). When no time signature can show its length, it plays as a full bar and the part says so. The closed group **Fine tuning** holds the rules for the length of parts:
 shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars the
 shortest part is never more than Bars per part. A part longer than the longest part is cut at the best place inside it.
-Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
+Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. A part keeps every repeat it holds completely, also a repeat inside a repeat, and gets a start sign where a repeat without one begins in it. Where a part is cut inside a repeat, or bars inside it are left out, the sign is taken off and the part says so; this alone is not something to check. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
 cross a bar line. **Use section markers** and **Detect sections** (group **Sections**) work for every method except Whole song
 and Every N beats: markers written in Guitar Pro name the parts (with By sections they also start a new part; a section shorter than Shortest part joins its neighbour), and sections
 found from the music are used by By sections and to choose where a long part is cut.
