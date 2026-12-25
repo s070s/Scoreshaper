@@ -106,6 +106,11 @@ Editing
 - The first note in a new voice goes where the cursor stands, not to the start of the bar.
 - Apply swing, Groove and swing and Quantize count the beats of a pickup bar from its end.
 - Loop these bars, Play selection and Export of selected bars play only the chosen bars, and say so when the song never plays them one after the other.
+- Insert mode keeps grace notes with their main note.
+- Random pattern, Ostinato and Pattern library count from the minor key in a minor song, and say so when a typed numeral gives another chord than in major.
+- Chord progression writes flats where they belong: Bb Eb F stays Bb Eb F.
+- Apply swing leaves runs shorter than the swung notes and tuplets straight, and the swing of Chord to arpeggio is known as swing.
+- Harmonize leaves muted hits alone and gives true fourths, fifths and sixths in every scale.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
