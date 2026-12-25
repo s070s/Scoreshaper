@@ -292,21 +292,16 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
             return EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score));
         }
 
-        return MidiWriter.ToBytes(leaveOutHiddenTracks ? WithoutHiddenTracks(score) : score);
-    }
+        if (!leaveOutHiddenTracks)
+        {
+            return MidiWriter.ToBytes(score);
+        }
 
-    /// <summary>A copy of the song (written and read back, so the editor's song stays as it is) without the tracks hidden in the editor.</summary>
-    private static Score WithoutHiddenTracks(Score score)
-    {
-        var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
-        NotePerformances.CopyAll(score, copy); // the copy is for a MIDI file, which keeps the exact values
-        var shown = copy.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
-        if (shown.Count == 0)
+        if (!score.Tracks.Any(track => track.IsVisibleOnMultiTrack))
         {
             throw new InvalidOperationException("every track is hidden.");
         }
 
-        TrackLayout.SetOrder(copy, shown);
-        return copy;
+        return MidiWriter.ToBytesOfShownTracks(score);
     }
 }

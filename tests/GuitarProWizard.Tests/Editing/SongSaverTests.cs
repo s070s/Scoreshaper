@@ -328,6 +328,36 @@ public class SongSaverTests
         Assert.Contains(QuietVelocity, MidiVelocities(target));
     }
 
+    /// <summary>The events of one track of a MIDI file, each with its time since the one before; the channel is left out.</summary>
+    private static List<string> EventsOfTrack(string path, int chunk)
+    {
+        var events = MidiFile.Read(path).GetTrackChunks().ElementAt(chunk).Events.ToList();
+        events.OfType<ChannelEvent>().ToList().ForEach(channelEvent => channelEvent.Channel = default);
+        return [.. events.Select(midiEvent => $"{midiEvent.DeltaTime} {midiEvent}")];
+    }
+
+    [Fact]
+    public void Save_MidiThatLeavesOutHiddenTracksKeepsTheShownTracksSoundChangesAndTrillSpeed()
+    {
+        using var folder = new TempFolder("save");
+        var score = Song(TwoTracks);
+        var beats = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 4, RatioPosition = 0 });
+        beats[1].Automations.Add(new Automation { Type = AutomationType.Balance, Value = 14, RatioPosition = 0 });
+        var trill = beats[2].Notes[0];
+        trill.TrillValue = trill.RealValue + 2;
+        trill.TrillSpeed = Duration.SixtyFourth;
+        score.Tracks[1].IsVisibleOnMultiTrack = false;
+        string all = Path.Combine(folder.Path, "all.mid");
+        string shown = Path.Combine(folder.Path, "shown.mid");
+
+        Assert.Equal("", Saver([]).Save(score, all));
+        Assert.Equal("", Saver([]).Save(score, shown, new SaveOptions(LeaveOutHiddenTracks: true)));
+
+        // Chunk 0 holds the tempo and the time signature; chunk 1 is the shown track.
+        Assert.Equal(EventsOfTrack(all, 1), EventsOfTrack(shown, 1));
+    }
+
     [Theory]
     [InlineData(250)]
     [InlineData(259)]

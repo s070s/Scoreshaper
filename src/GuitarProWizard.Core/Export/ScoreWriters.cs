@@ -120,6 +120,16 @@ public static class MidiWriter
         return bytes;
     }
 
+    /// <summary>
+    /// The MIDI of the whole song without the MIDI tracks of the tracks hidden in the editor. Written whole first, so the shown tracks keep everything
+    /// the song in memory holds (a copy through a Guitar Pro file would lose its volume changes, trill speeds and mixer levels).
+    /// </summary>
+    public static byte[] ToBytesOfShownTracks(Score score) => TimeLimit.Run(() =>
+    {
+        var draft = Draft(score, leavesOutHiddenTracks: true);
+        return Finish(draft.Bytes, draft.TrackNames);
+    }, WriterStuck);
+
     /// <summary>Runs alphaTab's MIDI writer on this thread (ToBytes adds the time limit; the warm-up calls this directly).</summary>
     internal static byte[] Generate(Score score) => GenerateWithBars(score).Bytes;
 
@@ -153,7 +163,7 @@ public static class MidiWriter
     public static byte[] Finish(byte[] draftBytes, IReadOnlyList<string> trackNames) =>
         MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames);
 
-    private static MidiDraft Draft(Score score, bool playsRepeats = true)
+    private static MidiDraft Draft(Score score, bool playsRepeats = true, bool leavesOutHiddenTracks = false)
     {
         // Asked first: on such jumps the writer below would go round until the time limit and keep a core busy after it.
         string endless = Validation.JumpCheck.EndlessProblem(score);
@@ -179,9 +189,25 @@ public static class MidiWriter
         FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, tickShift);
         PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
+        var writtenTracks = leavesOutHiddenTracks ? RemoveHiddenTracks(score, midiFile) : [.. score.Tracks];
         IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
-        return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)], tickShift);
+        return new MidiDraft(bytes, playedBars, [.. writtenTracks.Select(track => track.Name)], tickShift);
+    }
+
+    /// <summary>Takes the MIDI tracks of the hidden tracks out (the writer makes one per track, after the tempo track); returns the tracks that stay.</summary>
+    private static List<Track> RemoveHiddenTracks(Score score, MidiFile midiFile)
+    {
+        int tempoTracks = midiFile.Tracks.Count - score.Tracks.Count;
+        for (int index = score.Tracks.Count - 1; index >= 0; index--)
+        {
+            if (!score.Tracks[index].IsVisibleOnMultiTrack)
+            {
+                midiFile.Tracks.RemoveAt(tempoTracks + index);
+            }
+        }
+
+        return score.Tracks.Where(track => track.IsVisibleOnMultiTrack).ToList();
     }
 
     /// <summary>The song with its repeats and jumps; after a D.C. or D.S. a repeat takes its last ending only.</summary>
