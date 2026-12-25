@@ -68,7 +68,7 @@ public sealed class RollTakeRecorder
     private double startClock;
     private double startSongMilliseconds;
     private long startTick;
-    private int stepTicks = DefaultStepTicks;
+    private double stepTicks = DefaultStepTicks;
     private int offsetMilliseconds;
     private double clockSpeed = 1;
     private RollTidying tidying = RollTidying.Light;
@@ -91,7 +91,7 @@ public sealed class RollTakeRecorder
     /// clock (play speed 150 percent = 1.5): the offset and the 20 ms rule are real time, so they are measured on the clock and not in song time.
     /// </summary>
     public void Start(
-        RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, int gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light,
+        RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, double gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light,
         RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0, double clockSpeedFactor = 1)
     {
         ArgumentNullException.ThrowIfNull(tempoMap);
@@ -300,10 +300,11 @@ public sealed class RollTakeRecorder
     }
 
     /// <summary>The note written on the grid of this step.</summary>
-    private RecordedNote NoteOnStep(int pitch, int velocity, long playedStart, int playedLength, int step)
+    private RecordedNote NoteOnStep(int pitch, int velocity, long playedStart, int playedLength, double step)
     {
-        long writtenStart = RoundToGrid(playedStart, step);
-        int writtenLength = (int)Math.Max(step, RoundToGrid(playedLength, step));
+        long writtenStart = SnapStart(playedStart, step);
+        // The length is a whole number of steps, at least one, wherever the note starts.
+        int writtenLength = (int)Math.Round(Math.Max(step, RollGrid.SnapDelta(playedLength, step)));
         bool tidyStart = tidying == RollTidying.Light && Math.Abs(playedStart - writtenStart) * CloseFraction <= step;
         long exactStart = tidyStart ? writtenStart : playedStart;
         return new RecordedNote(pitch, velocity, exactStart, playedLength, writtenStart, writtenLength) { TidiedTicks = (int)(playedStart - exactStart) };
@@ -315,7 +316,7 @@ public sealed class RollTakeRecorder
     /// </summary>
     private List<RecordedNote> SeparateSharedPlaces(List<RecordedNote> notes)
     {
-        int step = stepTicks;
+        double step = stepTicks;
         while (step > FinestStepTicks)
         {
             step = Math.Max(step / 2, FinestStepTicks);
@@ -354,6 +355,23 @@ public sealed class RollTakeRecorder
         return (long)Math.Round(tempo.TickAt(startSongMilliseconds + sinceStart), MidpointRounding.AwayFromZero);
     }
 
-    /// <summary>The nearest grid line (half a step rounds up); the grid counts from tick 0, as the roll's grid does.</summary>
-    private static long RoundToGrid(long ticks, int step) => (ticks + step / 2) / step * step;
+    /// <summary>
+    /// The nearest line of the roll's grid, which counts from the start of each bar; a bar line is one too. Past the last bar the take adds bars as long
+    /// as the last one, so the tick is snapped in the last bar and moved back. A tempo map made by hand knows no bars: its grid counts from tick 0.
+    /// </summary>
+    private long SnapStart(long tick, double step)
+    {
+        if (tempo.Bars is not { BarCount: > 0 } bars)
+        {
+            return RollGrid.SnapDelta(tick, step);
+        }
+
+        long lastBarTicks = bars.BarEnd(bars.BarCount - 1) - bars.BarStart(bars.BarCount - 1);
+        long addedTicks = tick < bars.SongEnd ? 0 : ((tick - bars.SongEnd) / lastBarTicks + 1) * lastBarTicks;
+        long inSong = tick - addedTicks;
+        long line = RollGrid.Snap(bars, inSong, step);
+        // In a bar the step does not divide, a key hit a moment before the next bar is nearer to the bar line than to the last step.
+        long barEnd = bars.BarEnd(bars.BarAt(inSong));
+        return addedTicks + (barEnd - inSong < Math.Abs(inSong - line) ? barEnd : line);
+    }
 }

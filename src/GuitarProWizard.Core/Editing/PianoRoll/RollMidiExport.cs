@@ -165,7 +165,7 @@ public static class RollMidiExport
         return SkipRules.TieOf(note).Skip(1).Select(piece => new SelectedItem(BeatPosition.Of(piece.Beat), Selection.NoteKey(piece)));
     }
 
-    /// <summary>Takes every bend out of the song: the bends, whammy bars and vibrato that alphaTab turns into pitch-wheel events, and the exact pitch-wheel points of the notes.</summary>
+    /// <summary>Takes every bend out of the song: the bends, whammy bars, vibrato and slides that alphaTab turns into pitch-wheel events, and the exact pitch-wheel points of the notes.</summary>
     private static void TakeOutBends(Score part)
     {
         foreach (var beat in ScoreFacts.AllBeats(part))
@@ -187,6 +187,11 @@ public static class RollMidiExport
             note.IsContinuedBend = false;
             note.MaxBendPoint = null;
             note.Vibrato = VibratoType.None;
+            // A slide is a glide of the pitch wheel too, and alphaTab writes no note for the end of a legato slide while it is linked.
+            note.SlideInType = SlideInType.None;
+            note.SlideOutType = SlideOutType.None;
+            note.SlideTarget = null;
+            note.SlideOrigin = null;
             if (NotePerformances.Get(note) is { } values && values.Wheel.Count > 0)
             {
                 NotePerformances.Set(note, values with { PitchWheel = null });

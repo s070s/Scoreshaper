@@ -398,4 +398,66 @@ public class PianoRollTakeRecorderTests
         Assert.Equal(4000, tempo.MillisecondsAt(3840 + 2 * Quarter), 3);
         Assert.Equal(2 * Quarter, tempo.TickAt(1000), 6);
     }
+
+    // ----- The grid counts from the start of each bar -----
+
+    private static RollTake PlayInSong(string bars, int step, params (long Start, int Length)[] keys)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + bars);
+        var recorder = new RollTakeRecorder();
+        recorder.Start(RollTempoMap.From(score, RollTimeMap.From(score)), 0, StartClock, step, 0, RollTidying.Off);
+        foreach (var (start, length) in keys)
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(C4, 90, StartClock + Ms(start)));
+            recorder.Feed(MidiInputEvent.NoteOff(C4, StartClock + Ms(start + length)));
+        }
+
+        return recorder.Stop(StartClock + Ms(keys[^1].Start + keys[^1].Length + Quarter));
+    }
+
+    [Theory]
+    [InlineData("\\ts 7 8 r.2 {dd} | \\ts 4 4 r.1 |", Quarter, 3360L)]
+    [InlineData("\\ac :4 r | r r r r |", 2 * Quarter, 960L)]
+    [InlineData(":4 r r r r | r r r r |", Quarter * 3 / 2, 3840L)]
+    // 20 ticks before the next bar of 7/8, past the last step of the bar.
+    [InlineData("\\ts 7 8 r.2 {dd} | r.2 {dd} |", Quarter, 3360L, 20)]
+    public void AKeyOnABarStart_IsWrittenThere_AfterAShortBarAndWithADottedGrid(string bars, int step, long barStart, int early = 0)
+    {
+        var take = PlayInSong(bars, step, (barStart - early, Quarter), (barStart + step, Quarter));
+
+        Assert.Equal([barStart, barStart + step], take.Notes.Select(note => note.WrittenStartTick));
+    }
+
+    [Fact]
+    public void TheWrittenLength_IsAWholeNumberOfSteps_WhereverTheNoteStarts()
+    {
+        var take = PlayInSong("\\ts 7 8 r.2 {dd} | \\ts 4 4 r.1 |", Quarter, (3360, 3900));
+
+        Assert.Equal(3840, Assert.Single(take.Notes).WrittenLengthTicks);
+    }
+
+    [Theory]
+    [InlineData(":4 r r r r |", 3840L)]
+    [InlineData("\\ts 7 8 r.2 {dd} |", 3360L)]
+    public void ATakePastTheLastBar_IsWrittenOnTheBeatsOfTheAddedBar(string bars, long songEnd)
+    {
+        var take = PlayInSong(bars, Quarter, (songEnd, 480), (songEnd + Quarter, 480), (songEnd + (2 * Quarter), 480));
+
+        Assert.Equal([songEnd, songEnd + Quarter, songEnd + (2 * Quarter)], take.Notes.Select(note => note.WrittenStartTick));
+    }
+
+    [Fact]
+    public void AnUnevenGrid_UsesItsExactStep()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 r r r r |");
+        var session = new RollRecordingSession();
+        var target = new RollRecordingTarget(0, 0, 0, 137, new GridTuplet(7, 4));
+        session.Start(RollTempoMap.From(score, RollTimeMap.From(score)), 0, 0, 0, StartClock, 100, target, 0, RollTidying.Off);
+        session.Feed(MidiInputEvent.NoteOn(C4, 90, StartClock + Ms(1920)));
+        session.Feed(MidiInputEvent.NoteOff(C4, StartClock + Ms(2400)));
+
+        var take = session.Stop(StartClock + Ms(2880)).Command!.Take;
+
+        Assert.Equal(1920, Assert.Single(take.Notes).WrittenStartTick);
+    }
 }

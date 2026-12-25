@@ -438,4 +438,33 @@ public class PianoRollScaleAndChordTests
         Assert.Contains("bars", tooShort.Refusal);
         Assert.True(wrong.IsRefused);
     }
+
+    // ----- Scale lock and a move in time only -----
+
+    // Four bars: with fewer the view zooms in to fill its width, and a quarter is no longer 96 pixels.
+    private const string WithACSharp = Header + ":4 3.5 4.5 2.4 r | r r r r | r r r r | r r r r |";
+    private const int LowC = 48;
+
+    [Fact]
+    public void ScaleLock_ASidewaysDragOfANoteOutsideTheScale_ChangesNoPitch()
+    {
+        var rig = new Rig(WithACSharp) { Gestures = { ScaleLock = CMajor } };
+        rig.Gestures.Selection = new HashSet<SelectedItem>(rig.AllNotes().Select(note => note.Item));
+
+        var edit = Assert.IsType<RollEdit>(rig.Drag(rig.X(Quarter) + 48, rig.Y(LowC + 1), rig.X(Quarter) + 48 + 384, rig.Y(LowC + 1)));
+        rig.Apply(edit);
+
+        Assert.Equal("3840+960:48 4800+960:49 5760+960:52", rig.Notes());
+    }
+
+    [Fact]
+    public void ScaleLock_ADragOfThatNoteOneRowUp_StillSnapsToTheScale()
+    {
+        var rig = new Rig(WithACSharp) { Gestures = { ScaleLock = CMajor } };
+
+        var edit = Assert.IsType<RollEdit>(rig.Drag(rig.X(Quarter) + 48, rig.Y(LowC + 1), rig.X(Quarter) + 48, rig.Y(LowC + 2)));
+        rig.Apply(edit);
+
+        Assert.Equal([LowC, LowC + 2, LowC + 4], rig.AllNotes().Select(note => note.Pitch));
+    }
 }

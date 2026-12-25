@@ -44,6 +44,9 @@ internal sealed class BeatEffects
 
     public bool HasBarre => barreShape != BarreShape.None;
 
+    /// <summary>True when the beat has this very barre line.</summary>
+    public bool IsBarreOf(Beat beat) => HasBarre && beat.BarreShape == barreShape && (int)beat.BarreFret == barreFret;
+
     /// <summary>These effects with the barre line of <paramref name="other"/>.</summary>
     public BeatEffects WithBarreOf(BeatEffects other)
     {

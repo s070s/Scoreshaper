@@ -615,7 +615,7 @@ score takes it again when the roll is hidden.
 - If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
 
 **Record.** Choose **Play**, **Record** (no key). The song plays from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
-choose **Record** again. The recording goes on past the last bar until you stop it, and the take adds the bars it needs. When **Record** is the first sound since ScoreShaper started, the message line says "Loading sounds…" and the song and the take start when the sounds are there. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
+choose **Record** again. The recording goes on past the last bar until you stop it, and the take adds the bars it needs. When **Record** is the first sound since ScoreShaper started, the message line says "Loading sounds…" and the song and the take start when the sounds are there. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons, counted from the start of each bar (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
 in the time you recorded (other tracks are not touched), and is one undo step. **Tidy takes** and **Timing offset** (**Settings**, **MIDI input**, **Recording**) work as in the piano roll, and the exact timing and loudness are kept for playback
 and for a **MIDI** save. While a take runs, step entry is paused. Opening a tool window that shows its change in the music (for example **Transpose**), or the **Kit map** window, ends the take first, as its own undo step. A take that cannot be written (a note no string can play) is not written at all, as in the roll, but it is kept until the next take starts, and you can write it again, for example to another track: choose **Note**, **Write last take**. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
 While you hold keys, the message line names the chord they make.
@@ -1916,7 +1916,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 
 - The **scale** list lights the rows of a scale: **Off** (none), **Song key**, or one scale of the list (it holds the scales you made
   in **My scales…**). **My scales…** is a line of the roll's right-click menu, and a button of the **Fretboard** pane.
-- **Scale lock** makes new and moved notes snap to the lit scale. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
+- **Scale lock** makes new and moved notes snap to the lit scale; a drag sideways, in time only, changes no pitch. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
 - When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
@@ -2006,7 +2006,8 @@ While you hold keys, the status line names the chord they make. This works with 
 Good to know:
 
 - The whole take is one undo step: **Undo** removes all of it.
-- The take replaces the notes of the active track in the time you recorded. Other tracks are not touched.
+- The take replaces the notes of the active track that are written in the time you recorded, also those that sound a little early or late.
+  Other tracks are not touched. The take is rounded to the grid you see, counted from the start of each bar.
 - On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note. The take is kept until the next one starts: choose the track it should go into and then **Note**, **Write last take**. The same holds for a take that reaches a bar with a grace note or an incomplete tuplet; when one of the first four bars is like that, the message line says so as soon as the recording starts.
   On a drum track, the keys are the General MIDI drum numbers.
 - The exact timing and loudness of your playing are kept for playback, while the score shows the rounded values on the grid. When you hit the same key twice within one step, these hits are written finer, down to 1/64.
@@ -2028,7 +2029,7 @@ Its window has three choices, and it keeps them for the next time:
 
 - **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
 - **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
-- **Leave out bends**: leaves out bends, whammy bars, vibrato and pitch curves, and writes only the notes.
+- **Leave out bends**: leaves out bends, whammy bars, vibrato, slides and pitch curves, and writes only the notes.
 
 **The time selection** and **All tracks** take the notes of every staff and voice, also those the roll shows faintly. A tied note is written as one
 sound of its full length, also where it goes past the chosen time.
@@ -2043,7 +2044,7 @@ is a small diamond.
 
 - Click an empty place with the **Pencil** to add a hit. Drag across a row to paint a line of hits. Click a hit with the
   **Erase** tool to remove it.
-- **Hide empty rows** hides the drums that have no hit, and shows them again (in the **Tools** menu, **Piano roll view**).
+- **Hide empty rows** hides the drums that have no hit in any voice, and shows them again (in the **Tools** menu, **Piano roll view**).
 - **Fill drum row** (right-click menu or **Tools**, **Drums and tracks**) puts a hit on one drum on every N-th grid step of each bar, in the
   time selection or else in the whole song; **Every** starts at 2 steps, and the window keeps it. The steps are counted from the start of each
   bar, so the hits stay on the beat. Choose the **Drum** in the window, or leave it on **The row of the selected hit**. A step that has a hit
@@ -2138,7 +2139,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most as far as the track's bend limit: **Bend up** and
   **down**, at the end of the tool bar while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
   string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. **Double-click** or
-  **Alt+click** a note to add a point. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
+  **Alt+click** a note to add a point; it lies on the curve as it is, also beyond the bend limit, so nothing sounds different until you drag it. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
 - A note that you make shorter keeps the start of its curve, up to its new end. Each part of a cut note keeps its own part of the curve.
 - **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve

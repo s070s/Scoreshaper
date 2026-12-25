@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -67,6 +68,10 @@ public sealed class RollChangeCommand(
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private List<SelectedItem> placed = [];
+    private List<BarredMove> barredMoves = [];
+
+    /// <summary>A moved note of a beat with a barre line: the plan that writes it and the note as it was.</summary>
+    private sealed record BarredMove(int Plan, PlacedNote Source);
 
     public string Description => description;
 
@@ -240,7 +245,8 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(written.Problem);
         }
 
-        SetPlacedAndDynamics(score, plans, written, startsWithNotes);
+        var items = SetPlacedAndDynamics(score, plans, written, startsWithNotes);
+        var barsWithoutBarre = MoveBarreLines(score, items);
         BarRules.Finish(bars);
         // The bars beside the written ones are read for ties only, so an old fault in one of them is no reason to refuse.
         problem = BarRules.Check(bars.Where(bar => written.ChangedBars.Contains((int)bar.Index)));
@@ -252,7 +258,7 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(problem);
         }
 
-        Notice = layout.Notice;
+        Notice = string.Join(" ", new[] { layout.Notice, BarreLine.Sentence(barsWithoutBarre) }.Where(text => text.Length > 0));
         NoteCommand.RefreshBars(bars);
         return EditResult.Done(written.ChangedBars);
     }
@@ -356,6 +362,7 @@ public sealed class RollChangeCommand(
         }
 
         var notesAsRead = layout.Notes.ToList();
+        barredMoves = BarredBeatsTaken(sources, notesAsRead);
         removed.ForEach(note => layout.Notes.Remove(note));
         for (int index = 0; index < additions.Count; index++)
         {
@@ -385,6 +392,28 @@ public sealed class RollChangeCommand(
             bool leavesIt = source is not null && partlyTaken.Contains(source.WrittenStart) && occupied.Contains(note.WrittenStart);
             return leavesIt ? WithoutBarre(note) : note;
         }).ToList();
+    }
+
+    /// <summary>
+    /// The moved notes of beats with a barre line whose fretted notes are all removed and written again. A copy leaves the old notes where they are,
+    /// and a dead note names no fret.
+    /// </summary>
+    private List<BarredMove> BarredBeatsTaken(List<PlacedNote?> sources, List<PlacedNote> notesAsRead)
+    {
+        var removedItems = removals.ToHashSet();
+        var moves = new List<BarredMove>();
+        for (int index = 0; index < additions.Count; index++)
+        {
+            bool isMoved = additions[index].From is { } from && removedItems.Contains(from);
+            if (isMoved && sources[index] is { IsGrace: false, StringNumber: not null, Template.IsDead: false, BeatEffects.HasBarre: true } source)
+            {
+                moves.Add(new BarredMove(index, source));
+            }
+        }
+
+        var moved = moves.Select(move => move.Source).ToHashSet();
+        var partlyMoved = notesAsRead.Where(note => !note.IsGrace && !note.Template.IsDead && !moved.Contains(note)).Select(note => note.WrittenStart).ToHashSet();
+        return moves.Where(move => !partlyMoved.Contains(move.Source.WrittenStart)).ToList();
     }
 
     /// <summary>The note without the barre line of its beat; the same note when it has none.</summary>
@@ -523,7 +552,7 @@ public sealed class RollChangeCommand(
     /// Names the written notes in <see cref="Placed"/> and gives a beat that is new (no beat with notes started there before) the dynamic
     /// nearest to its note's velocity.
     /// </summary>
-    private void SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> startsWithNotes)
+    private SelectedItem?[] SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> startsWithNotes)
     {
         var items = new SelectedItem?[plans.Count];
 
@@ -558,7 +587,41 @@ public sealed class RollChangeCommand(
         }
 
         placed = [.. items.OfType<SelectedItem>()];
+        return items;
     }
+
+    // ----- Barre lines -----
+
+    /// <summary>
+    /// When every note of a barred beat changed its string or fret, the barre line goes by the rule of <see cref="BarreLine.Follow"/>; with only some
+    /// changed it stays as it is, as with Raise and Lower. Returns the numbers (from 1) of the bars where the line was taken off.
+    /// </summary>
+    private List<int> MoveBarreLines(Score score, SelectedItem?[] items)
+    {
+        var places = new List<(Beat Beat, Note Note, int String, int Fret)>();
+        foreach (var oldBeat in barredMoves.GroupBy(move => move.Source.WrittenStart))
+        {
+            var written = oldBeat.Select(move => (move.Source, Note: WrittenNote(score, items[move.Plan]))).ToList();
+            bool allChanged = written.All(entry => entry.Note is { } note && ((int)note.String != entry.Source.StringNumber || note.Fret != entry.Source.Template.Fret));
+            if (!allChanged)
+            {
+                continue;
+            }
+
+            // A held note has the line on every tied part.
+            places.AddRange(written.SelectMany(entry => SkipRules.TieOf(entry.Note!)
+                .Where(piece => entry.Source.BeatEffects!.IsBarreOf(piece.Beat))
+                .Select(piece => (piece.Beat, piece, entry.Source.StringNumber!.Value, (int)entry.Source.Template.Fret))));
+        }
+
+        return places.GroupBy(place => place.Beat)
+            .Where(beat => BarreLine.Follow(beat.Key, beat.Select(place => (place.Note, place.String, place.Fret)).ToList()))
+            .Select(beat => (int)beat.Key.Voice.Bar.Index + 1)
+            .ToList();
+    }
+
+    private static Note? WrittenNote(Score score, SelectedItem? item) =>
+        item?.NoteKey is { } key && Selection.Find(score, item.Position) is { } beat ? Selection.NoteByKey(beat, key) : null;
 
     /// <summary>
     /// A tied piece sounds on as its note started, so it takes the loudness of the first beat (else a stray mark is drawn under the tie). A beat

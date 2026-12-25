@@ -781,4 +781,36 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.Equal(amber, selected.GetPixel((int)x, (int)y));
         Assert.NotEqual(amber, plain.GetPixel((int)x, (int)y));
     }
+
+    // ----- A held note is one long note -----
+
+    private const string HeldOverTheBar = Header + ":2 r 3.5 | -.5 r |";
+    private const string HeldInATriplet = Header + ":2 r :4 r :8 r {tu 3} r {tu 3} 3.5 {tu 3} | :4 -.5 r r r |";
+    private const string HeldInVoiceTwo = "\\title \"T\" . \\voice :1 r | r | \\voice :2 r 3.5 | -.5 r |";
+
+    [Theory]
+    [InlineData(HeldOverTheBar, 3840)]
+    [InlineData(HeldInATriplet, 1280)]
+    [InlineData(HeldInVoiceTwo, 3840)]
+    public void VibratoARampAndAPoint_CoverTheWholeHeldNote(string song, int ticks)
+    {
+        var vibrato = OpenSelected(song, 0);
+        RunAndUndo(vibrato, () => Run(vibrato, EditorAction.VibratoSettings), () => Assert.True(Wheel(Notes(vibrato)[0])[^1].Tick > ticks * 3 / 4));
+
+        var ramp = OpenSelected(song, 0);
+        var glide = new RollCurveRampCommand(ramp.Selection.Items, RollRampEnd.End, default, RollCurveLimit.Guitar);
+        RunAndUndo(ramp, () => ramp.Apply(glide), () => Assert.Equal((ticks, -Semitone), Wheel(Notes(ramp)[0])[^1]));
+
+        var point = OpenSelected(song, 0);
+        var add = new RollCurvePointCommand(point.Selection.Items[0], CurveEdit.Add, 0, ticks * 3 / 4, 0, RollCurveLimit.Guitar);
+        RunAndUndo(point, () => point.Apply(add), () => Assert.Equal((ticks, 0), Wheel(Notes(point)[0])[^1]));
+    }
+
+    [Fact]
+    public void AGuitarProBendOnAHeldNote_IsStillDrawnOverItsOwnWrittenPart()
+    {
+        var screen = Open(Header + ":2 r 3.5{b (0 4)} | -.5 r |");
+
+        Assert.Equal(1920, RollCurves.Of(Notes(screen)[0])!.Points[^1].Tick);
+    }
 }

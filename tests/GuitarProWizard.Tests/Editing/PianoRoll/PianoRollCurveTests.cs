@@ -669,4 +669,63 @@ public class PianoRollCurveTests
         Assert.Equal(EditorAction.RollPoint, EditorKeys.Find("P", ctrl: false, shift: false, EditorKeyScope.Roll)!.Action);
         Assert.Equal(EditorAction.ToggleCurvePoints, EditorKeys.Find("P", ctrl: false, shift: true, EditorKeyScope.Roll)!.Action);
     }
+
+    // ----- A point on a curve that goes past the limit -----
+
+    private static Action<Note> WhammyOf(int quarterTones) => note =>
+    {
+        note.Beat.WhammyBarType = WhammyType.Dive;
+        note.Beat.WhammyBarPoints = new List<BendPoint> { new(0, 0), new(60, quarterTones) };
+    };
+
+    private static void AssertAPointOnTheCurve(PointRig rig, int tick)
+    {
+        var before = rig.Note.Curve!.Points.ToList();
+        var command = Assert.IsType<RollCurveEdit>(rig.Click(rig.OnNote(tick), clickCount: 2, modifiers: RollModifiers.Alt)).Command;
+        EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, command);
+
+        var result = rig.Screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        rig.Reload();
+        var added = Assert.Single(rig.Wheel!, point => !before.Contains(point));
+        Assert.False(RollCurveLimit.Guitar.Allows(added.Value));
+        Assert.Equal(RollCurves.ValueAt(before, added.Tick), added.Value);
+        Assert.Equal(before, rig.Wheel!.Where(point => point != added));
+    }
+
+    [Theory]
+    [InlineData(400)]
+    [InlineData(720)]
+    public void Point_OnABigBend_LiesOnTheCurve_AndASaveStillHoldsABend(int tick)
+    {
+        var rig = new PointRig(OneNote, BendOf("0:0,30:6,60:6"));
+
+        AssertAPointOnTheCurve(rig, tick);
+
+        using var folder = new TempFolder("curvepoint");
+        string path = Path.Combine(folder.Path, "bend.gp");
+        Assert.Equal("", RollSaveRig.Saver().Save(rig.Screen.Score, path, null, out _));
+        var saved = ScoreFacts.AllNotes(EditorSongs.Open(path, "", "").Song!.Score).First();
+        Assert.True(saved.HasBend);
+        Assert.Equal(VibratoType.None, saved.Vibrato);
+    }
+
+    [Theory]
+    [InlineData(-4, 720)]
+    [InlineData(-12, 480)]
+    public void Point_OnADeepWhammyDive_LiesOnTheCurve(int quarterTones, int tick)
+    {
+        AssertAPointOnTheCurve(new PointRig(OneNote, WhammyOf(quarterTones)), tick);
+    }
+
+    [Fact]
+    public void Point_ANewHeightBeyondTheLimit_IsStillRefused()
+    {
+        var points = new List<PitchWheelPoint> { new(0, 0), new(960, 1536) };
+
+        var result = RollCurveEdits.Add(points, 960, 480, 1536, RollCurveLimit.Guitar);
+
+        Assert.Equal(RollCurveLimit.Guitar.Sentence, result.Problem);
+    }
 }

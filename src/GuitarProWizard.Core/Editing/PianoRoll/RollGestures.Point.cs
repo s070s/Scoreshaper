@@ -141,7 +141,7 @@ public sealed partial class RollGestures
         var points = note.Curve?.Points ?? [];
         int end = points.Count > 0 ? points[^1].Tick : note.SoundTicks;
         int tick = Math.Clamp((int)(SnapTick(anchorTick, roundToNearest: true) - note.Start), 1, Math.Max(1, end - 1));
-        int wheel = CurveLimit.Clamp(RollCurves.ValueAt(points, tick));
+        int wheel = RollCurves.ValueAt(points, tick);
         pitchesToHear = [RollCurves.PitchReached(note, wheel)];
         return new RollCurveEdit(new RollCurvePointCommand(note.Item, CurveEdit.Add, 0, tick, wheel, CurveLimit));
     }

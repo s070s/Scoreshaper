@@ -226,16 +226,18 @@ public class PianoRollMidiExportTests
     [Fact]
     public void NotesOnly_WritesNoBendAtAll_ButTheSameNotes()
     {
-        using var rig = new RollSaveRig(":4 3.3{b (0 4)} 5.6{v} 0.6 0.6 | r r r r |");
+        // Bend, vibrato and a pitch curve, then a shift slide, a legato slide, a slide in and a slide out.
+        using var rig = new RollSaveRig(":4 3.3{b (0 4)} 5.6{v} 0.6 0.6 | 5.5{ss} 9.5 5.4{sl} 9.4 | 5.3{sib} 5.2{sod} r r |");
         rig.SetValues(2, new NotePerformance(Velocity: 88, PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(480, 2000)]));
-        var all = Items(rig, 0, 0, 1, 2, 3);
+        var written = Core.Building.ScoreFacts.AllNotes(rig.Score).Select((note, index) => ((long)index * Quarter, (int)note.RealValue, (long)Quarter)).ToList();
+        var all = Items(rig, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
         byte[] withBends = Export(rig, all, Options());
 
         byte[] midi = Export(rig, all, Options(notesOnly: true));
 
         Assert.Contains(WheelOf(withBends), point => point.Value != WheelCentre);
         Assert.All(WheelOf(midi), point => Assert.Equal(WheelCentre, point.Value));
-        Assert.Equal(RollSaveRig.MidiNotes(withBends).Select(note => (note.Time, note.Pitch)), RollSaveRig.MidiNotes(midi).Select(note => (note.Time, note.Pitch)));
+        Assert.Equal(written, RollSaveRig.MidiNotes(midi).Select(note => ((long)note.Time, (int)note.Pitch, (long)note.Length)));
         Assert.Contains(RollSaveRig.MidiNotes(midi), note => note.Velocity == 88);
     }
 

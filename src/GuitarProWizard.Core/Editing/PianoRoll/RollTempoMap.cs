@@ -48,6 +48,9 @@ public sealed class RollTempoMap
         }
     }
 
+    /// <summary>The bars of the song the map was made from, so a recorded note snaps to the grid of its bar; null for a map made by hand.</summary>
+    public RollTimeMap? Bars { get; private init; }
+
     /// <summary>A map with one steady tempo.</summary>
     public static RollTempoMap Steady(double beatsPerMinute) => new([new RollTempoPoint(0, beatsPerMinute)]);
 
@@ -61,7 +64,7 @@ public sealed class RollTempoMap
         var curve = new TempoCurve(score);
         if (curve.HasGradualChange)
         {
-            return new RollTempoMap(points.Take(score.Tempo > 0 ? 0 : 1).Concat(StepsOf(curve, time, score.MasterBars.Count)));
+            return new RollTempoMap(points.Take(score.Tempo > 0 ? 0 : 1).Concat(StepsOf(curve, time, score.MasterBars.Count))) { Bars = time };
         }
 
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
@@ -75,7 +78,7 @@ public sealed class RollTempoMap
             }
         }
 
-        return new RollTempoMap(points);
+        return new RollTempoMap(points) { Bars = time };
     }
 
     private static IEnumerable<RollTempoPoint> StepsOf(TempoCurve curve, RollTimeMap time, int bars) =>

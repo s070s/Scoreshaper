@@ -108,7 +108,7 @@ public static class RollCurves
         }
 
         var performance = NotePerformances.Get(note);
-        int ticks = CurveTicks(note, performance);
+        int ticks = DrawnTicks(note, performance);
         if (performance is { Wheel.Count: > 0 })
         {
             return Make(performance.Wheel, RollCurveSource.Wheel);
@@ -128,8 +128,11 @@ public static class RollCurves
         return vibrato == VibratoType.None ? null : Make(VibratoWave(vibrato, ticks), RollCurveSource.Vibrato);
     }
 
-    /// <summary>How long the curve of the note runs: the note's own length (the exact sound length when it has one), the same as the bend tools use.</summary>
-    public static int CurveTicks(Note note, NotePerformance? performance) => Math.Max(1, performance?.LengthTicks ?? (int)note.Beat.DisplayDuration);
+    /// <summary>How long a curve a tool writes runs: the whole tied note (the exact sound length when it has one), the same as the bend tools use.</summary>
+    public static int CurveTicks(Note note, NotePerformance? performance) => Math.Max(1, performance?.LengthTicks ?? NoteLength.WrittenTicks(note));
+
+    /// <summary>The length a bend, whammy bar or vibrato mark of the song is drawn over: the written note it stands on, without the notes tied after it.</summary>
+    internal static int DrawnTicks(Note note, NotePerformance? performance) => Math.Max(1, performance?.LengthTicks ?? (int)note.Beat.DisplayDuration);
 
     /// <summary>The curve a note has now as wheel points, whatever its source (an exact curve, or a Guitar Pro bend or whammy bar turned into wheel points); empty when it has none or only a vibrato wave.</summary>
     public static IReadOnlyList<PitchWheelPoint> PointsOf(Note note) => Of(note) is { HasPoints: true } curve ? curve.Points : [];

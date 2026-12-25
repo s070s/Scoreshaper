@@ -533,7 +533,14 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     private int PitchesMoved(double y)
     {
-        int wantedPitch = Locked(Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch)) - anchorPitch;
+        int pointed = Math.Clamp(View.PitchAt(y), 0, RollViewport.MaxPitch);
+        // On the row of the press it is a move in time only, also when the grabbed note is outside the locked scale.
+        if (pointed == anchorPitch)
+        {
+            return 0;
+        }
+
+        int wantedPitch = Locked(pointed) - anchorPitch;
         int lowest = movingNotes.Min(note => note.Pitch);
         int highest = movingNotes.Max(note => note.Pitch);
         return Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);

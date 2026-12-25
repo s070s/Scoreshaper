@@ -312,4 +312,58 @@ public class PianoRollRecordTakeTests
 
         public EditResult ToggleFoldToScale() => EditResult.Done([]);
     }
+
+    // ----- Old notes are chosen by where they are written -----
+
+    private static EditorScreen OpenWithOffset(int bar, int beat, int offsetTicks)
+    {
+        var screen = Open(TwoBarsWithNotes);
+        var note = screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+        NotePerformances.Set(note, new NotePerformance(OffsetTicks: offsetTicks));
+        return screen;
+    }
+
+    private static List<int> PitchesWrittenAt(EditorScreen screen, long writtenStart) =>
+        [.. Written(screen).Where(note => note.WrittenStart == writtenStart).Select(note => note.Pitch)];
+
+    [Theory]
+    [InlineData(-10, LowE + 10)]
+    [InlineData(10, LowE + 10)]
+    [InlineData(-10, LowE + 12)]
+    [InlineData(10, LowE + 12)]
+    public void ATake_ReplacesAnOldNoteThatSoundsALittleEarlyOrLate(int offsetTicks, int pitch)
+    {
+        var screen = OpenWithOffset(1, 0, offsetTicks);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(Command(TakeOf(Bar, Bar + Quarter, OnGrid(pitch, Bar, Quarter))));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([pitch], PitchesWrittenAt(screen, Bar));
+        screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATake_KeepsAnOldNoteWrittenBeforeIt_ThatSoundsInsideIt()
+    {
+        var screen = OpenWithOffset(0, 3, 10);
+        long takeStart = (3 * Quarter) + 5;
+
+        Assert.True(screen.Apply(Command(TakeOf(takeStart, Bar + Quarter, OnGrid(LowE + 12, Bar, Quarter)))).Success);
+
+        Assert.Equal([LowE + 8], PitchesWrittenAt(screen, 3 * Quarter));
+    }
+
+    [Fact]
+    public void ANoteRoundedUpPastTheEndOfTheTake_ReplacesTheSamePitchThere()
+    {
+        var screen = Open(TwoBarsWithNotes);
+        var played = new RecordedNote(LowE + 8, Velocity, (2 * Quarter) - 100, Quarter, 2 * Quarter, Quarter);
+
+        var result = screen.Apply(Command(TakeOf(Quarter, (2 * Quarter) - 60, played)));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([LowE + 8], PitchesWrittenAt(screen, 2 * Quarter));
+    }
 }

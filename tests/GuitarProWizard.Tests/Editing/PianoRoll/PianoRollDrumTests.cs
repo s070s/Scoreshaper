@@ -682,4 +682,20 @@ public class PianoRollDrumTests
         Assert.Contains("Closed hi-hat", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
     }
+
+    // ----- Hide empty rows counts every voice -----
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Rows_WithHideEmpty_KeepTheDrumsOfEveryVoice(int editedVoice)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Drums\" \\instrument percussion \\voice :4 38 r r r | \\voice :4 r 36 r r |");
+        var staff = score.Tracks[0].Staves[0];
+
+        var rows = RollDrumRows.Build(staff, RollModel.Build(score, 0, 0, editedVoice), hideEmptyRows: true);
+
+        Assert.Equal([Kick, Snare], rows.Rows.Select(row => row.Sound));
+        Assert.Equal(editedVoice == 0 ? Snare : Kick, Assert.Single(rows.Rows, row => row.HasHits).Sound);
+    }
 }

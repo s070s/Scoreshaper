@@ -261,4 +261,69 @@ public class RollMovedBeatMarkTests
 
         Assert.Equal(before.Replace($"0+960:{OpenLowA}", "0+960:r"), Slaps(screen.Score, 1));
     }
+
+    // ----- A barre line under notes that change their fret -----
+
+    private const string TakenOff = "The barre line in bar 1 was taken off, because its notes moved to other places.";
+
+    private static RollChangeCommand MoveInPitch(EditorScreen screen, int semitones, IReadOnlyList<SelectedItem> items)
+    {
+        var command = Assert.IsType<RollChangeCommand>(RollKeyEdits.MoveInPitch(ModelOf(screen), items, Keys, semitones).Command);
+        ApplyAndCheckUndo(screen, command);
+        return command;
+    }
+
+    [Theory]
+    [InlineData(1, "Full4")]
+    [InlineData(-1, "Full2")]
+    public void ABarredChord_MovedInPitch_TakesItsBarreLineAlong(int semitones, string barre)
+    {
+        var screen = SongOf(":4 (3.5 5.4 5.3) r r r | r |");
+        Mark(BeatsOf(screen.Score)[0], "barre");
+
+        var command = MoveInPitch(screen, semitones, AllItems(screen));
+
+        var beat = BeatsOf(screen.Score)[0];
+        Assert.Equal(barre, $"{beat.BarreShape}{(int)beat.BarreFret}");
+        Assert.Equal("", command.Notice);
+    }
+
+    [Fact]
+    public void ABarredChord_WhoseNotesChangeTheirStrings_LosesItsBarreLine_AndSaysSo()
+    {
+        var screen = SongOf(":4 (3.5 5.4 5.3) r r r | r |");
+        Mark(BeatsOf(screen.Score)[0], "barre");
+
+        var command = MoveInPitch(screen, -4, AllItems(screen));
+
+        Assert.Equal(BarreShape.None, BeatsOf(screen.Score)[0].BarreShape);
+        Assert.Equal(TakenOff, command.Notice);
+    }
+
+    [Fact]
+    public void ABarredChord_WithOneNoteMovedInPitch_KeepsItsBarreLine()
+    {
+        var screen = SongOf(":4 (3.5 5.4 5.3) r r r | r |");
+        Mark(BeatsOf(screen.Score)[0], "barre");
+
+        var command = MoveInPitch(screen, 1, [ItemOf(screen, MarkedPitch)]);
+
+        var beat = BeatsOf(screen.Score)[0];
+        Assert.Equal("Full3", $"{beat.BarreShape}{(int)beat.BarreFret}");
+        Assert.Equal("", command.Notice);
+    }
+
+    [Fact]
+    public void ABarredChordHeldOverABarLine_MovedUp_TakesBothBarreLinesAlong()
+    {
+        var screen = SongOf(":2 r (3.5 5.4) | (-.5 -.4) r |");
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        Mark(bars[0].Voices[0].Beats[1], "barre");
+        Mark(bars[1].Voices[0].Beats[0], "barre");
+
+        MoveInPitch(screen, 1, AllItems(screen));
+
+        Assert.Equal(4, (int)bars[0].Voices[0].Beats[1].BarreFret);
+        Assert.Equal(4, (int)bars[1].Voices[0].Beats[0].BarreFret);
+    }
 }

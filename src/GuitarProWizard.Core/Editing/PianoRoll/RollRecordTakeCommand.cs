@@ -19,6 +19,9 @@ public sealed class RollRecordTakeCommand(
     private const string NoDrumRow = "None of the keys played is a drum of this track.";
     private const string NoSuchTrack = "There is no such track in this song.";
 
+    // The model finds notes by their sound: this far around a stretch is looked at for notes written inside it.
+    private const long LookAroundTicks = 3840;
+
     private RollChangeCommand? notes;
     private readonly List<SustainPedalCommand> pedals = [];
 
@@ -64,7 +67,7 @@ public sealed class RollRecordTakeCommand(
         }
 
         var changes = playable.Select(note => ChangeOf(note, RollDrumRows.IsDrumView(staff))).ToList();
-        var command = new RollChangeCommand(trackIndex, staffIndex, voiceIndex, RemovalsIn(model), changes, Description, gridStepTicks, tripletGrid, addsBarsAtEnd: true);
+        var command = new RollChangeCommand(trackIndex, staffIndex, voiceIndex, RemovalsIn(model, changes), changes, Description, gridStepTicks, tripletGrid, addsBarsAtEnd: true);
         var result = command.Apply(score);
         if (!result.Success)
         {
@@ -127,15 +130,23 @@ public sealed class RollRecordTakeCommand(
         };
     }
 
-    /// <summary>The notes of the edited voice that start in the recorded time: the take replaces them (BR-GH22). A tie chain is addressed by its first note.</summary>
-    private List<SelectedItem> RemovalsIn(RollModel model)
+    /// <summary>
+    /// The notes of the edited voice that are written in the recorded time, however early or late they sound: the take replaces them (BR-GH22). A new note
+    /// rounded to a place just outside that time also replaces the old note of its pitch there. A tie chain is addressed by its first note.
+    /// </summary>
+    private List<SelectedItem> RemovalsIn(RollModel model, IReadOnlyList<RollNoteChange> changes)
     {
         // A take over a repeat played its bars out of written order: it replaces the notes of the stretches it played, not of the ticks between its ends.
         var spans = take.PlayedSpans ?? [new RollTickSpan(take.StartTick, take.EndTick)];
-        return [.. spans.SelectMany(span => model.NotesIn(span.FromTick, span.UntilTick, 0, RollViewport.MaxPitch)
-            .Where(note => !note.IsFaint && note.Start >= span.FromTick && note.Start < span.UntilTick)
-            .Select(note => note.Item))];
+        var recordedOver = spans.SelectMany(span => NotesAround(model, span.FromTick, span.UntilTick)
+            .Where(note => note.WrittenStart >= span.FromTick && note.WrittenStart < span.UntilTick));
+        var met = changes.SelectMany(change => NotesAround(model, change.WrittenStart!.Value, change.WrittenStart.Value)
+            .Where(note => note.WrittenStart == change.WrittenStart && note.Pitch == change.Pitch));
+        return [.. recordedOver.Concat(met).Select(note => note.Item).Distinct()];
     }
+
+    private static IEnumerable<RollNote> NotesAround(RollModel model, long fromTick, long untilTick) =>
+        model.NotesIn(fromTick - LookAroundTicks, untilTick + LookAroundTicks, 0, RollViewport.MaxPitch).Where(note => !note.IsFaint);
 
     private static string DrumNotice(int leftOut) =>
         leftOut == 0 ? "" : $"{leftOut} played {(leftOut == 1 ? "key was" : "keys were")} left out: not a drum of this track.";

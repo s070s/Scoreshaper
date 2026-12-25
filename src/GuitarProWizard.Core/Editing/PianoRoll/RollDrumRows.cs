@@ -105,17 +105,20 @@ public sealed class RollDrumRows
     public static bool IsDrumView(Staff staff) => staff.IsPercussion || staff.Track.PlaybackInfo.PrimaryChannel == DrumChannel;
 
     /// <summary>
-    /// The rows of the staff for the notes of the model. With <paramref name="hideEmptyRows"/> only the drums the voice has a hit on are listed (FR-R02, FR-R16),
+    /// The rows of the staff for the notes of the model. With <paramref name="hideEmptyRows"/> only the drums with a hit in any voice are listed (FR-R02, FR-R16),
     /// unless it has none; else the whole kit is, so a hit can be put on any drum.
     /// </summary>
     public static RollDrumRows Build(Staff staff, RollModel model, bool hideEmptyRows = false)
     {
-        var usedSounds = model.NotesIn(-TicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, int.MaxValue).Where(note => !note.IsFaint).Select(note => note.Pitch).ToHashSet();
+        // The roll shows every voice, so a drum that only another voice hits keeps its row; HasHits is about the edited voice alone.
+        var hits = model.NotesIn(-TicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, int.MaxValue).ToList();
+        var usedSounds = hits.Select(note => note.Pitch).ToHashSet();
+        var editedSounds = hits.Where(note => !note.IsFaint).Select(note => note.Pitch).ToHashSet();
         var kit = KitSounds(staff);
         var unlisted = usedSounds.Except(kit).Order();
         var allSounds = GroupHiHats([.. kit.Concat(unlisted)]);
         var shownSounds = hideEmptyRows && usedSounds.Count > 0 ? allSounds.Where(usedSounds.Contains).ToList() : allSounds;
-        var rows = shownSounds.Select(sound => new RollDrumRow(sound, NameOf(sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1, usedSounds.Contains(sound)));
+        var rows = shownSounds.Select(sound => new RollDrumRow(sound, NameOf(sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1, editedSounds.Contains(sound)));
         return new RollDrumRows([.. rows]);
     }
 

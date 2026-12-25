@@ -32,7 +32,9 @@ public static class RollCurveEdits
     /// </summary>
     public static CurveEditResult Add(IReadOnlyList<PitchWheelPoint> points, int curveTicks, int tick, int value, RollCurveLimit limit)
     {
-        if (!limit.Allows(value))
+        // A point on the curve changes no sound, so it is allowed where the curve is beyond the limit already (a whammy dive, a big bend).
+        bool isOnTheCurve = value == RollCurves.ValueAt(points, tick);
+        if (!isOnTheCurve && !limit.Allows(value))
         {
             return CurveEditResult.Refused(limit.Sentence);
         }
