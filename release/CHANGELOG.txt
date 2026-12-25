@@ -154,6 +154,8 @@ Editing
 - A hammer-on, pull-off or slide that a Guitar Pro file cannot hold is refused or taken off with a sentence, so the song still saves.
 - Left-hand finger numbers are taken off when a capo, retune, transpose or move changes the hand shape.
 - Bend and vibrato and Pitch bend ramp leave drum hits alone and say so.
+- Play from bar starts at the bar you typed, also when a loop lies before it.
+- A track that is muted or soloed in the song file shows it, and Duplicate track copies the keyswitches too.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -337,6 +339,10 @@ Sound
 - A repeat that ends on the D.C. or D.S. bar is played, and repeats and endings come in the written order.
 - After a repeat or a jump a bar starts with its own tempo and sound again.
 - After a legato slide the second note sounds at its own pitch, and bends, slides and vibrato on one note are all heard.
+- The end of a short note no longer cuts off a longer note of the same pitch.
+- The metronome and the count-in stay as loud as you set them, whatever the volume of the drum track is.
+- The sustain pedal is heard in Play and written into MIDI and audio files.
+- Volume and pan changes and fades inside Guitar Pro 6, 7 and 8 songs are heard now. A Guitar Pro file cannot keep them; the question at saving names them.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -391,6 +397,7 @@ Windows
 - The song count, the plan line, the save notice and the answers on the settings pages are read aloud.
 - The keyboard gets into the Tracks, Keys and off-scale boxes, and Hide empty staves is also in the View menu.
 - The Chord box grid says the string, fret and dot as you move and set dots.
+- The waveform of an audio file you add appears at once, without pressing Play first.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
