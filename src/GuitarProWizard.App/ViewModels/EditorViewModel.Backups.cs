@@ -27,6 +27,9 @@ public sealed partial class EditorViewModel
     /// <summary>Grows when the song's copies are removed (closed, saved, replaced), so a copy still on its way is not written after them.</summary>
     private int backupRound;
 
+    /// <summary>Says once that backup copies cannot be written.</summary>
+    private readonly BackupWarning backupWarning = new();
+
     private BackupInfo CurrentBackupInfo => new(OpenFilePath, newSongId, EditorSaving.NameOf(OpenFilePath, SongTitle));
 
     /// <summary>Starts the timer for the song that was just opened; the Demo never saves, so it has no timer.</summary>
@@ -38,6 +41,7 @@ public sealed partial class EditorViewModel
         }
 
         changedSinceBackup = false;
+        backupWarning.AnotherSong();
         screen.History.Changed += () => changedSinceBackup = true;
         backupTimer.Interval = EditorBackups.IntervalFor(backupMinutes());
         backupTimer.Start();
@@ -71,6 +75,22 @@ public sealed partial class EditorViewModel
         PerfLog.Write(PerfLog.BackupKind, $"Backup copy made on the window's thread after {SpoiledBackups.MostSpoiledInARow} spoiled copies", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         spoiledBackups.Reset();
         // A failed backup is tried again at the next tick, beside the window.
+        NoteBackupResult(problem);
+    }
+
+    /// <summary>A failed backup is told on the message line, its technical reason goes to a log, and it becomes due again.</summary>
+    private void NoteBackupResult(string problem)
+    {
+        string sentence = backupWarning.Next(problem);
+        if (sentence.Length > 0)
+        {
+            Message = sentence;
+            if (backups.LastError is { } error)
+            {
+                CrashLog.Write(error, "backup copy");
+            }
+        }
+
         if (problem.Length > 0)
         {
             changedSinceBackup = true;
@@ -120,10 +140,7 @@ public sealed partial class EditorViewModel
 
         PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread", milliseconds);
         // A failed backup is tried again at the next tick; the song and the musician's work are not touched by it.
-        if (backups.Write(info, copy).Length > 0)
-        {
-            changedSinceBackup = true;
-        }
+        NoteBackupResult(backups.Write(info, copy));
     }
 
     /// <summary>The song is closed or replaced by another: its backup copies are not needed any more, and the timer stops.</summary>
@@ -151,8 +168,8 @@ public sealed partial class EditorViewModel
     /// </summary>
     public bool OfferLeftOverBackups()
     {
-        var offers = backups.LeftOver(out var unreadableNames);
-        string unreadableNotice = string.Join(" ", unreadableNames.Select(EditorBackups.UnreadableMessage));
+        var offers = backups.LeftOver(out var unreadableNames, out var damagedMessages);
+        string unreadableNotice = string.Join(" ", unreadableNames.Select(EditorBackups.UnreadableMessage).Concat(damagedMessages));
         Message = unreadableNotice;
         foreach (var backup in offers)
         {

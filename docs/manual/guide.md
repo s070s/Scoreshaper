@@ -1371,7 +1371,7 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 - **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings** > **Songs and files** > **Minutes between backups**,
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
   saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. A song that is saved,
-  closed, renamed or deleted loses its copies.
+  closed, renamed or deleted loses its copies. When a copy cannot be written, the message line says so once.
 - **Demo**: the Demo Editor opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps no
   backups. Closing a song there says that the changes are lost. The full version saves.
 

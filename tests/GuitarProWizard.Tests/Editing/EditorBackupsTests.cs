@@ -412,4 +412,79 @@ public class EditorBackupsTests(ITestOutputHelper output)
 
         public bool LeaveOpenSong() => true;
     }
+
+    [Fact]
+    public void Write_TheFileThatNamesTheSongIsNotWrittenAgainWhileNothingInItChanged()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        backups.Write(Saved(folder.Path), Song());
+        string infoFile = Assert.Single(Directory.GetFiles(folder.Path, "*.song"));
+        var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(infoFile, longAgo);
+
+        Assert.Equal("", backups.Write(Saved(folder.Path), Song()));
+
+        Assert.Equal(longAgo, File.GetLastWriteTimeUtc(infoFile));
+    }
+
+    [Fact]
+    public void Remove_KeepsTheCopiesOfASongWhoseNameFileIsZeroFilled()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        backups.Write(Saved(folder.Path), Song());
+        string infoFile = Assert.Single(Directory.GetFiles(folder.Path, "*.song"));
+        File.WriteAllBytes(infoFile, new byte[80]);
+
+        backups.Remove(Saved(folder.Path));
+
+        Assert.Single(Copies(folder.Path));
+        Assert.True(File.Exists(infoFile));
+    }
+
+    [Fact]
+    public void LeftOver_AZeroFilledNameFileIsSaidAndTheCopiesStay()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        backups.Write(Saved(folder.Path), Song());
+        File.WriteAllBytes(Assert.Single(Directory.GetFiles(folder.Path, "*.song")), new byte[80]);
+
+        var offers = backups.LeftOver(out var unreadable, out var damaged);
+
+        Assert.Empty(offers);
+        Assert.Empty(unreadable);
+        Assert.Contains("Test Track 03 cannot be offered", Assert.Single(damaged));
+        Assert.Single(Copies(folder.Path));
+    }
+
+    [Fact]
+    public void BackupWarning_ToldOnce_AgainAfterACopyWorkedOrForAnotherSong()
+    {
+        var warning = new BackupWarning();
+
+        Assert.Equal("full", warning.Next("full"));
+        Assert.Equal("", warning.Next("full"));
+        Assert.Equal("", warning.Next(""));
+        Assert.Equal("full", warning.Next("full"));
+        warning.AnotherSong();
+        Assert.Equal("full", warning.Next("full"));
+    }
+
+    [Fact]
+    public void Write_ACopyThatCannotBeWritten_SaysToSaveTheSongAndKeepsTheReason()
+    {
+        using var folder = new TempFolder("backup");
+        // A file where the backup folder should be.
+        string blocked = Path.Combine(folder.Path, "blocked");
+        File.WriteAllText(blocked, "");
+        var backups = new EditorBackups(blocked, isDemo: false);
+
+        string problem = backups.Write(Saved(folder.Path), Song());
+
+        Assert.StartsWith("The backup copy could not be written: ", problem);
+        Assert.EndsWith("Save the song now.", problem);
+        Assert.NotNull(backups.LastError);
+    }
 }

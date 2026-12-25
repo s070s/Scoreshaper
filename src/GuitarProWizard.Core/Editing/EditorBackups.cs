@@ -17,7 +17,33 @@ public sealed record BackupInfo(string SongPath, string NewSongId, string Name);
 public sealed record Backup(BackupInfo Info, string FilePath);
 
 /// <summary>The bytes of a backup copy made from the song, or null and why the song could not be written.</summary>
-public sealed record BackupCopy(byte[]? Bytes, string Problem);
+public sealed record BackupCopy(byte[]? Bytes, string Problem, Exception? Error = null);
+
+/// <summary>Whether a failed backup is told: once, and again only after one has worked or another song was opened.</summary>
+public sealed class BackupWarning
+{
+    private bool isTold;
+
+    /// <summary>The sentence to show for the outcome of one backup ("" = it worked), or "" when nothing is to be said.</summary>
+    public string Next(string problem)
+    {
+        if (problem.Length == 0)
+        {
+            isTold = false;
+            return "";
+        }
+
+        if (isTold)
+        {
+            return "";
+        }
+
+        isTold = true;
+        return problem;
+    }
+
+    public void AnotherSong() => isTold = false;
+}
 
 /// <summary>
 /// Backup copies made beside the window that an edit spoiled, counted in a row. Someone who edits without a pause would never get a copy that way,
@@ -62,6 +88,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
 
     private readonly bool demo = isDemo ?? ProductInfo.IsDemo;
 
+    /// <summary>Why the last copy could not be written, for the log; null after one that worked.</summary>
+    public Exception? LastError { get; private set; }
+
     /// <summary>%LocalAppData%\ScoreShaper\Backups, next to the logs.</summary>
     public static string DefaultFolder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductInfo.Name, BackupFolderName);
@@ -104,7 +133,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         catch (Exception error)
         {
             // Writing the song can fail in many ways; a backup must never stop the Editor, so every one becomes a sentence.
-            return new BackupCopy(null, CannotWrite(error));
+            return new BackupCopy(null, CannotWrite(error), error);
         }
     }
 
@@ -116,6 +145,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             return "";
         }
 
+        LastError = copy.Error;
         if (copy.Bytes is null)
         {
             return copy.Problem;
@@ -125,7 +155,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         {
             Directory.CreateDirectory(folder);
             string baseName = BaseNameOf(info);
-            SafeFile.WriteAllText(Path.Combine(folder, baseName + InfoEnding), JsonSerializer.Serialize(info), new UTF8Encoding(false));
+            WriteInfo(Path.Combine(folder, baseName + InfoEnding), JsonSerializer.Serialize(info));
             var copies = CopiesOf(baseName);
             int nextNumber = copies.Count == 0 ? 1 : NumberOf(copies[^1]) + 1;
             SafeFile.WriteAllBytes(Path.Combine(folder, $"{baseName}.{nextNumber:D6}{CopyEnding}"), copy.Bytes);
@@ -135,11 +165,22 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         catch (Exception error)
         {
             // A full disk, a locked file or a missing right; the backup must never stop the Editor either.
+            LastError = error;
             return CannotWrite(error);
         }
     }
 
-    private static string CannotWrite(Exception error) => ErrorText.Describe(error, "The backup copy could not be written");
+    // Nobody asked for this copy, so "choose another folder" would make no sense.
+    private static string CannotWrite(Exception error) => ErrorText.Describe(error, "The backup copy could not be written", "Save the song now.");
+
+    /// <summary>All copies of a song depend on this small file, so it is only written when it is missing or says something else.</summary>
+    private static void WriteInfo(string path, string json)
+    {
+        if (!File.Exists(path) || File.ReadAllText(path, Encoding.UTF8) != json)
+        {
+            SafeFile.WriteAllText(path, json, new UTF8Encoding(false));
+        }
+    }
 
     /// <summary>Deletes every backup copy of the song (it was saved, closed, renamed or deleted).</summary>
     public void Remove(BackupInfo info)
@@ -150,6 +191,13 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         }
 
         string baseName = BaseNameOf(info);
+        string infoFile = Path.Combine(folder, baseName + InfoEnding);
+        // Copies whose ".song" file is damaged were never offered, so they stay until a backup writes the file anew.
+        if (File.Exists(infoFile) && ReadInfo(infoFile) is null)
+        {
+            return;
+        }
+
         foreach (string file in Directory.GetFiles(folder, baseName + ".*").Where(file => IsPartOf(file, baseName)))
         {
             TryDelete(file);
@@ -168,10 +216,17 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>
     /// Like <see cref="LeftOver()"/>, and the names of the songs whose copies could all not be read: those copies are removed here.
     /// </summary>
-    public List<Backup> LeftOver(out List<string> unreadableNames)
+    public List<Backup> LeftOver(out List<string> unreadableNames) => LeftOver(out unreadableNames, out _);
+
+    /// <summary>
+    /// Like <see cref="LeftOver(out List{string})"/>, and one sentence for each song whose ".song" file is damaged: its
+    /// copies cannot be offered and stay in the folder.
+    /// </summary>
+    public List<Backup> LeftOver(out List<string> unreadableNames, out List<string> damagedMessages)
     {
         var found = new List<Backup>();
         unreadableNames = [];
+        damagedMessages = [];
         if (demo || !Directory.Exists(folder))
         {
             return found;
@@ -180,7 +235,18 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         foreach (string infoFile in Directory.GetFiles(folder, "*" + InfoEnding))
         {
             var info = ReadInfo(infoFile);
-            if (info is null || CopiesOf(BaseNameOf(info)).Count == 0)
+            if (info is null)
+            {
+                string baseName = Path.GetFileNameWithoutExtension(infoFile);
+                if (CopiesOf(baseName).Count > 0)
+                {
+                    damagedMessages.Add(DamagedInfoMessage(NameOfBase(baseName)));
+                }
+
+                continue;
+            }
+
+            if (CopiesOf(BaseNameOf(info)).Count == 0)
             {
                 continue;
             }
@@ -197,6 +263,12 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
 
         return [.. found.OrderByDescending(backup => File.GetLastWriteTimeUtc(backup.FilePath))];
     }
+
+    private string DamagedInfoMessage(string name) =>
+        $"The backup copies of {name} cannot be offered: the file that says which song they belong to is damaged. They stay in {folder}.";
+
+    /// <summary>The song's name in a base name, which ends in "-" and the short code of its path.</summary>
+    private static string NameOfBase(string baseName) => baseName.Length > HashLetters + 1 ? baseName[..^(HashLetters + 1)] : baseName;
 
     /// <summary>The newest copy of the song that can be read (an older one when the newest is damaged). When none can be read, all copies of the song are removed and the result is null.</summary>
     public Backup? Newest(BackupInfo info)
