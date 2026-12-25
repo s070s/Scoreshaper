@@ -94,6 +94,11 @@ Editing
 - Patterns and Ostinato work with triplets and other whole tuplets.
 - Randomize with Pitch also changes velocity, start and length of notes selected one by one.
 - Typed note letters follow the key, and in voices 2 to 4 they land next to the note before.
+- Letters, digits and chords can be typed over triplet and grace notes, and the R key makes a tuplet or shorter note a rest where it stands.
+- Join notes works next to grace notes.
+- Duplets can be typed and made, and taking one off keeps later notes in place.
+- Split notes, Quantize, Swing and Groove count right after a grace note, and grace notes move with their note.
+- A new time signature keeps all tracks together, also with empty or short bars and repeat-the-bar signs.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -173,6 +178,12 @@ Files
 - A song held open by another program now says so instead of 'needs checking'.
 - The tuning in a file name is the tuning after a retune.
 - A text tab, exported or made by a run, says which tracks and marks it does not hold.
+- Every N beats cuts songs with repeat-the-bar signs and bars after a septuplet right.
+- A part cut inside a slide or hammer-on keeps its first note in the MIDI file.
+- A part leaves out a D.C. or D.S. whose place it does not hold, and says so.
+- Of two quick hits of the same drum or key in a MIDI file the loudest one stays, and what is left out is named.
+- Songs reached through linked folders are read once, and one file seen under two names is no copy of itself.
+- Exported parts, New part and restored backups keep trill speeds and keyswitch maps; parts also keep pitch ranges and track colours.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
