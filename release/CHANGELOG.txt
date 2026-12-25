@@ -88,6 +88,12 @@ Editing
 - Insert bar also says so when it cuts a note that is held over rest bars.
 - Editing near a grace note no longer shortens the last note of the bar before.
 - Remap pitches keeps every note of a chord it says it skipped, also after Undo.
+- When a tool cuts a note into pieces, the chord name, text, lyric, slides and bend stay on it once, and a fall or pick slide is no longer lost.
+- Close gaps, Lengthen into gaps and Half or double time no longer refuse everything because one track or voice has nothing to do.
+- Polyrhythm: One beat is a dotted quarter in 6/8, 9/8 and 12/8.
+- Patterns and Ostinato work with triplets and other whole tuplets.
+- Randomize with Pitch also changes velocity, start and length of notes selected one by one.
+- Typed note letters follow the key, and in voices 2 to 4 they land next to the note before.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -109,6 +115,7 @@ Piano roll
 - A note made longer, moved or pasted up to a triplet or other tuplet no longer breaks it apart.
 - Drawing, moving, splitting or pasting notes no longer adds a stray loudness mark or breaks a hairpin or octave line.
 - Notes can be drawn, typed, stamped, pasted and recorded into voice 2, 3 or 4 of a track that has one voice.
+- Recording over a repeat or jump in a slow song, or after a fermata, keeps each round apart and leaves bars you did not play alone.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -163,6 +170,9 @@ Files
 - MusicXML files and text tabs hold the notes of bars with the percent sign.
 - Printing or exporting some bars no longer fails on a slur at the last bar, and a refusal says why.
 - Chord boxes that are switched off in a .gp4 or .gp5 song stay off.
+- A song held open by another program now says so instead of 'needs checking'.
+- The tuning in a file name is the tuning after a retune.
+- A text tab, exported or made by a run, says which tracks and marks it does not hold.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -211,6 +221,9 @@ Results
 - Notes tied inside a bar count as the one long note you hear when repeats are looked for.
 - Dragging and Copy as MIDI use the new music when a file changed after you selected its row.
 - Soft hiss in the pauses of a recording no longer turns into low notes.
+- A song that only needed its song PDF shows Done, and the file count includes song PDFs.
+- The question about a very large run no longer counts files that are already there.
+- The Skipped view lists only songs that were left out.
 
 Windows
 - Windows contrast themes keep their colours in the app.
