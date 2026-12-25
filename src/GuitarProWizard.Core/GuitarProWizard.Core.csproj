@@ -7,6 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The tests give the guard a small limit, so that no test has to unpack gigabytes. -->
+    <InternalsVisibleTo Include="GuitarProWizard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="AlphaTab" />
     <PackageReference Include="Melanchall.DryWetMidi.Nativeless" />
     <PackageReference Include="SkiaSharp" />

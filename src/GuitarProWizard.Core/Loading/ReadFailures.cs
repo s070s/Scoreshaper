@@ -32,6 +32,11 @@ public static class ReadFailures
     public static string DamagedBecause(string why) =>
         $"The file is damaged ({why}) and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
 
+    public static string UnpacksTooBig => DamagedBecause("it unpacks to more data than a song can hold");
+
+    public static string OnlyInTheCloud(string fileName) =>
+        $"{fileName} is only in the cloud (OneDrive) and could not be downloaded. Connect to the internet, or choose Always keep on this device in Explorer, then try again.";
+
     public static string TooBig(long megabytes, long limitMegabytes) =>
         $"This file is {megabytes} MB, too big to be a song (the limit is {limitMegabytes} MB). Check that it is a song file.";
 
@@ -62,12 +67,12 @@ public static class ReadFailures
         string fileName = Path.GetFileName(path);
         if (error is IOException and not EndOfStreamException)
         {
-            return IsFileInUse(error) ? InUse(fileName) : CannotOpen(fileName);
+            return IsFileInUse(error) ? InUse(fileName) : CannotRead(path);
         }
 
         if (error is UnauthorizedAccessException)
         {
-            return CannotOpen(fileName);
+            return CannotRead(path);
         }
 
         byte[]? bytes = TryReadBytes(path);
@@ -82,8 +87,11 @@ public static class ReadFailures
             return error.Message;
         }
 
-        return bytes == null ? Damaged : Classify(bytes, error);
+        return bytes == null ? Damaged : Classify(bytes, error, path);
     }
+
+    private static string CannotRead(string path) =>
+        SourceScanner.IsOnlyInTheCloud(path) ? OnlyInTheCloud(Path.GetFileName(path)) : CannotOpen(Path.GetFileName(path));
 
     private static bool IsFileInUse(Exception error) => (error.HResult & WindowsErrorMask) is SharingViolation or LockViolation;
 
@@ -100,7 +108,7 @@ public static class ReadFailures
         }
     }
 
-    private static string Classify(byte[] bytes, Exception error)
+    private static string Classify(byte[] bytes, Exception error, string path)
     {
         if (bytes.Length == 0)
         {
@@ -110,7 +118,7 @@ public static class ReadFailures
         bool endOfData = error is EndOfStreamException || error.Message.Contains("end of data", StringComparison.OrdinalIgnoreCase);
         if (FileSignatures.IsZip(bytes))
         {
-            return ClassifyZip(bytes);
+            return ClassifyZip(bytes, path);
         }
 
         if (FileSignatures.IsMidi(bytes) || FileSignatures.IsRiffMidi(bytes))
@@ -138,7 +146,7 @@ public static class ReadFailures
     }
 
     /// <summary>A zip that lost its end was cut short; one without a score inside is some other zip.</summary>
-    private static string ClassifyZip(byte[] bytes)
+    private static string ClassifyZip(byte[] bytes, string path)
     {
         int tailStart = Math.Max(0, bytes.Length - LongestZipEnd);
         if (bytes.AsSpan(tailStart).IndexOf("PK\u0005\u0006"u8) < 0)
@@ -149,15 +157,21 @@ public static class ReadFailures
         try
         {
             using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-            bool hasScore = archive.Entries.Any(entry =>
-                entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase)
-                || entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
-            return hasScore ? Damaged : NotASong("");
+            return HoldsAScore(archive, path) ? Damaged : NotASong("");
         }
         catch (InvalidDataException)
         {
             return Damaged;
         }
+    }
+
+    /// <summary>Other zips hold .xml files too (MuseScore files are built the same way), so only these endings count them.</summary>
+    private static bool HoldsAScore(ZipArchive archive, string path)
+    {
+        string ending = Path.GetExtension(path).ToLowerInvariant();
+        return ending is ".mxl" or ".capx"
+            ? FileSignatures.ScoreEntries(archive).Count > 0
+            : archive.Entries.Any(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>True when a zip marks one of its files as encrypted (the first flag of each entry in the central directory).</summary>

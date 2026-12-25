@@ -132,9 +132,7 @@ public sealed class BigLoadMemory : IDisposable
         try
         {
             using var archive = new ZipArchive(new MemoryStream(songBytes), ZipArchiveMode.Read);
-            return archive.Entries
-                .Where(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase) || entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-                .Sum(entry => entry.Length);
+            return FileSignatures.ScoreEntries(archive).Sum(entry => entry.Length);
         }
         catch (InvalidDataException)
         {

@@ -239,4 +239,51 @@ public class RobustnessTests
         Assert.Equal("", DiskSpace.ProblemFor(Path.GetTempPath()));
         Assert.Equal("", DiskSpace.ProblemFor(@"\\server\share\songs"));
     }
+
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public void ASongThatIsOnlyInTheCloud_SaysSoWhenItCannotBeRead(Type errorType)
+    {
+        using var temp = new TempFolder("cloud");
+        string path = Path.Combine(temp.Path, "Song.gp");
+        File.WriteAllText(path, "x");
+        File.SetAttributes(path, FileAttributes.Offline);
+        try
+        {
+            string sentence = ReadFailures.Describe((Exception)Activator.CreateInstance(errorType)!, path);
+
+            Assert.Equal("Song.gp is only in the cloud (OneDrive) and could not be downloaded. Connect to the internet, or choose Always keep on this device in Explorer, then try again.", sentence);
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void TheReadingForTheLibraryPage_LeavesCloudSongsOutAndSaysHowMany()
+    {
+        using var temp = new TempFolder("cloud");
+        List<string> files = [.. "abc".Select(letter => Path.Combine(temp.Path, $"{letter}.gp"))];
+        files.ForEach(file => File.WriteAllText(file, "x"));
+        File.SetAttributes(files[1], FileAttributes.Offline);
+        try
+        {
+            var one = SourceScanner.LeaveOutCloudOnly(files, out string oneNote);
+            File.SetAttributes(files[2], FileAttributes.Offline);
+            var two = SourceScanner.LeaveOutCloudOnly(files, out string twoNote);
+
+            Assert.Equal([files[0], files[2]], one);
+            Assert.Equal("1 song is only in the cloud and was not read.", oneNote);
+            Assert.Equal([files[0]], two);
+            Assert.Equal("2 songs are only in the cloud and were not read.", twoNote);
+            SourceScanner.LeaveOutCloudOnly([files[0]], out string noNote);
+            Assert.Equal("", noNote);
+        }
+        finally
+        {
+            files.ForEach(file => File.SetAttributes(file, FileAttributes.Normal));
+        }
+    }
 }

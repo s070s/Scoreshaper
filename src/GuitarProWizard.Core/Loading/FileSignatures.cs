@@ -1,5 +1,7 @@
 using System.IO.Compression;
+using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace GuitarProWizard.Core.Loading;
@@ -7,6 +9,15 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>Recognises files by their first bytes, whatever they are called.</summary>
 public static class FileSignatures
 {
+    /// <summary>The list of contents of a compressed MusicXML (.mxl) file.</summary>
+    public const string ContainerEntry = "META-INF/container.xml";
+
+    /// <summary>A list of contents is a few hundred bytes; a far longer one is not one.</summary>
+    public const int LongestContainer = 1024 * 1024;
+
+    // alphaTab passes over whatever stands between the = and the opening quote. NonBacktracking: the time grows only with the length.
+    private static readonly Regex FullPath = new("full-path\\s*=[^\"']*(?:\"(?<name>[^\"]*)\"|'(?<name>[^']*)')", RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
+
     /// <summary>Guitar Pro 7/8 files are zip archives.</summary>
     public static bool IsZip(byte[] bytes) => StartsWith(bytes, "PK");
 
@@ -30,6 +41,30 @@ public static class FileSignatures
     /// <summary>Guitar Pro 6 to 8: a .gpx container or a zip with the song's score.gpif (other formats are zips too).</summary>
     public static bool IsGuitarPro6To8(byte[] bytes) =>
         IsPackedGpx(bytes) || StartsWith(bytes, "BCFS") || (IsZip(bytes) && HasZipEntry(bytes, "Content/score.gpif"));
+
+    /// <summary>True for a zip entry that is read as the XML of a song: by its ending, or because container.xml names it.</summary>
+    public static bool IsScoreEntry(string entryName, IReadOnlySet<string> namedByContainer) =>
+        entryName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase)
+        || entryName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+        || entryName.EndsWith(".musicxml", StringComparison.OrdinalIgnoreCase)
+        || namedByContainer.Contains(entryName);
+
+    /// <summary>The entry names a container.xml gives, as written and with signs like &amp;amp; read.</summary>
+    public static IEnumerable<string> NamesInContainer(string containerText) =>
+        FullPath.Matches(containerText).Select(match => match.Groups["name"].Value).SelectMany(name => new[] { name, WebUtility.HtmlDecode(name) });
+
+    /// <summary>The entries of an open zip that hold a song's XML.</summary>
+    public static List<ZipArchiveEntry> ScoreEntries(ZipArchive archive)
+    {
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        if (archive.GetEntry(ContainerEntry) is { Length: <= LongestContainer } container)
+        {
+            using var reader = new StreamReader(container.Open());
+            named.UnionWith(NamesInContainer(reader.ReadToEnd()));
+        }
+
+        return archive.Entries.Where(entry => IsScoreEntry(entry.FullName, named)).ToList();
+    }
 
     /// <summary>Standard MIDI File.</summary>
     public static bool IsMidi(byte[] bytes) => StartsWith(bytes, "MThd");

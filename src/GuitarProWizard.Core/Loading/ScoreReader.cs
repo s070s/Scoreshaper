@@ -77,6 +77,8 @@ public static class ScoreReader
                 throw; // Never reached; the compiler does not know that the line above always throws.
             }
 
+            // The new archive has the names of the file list, which can differ from those the guard saw in front of the entries.
+            NestingGuard.Check(repacked);
             return Import(repacked, pcCodePage);
         }
     }

@@ -330,13 +330,17 @@ public sealed partial class SongLookups : ObservableObject
         try
         {
             List<string> files = await Task.Run(() => SourceScanner.Scan(current.Input, current.Output.OutputFolder, null, null, MostSongsRead, stop.Token), stop.Token);
-            var found = await Task.Run(() => ReadSongs(files, dispatcher, stop.Token), stop.Token);
+            string cloudNote = "";
+            // Reading a song that is only in the cloud would download it, so the whole folder could end up on the disk.
+            List<string> onThisPc = await Task.Run(() => SourceScanner.LeaveOutCloudOnly(files, out cloudNote), stop.Token);
+            var found = await Task.Run(() => ReadSongs(onThisPc, dispatcher, stop.Token), stop.Token);
             if (stop.IsCancellationRequested)
             {
                 return;
             }
 
-            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {files.Count:N0} songs.";
+            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {onThisPc.Count:N0} songs.";
+            doneText = cloudNote.Length == 0 ? doneText : $"{doneText} {cloudNote}";
             finishedReadings[key] = (found, doneText);
             ShowFoundValues(found);
             ReadingSongsText = doneText;

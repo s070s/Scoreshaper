@@ -7,6 +7,9 @@ public static class SourceScanner
 {
     private const string OfficeTempPrefix = "~$";
 
+    // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: reading the file fetches it from the cloud. .NET has no name for it.
+    private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
+
     /// <summary>
     /// Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.
     /// Files that are left out are counted in skipped, so the run can say what was not read.
@@ -97,6 +100,28 @@ public static class SourceScanner
     /// <summary>Which files are songs, for a run and for the watch folder: a chosen type that is neither hidden nor a system file.</summary>
     public static bool IsSongFile(string extension, FileAttributes attributes, HashSet<string> allowedTypes) =>
         IsReadableType(extension, allowedTypes) && !IsHiddenOrSystem(attributes);
+
+    /// <summary>True when the file is shown in its folder but its content is only in the cloud (OneDrive).</summary>
+    public static bool IsOnlyInTheCloud(string path)
+    {
+        var file = new FileInfo(path);
+        // A file that is not there reports every attribute, so that is asked first.
+        return file.Exists && (file.Attributes & (FileAttributes.Offline | RecallOnDataAccess)) != 0;
+    }
+
+    /// <summary>The songs that can be read without a download; note says how many are left out, "" when none.</summary>
+    public static List<string> LeaveOutCloudOnly(List<string> files, out string note)
+    {
+        var onThisPc = files.Where(file => !IsOnlyInTheCloud(file)).ToList();
+        int leftOut = files.Count - onThisPc.Count;
+        note = leftOut switch
+        {
+            0 => "",
+            1 => "1 song is only in the cloud and was not read.",
+            _ => $"{leftOut:N0} songs are only in the cloud and were not read.",
+        };
+        return onThisPc;
+    }
 
     private static bool IsReadableType(string extension, HashSet<string> allowedTypes) =>
         allowedTypes.Contains(extension)

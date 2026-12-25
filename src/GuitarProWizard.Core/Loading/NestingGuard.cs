@@ -5,8 +5,8 @@ namespace GuitarProWizard.Core.Loading;
 
 /// <summary>
 /// alphaTab reads XML (Guitar Pro 6-8 and MusicXML) by calling itself once per nesting level, so a damaged file that
-/// nests very deeply ends the whole program with a stack overflow, which no error handling can catch. Such files are
-/// refused before alphaTab reads them.
+/// nests very deeply ends the whole program with a stack overflow, which no error handling can catch. alphaTab also keeps
+/// every unpacked entry of a zip in memory. Both kinds of file are refused before alphaTab reads them.
 /// </summary>
 public static class NestingGuard
 {
@@ -16,80 +16,131 @@ public static class NestingGuard
 
     /// <summary>Real .gpx files unpack to a few MB; alphaTab would try to hold a bigger one in memory.</summary>
     public const int LargestUnpackedGpx = 200 * 1024 * 1024;
+
+    /// <summary>For all entries of a zip together. A song file has at most 200 MB (recorded audio hardly shrinks), so real songs stay well below.</summary>
+    public const long LargestUnpackedZip = 512L * 1024 * 1024;
+
+    private const int Utf32LittleEndian = 12000;
+    // The length of "FICHIER GUITAR PRO ", which alphaTab's reader for Guitar Pro 3 to 5 asks for.
+    private const int OldGuitarProMarkLength = 19;
     private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
-    public static void Check(byte[] bytes)
+    public static void Check(byte[] bytes) => Check(bytes, LargestUnpackedZip);
+
+    internal static void Check(byte[] bytes, long largestUnpackedZip)
     {
+        if (IsKeptByTheOldGuitarProReader(bytes))
+        {
+            return;
+        }
+
         if (FileSignatures.IsZip(bytes))
         {
-            CheckZipEntries(bytes);
-            return;
+            CheckZip(bytes, largestUnpackedZip);
         }
 
         if (FileSignatures.IsPackedGpx(bytes))
         {
-            CheckXmlText(UnpackGpx(bytes));
+            CheckXmlText(UnpackGpx(bytes), isContainer: true);
             return;
         }
 
-        if (FileSignatures.StartsWith(bytes, "BCFS") || FileSignatures.StartsWith(bytes, "<")
-            || FileSignatures.StartsWith(bytes, "\uFEFF"))
+        // alphaTab reads everything else as one XML text in the end, whatever it starts with, a zip that does not start with an entry too.
+        if (!FileSignatures.StartsWith(bytes, ZipContent.EntryMark))
         {
-            CheckXmlText(bytes);
+            CheckXmlText(bytes, isContainer: FileSignatures.StartsWith(bytes, "BCFS"));
         }
     }
 
-    private static void CheckZipEntries(byte[] bytes)
+    /// <summary>
+    /// alphaTab hands a file on to its XML reader only when a reader says it is not its format. Its reader for Guitar Pro 3 to 5 says so
+    /// only for a missing mark, so a file with the whole mark is never read as XML, and its binary content needs no check.
+    /// </summary>
+    private static bool IsKeptByTheOldGuitarProReader(byte[] bytes) =>
+        FileSignatures.IsOldGuitarPro(bytes) && bytes[0] >= OldGuitarProMarkLength;
+
+    private static void CheckZip(byte[] bytes, long largestUnpacked)
     {
-        ZipArchive archive;
+        // The second try of ScoreReader unpacks what the file list names, which may be one entry many times over.
+        if (ListedBytes(bytes, largestUnpacked) > largestUnpacked)
+        {
+            throw new InvalidDataException(ReadFailures.UnpacksTooBig);
+        }
+
+        var allowance = new Allowance(largestUnpacked);
+        var namedByContainer = new HashSet<string>(StringComparer.Ordinal);
+        // The list of contents first: it names the song, whatever the song's ending is.
+        foreach (var part in ZipContent.PartsOf(bytes).OrderByDescending(part => part.Name == FileSignatures.ContainerEntry))
+        {
+            CheckPart(bytes, part, namedByContainer, allowance);
+        }
+    }
+
+    private static void CheckPart(byte[] bytes, ZipPart part, HashSet<string> namedByContainer, Allowance allowance)
+    {
+        using var content = new CountedStream(ZipContent.Open(bytes, part), allowance);
+        if (part.Name == FileSignatures.ContainerEntry)
+        {
+            string text = ReadContainer(content);
+            CheckXmlText(new StringReader(text), isContainer: false);
+            namedByContainer.UnionWith(FileSignatures.NamesInContainer(text));
+        }
+        else if (FileSignatures.IsScoreEntry(part.Name, namedByContainer))
+        {
+            CheckXmlText(new StreamReader(content, Encoding.UTF8), isContainer: false);
+        }
+        else
+        {
+            // Audio and images are not read as text, only counted.
+            content.CopyTo(Stream.Null);
+        }
+    }
+
+    private static string ReadContainer(Stream content)
+    {
+        var block = new char[FileSignatures.LongestContainer + 1];
+        int length = new StreamReader(content, Encoding.UTF8).ReadBlock(block, 0, block.Length);
+        return length <= FileSignatures.LongestContainer ? new string(block, 0, length) : throw new InvalidDataException(ReadFailures.Damaged);
+    }
+
+    /// <summary>What the file list says all entries unpack to; 0 when there is no readable list.</summary>
+    private static long ListedBytes(byte[] bytes, long largestUnpacked)
+    {
         try
         {
-            archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            // Each size is capped first, so that invented huge sizes cannot overflow the sum.
+            return archive.Entries.Sum(entry => Math.Min(entry.Length, largestUnpacked + 1));
         }
         catch (InvalidDataException)
         {
-            // Not a readable zip; alphaTab will report the file as unreadable.
-            return;
-        }
-
-        using (archive)
-        {
-            // Only the XML entries: audio and images in Guitar Pro 8 files are not read as text.
-            var xmlEntries = archive.Entries.Where(entry =>
-                entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase)
-                || entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
-            foreach (var entry in xmlEntries)
-            {
-                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-                CheckXmlText(reader);
-            }
+            return 0;
         }
     }
 
-    private static void CheckXmlText(byte[] text) => CheckXmlText(new StreamReader(new MemoryStream(text), Encoding.UTF8));
+    private static void CheckXmlText(byte[] text, bool isContainer) => CheckXmlText(new StreamReader(new MemoryStream(text), Encoding.UTF8), isContainer);
 
     /// <summary>Counts opening and closing tags in one pass, without building the XML. Reads big blocks: one call for each character was as slow as the whole unzip.</summary>
-    private static void CheckXmlText(TextReader reader)
+    private static void CheckXmlText(TextReader reader, bool isContainer)
     {
         var block = new char[ReadBlockCharacters];
-        int depth = 0;
-        // The character before the block's first one; a tag mark can be cut between two blocks.
-        int previous = -1;
+        var tags = new XmlTagDepth(countsSkippedTags: isContainer);
         int count;
         while ((count = reader.Read(block, 0, block.Length)) > 0)
         {
             foreach (char current in block.AsSpan(0, count))
             {
-                bool opensTag = previous == '<' && current != '/' && current != '?' && current != '!';
-                bool closesTag = (previous == '<' && current == '/') || (previous == '/' && current == '>');
-                depth += opensTag ? 1 : closesTag ? -1 : 0;
-                if (depth > MostXmlLevels)
+                if (tags.Read(current) > MostXmlLevels)
                 {
                     throw new InvalidDataException(TooDeepMessage);
                 }
-
-                previous = current;
             }
+        }
+
+        // alphaTab reads a text with this mark as UTF-16, so what was counted here is not what it would read.
+        if (reader is StreamReader { CurrentEncoding.CodePage: Utf32LittleEndian })
+        {
+            throw new InvalidDataException(ReadFailures.Damaged);
         }
     }
 
@@ -108,7 +159,7 @@ public static class NestingGuard
         int expectedLength = BitConverter.ToInt32(bytes, 4);
         if (expectedLength < 0 || expectedLength > LargestUnpackedGpx)
         {
-            throw new InvalidDataException(ReadFailures.DamagedBecause("it unpacks to more data than a song can hold"));
+            throw new InvalidDataException(ReadFailures.UnpacksTooBig);
         }
 
         var bits = new BitReader(bytes, HeaderLength);
