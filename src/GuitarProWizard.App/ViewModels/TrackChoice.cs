@@ -44,7 +44,11 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     [ObservableProperty]
     private bool isActive;
 
-    /// <summary>The volume slider: percent of the song's own volume (0 to 100).</summary>
+    /// <summary>The end of the volume slider: the percent that is Guitar Pro's loudest level for this track.</summary>
+    [ObservableProperty]
+    private int maximumVolume = TrackMixer.OwnVolumePercent;
+
+    /// <summary>The volume slider: percent of the song's own volume (0 to <see cref="MaximumVolume"/>).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VolumeText))]
     private int volume = TrackMixer.OwnVolumePercent;
@@ -75,9 +79,11 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     }
 
     /// <summary>Shows the mixer, cursor and shown state of the song (a menu line, an undo, a move or a hidden track the cursor went to changed it) without switching anything back.</summary>
-    public void ShowState(bool muted, bool soloed, bool active, bool shown, int volumePercent, int panValue)
+    public void ShowState(bool muted, bool soloed, bool active, bool shown, int maximumPercent, int volumePercent, int panValue)
     {
         isShowingMixer = true;
+        // Before the volume: a slider cuts a value above its maximum.
+        MaximumVolume = maximumPercent;
         (IsMuted, IsSoloed, IsActive, IsShown, Volume, Pan) = (muted, soloed, active, shown, volumePercent, panValue);
         isShowingMixer = false;
     }

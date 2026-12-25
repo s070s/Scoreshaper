@@ -120,11 +120,101 @@ public class TrackMixerTests
         mixer.SetVolume(9, 10);
         mixer.SetPan(9, 10);
 
-        Assert.Equal(100, mixer.VolumePercent(0));
+        Assert.Equal(133, mixer.VolumePercent(0));
         Assert.Equal(-100, mixer.Pan(0));
         Assert.Equal(100, mixer.VolumePercent(9));
         Assert.Equal(0, mixer.Pan(9));
         Assert.Empty(mixer.LiveMessages(9));
+    }
+
+    // ----- Above 100: a track that was saved quieter can be turned up again (R5-F08-001) -----
+
+    private static Score SongWithOwnVolume(int volume)
+    {
+        var score = SongWithOwnLevels();
+        score.Tracks[0].PlaybackInfo.Volume = volume;
+        return score;
+    }
+
+    /// <summary>The highest percent the volume command takes; one more is refused. The song is left as it was.</summary>
+    private static void AssertHighestPercent(Score score, int highest)
+    {
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 0, highest + 1)).Success);
+        Assert.True(history.Do(new SetTrackVolumeCommand(mixer, 0, highest)).Success);
+        Assert.Equal(16, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(highest, mixer.VolumePercent(0));
+
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ASilentTrack_ShowsZero_AndReachesLevel16At100Percent()
+    {
+        var score = SongWithOwnVolume(0);
+
+        Assert.Equal(0, new TrackMixer(score).VolumePercent(0));
+        AssertHighestPercent(score, 100);
+    }
+
+    [Theory]
+    [InlineData(13, 123)]
+    [InlineData(12, 133)]
+    [InlineData(5, 320)]
+    public void AQuietTrack_GoesAbove100_UpToLevel16(int ownVolume, int highestPercent)
+    {
+        var score = SongWithOwnVolume(ownVolume);
+
+        Assert.Equal(100, new TrackMixer(score).VolumePercent(0));
+        AssertHighestPercent(score, highestPercent);
+    }
+
+    [Fact]
+    public void ATrackOfVolume5_CanReach13()
+    {
+        var score = SongWithOwnVolume(5);
+        var mixer = new TrackMixer(score);
+
+        mixer.SetVolume(0, 260);
+
+        Assert.Equal(13, score.Tracks[0].PlaybackInfo.Volume);
+        Assert.Equal(260, mixer.VolumePercent(0));
+    }
+
+    [Fact]
+    public void ATrackSavedSilent_CanBeTurnedUpAfterOpeningTheSongAgain()
+    {
+        var score = SongWithOwnLevels();
+        new TrackMixer(score).SetVolume(0, 0);
+        using var folder = new TempFolder("mixer");
+        string target = Path.Combine(folder.Path, "silent.gp");
+        Assert.Equal("", new SongSaver(_ => "", _ => true, null, false).Save(score, target));
+        var opened = ScoreReader.LoadFile(target);
+        var mixer = new TrackMixer(opened);
+        Assert.Equal(0, mixer.VolumePercent(0));
+
+        mixer.SetVolume(0, 100);
+
+        Assert.Equal(16, opened.Tracks[0].PlaybackInfo.Volume);
+    }
+
+    [Fact]
+    public void ADuplicateOfATurnedDownTrack_CanBeTurnedUp()
+    {
+        var score = SongWithOwnLevels();
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(0, 25);
+        Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
+        Assert.Equal(100, mixer.VolumePercent(1));
+
+        mixer.SetVolume(1, 400);
+
+        Assert.Equal(12, score.Tracks[1].PlaybackInfo.Volume);
+        Assert.Equal(3, score.Tracks[0].PlaybackInfo.Volume);
     }
 
     [Fact]
@@ -279,7 +369,7 @@ public class TrackMixerTests
         var history = new EditHistory(score);
         var before = mixer.LevelsOf(0);
 
-        Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 0, 101)).Success);
+        Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 0, 134)).Success);
         Assert.False(history.Do(new SetTrackPanCommand(mixer, 0, -101)).Success);
         Assert.False(history.Do(new SetTrackVolumeCommand(mixer, 5, 50)).Success);
 

@@ -605,9 +605,9 @@
                                   ToolTip="Solo: while any track is soloed, only soloed tracks sound." />
                     <StackPanel x:Name="MixerPanel" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center"
                                 Visibility="{Binding DataContext.IsMixerShown, ElementName=EditorRoot, Converter={StaticResource ShowWhenTrue}}">
-                      <Slider x:Name="VolumeSlider" Width="48" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}" Tag="Volume"
+                      <Slider x:Name="VolumeSlider" Width="48" Minimum="0" Maximum="{Binding MaximumVolume}" SmallChange="5" LargeChange="10" VerticalAlignment="Center" Value="{Binding Volume}" Tag="Volume"
                               Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Volume of {0}'}"
-                              ToolTip="Volume in percent of the track's volume in the song (100 = as the song has it). Mute keeps it. Reset is in the track's menu." />
+                              ToolTip="Volume in percent of the track's volume in the song (100 = as the song has it; above 100 is louder; a silent track shows 0). Mute keeps it. Reset is in the track's menu." />
                       <TextBlock Text="{Binding VolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                       <Slider x:Name="PanSlider" Width="36" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="25" VerticalAlignment="Center" Margin="6,0,0,0" Value="{Binding Pan}" Tag="Pan"
                               Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Pan of {0}'}"

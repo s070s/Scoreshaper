@@ -1615,7 +1615,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices[index].Sound = AddTrackChoices.SoundNameOf(screen.Score.Tracks[index]);
             TrackChoices[index].Colour = TrackColourBrushes.Of(TrackColours.Of(screen.Score.Tracks[index]));
             TrackChoices[index].ShowState(screen.Mixer.IsMuted(index), screen.Mixer.IsSoloed(index), index == screen.Cursor.Track, screen.ShownTracks.Contains(index),
-                screen.Mixer.VolumePercent(index), screen.Mixer.Pan(index));
+                screen.Mixer.MaximumVolumePercent(index), screen.Mixer.VolumePercent(index), screen.Mixer.Pan(index));
         }
     }
 

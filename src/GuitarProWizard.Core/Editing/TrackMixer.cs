@@ -8,8 +8,9 @@ namespace GuitarProWizard.Core.Editing;
 /// state when the track list changes (moved, deleted and put back by undo). While any track is soloed only soloed tracks are heard;
 /// otherwise every track that is not muted is heard. Volume and pan are in the song's track (its Guitar Pro volume and balance, which
 /// the .gp and the .mid files hold): the volume is a percent of the volume the track had when the mixer first saw it (100 = the
-/// song's own), the pan runs from Left 100 (-100) over Centre (0) to Right 100 (100). Both are kept in whole Guitar Pro levels (0 to 16),
-/// the steps the .gp file holds, so what plays is what is saved. Mute keeps the volume.
+/// song's own; above 100 up to Guitar Pro's loudest level, and for a track that was silent the loudest level counts as 100), the pan
+/// runs from Left 100 (-100) over Centre (0) to Right 100 (100). Both are kept in whole Guitar Pro levels (0 to 16), the steps the .gp
+/// file holds, so what plays is what is saved. Mute keeps the volume.
 /// </summary>
 public sealed class TrackMixer(Score score)
 {
@@ -37,7 +38,10 @@ public sealed class TrackMixer(Score score)
     /// <summary>Raised with the track's index after its volume or pan changed (by a drag, a command, an undo or a reset): playing sounds it at once.</summary>
     public event Action<int>? LevelsChanged;
 
-    /// <summary>The volume of the track in percent of the song's own volume (0 to 100); 100 for a track whose own volume is silent.</summary>
+    /// <summary>The highest volume percent of the track: the one that reaches Guitar Pro's loudest level.</summary>
+    public int MaximumVolumePercent(int track) => TrackAt(track) is { } found ? HighestPercentOf(OwnOf(found).Volume) : OwnVolumePercent;
+
+    /// <summary>The volume of the track in percent of the song's own volume (0 to <see cref="MaximumVolumePercent"/>).</summary>
     public int VolumePercent(int track)
     {
         if (TrackAt(track) is not { } found)
@@ -46,14 +50,15 @@ public sealed class TrackMixer(Score score)
         }
 
         double ownVolume = OwnOf(found).Volume;
-        return ownVolume <= 0 ? OwnVolumePercent : Math.Clamp((int)Math.Round(found.PlaybackInfo.Volume / ownVolume * OwnVolumePercent), 0, OwnVolumePercent);
+        int percent = (int)Math.Round(found.PlaybackInfo.Volume / FullVolumeOf(ownVolume) * OwnVolumePercent);
+        return Math.Clamp(percent, 0, HighestPercentOf(ownVolume));
     }
 
     /// <summary>The pan of the track: -100 (Left 100) to 100 (Right 100), 0 is the centre.</summary>
     public int Pan(int track) =>
         TrackAt(track) is { } found ? Math.Clamp((int)Math.Round((found.PlaybackInfo.Balance - CentreBalance) / GuitarProLevelsPerPan), LeftPan, RightPan) : CentrePan;
 
-    /// <summary>Sets the track's volume (percent of the song's own, 0 to 100; a value outside is cut to the range). No undo step: the commands make those.</summary>
+    /// <summary>Sets the track's volume (percent of the song's own, 0 to <see cref="MaximumVolumePercent"/>; a value outside is cut to the range). No undo step: the commands make those.</summary>
     public void SetVolume(int track, int volumePercent)
     {
         if (TrackAt(track) is not { } found)
@@ -62,8 +67,10 @@ public sealed class TrackMixer(Score score)
         }
 
         double ownVolume = OwnOf(found).Volume;
-        int percent = Math.Clamp(volumePercent, 0, OwnVolumePercent);
-        found.PlaybackInfo.Volume = percent == OwnVolumePercent ? ownVolume : Math.Round(ownVolume * percent / OwnVolumePercent, MidpointRounding.AwayFromZero);
+        int percent = Math.Clamp(volumePercent, 0, HighestPercentOf(ownVolume));
+        // 100 gives back the song's own value exactly; a silent track has none to give back.
+        bool isOwnVolume = percent == OwnVolumePercent && ownVolume > 0;
+        found.PlaybackInfo.Volume = isOwnVolume ? ownVolume : Math.Round(FullVolumeOf(ownVolume) * percent / OwnVolumePercent, MidpointRounding.AwayFromZero);
         LevelsChanged?.Invoke(track);
     }
 
@@ -121,6 +128,12 @@ public sealed class TrackMixer(Score score)
             SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, PanController, pan),
         })];
     }
+
+    /// <summary>The level that counts as 100 percent: the song's own, or the loudest one for a track that was silent (nothing is a percent of 0).</summary>
+    private static double FullVolumeOf(double ownVolume) => ownVolume > 0 ? ownVolume : MostGuitarProLevel;
+
+    private static int HighestPercentOf(double ownVolume) =>
+        Math.Max(OwnVolumePercent, (int)Math.Round(MostGuitarProLevel * OwnVolumePercent / FullVolumeOf(ownVolume)));
 
     /// <summary>The value on the 0 to 127 scale alphaTab's MIDI writer gives a Guitar Pro level (0 to 16): eight times the level, 127 at the most.</summary>
     private static int ControllerValue(double level) => Math.Clamp((int)(Math.Clamp(level, 0, MostGuitarProLevel) * MidiPerGuitarProLevel), 0, MostMidiValue);

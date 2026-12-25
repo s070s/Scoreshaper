@@ -714,13 +714,16 @@ public abstract class TrackMixCommand(TrackMixer mixer, int trackIndex, TrackLev
     protected abstract void Change(TrackMixer mixer, int track);
 }
 
-/// <summary>Sets a track's volume to a percent of the song's own volume (0 to 100); one step, also for a whole drag.</summary>
+/// <summary>Sets a track's volume to a percent of the song's own volume (0 to <see cref="TrackMixer.MaximumVolumePercent"/>); one step, also for a whole drag.</summary>
 public sealed class SetTrackVolumeCommand(TrackMixer mixer, int trackIndex, int percent, TrackLevels? before = null) : TrackMixCommand(mixer, trackIndex, before)
 {
     public override string Description => "Change track volume";
 
-    protected override string Check(TrackMixer mixer, int track) =>
-        percent >= 0 && percent <= TrackMixer.OwnVolumePercent ? "" : $"Volume runs from 0 to {TrackMixer.OwnVolumePercent} percent.";
+    protected override string Check(TrackMixer mixer, int track)
+    {
+        int highest = mixer.MaximumVolumePercent(track);
+        return percent >= 0 && percent <= highest ? "" : $"The volume of this track runs from 0 to {highest} percent.";
+    }
 
     protected override void Change(TrackMixer mixer, int track) => mixer.SetVolume(track, percent);
 }
