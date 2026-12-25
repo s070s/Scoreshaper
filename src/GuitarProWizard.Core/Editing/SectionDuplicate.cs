@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -40,6 +41,9 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
         int count = last - first + 1;
         var copyMarker = new SectionMarker(marker.Letter.Length > 0 ? SectionLetters.NextFree(score) : "", marker.Name.Length > 0 ? marker.Name + NameAddition : "");
+        // Read before the copy goes in: the copy starts with what the section starts with, not with what is in force where the section ends.
+        double tempoAtStart = BarInfoReader.TempoSetAtStart(bars[first]) ?? BarLayout.TempoBefore(score, first);
+        double tempoAtEnd = BarLayout.TempoBefore(score, last + 1);
         insert = new InsertBarsCommand(last + 1, count, cutsHeldNotes: true);
         var inserted = insert.Apply(score);
         if (!inserted.Success)
@@ -54,8 +58,10 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         }
 
         copyMarker.WriteTo(bars[last + 1]);
+        StartAtSectionTempo(bars[last + 1], tempoAtStart, tempoAtEnd);
         BarLayout.Relink(score);
         CopyMusic(score, first, last, count);
+        CarriedSounds.Carry(score, last + 1, CarriedSounds.ReadForCopy(score, first, last + 1));
         var struck = StrikeHeldIntoCopy(score, first, count);
         KeepCutTies(insert.Cuts, first, last, count);
         BarLayout.Settle(score, last + 1, count);
@@ -147,6 +153,22 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         return next - 1;
     }
 
+    /// <summary>
+    /// The copy follows the section's end. When that has another tempo than the section's start, the copy gets the start's tempo; when it has the same
+    /// one, a mark at the start of the copy would only stop a tempo typed earlier in the song, so it goes.
+    /// </summary>
+    private static void StartAtSectionTempo(MasterBar firstCopied, double tempoAtStart, double tempoAtEnd)
+    {
+        if (tempoAtStart != tempoAtEnd)
+        {
+            BarLayout.KeepTempo(firstCopied, tempoAtStart);
+            return;
+        }
+
+        var startMarks = firstCopied.TempoAutomations.Where(mark => mark.RatioPosition <= 0).ToList();
+        startMarks.ForEach(mark => firstCopied.TempoAutomations.Remove(mark));
+    }
+
     /// <summary>What the bar plays and reads like: its time signature, key, tempos, repeat signs and endings (not its marker or jumps).</summary>
     private static void CopyMasterBar(MasterBar from, MasterBar to)
     {
@@ -164,7 +186,15 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         to.TempoAutomations.Clear();
         foreach (var tempo in from.TempoAutomations)
         {
-            to.TempoAutomations.Add(new Automation { Type = tempo.Type, Value = tempo.Value, RatioPosition = tempo.RatioPosition, IsLinear = tempo.IsLinear, Text = tempo.Text });
+            to.TempoAutomations.Add(new Automation
+            {
+                Type = tempo.Type,
+                Value = tempo.Value,
+                RatioPosition = tempo.RatioPosition,
+                IsLinear = tempo.IsLinear,
+                IsVisible = tempo.IsVisible,
+                Text = tempo.Text,
+            });
         }
     }
 

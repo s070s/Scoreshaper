@@ -134,4 +134,26 @@ public class SectionRulesTests
         Mark(screen.Score, 1, new SectionMarker("", "", Fine: true, DoubleCoda: true));
         Assert.Equal("Fine, Double Coda", panel.SectionText);
     }
+
+    /// <summary>A pickup of one quarter and four 4/4 bars, with a section name on the first and on the third full bar.</summary>
+    private static Score PickupWithTwoNames()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ac :4 5.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |");
+        Mark(score, 1, new SectionMarker("A", "Verse"));
+        Mark(score, 3, new SectionMarker("B", "Chorus"));
+        return score;
+    }
+
+    [Theory]
+    [InlineData(2, "bar 2: A/Verse/;bar 6: B/Chorus/")]
+    [InlineData(5, "bar 2: A/Verse/;bar 3: B/Chorus/")]
+    public void ANewTimeSignatureInAPickupSong_KeepsEachNameWithItsMusic(int beats, string markers)
+    {
+        var score = PickupWithTwoNames();
+
+        Assert.True(new TimeSignatureCommand(0, beats, 4).Apply(score).Success);
+
+        Assert.Equal(markers, Markers(score));
+        EditTestHelper.AssertUndoAndRedo(PickupWithTwoNames(), new TimeSignatureCommand(0, beats, 4));
+    }
 }

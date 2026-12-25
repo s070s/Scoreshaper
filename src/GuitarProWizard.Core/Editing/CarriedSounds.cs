@@ -16,6 +16,32 @@ internal sealed class CarriedSounds
     public static List<Dictionary<AutomationType, double>> Read(Score score, int barIndex) =>
         [.. score.Tracks.Select(track => SoundCarrier.ReadSoundsAtBarStarts(track)[barIndex])];
 
+    /// <summary>
+    /// Per track, the sounds a copy of the bar at <paramref name="barIndex"/> starts with when it stands at <paramref name="copyIndex"/>. A sound that is
+    /// first changed between the two bars is the track's own sound at the first one.
+    /// </summary>
+    public static List<Dictionary<AutomationType, double>> ReadForCopy(Score score, int barIndex, int copyIndex)
+    {
+        var sounds = Read(score, barIndex);
+        var atCopy = Read(score, copyIndex);
+        for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
+        {
+            foreach (var type in atCopy[trackIndex].Keys)
+            {
+                sounds[trackIndex].TryAdd(type, OwnSoundOf(score.Tracks[trackIndex], type));
+            }
+        }
+
+        return sounds;
+    }
+
+    private static double OwnSoundOf(Track track, AutomationType type) => type switch
+    {
+        AutomationType.Instrument => track.PlaybackInfo.Program,
+        AutomationType.Volume => track.PlaybackInfo.Volume,
+        _ => track.PlaybackInfo.Balance,
+    };
+
     /// <summary>Call after the cut, with the sounds <see cref="Read"/> gave before it for the bar that is now at <paramref name="barIndex"/>.</summary>
     public static CarriedSounds Carry(Score score, int barIndex, List<Dictionary<AutomationType, double>> before)
     {

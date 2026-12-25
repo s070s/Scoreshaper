@@ -698,7 +698,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   **Previous section** and **Next section** (**View** menu, **Ctrl+Alt+Left** and **Ctrl+Alt+Right**) move the cursor from marker to marker, and **Go to** (**Ctrl+G**)
   takes a bar number, a marker's letter or its name.
 - **Duplicate section** (**Bar** menu) copies the section of the cursor's bar (from its marker to the bar before the next marker, or to the end of the song) in every
-  track right after it, with its time signatures, keys, tempos and repeat signs. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
+  track right after it, with its time signatures, keys, tempos and repeat signs. The copy starts with the tempo, instrument, volume and pan that the section starts with. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
   of its own. A note held into the section is struck again at the start of the copy, and the status line says so; a note held out of the section is held from the copy. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
 - A note held over the edge of bars you delete, or over the place where **Insert bar** puts new ones, is no reason to refuse: its tie is cut, the later part is struck
   again and the status line says how many held notes were cut, and in which tracks. No repeat is left in half: when you delete the bar a repeat starts on, the next bar

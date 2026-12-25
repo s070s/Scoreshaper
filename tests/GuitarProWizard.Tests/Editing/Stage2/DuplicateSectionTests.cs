@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Tests.Tracks;
@@ -232,5 +233,76 @@ public class DuplicateSectionTests
             string.Join(" | ", changed.Tracks[GuitarTrack].Staves[0].Bars.Select(copy => string.Join(",", copy.SustainPedals.Select(pedal => pedal.PedalType)))));
 
         Assert.Equal(" | Down,Up |  |  | Down,Up |  |  |  | ", applied);
+    }
+
+    /// <summary>Four bars in two sections of two: the first section starts at the song's tempo, 120, and has 80 from its second bar.</summary>
+    private static Score SectionWithATempoChange()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" \\tempo 120 . :4 1.6 1.6 1.6 1.6 | \\tempo 80 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |");
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(2, new SectionMarker("B", "")).Apply(score).Success);
+        return score;
+    }
+
+    private static string StartTempos(Score score) =>
+        string.Join(" ", score.MasterBars.Select(bar => BarInfoReader.TempoSetAtStart(bar)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"));
+
+    [Fact]
+    public void TheCopyOfASectionWithATempoChange_StartsAtTheTempoTheSectionStartsWith()
+    {
+        var score = SectionWithATempoChange();
+
+        score.MasterBars[3].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 60, IsVisible = true });
+
+        // The second section starts at 80 without a mark of its own.
+        Assert.True(new DuplicateSectionCommand(2).Apply(score).Success);
+
+        Assert.Equal("120 80 - 60 80 60", StartTempos(score));
+        Assert.True(score.MasterBars[4].TempoAutomations[0].IsVisible);
+        Assert.True(score.MasterBars[5].TempoAutomations[0].IsVisible);
+    }
+
+    [Fact]
+    public void TheCopyOfASectionWithOneTempo_HasNoMarkThatWouldStopATempoTypedEarlier()
+    {
+        var score = SectionWithATempoChange();
+        score.MasterBars[1].TempoAutomations.Clear();
+
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+
+        Assert.Equal("120 - - - - -", StartTempos(score));
+    }
+
+    [Fact]
+    public void TheCopyStartsAtTheVolumeTheSectionStartsWith()
+    {
+        var score = SectionWithATempoChange();
+        var bars = score.Tracks[0].Staves[0].Bars;
+        bars[1].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 12 });
+        bars[3].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 4 });
+
+        Assert.True(new DuplicateSectionCommand(2).Apply(score).Success);
+
+        var copy = score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats[0];
+        Assert.Equal(12, copy.Automations.Single(automation => automation.Type == AutomationType.Volume).Value);
+    }
+
+    [Fact]
+    public void TheCopyOfTheFirstSection_StartsWithTheTracksOwnSounds()
+    {
+        var score = SectionWithATempoChange();
+        var track = score.Tracks[0];
+        (track.PlaybackInfo.Program, track.PlaybackInfo.Volume, track.PlaybackInfo.Balance) = (27, 14, 6);
+        // The text format writes the track's sound on the first beat as well; other songs have it on the track alone.
+        track.Staves[0].Bars[0].Voices[0].Beats[0].Automations.Clear();
+        var secondBar = track.Staves[0].Bars[1].Voices[0].Beats[0];
+        secondBar.Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 30 });
+        secondBar.Automations.Add(new Automation { Type = AutomationType.Volume, Value = 4 });
+
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+
+        var copy = track.Staves[0].Bars[2].Voices[0].Beats[0];
+        // The pan never changes, so the copy needs no mark for it.
+        Assert.Equal([(AutomationType.Volume, 14), (AutomationType.Instrument, 27)], copy.Automations.Select(change => (change.Type, change.Value)).Order());
     }
 }
