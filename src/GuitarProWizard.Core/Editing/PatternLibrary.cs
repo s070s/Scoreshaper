@@ -39,6 +39,7 @@ public sealed record StepTuplet(int Numerator, int Denominator, int WrittenTicks
 /// <summary>
 /// One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums),
 /// its velocity (null = the track's own) and, for a note of a tuplet, how it is written (then the length is the whole number of ticks nearest to its real length).
+/// A rest inside a tuplet is a step too, with no pitches.
 /// </summary>
 public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null, StepTuplet? Tuplet = null);
 
@@ -92,12 +93,14 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
             return "The pattern is too long. It can last as long as 16 bars of 4/4.";
         }
 
-        if (notes.Steps.Count > MostSteps)
+        // A rest inside a tuplet is a step without pitches; only the steps with notes count as notes.
+        int noteSteps = notes.Steps.Count(step => step.Pitches.Count > 0);
+        if (noteSteps > MostSteps)
         {
             return $"The pattern has too many notes. It can hold at most {MostSteps} beats with notes.";
         }
 
-        if (notes.LengthTicks <= 0 || notes.Steps.Count == 0)
+        if (notes.LengthTicks <= 0 || noteSteps == 0)
         {
             return "A pattern needs at least one note.";
         }
@@ -111,7 +114,7 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
         foreach (var step in notes.Steps)
         {
             bool fits = step.Start > previousStart && step.Length > 0 && step.Start + step.Length <= notes.LengthTicks;
-            bool pitchesGood = step.Pitches.Count > 0 && step.Pitches.All(pitch => pitch is >= 0 and <= 127);
+            bool pitchesGood = (step.Pitches.Count > 0 || step.Tuplet is not null) && step.Pitches.All(pitch => pitch is >= 0 and <= 127);
             bool velocityGood = step.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity);
             if (!fits || !pitchesGood || !velocityGood)
             {

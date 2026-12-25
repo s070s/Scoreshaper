@@ -9,9 +9,21 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 internal static class TupletTime
 {
-    /// <summary>How long the beat lasts: its alphaTab length, or for a tuplet beat its exact length.</summary>
+    /// <summary>Where the beat starts and ends in its bar in whole ticks. Both places are rounded (not the length), so beats next to each other meet.</summary>
+    public static (int Start, int End) WrittenSpan(Beat beat)
+    {
+        double start = StartInBar(beat);
+        return ((int)Math.Round(start), (int)Math.Round(start + ExactDuration(beat)));
+    }
+
+    /// <summary>How long the beat lasts: its alphaTab length, or for a tuplet beat its exact length; a grace beat takes no time.</summary>
     public static double ExactDuration(Beat beat)
     {
+        if (beat.GraceType != GraceType.None)
+        {
+            return 0;
+        }
+
         bool isTuplet = beat.TupletNumerator > 1 && beat.TupletDenominator >= 1;
         return isTuplet ? RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) * beat.TupletDenominator / beat.TupletNumerator : beat.DisplayDuration;
     }

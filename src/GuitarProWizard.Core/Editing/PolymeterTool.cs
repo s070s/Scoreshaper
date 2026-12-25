@@ -184,7 +184,8 @@ public static class PolymeterTool
         }
 
         var cycle = new int[length][];
-        foreach (var step in captured.Steps)
+        // A rest inside a tuplet is a miss like any rest.
+        foreach (var step in captured.Steps.Where(step => step.Pitches.Count > 0))
         {
             int index = (int)Math.Round((double)step.Start / stepTicks);
             if (index < length)

@@ -79,7 +79,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             int from = 0;
             for (int group = 0; from < notes.LengthTicks; group++)
             {
-                int capacity = group == 0 ? BarTicks(0) - (int)Math.Round(cursor.DisplayStart) : BarTicks(group);
+                int capacity = group == 0 ? BarTicks(0) - (int)Math.Round(PianoRoll.TupletTime.StartInBar(cursor)) : BarTicks(group);
                 int to = Math.Min(from + Math.Max(capacity, ShortestPiece), notes.LengthTicks);
                 string problem = Segment(steps, from, to, group, out var beats);
                 if (problem.Length > 0)
