@@ -380,6 +380,13 @@ Windows
 - The keyboard focus is clearly visible on the toolbar toggles, the left rail, the chips and the notes strip.
 - Screen readers read the red message when a window refuses what you typed.
 - Screen readers name the note drop-downs correctly, and Tab no longer stops on empty list frames.
+- The chosen line of a menu has a clear frame when you move with the arrow keys.
+- The list in Keyboard shortcuts scrolls with the arrow and Page keys, also from the search box.
+- Screen readers say which song, track change or fingering a repeated button or list belongs to.
+- In All settings a screen reader reads each setting's description, why it is greyed and what is wrong.
+- The song count, the plan line, the save notice and the answers on the settings pages are read aloud.
+- The keyboard gets into the Tracks, Keys and off-scale boxes, and Hide empty staves is also in the View menu.
+- The Chord box grid says the string, fret and dot as you move and set dots.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
