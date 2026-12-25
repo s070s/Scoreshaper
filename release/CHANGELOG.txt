@@ -130,6 +130,9 @@ Files
 - A part with a drum staff and a normal staff opens as two tracks, so the tune and the drums are both still there after saving as Guitar Pro.
 - Tracks of a .gp3 to .gp5 song that share a MIDI channel keep their own mute and solo.
 - Muted grace notes in .gp3 and .gp4 songs open as an x instead of fret -1 (on drum tracks they are left out), and their bars can be edited.
+- The Editor says what could not be read when it opens a song, such as notes left out or a MIDI file that ends early, and so does adding a MIDI file in the piano roll.
+- A song's own audio track is named when a save or split parts cannot keep it.
+- Capella (.capx) is no longer offered: it could never be read. Export the song from Capella as MusicXML instead.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
