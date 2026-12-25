@@ -105,6 +105,7 @@ Editing
 - A new fret on a natural harmonic moves the harmonic there, or makes a plain note where nothing rings.
 - The first note in a new voice goes where the cursor stands, not to the start of the bar.
 - Apply swing, Groove and swing and Quantize count the beats of a pickup bar from its end.
+- Loop these bars, Play selection and Export of selected bars play only the chosen bars, and say so when the song never plays them one after the other.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -236,6 +237,12 @@ Sound
 - A sound change in the middle of a bar of a Guitar Pro 6, 7 or 8 song is now heard from its own beat, also after saving.
 - After a D.C. or D.S., only the last ending is played.
 - A loop, Play from a bar and audio export no longer lose a first hit that sounds a little early.
+- With Play repeats off, every bar plays once, also bars that jumps or endings would skip.
+- A gradual tempo change of a Guitar Pro file speeds up or slows down step by step, and the metronome, the song's length and the piano roll follow it.
+- A held note under a crescendo or diminuendo no longer changes the loudness of the note after it.
+- A keyswitch on the very first note starts with it and ends.
+- The mixer's volume and pan stay in force at volume and pan changes inside the song.
+- A song or part that begins with a grace note or flam lies on the grid, also in exported MIDI, and the metronome with it.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
