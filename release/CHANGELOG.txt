@@ -259,6 +259,7 @@ Files
 - In old Guitar Pro songs a held drum hit stays with its own drum, also when two drums are hit together.
 - A backup copy you answered with Cancel is kept until you save or discard it, and a renamed song keeps its copies.
 - Searching the file list stays quick with tens of thousands of songs.
+- A MIDI file has the right time signature after an ending in another one.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -298,6 +299,10 @@ Sound
 - A keyswitch on the very first note starts with it and ends.
 - The mixer's volume and pan stay in force at volume and pan changes inside the song.
 - A song or part that begins with a grace note or flam lies on the grid, also in exported MIDI, and the metronome with it.
+- The metronome stays on the beat when the tempo changes inside a bar, and the count-in is right before a pickup and before a loop.
+- A repeat that ends on the D.C. or D.S. bar is played, and repeats and endings come in the written order.
+- After a repeat or a jump a bar starts with its own tempo and sound again.
+- After a legato slide the second note sounds at its own pitch, and bends, slides and vibrato on one note are all heard.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
