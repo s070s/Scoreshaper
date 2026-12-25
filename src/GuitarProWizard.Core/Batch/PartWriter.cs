@@ -441,6 +441,12 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             return false;
         }
 
+        // Said once for a part, also when it has a sheet for each speed.
+        if (sheet.LetterNotice.Length > 0 && !report.Warnings.Contains(sheet.LetterNotice))
+        {
+            report.Warnings.Add(sheet.LetterNotice);
+        }
+
         songBook?.AddSheet(speed, heading, sheet.Drawing);
         if (finalPath == null)
         {

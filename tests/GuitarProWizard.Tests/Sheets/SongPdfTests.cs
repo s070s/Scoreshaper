@@ -95,6 +95,22 @@ public sealed class SongPdfTests : IDisposable
     }
 
     [Fact]
+    public async Task ArabicTextInOnePart_IsNamedOnceInThatPart_AlsoWithSeveralSpeeds()
+    {
+        var song = TestSongs.FromBarFrets([.. Enumerable.Range(0, 24).Select(bar => bar % 6)]);
+        song.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Text = "\u0645\u0642\u062F\u0645\u0629";
+        File.WriteAllBytes(Path.Combine(input, "song.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Practice.Speeds = "70, 100";
+
+        var report = await RunAsync(settings);
+
+        Assert.Equal(FileStatus.Success, report.Status);
+        Assert.Single(report.Parts[0].Warnings, warning => warning.Contains("Arabic", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Parts.Skip(1).SelectMany(part => part.Warnings), warning => warning.Contains("Arabic", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task SeveralPracticeSpeeds_GiveEachPartOnceInTheSongPdf()
     {
         var settings = SettingsFor(onePdfPerSong: true);
