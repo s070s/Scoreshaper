@@ -118,8 +118,16 @@ public static class ScoreReader
             // Old Guitar Pro files: right after the reading, on the song with the right letters.
             DottedAccentFixer.Fix(score, bytes);
             OldLyricsFixer.Fix(score, bytes);
-            // First of the MusicXML repairs: it matches the notes to the file while they are still the ones alphaTab read.
-            MusicXmlNoteFixer.Fix(score, bytes);
+            // The XML of a MusicXML file, read once for the repairs below; null for any other file.
+            var musicXml = MusicXmlFile.TryRead(bytes);
+            if (musicXml is not null)
+            {
+                // Before the note repair, which finishes the song again and so links the pedal marks.
+                MusicXmlPedalFixer.Fix(score, musicXml);
+            }
+
+            // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.
+            MusicXmlNoteFixer.Fix(score, bytes, musicXml);
             MusicXmlVoiceFixer.Fix(score, bytes);
             BeatLengthFixer.Fix(score);
             MusicXmlInstrumentFixer.Fix(score, bytes);
@@ -127,9 +135,16 @@ public static class ScoreReader
             ChannelFixer.Fix(score);
             BendSimplifier.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);
-            ConcertKeyFixer.Fix(score, bytes);
+            ConcertKeyFixer.Fix(score, bytes, musicXml);
+            if (musicXml is not null)
+            {
+                // After every repair that finishes the song again.
+                MusicXmlTempoFixer.Fix(score, musicXml);
+            }
+
             MissingChordFixer.Fix(score);
             TrackViewFixer.Fix(score);
+            StartVolumeFixer.Fix(score);
             return score;
         }
     }

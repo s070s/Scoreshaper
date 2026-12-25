@@ -31,7 +31,8 @@ public static class MusicXmlWriter
     private const string RootName = "score-partwise";
     private const string PublicId = "-//Recordare//DTD MusicXML 4.0 Partwise//EN";
     private const string SystemId = "http://www.musicxml.org/dtds/partwise.dtd";
-    private const string SoftwareName = "ScoreShaper";
+    /// <summary>The program's name in the file; followed by the version, it says that the file holds written keys (<see cref="Loading.MusicXmlConcertKeys"/>).</summary>
+    internal const string SoftwareName = "ScoreShaper";
     private const string MediaType = "application/vnd.recordare.musicxml+xml";
     private const string ContainerPath = "META-INF/container.xml";
     private const int LowestChannelNumber = 1;
@@ -126,7 +127,7 @@ public static class MusicXmlWriter
 
         writer.WriteStartElement("identification");
         writer.WriteStartElement("encoding");
-        writer.WriteElementString("software", SoftwareName);
+        writer.WriteElementString("software", $"{SoftwareName} {typeof(MusicXmlWriter).Assembly.GetName().Version!.ToString(3)}");
         writer.WriteEndElement();
         writer.WriteEndElement();
     }

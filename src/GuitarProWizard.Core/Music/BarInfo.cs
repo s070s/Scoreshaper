@@ -86,7 +86,8 @@ public static class BarInfoReader
 
     /// <summary>The bar's last tempo change, which the next bar starts with; null when the bar has none.</summary>
     public static double? TempoAtEnd(MasterBar masterBar) =>
-        masterBar.TempoAutomations.MaxBy(automation => automation.RatioPosition)?.Value;
+        // Of several marks at one place the last one counts, as it does when the song plays.
+        masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition).LastOrDefault()?.Value;
 
     /// <summary>A double bar line on the first staff, at the end of the previous bar or start of this one.</summary>
     private static bool IsDoubleBar(Score score, int barIndex)

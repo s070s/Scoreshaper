@@ -22,10 +22,16 @@ public static class WrittenKeySignature
             return bar.KeySignature;
         }
 
-        int fifths = (int)bar.KeySignature + (semitonesAbove * FifthsPerSemitone);
+        return Moved(bar.KeySignature, semitonesAbove);
+    }
+
+    /// <summary>The key signature of music in <paramref name="key"/> moved up by <paramref name="semitonesAbove"/> (down when negative), with at most six signs.</summary>
+    public static KeySignature Moved(KeySignature key, int semitonesAbove)
+    {
+        int fifths = (int)key + (semitonesAbove * FifthsPerSemitone);
         int wrapped = ((fifths % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave;
-        // Six sharps and six flats are the same key: the one on the song's own side is shown.
-        if (wrapped > MostFifthsSharp || (wrapped == MostFifthsSharp && bar.KeySignature < KeySignature.C))
+        // Six sharps and six flats are the same key: the one on the side of the key it comes from is taken.
+        if (wrapped > MostFifthsSharp || (wrapped == MostFifthsSharp && key < KeySignature.C))
         {
             wrapped -= MusicLimits.SemitonesPerOctave;
         }

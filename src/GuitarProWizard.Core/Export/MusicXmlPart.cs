@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
@@ -196,7 +197,10 @@ internal sealed class MusicXmlPart
         first.TimeSignatureNumerator == second.TimeSignatureNumerator && first.TimeSignatureDenominator == second.TimeSignatureDenominator;
 
     private static bool KeyChanges(Staff staff, int barIndex) =>
-        staff.Bars[barIndex].KeySignature != staff.Bars[barIndex - 1].KeySignature || staff.Bars[barIndex].KeySignatureType != staff.Bars[barIndex - 1].KeySignatureType;
+        FileKeyOf(staff.Bars[barIndex]) != FileKeyOf(staff.Bars[barIndex - 1]) || staff.Bars[barIndex].KeySignatureType != staff.Bars[barIndex - 1].KeySignatureType;
+
+    /// <summary>The key the file states for a bar: a staff whose notes are written at another height has its written key, as MusicXML counts.</summary>
+    private static KeySignature FileKeyOf(Bar bar) => MusicXmlNotes.WrittenShiftOf(bar.Staff) != 0 ? WrittenKeySignature.Shown(bar) : bar.KeySignature;
 
     private static bool ClefChanges(Staff staff, int barIndex) => ClefOf(staff, staff.Bars[barIndex]) != ClefOf(staff, staff.Bars[barIndex - 1]);
 
@@ -212,7 +216,7 @@ internal sealed class MusicXmlPart
     {
         writer.WriteStartElement("key");
         WriteStaffNumber(staffIndex);
-        writer.WriteElementString("fifths", ((int)bar.KeySignature).ToString(CultureInfo.InvariantCulture));
+        writer.WriteElementString("fifths", ((int)FileKeyOf(bar)).ToString(CultureInfo.InvariantCulture));
         writer.WriteElementString("mode", bar.KeySignatureType == KeySignatureType.Minor ? "minor" : "major");
         writer.WriteEndElement();
     }
@@ -343,7 +347,7 @@ internal sealed class MusicXmlPart
     /// <summary>Every voice of every staff of the bar one after another, each back at the start of the bar; the first part also holds the bar's tempo.</summary>
     private void WriteVoices(int barIndex)
     {
-        var tempos = partNumber == 1 ? new Queue<(double Ticks, double Bpm)>(TemposOf(barIndex)) : new Queue<(double Ticks, double Bpm)>();
+        var tempos = partNumber == 1 ? new Queue<BarTempo>(TemposOf(barIndex)) : new Queue<BarTempo>();
         int previousLength = -1;
         for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
         {
@@ -374,7 +378,7 @@ internal sealed class MusicXmlPart
 
         while (tempos.Count > 0)
         {
-            WriteTempo(tempos.Dequeue().Bpm);
+            WriteTempo(tempos.Dequeue());
         }
     }
 
@@ -412,18 +416,18 @@ internal sealed class MusicXmlPart
     }
 
     /// <summary>Writes the beats of one voice; returns their length in units.</summary>
-    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, Queue<(double Ticks, double Bpm)> tempos)
+    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, Queue<BarTempo> tempos)
     {
         var slot = new MusicXmlSlot(
             VoiceNumber: staffIndex * VoicesPerStaff + voiceIndex + 1,
             StaffNumber: WritesStaffNumbers ? staffIndex + 1 : 0,
-            UsesFlats: (int)bar.KeySignature < 0);
+            UsesFlats: (int)FileKeyOf(bar) < 0);
         int position = 0;
         foreach (var beat in beats)
         {
             while (tempos.Count > 0 && tempos.Peek().Ticks <= beat.DisplayStart + 0.5)
             {
-                WriteTempo(tempos.Dequeue().Bpm);
+                WriteTempo(tempos.Dequeue());
             }
 
             int duration = timing.DurationOf(beat);
@@ -463,27 +467,36 @@ internal sealed class MusicXmlPart
 
     // ----- Tempo -----
 
+    private readonly record struct BarTempo(double Ticks, double Bpm, bool IsVisible);
+
     /// <summary>The tempos of the bar with the tick of the bar they start at; a song with no tempo mark in its first bar starts at the song's tempo.</summary>
-    private List<(double Ticks, double Bpm)> TemposOf(int barIndex)
+    private List<BarTempo> TemposOf(int barIndex)
     {
         var masterBar = score.MasterBars[barIndex];
         double barTicks = masterBar.CalculateDuration(respectAnacrusis: false);
-        var tempos = masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition).Select(automation => (automation.RatioPosition * barTicks, automation.Value)).ToList();
+        var tempos = masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition)
+            .Select(automation => new BarTempo(automation.RatioPosition * barTicks, automation.Value, automation.IsVisible))
+            .ToList();
         if (barIndex == 0 && tempos.Count == 0 && score.Tempo > 0)
         {
-            tempos.Add((0, score.Tempo));
+            tempos.Add(new BarTempo(0, score.Tempo, IsVisible: true));
         }
 
         return tempos;
     }
 
-    private void WriteTempo(double bpm)
+    private void WriteTempo(BarTempo tempo)
     {
-        string text = bpm.ToString("0.###", CultureInfo.InvariantCulture);
+        string text = tempo.Bpm.ToString("0.###", CultureInfo.InvariantCulture);
         writer.WriteStartElement("direction");
         writer.WriteAttributeString("placement", "above");
         writer.WriteStartElement("direction-type");
         writer.WriteStartElement("metronome");
+        if (!tempo.IsVisible)
+        {
+            writer.WriteAttributeString("print-object", "no");
+        }
+
         writer.WriteElementString("beat-unit", "quarter");
         writer.WriteElementString("per-minute", text);
         writer.WriteEndElement();

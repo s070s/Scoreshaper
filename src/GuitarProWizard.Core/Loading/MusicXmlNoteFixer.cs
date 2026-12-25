@@ -1,8 +1,7 @@
-using System.IO.Compression;
-using System.Xml;
 using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using static GuitarProWizard.Core.Loading.MusicXmlFile;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -19,7 +18,8 @@ public static class MusicXmlNoteFixer
     /// <summary>What the file says about one note. Pitches are MIDI numbers: as written in the file, and as they sound after the part's transposition.</summary>
     private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret);
 
-    public static void Fix(Score score, byte[] fileBytes)
+    /// <summary><paramref name="musicXml"/> is the file's XML, null when it cannot be read: then only the strings are repaired.</summary>
+    public static void Fix(Score score, byte[] fileBytes, XDocument? musicXml)
     {
         if (!FileSignatures.IsMusicXml(fileBytes))
         {
@@ -33,7 +33,7 @@ public static class MusicXmlNoteFixer
             EnterOnItsString(note);
         }
 
-        var fileNotes = ReadFileNotes(fileBytes);
+        var fileNotes = musicXml is null ? [] : ReadFileNotes(musicXml);
         if (fileNotes.Count == notes.Count)
         {
             var facts = notes.Zip(fileNotes).ToDictionary(pair => pair.First, pair => pair.Second);
@@ -145,20 +145,9 @@ public static class MusicXmlNoteFixer
     private static bool EndsWhereStarts(Beat first, Beat second) =>
         Math.Abs(first.DisplayStart + first.DisplayDuration - second.DisplayStart) <= BarRules.TickTolerance;
 
-    /// <summary>The notes of the file that make a note of the song (no rests, no cue notes), in file order; empty when the XML cannot be read here.</summary>
-    private static List<FileNote> ReadFileNotes(byte[] fileBytes)
+    /// <summary>The notes of the file that make a note of the song (no rests, no cue notes), in file order.</summary>
+    private static List<FileNote> ReadFileNotes(XDocument document)
     {
-        XDocument document;
-        try
-        {
-            document = ReadDocument(fileBytes);
-        }
-        catch (Exception problem) when (problem is XmlException or InvalidDataException or ArgumentException)
-        {
-            // alphaTab read the file, so it is a song; only the repair of ties and hammer-ons is skipped.
-            return [];
-        }
-
         var parts = Named(document.Descendants(), "score-part").Select(part => part.Attribute("id")?.Value).ToHashSet();
         // The transposition in force, by part and staff number (0 = every staff of the part).
         var transpositions = new Dictionary<(string Part, int Staff), int>();
@@ -183,27 +172,6 @@ public static class MusicXmlNoteFixer
 
         return notes;
     }
-
-    private static XDocument ReadDocument(byte[] fileBytes)
-    {
-        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-        if (!FileSignatures.IsZip(fileBytes))
-        {
-            using var reader = XmlReader.Create(new MemoryStream(fileBytes), settings);
-            return XDocument.Load(reader);
-        }
-
-        using var zip = new ZipArchive(new MemoryStream(fileBytes), ZipArchiveMode.Read);
-        using var container = zip.GetEntry("META-INF/container.xml")!.Open();
-        string? songPath = Named(XDocument.Load(container).Descendants(), "rootfile").FirstOrDefault()?.Attribute("full-path")?.Value;
-        var entry = zip.GetEntry(songPath ?? "") ?? throw new InvalidDataException("The compressed MusicXML file names no song.");
-        using var song = XmlReader.Create(entry.Open(), settings);
-        return XDocument.Load(song);
-    }
-
-    private static IEnumerable<XElement> Named(IEnumerable<XElement> elements, string name) => elements.Where(element => element.Name.LocalName == name);
-
-    private static XElement? Child(XElement element, string name) => Named(element.Elements(), name).FirstOrDefault();
 
     private static int Number(XElement element, string name) =>
         int.TryParse(Child(element, name)?.Value, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
