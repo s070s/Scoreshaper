@@ -179,6 +179,9 @@ Piano roll
 - A bent or vibrato note that is made shorter or cut gets a curve of its new length.
 - Duplicating a swung or strummed loop leaves no empty bar.
 - In the split view the keys stay with the piano roll after a click on one of its buttons.
+- Keys pressed in the roll's Grid, Scale, Bend and Stamp lists work on the list, and Shift+Tab reaches the lists in the split view.
+- The keys the menus show work in the piano roll too, and Page Up and Page Down scroll it.
+- With the full piano roll, Select all and Zoom in the menus and buttons work on the roll.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -260,6 +263,7 @@ Files
 - A backup copy you answered with Cancel is kept until you save or discard it, and a renamed song keeps its copies.
 - Searching the file list stays quick with tens of thousands of songs.
 - A MIDI file has the right time signature after an ending in another one.
+- Export, Print and Save as template include a value you are still typing.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -338,6 +342,9 @@ Windows
 - The Editor keys page refuses keys that could never work, and says why.
 - Editor keys that change something say so to a screen reader: insert mode, voice, selection, copy, undo, loop, speed.
 - The Chord box and Kit map windows stay open and say which number they need.
+- The music keeps the keyboard after a new song, after Ctrl+2 and after closing All settings.
+- Menus and tooltips show a changed key at once.
+- Enter in a name box does what the button beside it does.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
