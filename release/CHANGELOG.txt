@@ -150,6 +150,10 @@ Editing
 - No bend takes the bend off a held note or grace note and leaves the bend of the note before alone.
 - A typed chord name is the name on the sheet, also in a transposed song.
 - The bend and whammy graphs work with the keyboard and say which point is chosen.
+- Chord progression accepts chord names in blues, pentatonic and other scales, and names the Roman numeral it cannot use there.
+- A hammer-on, pull-off or slide that a Guitar Pro file cannot hold is refused or taken off with a sentence, so the song still saves.
+- Left-hand finger numbers are taken off when a capo, retune, transpose or move changes the hand shape.
+- Bend and vibrato and Pitch bend ramp leave drum hits alone and say so.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
