@@ -166,7 +166,8 @@ public sealed partial class BatchProcessor
                 log.Write("The list of saved riffs was made by another version of ScoreShaper, so a new list is started: riffs saved before can be saved once more.");
             }
 
-            earlierResults = previewOnly ? null : SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
+            // A Preview reads them too, to name the files as Process would.
+            earlierResults = SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
             FindOwnFiles();
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
@@ -298,7 +299,7 @@ public sealed partial class BatchProcessor
         {
             var first = reports[index];
             var ownFiles = WatchSession.RealOutputs(first).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            usedPaths.ExceptWith(ownFiles);
+            usedPaths.ExceptWith(first.ReservedNames.Concat(first.Parts.SelectMany(part => part.ReservedNames)));
             ownFiles.UnionWith(OwnFilesOf(first.RelativePath) ?? Enumerable.Empty<string>());
             register?.ResetClaims(reports, songRanks);
 
@@ -514,24 +515,29 @@ public sealed partial class BatchProcessor
         {
             int degree = settings.Run.ParallelFiles ? SongsAtOnce() : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
+            var namer = new SongProcessor(settings, previewOnly, usedPaths);
             // The biggest files start first, so no long song is left running alone at the end while other cores
-            // wait; NoBuffering hands out one file at a time. The report is still sorted by name.
-            var order = indexes
-                .OrderByDescending(index => sizes[index])
-                .ThenBy(index => files[index], StringComparer.OrdinalIgnoreCase)
+            // wait; NoBuffering hands out one group at a time. The report is still sorted by name.
+            var groups = indexes
+                .GroupBy(index => namer.NameGroupOf(files[index], reports[index].RelativePath), StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderBy(index => songRanks[index]).ToList())
+                .OrderByDescending(group => group.Max(index => sizes[index]))
+                .ThenBy(group => files[group[0]], StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var partitioner = Partitioner.Create(order, EnumerablePartitionerOptions.NoBuffering);
-            Parallel.ForEach(partitioner, options, index =>
-            {
-                if (token.IsCancellationRequested)
-                {
-                    reports[index].Status = FileStatus.Cancelled;
-                    reports[index].Reason = "Stopped before this song started.";
-                    return;
-                }
+            var partitioner = Partitioner.Create(groups, EnumerablePartitionerOptions.NoBuffering);
+            Parallel.ForEach(partitioner, options, group => group.ForEach(index => ProcessUnlessStopped(index, sizes[index])));
+        }
 
-                ProcessOne(index, sizes[index], usedPaths);
-            });
+        private void ProcessUnlessStopped(int index, long size)
+        {
+            if (token.IsCancellationRequested)
+            {
+                reports[index].Status = FileStatus.Cancelled;
+                reports[index].Reason = "Stopped before this song started.";
+                return;
+            }
+
+            ProcessOne(index, size);
         }
 
         /// <summary>
@@ -547,7 +553,7 @@ public sealed partial class BatchProcessor
             return Math.Max(1, Math.Min(byCores, byMemory));
         }
 
-        private void ProcessOne(int index, long size, ISet<string> usedPaths)
+        private void ProcessOne(int index, long size)
         {
             var report = reports[index];
             lock (gate)
@@ -572,7 +578,7 @@ public sealed partial class BatchProcessor
 
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
             new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index].RelativePath),
-                IsUsersFile(), writeFile, StopForTheDisk);
+                IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath));
 
         private NoteWritten? NoteWrittenFor(string song) =>
             writtenList == null ? null : (path, bytes, bars) => writtenList.Add(path, bytes, song, bars);

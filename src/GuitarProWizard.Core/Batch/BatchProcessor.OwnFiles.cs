@@ -38,6 +38,10 @@ public sealed partial class BatchProcessor
         /// <summary>Only a watch batch asks: a run the musician starts does what "If file exists" says.</summary>
         private Func<string, bool>? IsUsersFile() => watchSession == null || earlierResults == null ? null : earlierResults.IsUsersOwn;
 
+        /// <summary>Asks the reports whether a file was made from another song than this one.</summary>
+        private Func<string, bool>? IsOtherSongsFile(string song) =>
+            earlierResults == null ? null : path => earlierResults.IsOfAnotherSong(path, settings.Input.InputFolder, song);
+
         /// <summary>The files this song's watch batch did not write because they are the user's own; none in other runs.</summary>
         private List<string> UsersFilesLeftAlone(FileReport report)
         {

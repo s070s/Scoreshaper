@@ -9,6 +9,17 @@ namespace GuitarProWizard.Core.Batch;
 
 public sealed partial class SongProcessor
 {
+    /// <summary>
+    /// Songs with the same answer can get the same file names, so a run works on them one after another, in song order: which
+    /// one gets the number then does not depend on which is finished first.
+    /// </summary>
+    public string NameGroupOf(string sourcePath, string relativePath)
+    {
+        bool hasSongsOwnName = settings.Output.FolderPerSong || FileNamer.HasVariable(settings.Output.FileNameTemplate, "song");
+        string songName = hasSongsOwnName ? FileNamer.SafeName(SongNameOf(sourcePath)) : "";
+        return Path.Combine(Path.GetDirectoryName(relativePath) ?? "", songName);
+    }
+
     /// <summary>The song's name as the run names its files (shortened, and with its file type when a song of the same name sits next to it).</summary>
     public string WholeSongName(string sourcePath) => FileNamer.SafeName(SongNameOf(sourcePath));
 

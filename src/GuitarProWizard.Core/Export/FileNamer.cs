@@ -25,6 +25,9 @@ public sealed class FileNameValues
     public int Level { get; set; }
 }
 
+/// <summary>The name one output of a run has; IsSkipped = the file that is there is left alone.</summary>
+public sealed record OutputName(string Path, bool IsSkipped);
+
 public static partial class FileNamer
 {
     private const string FallbackName = "Part";
@@ -258,77 +261,103 @@ public static partial class FileNamer
     /// <summary>True when a song name is longer than MaxSongNameLength, so its folder and file names use only the start of it.</summary>
     public static bool NeedsShortening(string songName) => songName.Length > MaxSongNameLength;
 
+    /// <summary>How much of a file is looked at to tell that it holds nothing (a power cut leaves zeros).</summary>
+    private const int StartBytes = 8;
+
     /// <summary>Final path for one new output, or null when it must be skipped (see ResolveConflicts).</summary>
     public static string? ResolveConflict(string path, ExistingFileMode mode, ISet<string> usedInThisRun) =>
         ResolveConflicts([path], mode, usedInThisRun)[0];
 
     /// <summary>
-    /// Final paths for one part's outputs (its .gp and .mid), or null for one that must be skipped. Paths already used
-    /// in this run always get a number, so one run never overwrites its own outputs; when a number is needed, all
-    /// outputs of the part get the same number, so they keep matching names.
+    /// Final paths for one part's outputs (its .gp and .mid), or null for one that must be skipped (see NameOutputs).
+    /// </summary>
+    public static List<string?> ResolveConflicts(
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
+        Func<string, bool>? isUsersFile = null) =>
+        NameOutputs(paths, mode, usedInThisRun, ownedPaths, isUsersFile).Select(output => output.IsSkipped ? null : output.Path).ToList();
+
+    /// <summary>
+    /// The names of one part's outputs in this run, taken from now on, also the skipped ones. A name already taken in this
+    /// run gets a number whatever is on the disk, so a second run gives the same parts the same names; all outputs of the
+    /// part get the same number, so they keep matching names. Then "If file exists" applies to the numbered name.
     /// </summary>
     /// <param name="ownedPaths">Files the same song made earlier (watch folder): they count as free and are written over.</param>
     /// <param name="isUsersFile">Watch folder: true for an existing file no report vouches for, which is left alone also with Overwrite.</param>
-    public static List<string?> ResolveConflicts(
+    /// <param name="isOtherSongs">True for a file that a report names for another song of the songs folder; its name counts as taken.</param>
+    public static List<OutputName> NameOutputs(
         IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
-        Func<string, bool>? isUsersFile = null)
+        Func<string, bool>? isUsersFile = null, Func<string, bool>? isOtherSongs = null)
     {
         lock (usedInThisRun)
         {
-            var finalPaths = NeedsNumber(paths, mode, usedInThisRun, ownedPaths)
-                ? NextFreePaths(paths, usedInThisRun, ownedPaths)
-                : paths.Select(path => IsLeftAlone(path, mode, ownedPaths, isUsersFile) ? null : path).ToList();
-            foreach (string? finalPath in finalPaths)
-            {
-                if (finalPath != null)
-                {
-                    usedInThisRun.Add(finalPath);
-                }
-            }
-
-            return finalPaths;
+            var outputs = PlanNames(paths, mode, usedInThisRun, ownedPaths, isUsersFile, isOtherSongs);
+            usedInThisRun.UnionWith(outputs.Select(output => output.Path));
+            return outputs;
         }
     }
 
-    /// <summary>How many of the paths <see cref="ResolveConflicts"/> would not skip, without taking any of the names.</summary>
+    /// <summary>How many of the paths <see cref="NameOutputs"/> would not skip, without taking any of the names.</summary>
     public static int CountToWrite(
         IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
-        Func<string, bool>? isUsersFile = null)
+        Func<string, bool>? isUsersFile = null, Func<string, bool>? isOtherSongs = null) =>
+        PlanNames(paths, mode, usedInThisRun, ownedPaths, isUsersFile, isOtherSongs).Count(output => !output.IsSkipped);
+
+    /// <summary>The names <see cref="NameOutputs"/> would give now, without taking them.</summary>
+    public static List<OutputName> PlanNames(
+        IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths = null,
+        Func<string, bool>? isUsersFile = null, Func<string, bool>? isOtherSongs = null)
     {
         lock (usedInThisRun)
         {
-            return NeedsNumber(paths, mode, usedInThisRun, ownedPaths)
-                ? paths.Count
-                : paths.Count(path => !IsLeftAlone(path, mode, ownedPaths, isUsersFile));
+            // Only "Add a number" looks for a free name on the disk; Skip and Overwrite apply to the name the run gives.
+            bool IsTaken(string path) => usedInThisRun.Contains(path) || isOtherSongs?.Invoke(path) == true
+                || (mode == ExistingFileMode.AddNumber && IsOtherSongsFile(path, ownedPaths));
+
+            return FirstFreeNames(paths, IsTaken)
+                .Select(path => new OutputName(path, IsLeftAlone(path, mode, ownedPaths, isUsersFile)))
+                .ToList();
         }
     }
 
     private static bool IsOtherSongsFile(string path, IReadOnlySet<string>? ownedPaths) => File.Exists(path) && ownedPaths?.Contains(path) != true;
 
-    /// <summary>A name taken in this run, or an existing file with "Add a number": every output of the part is then written under a numbered name.</summary>
-    private static bool NeedsNumber(IReadOnlyList<string> paths, ExistingFileMode mode, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths) =>
-        paths.Any(usedInThisRun.Contains) || (mode == ExistingFileMode.AddNumber && paths.Any(path => IsOtherSongsFile(path, ownedPaths)));
-
-    private static bool IsLeftAlone(string path, ExistingFileMode mode, IReadOnlySet<string>? ownedPaths, Func<string, bool>? isUsersFile) =>
-        IsOtherSongsFile(path, ownedPaths) && (mode == ExistingFileMode.Skip || isUsersFile?.Invoke(path) == true);
-
-    /// <summary>
-    /// The lowest " (N)" number that is free for every path. A numbered file the same song made earlier (watch folder)
-    /// counts as free, so a changed song writes over its own " (2)" files instead of adding " (3)".
-    /// </summary>
-    private static List<string?> NextFreePaths(IReadOnlyList<string> paths, ISet<string> usedInThisRun, IReadOnlySet<string>? ownedPaths)
+    private static bool IsLeftAlone(string path, ExistingFileMode mode, IReadOnlySet<string>? ownedPaths, Func<string, bool>? isUsersFile)
     {
-        bool IsFree(string candidate) =>
-            !usedInThisRun.Contains(candidate) && (!File.Exists(candidate) || ownedPaths?.Contains(candidate) == true);
-
-        for (int number = 2; ; number++)
+        if (!IsOtherSongsFile(path, ownedPaths))
         {
-            var candidates = paths.Select(path => WithNumber(path, number)).ToList();
-            if (candidates.All(IsFree))
-            {
-                return [.. candidates];
-            }
+            return false;
         }
+
+        // Skip writes a file again that holds nothing: a run that a power cut ended can leave one.
+        return mode == ExistingFileMode.Skip ? !IsEmptyOrZeroFilled(path) : isUsersFile?.Invoke(path) == true;
+    }
+
+    /// <summary>True for an empty file and one that starts with zero bytes; false when it cannot be read.</summary>
+    private static bool IsEmptyOrZeroFilled(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var start = new byte[StartBytes];
+            int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+            return start.Take(read).All(value => value == 0);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The paths as they are, or all with the lowest " (N)" number with which none of them is taken.</summary>
+    private static IReadOnlyList<string> FirstFreeNames(IReadOnlyList<string> paths, Func<string, bool> isTaken)
+    {
+        var candidates = paths;
+        for (int number = 2; candidates.Any(isTaken); number++)
+        {
+            candidates = paths.Select(path => WithNumber(path, number)).ToList();
+        }
+
+        return candidates;
     }
 
     private static string WithNumber(string path, int number)

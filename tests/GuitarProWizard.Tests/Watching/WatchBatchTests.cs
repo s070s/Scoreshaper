@@ -330,10 +330,11 @@ public sealed class WatchBatchTests : IDisposable
         WatchBatch.Apply(watchSettings);
         var result = await Run(watchSettings, ["Other.gp"], session);
 
-        Assert.Equal(FileStatus.Skipped, result.Files.Single().Status);
+        // The reports name the file for the first song, so its name is taken and the other song gets a number, also with Skip.
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
         Assert.False(result.Files.Single().ReplacedFiles);
         Assert.Equal(before, File.ReadAllBytes(savedPath));
-        Assert.Single(SavedSongs());
+        Assert.Equal(2, SavedSongs().Length);
     }
 
     [Fact]

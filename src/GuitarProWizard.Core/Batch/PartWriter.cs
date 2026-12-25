@@ -30,7 +30,8 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null,
-    NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null)
+    NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null,
+    Func<string, bool>? isOtherSongs = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "The files already exist.";
@@ -199,14 +200,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
         Score? readPart = null;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
-        var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile);
+        var names = FileNamer.NameOutputs(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs);
         for (int index = 0; index < plannedPaths.Count; index++)
         {
-            string plannedPath = plannedPaths[index];
-            string? finalPath = finalPaths[index];
+            // From here on the planned path is the one with the run's number, also for a file that is left alone.
+            string plannedPath = names[index].Path;
+            string? finalPath = names[index].IsSkipped ? null : plannedPath;
+            report.ReservedNames.Add(plannedPath);
             // Both spellings are planned: with "Add a number" the file without the number stays in use.
+            report.PlannedFiles.Add(plannedPaths[index]);
             report.PlannedFiles.Add(plannedPath);
-            report.PlannedFiles.Add(finalPath ?? plannedPath);
             string extension = Path.GetExtension(plannedPath);
             if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {

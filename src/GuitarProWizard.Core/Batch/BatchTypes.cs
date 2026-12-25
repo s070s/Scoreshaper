@@ -31,6 +31,8 @@ public sealed class PartReport
     public List<string> ExistingFiles { get; } = [];
     /// <summary>Full paths the run planned for this part, written or not, so files of earlier runs can be told apart.</summary>
     public List<string> PlannedFiles { get; } = [];
+    /// <summary>The names this part took in the run, written or skipped; a song processed a second time gives them back.</summary>
+    internal List<string> ReservedNames { get; } = [];
     /// <summary>Original 1-based bar numbers, e.g. "1-16" or "1-8, 13-16".</summary>
     public string OriginalBars { get; set; } = "";
     public string Section { get; set; } = "";
@@ -135,6 +137,8 @@ public sealed class FileReport
 {
     public string SourcePath { get; set; } = "";
     public string RelativePath { get; set; } = "";
+    /// <summary>The name the song's PDF took in the run.</summary>
+    internal List<string> ReservedNames { get; } = [];
     public FileStatus Status { get; set; } = FileStatus.Pending;
     /// <summary>Why the file failed or was skipped.</summary>
     public string Reason { get; set; } = "";

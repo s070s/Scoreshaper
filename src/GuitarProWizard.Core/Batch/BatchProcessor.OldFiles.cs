@@ -12,7 +12,7 @@ public sealed partial class BatchProcessor
         private void AddOldFileNotices(BatchResult result)
         {
             // The watch folder has its own line for old files; a catalogue writes no song files.
-            if (watchSession != null || earlierResults == null || settings.Output.Format == OutputFormat.CatalogOnly)
+            if (previewOnly || watchSession != null || earlierResults == null || settings.Output.Format == OutputFormat.CatalogOnly)
             {
                 return;
             }

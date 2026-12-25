@@ -153,4 +153,80 @@ public class FileNamerTests
         Assert.Equal(path, first);
         Assert.EndsWith("a (2).gp", second);
     }
+
+    private static List<string?> RunOfTwoPartsWithOneName(string path, ExistingFileMode mode)
+    {
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return [FileNamer.ResolveConflict(path, mode, used), FileNamer.ResolveConflict(path, mode, used)];
+    }
+
+    private static string Numbered(string path) => path[..^".gp".Length] + " (2).gp";
+
+    [Fact]
+    public void ResolveConflict_TwoPartsWithOneName_ASecondRunWithOverwriteWritesTheSameTwoFiles()
+    {
+        using var folder = new TempFolder("names");
+        string path = Path.Combine(folder.Path, "Verse.gp");
+
+        var first = RunOfTwoPartsWithOneName(path, ExistingFileMode.Overwrite);
+        first.ForEach(name => File.WriteAllText(name!, "music"));
+        var second = RunOfTwoPartsWithOneName(path, ExistingFileMode.Overwrite);
+
+        Assert.Equal([path, Numbered(path)], first);
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public void ResolveConflict_TwoPartsWithOneName_SkipWritesTheSecondOneWhenOnlyTheFirstIsThere()
+    {
+        using var folder = new TempFolder("names");
+        string path = Path.Combine(folder.Path, "Verse.gp");
+        File.WriteAllText(path, "music");
+
+        var names = RunOfTwoPartsWithOneName(path, ExistingFileMode.Skip);
+
+        Assert.Equal([null, Numbered(path)], names);
+    }
+
+    [Theory]
+    [InlineData(ExistingFileMode.Skip)]
+    [InlineData(ExistingFileMode.Overwrite)]
+    [InlineData(ExistingFileMode.AddNumber)]
+    public void CountToWrite_TwoPartsWithOneName_IsTheNumberOfFilesThatAreWritten(ExistingFileMode mode)
+    {
+        using var folder = new TempFolder("names");
+        string path = Path.Combine(folder.Path, "Verse.gp");
+        for (int run = 1; run <= 2; run++)
+        {
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int part = 1; part <= 2; part++)
+            {
+                int counted = FileNamer.CountToWrite([path], mode, used);
+                string? name = FileNamer.ResolveConflict(path, mode, used);
+
+                Assert.Equal(name == null ? 0 : 1, counted);
+                if (name != null)
+                {
+                    File.WriteAllText(name, "music");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void ResolveConflict_Skip_WritesAgainAFileThatIsEmptyOrZeros_AndLeavesEveryOtherOne()
+    {
+        using var folder = new TempFolder("names");
+        string empty = Path.Combine(folder.Path, "empty.gp");
+        string zeros = Path.Combine(folder.Path, "zeros.gp");
+        string other = Path.Combine(folder.Path, "other.gp");
+        File.WriteAllBytes(empty, []);
+        File.WriteAllBytes(zeros, new byte[100]);
+        File.WriteAllText(other, "not a song");
+        var used = new HashSet<string>();
+
+        Assert.Equal(empty, FileNamer.ResolveConflict(empty, ExistingFileMode.Skip, used));
+        Assert.Equal(zeros, FileNamer.ResolveConflict(zeros, ExistingFileMode.Skip, used));
+        Assert.Null(FileNamer.ResolveConflict(other, ExistingFileMode.Skip, used));
+    }
 }

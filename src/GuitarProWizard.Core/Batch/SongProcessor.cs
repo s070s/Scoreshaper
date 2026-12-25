@@ -38,17 +38,21 @@ public sealed partial class SongProcessor
     private readonly Func<string, bool>? isUsersFile;
     private readonly Action<string, byte[]>? writeFile;
     private readonly Action<Exception>? stopRun;
+    private readonly Func<string, bool>? isOtherSongs;
     private bool isDiskGone;
 
     /// <param name="register">With "Also across songs": the run's part register.</param>
     /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
     /// <param name="sameMusic">With "Skip same music": the run's claims, so a song whose music is taken is skipped before it is written.</param>
     /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
+    /// <param name="isOtherSongs">True for a file that a report names for another song, so its name is taken (see FileNamer).</param>
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
         IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
-        Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null)
+        Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null,
+        Func<string, bool>? isOtherSongs = null)
     {
+        this.isOtherSongs = isOtherSongs;
         this.writeFile = writeFile;
         this.stopRun = stopRun;
         this.isUsersFile = isUsersFile;
@@ -65,6 +69,9 @@ public sealed partial class SongProcessor
 
     /// <summary>Ends the reason of a song that failed because a note cannot be played after the change.</summary>
     private const string NothingWrittenText = "Nothing was written for this song.";
+
+    private const string TooDeepFolderReason =
+        "The save folder is too deep: the file's path would be longer than 259 characters. Choose a shorter save folder.";
 
     public const string CatalogOnlyReason = "Described in the catalog (no song files are written).";
 
@@ -183,15 +190,14 @@ public sealed partial class SongProcessor
 
         string plannedPath = PlannedSongSheetPath(report);
         report.PlannedSongSheet = plannedPath;
-        bool keepsExisting = File.Exists(plannedPath) && ownedPaths?.Contains(plannedPath) != true
-            && (settings.Output.IfFileExists == ExistingFileMode.Skip
-                || (settings.Output.IfFileExists == ExistingFileMode.Overwrite && isUsersFile?.Invoke(plannedPath) == true));
-        if (!keepsExisting)
+        var name = FileNamer.PlanNames([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs)[0];
+        if (!name.IsSkipped)
         {
             return new SongSheetBook();
         }
 
-        report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
+        report.PlannedSongSheet = name.Path;
+        report.SongSheet = PartWriter.SkippedOutputText(name.Path);
         return null;
     }
 
@@ -219,12 +225,16 @@ public sealed partial class SongProcessor
         }
 
         string plannedPath = PlannedSongSheetPath(report);
-        string? finalPath = FileNamer.ResolveConflicts([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile)[0];
-        if (finalPath == null)
+        var name = FileNamer.NameOutputs([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs)[0];
+        report.ReservedNames.Add(name.Path);
+        if (name.IsSkipped)
         {
-            report.SongSheet = PartWriter.SkippedOutputText(plannedPath);
+            report.PlannedSongSheet = name.Path;
+            report.SongSheet = PartWriter.SkippedOutputText(name.Path);
             return;
         }
+
+        string finalPath = name.Path;
 
         if (previewOnly)
         {
@@ -263,7 +273,30 @@ public sealed partial class SongProcessor
         string songName = SongNameOf(report.SourcePath);
         string folder = OutputFolderFor(report.RelativePath, songName, "", "");
         string fileName = FileNamer.FitFileName(folder, FileNamer.SafeName(songName), SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
-        return Path.Combine(folder, fileName + SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
+        string path = Path.Combine(folder, fileName + SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
+        CheckPathLength(path);
+        return path;
+    }
+
+    /// <summary>.NET writes longer paths without an error, but other programs and the Recycle Bin cannot take them.</summary>
+    private static void CheckPathLength(string path)
+    {
+        if (DragMidi.IsTooLong(path))
+        {
+            throw new PlanException(TooDeepFolderReason);
+        }
+    }
+
+    /// <summary>Every name of every part is looked at before the first file is written, so a song that fails for one writes nothing.</summary>
+    private void CheckPathLengths(FileReport report, List<PlannedJob> jobs)
+    {
+        foreach (var (song, job) in jobs)
+        {
+            foreach (var part in job.Parts.Where(part => !part.IsDropped))
+            {
+                PlanOutputs(report, song, job, part, DescribePart(song, job, part));
+            }
+        }
     }
 
     /// <summary>
@@ -602,6 +635,7 @@ public sealed partial class SongProcessor
     {
         int totalParts = Math.Max(1, jobs.Sum(planned => planned.Job.Parts.Count));
         int partsDone = 0;
+        CheckPathLengths(report, jobs);
         foreach (var (song, job) in jobs)
         {
             // With one file set per track or family, a warning names its group.
@@ -659,7 +693,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile, writeFile);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile, writeFile, isOtherSongs);
             var heading = SheetHeadingFor(report, song, job, part, partReport);
             songBook?.StartPart(heading.PartLine);
             var songBars = part.Bars.Select(bar => song.OriginalBars[bar] + 1).ToList();
@@ -714,7 +748,8 @@ public sealed partial class SongProcessor
     /// <summary>Asks the guard with the files that will really be written: files that are there already and skipped do not count.</summary>
     private bool MayWrite(RunSizeGuard guard, IReadOnlyList<OutputVariant> variants)
     {
-        int newFiles = variants.Sum(variant => FileNamer.CountToWrite(variant.Paths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile));
+        int newFiles = variants.Sum(variant =>
+            FileNamer.CountToWrite(variant.Paths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs));
         return newFiles == 0 || guard.MayWrite(newFiles);
     }
 
@@ -765,19 +800,27 @@ public sealed partial class SongProcessor
             return;
         }
 
+        // The names are worked out on a copy of the taken ones, so none is taken before its part is written.
+        var taken = CopyOfUsedPaths();
         foreach (var part in job.Parts.Where(part => !part.IsDropped))
         {
             var variants = PlanOutputs(report, song, job, part, DescribePart(song, job, part));
-            foreach (string path in variants.SelectMany(variant => variant.Paths).Where(IsWrittenOver))
+            var names = variants.SelectMany(variant =>
+                FileNamer.NameOutputs(variant.Paths, settings.Output.IfFileExists, taken, ownedPaths, isUsersFile, isOtherSongs));
+            foreach (var name in names.Where(name => !name.IsSkipped && File.Exists(name.Path)).ToList())
             {
-                register.MarkOverwritten(path, part.InstrumentKey, part.MusicKey);
+                register.MarkOverwritten(name.Path, part.InstrumentKey, part.MusicKey);
             }
         }
     }
 
-    private bool IsWrittenOver(string path) =>
-        File.Exists(path) && (ownedPaths?.Contains(path) == true
-            || (settings.Output.IfFileExists == ExistingFileMode.Overwrite && isUsersFile?.Invoke(path) != true));
+    private HashSet<string> CopyOfUsedPaths()
+    {
+        lock (usedPaths)
+        {
+            return new HashSet<string>(usedPaths, StringComparer.OrdinalIgnoreCase);
+        }
+    }
 
     /// <summary>
     /// Why the run would skip the text tab of this group, or "". Track operations after the split can still give a part strings, so nothing is said then.
@@ -803,16 +846,17 @@ public sealed partial class SongProcessor
         bool anyToWrite = false;
         foreach (var paths in variants.Select(variant => lacksTextTab ? variant.Paths.Where(path => !IsTextTab(path)).ToList() : variant.Paths))
         {
-            var finalPaths = FileNamer.ResolveConflicts(paths, settings.Output.IfFileExists, usedPaths);
-            for (int index = 0; index < paths.Count; index++)
+            var names = FileNamer.NameOutputs(paths, settings.Output.IfFileExists, usedPaths, isOtherSongs: isOtherSongs);
+            foreach (var name in names)
             {
-                partReport.Outputs.Add(finalPaths[index] ?? PartWriter.SkippedOutputText(paths[index]));
-                if (finalPaths[index] == null)
+                partReport.ReservedNames.Add(name.Path);
+                partReport.Outputs.Add(name.IsSkipped ? PartWriter.SkippedOutputText(name.Path) : name.Path);
+                if (name.IsSkipped)
                 {
-                    partReport.ExistingFiles.Add(paths[index]);
+                    partReport.ExistingFiles.Add(name.Path);
                 }
 
-                anyToWrite |= finalPaths[index] != null;
+                anyToWrite |= !name.IsSkipped;
             }
         }
 
@@ -1002,7 +1046,9 @@ public sealed partial class SongProcessor
         bool songNameShortened = songNameUsed && FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(report.SourcePath));
         partReport.NameShortened |= songNameShortened || titleUsed || fittedName.Length < renderedName.Length;
         string baseName = fittedName + nameSuffix;
-        return extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
+        var paths = extensions.Select(extension => Path.Combine(folder, baseName + extension)).ToList();
+        paths.ForEach(CheckPathLength);
+        return paths;
     }
 
     /// <summary>The file name template; files per track or family without a folder for the group name the group in the file instead.</summary>

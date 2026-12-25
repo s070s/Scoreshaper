@@ -30,6 +30,24 @@ public sealed partial class SavedResults
             .ToList();
     }
 
+    /// <summary>
+    /// True for a file that is there and was made from another song of this songs folder, which is still there: its name is
+    /// not free for this song, or the two would write over each other in turns.
+    /// </summary>
+    public bool IsOfAnotherSong(string path, string songsFolder, string song)
+    {
+        var entries = Naming(path);
+        if (entries.Count == 0 || !File.Exists(path))
+        {
+            return false;
+        }
+
+        SavedFile line = FittingLine(path) ?? entries[^1];
+        return line.SongsFolder.Equals(WrittenList.FullFolder(songsFolder), StringComparison.OrdinalIgnoreCase)
+            && !line.Song.Equals(song, StringComparison.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(songsFolder, line.Song));
+    }
+
     private IEnumerable<string> ListedPaths(string song)
     {
         pathsBySong ??= files.Values.SelectMany(entries => entries)
