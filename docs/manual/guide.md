@@ -1116,7 +1116,8 @@ These tools change how long a note sounds or is written.
 - **Remove overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let ring goes off. The same pitch in
   two voices at once is left and named.
 - **Lengthen into gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
-  rests after it disappear. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused.
+  rests after it disappear. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused. A voice with
+  no rest to fill is left as it is.
 - **Close gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines.
   Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"); a voice with no rest stays where it is and is named too. One undo takes it back.

@@ -13,8 +13,16 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    // Over all voices: one report names every beat that stayed as it was.
+    private readonly List<Beat> skipped = [];
 
     public override string Description => "Half/Double time";
+
+    public override EditResult Apply(Score score)
+    {
+        skipped.Clear();
+        return base.Apply(score);
+    }
 
     protected override string Verb => "changed";
 
@@ -40,7 +48,6 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
     {
         var score = beats[0].Voice.Bar.Staff.Track.Score;
         var selectedBeats = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToHashSet();
-        var skipped = new List<Beat>();
         var stretched = new List<Span>();
         int start = 0;
         foreach (var beat in beats)
@@ -57,16 +64,16 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             start += newLength;
         }
 
-        string skippedSentence = SkippedSentence(skipped);
-        // A set, not the list: a whole-song selection holds tens of thousands of beats, and a list search per beat took over a second.
+        Note = SkippedSentence(skipped);
+        // Sets, not lists: a whole-song selection holds tens of thousands of beats, and a list search per beat took over a second.
         var beatsInRange = beats.ToHashSet();
-        if (skipped.Count == selectedBeats.Count(beatsInRange.Contains))
+        var skippedSet = skipped.ToHashSet();
+        if (selectedBeats.Where(beatsInRange.Contains).All(skippedSet.Contains))
         {
-            SpanProblem = skippedSentence;
+            NothingToDo = Note;
             return [];
         }
 
-        Note = skippedSentence;
         return FitToRange(stretched, start, total);
     }
 

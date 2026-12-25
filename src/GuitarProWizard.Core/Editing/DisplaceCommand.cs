@@ -53,6 +53,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>Set while the music is laid out: the sentence that refuses the change, "" when all is well.</summary>
     protected string SpanProblem { get; set; } = "";
 
+    /// <summary>Set while one voice is laid out: why it has nothing to do. Such a voice is left out; the change is refused only when every voice has nothing to do.</summary>
+    protected string NothingToDo { get; set; } = "";
+
     /// <summary>The word the refusals use for what happens to the music.</summary>
     protected virtual string Verb => "displaced";
 
@@ -80,13 +83,27 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             problem = GroupProblem(ranges[index].Beats, ranges[index].Bars);
         }
 
-        var plans = new List<List<List<Piece>>>();
+        var plans = new List<(VoiceRange Range, List<List<Piece>> PerBar)>();
+        string idleSentence = "";
         for (int index = 0; index < ranges.Count && problem.Length == 0; index++)
         {
             var perBar = new List<List<Piece>>();
+            NothingToDo = "";
             problem = CheckRange(ranges[index]);
             problem = problem.Length > 0 ? problem : Layout(ranges[index], perBar);
-            plans.Add(perBar);
+            if (NothingToDo.Length > 0)
+            {
+                idleSentence = NothingToDo;
+            }
+            else
+            {
+                plans.Add((ranges[index], perBar));
+            }
+        }
+
+        if (problem.Length == 0 && plans.Count == 0)
+        {
+            problem = idleSentence;
         }
 
         if (problem.Length > 0)
@@ -94,8 +111,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return EditResult.Refused(problem);
         }
 
-        var neighbours = ranges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat }).OfType<Beat>().ToList();
-        var voices = ranges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
+        var changedRanges = plans.Select(plan => plan.Range).ToList();
+        var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat }).OfType<Beat>().ToList();
+        var voices = changedRanges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(neighbours).Distinct());
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
@@ -105,9 +123,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
         var copies = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
-        for (int index = 0; index < ranges.Count; index++)
+        foreach (var (range, perBar) in plans)
         {
-            Commit(ranges[index], plans[index], copies, copiedFrom, ref nextBeatId);
+            Commit(range, perBar, copies, copiedFrom, ref nextBeatId);
         }
 
         NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
@@ -273,7 +291,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         var allSpans = Spans(range.Beats, total);
-        if (SpanProblem.Length > 0)
+        if (SpanProblem.Length > 0 || NothingToDo.Length > 0)
         {
             return SpanProblem;
         }
@@ -442,6 +460,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
             RhythmCommand.Renumber(voice, 0);
         }
+
+        // A wrapped note's marks go with its attack: the remainder stands first in the range but is the note's tail.
+        CutPieces.ShareBySource(placed.OrderBy(entry => entry.Piece.IsRemainder).Select(entry => (entry.Piece.Source, entry.Beat)));
     }
 
     /// <summary>The beat of a piece: the original for the first piece of a beat, a copy for every other, a new rest for a gap.</summary>
@@ -460,9 +481,6 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         {
             copies.Add(beat);
         }
-
-        // A wrapped note's marks go with its attack: the remainder stands first in the range but is the note's tail.
-        CutPieces.ShareBySource(placed.OrderBy(entry => entry.Piece.IsRemainder).Select(entry => (entry.Piece.Source, entry.Beat)));
 
         return beat;
     }

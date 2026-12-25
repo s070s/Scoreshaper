@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// up to the next note or the end of the voice) are taken into its length, so notes stay where they are and the rests disappear; a length that is
 /// not one written note value is cut into tied pieces (and at a bar line). Each voice is changed on its own, from its first selected beat. A rest
 /// before a selected note stays, as does the rest after a note that is not selected. Refused: a voice with a tuplet or a grace note in the changed
-/// range, a tie that reaches out of it, and a selection with no rest after any selected note. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// range, a tie that reaches out of it, and a selection with no rest after any selected note (a voice without one stays as it is). Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
@@ -58,7 +58,7 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
 
         if (filled == 0)
         {
-            SpanProblem = "No selected note has a rest after it to fill.";
+            NothingToDo = "No selected note has a rest after it to fill.";
         }
 
         return spans;
