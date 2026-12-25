@@ -215,4 +215,13 @@ public sealed class TextTabWriterTests : IDisposable
         Assert.Equal(("", TabOf(score)), EditorTextTab.Make(score, 0, isDemo: false));
         Assert.Equal(EditorTextTab.NoStringsLine, EditorTextTab.Make(score, 3, isDemo: false).Problem);
     }
+
+    [Theory]
+    [MemberData(nameof(PercentBarSongs.Cases), MemberType = typeof(PercentBarSongs))]
+    public void Write_PercentBars_AsTheSongWrittenOutInFull(string marked, int[] marks, string full)
+    {
+        var score = PercentBarSongs.Marked(Song(marked), marks);
+
+        Assert.Equal(TabOf(Song(full)), TabOf(score));
+    }
 }

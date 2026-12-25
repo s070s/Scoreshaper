@@ -5,8 +5,8 @@ using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
 
-/// <summary>Where a beat is written: its length in units, the voice and staff numbers (0 = the part has one staff), the spelling of its bar and whether the part is written at another height.</summary>
-internal readonly record struct MusicXmlSlot(int VoiceNumber, int StaffNumber, bool UsesFlats, int Duration = 0);
+/// <summary>Where a beat is written: its length in units, the voice and staff numbers (0 = the part has one staff), the spelling of its bar and the bar itself (a bar with the percent sign holds beats of another bar).</summary>
+internal readonly record struct MusicXmlSlot(int VoiceNumber, int StaffNumber, bool UsesFlats, Bar WrittenBar, int Duration = 0);
 
 /// <summary>The notes and rests of one part (<see cref="MusicXmlWriter"/> says what is written for a note).</summary>
 internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, int partNumber)
@@ -53,7 +53,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
 
         WriteNumber("duration", slot.Duration);
-        WriteTies(note);
+        var ties = (Stops: PlayedTies.IsHeldFromBefore(slot.WrittenBar, note), Starts: PlayedTies.IsHeldIntoNext(slot.WrittenBar, note));
+        WriteTies(ties);
         if (note.IsPercussion)
         {
             writer.WriteStartElement("instrument");
@@ -62,7 +63,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
 
         WriteShape(beat, slot);
-        WriteNotations(note, sounding);
+        WriteNotations(note, sounding, ties);
         writer.WriteEndElement();
     }
 
@@ -151,10 +152,10 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         _ => "quarter",
     };
 
-    private void WriteTies(Note note)
+    private void WriteTies((bool Stops, bool Starts) ties)
     {
-        WriteTie(note.IsTieDestination, "stop");
-        WriteTie(note.IsTieOrigin, "start");
+        WriteTie(ties.Stops, "stop");
+        WriteTie(ties.Starts, "start");
     }
 
     private void WriteTie(bool isTied, string type)
@@ -171,9 +172,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
     // ----- Notations: ties, slides, technical marks -----
 
-    private void WriteNotations(Note note, Note sounding)
+    private void WriteNotations(Note note, Note sounding, (bool Stops, bool Starts) ties)
     {
-        bool isTied = note.IsTieDestination || note.IsTieOrigin;
+        bool isTied = ties.Stops || ties.Starts;
         bool hasSlide = IsSlideStart(note) || note.SlideOrigin is not null;
         var technical = TechnicalMarksOf(note, sounding);
         if (!isTied && !hasSlide && technical.Count == 0)
@@ -182,8 +183,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
 
         writer.WriteStartElement("notations");
-        WriteTied(note.IsTieDestination, "stop");
-        WriteTied(note.IsTieOrigin, "start");
+        WriteTied(ties.Stops, "stop");
+        WriteTied(ties.Starts, "start");
         WriteSlide(IsSlideStart(note), "start");
         WriteSlide(note.SlideOrigin is not null, "stop");
         if (technical.Count > 0)

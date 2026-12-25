@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Export;
@@ -149,8 +150,9 @@ public static class TextTabWriter
     {
         int stringCount = bar.Staff.Tuning.Count;
         int nominalColumns = (int)Math.Round(bar.MasterBar.CalculateDuration() / TicksPerEighth * ColumnsPerEighth);
-        var beats = bar.Voices.SelectMany(voice => voice.Beats).ToList();
-        var groups = NoteGroups(beats, stringCount);
+        // A bar marked "repeat the previous bar" shows the notes it plays; its width stays its own.
+        var beats = SimileWriter.PlayedBar(bar).Voices.SelectMany(voice => voice.Beats).ToList();
+        var groups = NoteGroups(bar, beats, stringCount);
         var placed = Place(groups);
         int width = LeadingFillers + Math.Max(nominalColumns, placed.Count == 0 ? 0 : placed[^1].Column + placed[^1].Width + NoteGap);
         var lines = Enumerable.Range(0, stringCount).Select(_ => Enumerable.Repeat(Filler, width).ToArray()).ToArray();
@@ -173,14 +175,14 @@ public static class TextTabWriter
     private sealed record Placed(int Column, int Width, List<(int Line, string Token)> Tokens);
 
     /// <summary>The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text).</summary>
-    private static SortedDictionary<long, List<(int Line, string Token)>> NoteGroups(List<Beat> beats, int stringCount)
+    private static SortedDictionary<long, List<(int Line, string Token)>> NoteGroups(Bar bar, List<Beat> beats, int stringCount)
     {
         var groups = new SortedDictionary<long, List<(int Line, string Token)>>();
         foreach (var beat in beats.Where(beat => !beat.IsEmpty))
         {
             // By time, not by column: in a fast run two beats can fall on the same column and would pass for a chord.
             long start = (long)Math.Round(beat.PlaybackStart);
-            foreach (var note in beat.Notes.Where(note => !note.IsTieDestination))
+            foreach (var note in beat.Notes.Where(note => !PlayedTies.IsHeldFromBefore(bar, note)))
             {
                 int line = stringCount - (int)note.String;
                 var group = groups.TryGetValue(start, out var found) ? found : groups[start] = [];

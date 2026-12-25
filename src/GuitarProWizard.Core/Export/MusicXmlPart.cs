@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 
@@ -357,9 +358,11 @@ internal sealed class MusicXmlPart
             }
 
             var bar = staves[staffIndex].Bars[barIndex];
-            for (int voiceIndex = 0; voiceIndex < bar.Voices.Count && voiceIndex < VoicesPerStaff; voiceIndex++)
+            // A bar marked "repeat the previous bar" is written with the notes it plays; its key and signs stay its own.
+            var played = SimileWriter.PlayedBar(bar);
+            for (int voiceIndex = 0; voiceIndex < played.Voices.Count && voiceIndex < VoicesPerStaff; voiceIndex++)
             {
-                var beats = ContentBeatsOf(bar.Voices[voiceIndex]);
+                var beats = ContentBeatsOf(played.Voices[voiceIndex]);
                 if (beats.Count == 0)
                 {
                     continue;
@@ -373,7 +376,7 @@ internal sealed class MusicXmlPart
                 previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, tempos);
             }
 
-            CountNotesOfHighVoices(bar);
+            CountNotesOfHighVoices(played);
         }
 
         while (tempos.Count > 0)
@@ -421,7 +424,8 @@ internal sealed class MusicXmlPart
         var slot = new MusicXmlSlot(
             VoiceNumber: staffIndex * VoicesPerStaff + voiceIndex + 1,
             StaffNumber: WritesStaffNumbers ? staffIndex + 1 : 0,
-            UsesFlats: (int)FileKeyOf(bar) < 0);
+            UsesFlats: (int)FileKeyOf(bar) < 0,
+            WrittenBar: bar);
         int position = 0;
         foreach (var beat in beats)
         {

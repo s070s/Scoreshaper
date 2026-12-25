@@ -730,4 +730,13 @@ public sealed class MusicXmlWriterTests : IDisposable
 
     private static List<string> Regex(string text, string pattern) =>
         [.. System.Text.RegularExpressions.Regex.Matches(text, pattern).Select(match => match.Value)];
+
+    [Theory]
+    [MemberData(nameof(PercentBarSongs.Cases), MemberType = typeof(PercentBarSongs))]
+    public void PercentBars_AreWrittenAsTheSongWrittenOutInFull(string marked, int[] marks, string full)
+    {
+        var score = PercentBarSongs.Marked(Song(marked), marks);
+
+        Assert.Equal(Text(Song(full)), Text(score));
+    }
 }
