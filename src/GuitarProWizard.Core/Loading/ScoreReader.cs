@@ -121,6 +121,11 @@ public static class ScoreReader
             // Old Guitar Pro files: right after the reading, on the song with the right letters.
             // Read before any repair takes a note out or moves it; null for any other file.
             var oldSong = OldGuitarProReader.Read(score, bytes);
+            if (oldSong is not null)
+            {
+                ChannelFixer.KeepOldTrackMarks(score, oldSong);
+            }
+
             DottedAccentFixer.Fix(score, bytes);
             OldLyricsFixer.Fix(score, bytes);
             if (oldSong is not null)

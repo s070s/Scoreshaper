@@ -55,6 +55,20 @@ public static class ChannelFixer
         }
     }
 
+    /// <summary>
+    /// For a .gp3, .gp4 or .gp5 song: tracks on one channel also share mute and solo, so alphaTab leaves the last track's marks on all of them.
+    /// Each track gets its own settings and the two marks of its own header in the file.
+    /// </summary>
+    internal static void KeepOldTrackMarks(Score score, OldFileSong song)
+    {
+        GiveEachTrackItsOwnSettings(score);
+        foreach (var track in song.Tracks)
+        {
+            track.Track.PlaybackInfo.IsMute = track.IsMute;
+            track.Track.PlaybackInfo.IsSolo = track.IsSolo;
+        }
+    }
+
     // A track whose first channel is the drum channel keeps it: the piano roll shows such a track as drum rows on purpose.
     private static IEnumerable<Track> PitchedTracks(Score score) =>
         score.Tracks.Where(track => !track.IsPercussion && (int)track.PlaybackInfo.PrimaryChannel != DrumChannel);

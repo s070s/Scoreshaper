@@ -45,7 +45,11 @@ internal sealed record TestBeat
 }
 
 /// <summary>A track; the flags are 0x01 drums, 0x10 solo and 0x20 mute.</summary>
-internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0);
+internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
+{
+    /// <summary>The MIDI channel, 1 to 16; null gives each track the channel of its place.</summary>
+    public int? Channel { get; init; }
+}
 
 /// <summary>Writes small Guitar Pro 3, 4, 5.00 and 5.10 songs, byte by byte.</summary>
 internal sealed class OldSongBuilder
@@ -76,7 +80,7 @@ internal sealed class OldSongBuilder
 
         for (int track = 0; track < Tracks.Length; track++)
         {
-            WriteTrack(writer, Tracks[track], channel: track + 1);
+            WriteTrack(writer, Tracks[track], Tracks[track].Channel ?? track + 1);
         }
 
         foreach (var bar in bars)
