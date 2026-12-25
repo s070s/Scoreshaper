@@ -22,6 +22,44 @@ public enum RollTimeHandle
     Clear,
 }
 
+/// <summary>
+/// The press that took hold of a handle or an arrow, kept as a time and a row of the view (not as pixels, so turning the wheel during the drag does no
+/// harm): a drag moves an edge as far as the mouse has gone from there, not to where the mouse is (R5-U09-001).
+/// </summary>
+public sealed class RollHandlePress
+{
+    private readonly double tick;
+    private readonly double row;
+
+    private RollHandlePress(double tick, double row)
+    {
+        this.tick = tick;
+        this.row = row;
+    }
+
+    /// <summary>True from the first move of <see cref="RollGestures.DragThresholdPixels"/> on; until then a release is a click.</summary>
+    public bool IsDragging { get; private set; }
+
+    public static RollHandlePress At(RollViewport view, double x, double y) => new(TickUnder(view, x), RowUnder(view, y));
+
+    public bool Move(RollViewport view, double x, double y)
+    {
+        double movedX = (TickUnder(view, x) - tick) * view.PixelsPerTick;
+        double movedY = (row - RowUnder(view, y)) * view.RowHeight;
+        IsDragging = IsDragging || Math.Abs(movedX) >= RollGestures.DragThresholdPixels || Math.Abs(movedY) >= RollGestures.DragThresholdPixels;
+        return IsDragging;
+    }
+
+    public long TicksMoved(RollViewport view, double x) => (long)Math.Round(TickUnder(view, x) - tick);
+
+    /// <summary>The whole rows the mouse has gone up (negative: down).</summary>
+    public int RowsMoved(RollViewport view, double y) => (int)Math.Round(RowUnder(view, y) - row, MidpointRounding.AwayFromZero);
+
+    private static double TickUnder(RollViewport view, double x) => view.ScrollTick + ((x - RollViewport.KeyColumnWidth) / view.PixelsPerTick);
+
+    private static double RowUnder(RollViewport view, double y) => view.TopPitch - ((y - RollViewport.RulerHeight) / view.RowHeight);
+}
+
 /// <summary>The place the selected notes take: from the first start to the last end, and from the lowest to the highest pitch (ticks, a quarter note is 960).</summary>
 public sealed record RollNoteBox(long StartTick, long EndTick, int LowPitch, int HighPitch)
 {
@@ -177,6 +215,72 @@ public static class RollSelectionExtras
         }
 
         return new RollNoteBox(start, end, low, high);
+    }
+
+    /// <summary>
+    /// The box while a handle is dragged: the edges the handle holds move as far as the mouse has from the press, in whole rows and, with a step
+    /// (0 = free), onto the grid. An edge that has not moved stays where it is, also off the grid.
+    /// </summary>
+    public static RollNoteBox BoxAfterDrag(
+        RollViewport view, RollNoteBox box, RollBoxHandle handle, RollHandlePress press, double x, double y, RollTimeMap time, double stepTicks)
+    {
+        if (!press.Move(view, x, y))
+        {
+            return box;
+        }
+
+        bool holdsStart = handle is RollBoxHandle.Left or RollBoxHandle.TopLeft or RollBoxHandle.BottomLeft;
+        bool holdsTop = handle is RollBoxHandle.Top or RollBoxHandle.TopLeft or RollBoxHandle.TopRight;
+        long timeEdge = holdsStart ? box.StartTick : box.EndTick;
+        long tick = EdgeAfter(timeEdge, press.TicksMoved(view, x), time, stepTicks);
+        int rows = press.RowsMoved(view, y);
+        var dragged = Dragged(box, handle, tick, PitchAfter(view, holdsTop ? box.HighPitch : box.LowPitch, rows));
+
+        // The smallest box of Dragged must not push an edge the mouse did not move.
+        if (tick == timeEdge)
+        {
+            dragged = dragged with { StartTick = box.StartTick, EndTick = box.EndTick };
+        }
+
+        return rows == 0 ? dragged with { LowPitch = box.LowPitch, HighPitch = box.HighPitch } : dragged;
+    }
+
+    /// <summary>The time selection while an arrow is dragged: that end goes as far as the mouse has from the press, as an edge of the box does.</summary>
+    public static RollTimeRange TimeAfterDrag(
+        RollViewport view, RollTimeRange selection, RollTimeHandle handle, RollHandlePress press, double x, double y, RollTimeMap time, double stepTicks)
+    {
+        if (!press.Move(view, x, y))
+        {
+            return selection;
+        }
+
+        var range = selection.Normalized();
+        long edge = handle == RollTimeHandle.Start ? range.Start : range.End;
+        long tick = EdgeAfter(edge, press.TicksMoved(view, x), time, stepTicks);
+        return tick == edge ? selection : ResizeTime(selection, handle, tick, time, stepTicks, snaps: false);
+    }
+
+    private static long EdgeAfter(long edge, long ticksMoved, RollTimeMap time, double stepTicks)
+    {
+        if (stepTicks <= 0)
+        {
+            return edge + ticksMoved;
+        }
+
+        // A move that rounds to no step leaves the edge, so a sideways wobble does not pull a triplet end onto the grid.
+        return Math.Abs(ticksMoved) < stepTicks / 2 ? edge : RollGrid.Snap(time, Math.Max(0, edge + ticksMoved), stepTicks);
+    }
+
+    /// <summary>The pitch so many rows above the edge's row (with Fold on a row is not a semitone); the edge itself where there is no such row.</summary>
+    private static int PitchAfter(RollViewport view, int edge, int rows)
+    {
+        if (rows == 0)
+        {
+            return edge;
+        }
+
+        int pitch = view.PitchOfValue(view.RowValueNear(edge) + rows);
+        return pitch >= 0 ? pitch : edge;
     }
 
     /// <summary>The notes as faint marks in the stretched box, to show where a handle drag will put them.</summary>

@@ -15,9 +15,12 @@ public static partial class RollOperations
     {
         var wanted = items.ToHashSet();
         var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
-        var snapPitches = RollOutOfScale.Find(model, scaleView)
-            .Where(outside => wanted.Contains(outside.Note.Item))
-            .ToDictionary(outside => outside.Note.Item, outside => PlayableSnapPitch(outside, staff));
+        // Two notes of one pitch in a chord share their item, and the same pitch: one entry for both.
+        var snapPitches = new Dictionary<SelectedItem, int>();
+        foreach (var outside in RollOutOfScale.Find(model, scaleView).Where(outside => wanted.Contains(outside.Note.Item)))
+        {
+            snapPitches[outside.Note.Item] = PlayableSnapPitch(outside, staff);
+        }
         if (snapPitches.Count == 0)
         {
             return RollOperationResult.Refused("No note is outside the scale, so nothing was changed.");

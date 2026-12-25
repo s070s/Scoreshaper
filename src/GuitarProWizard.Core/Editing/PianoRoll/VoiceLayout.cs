@@ -19,7 +19,8 @@ public sealed class VoiceLayout
     private readonly int staffIndex;
     private readonly int voiceIndex;
     private readonly List<PlacedNote> notesAsRead = [];
-    private readonly Dictionary<SelectedItem, PlacedNote> notesByItem = [];
+    // Two equal hits of one beat share their item, so an item can name several notes.
+    private readonly Dictionary<SelectedItem, List<PlacedNote>> notesByItem = [];
     private readonly Dictionary<Beat, TupletCell> cellOf = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<PlacedNote, Note> firstNoteOf = new(ReferenceEqualityComparer.Instance);
 
@@ -32,6 +33,8 @@ public sealed class VoiceLayout
     private readonly HashSet<PlacedNote> notesPastTheEnd = [];
     private readonly Dictionary<int, int> longBarBehind = [];
     private readonly Dictionary<PlacedNote, int> longBarOf = [];
+
+    private bool staffIsPercussion;
 
     private VoiceLayout(int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
     {
@@ -112,7 +115,23 @@ public sealed class VoiceLayout
     }
 
     /// <summary>The note as read that the selection item addresses (a chain by its first note), or null when the range has no such note.</summary>
-    public PlacedNote? NoteOf(SelectedItem item) => notesByItem.GetValueOrDefault(item);
+    public PlacedNote? NoteOf(SelectedItem item, IReadOnlySet<PlacedNote>? taken = null)
+    {
+        if (!notesByItem.TryGetValue(item, out var equal))
+        {
+            return null;
+        }
+
+        if (equal.Count == 1)
+        {
+            return equal[0];
+        }
+
+        // The note Remove duplicate notes would give up first comes first; when all are taken, the one it keeps.
+        bool isDrum = staffIsPercussion;
+        var worstFirst = equal.OrderBy(note => RollOperations.KeepRank(isDrum, note.SoundTicks, NoteFilter.VelocityOf(note.Template), note.OffsetTicks)).ToList();
+        return worstFirst.FirstOrDefault(note => taken?.Contains(note) != true) ?? worstFirst[^1];
+    }
 
     /// <summary>
     /// Writes the notes back as beats in the bars of the range whose notes changed, finishes and checks those bars, and says where each note went.
@@ -345,7 +364,14 @@ public sealed class VoiceLayout
             var placed = ReadNote(note, beatStart, effects) with { Cell = cellOf.GetValueOrDefault(beat), IsGrace = beat.GraceType != GraceType.None };
             Notes.Add(placed);
             firstNoteOf[placed] = note;
-            notesByItem[new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note))] = placed;
+            staffIsPercussion = beat.Voice.Bar.Staff.IsPercussion;
+            var item = new SelectedItem(BeatPosition.Of(beat), Selection.NoteKey(note));
+            if (!notesByItem.TryGetValue(item, out var equal))
+            {
+                notesByItem[item] = equal = [];
+            }
+
+            equal.Add(placed);
         }
     }
 

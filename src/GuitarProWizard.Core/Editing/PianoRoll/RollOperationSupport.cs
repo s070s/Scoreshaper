@@ -24,7 +24,11 @@ public sealed record RollOperationResult(RollChangeCommand? Command, string Refu
 }
 
 /// <summary>The selected notes an operation works on, and the sentence about those it leaves (tuplets, grace notes, and what the operation adds).</summary>
-internal sealed record ChosenNotes(IReadOnlyList<RollNote> Notes, SkipReport Skips, string Refusal);
+internal sealed record ChosenNotes(IReadOnlyList<RollNote> Notes, SkipReport Skips, string Refusal)
+{
+    /// <summary>Every selected note, also those left out: what a distance is measured on (R10-VL08-001).</summary>
+    public IReadOnlyList<RollNote> Selected { get; init; } = [];
+}
 
 /// <summary>The steps every roll operation shares: finding the selected notes, skipping what cannot change, shortening overlaps, building the command.</summary>
 internal static class RollOperationSupport
@@ -135,7 +139,8 @@ internal static class RollOperationSupport
         var kept = new List<RollNote>();
         var report = new SkipReport();
         var reportedBeats = new HashSet<Beat>();
-        foreach (var note in candidates)
+        var all = candidates.ToList();
+        foreach (var note in all)
         {
             var beat = Selection.Find(score, note.Position);
             bool isInPartOfATuplet = note.InTuplet && !(keepsWholeTuplets && beat is not null && RollTupletMoves.IsWholeGroupChosen(beat, items));
@@ -152,7 +157,7 @@ internal static class RollOperationSupport
         }
 
         string refusal = kept.Count == 0 ? $"Nothing was changed. {report.Sentence()}".Trim() : "";
-        return new ChosenNotes(kept, report, refusal);
+        return new ChosenNotes(kept, report, refusal) { Selected = all };
     }
 
     /// <summary>The first tick at or after the tick that lies on a grid line of its bar, never past the bar's end.</summary>

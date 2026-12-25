@@ -103,7 +103,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>A click on the ruler: the Editor's cursor goes to the beat at the tick, and playing that goes on starts again there (FR-M04).</summary>
     private void MovePlayTo(long tick)
     {
-        var position = RollPlayLine.BeatAt(screen!.Score, Model!.Time, ModelTrack, tick, StaffIndex);
+        var position = RollPlayLine.BeatAt(screen!.Score, Model!.Time, ModelTrack, tick, StaffIndex, screen.Cursor.ActiveVoice);
         if (position is not null)
         {
             host.MovePlayPosition(position);

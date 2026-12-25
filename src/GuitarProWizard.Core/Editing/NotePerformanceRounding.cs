@@ -197,8 +197,7 @@ internal sealed class NotePerformanceRounding
     private void RoundWheel(Note note, NotePerformance values, double noteTicks)
     {
         var points = values.Wheel;
-        int reversals = Reversals(points);
-        if (reversals >= 2)
+        if (RollCurves.Swings(points))
         {
             counts.Wheel++;
             var oldVibrato = note.Vibrato;
@@ -226,25 +225,6 @@ internal sealed class NotePerformanceRounding
             note.BendStyle = oldStyle;
             note.BendPoints = oldPoints;
         });
-    }
-
-    /// <summary>How often the curve turns from rising to falling or back (equal neighbours do not count).</summary>
-    internal static int Reversals(IReadOnlyList<PitchWheelPoint> points)
-    {
-        int reversals = 0;
-        int lastDirection = 0;
-        for (int index = 1; index < points.Count; index++)
-        {
-            int direction = Math.Sign(points[index].Value - points[index - 1].Value);
-            if (direction != 0 && lastDirection != 0 && direction != lastDirection)
-            {
-                reversals++;
-            }
-
-            lastDirection = direction != 0 ? direction : lastDirection;
-        }
-
-        return reversals;
     }
 
     /// <summary>The wheel curve as bend points: position 0-60 along the note, value in half semitones from 0 up (a bend cannot go below the note); empty when nothing is above 0.</summary>

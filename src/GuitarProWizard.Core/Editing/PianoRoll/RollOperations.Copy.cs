@@ -24,7 +24,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        long span = DistanceBack(model.Time, chosen.Notes, tripletGrid.ExactStepTicks(stepTicks));
+        long span = DistanceBack(model.Time, chosen.Selected, tripletGrid.ExactStepTicks(stepTicks));
         if (span == 0)
         {
             return RollOperationResult.Refused("The copies would start before the beginning of the song. There is not enough room before the selection.");
@@ -61,9 +61,9 @@ public static partial class RollOperations
             return RollOperationResult.Refused("The time selection is outside the song.");
         }
 
-        long selectionStart = WrittenStartOf(chosen.Notes);
+        long selectionStart = WrittenStartOf(chosen.Selected);
         // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars.
-        long end = WrittenEnd(chosen.Notes);
+        long end = WrittenEnd(chosen.Selected);
         long span = RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart;
         long rounds = (windowEnd - windowStart + span - 1) / span;
         if (rounds * chosen.Notes.Count > MostNotesIntoTime)
@@ -108,7 +108,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select fewer notes or make fewer copies.");
         }
 
-        var shifts = CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
+        var shifts = CopyShifts(model.Time, chosen.Selected, copies, tripletGrid.ExactStepTicks(stepTicks));
         long copiesEnd = WrittenEnd(chosen.Notes) + shifts[^1];
         if (copiesEnd > model.Time.SongEnd)
         {
@@ -130,7 +130,7 @@ public static partial class RollOperations
             return [];
         }
 
-        var shifts = CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
+        var shifts = CopyShifts(model.Time, chosen.Selected, copies, tripletGrid.ExactStepTicks(stepTicks));
         return [.. shifts.SelectMany(shift => chosen.Notes.Select(note => new RollGhost(note.Start + shift, note.SoundTicks, note.Pitch, IsErase: false)))];
     }
 
@@ -142,7 +142,7 @@ public static partial class RollOperations
         Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int copies, int stepTicks, GridTuplet tripletGrid = default)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
-        return chosen.Refusal.Length > 0 ? [] : CopyShifts(model.Time, chosen.Notes, copies, tripletGrid.ExactStepTicks(stepTicks));
+        return chosen.Refusal.Length > 0 ? [] : CopyShifts(model.Time, chosen.Selected, copies, tripletGrid.ExactStepTicks(stepTicks));
     }
 
     // ----- Helpers -----

@@ -18,7 +18,9 @@ public sealed record RollMidiRead(MidiSong? Song, string Problem, string Warning
 public static class RollMidiImport
 {
     private const string NoNotes = "This MIDI file has no notes for this track.";
-    private const string NoDrumNotes = "This MIDI file has no drum notes for this drum track.";
+    private const string NoNotesAtAll = "This MIDI file has no notes.";
+    private const string NoDrumChannel =
+        "This MIDI file has several parts and none of them is on the drum channel (10), so ScoreShaper cannot tell which one is the drums.";
     private const string AllThere = "These notes are already in the track.";
     private const string Changes = "Add notes from a MIDI file";
     private const int DefaultStepTicks = 240;
@@ -50,7 +52,7 @@ public static class RollMidiImport
         return warning.Length == 0 ? added : $"{added} {warning}";
     }
 
-    /// <summary>FR-N22: the notes of every part of the file that fits the track (drum parts for a drum track, the others for the rest) go in at the time the file has them.</summary>
+    /// <summary>FR-N22: the notes of every part of the file that fits the track (<see cref="PartsFor"/>) go in at the time the file has them.</summary>
     public static RollKeyEdit Merge(RollModel model, RollKeyContext context, MidiSong song) => Add(model, context, song, firstPartOnly: false, dropTick: null);
 
     /// <summary>FR-N21: the notes of the file's first part that fits the track go in with the first note at <paramref name="dropTick"/>, the others after it as in the file.</summary>
@@ -58,10 +60,10 @@ public static class RollMidiImport
 
     private static RollKeyEdit Add(RollModel model, RollKeyContext context, MidiSong song, bool firstPartOnly, long? dropTick)
     {
-        var parts = song.Parts.Where(part => part.IsDrums == context.IsDrumStaff && part.Notes.Count > 0).ToList();
+        var parts = PartsFor(song, context.IsDrumStaff);
         if (parts.Count == 0)
         {
-            return RollKeyEdit.Refused(context.IsDrumStaff ? NoDrumNotes : NoNotes);
+            return RollKeyEdit.Refused(NothingFits(song, context.IsDrumStaff));
         }
 
         var chosen = firstPartOnly ? parts.Take(1) : parts;
@@ -78,6 +80,28 @@ public static class RollMidiImport
             context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], changes, Changes, context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
         var area = new RollArea(added.Min(note => note.Start), added.Max(note => note.Start + note.Length), added.Min(note => note.Pitch), added.Max(note => note.Pitch));
         return new RollKeyEdit(command, "", area);
+    }
+
+    /// <summary>
+    /// Drum parts (channel 10) for a drum track, the others for the rest. A music program writes a drum clip on channel 1: on a drum track the only
+    /// part of a file without a drum channel is read as drum numbers (R2-U07-002).
+    /// </summary>
+    private static List<MidiPart> PartsFor(MidiSong song, bool isDrumStaff)
+    {
+        var withNotes = song.Parts.Where(part => part.Notes.Count > 0).ToList();
+        var fitting = withNotes.Where(part => part.IsDrums == isDrumStaff).ToList();
+        bool isDrumClip = isDrumStaff && fitting.Count == 0 && withNotes.Count == 1;
+        return isDrumClip ? withNotes : fitting;
+    }
+
+    private static string NothingFits(MidiSong song, bool isDrumStaff)
+    {
+        if (!isDrumStaff)
+        {
+            return NoNotes;
+        }
+
+        return song.Parts.Any(part => part.Notes.Count > 0) ? NoDrumChannel : NoNotesAtAll;
     }
 
     /// <summary>

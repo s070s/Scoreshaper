@@ -74,7 +74,13 @@ internal static class RollLanePainter
     private static void PaintStems(SKCanvas canvas, RollPaintInput input, SKPaint paint)
     {
         var view = input.View;
-        var previewed = (input.LanePreview ?? []).ToDictionary(entry => entry.Item, entry => entry.Velocity);
+        // Two equal hits of a beat share their item and get the same value, so the last entry wins.
+        var previewed = new Dictionary<SelectedItem, int>();
+        foreach (var (item, shownVelocity) in input.LanePreview ?? [])
+        {
+            previewed[item] = shownVelocity;
+        }
+
         float bottom = (float)RollLane.ContentBottom(view);
         foreach (var stem in RollLane.Stems(input.Model, view))
         {

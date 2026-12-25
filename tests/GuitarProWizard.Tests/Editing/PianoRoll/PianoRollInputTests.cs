@@ -441,7 +441,6 @@ public class PianoRollInputTests
     [Fact]
     public void Merge_OnASongWithNoNotesForThisKindOfTrack_IsRefusedInPlainWords()
     {
-        var drumsRig = new Rig(Drums, isDrumStaff: true);
         var pitchedRig = new Rig(Empty);
         var drumSong = new MidiSong { TicksPerQuarter = 960 };
         var drumPart = new MidiPart { IsDrums = true };
@@ -449,7 +448,6 @@ public class PianoRollInputTests
         drumSong.Parts.Add(drumPart);
 
         Assert.Equal("This MIDI file has no notes for this track.", RollMidiImport.Merge(pitchedRig.Model, pitchedRig.Context, drumSong).Message);
-        Assert.Equal("This MIDI file has no drum notes for this drum track.", RollMidiImport.Merge(drumsRig.Model, drumsRig.Context, Song(960, [(0, 960, 60, 64)])).Message);
     }
 
     [Fact]

@@ -162,7 +162,7 @@ public static class RollCurves
         int last = points[^1].Value;
         int highest = points.Max(point => point.Value);
         int lowest = points.Min(point => point.Value);
-        if (NotePerformanceRounding.Reversals(points) >= 2)
+        if (Swings(points))
         {
             return RollCurveKind.Vibrato;
         }
@@ -178,6 +178,54 @@ public static class RollCurves
         }
 
         return last < highest ? RollCurveKind.BendRelease : RollCurveKind.Bend;
+    }
+
+    /// <summary>
+    /// Whether the curve swings as a vibrato does: it turns at least twice and is not held at the end. A bend up, down and up that stays there
+    /// turns twice too and is a bend (R11-VM04-002).
+    /// </summary>
+    internal static bool Swings(IReadOnlyList<PitchWheelPoint> points)
+    {
+        var turns = TurnTicks(points);
+        return turns.Count >= 2 && !IsHeldAtEnd(points, turns[^1] - turns[^2]);
+    }
+
+    /// <summary>Held at the end: the curve stays on its highest or lowest value for more than one and a half times its last swing.</summary>
+    private static bool IsHeldAtEnd(IReadOnlyList<PitchWheelPoint> points, int lastSwingTicks)
+    {
+        const double LongestHoldInSwings = 1.5;
+        int end = points[^1].Value;
+        if (end != points.Max(point => point.Value) && end != points.Min(point => point.Value))
+        {
+            return false;
+        }
+
+        int heldFrom = points.Count - 1;
+        while (heldFrom > 0 && points[heldFrom - 1].Value == end)
+        {
+            heldFrom--;
+        }
+
+        return points[^1].Tick - points[heldFrom].Tick > LongestHoldInSwings * lastSwingTicks;
+    }
+
+    /// <summary>The ticks where the curve turns from rising to falling or back (equal neighbours do not count).</summary>
+    private static List<int> TurnTicks(IReadOnlyList<PitchWheelPoint> points)
+    {
+        var turns = new List<int>();
+        int lastDirection = 0;
+        for (int index = 1; index < points.Count; index++)
+        {
+            int direction = Math.Sign(points[index].Value - points[index - 1].Value);
+            if (direction != 0 && lastDirection != 0 && direction != lastDirection)
+            {
+                turns.Add(points[index - 1].Tick);
+            }
+
+            lastDirection = direction != 0 ? direction : lastDirection;
+        }
+
+        return turns;
     }
 
     /// <summary>Snaps a wheel value to a quarter tone (as Guitar Pro bends), or to a whole semitone.</summary>

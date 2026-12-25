@@ -1029,13 +1029,13 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return "";
     }
 
-    /// <summary>A track without strings: the note is written from its pitch; two notes of one beat never share a pitch.</summary>
+    /// <summary>A track without strings: the note is written from its pitch; a change never puts two notes of one pitch into a beat.</summary>
     private string ResolveUnstringed(LayoutBeat beat)
     {
-        var shared = beat.Placed.GroupBy(note => note.Pitch).FirstOrDefault(group => group.Count() > 1);
+        var shared = beat.Placed.GroupBy(note => note.Pitch).FirstOrDefault(group => group.Count() > 1 && !group.All(StandsAsItDid));
         if (shared is not null)
         {
-            return $"Two notes of one chord would have the same pitch (the note {Describe(shared.First())}): remove one.";
+            return SamePitchSentence(shared.First());
         }
 
         foreach (var note in beat.Placed)
@@ -1055,6 +1055,17 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         return "";
     }
+
+    /// <summary>
+    /// A note that was in the song on this place: one that did not change, or one only shortened or lengthened where it stands. Two such notes of
+    /// one pitch (a kick on two strings) are kept as they are (R6-U05-002).
+    /// </summary>
+    private bool StandsAsItDid(PlacedNote note) =>
+        readSoundTicks.ContainsKey(note.Template) || (note.Source is { } source && source.Pitch == note.Pitch && source.WrittenStart == note.WrittenStart);
+
+    private string SamePitchSentence(PlacedNote note) => staff.IsPercussion
+        ? $"Two hits of the same drum would stand in one beat (the hit {Describe(note)}): remove one, or use Remove duplicate notes."
+        : $"Two notes of one chord would have the same pitch (the note {Describe(note)}): remove one, or use Remove duplicate notes.";
 
     /// <summary>Works out the MIDI values of the first piece (offset and own sound length) and of the tied pieces after it, and checks them.</summary>
     private string AddBeatNote(LayoutBeat beat, PlacedNote note, int stringNumber, int fret)

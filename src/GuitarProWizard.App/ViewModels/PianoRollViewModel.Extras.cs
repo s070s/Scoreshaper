@@ -20,6 +20,7 @@ public sealed partial class PianoRollViewModel
     }
 
     private ExtrasDrag extrasDrag = ExtrasDrag.None;
+    private RollHandlePress? handlePress;
     private RollBoxHandle draggedBoxHandle;
     private RollNoteBox? boxBeforeDrag;
     private RollNoteBox? boxNow;
@@ -53,6 +54,7 @@ public sealed partial class PianoRollViewModel
 
         extrasDrag = handle is null ? ExtrasDrag.RepeatButton : ExtrasDrag.BoxHandle;
         draggedBoxHandle = handle ?? default;
+        handlePress = RollHandlePress.At(View, x, y);
         boxBeforeDrag = chrome.Box;
         boxNow = chrome.Box;
         boxNotes = RollSelectionExtras.NotesOf(Model!, selected);
@@ -81,6 +83,7 @@ public sealed partial class PianoRollViewModel
 
         extrasDrag = ExtrasDrag.TimeHandle;
         draggedTimeHandle = handle;
+        handlePress = RollHandlePress.At(View, x, y);
         timeBeforeDrag = TimeSelection;
         keepsMouse = true;
         return true;
@@ -119,23 +122,22 @@ public sealed partial class PianoRollViewModel
     {
         var step = GridStep;
         bool placesFreely = lastModifiers.HasFlag(RollModifiers.Alt);
-        long tick = View.TickAt(x);
+        double snapStep = SnapsToGrid && !placesFreely ? step.ExactTicks : 0;
         switch (extrasDrag)
         {
             case ExtrasDrag.TimeHandle:
-                TimeSelection = RollSelectionExtras.ResizeTime(timeBeforeDrag!, draggedTimeHandle, tick, Model!.Time, step.ExactTicks, SnapsToGrid && !placesFreely);
+                TimeSelection = RollSelectionExtras.TimeAfterDrag(View, timeBeforeDrag!, draggedTimeHandle, handlePress!, x, y, Model!.Time, snapStep);
                 Repaint();
                 StatusText = $"Time selection: bar.beat {Model.Time.BarBeatText(TimeSelection.Start)} to {Model.Time.BarBeatText(TimeSelection.End)}";
                 break;
             case ExtrasDrag.BoxHandle:
-                long placed = SnapsToGrid && !placesFreely ? RollGrid.Snap(Model!.Time, tick, step.ExactTicks) : tick;
-                boxNow = RollSelectionExtras.Dragged(boxBeforeDrag!, draggedBoxHandle, placed, View.PitchAt(y));
+                boxNow = RollSelectionExtras.BoxAfterDrag(View, boxBeforeDrag!, draggedBoxHandle, handlePress!, x, y, Model!.Time, snapStep);
                 ShowGhosts(RollSelectionExtras.StretchGhosts(boxNotes, boxBeforeDrag!, boxNow));
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
                 break;
             case ExtrasDrag.RepeatButton:
                 var shifts = RollOperations.RepeatShifts(screen!.Score, Model!, SelectedNotes(), RollSelectionExtras.MostRepeats, step.Ticks, step.Tuplet);
-                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, tick, shifts);
+                repeatCopies = RollSelectionExtras.RepeatCount(boxBeforeDrag!, View.TickAt(x), shifts);
                 ShowGhosts(RollOperations.RepeatGhosts(screen!.Score, Model!, SelectedNotes(), repeatCopies, step.Ticks, step.Tuplet));
                 StatusText = repeatCopies == 1 ? "Repeat: 1 copy. Drag right for more." : $"Repeat: {repeatCopies} copies.";
                 break;
@@ -159,7 +161,12 @@ public sealed partial class PianoRollViewModel
 
         if (finished == ExtrasDrag.TimeHandle)
         {
-            SelectTime(TimeSelection!);
+            // A click on an arrow changes nothing.
+            if (handlePress!.IsDragging)
+            {
+                SelectTime(TimeSelection!);
+            }
+
             return;
         }
 

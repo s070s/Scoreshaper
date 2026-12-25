@@ -337,28 +337,36 @@ public sealed class RollChangeCommand(
         }
 
         var removed = new List<PlacedNote>();
+        // A second removal of an item takes the next of its equal notes.
+        var gone = new HashSet<PlacedNote>(ReferenceEqualityComparer.Instance);
         foreach (var item in removals)
         {
-            var note = layout.NoteOf(item);
+            var note = layout.NoteOf(item, gone);
             if (note is null)
             {
                 return $"There is no note to remove in bar {item.Position.Bar + 1}.";
             }
 
             removed.Add(note);
+            gone.Add(note);
         }
 
         var sources = new List<PlacedNote?>();
+        var takenFrom = new HashSet<PlacedNote>(ReferenceEqualityComparer.Instance);
         foreach (var change in additions)
         {
             var takeFrom = change.Template is null ? change.From : null;
-            var source = takeFrom is null ? null : layout.NoteOf(takeFrom);
+            var source = takeFrom is null ? null : layout.NoteOf(takeFrom, takenFrom);
             if (takeFrom is not null && source is null)
             {
                 return $"There is no note to take from in bar {takeFrom.Position.Bar + 1}.";
             }
 
             sources.Add(source);
+            if (source is not null)
+            {
+                takenFrom.Add(source);
+            }
         }
 
         var notesAsRead = layout.Notes.ToList();

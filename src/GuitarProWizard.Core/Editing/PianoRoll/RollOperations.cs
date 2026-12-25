@@ -25,7 +25,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        long shift = CopyShifts(model.Time, chosen.Notes, 1, tripletGrid.ExactStepTicks(stepTicks))[0];
+        long shift = CopyShifts(model.Time, chosen.Selected, 1, tripletGrid.ExactStepTicks(stepTicks))[0];
         long copiesEnd = WrittenEnd(chosen.Notes) + shift;
         if (copiesEnd > model.Time.SongEnd)
         {
@@ -276,21 +276,24 @@ public static partial class RollOperations
     }
 
     /// <summary>
-    /// Remove duplicate notes (FR-C17, GL14, GL60): of the notes with the same pitch and the same start (within 2 ticks) one is kept, the longest,
-    /// then the loudest. Works on the selected notes, or on the whole track when nothing is selected (the description says which).
+    /// Remove duplicate notes (FR-C17, GL14, GL60): of the notes with the same pitch and the same start (within 2 ticks) one is kept
+    /// (<see cref="KeepRank"/>). Works on the selected notes, or on the whole track when nothing is selected (the description says which).
     /// </summary>
     public static RollOperationResult RemoveDuplicates(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
     {
         var selected = RollOperationSupport.SelectedNotes(score, model, selection);
         bool isWholeTrack = selection.Count == 0;
-        var candidates = isWholeTrack ? RollOperationSupport.EditedNotes(model) : selected;
+        // Two equal hits share one item, so the selection names both of them.
+        var selectedItems = selected.Select(note => note.Item).ToHashSet();
+        var candidates = RollOperationSupport.EditedNotes(model).Where(note => isWholeTrack || selectedItems.Contains(note.Item)).ToList();
         if (candidates.Count == 0)
         {
             return RollOperationResult.Refused(isWholeTrack ? "This track has no notes." : RollOperationSupport.NoneSelected);
         }
 
         var chosen = RollOperationSupport.SplitSkipped(score, candidates);
-        var removals = DuplicatesToRemove(chosen.Notes).Select(note => note.Item).ToList();
+        bool isDrum = score.Tracks[model.TrackIndex].Staves[model.StaffIndex].IsPercussion;
+        var removals = DuplicatesToRemove(chosen.Notes, isDrum).Select(note => note.Item).ToList();
         if (removals.Count == 0)
         {
             string where = isWholeTrack ? "on this track" : "in the selection";
@@ -437,8 +440,15 @@ public static partial class RollOperations
         return points;
     }
 
-    /// <summary>Of the notes with the same pitch and a start within 2 ticks of the first of their cluster, all but the longest, then the loudest.</summary>
-    private static List<RollNote> DuplicatesToRemove(IReadOnlyList<RollNote> notes)
+    /// <summary>
+    /// How much one of several equal notes is worth keeping (the highest stays). A drum hit: the loudest, then the one nearest its written place
+    /// (its length is not heard). Any other note: the longest, then the loudest.
+    /// </summary>
+    internal static (int, int) KeepRank(bool isDrum, int soundTicks, int velocity, int offsetTicks) =>
+        isDrum ? (velocity, -Math.Abs(offsetTicks)) : (soundTicks, velocity);
+
+    /// <summary>Of the notes with the same pitch and a start within 2 ticks of the first of their cluster, all but the one to keep.</summary>
+    private static List<RollNote> DuplicatesToRemove(IReadOnlyList<RollNote> notes, bool isDrum)
     {
         const int SameStartTicks = 2;
         var removed = new List<RollNote>();
@@ -449,19 +459,20 @@ public static partial class RollOperations
             {
                 if (cluster.Count > 0 && note.Start - cluster[0].Start > SameStartTicks)
                 {
-                    removed.AddRange(AllButBest(cluster));
+                    removed.AddRange(AllButBest(cluster, isDrum));
                     cluster.Clear();
                 }
 
                 cluster.Add(note);
             }
 
-            removed.AddRange(AllButBest(cluster));
+            removed.AddRange(AllButBest(cluster, isDrum));
         }
 
         return removed;
     }
 
-    private static IEnumerable<RollNote> AllButBest(List<RollNote> cluster) =>
-        cluster.Count < 2 ? [] : cluster.OrderByDescending(note => note.SoundTicks).ThenByDescending(note => note.Velocity).Skip(1);
+    private static IEnumerable<RollNote> AllButBest(List<RollNote> cluster, bool isDrum) => cluster.Count < 2
+        ? []
+        : cluster.OrderByDescending(note => KeepRank(isDrum, note.SoundTicks, note.Velocity, (int)(note.Start - note.WrittenStart))).Skip(1);
 }

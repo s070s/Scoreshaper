@@ -1850,7 +1850,8 @@ More ways to work:
   notes sit on top of each other.
 - With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
   time and in pitch; the box never gets smaller than a quarter of a beat by one semitone. A note on a guitar track keeps its string when the
-  new pitch plays there, and drum hits cannot be stretched.
+  new pitch plays there, and drum hits cannot be stretched. A handle goes as far as you move the mouse, so a click on it changes nothing; the
+arrows of the time selection do the same.
 - The **repeat button** beside the selected notes copies them: click it for one copy right after the selection, or drag it to the right
   for more copies. It is one undo step.
 - **Duplicate after**, **Duplicate before** and the repeat button put a copy as far from the notes as they are long, rounded up to the grid. When the selected notes start on a bar line, the copy goes to a bar line too, also where the time signature changes: **Duplicate after** starts it where the bar with the last selected note ends, the repeat button does the same for every further copy, and **Duplicate before** goes back whole bars until the notes fit in front of themselves.
@@ -2027,7 +2028,8 @@ Good to know:
 Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).
 **Merge MIDI** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
 time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
-A drum track takes the drum notes of the file, any other track the other notes. Either way it is one undo step.
+A drum track takes the drum notes of the file (those on the drum channel, 10); a file with one part and no drum channel, as music programs
+write a drum clip, is read as drum numbers. Any other track takes the other notes. Either way it is one undo step.
 
 **Export selection MIDI** (right-click menu or **Tools**, **Piano roll view**) writes part of the song as a **.mid** file; the song itself does not change.
 Its window has three choices, and it keeps them for the next time:
@@ -2056,6 +2058,8 @@ is a small diamond.
   already (also one that sounds a little early or late) is left alone, and the new hits are selected afterwards. It is one undo step.
 - **Flam** (**Tools**, **Drums and tracks**) puts a short grace hit of the same drum just before each selected hit, as Guitar Pro writes a flam; it is drawn
   as a smaller diamond before the hit. Run it again on the same hits (or on the grace hits) to take the flams away.
+- A beat may hold the same drum twice, as many Guitar Pro songs do to make a hit louder: such hits stay as they are while you edit around
+  them. **Remove duplicate notes** keeps the loudest of them.
 - **Drum roll** (**Tools**, **Drums and tracks**) gives each selected hit a roll at the **Speed** you choose (the same choice as **Convert to
   Tremolo**): one, two or three short strokes are drawn above the hit. Run it again to take the roll away. The grace hit of a flam gets no roll, and a hit no longer than one stroke is skipped
   and named. Flams and rolls are saved in a Guitar Pro file.
@@ -2157,7 +2161,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
   deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
   at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
-  the roll has the keyboard, **R** and **L** are these tools, not **Rest** and **Tie**.
+  the roll has the keyboard, **R** and **L** are these tools, not **Rest** and **Tie**. A curve that goes up, down and up and then stays there
+  is a bend, not a vibrato.
 - A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
 - A note keeps one pitch shape: a curve that bends (not a vibrato) takes the place of a slide on the note, and the status line says so; a new slide or **Bend**
   takes a drawn curve off, a vibrato too.
