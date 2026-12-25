@@ -8,8 +8,8 @@ public static class VelocityNotes
     /// <summary>The group of the velocity tools in the Tools menus.</summary>
     public const string Group = "Velocity";
 
-    /// <summary>The note's velocity now: its exact MIDI value, else the one its dynamics give.</summary>
-    public static int Of(Note note) => NoteFilter.VelocityOf(note);
+    /// <summary>The velocity the note is heard with: the exact MIDI value, else the one the dynamics give; a held part has that of the first note of its tie.</summary>
+    public static int Of(Note note) => NoteFilter.VelocityOf(SkipRules.FirstOfTie(note));
 
     /// <summary>Keeps a velocity inside the MIDI range 1 to 127 (0 would make the note silent).</summary>
     public static int Clamp(int velocity) => Math.Clamp(velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);

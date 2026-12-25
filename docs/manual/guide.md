@@ -1051,6 +1051,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Set velocity**: **Velocity**, 1-127. **Details** also has a **Velocity** row under **This note** for the note under the cursor.
 - **Velocity ramp**: **Start velocity**, **End velocity**, **Curve** and **Influence (%)**, as in **Pitch bend ramp**, by the notes' time.
 - **Compress/expand velocity**: **Centre** (**Average of the notes** or a **Chosen velocity**, with its own **Chosen velocity** row) and **Ratio (%)**.
+  The held part of a tied note has the velocity and the keyswitch of the note it holds on from, in **Details** and in **Select by criteria**.
   Below 100 pulls the notes toward the centre (compress), above 100 pushes them away.
 
 - **Humanize**: the quick version of **Randomize** for velocity, note starts and note ends: **Velocity changes by up to** (steps, 0 to 127), **Note starts move by up to (ms)**, **Note ends move by up to (ms)** (each can be 0) and

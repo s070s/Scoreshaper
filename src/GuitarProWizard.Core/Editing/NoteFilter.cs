@@ -282,7 +282,7 @@ public sealed record NoteFilter
             return true;
         }
 
-        int velocity = VelocityOf(note);
+        int velocity = VelocityNotes.Of(note);
         return (LowestVelocity is null || velocity >= LowestVelocity) && (HighestVelocity is null || velocity <= HighestVelocity);
     }
 
@@ -313,7 +313,8 @@ public sealed record NoteFilter
 
     private bool MatchesKeyswitch(Note note)
     {
-        int? keyswitch = NotePerformances.Get(note)?.Keyswitch;
+        // A held part sounds as the first note of its tie, which alone carries the values.
+        int? keyswitch = NotePerformances.Get(SkipRules.FirstOfTie(note))?.Keyswitch;
         bool presenceOk = HasKeyswitch is null || HasKeyswitch == (keyswitch is not null);
         return presenceOk && (Keyswitch is null || keyswitch == Keyswitch);
     }

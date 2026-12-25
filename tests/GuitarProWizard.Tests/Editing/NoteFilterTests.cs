@@ -184,4 +184,45 @@ public class NoteFilterTests
         Assert.Contains("grid", new NoteFilter { GridTicks = 480, GridStep = 2, GridOffset = 2 }.Problem());
         Assert.Throws<ArgumentException>(() => new NoteFilter { GridTicks = 0 }.Find(NewScore()));
     }
+
+    /// <summary>A whole note held over <paramref name="bars"/> bars; returns its first note.</summary>
+    private static (Score Score, Note First) HeldNote(int bars)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :1 0.6 " + string.Concat(Enumerable.Repeat("| -.6 ", bars - 1)) + "|");
+        return (score, BeatAt(score, 0, 0).Notes[0]);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Velocity_TheHeldPartsOfASoftNote_AreAsSoftAsTheNote(int parts)
+    {
+        var (score, first) = HeldNote(parts);
+        NotePerformances.Set(first, new NotePerformance(Velocity: 40));
+        string[] everyPart = [.. Enumerable.Range(0, parts).Select(bar => $"{bar}.0")];
+
+        Assert.Empty(new NoteFilter { LowestVelocity = 90 }.Find(score));
+        Assert.Equal(everyPart, Places(new NoteFilter { HighestVelocity = 50 }.Find(score)));
+    }
+
+    [Fact]
+    public void Velocity_TheHeldPartCountsWithTheDynamicOfTheFirstNote()
+    {
+        var (score, first) = HeldNote(2);
+        first.Dynamics = DynamicValue.P;
+        BeatAt(score, 1, 0).Notes[0].Dynamics = DynamicValue.F;
+
+        Assert.Empty(new NoteFilter { LowestVelocity = 90 }.Find(score));
+        Assert.Equal(["0.0", "1.0"], Places(new NoteFilter { HighestVelocity = 50 }.Find(score)));
+    }
+
+    [Fact]
+    public void Keyswitch_TheHeldPartHasTheKeyswitchOfTheNote()
+    {
+        var (score, first) = HeldNote(2);
+        NotePerformances.Set(first, new NotePerformance(Keyswitch: 24));
+
+        Assert.Empty(new NoteFilter { HasKeyswitch = false }.Find(score));
+        Assert.Equal(["0.0", "1.0"], Places(new NoteFilter { Keyswitch = 24 }.Find(score)));
+    }
 }

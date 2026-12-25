@@ -497,4 +497,20 @@ public class EditorSidePanelTests
         Assert.Equal([38], Sounds(beat));
         Assert.NotNull(beat.TremoloPicking);
     }
+
+    [Fact]
+    public void Velocity_OnTheHeldPartOfANote_ShowsAndSetsTheVelocityOfTheNote()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :1 0.6 | -.6 |");
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        NotePerformances.Set(bars[0].Voices[0].Beats[0].Notes[0], new NotePerformance(Velocity: 40));
+        screen.Cursor.GoToBar(1);
+        Assert.Equal("40", panel.Value(PanelField.Velocity));
+
+        Assert.True(panel.Set(PanelField.Velocity, "60").Success);
+
+        Assert.Equal("60", panel.Value(PanelField.Velocity));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("40", panel.Value(PanelField.Velocity));
+    }
 }
