@@ -72,9 +72,18 @@ public class RollTupletGridTests
         Assert.Same(dotted, RollGrid.WithTuplet(dotted, default));
     }
 
+    [Fact]
+    public void WithTuplet_OfADuplet_DrawsTwoEqualNotesInTheTimeOfThreeEighths()
+    {
+        var step = RollGrid.WithTuplet(RollChoices.GridStepNamed("1/8"), new GridTuplet(2, 3));
+
+        Assert.Equal("1/8 2:3", step.Name);
+        Assert.Equal(720, step.Ticks);
+    }
+
     [Theory]
     [InlineData("1/8 dotted 5:4")]
-    [InlineData("1/8 2:3")]
+    [InlineData("1/8 4:6")]
     [InlineData("1/8 x")]
     [InlineData("nonsense")]
     public void GridStepNamed_WithANameThatIsNoGridStep_GivesTheDefaultSixteenth(string name)
@@ -86,7 +95,8 @@ public class RollTupletGridTests
     [InlineData("9:8", true, 9, 8)]
     [InlineData(" 5 : 4 ", true, 5, 4)]
     [InlineData("13:2", true, 13, 2)]
-    [InlineData("2:3", false, 0, 0)]
+    [InlineData("2:3", true, 2, 3)]
+    [InlineData("4:6", false, 0, 0)]
     [InlineData("14:4", false, 0, 0)]
     [InlineData("5:4:3", false, 0, 0)]
     [InlineData("none", false, 0, 0)]

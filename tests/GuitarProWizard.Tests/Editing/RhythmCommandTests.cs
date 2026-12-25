@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -280,7 +281,7 @@ public class RhythmCommandTests
         AssertRefused(Song(FullBar), new TupletCommand(At(0, 1), 3, 2), wholeGroups);
         AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 3), 3, 2), wholeGroups);
         AssertRefused(Song("0.6.8 2.6.4 3.6.8 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1, 2), 3, 2), wholeGroups);
-        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 2), 14, 8), "A Guitar Pro file keeps ratios from 3:2 to 13:8: 3 to 13 notes in the time of 2 to 8.");
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1, 2), 14, 8), "ScoreShaper makes tuplets from 3:2 to 13:8, and the duplet 2:3.");
         AssertRefused(Song(Triplet), new TupletCommand(At(0, 1, 2), 3, 2), "This beat is part of a tuplet, so its length cannot be changed here.");
         AssertRefused(Song("0.6.8 2.6.8 3.6.4 0.6.4 0.6.4 |"), new TupletCommand(At(0, 1), 2, 3), FullBarRefused);
     }
@@ -403,5 +404,98 @@ public class RhythmCommandTests
 
         string sextuplet = string.Join(" ", Enumerable.Repeat("1.6.16{tu 6}", 6));
         AssertProven(Song($"0.6 2.6 3.6 {sextuplet} |"), () => new InsertBeatCommand(Beat(0, 0), Duration.Eighth), $"r.8 0.6.4 2.6 3.6 r.8 | {sextuplet} r.2{{d}} |");
+    }
+
+    [Theory]
+    // A grace note before the first joined note stays.
+    [InlineData("0.6 3.6.8{gr} 2.6.4 4.6 5.6 |", new[] { 1, 2, 3 }, "0@0+960 g3 2@960+1920 5@2880+960")]
+    [InlineData("3.6.8{gr} 0.6.4 2.6 4.6 5.6 |", new[] { 0, 1, 2 }, "g3 0@0+1920 4@1920+960 5@2880+960")]
+    // One between two joined notes goes with the note it belonged to.
+    [InlineData("0.6 3.6.8{gr} 2.6.4 4.6 5.6 |", new[] { 0, 1, 2 }, "0@0+1920 4@1920+960 5@2880+960")]
+    public void Join_WithAGraceNote_AddsTheTimeOfTheRealNotesOnly(string bar, int[] beats, string expected)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bar));
+
+        var result = new JoinCommand(At(beats)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Times(score));
+        EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(Song(bar)), new JoinCommand(At(beats)));
+    }
+
+    private const string DupletBar = "\\title \"T\" . \\ts 6 8 :8 ";
+
+    [Fact]
+    public void Duplet_TakesItsTimeFromTheRestsBehindIt_AndIsRefusedWithoutThem()
+    {
+        const string withRests = DupletBar + "0.6 2.6 r r r r |";
+        var score = TestSongs.FromAlphaTex(withRests);
+
+        var result = new TupletCommand(At(0, 1), 2, 3).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0@0+720 2@720+720 r@1440+480 r@1920+480 r@2400+480", Times(score));
+        EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(withRests), new TupletCommand(At(0, 1), 2, 3));
+        AssertRefused(DupletBar + "0.6 2.6 3.6 r r r |", new TupletCommand(At(0, 1), 2, 3), FullBarRefused);
+    }
+
+    [Fact]
+    public void RemovingADuplet_PutsRestsBehindIt_SoEveryLaterStartStays()
+    {
+        const string bar = "0.6 {tu (2 3)} 2.6 {tu (2 3)} 3.6 4.6 5.6 |";
+        var score = TestSongs.FromAlphaTex(DupletBar + bar);
+
+        var result = new RemoveTupletCommand(At(0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0@0+480 2@480+480 r@960+480 3@1440+480 4@1920+480 5@2400+480", Times(score));
+        EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(DupletBar + bar), new RemoveTupletCommand(At(0)));
+    }
+
+    [Fact]
+    public void TheTripletKey_OnThreeDuplets_ChangesNothing()
+    {
+        const string duplets = "0.6 {tu (2 3)} 2.6 {tu (2 3)} 3.6 {tu (2 3)} 4.6 {tu (2 3)} |";
+        var song = TestSongs.FromAlphaTex(DupletBar + duplets + " 0.6 {tu (2 3)} 2.6 {tu (2 3)} r r r |");
+        var screen = new EditorScreen(new EditorSong(song, "", SongPlace.New, [], []));
+        var bars = song.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectRange(bars[0].Voices[0].Beats[0], bars[1].Voices[0].Beats[1]);
+        var before = EditTestHelper.SavedContent(song);
+
+        var result = new EditorToolbar(screen).Triplet();
+
+        Assert.Equal("Take the tuplet off first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(song));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ADuplet_TypedInTheOtherTupletWindow_IsOneUndoStep_AndIsSaved()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(DupletBar + "0.6 2.6 r r r r |"), "", SongPlace.New, [], []));
+        var tool = EditorTools.Registry.ForId("other-tuplet")!;
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        screen.Selection.SelectRange(beats[0], beats[1]);
+        var values = ToolValues.Defaults(tool.Fields).With("ratio", "2:3");
+        Assert.Equal("", values.Problem(tool.Fields));
+
+        var result = tool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        var reopened = TestSongs.RoundTrip(screen.Score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal([(2d, 3d), (2d, 3d)], reopened.Take(2).Select(beat => (beat.TupletNumerator, beat.TupletDenominator)));
+        Assert.True(GridTuplet.TryParse("2:3", out var grid));
+        Assert.Equal(720, grid.ExactStepTicks(720));
+        Assert.Equal(480, grid.PlaceTicksOf(720));
+    }
+
+    [Theory]
+    [InlineData("14:8")]
+    [InlineData("4:4")]
+    [InlineData("4:6")]
+    public void AnUnknownRatio_IsRefusedWithTheRangeAndTheDuplet(string text)
+    {
+        Assert.Equal("ScoreShaper makes tuplets from 3:2 to 13:8, and the duplet 2:3.", CustomTuplet.Fields.Single().Problem(text));
     }
 }

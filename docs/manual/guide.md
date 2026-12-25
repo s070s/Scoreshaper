@@ -475,8 +475,10 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   takes that note's string and fret; on a chord, only the note on the cursor's string is tied) and **Rest** puts a rest
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
-  one note. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
-  **Other tuplet…** makes any ratio from 3:2 to 13:8 (type it as 5:3 for five notes in the time of three; a ratio that cannot
+  one note; a grace note takes no time, so it adds nothing to the joined note, and one between two joined notes goes with
+  its note. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
+  **Other tuplet…** makes any ratio from 3:2 to 13:8 and the duplet 2:3, two notes in the time of three, which takes its extra time
+  from the rests behind it (type a ratio as 5:3 for five notes in the time of three; a ratio that cannot
   be written keeps OK off and says why; a series of tuplets is copy and paste, and a tuplet inside a tuplet is not offered,
   because a Guitar Pro file cannot keep it). The look of the tuplet number and bracket is not offered either, for the same
   reason. The Bar menu clears a bar. The button of the note under the cursor is lit.
@@ -1086,17 +1088,17 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
 - **Quantize**: **Grid** (1/4 to 1/64, also triplets), **Strength (%)** (100 puts the note exactly on the grid, less moves it part of the
   way), **Snap note ends too** and **Also move written notes onto the grid** (also changes the notation of notes that were written off the
   grid; the bar length stays and a beat that cannot be written is left and named). Normally only the sound moves and the written notes stay.
+  A grace note moves with its note.
 - **Clear exact playback** has no dialog. The selected notes lose the exact values that move their sound off the written grid (the start shift that Humanize, Strum, Swing and
   dragging in the roll write, the sound length and the exact velocity), so they start where they are written and play at the velocity of their dynamic. A note's pitch-wheel curve and keyswitch stay.
-  A grace note moves with its note.
   A note with no such values is left alone, and a run that changes no note is refused with a sentence. One undo step brings every value back. A Guitar Pro save keeps no exact values (it rounds them,
   see **What a Guitar Pro save keeps**); a MIDI save keeps them, so this is the way back to the grid before a save.
 - **Apply swing**: **Swing the off-beat** (**1/8** or **1/16**) and **Amount (%)** (50 is straight) up to 75 (about 67 is a
   triplet feel, 75 is the hardest). The notation stays; the sound is moved. Swinging notes that were swung before replaces their swing (the amount you
   set is the amount you hear), so 50 takes the swing away. Other notes of the same bar, also of another track, simply get the amount you set.
+  A grace note moves with its note.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
-  A grace note moves with its note.
   grace notes and a tie out of the range are refused.
 - **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The music after the selection is moved,
   the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.

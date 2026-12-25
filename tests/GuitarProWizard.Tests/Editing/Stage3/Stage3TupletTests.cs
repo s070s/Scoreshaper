@@ -150,7 +150,7 @@ public class Stage3TupletTests
         var result = new TupletCommand(Group(4), 4, 4).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("4:4 is not a tuplet: it needs fewer notes in the time than the notes it has.", result.Message);
+        Assert.Equal("ScoreShaper makes tuplets from 3:2 to 13:8, and the duplet 2:3.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 }

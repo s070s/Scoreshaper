@@ -876,7 +876,8 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
 
 /// <summary>
 /// Joins each run of selected beats in a row (one voice, one bar) into one note with the first beat's notes and the time of
-/// them all; a time no single length can write becomes tied pieces, the longest first. Nothing after the run moves.
+/// them all; a time no single length can write becomes tied pieces, the longest first. Nothing after the run moves. A grace note
+/// takes no time: one before the run stays, one between two joined notes goes with the note it belongs to.
 /// </summary>
 public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
 {
@@ -887,9 +888,11 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
     public override string Description => "Join notes";
 
+    protected override bool LeavesOutGraceBeats => true;
+
     public override EditResult Apply(Score score)
     {
-        var beats = TargetBeats(score).OfType<Beat>().ToList();
+        var beats = TargetBeats(score).OfType<Beat>().Where(beat => !IsGraceBeat(beat)).ToList();
         return RunsOf(beats).Count == 0 ? EditResult.Refused(NothingToJoin) : base.Apply(score);
     }
 
@@ -912,7 +915,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         }
     }
 
-    /// <summary>The runs of two or more beats that follow each other in their voice.</summary>
+    /// <summary>The runs of two or more beats that follow each other in their voice; grace beats between them do not end a run.</summary>
     private static List<List<Beat>> RunsOf(List<Beat> beats)
     {
         var found = new List<List<Beat>>();
@@ -921,7 +924,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
             var run = new List<Beat>();
             foreach (var beat in voice.OrderBy(beat => beat.Index))
             {
-                if (run.Count > 0 && beat.Index != run[^1].Index + 1)
+                if (run.Count > 0 && !IsNextRealBeat(run[^1], beat))
                 {
                     AddRun(found, run);
                     run = [];
@@ -935,6 +938,9 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
         return found;
     }
+
+    private static bool IsNextRealBeat(Beat earlier, Beat later) =>
+        later.Voice.Beats.Skip((int)earlier.Index + 1).Take((int)(later.Index - earlier.Index) - 1).All(IsGraceBeat);
 
     private static void AddRun(List<List<Beat>> found, List<Beat> run)
     {
@@ -950,7 +956,9 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         var voice = first.Voice;
         int total = run.Sum(beat => Ticks(beat.Duration, (int)beat.Dots));
         int at = voice.Beats.IndexOf(first);
-        for (int removed = 1; removed < run.Count; removed++)
+        // Everything up to the last joined beat goes, the grace beats in between too.
+        int removedBeats = voice.Beats.IndexOf(run[^1]) - at;
+        for (int removed = 0; removed < removedBeats; removed++)
         {
             voice.Beats.RemoveAt(at + 1);
         }
@@ -975,6 +983,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 public sealed class DeleteBeatsCommand : RhythmCommand
 {
     private readonly bool leavesSpace;
+    private bool isTypedOver;
 
     private DeleteBeatsCommand(IReadOnlyList<BeatPosition> positions, bool leavesSpace = false) : base(positions) => this.leavesSpace = leavesSpace;
 
@@ -983,10 +992,17 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     public override string Description => leavesSpace ? "Delete rest" : "Delete notes";
 
-    private bool isTypedOver;
     /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
     public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions, bool keepsEmptyGraceBeats = false) =>
         new(positions) { KeepsEmptyGraceBeats = keepsEmptyGraceBeats };
+
+    /// <summary>
+    /// As <see cref="LeaveRests"/>, for a note that is typed over the beat right after: the beat keeps its length, dots and tuplet and the marks of
+    /// its notes, and a grace beat stays to take the new note.
+    /// </summary>
+    public static DeleteBeatsCommand ForTypingOver(BeatPosition position) => new([position]) { KeepsEmptyGraceBeats = true, isTypedOver = true };
+
+    protected override bool KeepsNoteMarks => isTypedOver;
 
     /// <summary>
     /// Each rest becomes empty space. alphaTab times a beat from the beats before it, so taking a beat out would pull the later notes earlier; the beat
@@ -996,14 +1012,6 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     protected override string Check(Beat beat)
     {
-    /// <summary>
-    /// As <see cref="LeaveRests"/>, for a note that is typed over the beat right after: the beat keeps its length, dots and tuplet and the marks of
-    /// its notes, and a grace beat stays to take the new note.
-    /// </summary>
-    public static DeleteBeatsCommand ForTypingOver(BeatPosition position) => new([position]) { KeepsEmptyGraceBeats = true, isTypedOver = true };
-
-    protected override bool KeepsNoteMarks => isTypedOver;
-
         // Empty space in a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
         if (leavesSpace)
         {
@@ -1173,9 +1181,10 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
 
     protected override string Check(Beat beat)
     {
-        if (!Allowed.Contains((notes, inTimeOf)) && CustomTuplet.Problem(notes, inTimeOf).Length > 0)
+        string ratioProblem = CustomTuplet.Problem(notes, inTimeOf);
+        if (ratioProblem.Length > 0)
         {
-            return CustomTuplet.Problem(notes, inTimeOf);
+            return ratioProblem;
         }
 
         string problem = base.Check(beat);
@@ -1193,9 +1202,15 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
             return;
         }
 
-        // The last beat of a group: the time the group no longer needs becomes rests, so later notes keep their time.
+        // The last beat of a group: the time the group no longer needs becomes rests, so later notes keep their time. A duplet needs more time
+        // than its two plain notes, which it takes from the rests behind it.
         int gap = Ticks(beat.Duration, (int)beat.Dots) * (notes - inTimeOf);
         int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
+        if (gap < 0)
+        {
+            UseRestsAfter(beat.Voice, insertAt, -gap);
+        }
+
         foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
         {
             InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, Ids);
@@ -1323,6 +1338,12 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
             {
                 InsertRest(voice, next++, piece.Duration, piece.Dots, Ids);
             }
+        }
+
+        // The plain notes of a duplet need less time than the group had: rests keep the later beats at their starts.
+        foreach (var piece in BeatChunker.RestPieces(Math.Max(-growth, 0)))
+        {
+            InsertRest(voice, next++, piece.Duration, piece.Dots, Ids);
         }
     }
 

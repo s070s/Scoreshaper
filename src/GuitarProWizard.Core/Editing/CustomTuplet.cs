@@ -3,7 +3,7 @@ using System.Globalization;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The Other tuplet dialog (last item of the tuplet lines of the Note menu): a ratio typed as "5:3" (five notes in the time of three), from 3:2 to 13:8. A Guitar Pro save
+/// The Other tuplet dialog (last item of the tuplet lines of the Note menu): a ratio typed as "5:3" (five notes in the time of three), from 3:2 to 13:8, or the duplet 2:3. A Guitar Pro save
 /// keeps every such ratio (probe RHY-007). Nested tuplets and the look of the number and bracket are lost by the file (probes RHY-008, RHY-010) and are not built; a series
 /// of tuplets is copy and paste.
 /// </summary>
@@ -23,15 +23,13 @@ public static class CustomTuplet
         ToolField.Text(RatioKey, "Ratio", DefaultRatio, CheckText).Explained("Type the notes, a colon and the time they fit in: 5:3 is five notes in the time of three."),
     ];
 
-    /// <summary>"" when <paramref name="notes"/> in the time of <paramref name="inTimeOf"/> can be written, else the plain reason why not.</summary>
+    /// <summary>"" when <paramref name="notes"/> in the time of <paramref name="inTimeOf"/> can be made, else the plain reason why not.</summary>
     public static string Problem(int notes, int inTimeOf)
     {
-        if (notes < FewestNotes || notes > MostNotes || inTimeOf < FewestInTimeOf || inTimeOf > MostInTimeOf)
-        {
-            return $"A Guitar Pro file keeps ratios from {FewestNotes}:{FewestInTimeOf} to {MostNotes}:{MostInTimeOf}: {FewestNotes} to {MostNotes} notes in the time of {FewestInTimeOf} to {MostInTimeOf}.";
-        }
-
-        return inTimeOf >= notes ? $"{notes}:{inTimeOf} is not a tuplet: it needs fewer notes in the time than the notes it has." : "";
+        bool isInRange = notes is >= FewestNotes and <= MostNotes && inTimeOf is >= FewestInTimeOf and <= MostInTimeOf && inTimeOf < notes;
+        return isInRange || TupletCommand.Allowed.Contains((notes, inTimeOf))
+            ? ""
+            : $"ScoreShaper makes tuplets from {FewestNotes}:{FewestInTimeOf} to {MostNotes}:{MostInTimeOf}, and the duplet 2:3.";
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
