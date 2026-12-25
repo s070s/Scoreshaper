@@ -4,7 +4,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Sets, replaces or removes (the bar takes the clef before it) the clef at a bar, for every staff of one track. It holds from that bar until the next bar with
+/// Sets, replaces or removes (the bar takes the clef before it) the clef at a bar, for one staff of a track. It holds from that bar until the next bar with
 /// another clef. Notes are frets, strings and sounding pitches, so no note changes; only the way the staff is drawn does. A drum track has no clef to choose.
 /// </summary>
 public sealed class SetClefCommand : IEditCommand
@@ -13,23 +13,26 @@ public sealed class SetClefCommand : IEditCommand
 
     private readonly int track;
     private readonly int barIndex;
+    private readonly int staffIndex;
     private readonly Clef clef;
     private readonly Ottavia ottava;
     private readonly bool remove;
     private List<(Bar Bar, Clef Clef, Ottavia Ottava)> before = [];
 
-    public SetClefCommand(int track, int barIndex, Clef clef, Ottavia ottava)
+    public SetClefCommand(int track, int barIndex, Clef clef, Ottavia ottava, int staff = 0)
     {
         this.track = track;
         this.barIndex = barIndex;
         this.clef = clef;
         this.ottava = ottava;
+        staffIndex = staff;
     }
 
-    private SetClefCommand(int track, int barIndex)
+    private SetClefCommand(int track, int barIndex, int staff)
     {
         this.track = track;
         this.barIndex = barIndex;
+        staffIndex = staff;
         remove = true;
     }
 
@@ -37,7 +40,7 @@ public sealed class SetClefCommand : IEditCommand
     public string Description => remove ? "Remove clef change" : $"Set clef {ClefTool.WordsOf(clef, ottava)}";
 
     /// <summary>The bar takes the clef of the bar before it.</summary>
-    public static SetClefCommand Remove(int track, int barIndex) => new(track, barIndex);
+    public static SetClefCommand Remove(int track, int barIndex, int staff = 0) => new(track, barIndex, staff);
 
     public EditResult Apply(Score score)
     {
@@ -62,7 +65,12 @@ public sealed class SetClefCommand : IEditCommand
             return EditResult.Refused("The first bar needs a clef.");
         }
 
-        var changes = staves.SelectMany(NewClefsOf).ToList();
+        if (staffIndex < 0 || staffIndex >= staves.Count)
+        {
+            return EditResult.Refused("The track has no such staff.");
+        }
+
+        var changes = NewClefsOf(staves[staffIndex]).ToList();
         if (changes.Count == 0)
         {
             return EditResult.Refused(remove ? $"Bar {barIndex + 1} has no clef change of its own." : $"Bar {barIndex + 1} has this clef already.");
@@ -70,7 +78,7 @@ public sealed class SetClefCommand : IEditCommand
 
         before = changes.Select(change => (change.Bar, change.Bar.Clef, change.Bar.ClefOttava)).ToList();
         changes.ForEach(change => (change.Bar.Clef, change.Bar.ClefOttava) = (change.Clef, change.Ottava));
-        return EditResult.Done(changes.Select(change => (int)change.Bar.Index).Distinct().ToList());
+        return EditResult.Done(changes.Select(change => (int)change.Bar.Index).ToList());
     }
 
     public void Undo(Score score) => before.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (old.Clef, old.Ottava));
@@ -145,7 +153,7 @@ public static class ClefTool
     public static EditResult RunTrack(EditorScreen screen, ToolValues values)
     {
         var (clef, ottava) = Pick(values.Text(ClefKey));
-        return screen.Apply(new SetClefCommand(screen.Cursor.Track, 0, clef, ottava));
+        return screen.Apply(new SetClefCommand(screen.Cursor.Track, 0, clef, ottava, StaffOf(screen)));
     }
 
     public static EditResult RunBar(EditorScreen screen, ToolValues values)
@@ -154,11 +162,11 @@ public static class ClefTool
         string words = values.Text(ClefKey);
         if (words == SameAsBefore)
         {
-            return screen.Apply(SetClefCommand.Remove(screen.Cursor.Track, bar));
+            return screen.Apply(SetClefCommand.Remove(screen.Cursor.Track, bar, StaffOf(screen)));
         }
 
         var (clef, ottava) = Pick(words);
-        return screen.Apply(new SetClefCommand(screen.Cursor.Track, bar, clef, ottava));
+        return screen.Apply(new SetClefCommand(screen.Cursor.Track, bar, clef, ottava, StaffOf(screen)));
     }
 
     private static (Clef Clef, Ottavia Ottava) Pick(string words)
@@ -167,7 +175,11 @@ public static class ClefTool
         return choice.Words is null ? (Clef.G2, Ottavia.Regular) : (choice.Clef, choice.Ottava);
     }
 
-    private static Bar BarOf(EditorScreen screen, int bar) => screen.Score.Tracks[screen.Cursor.Track].Staves[0].Bars[bar];
+    private static Bar BarOf(EditorScreen screen, int bar) => screen.Score.Tracks[screen.Cursor.Track].Staves[StaffOf(screen)].Bars[bar];
+
+    /// <summary>The staff the windows work on: that of the selected beat of the cursor's track, else the cursor's.</summary>
+    private static int StaffOf(EditorScreen screen) =>
+        screen.Selection.Items.Select(item => item.Position).FirstOrDefault(position => position.Track == screen.Cursor.Track)?.Staff ?? screen.Cursor.StaffIndex;
 
     /// <summary>The window's words for the bar's clef; a clef the window does not offer shows as Treble.</summary>
     private static string ChoiceOf(Bar bar) => OfferedWords(bar.Clef, bar.ClefOttava) ?? Treble;

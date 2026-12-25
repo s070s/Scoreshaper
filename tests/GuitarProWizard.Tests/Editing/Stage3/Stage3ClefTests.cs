@@ -208,4 +208,46 @@ public class Stage3ClefTests
         Assert.Equal(4, heads.Count);
         Assert.Equal(heads.Select(head => (int?)head.Note.RealValue), pitches);
     }
+
+    private static Score TwoStaffPiano()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 c5 c3 e4 g2 | c5 c3 e4 g2 |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        return score;
+    }
+
+    private static string StaffClefs(Score score) =>
+        string.Join(" / ", score.Tracks[0].Staves.Select(staff => string.Join(",", staff.Bars.Select(bar => bar.Clef))));
+
+    [Fact]
+    public void OnATwoStaffTrack_OnlyTheNamedStaffChanges_KeptByASave_AndUndone()
+    {
+        string applied = AssertKeptByASaveAndUndoneByUndo(TwoStaffPiano(), new SetClefCommand(0, 0, Clef.G2, Ottavia.Regular, staff: 1), StaffClefs);
+
+        Assert.Equal("G2,G2 / G2,G2", applied);
+        var unchanged = new SetClefCommand(0, 0, Clef.G2, Ottavia.Regular).Apply(TwoStaffPiano());
+        Assert.Equal("Bar 1 has this clef already.", unchanged.Message);
+    }
+
+    [Fact]
+    public void TheClefWindows_UseTheStaffOfTheCursor()
+    {
+        using var screen = new EditorScreen(new EditorSong(TwoStaffPiano(), "", SongPlace.New, [], []));
+        screen.Cursor.GoToBar(0, staff: 1);
+        var opened = Typed(screen, EditorAction.TrackClef);
+
+        Assert.Equal("Bass", opened.Text(ClefTool.ClefKey));
+        Assert.Equal("Bar 1 has this clef already.", ClefTool.RunTrack(screen, opened).Message);
+        Assert.True(ClefTool.RunBar(screen, Typed(screen, EditorAction.ChangeClef, (ClefTool.BarKey, "2"), (ClefTool.ClefKey, "Treble"))).Success);
+        Assert.Equal("G2,G2 / F4,G2", StaffClefs(screen.Score));
+    }
+
+    [Fact]
+    public void TheClefWindows_UseTheStaffOfTheSelectedBeat_BeforeThatOfTheCursor()
+    {
+        using var screen = new EditorScreen(new EditorSong(TwoStaffPiano(), "", SongPlace.New, [], []));
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[1].Bars[0].Voices[0].Beats[1]);
+
+        Assert.Equal("Bass", Typed(screen, EditorAction.TrackClef).Text(ClefTool.ClefKey));
+    }
 }
