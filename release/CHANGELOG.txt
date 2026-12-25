@@ -156,6 +156,7 @@ Editing
 - Bend and vibrato and Pitch bend ramp leave drum hits alone and say so.
 - Play from bar starts at the bar you typed, also when a loop lies before it.
 - A track that is muted or soloed in the song file shows it, and Duplicate track copies the keyswitches too.
+- Changing the fret of a bent note that is held into the next one no longer leads to an error when you take the bend off, and the next note is drawn at its own height.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
