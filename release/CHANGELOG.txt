@@ -131,6 +131,9 @@ Editing
 - On a piano track a clef change touches only the staff you are in.
 - The Editor's page shows chord boxes in a row at the top, as the paper does.
 - Undo gives a song back exactly also with held drum hits, and with section marks that are empty or have blanks around their name.
+- The Tuning tool opens with the track you are in, never with the tuning of another instrument.
+- A warning about an edit is shown however you made the edit.
+- Copied music is still there after you close a song and open another.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -159,6 +162,7 @@ Piano roll
 - Fixed length percent above 100 says so when the next note leaves no room.
 - Join notes keeps the other notes of a chord, and names the bar when a note stands between.
 - Duplicate and Repeat start on a bar line, also where the time signature changes.
+- Delete bars, Insert bars, Bar time signature and Bar key signature open with your bar or the selected bars, and Delete and Insert say which bars will change.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -304,9 +308,12 @@ Results
 - Bar numbers on every bar also reach print, PDF and PNG.
 - Japanese, Chinese, Korean and similar letters print; letters that cannot be printed as written are named.
 - Sheets of all tracks of some songs no longer show the silent tracks on every line, so they have far fewer pages.
+- Song check counts strings as Guitar Pro does: 1 is the highest.
 
 Windows
 - Windows contrast themes keep their colours in the app.
+- The Editor keys page refuses keys that could never work, and says why.
+- Editor keys that change something say so to a screen reader: insert mode, voice, selection, copy, undo, loop, speed.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
