@@ -296,7 +296,7 @@ Results
 - Long texts break into lines, and tempo marks that follow each other quickly no longer print over each other.
 - Bar numbers on every bar also reach print, PDF and PNG.
 - Japanese, Chinese, Korean and similar letters print; letters that cannot be printed as written are named.
-- In a sheet of all tracks, tracks that are silent on a line are left out, so many sheets have far fewer pages.
+- Sheets of all tracks of some songs no longer show the silent tracks on every line, so they have far fewer pages.
 
 Windows
 - Windows contrast themes keep their colours in the app.
