@@ -1388,4 +1388,128 @@ public class NoteEntryTests
 
         Assert.Equal(expected, Written(start.Score, 1));
     }
+
+    private const string TripletNotes = "0.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |";
+    private const string TripletWithRest = "0.6.8 {tu 3} r.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |";
+    private const int TypedA = 45;
+
+    /// <summary>Each beat of the first bar as "pitches/length", with "t" for a tuplet beat and "g" for a grace beat.</summary>
+    private static string Written(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat =>
+        $"{(beat.Notes.Count == 0 ? "r" : string.Join("+", beat.Notes.Select(note => (int)note.RealValue)))}/{(int)beat.Duration}{(beat.TupletNumerator > 1 ? "t" : "")}{(beat.GraceType == GraceType.None ? "" : "g")}"));
+
+    private static EditResult Typed(Setup start, string key) => key switch
+    {
+        "letter" => start.Entry.TypeLetter('A'),
+        "digit" => start.Entry.TypeFret(5),
+        "enter" => start.Entry.EnterCursorPitch(),
+        _ => start.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(TypedA, 90)])),
+    };
+
+    private static void AssertOneUndoGivesTheSongBack(Setup start, Dictionary<string, string> before)
+    {
+        Assert.Equal(1, start.History.UndoSteps);
+        start.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Theory]
+    [InlineData(TripletNotes, "letter")]
+    [InlineData(TripletNotes, "digit")]
+    [InlineData(TripletNotes, "chord")]
+    [InlineData(TripletWithRest, "letter")]
+    [InlineData(TripletWithRest, "digit")]
+    [InlineData(TripletWithRest, "chord")]
+    public void TypingOverATripletBeat_PutsTheNoteInItsPlace_AndTheGroupStaysWhole(string bar, string key)
+    {
+        var start = Start(Song(bar), beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = Typed(start, key);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("40/8t 45/8t 43/8t r/4 r/2", Written(start.Score));
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
+
+    [Theory]
+    [InlineData(TripletNotes, 1, "40/8t r/8t 43/8t r/4 r/2")]
+    [InlineData("0.6.8 2.6.8 3.6.4 0.6.2 |", 0, "r/8 42/8 43/4 40/2")]
+    public void TheRestKey_OnATupletOrShorterNote_KeepsItsLength_AndMovesOn(string bar, int beat, string expected)
+    {
+        var start = Start(Song(bar), beat: beat);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.EnterRest();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Written(start.Score));
+        Assert.Equal(beat + 1, start.Cursor.Beat);
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
+
+    [Theory]
+    [InlineData("gr", "letter")]
+    [InlineData("gr", "enter")]
+    [InlineData("gr", "chord")]
+    [InlineData("gr ob", "letter")]
+    [InlineData("gr ob", "enter")]
+    [InlineData("gr ob", "chord")]
+    public void TypingOverAGraceNote_WritesOnTheSameGraceBeat(string grace, string key)
+    {
+        var start = Start(Song("0.6 3.6.8{" + grace + "} 2.6.4 4.6 5.6 |"), beat: 1);
+        start.Cursor.MoveTo(start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1], StaffKind.Standard, null, TypedA);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = Typed(start, key);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("40/4 45/8g 42/4 44/4 45/4", Written(start.Score));
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
+
+    [Fact]
+    public void TypingOverTheFirstOfTwoGraceNotes_ChangesThatOneOnly()
+    {
+        var start = Start(Song("0.6 3.6.16{gr} 5.6.16{gr} 2.6.4 4.6 5.6 |"), beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = Typed(start, "letter");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("40/4 45/16g 45/16g 42/4 44/4 45/4", Written(start.Score));
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
+
+    [Fact]
+    public void AChordPlayedOnADrumFlam_WritesOnTheGraceBeat()
+    {
+        var start = Start("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 38{gr} 38 r r |", beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+        string beatsBefore = Written(start.Score);
+
+        var result = start.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(36, 90)]));
+
+        Assert.True(result.Success, result.Message);
+        var beats = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.NotEqual(GraceType.None, beats[1].GraceType);
+        Assert.Single(beats[1].Notes);
+        var after = Written(start.Score).Split(' ');
+        Assert.Equal(beatsBefore.Split(' ').Where((_, index) => index != 1), after.Where((_, index) => index != 1));
+        Assert.Equal(after[0].Replace("/4", "/8g"), after[1]);
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
+
+    [Fact]
+    public void TheRestKey_OnAGraceNote_TakesItOut_AndTheCursorStaysOnTheMainNote()
+    {
+        var start = Start(Song("0.6 3.6.8{gr} 2.6.4 4.6 5.6 |"), beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.EnterRest();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("40/4 42/4 44/4 45/4", Written(start.Score));
+        Assert.Equal(1, start.Cursor.Beat);
+        AssertOneUndoGivesTheSongBack(start, before);
+    }
 }

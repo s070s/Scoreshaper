@@ -664,24 +664,17 @@ public sealed class RestCommand : RhythmCommand
 {
     private readonly Duration duration;
     private readonly bool insert;
-    private readonly bool isRefilled;
 
-    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration, bool insert, bool isRefilled = false) : base(positions)
+    private RestCommand(IReadOnlyList<BeatPosition> positions, Duration duration, bool insert) : base(positions)
     {
         this.duration = duration;
         this.insert = insert;
-        this.isRefilled = isRefilled;
     }
-
-    protected override bool KeepsNoteMarks => isRefilled;
 
     public override string Description => insert ? $"Insert rest {Name(duration)}" : $"Make rest {Name(duration)}";
 
     /// <summary>The beats lose their notes and get this length; the rest of their time becomes rests.</summary>
     public static RestCommand ToRest(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false);
-
-    /// <summary>As <see cref="ToRest"/>, for a note that is typed over the beat right after: the beat keeps the marks of its notes.</summary>
-    public static RestCommand ToRefill(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false, true);
 
     /// <summary>A rest of this length goes in front of the beat; the later beats move on, so the bar needs room.</summary>
     public static RestCommand Insert(BeatPosition position, Duration duration) => new([position], duration, true);
@@ -990,6 +983,7 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     public override string Description => leavesSpace ? "Delete rest" : "Delete notes";
 
+    private bool isTypedOver;
     /// <summary>Every beat becomes a rest of the same length; later notes keep their time.</summary>
     public static DeleteBeatsCommand LeaveRests(IReadOnlyList<BeatPosition> positions, bool keepsEmptyGraceBeats = false) =>
         new(positions) { KeepsEmptyGraceBeats = keepsEmptyGraceBeats };
@@ -1002,6 +996,14 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 
     protected override string Check(Beat beat)
     {
+    /// <summary>
+    /// As <see cref="LeaveRests"/>, for a note that is typed over the beat right after: the beat keeps its length, dots and tuplet and the marks of
+    /// its notes, and a grace beat stays to take the new note.
+    /// </summary>
+    public static DeleteBeatsCommand ForTypingOver(BeatPosition position) => new([position]) { KeepsEmptyGraceBeats = true, isTypedOver = true };
+
+    protected override bool KeepsNoteMarks => isTypedOver;
+
         // Empty space in a tuplet would leave a broken group, so only the rest-leaving delete may touch tuplets.
         if (leavesSpace)
         {

@@ -458,7 +458,9 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 - Enter on the staff goes on to the next beat. At the end of the song the next entry adds a bar in every track. When the note you
   wrote (with a letter, **Enter** or a MIDI keyboard) is held over the bar line, the cursor goes past the held part, so the next
   note does not cut it off. A note in a new bar or voice that is longer than the bar is held into the next bar too; a rest fills the bar.
-- Typing over a note keeps that note's length. A note typed on a rest, or as a new beat at the end of the song, gets the
+- Typing over a note keeps that note's length, dots and tuplet; typing over a grace note changes the grace note. The **R**
+  key makes a tuplet note or a note shorter than the chosen length a rest of its own length, and takes a grace note out.
+  A note typed on a rest, or as a new beat at the end of the song, gets the
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **+** and **-**

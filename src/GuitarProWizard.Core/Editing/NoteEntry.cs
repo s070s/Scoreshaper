@@ -343,11 +343,35 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return hasBeat ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
     }
 
-    /// <summary>Enters a rest of the current length at the cursor.</summary>
+    /// <summary>Enters a rest of the current length at the cursor; a grace note, a tuplet note or a shorter note becomes a rest where it stands.</summary>
     public EditResult EnterRest()
     {
         pending = null;
-        return Enter(null);
+        return IsNoteTheRestKeySilences ? SilenceBeat() : Enter(null);
+    }
+
+    /// <summary>Overwrite mode outside rhythm mode: a note that a rest of the chosen length could not simply take the place of.</summary>
+    private bool IsNoteTheRestKeySilences => !IsInsertMode && !IsRhythmMode && !cursor.IsAtEnd && cursor.HasActiveVoiceIn(cursor.Bar)
+        && cursor.CurrentBeat is { Notes.Count: > 0 } beat
+        && (beat.GraceType != GraceType.None || VoiceFlow.IsTuplet(beat) || RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) < RhythmCommand.Ticks(Length, 0));
+
+    private EditResult SilenceBeat()
+    {
+        bool isGrace = cursor.CurrentBeat!.GraceType != GraceType.None;
+        var result = history.Do(DeleteBeatsCommand.LeaveRests([cursor.Position!]));
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        cursor.Refresh();
+        // A grace note is gone altogether, so the cursor stands on its main note already.
+        if (!isGrace)
+        {
+            MovePastEntry();
+        }
+
+        return result;
     }
 
     /// <summary>Switches between rhythm and pitch mode. Back in pitch mode the cursor returns to the first rest of the rhythm; each typed note turns one rest into a note and keeps its length.</summary>
@@ -428,7 +452,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isNoteInNewPlace = makeNote is not null && goesIntoNewPlace;
         var position = new BeatPosition(cursor.Track, cursor.StaffIndex, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
         var steps = new List<IEditCommand>();
-        int keptDots = 0;
         if (addsBar)
         {
             steps.Add(new InsertBarsCommand(bar, 1));
@@ -452,15 +475,14 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest || isOnEmptySpace;
         if (!turnsRest && !keepsBeat && !isNoteInNewPlace)
         {
-            // A new note over an existing one keeps that note's length; its dots come back after the note is in.
+            // A new note over an existing one keeps that note's length, dots and tuplet.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
             // A rest cannot be held over a bar line: one that is longer than the new bar or voice fills it.
             bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar);
-            var emptied = replaced is null
+            IEditCommand emptied = replaced is null
                 ? RestCommand.ToRest([position], isTooLongForNewPlace ? Duration.Whole : Length)
-                : RestCommand.ToRefill([position], replaced.Duration);
+                : DeleteBeatsCommand.ForTypingOver(position);
             steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : emptied);
-            keptDots = replaced is null ? 0 : (int)replaced.Dots;
         }
 
         bool needsLongerSpace = isOnEmptySpace && UseEmptySpaceCommand.SpaceTicks(cursor.CurrentBeat!) < RhythmCommand.Ticks(Length, 0);
@@ -478,11 +500,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         if (isNoteInNewPlace)
         {
             steps.Add(new SetLengthCommand([position], Length, dots: 0));
-        }
-
-        if (keptDots > 0)
-        {
-            steps.Add(new DotCommand([position], keptDots));
         }
 
         if (note is not null && keepsBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 } rest)
@@ -540,6 +557,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// </summary>
     private List<IEditCommand> EntryLengthSteps(BeatPosition position, Beat rest)
     {
+        // The note takes the place of a tuplet rest as it is: a length change would break the group.
+        if (VoiceFlow.IsTuplet(rest))
+        {
+            return [];
+        }
+
         var steps = new List<IEditCommand>();
         if (rest.Dots > 0)
         {
