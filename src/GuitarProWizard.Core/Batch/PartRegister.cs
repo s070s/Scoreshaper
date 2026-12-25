@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Text;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
@@ -74,6 +76,9 @@ public sealed class PartRegister
 
     /// <summary>True when the list has lines of another version only: a new list is started and riffs can be saved once more.</summary>
     public bool StartsNewList => earlierRuns.Count == 0 && otherVersionLines.Any(columns => File.Exists(FullPath(columns[3])));
+
+    /// <summary>A list with no lines, for a run that could not read the real one.</summary>
+    public static PartRegister Empty(string outputFolder, string inputFolder) => new(outputFolder, inputFolder, [], []);
 
     /// <summary>Reads the parts kept by earlier runs; entries whose file was deleted since are forgotten.</summary>
     /// <param name="inputFolder">The songs folder, to see which songs are gone ("" when only the list is rewritten).</param>
@@ -246,6 +251,8 @@ public sealed class PartRegister
             .Select(entry => string.Join(Separator, FirstColumn(entry.Instrument), entry.Music, entry.Description, entry.RelativeFile));
         var untouchedLines = otherVersionLines.Where(columns => !musicByFile.Contains(FullPath(columns[3])))
             .Select(columns => string.Join(Separator, columns));
-        File.WriteAllLines(path, lines.Concat(untouchedLines).ToList());
+        // Swapped in whole, so a full disk never leaves half a list. A name with half an emoji is written too.
+        string text = string.Concat(lines.Concat(untouchedLines).Select(line => line + Environment.NewLine));
+        SafeFile.WriteAllText(path, text, new UTF8Encoding(false));
     }
 }

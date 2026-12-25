@@ -20,6 +20,9 @@ public static class ErrorText
     private const int HandleDiskFullCode = 0x27; // ERROR_HANDLE_DISK_FULL
     private const int SharingViolationCode = 32; // ERROR_SHARING_VIOLATION
     private const int LockViolationCode = 33; // ERROR_LOCK_VIOLATION
+    private const int NotReadyCode = 21; // ERROR_NOT_READY
+    private const int DeviceGoneCode = 55; // ERROR_DEV_NOT_EXIST
+    private const int DeviceNotConnectedCode = 1167; // ERROR_DEVICE_NOT_CONNECTED
     private const int WindowsErrorMask = 0xFFFF;
 
     /// <summary>"The song could not be written: it is read-only or open in another program. Close it in the other program, then try again."</summary>
@@ -36,15 +39,23 @@ public static class ErrorText
         return error switch
         {
             InvalidDataException when ReadFailures.IsFromScoreShaper(error) => error.Message,
-            _ when code is DiskFullCode or HandleDiskFullCode => "the disk is full. Free up some space, then try again.",
+            _ when IsDiskFull(error) => "the disk is full. Free up some space, then try again.",
             _ when code is SharingViolationCode or LockViolationCode => InUse,
             UnauthorizedAccessException => InUse,
-            DirectoryNotFoundException or DriveNotFoundException => "the folder or drive is not there any more. Check that it is connected, or choose another folder.",
+            _ when IsDriveMissing(error) => "the folder or drive is not there any more. Check that it is connected, or choose another folder.",
             FileNotFoundException => "the file is not there any more. Check that it was not moved or deleted, then try again.",
             PathTooLongException => "the path is too long. Choose a folder with a shorter path.",
             _ => $"an unexpected problem. {nextStepWhenUnknown}",
         };
     }
+
+    /// <summary>True when no further file can be written either: the disk is full, or the drive or folder is gone.</summary>
+    public static bool IsFullDiskOrMissingDrive(Exception error) => IsDiskFull(error) || IsDriveMissing(error);
+
+    private static bool IsDiskFull(Exception error) => (error.HResult & WindowsErrorMask) is DiskFullCode or HandleDiskFullCode;
+
+    private static bool IsDriveMissing(Exception error) => error is DirectoryNotFoundException or DriveNotFoundException
+        || (error is IOException && (error.HResult & WindowsErrorMask) is NotReadyCode or DeviceGoneCode or DeviceNotConnectedCode);
 
     private static string NamedFile(Exception error) =>
         error.Data[PathKey] is string path && path.Length > 0 ? $" ({Path.GetFileName(path)})" : "";

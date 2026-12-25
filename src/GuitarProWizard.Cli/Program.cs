@@ -144,6 +144,12 @@ public static class Program
             Console.WriteLine($"Report: {result.ReportFolder}");
         }
 
+        // A run that stopped itself (full disk, drive gone) has songs that failed; the user did not stop it.
+        if (result.StoppedBecause.Length > 0)
+        {
+            return ExitSomeFilesFailed;
+        }
+
         if (result.WasCancelled)
         {
             return ExitStopped;

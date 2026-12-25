@@ -29,11 +29,14 @@ public sealed partial class BatchProcessor
 
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
+    private readonly Action<string, byte[]>? writeFile;
 
     /// <param name="songLimit">Songs one Process run may save; null = the edition's limit (none in the full version).</param>
-    public BatchProcessor(Func<TimeSpan>? clockOverride = null, int? songLimit = null)
+    /// <param name="writeFile">Writes a new file of a part; null = to the disk (a test puts a full disk here).</param>
+    public BatchProcessor(Func<TimeSpan>? clockOverride = null, int? songLimit = null, Action<string, byte[]>? writeFile = null)
     {
         this.clockOverride = clockOverride;
+        this.writeFile = writeFile;
         this.songLimit = songLimit ?? ProductInfo.SongsPerRunLimit;
     }
 
@@ -52,7 +55,7 @@ public sealed partial class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession, writeFile).Run(cancellationToken));
     }
 
     /// <summary>State of one run; all counters change under one lock.</summary>
@@ -72,6 +75,9 @@ public sealed partial class BatchProcessor
         private string currentFile = "";
         private int nextCheckpoint;
         private CancellationToken token;
+        /// <summary>Cancelled by the user's Stop, or by the run itself when nothing more can be written.</summary>
+        private CancellationTokenSource? stop;
+        private string stoppedBecause = "";
         private readonly List<string> unreadableFolders = [];
         private readonly SkippedFiles notRead = new();
         private readonly HashSet<string>? onlyFiles;
@@ -82,18 +88,22 @@ public sealed partial class BatchProcessor
         private readonly int? songLimit;
         private int leftOutByLimit;
         private readonly WatchSession? watchSession;
+        private readonly Action<string, byte[]>? writeFile;
         // Shared by the rounds of a Demo run, so two songs never take the same output name.
         private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>The list of the files this run writes; null in a Preview.</summary>
         private WrittenList? writtenList;
         private string reportFolder = "";
+        private bool isRegisterUnread;
+        private string registerNotice = "";
         private DateTime startedAt;
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession, Action<string, byte[]>? writeFile)
         {
             this.watchSession = watchSession;
+            this.writeFile = writeFile;
             this.settings = settings;
             this.previewOnly = previewOnly;
             this.progress = progress;
@@ -106,7 +116,9 @@ public sealed partial class BatchProcessor
 
         public BatchResult Run(CancellationToken cancellationToken)
         {
-            token = cancellationToken;
+            using var runStop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            stop = runStop;
+            token = runStop.Token;
             startedAt = DateTime.Now;
             writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
@@ -148,7 +160,7 @@ public sealed partial class BatchProcessor
 
             songRanks = SongOrder.RanksOf(reports);
             SendSongsSkippedBeforeTheRun();
-            register = settings.Duplicates.AcrossSongs ? PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder) : null;
+            register = settings.Duplicates.AcrossSongs ? LoadRegister() : null;
             if (register is { StartsNewList: true })
             {
                 log.Write("The list of saved riffs was made by another version of ScoreShaper, so a new list is started: riffs saved before can be saved once more.");
@@ -173,7 +185,7 @@ public sealed partial class BatchProcessor
                 LibraryChecks.NameKeptSongs(reports, log, earlierSongs);
             }
 
-            SavePartIndex();
+            TrySavePartIndex();
 
             SendSongsSkippedAfterTheRun(statusesBefore);
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
@@ -315,6 +327,53 @@ public sealed partial class BatchProcessor
                     part.ReplacedFiles = before.ReplacedFiles;
                 }
             }
+        }
+
+        /// <summary>A list that cannot be read is left as it is; the run then knows of no riffs saved before.</summary>
+        private PartRegister LoadRegister()
+        {
+            try
+            {
+                return PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                isRegisterUnread = true;
+                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be read, so riffs saved before can be saved once more");
+                return PartRegister.Empty(settings.Output.OutputFolder, settings.Input.InputFolder);
+            }
+        }
+
+        /// <summary>The songs' files are saved by now, so a list that cannot be written only gives a notice.</summary>
+        private void TrySavePartIndex()
+        {
+            // Saving over a list that was not read would lose all its lines.
+            if (isRegisterUnread)
+            {
+                return;
+            }
+
+            try
+            {
+                SavePartIndex();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                registerNotice = ErrorText.Describe(error, $"The list of saved riffs ({PartRegister.IndexFileName}) could not be saved");
+            }
+        }
+
+        private void StopForTheDisk(Exception error)
+        {
+            lock (gate)
+            {
+                if (stoppedBecause.Length == 0)
+                {
+                    stoppedBecause = ErrorText.Reason(error);
+                }
+            }
+
+            stop!.Cancel();
         }
 
         /// <summary>Writes the list of saved riffs. With "Also across songs" off an existing list only loses the lines that are out of date.</summary>
@@ -513,7 +572,7 @@ public sealed partial class BatchProcessor
 
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
             new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index].RelativePath),
-                IsUsersFile());
+                IsUsersFile(), writeFile, StopForTheDisk);
 
         private NoteWritten? NoteWrittenFor(string song) =>
             writtenList == null ? null : (path, bytes, bars) => writtenList.Add(path, bytes, song, bars);
@@ -596,6 +655,7 @@ public sealed partial class BatchProcessor
                 Skipped = reports.Count(report => report.Status == FileStatus.Skipped),
                 Cancelled = reports.Count(report => report.Status == FileStatus.Cancelled),
                 WasCancelled = token.IsCancellationRequested,
+                StoppedBecause = stoppedBecause,
                 Elapsed = clock(),
                 WorkPerSecond = estimator.AverageSpeed(),
             };
@@ -605,6 +665,11 @@ public sealed partial class BatchProcessor
             if (leftOutByLimit > 0 && songLimit is int limit)
             {
                 result.AddNotice(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit), NoticeAction.Buy);
+            }
+
+            if (registerNotice.Length > 0)
+            {
+                result.Notices.Add(registerNotice);
             }
 
             AddWatchLines(result);
@@ -788,7 +853,11 @@ public sealed partial class BatchProcessor
                 result.AddNotice(result.FailedNotice(), NoticeAction.ShowFailed);
             }
 
-            if (result.WasCancelled && result.Cancelled > 0)
+            if (result.StoppedBecause.Length > 0)
+            {
+                result.Notices.Add(DiskStoppedNotice(result));
+            }
+            else if (result.WasCancelled && result.Cancelled > 0)
             {
                 result.Notices.Add(StoppedNotice(result));
             }
@@ -800,7 +869,18 @@ public sealed partial class BatchProcessor
             }
         }
 
-        private static string StoppedNotice(BatchResult result)
+        private static string StoppedNotice(BatchResult result) =>
+            $"Stopped by you: {string.Join(", ", StoppedSongs(result))}. Finished files are kept.";
+
+        /// <summary>The one notice about a disk that is full or gone.</summary>
+        private static string DiskStoppedNotice(BatchResult result)
+        {
+            var sentences = StoppedSongs(result);
+            string songs = sentences.Count > 0 ? $" {string.Join(", ", sentences)}." : "";
+            return $"The run stopped: {result.StoppedBecause}{songs} Finished files are kept.";
+        }
+
+        private static List<string> StoppedSongs(BatchResult result)
         {
             int partly = result.PartlyWritten;
             int notStarted = result.Cancelled - partly;
@@ -817,7 +897,7 @@ public sealed partial class BatchProcessor
                 sentences.Add($"{songs} not started");
             }
 
-            return $"Stopped by you: {string.Join(", ", sentences)}. Finished files are kept.";
+            return sentences;
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)

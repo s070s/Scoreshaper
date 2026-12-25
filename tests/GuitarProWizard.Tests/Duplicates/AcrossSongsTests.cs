@@ -494,6 +494,70 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(FileStatus.Skipped, result.Files.Single(file => file.RelativePath == "b.gp").Status);
     }
 
+    private static string[] RiffFileNames(string output) => RiffFiles(output).Select(path => Path.GetFileName(path)).Order().ToArray();
+
+    private static void KeepCopies(WizardSettings settings, KeepWhichCopies keep, int copies)
+    {
+        settings.Duplicates.Keep = keep;
+        settings.Duplicates.CopiesToKeep = copies;
+        settings.Run.ParallelFiles = false;
+    }
+
+    [Fact]
+    public async Task KeepLastTwoCopies_RunAgainWithOverwrite_KeepsTheSameFiles()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        WriteSong(input, "b.gp", $"{Riff} |");
+        WriteSong(input, "c.gp", $"{Riff} |");
+        await RunAgain(input, output, settings => KeepCopies(settings, KeepWhichCopies.Last, 2));
+        string[] firstFiles = RiffFileNames(output);
+
+        var second = await RunAgain(input, output, settings => KeepCopies(settings, KeepWhichCopies.Last, 2));
+
+        Assert.Equal(["b - Guitar - bar 001.gp", "c - Guitar - bar 001.gp"], firstFiles);
+        Assert.Equal(firstFiles, RiffFileNames(output));
+        // The file of the left-out repeat is gone: it is neither an old file nor the user's own.
+        Assert.All(second.Files, file => Assert.Empty(file.Warnings));
+        var saved = SavedResults.Read(output);
+        Assert.All(RiffFiles(output), path => Assert.True(saved.IsUntouched(path), path));
+    }
+
+    [Theory]
+    [InlineData(KeepWhichCopies.First, 2, "a.gp")]
+    [InlineData(KeepWhichCopies.Last, 1, "c.gp")]
+    public async Task SongAddedLater_TheWantedNumberOfCopiesStays_AndTheListNamesOne(KeepWhichCopies keep, int copies, string added)
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "b.gp", $"{Riff} |");
+        if (copies == 2)
+        {
+            WriteSong(input, "bb.gp", $"{Riff} |");
+        }
+
+        await RunAgain(input, output, settings => KeepCopies(settings, keep, copies));
+        WriteSong(input, added, $"{Riff} |");
+
+        await RunAgain(input, output, settings => KeepCopies(settings, keep, copies));
+
+        Assert.Equal(copies, RiffFiles(output).Length);
+        string listed = IndexLines(output).Single().Split('\t')[3];
+        Assert.True(File.Exists(Path.Combine(output, listed)), listed);
+    }
+
+    [Fact]
+    public async Task ListOfRiffs_ANameWithHalfAnEmoji_IsStillSaved()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, "a.gp", $"{Riff} |");
+        var result = await RunAgain(input, output);
+        result.Files.Single().RelativePath = "a\uD83D.gp";
+
+        PartRegister.Load(output).Save(output, result.Files);
+
+        Assert.Single(IndexLines(output));
+    }
+
     private static async Task<BatchResult> Run(string input, string output, OutputFormat format = OutputFormat.GuitarPro)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);

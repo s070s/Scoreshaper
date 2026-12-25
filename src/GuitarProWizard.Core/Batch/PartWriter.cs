@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
@@ -29,7 +30,7 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null,
-    NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null)
+    NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "The files already exist.";
@@ -86,29 +87,72 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             }
         }
 
-        bool anyWritten = false;
-        foreach (var variant in variants)
+        var files = new List<PartFile>();
+        try
         {
-            // The speed-up file already has its own speed in every round.
-            var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score, report) : score;
-            int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
-            var outcome = (Problem: "", Wrote: false);
-            var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
-            TempoScaler.WithSpeed(variantScore, speed, () => outcome = WriteFiles(variantScore, variant.Paths, report, variantHeading, songBook, speed));
-            if (outcome.Problem.Length > 0)
+            string variantProblem = StageVariants(score, variants, report, heading, songBook != null, files);
+            if (variantProblem.Length > 0)
             {
-                Fail(report, outcome.Problem);
+                Fail(report, variantProblem);
                 return;
             }
 
-            anyWritten |= outcome.Wrote;
+            CheckOldFilesAreFree(files);
+            PublishFiles(files, report, songBook);
+        }
+        catch
+        {
+            RemoveNewFiles(files, report);
+            throw;
+        }
+        finally
+        {
+            DeleteTemporaryFiles(files);
         }
 
+        bool anyWritten = report.Outputs.Any(output => !IsSkippedOutputText(output));
         report.Status = anyWritten ? FileStatus.Success : FileStatus.Skipped;
         if (!anyWritten)
         {
             report.Reason = ExistsReason;
         }
+    }
+
+    /// <summary>
+    /// One planned file of a part. FinalPath null = left alone because it exists. A Guitar Pro, MIDI, MusicXML or text file
+    /// holds the Bytes waiting under its temporary name; a sheet holds what it is drawn from.
+    /// </summary>
+    private sealed record PartFile(string PlannedPath, string? FinalPath)
+    {
+        public byte[]? Bytes { get; init; }
+        public SheetJob? Sheet { get; init; }
+        /// <summary>True when a file was there before this run wrote over it.</summary>
+        public bool ReplacedAFile { get; set; }
+        /// <summary>True once the new file has its final name.</summary>
+        public bool IsMoved { get; set; }
+    }
+
+    private sealed record SheetJob(byte[] GuitarProBytes, SheetHeading Heading, Score? ReadPart, int Speed);
+
+    /// <summary>Writes and checks every file of every speed under its temporary name; "" or the reason the part failed.</summary>
+    private string StageVariants(Score score, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading,
+        bool hasSongBook, List<PartFile> files)
+    {
+        foreach (var variant in variants)
+        {
+            // The speed-up file already has its own speed in every round.
+            var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score, report) : score;
+            int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
+            string problem = "";
+            var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
+            TempoScaler.WithSpeed(variantScore, speed, () => problem = StageFiles(variantScore, variant.Paths, report, variantHeading, speed, hasSongBook, files));
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
     }
 
     /// <summary>
@@ -129,14 +173,13 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         return built.Score;
     }
 
-    /// <summary>Writes one file per path; Problem is "" or the reason the part failed.</summary>
-    private (string Problem, bool Wrote) WriteFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading,
-        SongSheetBook? songBook, int speed)
+    /// <summary>Prepares one file per path; "" or the reason the part failed.</summary>
+    private string StageFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading, int speed,
+        bool hasSongBook, List<PartFile> files)
     {
         byte[]? guitarProBytes = null;
         // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
         Score? readPart = null;
-        bool wrote = false;
         var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         var finalPaths = FileNamer.ResolveConflicts(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile);
         for (int index = 0; index < plannedPaths.Count; index++)
@@ -147,86 +190,182 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             report.PlannedFiles.Add(plannedPath);
             report.PlannedFiles.Add(finalPath ?? plannedPath);
             string extension = Path.GetExtension(plannedPath);
-            bool isSheet = extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase);
-            if (finalPath == null)
+            if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {
-                report.Outputs.Add(SkippedOutputText(plannedPath));
-                report.ExistingFiles.Add(plannedPath);
-                bool bookWantsIt = songBook?.Wants(speed) == true && (speed == PracticeSpeeds.FullSpeed || !fullSpeedSheetComes);
-                if (isSheet && bookWantsIt)
+                // A sheet that is left alone is still drawn when the song's PDF needs it.
+                bool bookMayWantIt = hasSongBook && (speed == PracticeSpeeds.FullSpeed || !fullSpeedSheetComes);
+                SheetJob? job = null;
+                if (finalPath != null || bookMayWantIt)
                 {
-                    // The part's own sheet is left alone, but the song's PDF still needs it.
+                    // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
                     guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                    WriteSheet(null, guitarProBytes, heading, report, readPart, songBook, speed);
-                    readPart = null;
+                    job = new SheetJob(guitarProBytes, heading, readPart, speed);
                 }
 
-                continue;
-            }
-
-            // A file that exists here is either written over by Overwrite or one this song made earlier (watch folder).
-            bool existedBefore = File.Exists(finalPath) && ownedPaths?.Contains(finalPath) == true;
-            if (isSheet)
-            {
-                // The sheet is made from exactly the bytes of the part's Guitar Pro file at this speed.
-                guitarProBytes ??= GuitarProWriter.ToBytes(score);
-                bool sheetWritten = WriteSheet(finalPath, guitarProBytes, heading, report, readPart, songBook, speed);
-                report.ReplacedFiles |= sheetWritten && existedBefore;
-                wrote |= sheetWritten;
+                files.Add(new PartFile(plannedPath, finalPath) { Sheet = job });
                 readPart = null;
                 continue;
             }
 
-            if (IsConvertedFormat(extension))
+            if (finalPath == null)
             {
-                string convertProblem = WriteConverted(finalPath, extension, score, report);
-                if (convertProblem.Length > 0)
-                {
-                    return (convertProblem, wrote);
-                }
-
-                report.Outputs.Add(finalPath);
-                report.ReplacedFiles |= existedBefore;
-                wrote = true;
+                files.Add(new PartFile(plannedPath, null));
                 continue;
             }
 
-            bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
-            byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
-            string problem = WriteValidated(finalPath, bytes,
-                written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected, out readPart));
-            if (problem.Length > 0)
+            string problem;
+            if (IsConvertedFormat(extension))
             {
-                return (problem, wrote);
+                problem = StageConverted(plannedPath, finalPath, score, report, files);
+            }
+            else
+            {
+                bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
+                byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
+                files.Add(new PartFile(plannedPath, finalPath) { Bytes = bytes });
+                problem = Stage(finalPath, bytes,
+                    written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected, out readPart));
             }
 
-            report.Outputs.Add(finalPath);
-            report.ReplacedFiles |= existedBefore;
-            wrote = true;
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
         }
 
-        return ("", wrote);
+        return "";
+    }
+
+    /// <summary>A replaced file that is read-only or open in another program is found before any old file is touched.</summary>
+    private static void CheckOldFilesAreFree(List<PartFile> files)
+    {
+        var replaced = files.Where(file => file.Bytes != null && File.Exists(file.FinalPath));
+        foreach (var file in replaced.Where(file => !SongSaver.IsFree(file.FinalPath!)))
+        {
+            throw SafeFile.Denied(file.FinalPath!, new IOException("The file cannot be opened for writing."));
+        }
+    }
+
+    /// <summary>Gives the checked files their names, then draws the sheets; the report lists them in the planned order.</summary>
+    private void PublishFiles(List<PartFile> files, PartReport report, SongSheetBook? songBook)
+    {
+        foreach (var file in files.Where(file => file.Bytes != null))
+        {
+            file.ReplacedAFile = File.Exists(file.FinalPath);
+            Publish(file.FinalPath!, file.Bytes!);
+            file.IsMoved = true;
+        }
+
+        foreach (var file in files)
+        {
+            if (file.Sheet != null)
+            {
+                PublishSheet(file, file.Sheet, report, songBook);
+            }
+            else if (file.FinalPath == null)
+            {
+                report.Outputs.Add(SkippedOutputText(file.PlannedPath));
+                report.ExistingFiles.Add(file.PlannedPath);
+            }
+            else
+            {
+                report.Outputs.Add(file.FinalPath);
+                report.ReplacedFiles |= IsOwnReplacedFile(file);
+            }
+        }
+    }
+
+    /// <summary>A file that exists here is either written over by Overwrite or one this song made earlier (watch folder).</summary>
+    private bool IsOwnReplacedFile(PartFile file) => file.ReplacedAFile && ownedPaths?.Contains(file.FinalPath!) == true;
+
+    private void PublishSheet(PartFile file, SheetJob job, PartReport report, SongSheetBook? songBook)
+    {
+        if (file.FinalPath == null)
+        {
+            report.Outputs.Add(SkippedOutputText(file.PlannedPath));
+            report.ExistingFiles.Add(file.PlannedPath);
+            if (songBook?.Wants(job.Speed) == true)
+            {
+                // The part's own sheet is left alone, but the song's PDF still needs it.
+                WriteSheet(null, job.GuitarProBytes, job.Heading, report, job.ReadPart, songBook, job.Speed);
+            }
+
+            return;
+        }
+
+        file.ReplacedAFile = File.Exists(file.FinalPath);
+        bool sheetWritten = WriteSheet(file.FinalPath, job.GuitarProBytes, job.Heading, report, job.ReadPart, songBook, job.Speed);
+        file.IsMoved = sheetWritten;
+        report.ReplacedFiles |= sheetWritten && IsOwnReplacedFile(file);
+    }
+
+    /// <summary>
+    /// A failed part keeps no file it made where there was none; only files this run moved into place are touched. One
+    /// that took the place of an older file stays, because the older one is gone.
+    /// </summary>
+    private static void RemoveNewFiles(List<PartFile> files, PartReport report)
+    {
+        foreach (var file in files.Where(file => file.IsMoved))
+        {
+            if (file.ReplacedAFile)
+            {
+                report.Warnings.Add($"Already written over the older file, so it stays: {file.FinalPath}");
+                continue;
+            }
+
+            TryDelete(file.FinalPath!);
+        }
+
+        report.Outputs.Clear();
+    }
+
+    private static void DeleteTemporaryFiles(List<PartFile> files)
+    {
+        foreach (var file in files.Where(file => file.Bytes != null && !file.IsMoved))
+        {
+            TryDelete(file.FinalPath + TemporarySuffix);
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more can be done; the reason of the part matters more.
+        }
     }
 
     private static bool IsConvertedFormat(string extension) =>
         extension.Equals(MusicXmlWriter.Extension, StringComparison.OrdinalIgnoreCase) || extension.Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Writes the MusicXML file (what it cannot hold goes into the part's warnings) or the text tab file (every string track) of the part; "" or the reason the part failed.
+    /// Prepares the MusicXML file (what it cannot hold goes into the part's warnings) or the text tab file (every string track) of the part; "" or the reason the part failed.
     /// </summary>
-    private string WriteConverted(string finalPath, string extension, Score score, PartReport report)
+    private string StageConverted(string plannedPath, string finalPath, Score score, PartReport report, List<PartFile> files)
     {
-        if (extension.Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
+        if (Path.GetExtension(finalPath).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
         {
             string text = TextTabWriter.WriteAll(score);
-            return text.Length == 0 ? NoStringTrack : WriteValidated(finalPath, TextTabWriter.ToBytes(text), OutputValidator.CheckTextTab);
+            if (text.Length == 0)
+            {
+                return NoStringTrack;
+            }
+
+            byte[] tab = TextTabWriter.ToBytes(text);
+            files.Add(new PartFile(plannedPath, finalPath) { Bytes = tab });
+            return Stage(finalPath, tab, OutputValidator.CheckTextTab);
         }
 
         try
         {
             var written = MusicXmlWriter.Write(score);
             report.Warnings.AddRange(written.Notices);
-            return WriteValidated(finalPath, written.Bytes, bytes => OutputValidator.CheckMusicXml(bytes, score.Tracks.Count));
+            files.Add(new PartFile(plannedPath, finalPath) { Bytes = written.Bytes });
+            return Stage(finalPath, written.Bytes, bytes => OutputValidator.CheckMusicXml(bytes, score.Tracks.Count));
         }
         catch (InvalidDataException error)
         {
@@ -249,9 +388,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             sheet = SheetWriter.Make(guitarProBytes, heading, settings.Sheets.WithConcertPitch(settings.Editor.ConcertPitch), readPart, sheetFamilies, sheetSongBars);
             problem = finalPath == null ? "" : WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
         }
-        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
+        catch (Exception error) when (IsOnlyTheSheetsProblem(error))
         {
-            // An IOException is, for example, a sheet of an earlier run that is still open in a PDF viewer.
+            // For example a sheet of an earlier run that is still open in a PDF viewer, or a read-only one.
             problem = ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
         }
 
@@ -285,6 +424,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     public string WriteSongSheet(string finalPath, SheetFile sheet) =>
         WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
 
+    /// <summary>
+    /// True when a PDF could not be made for a reason of its own. A full disk or a missing drive is not one: every
+    /// further file would fail too, so it goes on to stop the run.
+    /// </summary>
+    public static bool IsOnlyTheSheetsProblem(Exception error) =>
+        error is InvalidDataException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException
+        && !ErrorText.IsFullDiskOrMissingDrive(error);
+
     private static string JoinDetails(string details, string more) => details.Length > 0 ? $"{details} · {more}" : more;
 
     /// <summary>True for an Outputs entry that only says a file was left alone ("name.gp (exists, skipped)").</summary>
@@ -295,44 +442,49 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>Writes to a temporary file, checks it, then renames: no half-written outputs.</summary>
     private string WriteValidated(string finalPath, byte[] bytes, Func<byte[], string> check)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
-        string temporaryPath = finalPath + TemporarySuffix;
-        File.WriteAllBytes(temporaryPath, bytes);
-        if (settings.Run.ValidateOutputs)
-        {
-            byte[] written = File.ReadAllBytes(temporaryPath);
-            string problem = check(written);
-            if (problem.Length > 0)
-            {
-                File.Delete(temporaryPath);
-                return problem;
-            }
-        }
-
         try
         {
-            File.Move(temporaryPath, finalPath, overwrite: true);
+            string problem = Stage(finalPath, bytes, check);
+            if (problem.Length == 0)
+            {
+                Publish(finalPath, bytes);
+            }
+
+            return problem;
+        }
+        finally
+        {
+            // After the rename there is none; after a failed check or a full disk it must not stay.
+            TryDelete(finalPath + TemporarySuffix);
+        }
+    }
+
+    /// <summary>Writes the temporary file and checks it; "" or what is wrong with it.</summary>
+    private string Stage(string finalPath, byte[] bytes, Func<byte[], string> check)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
+        string temporaryPath = finalPath + TemporarySuffix;
+        (writeFile ?? File.WriteAllBytes)(temporaryPath, bytes);
+        return settings.Run.ValidateOutputs ? check(File.ReadAllBytes(temporaryPath)) : "";
+    }
+
+    private void Publish(string finalPath, byte[] bytes)
+    {
+        try
+        {
+            File.Move(finalPath + TemporarySuffix, finalPath, overwrite: true);
         }
         catch (UnauthorizedAccessException error)
         {
-            File.Delete(temporaryPath);
             throw SafeFile.Denied(finalPath, error);
         }
 
         noteWritten?.Invoke(finalPath, bytes, partBars);
-        return "";
     }
 
     private static void Fail(PartReport report, string reason)
     {
         report.Status = FileStatus.Failed;
         report.Reason = reason;
-        foreach (string output in report.Outputs.Where(File.Exists))
-        {
-            // Outputs of a failed part are invalid as a set, so the ones already written are deleted too.
-            File.Delete(output);
-        }
-
-        report.Outputs.Clear();
     }
 }

@@ -224,6 +224,8 @@ public sealed class BatchResult
     public int Skipped { get; set; }
     public int Cancelled { get; set; }
     public bool WasCancelled { get; set; }
+    /// <summary>Why ScoreShaper stopped the run itself (a full disk, a drive that is gone); "" in every other run.</summary>
+    public string StoppedBecause { get; set; } = "";
     public TimeSpan Elapsed { get; set; }
     /// <summary>Song work done per second in this run (see TimeEstimator.AverageSpeed); null when nothing was done.</summary>
     public double? WorkPerSecond { get; set; }

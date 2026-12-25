@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Duplicates;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -192,9 +193,9 @@ public static class LibraryChecks
         {
             // Only files this run wrote: the outputs of parts that were written successfully.
             var writtenFiles = report.Parts.Where(part => part.Status == FileStatus.Success).SelectMany(part => part.Outputs);
-            foreach (string output in writtenFiles.Append(report.SongSheet).Where(File.Exists))
+            foreach (string output in writtenFiles.Append(report.SongSheet).ToList())
             {
-                File.Delete(output);
+                RemoveLeftOutFile(output, report.Warnings);
             }
         }
 
@@ -271,8 +272,12 @@ public static class LibraryChecks
                 .Any(output => Path.GetFullPath(output).Equals(listedFile, StringComparison.OrdinalIgnoreCase));
             string? OwnerBefore((FileReport Report, PartReport Part) entry) =>
                 register.EarlierRunOwner(instrument, music, entry.Report, Describe(entry));
+            // The list may name a part this run wrote itself, or its file: then no earlier run has the music, and every part counts.
+            string? listedPart = written.Select(OwnerBefore).FirstOrDefault(owner => owner != null);
+            bool isListedPartOfThisRun = written.Any(entry =>
+                WroteListedFile(entry) || Describe(entry).Equals(listedPart, StringComparison.OrdinalIgnoreCase));
             // The part that wrote the listed file has taken it over, so it comes first and is never deleted.
-            var kept = written.Where(entry => WroteListedFile(entry) || OwnerBefore(entry) == null)
+            var kept = written.Where(entry => isListedPartOfThisRun || OwnerBefore(entry) == null)
                 .OrderByDescending(WroteListedFile)
                 .Take(duplicates.CopiesToKeep)
                 .ToList();
@@ -310,9 +315,9 @@ public static class LibraryChecks
             report.Status = FileStatus.Skipped;
             report.Reason = report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
             // The song's own PDF holds the parts that were removed, so with no part left it goes too.
-            if (!previewOnly && Path.IsPathRooted(report.SongSheet) && File.Exists(report.SongSheet))
+            if (!previewOnly && Path.IsPathRooted(report.SongSheet))
             {
-                File.Delete(report.SongSheet);
+                RemoveLeftOutFile(report.SongSheet, report.Warnings);
             }
 
             report.SongSheet = "";
@@ -348,9 +353,9 @@ public static class LibraryChecks
     {
         if (!previewOnly)
         {
-            foreach (string output in part.Outputs.Where(File.Exists))
+            foreach (string output in part.Outputs)
             {
-                File.Delete(output);
+                RemoveLeftOutFile(output, part.Warnings);
             }
         }
 
@@ -359,6 +364,22 @@ public static class LibraryChecks
         part.SkippedAcrossSongs = true;
         part.SameAs = original;
         part.Reason = SameMusicReason(original, savedAs);
+    }
+
+    /// <summary>A file that cannot be deleted (open in another program, read-only) stays, and the row says so.</summary>
+    private static void RemoveLeftOutFile(string path, List<string> warnings)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            warnings.Add($"A repeat could not be removed, so it stays: {path} ({ErrorText.Reason(error)})");
+        }
     }
 
     /// <summary>The name of the part's first file that was really written (not a "exists, skipped" entry), or "".</summary>

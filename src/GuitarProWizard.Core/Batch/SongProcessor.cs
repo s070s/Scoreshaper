@@ -36,6 +36,9 @@ public sealed partial class SongProcessor
     private readonly IReadOnlySet<string>? ownedPaths;
     private readonly NoteWritten? noteWritten;
     private readonly Func<string, bool>? isUsersFile;
+    private readonly Action<string, byte[]>? writeFile;
+    private readonly Action<Exception>? stopRun;
+    private bool isDiskGone;
 
     /// <param name="register">With "Also across songs": the run's part register.</param>
     /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
@@ -44,8 +47,10 @@ public sealed partial class SongProcessor
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
         IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
-        Func<string, bool>? isUsersFile = null)
+        Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null)
     {
+        this.writeFile = writeFile;
+        this.stopRun = stopRun;
         this.isUsersFile = isUsersFile;
         this.noteWritten = noteWritten;
         this.ownedPaths = ownedPaths;
@@ -231,11 +236,16 @@ public sealed partial class SongProcessor
         try
         {
             var sheet = songBook.Make(settings.Sheets, SongTitleOf(report, song));
-            problem = new PartWriter(settings, usedPaths, ownedPaths, noteWritten).WriteSongSheet(finalPath, sheet);
+            problem = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, writeFile: writeFile).WriteSongSheet(finalPath, sheet);
         }
-        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or ArgumentException or IOException)
+        catch (Exception error) when (PartWriter.IsOnlyTheSheetsProblem(error))
         {
             problem = ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
+        }
+        catch (Exception error) when (ErrorText.IsFullDiskOrMissingDrive(error))
+        {
+            problem = ErrorText.Reason(error);
+            StopTheRun(error);
         }
 
         if (problem.Length > 0)
@@ -596,7 +606,7 @@ public sealed partial class SongProcessor
             ForgetOverwrittenRiffs(report, song, job);
             foreach (var part in job.Parts)
             {
-                var partReport = token.IsCancellationRequested
+                var partReport = token.IsCancellationRequested || isDiskGone
                     ? CancelledPart(part)
                     : WritePart(report, song, job, part, songBook);
                 report.Parts.Add(partReport);
@@ -644,7 +654,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile, writeFile);
             var heading = SheetHeadingFor(report, song, job, part, partReport);
             songBook?.StartPart(heading.PartLine);
             var songBars = part.Bars.Select(bar => song.OriginalBars[bar] + 1).ToList();
@@ -668,11 +678,15 @@ public sealed partial class SongProcessor
             partReport.Reason = error.Message;
             AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
         }
-        catch (UnauthorizedAccessException error)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             partReport.Status = FileStatus.Failed;
             partReport.Reason = ErrorText.Describe(error, "This part could not be saved");
             AddRawText(report, error, partReport.Reason, $"Part {part.PartNumber}: ");
+            if (ErrorText.IsFullDiskOrMissingDrive(error))
+            {
+                StopTheRun(error);
+            }
         }
         catch (Exception error)
         {
@@ -690,6 +704,13 @@ public sealed partial class SongProcessor
 
         partReport.TimeTaken = watch.Elapsed;
         return partReport;
+    }
+
+    /// <summary>No further file can be written, so this song's other parts and the rest of the run are not started.</summary>
+    private void StopTheRun(Exception error)
+    {
+        isDiskGone = true;
+        stopRun?.Invoke(error);
     }
 
     /// <summary>

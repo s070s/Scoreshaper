@@ -332,4 +332,41 @@ public sealed class SongPdfTests : IDisposable
         Assert.False(old.Sheets.OnePdfPerSong);
         Assert.True(saved.Sheets.OnePdfPerSong);
     }
+
+    [Fact]
+    public async Task ReadOnlySongPdf_WithOverwrite_OnlyThePdfIsMissing()
+    {
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        var first = await RunAsync(settings);
+        File.SetAttributes(first.SongSheet, FileAttributes.ReadOnly);
+
+        var song = await RunAsync(settings);
+
+        File.SetAttributes(first.SongSheet, FileAttributes.Normal);
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.Equal("", song.SongSheet);
+        Assert.Contains(song.Warnings, warning => warning.Contains("read-only or open in another program", StringComparison.Ordinal));
+        Assert.All(song.Parts, part => Assert.All(part.Outputs, path => Assert.True(File.Exists(path), path)));
+    }
+
+    [Fact]
+    public async Task ReadOnlyPartPdf_WithOverwrite_OnlyThePdfIsMissing()
+    {
+        var settings = SettingsFor(onePdfPerSong: false);
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        var first = await RunAsync(settings);
+        string pdf = first.Parts[0].Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        File.SetAttributes(pdf, FileAttributes.ReadOnly);
+
+        var song = await RunAsync(settings);
+
+        File.SetAttributes(pdf, FileAttributes.Normal);
+        Assert.Equal(FileStatus.Success, song.Status);
+        Assert.Equal(FileStatus.Success, song.Parts[0].Status);
+        Assert.Contains(song.Parts[0].Warnings, warning => warning.Contains("read-only or open in another program", StringComparison.Ordinal));
+        Assert.DoesNotContain(pdf, song.Parts[0].Outputs);
+        Assert.Contains(song.Parts[0].Outputs, path => path.EndsWith(".gp", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(Directory.GetFiles(output, "*" + PartWriter.TemporarySuffix, SearchOption.AllDirectories));
+    }
 }
