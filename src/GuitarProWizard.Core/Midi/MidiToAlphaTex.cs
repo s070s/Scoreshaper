@@ -17,6 +17,8 @@ public static class MidiToAlphaTex
     private const int LowestDrumSound = 35;
     private const int HighestDrumSound = 81;
     private const int StartHandPosition = 3;
+    // Notes that start no further apart than this are meant as one chord (a strum, uneven playing).
+    private const int StrumMilliseconds = 15;
 
     // A setting such as \tuning or \tempo would read a following "(chord)" as more of its own values, so every bar starts
     // with a duration marker after its settings (settings must come before it). Every beat carries its own length anyway.
@@ -48,7 +50,9 @@ public static class MidiToAlphaTex
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
-            written.Add(AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings));
+            var track = AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings);
+            WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
+            written.Add(track);
         }
 
         return text.ToString();
@@ -89,6 +93,33 @@ public static class MidiToAlphaTex
         }
 
         return new WrittenTrack(voices, part.IsDrums, tuning.IsFretted);
+    }
+
+    /// <summary>Notes played one after the other that the grid puts on one place, where they look like a chord nobody played.</summary>
+    private static void WarnAboutCrowdedNotes(string name, List<List<Chord>> voices, MidiSong song, List<BarSlot> bars, List<string> warnings)
+    {
+        int count = 0;
+        var crowdedBars = new SortedSet<int>();
+        foreach (var place in voices.SelectMany(voice => voice).GroupBy(chord => chord.Start))
+        {
+            var notes = place.SelectMany(chord => chord.Sources.Values).DistinctBy(note => note.Pitch).ToList();
+            if (notes.Count > 1 && Milliseconds(song, notes.Min(note => note.StartTick), notes.Max(note => note.StartTick)) > StrumMilliseconds)
+            {
+                count += notes.Count;
+                crowdedBars.Add(BarAt(bars, place.Key));
+            }
+        }
+
+        if (count > 0)
+        {
+            warnings.Add($"{name}: {count} notes in {BarRanges.Describe([.. crowdedBars])} were too fast to be written one after the other and stand on top of each other.");
+        }
+    }
+
+    private static double Milliseconds(MidiSong song, long fromTick, long toTick)
+    {
+        double beatsPerMinute = song.Tempos.Last(tempo => tempo.Tick <= fromTick).BeatsPerMinute;
+        return (toTick - fromTick) * 60_000.0 / (beatsPerMinute * song.TicksPerQuarter);
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>

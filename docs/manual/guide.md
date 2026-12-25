@@ -251,7 +251,9 @@ The key signatures, later changes of instrument and the pitch wheel (bends, with
 kept. A Guitar Pro file that a run on the Process page writes holds no pitch-wheel curves; open the MIDI file in the
 **Editor** and save it there to have them as bends. A warning names what is not taken over when the file has it: the
 pedal, lyrics, markers, volume or pan changes along the song, expression and sound variations. Track names and titles
-keep their letters in any alphabet.
+keep their letters in any alphabet. Hits or notes that are too close to be written one after the other are named too: of
+the same drum or key (a flam, a very fast roll) the loudest one stays, and different notes that then stand on top of each
+other are listed with their bars.
 Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 **Convert only** (group **Whole songs**) changes nothing in the music: no cutting, no track or pitch change, nothing left out, every Notation extra kept. It only converts each song to the file type chosen under **Save as** on the **Output** page: Guitar Pro + MIDI (the preset's start), Guitar Pro, MIDI, **MusicXML** (one **.musicxml** file per song, written as described under **Export as MusicXML…**) or **Text tab** (one **.txt** file per song holding the text tab of every track with strings, each under a line with the track's name; a song without such a track fails with a sentence saying so). Every note of the new file is the note of the song (the pitch is checked note by note); what a MusicXML file or a text tab cannot carry is listed under the two export sections and named in a notice after the run. A file name that is already taken follows the same rule as for every other file (skip, overwrite or add a number such as "(2)").
 

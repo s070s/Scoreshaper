@@ -95,6 +95,71 @@ public class MidiImporterPerformanceTests
         Assert.All(notes, note => Assert.Null(NotePerformances.Get(note)!.LengthTicks));
     }
 
+    // Beat 1 of bar 2.
+    private const long BarTwo = 4 * Quarter;
+
+    private static List<int?> Velocities(Score score) => [.. SoundingNotes(score).Select(note => (int?)NotePerformances.Get(note)!.Velocity)];
+
+    [Fact]
+    public void Import_AFlamKeepsTheLoudHit_AndSaysThatOneWasLeftOut()
+    {
+        Hit[] flam = [new(BarTwo - 19, 10, 38, 30), new(BarTwo, 10, 38, 115)];
+        var warnings = new List<string>();
+
+        var score = MidiImporter.ToScore(MidiOf(DrumChannel, flam), warnings);
+
+        Assert.Equal([115], Velocities(score));
+        Assert.EndsWith(": 1 hit was too close to another hit of the same drum to be written and was left out.", Assert.Single(warnings));
+    }
+
+    [Fact]
+    public void Import_TwoEqualNotesOnTheSameTick_AreOneNoteWithoutAWarning()
+    {
+        // The third hit is softer: a file with one loudness throughout gets no velocity values at all.
+        Hit[] doubled = [new(BarTwo, 10, 38, 80), new(BarTwo, 10, 38, 80), new(BarTwo + Quarter, 10, 38, 50)];
+        var warnings = new List<string>();
+
+        var score = MidiImporter.ToScore(MidiOf(DrumChannel, doubled), warnings);
+
+        Assert.Equal([80, 50], Velocities(score));
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public void Import_TwoCloseNotesOfOnePitch_KeepTheLouderOne()
+    {
+        Hit[] doubled = [new(BarTwo, Quarter, 60, 40), new(BarTwo + 8, Quarter, 60, 100)];
+        var warnings = new List<string>();
+
+        var score = MidiImporter.ToScore(MidiOf(0, doubled), warnings);
+
+        Assert.Equal([100], Velocities(score));
+        Assert.EndsWith(": 1 note was too close to another note of the same pitch to be written and was left out.", Assert.Single(warnings));
+    }
+
+    [Fact]
+    public void Import_NotesPlayedOneAfterTheOtherThatLandOnOnePlace_AreNamedWithTheirBar()
+    {
+        // 25 ticks are 26 ms at 120 bpm.
+        Hit[] run = [new(BarTwo, Quarter, 60, 90), new(BarTwo + 25, Quarter - 25, 64, 90)];
+        var warnings = new List<string>();
+
+        MidiImporter.ToScore(MidiOf(0, run), warnings);
+
+        Assert.EndsWith(": 2 notes in bar 2 were too fast to be written one after the other and stand on top of each other.", Assert.Single(warnings));
+    }
+
+    [Fact]
+    public void Import_AStrummedChord_HasNoWarning()
+    {
+        Hit[] strum = [new(BarTwo, Quarter, 60, 90), new(BarTwo + 5, Quarter - 5, 64, 90), new(BarTwo + 10, Quarter - 10, 67, 90)];
+        var warnings = new List<string>();
+
+        MidiImporter.ToScore(MidiOf(0, strum), warnings);
+
+        Assert.Empty(warnings);
+    }
+
     [Fact]
     public void ImportThenMidiSave_GivesBackTheExactVelocityStartAndLength()
     {

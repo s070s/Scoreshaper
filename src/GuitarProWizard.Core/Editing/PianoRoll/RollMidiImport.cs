@@ -81,7 +81,10 @@ public static class RollMidiImport
         return new RollKeyEdit(command, "", area);
     }
 
-    /// <summary>The notes in the roll's ticks, on the grid, one per start and pitch (the longest wins), and no note running into the next note of its own pitch.</summary>
+    /// <summary>
+    /// The notes in the roll's ticks, on the grid, one per start and pitch (the longest wins, then the loudest), and no note running into the next note
+    /// of its own pitch.
+    /// </summary>
     private static List<ClipNote> ClipNotes(RollTimeMap time, MidiSong song, List<MidiNote> notes, int stepTicks, long? dropTick)
     {
         double toRoll = (double)BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
@@ -91,7 +94,7 @@ public static class RollMidiImport
             .Select(note => OnGrid(time, note, toRoll, shift, stepTicks))
             .Where(note => note.Pitch is >= 0 and <= RollViewport.MaxPitch)
             .GroupBy(note => (note.Start, note.Pitch))
-            .Select(group => group.MaxBy(note => note.Length)!)
+            .Select(group => group.OrderByDescending(note => note.Length).ThenByDescending(note => note.Velocity).First())
             .ToList();
 
         var result = new List<ClipNote>();

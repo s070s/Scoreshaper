@@ -11,8 +11,11 @@ public sealed class Chord
 
     public List<int> Pitches { get; } = [];
 
-    /// <summary>The MIDI note each pitch came from (the first one when several share the pitch), so the importer can keep its exact values.</summary>
+    /// <summary>The MIDI note each pitch came from (the loudest when several share the pitch), so the importer can keep its exact values.</summary>
     public Dictionary<int, MidiNote> Sources { get; } = [];
+
+    /// <summary>Notes of a pitch of this chord that started at another moment and so are not written.</summary>
+    public int NotesLeftOut { get; set; }
 
     /// <summary>String and fret per pitch (same order) for tab tracks; null = left out.</summary>
     public FretPlace?[] Places { get; set; } = [];
@@ -30,12 +33,24 @@ public static class VoiceBuilder
 
     public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings)
     {
-        if (part.IsDrums)
+        var chords = part.IsDrums ? DrumChords(part, grid) : PitchedChords(part, grid);
+        // Counted before the voices are filled, where chords can be joined.
+        WarnAboutNotesLeftOut(part, chords.Sum(chord => chord.NotesLeftOut), warnings);
+        return part.IsDrums ? [chords] : AssignVoices(part, chords, warnings);
+    }
+
+    private static void WarnAboutNotesLeftOut(MidiPart part, int count, List<string> warnings)
+    {
+        if (count == 0)
         {
-            return [DrumChords(part, grid)];
+            return;
         }
 
-        return AssignVoices(part, PitchedChords(part, grid), warnings);
+        string one = part.IsDrums ? "hit" : "note";
+        string what = count == 1 ? $"1 {one} was" : $"{count} {one}s were";
+        string other = part.IsDrums ? "another hit of the same drum" : "another note of the same pitch";
+        string were = count == 1 ? "was" : "were";
+        warnings.Add($"{part.Name}: {what} too close to {other} to be written and {were} left out.");
     }
 
     private static List<Chord> PitchedChords(MidiPart part, RhythmGrid grid)
@@ -73,11 +88,13 @@ public static class VoiceBuilder
     private static Chord MakeChord(int start, int end, IEnumerable<MidiNote> notes)
     {
         var chord = new Chord { Start = start, End = end };
-        var sources = notes.ToList();
-        chord.Pitches.AddRange(sources.Select(note => note.Pitch).Distinct().OrderByDescending(pitch => pitch));
-        foreach (var source in sources)
+        foreach (var samePitch in notes.GroupBy(note => note.Pitch).OrderByDescending(group => group.Key))
         {
-            chord.Sources.TryAdd(source.Pitch, source);
+            // The loudest one is the note that was meant: a flam is a soft hit just before the loud one. The first of equals.
+            var kept = samePitch.MaxBy(note => note.Velocity)!;
+            chord.Pitches.Add(samePitch.Key);
+            chord.Sources.Add(samePitch.Key, kept);
+            chord.NotesLeftOut += samePitch.Count(note => note.StartTick != kept.StartTick);
         }
 
         return chord;

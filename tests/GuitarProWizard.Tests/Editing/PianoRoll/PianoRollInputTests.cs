@@ -424,6 +424,21 @@ public class PianoRollInputTests
     }
 
     [Fact]
+    public void Merge_OfAFlam_KeepsTheLoudHit()
+    {
+        var rig = new Rig(Drums, isDrumStaff: true);
+        var song = new MidiSong { TicksPerQuarter = 480 };
+        var drums = new MidiPart { IsDrums = true };
+        drums.Notes.AddRange([new MidiNote(1901, 1911, 38, 30), new MidiNote(1920, 1930, 38, 115)]);
+        song.Parts.Add(drums);
+
+        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song));
+
+        var added = Assert.Single(RollKeyEdits.EditedNotes(rig.Model), note => note.Start == Bar);
+        Assert.Equal(115, added.Velocity);
+    }
+
+    [Fact]
     public void Merge_OnASongWithNoNotesForThisKindOfTrack_IsRefusedInPlainWords()
     {
         var drumsRig = new Rig(Drums, isDrumStaff: true);
