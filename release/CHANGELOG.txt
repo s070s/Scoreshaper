@@ -189,6 +189,8 @@ Piano roll
 - With Scale lock, dragging notes sideways never changes their pitch.
 - Hide empty rows keeps the drums of every voice.
 - A barre line moves with its chord when you move all its notes up or down, and is taken off, with a message, when they no longer lie on one fret.
+- The split view keeps rows of notes in the piano roll on a small screen.
+- The piano roll's side buttons and track list scroll, and long track names end in dots.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -353,6 +355,11 @@ Windows
 - The music keeps the keyboard after a new song, after Ctrl+2 and after closing All settings.
 - Menus and tooltips show a changed key at once.
 - Enter in a name box does what the button beside it does.
+- Letting the mouse button go over the fretboard or keyboard no longer changes the song unless you pressed on the same spot.
+- The menu of a song in the files panel opens with the Menu key or Shift+F10, and screen readers say when a song is pinned or has notes to check.
+- Find a tool says the chosen line, its place in the list and why it cannot run.
+- Screen readers read the value of the preview, tuning name, tempo and other changing lines and buttons.
+- Tool windows open on the same screen as ScoreShaper and stay on it when they grow.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
