@@ -20,6 +20,9 @@ public static class ChordVoicings
         return spec.Bass ?? KeyNames.Modulo(spec.Root + offsets[Math.Min(spec.Inversion, offsets.Count - 1)], MusicLimits.SemitonesPerOctave);
     }
 
+    /// <summary>True when the chord asks for no inversion and no slash bass.</summary>
+    public static bool StandsOnItsRoot(ChordSpec spec) => spec.Inversion == 0 && spec.Bass is null;
+
     /// <summary>
     /// The pitches, lowest first, of a close, open or drop voicing, <paramref name="octaveShift"/> octaves above the spec's root octave.
     /// Null for the guitar shape (it follows the track's tuning), for a voicing that needs more tones than the chord has, for an

@@ -39,6 +39,46 @@ public class PitchCommandTests
         Assert.Equal(pitch, NoteOnString(TestSongs.RoundTrip(score), bar, beat, stringNumber).RealValue);
     }
 
+    // ----- Strings for several notes at once (ukulele and banjo: the first string is a high one) -----
+
+    private const string UkuleleTrack = "\\track \"U\" \\tuning A4 E4 C4 G4 :4 r r r r |";
+    private const string BanjoTrack = "\\track \"B\" \\tuning D4 B3 G3 D3 G4 :4 r r r r |";
+    private const string GuitarTrack = "\\track \"G\" :4 r r r r |";
+
+    [Theory]
+    [InlineData(UkuleleTrack, new[] { 60, 64, 67 }, new[] { 2, 3, 1 }, new[] { 0, 0, 0 })]
+    [InlineData(UkuleleTrack, new[] { 67, 60, 64, 72 }, new[] { 1, 2, 3, 4 }, new[] { 0, 0, 0, 3 })]
+    [InlineData(BanjoTrack, new[] { 67, 50, 55, 59, 62 }, new[] { 1, 2, 3, 4, 5 }, new[] { 0, 0, 0, 0, 0 })]
+    [InlineData(GuitarTrack, new[] { 48, 52, 55, 60, 64 }, new[] { 2, 3, 4, 5, 6 }, new[] { 3, 2, 0, 1, 0 })]
+    public void ChooseStrings_TakesTheStringsByTheirPitch(string track, int[] pitches, int[] strings, int[] frets)
+    {
+        var staff = TestSongs.FromAlphaTex("\\title \"T\" . " + track).Tracks[0].Staves[0];
+
+        var chosen = StaffPitch.ChooseStrings(staff, pitches, new HashSet<int>(), 0);
+
+        Assert.Equal(strings.Select(number => (int?)number), chosen);
+        Assert.Equal(frets, pitches.Select((pitch, index) => StaffPitch.FretFor(staff, chosen[index]!.Value, pitch)));
+    }
+
+    [Fact]
+    public void Paste_TheCChordOfAGuitar_IntoAUkulele_UsesTheThreeOpenStrings()
+    {
+        const string song = "\\title \"T\" . \\track \"G\" :4 (5.3 5.2 3.1) r r r | " + UkuleleTrack;
+        var score = TestSongs.FromAlphaTex(song);
+        var before = EditTestHelper.SavedContent(score);
+        var copied = ClipboardContent.Copy(TestSongs.FromAlphaTex(song), [new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], out _);
+        var command = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var pasted = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        Assert.Equal([60, 64, 67], pasted.Select(note => (int)note.RealValue).Order());
+        Assert.All(pasted, note => Assert.Equal(0, (int)note.Fret));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
     // ----- SetNotePitch (the Pitch and Octave boxes) -----
 
     [Fact]

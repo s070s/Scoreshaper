@@ -101,7 +101,7 @@ internal static class ChordPlacement
         var openPitches = Enumerable.Range(1, staff.Tuning.Count).Select(number => StaffPitch.OpenPitch(staff, number) - (int)staff.TranspositionPitch).ToList();
         int bassClass = ChordVoicings.BassClass(spec);
         var classes = ChordTones.PitchClasses(spec).Append(bassClass).Distinct().ToList();
-        var frets = ChordShapes.Find(openPitches, BarRules.HighestFret(staff), classes, bassClass);
+        var frets = ChordShapes.Find(openPitches, BarRules.HighestFret(staff), classes, bassClass, ChordVoicings.StandsOnItsRoot(spec));
         if (frets is null)
         {
             return null;

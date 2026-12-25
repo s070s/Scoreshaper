@@ -51,6 +51,7 @@ public class ChordFitLibraryTests
                     Assert.True(pitches.All(pitch => tones.Contains(pitch % 12)), where);
                     Assert.True(tones.All(tone => pitches.Any(pitch => pitch % 12 == tone)), where);
                     Assert.True(pitches[0] % 12 == bass, where);
+                    Assert.True(pitches.Min() % 12 == bass, where);
                     Assert.True(fingering.Span <= ChordShapes.MostHandSpan, where);
                     Assert.True(played.Zip(played.Skip(1)).All(pair => pair.Second == pair.First + 1), where);
                     Assert.True(fingering.Frets.All(fret => fret <= board.HighestFret), where);
@@ -90,6 +91,58 @@ public class ChordFitLibraryTests
 
         Assert.NotEmpty(fingerings);
         Assert.All(fingerings, fingering => Assert.Equal(4, fingering.Pitches[0] % 12));
+    }
+
+    private const string Ukulele = "\\title \"T\" . \\track \"U\" \\tuning A4 E4 C4 G4 :4 r r r r |";
+    private const string Banjo = "\\title \"T\" . \\track \"B\" \\tuning D4 B3 G3 D3 G4 :4 r r r r |";
+
+    private static Staff StaffOf(string song) => TestSongs.FromAlphaTex(song).Tracks[0].Staves[0];
+
+    private static ChordQuality QualityOf(string name) => ChordQualities.All.First(quality => quality.Name == name);
+
+    [Theory]
+    [InlineData(0, "Major", "C", "0003")]
+    [InlineData(5, "Major", "F", "2010")]
+    [InlineData(7, "Major", "G", "0232")]
+    [InlineData(9, "Minor", "Am", "2000")]
+    [InlineData(0, "Dominant 7", "C7", "0001")]
+    public void OnAUkulele_TheUsualOpenShapeIsDrawnAndListedUnderThePlainChord(int root, string quality, string name, string frets)
+    {
+        var spec = SpecOf(root, QualityOf(quality));
+
+        var box = ChordBox.FromName(StaffOf(Ukulele), name);
+        var fingerings = ChordLibrary.Fingerings(BoardOf(Ukulele), spec, out _);
+
+        Assert.Equal(frets, string.Concat(box.Frets));
+        Assert.Contains(frets, fingerings.Select(fingering => fingering.Text));
+    }
+
+    [Fact]
+    public void OnABanjo_CPlaysEveryString()
+    {
+        Assert.Equal([0, 2, 0, 1, 2], ChordBox.FromName(StaffOf(Banjo), "C").Frets);
+    }
+
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(2, 7)]
+    public void AnInversionOnAUkulele_SoundsThatToneLowest(int inversion, int lowestClass)
+    {
+        var spec = SpecOf(0, ChordQualities.All[0], inversion);
+
+        var fingerings = ChordLibrary.Fingerings(BoardOf(Ukulele), spec, out _);
+        var shape = ChordPlacement.Shape(StaffOf(Ukulele), spec)!;
+
+        Assert.NotEmpty(fingerings);
+        Assert.All(fingerings, fingering => Assert.Equal(lowestClass, fingering.Pitches.Min() % 12));
+        Assert.Equal(lowestClass, shape.Min(place => place.Pitch) % 12);
+    }
+
+    [Fact]
+    public void DSevenOnABass_HasItsRootAsTheLowestSound()
+    {
+        // 10 0 10 11 sounds the open A string below the D.
+        Assert.Equal([10, 12, 10, 11], ChordBox.FromName(StaffOf(Bass), "D7").Frets);
     }
 
     [Fact]

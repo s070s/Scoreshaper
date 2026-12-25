@@ -145,7 +145,11 @@ internal static class StaffPitch
 
     private static int?[] ChooseAmongFree(Staff staff, IReadOnlyList<int> pitches, HashSet<int> takenStrings, int handPosition)
     {
-        var freeStrings = Enumerable.Range(1, staff.Tuning.Count).Where(number => !takenStrings.Contains(number)).OrderDescending().ToList();
+        // PlaceChord wants the strings from the highest sound down; on a ukulele or banjo that is not the order of their numbers.
+        var freeStrings = Enumerable.Range(1, staff.Tuning.Count).Where(number => !takenStrings.Contains(number))
+            .OrderByDescending(number => OpenPitch(staff, number))
+            .ThenByDescending(number => number)
+            .ToList();
         var tuning = new MidiTuning(freeStrings.Select(number => OpenPitch(staff, number)).ToArray());
         var written = pitches.Select(pitch => pitch + (int)staff.TranspositionPitch).ToList();
 
