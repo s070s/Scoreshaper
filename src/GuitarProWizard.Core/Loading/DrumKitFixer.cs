@@ -157,18 +157,7 @@ public static class DrumKitFixer
         {
             foreach (var note in beat.Notes.ToList())
             {
-                int id = SoundId(note);
-                if (!positionById.TryGetValue(id, out int position))
-                {
-                    // A sound outside the standard list gets its own entry at the end of the list.
-                    var unlisted = new InstrumentArticulation { Id = id, OutputMidiNumber = id, StaffLine = kit[0].StaffLine };
-                    KitMap.SetHead(unlisted, KitHead.Normal);
-                    kit.Add(unlisted);
-                    position = kit.Count - 1;
-                    positionById[id] = position;
-                }
-
-                MakeDrumNote(beat, note, position);
+                MakeDrumNote(beat, note, PlaceInKit(note, kit, positionById));
             }
         }
 
@@ -176,6 +165,31 @@ public static class DrumKitFixer
         {
             track.PercussionArticulations.Add(articulation);
         }
+    }
+
+    /// <summary>The place in the drum list of the drum this note plays.</summary>
+    private static int PlaceInKit(Note note, List<InstrumentArticulation> kit, Dictionary<int, int> positionById)
+    {
+        int id = SoundId(note);
+        // Guitar Pro 3 to 5 store a held hit with the drum number 0, so it takes the drum of the hit it is tied to, which has its place
+        // already (the beats are walked in song order). alphaTab links the two by their place in the chord, because the string is no
+        // longer known after reading: in a chord that can be another drum of the same beat. A held hit with a number keeps its own.
+        if (id == 0 && note.IsTieDestination && note.TieOrigin is { } start)
+        {
+            return (int)start.PercussionArticulation;
+        }
+
+        if (positionById.TryGetValue(id, out int position))
+        {
+            return position;
+        }
+
+        // A sound outside the standard list gets its own entry at the end of the list.
+        var unlisted = new InstrumentArticulation { Id = id, OutputMidiNumber = id, StaffLine = kit[0].StaffLine };
+        KitMap.SetHead(unlisted, KitHead.Normal);
+        kit.Add(unlisted);
+        positionById[id] = kit.Count - 1;
+        return kit.Count - 1;
     }
 
     /// <summary>The beats of the drum staves: a part can have a normal staff beside them, whose notes keep their pitches.</summary>

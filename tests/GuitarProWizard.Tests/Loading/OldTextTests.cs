@@ -99,6 +99,36 @@ internal static class OldGuitarPro5File
     /// <summary>One track whose bar has a quarter rest with a tempo change for each tempo given.</summary>
     public static byte[] WithTempoChanges(params int[] tempos) => Build(Encoding.ASCII, "Tempo", ["Guitar"], writer => WriteTempoBar(writer, tempos));
 
+    /// <summary>A drum track whose bars hold quarter beats: for each hit of a beat the drum number and whether it is tied to the hit before.</summary>
+    public static byte[] WithDrumBars(params (byte Drum, bool IsTied)[][][] bars)
+    {
+        int next = 0;
+        return Build(Encoding.ASCII, "Drums", ["Drums"], writer => WriteDrumBar(writer, bars[next++]), barCount: bars.Length, isDrums: true);
+    }
+
+    private static void WriteDrumBar(BinaryWriter writer, (byte Drum, bool IsTied)[][] beats)
+    {
+        writer.Write((byte)0);
+        writer.Write(beats.Length);
+        foreach (var beat in beats)
+        {
+            writer.Write((byte)0); // no beat extras
+            writer.Write((sbyte)0); // a quarter
+            writer.Write((byte)(beat.Length == 1 ? 0x02 : 0x06)); // the bit of string 6, or of strings 5 and 6
+            foreach (var (drum, isTied) in beat)
+            {
+                writer.Write((byte)0x20); // the note has a type and a fret
+                writer.Write((byte)(isTied ? 2 : 1));
+                writer.Write(drum);
+                writer.Write((byte)0); // no more note marks
+            }
+
+            writer.Write((short)0);
+        }
+
+        writer.Write(0); // the second voice is empty
+    }
+
     private static void WriteQuarterNotes(BinaryWriter writer, (byte Fret, bool IsTied)[] notes)
     {
         writer.Write((byte)0);
@@ -118,7 +148,8 @@ internal static class OldGuitarPro5File
         writer.Write(0); // the second voice is empty
     }
 
-    private static byte[] Build(Encoding encoding, string title, string[] trackNames, Action<BinaryWriter> writeBar, string words = "")
+    private static byte[] Build(Encoding encoding, string title, string[] trackNames, Action<BinaryWriter> writeBar, string words = "", int barCount = 1,
+        bool isDrums = false)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -143,15 +174,17 @@ internal static class OldGuitarPro5File
         }
 
         writer.Write(0); // unused
-        writer.Write(1); // bars
+        writer.Write(barCount);
         writer.Write(trackNames.Length);
-        writer.Write(new byte[] { 0x03, 4, 4, 0, 0, 0, 0, 0, 0, 0 }); // 4/4, no endings, no triplet feel
+        writer.Write(new byte[] { 0x03, 4, 4, 0, 0, 0, 0, 0, 0 }); // 4/4, no endings, no triplet feel
+        writer.Write(new byte[4 * (barCount - 1)]); // each later bar: a blank, no changes, no endings, no triplet feel
+        writer.Write((byte)0); // a blank before the first track
         for (int track = 0; track < trackNames.Length; track++)
         {
-            WriteTrack(writer, encoding, trackNames[track], channel: track + 1);
+            WriteTrack(writer, encoding, trackNames[track], channel: isDrums ? 10 : track + 1, isDrums);
         }
 
-        for (int track = 0; track < trackNames.Length; track++)
+        for (int bar = 0; bar < barCount * trackNames.Length; bar++)
         {
             writeBar(writer);
         }
@@ -191,9 +224,9 @@ internal static class OldGuitarPro5File
         }
     }
 
-    private static void WriteTrack(BinaryWriter writer, Encoding encoding, string name, int channel)
+    private static void WriteTrack(BinaryWriter writer, Encoding encoding, string name, int channel, bool isDrums)
     {
-        writer.Write((byte)0); // flags
+        writer.Write((byte)(isDrums ? 0x01 : 0)); // flags
         WriteName(writer, encoding, name, NameBytes);
         writer.Write(6); // strings
         foreach (int pitch in Tuning)

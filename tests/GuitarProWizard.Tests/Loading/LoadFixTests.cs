@@ -114,6 +114,62 @@ public sealed class LoadFixTests
     [Fact]
     public void StandardKit_IsFoundInAlphaTab() => Assert.True(DrumKitFixer.StandardKitSize > 0);
 
+    private static (byte Drum, bool IsTied)[] Hit(params byte[] drums) => [.. drums.Select(drum => (drum, false))];
+
+    // Guitar Pro 3 to 5 write a held drum hit with the drum number 0.
+    private static (byte Drum, bool IsTied)[] Held(params byte[] drums) => [.. drums.Select(drum => (drum, true))];
+
+    /// <summary>A crash (49) held over the bar line, a kick (36) and a crash both held, and a held hit with a number of its own (a snare, 38).</summary>
+    private static byte[] OldSongWithHeldDrums() => OldGuitarPro5File.WithDrumBars(
+        [Hit(36), Hit(36), Hit(36), Hit(49)],
+        [Held(0), Hit(36), Hit(36, 49), Held(0, 0)],
+        [Hit(49), Held(38), Hit(36), Hit(36)]);
+
+    /// <summary>One entry for each beat: its drums, a held one with "~".</summary>
+    private static List<string> DrumHits(AlphaTab.Model.Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat =>
+            string.Join("+", beat.Notes.Select(note => Core.Tracks.DrumSounds.SoundingPitch(note) + (note.IsTieDestination ? "~" : "")).Order()))];
+
+    private static readonly string[] HeldDrumHits = ["36", "36", "36", "49", "49~", "36", "36+49", "36~+49~", "49", "38~", "36", "36"];
+
+    // As for any tie between two drums, a change of the bar or a run takes the tie mark off the snare that is held from a crash.
+    private static readonly string[] HeldDrumHitsAfterAChange = ["36", "36", "36", "49", "49~", "36", "36+49", "36~+49~", "49", "38", "36", "36"];
+
+    // The hits that are struck: a held one makes no MIDI note of its own.
+    private static readonly int[] StruckDrums = [36, 36, 36, 49, 36, 36, 49, 49, 38, 36, 36];
+
+    [Fact]
+    public void AnOldSong_AHeldDrumHit_StaysOnTheDrumItComesFrom_AlsoAfterAnEditAndASave()
+    {
+        var score = ScoreReader.Load(OldSongWithHeldDrums());
+
+        Assert.Equal(HeldDrumHits, DrumHits(score));
+        Assert.DoesNotContain(score.Tracks[0].PercussionArticulations, drum => (int)drum.Id == 0);
+        Assert.Equal(HeldDrumHits, DrumHits(TestSongs.RoundTrip(score)));
+        var edit = new Editing.TestEditCommand(0, 1, 1, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
+        Assert.True(edit.Apply(score).Success);
+        Assert.Equal(HeldDrumHitsAfterAChange, DrumHits(score));
+    }
+
+    [Fact]
+    public async Task ARun_OfAnOldSongWithHeldDrumHits_KeepsTheTies_AndWritesNoMidiNoteZero()
+    {
+        using var folder = new TempFolder("helddrums");
+        var settings = BuiltInPresets.Create("Whole songs, one file per track");
+        settings.Input.InputFolder = Path.Combine(folder.Path, "in");
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        Directory.CreateDirectory(settings.Input.InputFolder);
+        File.WriteAllBytes(Path.Combine(settings.Input.InputFolder, "held.gp5"), OldSongWithHeldDrums());
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var outputs = result.Files.Single().Parts.Single().Outputs;
+        Assert.Equal(HeldDrumHitsAfterAChange, DrumHits(ScoreReader.LoadFile(outputs.Single(path => path.EndsWith(".gp", StringComparison.Ordinal)))));
+        var keys = MidiFile.Read(outputs.Single(path => path.EndsWith(".mid", StringComparison.Ordinal))).GetNotes()
+            .OrderBy(note => note.Time).ThenBy(note => (int)note.NoteNumber).Select(note => (int)note.NoteNumber);
+        Assert.Equal(StruckDrums, keys);
+    }
+
     [Fact]
     public void DrumsWithoutAList_KeepTheirSoundsWhenSavedAsGuitarPro7()
     {
