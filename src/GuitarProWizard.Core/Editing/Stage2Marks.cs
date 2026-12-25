@@ -181,6 +181,12 @@ public sealed class Stage2Marks
             {
                 Put($"m{bar}.direction.{direction}", "direction", bar, direction.ToString());
             }
+
+            // Not for the last bar: alphaTab's Guitar Pro reader takes the flag off it, so every song that ends with a double line would be refused.
+            if (bar < score.MasterBars.Count && SetBarlineCommand.IsDouble(master))
+            {
+                Put($"m{bar}.double", "double bar line", bar, "double");
+            }
         }
     }
 

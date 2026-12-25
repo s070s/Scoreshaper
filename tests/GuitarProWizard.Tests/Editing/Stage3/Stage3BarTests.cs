@@ -1,6 +1,8 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -236,5 +238,72 @@ public class Stage3BarTests
         command.Undo(score);
 
         Assert.Equal(BarNumberDisplay.FirstOfSystem, BarNumberChoice.PrintDisplay(score));
+    }
+
+    private static byte[] MusicXmlWithDoubleLines()
+    {
+        const string Line = "<bar-style>light-light</bar-style></barline>";
+        const string Attributes = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>";
+        string notes = string.Concat(Enumerable.Repeat("<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>", 4));
+        string[] measures = [Attributes + notes + "<barline location=\"right\">" + Line, notes, "<barline location=\"left\">" + Line + notes, notes + "<barline location=\"right\">" + Line];
+        string bars = string.Concat(measures.Select((measure, index) => $"<measure number=\"{index + 1}\">{measure}</measure>"));
+        return System.Text.Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
+            $"<part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list><part id=\"P1\">{bars}</part></score-partwise>");
+    }
+
+    private static List<bool> Flags(Score score) => [.. score.MasterBars.Select(SetBarlineCommand.IsDouble)];
+
+    [Fact]
+    public void DoubleLinesOfAMusicXmlFile_AreKeptByASave_AlsoWhenTheSongEndsWithOne()
+    {
+        using var folder = new TempFolder("doublelines");
+        var score = ScoreReader.Load(MusicXmlWithDoubleLines());
+        Assert.Equal([true, true, false, false], Flags(score));
+        string path = Path.Combine(folder.Path, "lines.gp");
+
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, path, null, out _));
+
+        Assert.Equal([true, true, false, false], Flags(ScoreReader.LoadFile(path)));
+        var written = Stage2Marks.Read(score);
+        SetBarlineCommand.SetDouble(score.MasterBars[0], false);
+        Assert.NotEqual("", written.LostSentence(Stage2Marks.Read(score)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ANormalBarline_TakesAwayALineThatCameWithAnOpenedFile_AndUndoPutsItBack(int bar)
+    {
+        var score = ScoreReader.Load(MusicXmlWithDoubleLines());
+        var saved = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        foreach (var opened in new[] { score, saved })
+        {
+            var before = EditTestHelper.SavedContent(opened);
+            var lines = EndLines(opened);
+            var command = new SetBarlineCommand(bar, false);
+
+            var result = command.Apply(opened);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal("Regular", EndLines(opened).Split(' ')[bar]);
+            Assert.NotEqual(BarLineStyle.LightLight, opened.Tracks[0].Staves[0].Bars[bar + 1].BarLineLeft);
+            Assert.False(SetBarlineCommand.IsShownDouble(TestSongs.RoundTrip(opened), bar));
+            command.Undo(opened);
+            Assert.Equal(before, EditTestHelper.SavedContent(opened));
+            Assert.Equal(lines, EndLines(opened));
+        }
+    }
+
+    [Fact]
+    public void ALineThatOnlyTheStaffHas_ShowsAsDoubleInTheWindow_AndCanBeSetToNormal()
+    {
+        using var screen = new EditorScreen(new EditorSong(Open(), "", SongPlace.New, [], []));
+        screen.Score.Tracks[0].Staves[0].Bars[0].BarLineRight = BarLineStyle.LightLight;
+        var tool = EditorTools.Registry.ForAction(EditorAction.Barline)!;
+
+        Assert.Equal("Double", tool.StartWith!(screen).Single(pair => pair.Key == "type").Text);
+        Assert.True(screen.Apply(new SetBarlineCommand(0, false)).Success);
+
+        Assert.Equal("Regular Regular", EndLines(screen.Score));
     }
 }

@@ -176,6 +176,9 @@ public static class ScoreReader
             }
 
             MissingChordFixer.Fix(score);
+            DoubleBarFixer.Fix(score);
+            // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
+            NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
