@@ -147,6 +147,7 @@ Sound
 - The mixer's volume goes above 100 up to Guitar Pro's loudest level, so a track saved quieter or silent can be turned up again.
 - MusicXML songs with a dotted or non-quarter tempo mark, or a tempo without a printed mark, play at the right speed, and pedal marks stand at their place.
 - A track that starts at volume 0 and is turned up before anything is heard opens with that volume.
+- Old Guitar Pro songs keep every tempo change of a bar, also a return to an earlier tempo, and a change on the very first beat now counts.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
