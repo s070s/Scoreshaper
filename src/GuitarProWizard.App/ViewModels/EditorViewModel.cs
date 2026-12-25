@@ -1301,7 +1301,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
     public void OpenDropped(string path)
     {
-        if (InputFileTypes.All.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) || TextTabReader.HasTextEnding(path))
+        // A Capella file is opened too: the opening says why it cannot be read and what to do instead.
+        string ending = Path.GetExtension(path);
+        bool isSong = InputFileTypes.All.Contains(ending, StringComparer.OrdinalIgnoreCase) || ReadFailures.IsCapellaEnding(ending);
+        if (isSong || TextTabReader.HasTextEnding(path))
         {
             OpenPath(path);
             return;

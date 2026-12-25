@@ -143,7 +143,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   sounds, a quick preview (not Guitar Pro's sound); no extra program needed.
 > - See the whole part at a glance: a small strip next to Play shows every note, each track in its own colour, with
 >   a line you can drag or click to move through the part while it plays.
-> - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML, Capella and alphaTex files –
+> - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML and alphaTex files –
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
 >   riff comes back in another key or octave.
@@ -254,7 +254,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Transpose, move to one key, retune with exact pitches
 - Practice speeds and speed-up files
 - Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
-- Reads MusicXML, Capella and alphaTex too
+- Reads MusicXML and alphaTex too
 - 40 presets plus your own
 - Illustrated user guide and Help menu
 - Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
@@ -737,7 +737,7 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 
 > I made a Windows tool for batch work that Guitar Pro does one file at a time: split songs into practice
 > parts, transpose or move to one key, retune with exact pitches, practice speeds, MIDI to tab, duplicate finder,
-> catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML, Capella and alphaTex and never changes the
+> catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML and alphaTex and never changes the
 > originals. Free demo (10 songs per run): [link]. Questions and bug reports welcome here.
 
 **Discount announcement (store pages, end of each post, devlog comment):**

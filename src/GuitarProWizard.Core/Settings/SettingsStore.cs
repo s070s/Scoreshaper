@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Settings;
 
@@ -220,6 +221,9 @@ public sealed class SettingsStore
     /// </summary>
     private static WizardSettings Upgrade(WizardSettings settings)
     {
+        // Capella was offered up to 2.10 but never readable. An empty entry of a damaged list goes with it; the check after reading handles a missing list.
+        settings.Input?.FileTypes?.RemoveAll(fileType => fileType is null || ReadFailures.IsCapellaEnding(fileType));
+
         // A preset renamed in 1.2.2: the saved values are kept, only the name shown in the list is the new one.
         // A hand-edited file may have no name at all; the file check after reading handles that.
         if (settings.PresetName is not { } presetName)

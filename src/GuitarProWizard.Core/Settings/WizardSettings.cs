@@ -108,13 +108,12 @@ public static class InputFileTypes
     public const string MusicXml = ".musicxml";
     public const string MusicXmlPlain = ".xml";
     public const string MusicXmlCompressed = ".mxl";
-    public const string Capella = ".capx";
     public const string AlphaTex = ".atex";
     public const string AlphaTexLong = ".alphatex";
 
     /// <summary>The endings ticked by default: everything except plain .xml, which many non-music files use too.</summary>
     public static IReadOnlyList<string> Defaults { get; } =
-        [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong, MusicXml, MusicXmlCompressed, Capella, AlphaTex, AlphaTexLong];
+        [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong, MusicXml, MusicXmlCompressed, AlphaTex, AlphaTexLong];
 
     /// <summary>Every ending the app can read.</summary>
     public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain];

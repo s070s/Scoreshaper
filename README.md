@@ -1,6 +1,6 @@
 # ScoreShaper
 
-Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML, Capella and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated music, leave out repeats, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
+Windows app that batch-processes Guitar Pro files (and MIDI, MusicXML and alphaTex files) without using the Guitar Pro program: split songs into smaller files, find repeated music, leave out repeats, change tracks, transpose, move songs to one key, retune, make practice-speed versions, catalog and filter a library, and save as Guitar Pro (`.gp`) and/or MIDI (`.mid`). Source files are only read, never changed (the one exception: exact copies can be moved to the Recycle Bin when you choose that).
 
 Audio input (left rail, Ctrl+3, with the free Audio Add-on) turns a recording of one instrument, chords or drums into a song to check in the Editor; accuracy is stated on generated music only (the guide's Audio input chapter).
 
@@ -129,7 +129,7 @@ File name codes for these: `{artist}`, `{album}`, `{key}` (like `C-Am`, after an
 
 ## Other input files
 
-MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked), Capella (`.capx`) and alphaTex (`.atex`, `.alphatex`) files are read by alphaTab and go through every preset like Guitar Pro files.
+MusicXML (`.musicxml`, `.mxl`, and plain `.xml` when ticked) and alphaTex (`.atex`, `.alphatex`) files are read by alphaTab and go through every preset like Guitar Pro files.
 
 ## MIDI input
 

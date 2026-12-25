@@ -214,7 +214,6 @@ public class NestingGuardTests
 
     [Theory]
     [InlineData("song.mxl", "score.musicxml", true)]
-    [InlineData("song.capx", "score.xml", true)]
     [InlineData("song.gp", "Content/score.gpif", true)]
     [InlineData("song.mscz", "score.xml", false)]
     [InlineData("song.zip", "score.musicxml", false)]

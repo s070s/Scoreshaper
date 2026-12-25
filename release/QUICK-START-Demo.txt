@@ -50,7 +50,7 @@ START
    settings. That is what the free Demo is for: you find out before you buy.
    The front page on the left walks you through the three steps every run needs:
 2. "1. Your songs": press "Choose a folder, or drop one here" (or drag a folder onto the card) and pick the folder with
-   your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, MusicXML, Capella, alphaTex). Subfolders are included. The card
+   your songs (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, MusicXML, alphaTex). Subfolders are included. The card
    says how many songs it found.
 3. "2. What to do": open the list and pick a job (type in its search box to find one, for example "drop d" or "sheet");
    a short sentence under it says what it does. For example:

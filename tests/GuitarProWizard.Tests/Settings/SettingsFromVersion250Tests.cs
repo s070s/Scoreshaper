@@ -56,7 +56,32 @@ public sealed class SettingsFromVersion250Tests
         return lost;
     }
 
-    private static JsonNode? ReadSample(string fileName) => JsonNode.Parse(File.ReadAllText(SampleFile(fileName)));
+    private static JsonNode? ReadSample(string fileName)
+    {
+        JsonNode? sample = JsonNode.Parse(File.ReadAllText(SampleFile(fileName)));
+        DropCapella(sample);
+        return sample;
+    }
+
+    /// <summary>Capella was never readable: loading takes its ending out of every file type list, which is the one value that may go.</summary>
+    private static void DropCapella(JsonNode? node)
+    {
+        if (node is not JsonObject values)
+        {
+            return;
+        }
+
+        foreach (var (name, value) in values)
+        {
+            if (name == "FileTypes" && value is JsonArray fileTypes)
+            {
+                fileTypes.Remove(fileTypes.FirstOrDefault(fileType => fileType!.GetValue<string>() == ".capx"));
+                continue;
+            }
+
+            DropCapella(value);
+        }
+    }
 
     [Fact]
     public void SettingsSavedBy250_LoadWithEveryValueAndWithoutAMessage()
@@ -102,6 +127,38 @@ public sealed class SettingsFromVersion250Tests
         }
 
         Assert.Equal(["presets.json"], Directory.GetFiles(temp.Path).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void SettingsAndPresetsThatNameCapella_LoadWithoutIt()
+    {
+        using var temp = new TempFolder("v250");
+        File.Copy(SampleFile("settings.json"), Path.Combine(temp.Path, "settings.json"));
+        File.Copy(SampleFile("presets.json"), Path.Combine(temp.Path, "presets.json"));
+        var store = new SettingsStore(temp.Path);
+
+        var loaded = store.LoadUserPresets().Values.Append(store.LoadLast()).ToList();
+
+        Assert.Contains("\".capx\"", File.ReadAllText(SampleFile("settings.json")), StringComparison.Ordinal);
+        Assert.All(loaded, settings => Assert.DoesNotContain(".capx", settings.Input.FileTypes));
+        Assert.Equal(["presets.json", "settings.json"], Directory.GetFiles(temp.Path).Select(Path.GetFileName).Order());
+    }
+
+    [Theory]
+    [InlineData("[null,\".capx\",\".gp\"]", new[] { ".gp" }, false)]
+    [InlineData("[\".CAPX\"]", new string[0], true)]
+    public void ASettingsFileWithAnEmptyEntryOrOnlyCapella_Loads_AndSaysWhenNoFileTypeIsLeft(string fileTypes, string[] expected, bool saysSo)
+    {
+        using var temp = new TempFolder("v250");
+        JsonNode file = JsonNode.Parse(File.ReadAllText(SampleFile("settings.json")))!;
+        file["Input"]!["FileTypes"] = JsonNode.Parse(fileTypes);
+        string path = Path.Combine(temp.Path, "settings.json");
+        File.WriteAllText(path, file.ToJsonString());
+
+        WizardSettings? loaded = SettingsStore.LoadFile(path);
+
+        Assert.Equal(expected, loaded!.Input.FileTypes);
+        Assert.Equal(saysSo, SettingsValidator.Validate(loaded).Any(problem => problem.Message == "Choose at least one file type."));
     }
 
     [Fact]

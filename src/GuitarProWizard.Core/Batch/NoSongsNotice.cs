@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Batch;
 /// <summary>The one plain sentence for a songs folder that holds no song the run can read, built from the File types setting.</summary>
 public static class NoSongsNotice
 {
-    private const string OtherFormatsText = "Other formats (.cap, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.";
+    private const string OtherFormatsText = "Other formats (.cap, .capx, .ptb, .tg, .mscz) cannot be read: export them as MusicXML or MIDI first.";
 
     /// <summary>The kind of music file each ending belongs to; the order is the order the notice names them.</summary>
     private static readonly (string Kind, string[] Endings)[] Kinds =
@@ -13,7 +13,6 @@ public static class NoSongsNotice
         ("Guitar Pro", [InputFileTypes.GuitarPro7, InputFileTypes.GuitarPro6, InputFileTypes.GuitarPro5, InputFileTypes.GuitarPro4, InputFileTypes.GuitarPro3]),
         ("MIDI", [InputFileTypes.Midi, InputFileTypes.MidiLong, InputFileTypes.MidiRiff]),
         ("MusicXML", [InputFileTypes.MusicXml, InputFileTypes.MusicXmlCompressed, InputFileTypes.MusicXmlPlain]),
-        ("Capella", [InputFileTypes.Capella]),
         ("alphaTex", [InputFileTypes.AlphaTex, InputFileTypes.AlphaTexLong]),
     ];
 

@@ -415,7 +415,7 @@ public sealed partial class SettingsViewModel
     public static bool IsPersonalProperty(string? propertyName) =>
         propertyName is nameof(IncludeSubfolders) or nameof(IncludeGuitarPro7) or nameof(IncludeGuitarPro6) or nameof(IncludeGuitarPro5)
             or nameof(IncludeGuitarPro4) or nameof(IncludeGuitarPro3) or nameof(IncludeMidi) or nameof(IncludeMusicXml)
-            or nameof(IncludePlainXml) or nameof(IncludeCapella) or nameof(IncludeAlphaTex)
+            or nameof(IncludePlainXml) or nameof(IncludeAlphaTex)
             or nameof(BackupMinutes) or nameof(DragGapBars) or nameof(ParallelFiles) or nameof(ValidateOutputs)
             or nameof(NewSongTranscriber) or nameof(NewSongCopyright) or nameof(VelocityStep) or nameof(ReopenLastSong);
 

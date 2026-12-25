@@ -127,7 +127,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public bool IncludePlainXml { get => HasFileType(InputFileTypes.MusicXmlPlain); set => SetFileType(InputFileTypes.MusicXmlPlain, value); }
-    public bool IncludeCapella { get => HasFileType(InputFileTypes.Capella); set => SetFileType(InputFileTypes.Capella, value); }
 
     public bool IncludeAlphaTex
     {

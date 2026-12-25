@@ -180,7 +180,7 @@ public class RobustnessTests
         var result = await new BatchProcessor().RunAsync(settings, previewOnly: true, null, CancellationToken.None);
 
         string notice = Assert.Single(result.Notices, text => text.StartsWith("No songs found in this folder", StringComparison.Ordinal));
-        Assert.Contains("Guitar Pro, MIDI, MusicXML, Capella and alphaTex files (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi,", notice, StringComparison.Ordinal);
+        Assert.Contains("Guitar Pro, MIDI, MusicXML and alphaTex files (.gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi,", notice, StringComparison.Ordinal);
         Assert.Contains(".mscz", notice, StringComparison.Ordinal);
         Assert.Contains(".alphatex", notice, StringComparison.Ordinal);
     }

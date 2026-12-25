@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Loading;
 /// before them simply carries on.
 /// </summary>
 /// <remarks>
-/// alphaTab marks every tempo change of a Guitar Pro 3 to 5 or Capella file as gradual, so a saved file would slide from tempo to tempo. Only a Guitar Pro 6 to 8
+/// alphaTab marks every tempo change of a Guitar Pro 3 to 5 file as gradual, so a saved file would slide from tempo to tempo. Only a Guitar Pro 6 to 8
 /// file says truly whether a change is gradual.
 /// </remarks>
 public static class TempoFixer

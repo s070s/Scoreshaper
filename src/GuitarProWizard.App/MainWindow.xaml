@@ -194,7 +194,6 @@
                                   ToolTip="For example from MuseScore, Sibelius or Finale." />
                         <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
                                   ToolTip="Off by default, because many other programs use .xml files too." />
-                        <CheckBox Content="Capella (.capx)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeCapella}" ToolTip="Files from the Capella program." />
                         <CheckBox Content="alphaTex (.atex)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeAlphaTex}" ToolTip="alphaTex text files (.atex and .alphatex)." />
                       </WrapPanel>
                     </StackPanel>

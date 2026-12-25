@@ -17,6 +17,10 @@ public static class ReadFailures
     public const string PasswordProtected = "This file is protected with a password. Remove the password and try again.";
     public const string UnsupportedMidi = "This MIDI file counts time in video frames (SMPTE), which is not supported. Export it again as a standard MIDI file.";
 
+    public const string Capella = "ScoreShaper cannot read Capella files. In Capella export the song as MusicXML and open that file.";
+
+    private const string CapellaEnding = ".capx";
+    private const string CapellaScoreEntry = "score.xml";
     private const int SharingViolation = 32;
     private const int LockViolation = 33;
     private const int WindowsErrorMask = 0xFFFF;
@@ -61,6 +65,8 @@ public static class ReadFailures
     public static bool IsFromScoreShaper(Exception error) =>
         error.TargetSite?.DeclaringType?.Assembly == typeof(ReadFailures).Assembly;
 
+    public static bool IsCapellaEnding(string ending) => ending.Equals(CapellaEnding, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The sentence for a song file that failed with this error: ours as it is, the library's replaced by what the file shows.</summary>
     public static string Describe(Exception error, string path)
     {
@@ -87,7 +93,38 @@ public static class ReadFailures
             return error.Message;
         }
 
+        if (IsCapella(path, bytes))
+        {
+            return Capella;
+        }
+
         return bytes == null ? Damaged : Classify(bytes, error, path);
+    }
+
+    /// <summary>A .capx file, or one with another name that is built like it: a zip with score.xml at its top and no list of contents.</summary>
+    private static bool IsCapella(string path, byte[]? bytes)
+    {
+        string ending = Path.GetExtension(path).ToLowerInvariant();
+        if (IsCapellaEnding(ending))
+        {
+            return true;
+        }
+
+        // Compressed MusicXML and MuseScore files may hold a score.xml too.
+        if (bytes == null || !FileSignatures.IsZip(bytes) || ending is ".mxl" or ".mscz")
+        {
+            return false;
+        }
+
+        try
+        {
+            using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            return archive.GetEntry(CapellaScoreEntry) != null && archive.GetEntry(FileSignatures.ContainerEntry) == null;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private static string CannotRead(string path) =>
@@ -169,7 +206,7 @@ public static class ReadFailures
     private static bool HoldsAScore(ZipArchive archive, string path)
     {
         string ending = Path.GetExtension(path).ToLowerInvariant();
-        return ending is ".mxl" or ".capx"
+        return ending is ".mxl"
             ? FileSignatures.ScoreEntries(archive).Count > 0
             : archive.Entries.Any(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase));
     }

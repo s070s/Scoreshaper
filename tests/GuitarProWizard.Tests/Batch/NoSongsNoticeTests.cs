@@ -36,8 +36,8 @@ public sealed class NoSongsNoticeTests : IDisposable
     {
         string notice = await NoticeFor();
 
-        Assert.StartsWith(Start + "Guitar Pro, MIDI, MusicXML, Capella and alphaTex files (", notice, StringComparison.Ordinal);
-        Assert.Contains(".gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .musicxml, .mxl, .capx, .atex, .alphatex)", notice, StringComparison.Ordinal);
+        Assert.StartsWith(Start + "Guitar Pro, MIDI, MusicXML and alphaTex files (", notice, StringComparison.Ordinal);
+        Assert.Contains(".gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .musicxml, .mxl, .atex, .alphatex)", notice, StringComparison.Ordinal);
         Assert.DoesNotContain(".xml)", notice, StringComparison.Ordinal);
         Assert.EndsWith("alphatex).", notice, StringComparison.Ordinal);
         Assert.DoesNotContain("Other formats", notice, StringComparison.Ordinal);
@@ -52,7 +52,7 @@ public sealed class NoSongsNoticeTests : IDisposable
 
         Assert.StartsWith(Start, notice, StringComparison.Ordinal);
         Assert.Contains("(.gp, .gpx", notice, StringComparison.Ordinal);
-        Assert.Contains("Other formats (.cap, .ptb, .tg, .mscz) cannot be read", notice, StringComparison.Ordinal);
+        Assert.Contains("Other formats (.cap, .capx, .ptb, .tg, .mscz) cannot be read", notice, StringComparison.Ordinal);
     }
 
     [Fact]
