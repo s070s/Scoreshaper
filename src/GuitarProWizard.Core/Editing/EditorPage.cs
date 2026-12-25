@@ -280,10 +280,12 @@ public sealed class EditorPage : IDisposable
         var pieces = new List<Piece>();
         Exception? failure = null;
         var renderer = new ScoreRenderer(settings) { Width = width };
+        int lastDrawnBar = -1;
         renderer.PartialRenderFinished.On(piece =>
         {
             if (piece.RenderResult is SKPicture picture)
             {
+                lastDrawnBar = Math.Max(lastDrawnBar, (int)piece.LastMasterBarIndex);
                 pieces.Add(new Piece(piece.X, piece.Y, picture, (int)piece.FirstMasterBarIndex));
             }
         });
@@ -335,11 +337,11 @@ public sealed class EditorPage : IDisposable
 
             // Before the rests are set apart: only a mark that is drawn keeps a bar out of a joined rest.
             hiddenMarks = TempoMarkRoom.HideCrowded(score.MasterBars.Skip(firstBar).Take(barCount));
+            int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
             if (openMultiBarRestAt is not null)
             {
                 style.MultiTrackMultiBarRest = true;
                 style.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>(trackIndexes);
-                int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
                 apartBars = MultiBarRestRuns.SetApart(score, ShownTracks(), firstBar, lastBar);
                 openedBars = OpenRunOfCursor(firstBar, barCount);
             }
@@ -361,11 +363,19 @@ public sealed class EditorPage : IDisposable
 
             hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
             redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount));
-            renderer.RenderScore(score, trackIndexes, null!);
-            if (failure != null)
+            MultiBarRestRuns.DrawApart(score, ShownTracks(), apartBars, firstBar, lastBar, openMultiBarRestAt is not null, () => lastDrawnBar + 1, () =>
             {
-                throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
-            }
+                // A drawing that failed leaves pieces behind.
+                pieces.ForEach(piece => piece.Picture.Dispose());
+                pieces.Clear();
+                failure = null;
+                lastDrawnBar = -1;
+                renderer.RenderScore(score, trackIndexes, null!);
+                if (failure != null)
+                {
+                    throw new InvalidDataException($"These bars could not be drawn. {ErrorText.TryAgainOrSupport}", failure);
+                }
+            });
 
             var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows, showsPageHeader);
             return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);

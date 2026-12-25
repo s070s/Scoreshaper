@@ -107,17 +107,29 @@ public static class SheetRenderer
                 apartBars = Editing.MultiBarRestRuns.SetApart(score, score.Tracks.ToList(), 0, score.MasterBars.Count - 1);
             }
 
-            rendered = Render(score, settings, width, numbers);
-            wrappedTexts = WrapLongTexts(rendered, settings, sheet, width);
-            if (wrappedTexts.Count > 0)
+            int lastDrawnBar = -1;
+            Editing.MultiBarRestRuns.DrawApart(score, score.Tracks.ToList(), apartBars, 0, score.MasterBars.Count - 1, sheet.MultiBarRests, () => lastDrawnBar + 1, () =>
             {
-                rendered.Discard();
+                rendered?.Discard();
                 rendered = null;
-                rendered = Render(score, settings, width, numbers);
-            }
+                BeatTextWrap.Restore(wrappedTexts);
+                wrappedTexts = [];
+                lastDrawnBar = -1;
+                rendered = Render(score, settings, width, numbers, bar => lastDrawnBar = Math.Max(lastDrawnBar, bar));
+                wrappedTexts = WrapLongTexts(rendered, settings, sheet, width);
+                if (wrappedTexts.Count > 0)
+                {
+                    rendered.Discard();
+                    rendered = null;
+                    lastDrawnBar = -1;
+                    rendered = Render(score, settings, width, numbers, bar => lastDrawnBar = Math.Max(lastDrawnBar, bar));
+                }
+            });
 
-            var canvas = rendered.Renderer.Canvas as SheetCanvas;
-            var ordered = rendered.Pieces.OrderBy(piece => piece.Top).Select(piece => WithBandTexts(piece.Piece, piece.Left, score, rendered.Renderer, numbers)).ToList();
+            // DrawApart returns only after a draw that worked.
+            var drawn = rendered!;
+            var canvas = drawn.Renderer.Canvas as SheetCanvas;
+            var ordered = drawn.Pieces.OrderBy(piece => piece.Top).Select(piece => WithBandTexts(piece.Piece, piece.Left, score, drawn.Renderer, numbers)).ToList();
             return new SheetDrawing(KeepMusicPieces(ordered), canvas?.MissingSymbols ?? []) { UnprintedLetters = canvas?.UnprintedLetters.ToList() ?? [] };
         }
         finally
@@ -151,7 +163,7 @@ public static class SheetRenderer
         }
     }
 
-    private static RenderedScore Render(Score score, AlphaTab.Settings settings, double width, SongNumbers numbers)
+    private static RenderedScore Render(Score score, AlphaTab.Settings settings, double width, SongNumbers numbers, Action<int> lineDrawn)
     {
         var renderer = new ScoreRenderer(settings) { Width = width };
         var pieces = new List<(double Top, double Left, SheetPiece Piece)>();
@@ -161,6 +173,7 @@ public static class SheetRenderer
             if (piece.RenderResult is SKPicture picture)
             {
                 int firstBar = (int)piece.FirstMasterBarIndex;
+                lineDrawn((int)piece.LastMasterBarIndex);
                 int songBar = numbers.Bars != null && numbers.Display != BarNumberDisplay.Hide && firstBar >= 0 ? numbers.Of(firstBar) : 0;
                 pieces.Add((piece.Y, piece.X, new SheetPiece(picture, piece.Width, piece.Height, firstBar) { SongBar = songBar }));
             }

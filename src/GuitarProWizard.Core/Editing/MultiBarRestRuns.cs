@@ -11,6 +11,18 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class MultiBarRestRuns
 {
+    /// <summary>The most draws of one drawing (<see cref="DrawApart"/>): every failed draw costs time, so later tries open many joined rests at once.</summary>
+    private const int MostDraws = 6;
+
+    /// <summary>After this failed draw the rests that are likely to fail are opened together with the failing one.</summary>
+    private const int FailureThatOpensLikelyRests = 2;
+
+    /// <summary>After this failed draw every rest from the failing line on is opened. A draw with no bar set apart is then the only one left.</summary>
+    private const int FailureThatOpensAllLaterRests = MostDraws - 2;
+
+    /// <summary>How far before a joined rest its line's marks are looked for.</summary>
+    private const int BarsLookedBackForMarks = 4;
+
     /// <summary>Every run of two or more bars drawn as one multi-bar rest when the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> are drawn, by the first and last bar of the run.</summary>
     public static List<(int First, int Last)> Runs(Score score, IReadOnlyList<Track> tracks, int firstBar, int lastBar)
     {
@@ -85,6 +97,115 @@ public static class MultiBarRestRuns
 
     /// <summary>Takes the pickup flags of <see cref="SetApart"/> off again.</summary>
     public static void Rejoin(List<MasterBar> apart) => apart.ForEach(masterBar => masterBar.IsAnacrusis = false);
+
+    /// <summary>
+    /// Runs <paramref name="draw"/>, which draws the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> with the bars of <see cref="SetApart"/> apart.
+    /// alphaTab fails to lay out a joined rest that follows two or more marks above the same line (a tempo and a swing sign, palm mute and let ring, marks on two bars).
+    /// Which bars share a line is known only while it draws, so a drawing that fails is made again with the next joined rest of the failing line drawn bar by bar
+    /// (those bars are added to <paramref name="apart"/>). The second failure also opens the later rests that have marks before them, the fourth every later rest,
+    /// and the last draw sets no bar apart: at most <see cref="MostDraws"/> draws. The draw starts from nothing each time it is called.
+    /// </summary>
+    /// <param name="joinsRests">False when the drawing joins no rests: a failure is then not one this can repair.</param>
+    /// <param name="failedLineStart">After a failed draw: the first bar of the line alphaTab was laying out (the bar after the last drawn line).</param>
+    public static void DrawApart(Score score, IReadOnlyList<Track> tracks, List<MasterBar> apart, int firstBar, int lastBar, bool joinsRests,
+        Func<int> failedLineStart, Action draw)
+    {
+        int failures = 0;
+        while (true)
+        {
+            try
+            {
+                draw();
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                failures++;
+                int lineStart = Math.Max(firstBar, failedLineStart());
+                bool canOpen = joinsRests && failures <= FailureThatOpensAllLaterRests;
+                if (canOpen && OpenRuns(score, tracks, apart, firstBar, lastBar, lineStart, failures))
+                {
+                    continue;
+                }
+
+                if (apart.Count == 0)
+                {
+                    throw;
+                }
+
+                break;
+            }
+        }
+
+        Rejoin(apart);
+        apart.Clear();
+        draw();
+    }
+
+    /// <summary>
+    /// Sets bars of joined rests after the line's first bar apart (a rest that starts a line never fails): the first one, which failed, and on some failures more
+    /// (see <see cref="DrawApart"/>). False when there is none.
+    /// </summary>
+    private static bool OpenRuns(Score score, IReadOnlyList<Track> tracks, List<MasterBar> apart, int firstBar, int lastBar, int lineStart, int failures)
+    {
+        var runs = Runs(score, tracks, firstBar, lastBar);
+        int failing = runs.FindIndex(run => run.First > lineStart);
+        if (failing < 0)
+        {
+            return false;
+        }
+
+        var toOpen = new List<(int First, int Last)> { runs[failing] };
+        for (int index = failing + 1; index < runs.Count; index++)
+        {
+            int earliest = Math.Max(runs[index - 1].Last + 1, runs[index].First - BarsLookedBackForMarks);
+            bool opensToo = failures == FailureThatOpensAllLaterRests
+                || (failures == FailureThatOpensLikelyRests && HasTwoMarksAbove(score, tracks, earliest, runs[index].First - 1));
+            if (opensToo)
+            {
+                toOpen.Add(runs[index]);
+            }
+        }
+
+        var bars = toOpen.SelectMany(run => score.MasterBars.Skip(run.First).Take(run.Last - run.First + 1)).Where(masterBar => !masterBar.IsAnacrusis).ToList();
+        bars.ForEach(masterBar => masterBar.IsAnacrusis = true);
+        apart.AddRange(bars);
+        return true;
+    }
+
+    /// <summary>Two or more marks above the line in these bars: on a line with a joined rest after them alphaTab's layout is likely to fail.</summary>
+    private static bool HasTwoMarksAbove(Score score, IReadOnlyList<Track> tracks, int firstBar, int lastBar)
+    {
+        int marks = 0;
+        for (int index = firstBar; index <= lastBar; index++)
+        {
+            marks += MarksAbove(score.MasterBars[index], BeatsOf(tracks, index).ToList());
+        }
+
+        return marks >= 2;
+    }
+
+    /// <summary>The number of kinds of marks alphaTab writes above the line for this bar.</summary>
+    private static int MarksAbove(MasterBar masterBar, List<Beat> beats)
+    {
+        var previousFeel = masterBar.PreviousMasterBar?.TripletFeel ?? TripletFeel.NoTripletFeel;
+        bool[] marks =
+        [
+            masterBar.Section != null,
+            masterBar.TempoAutomations.Any(mark => mark.IsVisible),
+            masterBar.TripletFeel != previousFeel,
+            masterBar.AlternateEndings != 0,
+            masterBar.Fermata is { Size: > 0 } || beats.Any(beat => beat.Fermata != null),
+            beats.Any(beat => !string.IsNullOrEmpty(beat.Text)),
+            beats.Any(beat => beat.HasChord),
+            beats.Any(beat => beat.Crescendo != CrescendoType.None),
+            beats.Any(beat => beat.Ottava != Ottavia.Regular),
+            beats.Any(beat => beat.Notes.Any(note => note.Vibrato != VibratoType.None)),
+            beats.Any(beat => beat.Notes.Any(note => note.IsLetRing)),
+            beats.Any(beat => beat.Notes.Any(note => note.IsPalmMute)),
+        ];
+        return marks.Count(isThere => isThere);
+    }
 
     /// <summary>The bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> that show something a joined rest would lose.</summary>
     private static HashSet<int> BarsShownAlone(Score score, IReadOnlyList<Track> tracks, int firstBar, int lastBar)

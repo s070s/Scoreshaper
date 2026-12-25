@@ -157,6 +157,126 @@ public class SheetRestMarkTests
     }
 
     [Fact]
+    public void ATempoAndASwingSignBeforeMoreRests_DrawEveryMark_AndALaterRestStaysJoined()
+    {
+        // alphaTab cannot join rests behind two marks on the same line, so the rests right after them are drawn bar by bar.
+        Score Song() => TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" \\tempo 90 \\tf t8 r.1 | r.1 | r.1 | {string.Concat(Enumerable.Repeat($"{Notes} ", 12))}r.1 | r.1 | r.1 | {Notes}");
+        var score = Song();
+
+        AssertDrawnAlone(Song, 0, 1, 2);
+        SheetPictures.Draw(score);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, 1200, openMultiBarRestAt: () => 3);
+        var lines = page.DrawWindow(0, 4);
+
+        Assert.Equal(4, lines.Sum(line => line.Bars.Count));
+        Assert.All(score.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));
+    }
+
+    [Theory]
+    [InlineData("tempo and text")]
+    [InlineData("text and chord")]
+    [InlineData("palm mute and let ring")]
+    [InlineData("marks on two bars")]
+    public void TwoMarksOnTheNotesBeforeARest_OpenOnlyTheRestsOfThatLine(string marks)
+    {
+        // Bars 1 and 2 hold notes, bars 3 and 4 rest; after twelve bars of notes two more bars rest.
+        Score Song()
+        {
+            string firstBar = marks == "palm mute and let ring" ? ":4 5.6{pm lr} 6.6 7.6 8.6 |" : Notes;
+            var score = TestSongs.FromAlphaTex(
+                $"\\title \"T\" . \\track \"G\" {firstBar} {Notes} r.1 | r.1 | {string.Concat(Enumerable.Repeat($"{Notes} ", 12))}r.1 | r.1 | {Notes}");
+            var bars = score.Tracks[0].Staves[0].Bars;
+            var first = bars[0].Voices[0].Beats[0];
+            if (marks == "tempo and text")
+            {
+                score.MasterBars[0].TempoAutomations.Add(Tempo(90));
+                first.Text = "Wait";
+            }
+
+            if (marks == "text and chord")
+            {
+                first.Text = "Wait";
+                score.Tracks[0].Staves[0].AddChord("am", new Chord { Name = "Am", ShowDiagram = false });
+                first.ChordId = "am";
+            }
+
+            if (marks == "marks on two bars")
+            {
+                first.Text = "Wait";
+                bars[1].Voices[0].Beats[0].Text = "Go";
+            }
+
+            return score;
+        }
+
+        AssertDrawnAlone(Song, 2, 3);
+        Assert.Equal([(2, 3), (16, 17)], Runs(Song()));
+    }
+
+    /// <summary>Ten times two bars with a text each and two bars of rests, then six bars of notes and a rest with no mark before it.</summary>
+    private static Score TenRestsBehindMarks()
+    {
+        string marked = $"{Notes} {Notes} r.1 | r.1 | ";
+        var score = TestSongs.FromAlphaTex(
+            $"\\title \"T\" . \\track \"G\" {string.Concat(Enumerable.Repeat(marked, 10))}{string.Concat(Enumerable.Repeat($"{Notes} ", 6))}r.1 | r.1 | {Notes}");
+        for (int place = 0; place < 10; place++)
+        {
+            score.Tracks[0].Staves[0].Bars[place * 4].Voices[0].Beats[0].Text = "Wait";
+            score.Tracks[0].Staves[0].Bars[(place * 4) + 1].Voices[0].Beats[0].Text = "Go";
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void TenRestsBehindMarks_NeedAtMostSixDraws_AndARestWithoutMarksStaysJoined()
+    {
+        var score = TenRestsBehindMarks();
+        var apart = new List<MasterBar>();
+        int draws = 0;
+        int lineStart = 0;
+
+        // Stands for alphaTab: the draw fails while a rest behind marks (the first forty bars) is still joined.
+        MultiBarRestRuns.DrawApart(score, [.. score.Tracks], apart, 0, score.MasterBars.Count - 1, true, () => lineStart, () =>
+        {
+            draws++;
+            var failing = Runs(score).Where(run => run.First < 40).ToList();
+            if (failing.Count > 0)
+            {
+                lineStart = failing[0].First - 1;
+                throw new InvalidDataException("This part could not be drawn.");
+            }
+        });
+
+        Assert.InRange(draws, 1, 6);
+        Assert.Equal([(46, 47)], Runs(score));
+    }
+
+    [Fact]
+    public void ADrawingThatKeepsFailing_GivesUpWithinSixDraws_WithNoBarLeftApart()
+    {
+        var score = TenRestsBehindMarks();
+        var apart = new List<MasterBar>();
+        int draws = 0;
+
+        Assert.Throws<InvalidDataException>(() =>
+            MultiBarRestRuns.DrawApart(score, [.. score.Tracks], apart, 0, score.MasterBars.Count - 1, true, () => 0, () =>
+            {
+                draws++;
+                throw new InvalidDataException("This part could not be drawn.");
+            }));
+
+        Assert.InRange(draws, 2, 6);
+        Assert.All(score.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));
+    }
+
+    [Fact]
+    public void TenRestsBehindMarks_AreDrawn()
+    {
+        Assert.NotEmpty(SheetPictures.Draw(TenRestsBehindMarks()).Pieces);
+    }
+
+    [Fact]
     public void FourPlainRestBars_AreStillOneRest()
     {
         Assert.Equal([(1, 4)], Runs(RestsThenNotes(4, $"{Notes} ")));
