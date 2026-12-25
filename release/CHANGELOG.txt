@@ -115,6 +115,9 @@ Files
 - A part that starts with a "repeat the previous bar" sign gets the right notes, also when the song was changed before the cut.
 - MusicXML songs with a clarinet, saxophone or trumpet part open and export with the right keys.
 - Opening a MusicXML part with a drum staff and a normal staff no longer turns the melody into drums.
+- MIDI files that a run makes from MIDI songs keep how loud each note is and exactly when it starts and ends, also with one file per track, a transpose or the speed-up file.
+- In old Guitar Pro songs a drum hit held over a tie stays on its own drum.
+- A part with a drum staff and a normal staff opens as two tracks, so the tune and the drums are both still there after saving as Guitar Pro.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
