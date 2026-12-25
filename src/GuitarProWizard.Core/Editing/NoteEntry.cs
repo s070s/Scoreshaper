@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -435,7 +436,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
     /// <summary>
     /// One history step: a bar at the end of the song, the rest of the current length (it clears the beat), then the note unless it is a rest.
-    /// A note in a new bar or voice goes onto its first rest and gets the current length there, so a long one is held into the next bar.
+    /// A note in a new bar or voice goes onto its first rest and gets the current length there, so a long one is held into the next bar. In a voice
+    /// that the bar does not have yet, that rest is the one at the cursor's time (<see cref="PlaceInNewVoice"/>).
     /// A note that <paramref name="staysOnBeat"/> goes onto the beat as it is (its length and other notes stay) and the cursor stays too.
     /// </summary>
     private EditResult Enter(Func<BeatPosition, IEditCommand>? makeNote, bool staysOnBeat = false)
@@ -450,7 +452,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool makesVoice = addsBar ? cursor.ActiveVoice > 0 : !cursor.HasActiveVoiceIn(bar);
         bool goesIntoNewPlace = addsBar || makesVoice;
         bool isNoteInNewPlace = makeNote is not null && goesIntoNewPlace;
-        var position = new BeatPosition(cursor.Track, cursor.StaffIndex, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? 0 : cursor.Beat);
+        var (splitAt, newVoiceBeat) = makesVoice && !addsBar ? PlaceInNewVoice(bar) : (0, 0);
+        var position = new BeatPosition(cursor.Track, cursor.StaffIndex, bar, makesVoice ? cursor.ActiveVoice : cursor.VoiceIndex, makesVoice ? newVoiceBeat : cursor.Beat);
         var steps = new List<IEditCommand>();
         if (addsBar)
         {
@@ -459,11 +462,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         if (makesVoice)
         {
-            // The voice is made with whole-bar rests, and the entry goes onto its first beat.
+            // The voice is made with rests that fill the bar, cut at the cursor's time, and the entry goes onto the beat there.
             int voicesNow = addsBar ? 1 : AddVoiceCommand.VoiceCount(cursor.CurrentStaff.Bars[bar]);
             for (int made = voicesNow; made <= cursor.ActiveVoice; made++)
             {
-                steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1));
+                steps.Add(new AddVoiceCommand(position with { Voice = 0, Beat = 0 }, 1) { SplitAt = made == cursor.ActiveVoice ? splitAt : 0 });
             }
         }
 
@@ -473,12 +476,14 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isOnNote = isOnExistingBeat && cursor.CurrentBeat is { Notes.Count: > 0 };
         bool isOnEmptySpace = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: true };
         bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest || isOnEmptySpace;
-        if (!turnsRest && !keepsBeat && !isNoteInNewPlace)
+        // A rest cannot be held over a bar line: one that is longer than the new bar or voice fills it.
+        bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar) - splitAt;
+        // In the middle of a new voice the rests made with it stay as they are then.
+        bool isRestMadeAlready = isTooLongForNewPlace && splitAt > 0;
+        if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
-            // A rest cannot be held over a bar line: one that is longer than the new bar or voice fills it.
-            bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar);
             IEditCommand emptied = replaced is null
                 ? RestCommand.ToRest([position], isTooLongForNewPlace ? Duration.Whole : Length)
                 : DeleteBeatsCommand.ForTypingOver(position);
@@ -521,6 +526,10 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             {
                 // The bar the note was written in: a long note may have added more bars behind it.
                 cursor.GoToBar(position.Bar);
+                for (int beat = 0; beat < newVoiceBeat; beat++)
+                {
+                    cursor.NextBeat();
+                }
             }
 
             if (!staysOnBeat)
@@ -530,6 +539,29 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Where the first entry of a voice the bar does not have yet goes: the time of the cursor's beat (of voice 1) and the number of the rest
+    /// that starts there. A time that cannot be written as rests (inside a triplet) gives way to the nearest earlier beat whose time can.
+    /// </summary>
+    private (int Ticks, int Beat) PlaceInNewVoice(int bar)
+    {
+        var shown = cursor.CurrentBeat!.Voice.Beats;
+        int barTicks = BarRules.LengthOfBarAt(score, bar);
+        for (int index = cursor.Beat; index >= 0; index--)
+        {
+            // A grace note takes no time: its note's time counts.
+            var beat = shown.Skip(index).FirstOrDefault(other => other.GraceType == GraceType.None) ?? shown[index];
+            int start = TupletTime.WrittenSpan(beat).Start;
+            var restsBefore = BeatChunker.RestPieces(start);
+            if (start < barTicks && restsBefore.Sum(piece => piece.Ticks) == start)
+            {
+                return (start, restsBefore.Count);
+            }
+        }
+
+        return (0, 0);
     }
 
     /// <summary>

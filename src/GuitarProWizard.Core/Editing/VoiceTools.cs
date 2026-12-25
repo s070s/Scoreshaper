@@ -18,6 +18,9 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount, IdSource? 
     private List<(Bar Bar, Voice Voice)> paddedVoices = [];
     private List<Bar> changedBars = [];
 
+    /// <summary>The time in the bar (ticks) at which a new voice's rests are cut, so that a beat starts there; 0 cuts nothing.</summary>
+    internal int SplitAt { get; init; }
+
     public string Description => "Add voice";
 
     public EditResult Apply(Score score)
@@ -47,14 +50,14 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount, IdSource? 
             {
                 var emptyVoice = bar.Voices[number];
                 restFilled.Add((emptyVoice, [.. emptyVoice.Beats]));
-                FillWithRests(emptyVoice, ids);
+                FillWithRests(emptyVoice, ids, SplitAt);
                 continue;
             }
 
             var voice = new Voice { Id = ids.TakeVoiceId() };
             bar.AddVoice(voice);
             addedVoices.Add((bar, voice));
-            FillWithRests(voice, ids);
+            FillWithRests(voice, ids, SplitAt);
         }
 
         paddedVoices = PadToSameCount(staff, ids);
@@ -120,10 +123,11 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount, IdSource? 
         NoteCommand.RefreshBars(around);
     }
 
-    internal static void FillWithRests(Voice voice, IdSource ids)
+    internal static void FillWithRests(Voice voice, IdSource ids, int splitAt = 0)
     {
         voice.Beats.Clear();
-        foreach (var piece in BeatChunker.RestPieces((int)BarRules.LengthOf(voice.Bar.MasterBar)))
+        int length = (int)BarRules.LengthOf(voice.Bar.MasterBar);
+        foreach (var piece in BeatChunker.RestPieces(splitAt).Concat(BeatChunker.RestPieces(length - splitAt)))
         {
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
