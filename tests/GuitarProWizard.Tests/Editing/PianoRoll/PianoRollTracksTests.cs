@@ -81,17 +81,22 @@ public class PianoRollTracksTests
     }
 
     [Fact]
-    public void NotesOfVoiceTwo_ToATrackWithoutThatVoice_AreRefused()
+    public void NotesOfVoiceTwo_ToATrackWithoutThatVoice_GetTheVoice()
     {
         var screen = Open(SecondVoices);
         var saved = Content(screen);
         screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes[0]);
         var model = RollModel.Build(screen.Score, 0, 0, 1);
+        var sounding = FretsOf(screen, 0, 1);
+        var firstVoiceThere = FretsOf(screen, 2, 0);
 
-        var command = RollOperations.MoveToTrack(screen.Score, model, screen.Selection.Items, 2).Command;
-        bool isRefused = command is null || !screen.Apply(command).Success;
+        var result = screen.Apply(RollOperations.MoveToTrack(screen.Score, model, screen.Selection.Items, 2).Command!);
 
-        Assert.True(isRefused);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(sounding, FretsOf(screen, 2, 1));
+        Assert.Equal(firstVoiceThere, FretsOf(screen, 2, 0));
+        Assert.True(screen.Score.Tracks[2].Staves[0].Bars[1].Voices[1].IsEmpty);
+        screen.Undo();
         Assert.Equal(saved, Content(screen));
     }
 

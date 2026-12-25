@@ -59,6 +59,7 @@ public sealed class RollChangeCommand(
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
     private InsertBarsCommand? addedBars;
+    private List<(Bar Bar, Voice Voice)> addedVoicePlaces = [];
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
@@ -93,6 +94,7 @@ public sealed class RollChangeCommand(
         var result = ApplyNotes(score);
         if (!result.Success)
         {
+            RemoveVoicePlaces();
             RemoveAddedBars(score);
             return result;
         }
@@ -109,7 +111,36 @@ public sealed class RollChangeCommand(
     public void Undo(Score score)
     {
         UndoNotes(score);
+        RemoveVoicePlaces();
         RemoveAddedBars(score);
+    }
+
+    // ----- The voice the notes go into -----
+
+    /// <summary>
+    /// A track with one voice has no place for voice 2, 3 or 4: every bar of the staff gets the empty places (alphaTab wants the same number in
+    /// each), and only the bars that get a note are written (R6-G13-001).
+    /// </summary>
+    private void AddVoicePlaces(Staff staff)
+    {
+        if (staff.Bars.All(bar => bar.Voices.Count > voiceIndex))
+        {
+            return;
+        }
+
+        addedVoicePlaces = AddVoiceCommand.PadToSameCount(staff, new IdSource(staff.Track.Score), voiceIndex + 1);
+        AddVoiceCommand.Finish(addedVoicePlaces.Select(added => added.Bar).Distinct().ToList());
+    }
+
+    private void RemoveVoicePlaces()
+    {
+        foreach (var (bar, voice) in addedVoicePlaces)
+        {
+            bar.Voices.Remove(voice);
+        }
+
+        AddVoiceCommand.Finish(addedVoicePlaces.Select(added => added.Bar).Distinct().ToList());
+        addedVoicePlaces = [];
     }
 
     // ----- Bars at the end of the song -----
@@ -164,10 +195,11 @@ public sealed class RollChangeCommand(
     private EditResult ApplyNotes(Score score)
     {
         snapshot = null;
+        addedVoicePlaces = [];
         placed = [];
         Notice = "";
         var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(staffIndex);
-        if (staff is null || voiceIndex < 0)
+        if (staff is null || voiceIndex < 0 || voiceIndex >= AddVoiceCommand.MostVoices)
         {
             return EditResult.Refused("There is no such track or voice in this song.");
         }
@@ -177,6 +209,7 @@ public sealed class RollChangeCommand(
             return EditResult.Refused("There is no note to change.");
         }
 
+        AddVoicePlaces(staff);
         var (firstBar, lastBar) = BarRange(staff, RollTimeMap.From(score));
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
         layout.GridStepTicks = gridStepTicks;

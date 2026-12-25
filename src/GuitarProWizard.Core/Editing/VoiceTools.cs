@@ -88,11 +88,14 @@ public sealed class AddVoiceCommand(BeatPosition start, int barCount, IdSource? 
 
     internal static double NextVoiceId(Score score) => ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
 
-    /// <summary>Gives every bar of the staff empty voices up to the most voices any bar has (an opened song has them too); returns the voices it added.</summary>
-    internal static List<(Bar Bar, Voice Voice)> PadToSameCount(Staff staff, IdSource ids)
+    /// <summary>
+    /// Gives every bar of the staff empty voices up to the most voices any bar has (an opened song has them too), and at least up to
+    /// <paramref name="atLeast"/>; returns the voices it added.
+    /// </summary>
+    internal static List<(Bar Bar, Voice Voice)> PadToSameCount(Staff staff, IdSource ids, int atLeast = 0)
     {
         var padded = new List<(Bar, Voice)>();
-        int most = staff.Bars.Max(bar => bar.Voices.Count);
+        int most = Math.Max(atLeast, staff.Bars.Max(bar => bar.Voices.Count));
         foreach (var bar in staff.Bars)
         {
             while (bar.Voices.Count < most)
