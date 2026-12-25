@@ -20,22 +20,66 @@ public static class VoiceMoveTool
         ToolField.Number(FirstBarKey, "First bar", 0, 0, MostBars).Explained("0 in both bar boxes: the selected bars, or the whole song when none are selected."),
         ToolField.Number(LastBarKey, "Last bar", 0, 0, MostBars).Explained("0 in both bar boxes: the selected bars, or the whole song when none are selected. 0 here alone: to the last bar."),
         ToolField.Choice(ModeKey, "Do", CopyChoice, CopyChoice, SwapChoice).WithKeys("copy", "swap")
-            .Explained("Copy replaces what the second voice holds with the first voice; Swap makes the two voices change places."),
+            .Explained("Copy replaces the music of To voice with the music of From voice. Swap makes the two change places."),
     ];
+
+    /// <summary>Bar numbers belong to one run: the window opens with 0 and 0, the selected bars.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [FirstBarKey, LastBarKey];
 
     public static EditResult MoveRun(EditorScreen screen, int voiceNumber) => screen.Apply(new MoveToVoiceCommand(screen.Selection.Items, voiceNumber));
 
     public static EditResult SplitRun(EditorScreen screen) => screen.Apply(new SplitIntoVoicesCommand(screen.Selection.Items));
 
+    /// <summary>The sentence under the settings: which voice changes in which bars.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        string problem = CheckBars(screen, values);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        int from = values.Int(FromKey);
+        int to = values.Int(ToKey);
+        if (from == to)
+        {
+            return CopyVoiceCommand.OneVoiceChosen;
+        }
+
+        var (_, _, first, last) = BarRange(screen, values);
+        string bars = first == last ? $"bar {first + 1}" : $"bars {first + 1} to {last + 1}";
+        return values.Text(ModeKey) == SwapChoice ? $"Swaps voices {from} and {to} in {bars}." : $"Copies voice {from} over voice {to} in {bars}.";
+    }
+
     public static EditResult CopyRun(EditorScreen screen, ToolValues values)
     {
+        string problem = CheckBars(screen, values);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         var (track, staff, first, last) = BarRange(screen, values);
         return screen.Apply(new CopyVoiceCommand(track, staff, first, last, values.Int(FromKey), values.Int(ToKey), values.Text(ModeKey) == SwapChoice));
     }
 
+    /// <summary>"" when the typed bars can be used, else the sentence.</summary>
+    private static string CheckBars(EditorScreen screen, ToolValues values)
+    {
+        int first = values.Int(FirstBarKey);
+        int last = values.Int(LastBarKey);
+        int barCount = screen.Score.MasterBars.Count;
+        if (first > barCount)
+        {
+            return $"There is no bar {first} in this song (it has {barCount}).";
+        }
+
+        return last > 0 && last < first ? "The last bar must not come before the first bar." : "";
+    }
+
     /// <summary>
     /// The staff and the bars (0-based, both included): the bars typed in the window, else the selected bars of the first selected track, else the whole song
-    /// of the cursor's track and staff. A last bar of 0 alone means the end of the song; a number past the end stops at the last bar.
+    /// of the cursor's track and staff. A last bar of 0 alone means the end of the song; a last bar past the end stops at the last bar.
     /// </summary>
     private static (int Track, int Staff, int First, int Last) BarRange(EditorScreen screen, ToolValues values)
     {

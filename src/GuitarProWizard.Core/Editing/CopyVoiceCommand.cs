@@ -10,6 +10,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int lastBar, int fromVoice, int toVoice, bool swap) : IEditCommand
 {
+    internal const string OneVoiceChosen = "Choose two different voices.";
+
     private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
     private List<AddVoiceCommand> addedVoices = [];
     private List<Bar> changedBars = [];
@@ -99,7 +101,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
             return "Choose voices 1 to 4.";
         }
 
-        return fromVoice == toVoice ? "Choose two different voices." : "";
+        return fromVoice == toVoice ? OneVoiceChosen : "";
     }
 
     private List<Bar> BarsOf(Score score)

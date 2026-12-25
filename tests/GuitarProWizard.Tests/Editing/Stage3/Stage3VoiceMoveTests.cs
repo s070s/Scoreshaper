@@ -400,4 +400,61 @@ public class Stage3VoiceMoveTests
         Assert.Equal(0, texted.Voice.Index);
         Assert.Equal(2, texted.Notes.Count);
     }
+
+    private static readonly string ThirtyThreeBars = "\\title \"T\" . \\track \"G\" " + string.Concat(Enumerable.Repeat(":1 5.6 | ", 33));
+
+    private static EditorTool CopyTool => EditorTools.Registry.ForAction(EditorAction.CopyVoice)!;
+
+    [Fact]
+    public void CopyWindow_ForgetsTheBarsOfLastTime_AndNamesTheBarsItWillChange()
+    {
+        using var folder = new TempFolder("voice-tool");
+        using var screen = Open(ThirtyThreeBars);
+        var store = new ToolSettingsStore(folder.Path);
+        var typed = new ToolRunner(store, request => request.Values.With(VoiceMoveTool.FirstBarKey, "5").With(VoiceMoveTool.LastBarKey, "8"));
+        Assert.True(typed.Run(CopyTool, screen).Success);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 19, 23);
+        ToolRequest? seen = null;
+
+        new ToolRunner(store, request =>
+        {
+            seen = request;
+            return null;
+        }).Run(CopyTool, screen);
+
+        Assert.Equal((0, 0), (seen!.Values.Int(VoiceMoveTool.FirstBarKey), seen.Values.Int(VoiceMoveTool.LastBarKey)));
+        Assert.Equal("Copies voice 1 over voice 2 in bars 20 to 24.", seen.Preview(seen.Values));
+        Assert.Equal("Swaps voices 1 and 2 in bars 20 to 24.", seen.Preview(seen.Values.With(VoiceMoveTool.ModeKey, VoiceMoveTool.SwapChoice)));
+        Assert.Equal("Copies voice 2 over voice 1 in bar 3.", seen.Preview(Values(2, 1, VoiceMoveTool.CopyChoice, 3, 3)));
+        Assert.DoesNotContain(VoiceMoveTool.Fields, field => (field.Explanation ?? "").Contains("first voice") || (field.Explanation ?? "").Contains("second voice"));
+    }
+
+    [Theory]
+    [InlineData(50, 0, "There is no bar 50 in this song (it has 33).")]
+    [InlineData(50, 60, "There is no bar 50 in this song (it has 33).")]
+    [InlineData(8, 5, "The last bar must not come before the first bar.")]
+    public void CopyWindow_RefusesBarsThatCannotBe_WithoutAChange(int firstBar, int lastBar, string sentence)
+    {
+        using var screen = Open(ThirtyThreeBars);
+        var values = Values(1, 2, VoiceMoveTool.CopyChoice, firstBar, lastBar);
+
+        var refused = VoiceMoveTool.CopyRun(screen, values);
+
+        Assert.False(refused.Success);
+        Assert.Equal(sentence, refused.Message);
+        Assert.Equal(sentence, VoiceMoveTool.Preview(screen, values));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void CopyWindow_ALastBarBehindTheEnd_StopsAtTheLastBar()
+    {
+        using var screen = Open(ThirtyThreeBars);
+        var values = Values(1, 2, VoiceMoveTool.CopyChoice, 30, 60);
+
+        Assert.Equal("Copies voice 1 over voice 2 in bars 30 to 33.", VoiceMoveTool.Preview(screen, values));
+        Assert.True(VoiceMoveTool.CopyRun(screen, values).Success);
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        Assert.Equal([29, 30, 31, 32], bars.Where(bar => bar.Voices.Count > 1 && !bar.Voices[1].IsEmpty).Select(bar => (int)bar.Index));
+    }
 }

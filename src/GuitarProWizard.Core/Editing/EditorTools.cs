@@ -1570,6 +1570,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = VoiceMoveTool.Fields,
+            ForgottenKeys = VoiceMoveTool.ForgottenKeys,
+            Preview = VoiceMoveTool.Preview,
         })
         // Join bars and Split bar: menu and Find a tool only, no key. Join bars needs music selected in two or more bars; Split bar cuts the cursor's bar in front of the cursor's beat.
         .Register(new EditorTool("join-bars", "Join bars", BarTools.Group,
