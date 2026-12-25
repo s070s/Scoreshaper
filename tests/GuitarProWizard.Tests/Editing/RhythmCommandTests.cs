@@ -423,6 +423,18 @@ public class RhythmCommandTests
         EditTestHelper.AssertUndoAndRedo(TestSongs.FromAlphaTex(Song(bar)), new JoinCommand(At(beats)));
     }
 
+    [Fact]
+    public void Join_WithNothingSelected_TakesTheNextRealNote_NotTheGraceNoteBetween()
+    {
+        var song = TestSongs.FromAlphaTex(Song("0.6 3.6.8{gr} 2.6.4 4.6 5.6 |"));
+        var screen = new EditorScreen(new EditorSong(song, "", SongPlace.New, [], []));
+
+        var result = new EditorToolbar(screen).Join();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0@0+1920 4@1920+960 5@2880+960", Times(song));
+    }
+
     private const string DupletBar = "\\title \"T\" . \\ts 6 8 :8 ";
 
     [Fact]

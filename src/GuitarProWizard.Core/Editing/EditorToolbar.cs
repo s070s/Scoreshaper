@@ -267,7 +267,10 @@ public sealed class EditorToolbar(EditorScreen screen)
         return selected.Count > 0 || screen.Cursor.Position is null ? selected : [screen.Cursor.Position];
     }
 
-    /// <summary>The selection, or with nothing selected the cursor's beat and the beats after it, <paramref name="count"/> in all.</summary>
+    /// <summary>
+    /// The selection, or with nothing selected the cursor's beat and the beats after it, <paramref name="count"/> in all. A grace note takes no time, so
+    /// it comes along without being counted.
+    /// </summary>
     private List<BeatPosition> GroupOf(int count, List<BeatPosition> targets)
     {
         if (!screen.Selection.IsEmpty)
@@ -275,8 +278,15 @@ public sealed class EditorToolbar(EditorScreen screen)
             return targets;
         }
 
-        return Enumerable.Range(0, count).Select(offset => targets[0] with { Beat = targets[0].Beat + offset })
-            .Where(position => Selection.Find(screen.Score, position) is not null).ToList();
+        var group = new List<BeatPosition>();
+        int counted = 0;
+        for (var position = targets[0]; counted < count && Selection.Find(screen.Score, position) is { } beat; position = position with { Beat = position.Beat + 1 })
+        {
+            group.Add(position);
+            counted += beat.GraceType == GraceType.None ? 1 : 0;
+        }
+
+        return group;
     }
 
     private EditResult OnTargets(Func<List<BeatPosition>, IEditCommand> makeCommand)
