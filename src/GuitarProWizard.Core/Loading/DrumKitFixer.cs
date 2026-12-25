@@ -71,6 +71,8 @@ public static class DrumKitFixer
                 GiveMissingHeads(track);
                 PointSoundlessNotesAtFirstDrum(track);
             }
+
+            TieHitsToTheirOwnDrum(track);
         }
     }
 
@@ -165,30 +167,26 @@ public static class DrumKitFixer
         {
             track.PercussionArticulations.Add(articulation);
         }
-
-        TieHitsToTheirOwnDrum(track);
     }
 
     /// <summary>
-    /// A held hit goes on from the hit of its own drum, where the beat it is tied to has one: alphaTab's link by the place in the chord can be another drum
-    /// of that beat (<see cref="PlaceInKit"/>). Every later change of the bar links by the drum, so the song would not come back exactly after an undo.
+    /// A held hit goes on from the hit of its own drum, where the beat before it (or the one it is tied to) has one: alphaTab links drums by the place in the
+    /// chord, in every kind of file, and that can be another drum or a beat further back. Every later change of the bar links by the drum, so the song would
+    /// not come back exactly after an undo.
     /// </summary>
     private static void TieHitsToTheirOwnDrum(Track track)
     {
-        foreach (var note in DrumStaffBeats(track).SelectMany(beat => beat.Notes))
+        var heldHits = DrumStaffBeats(track).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination).ToList();
+        foreach (var note in heldHits)
         {
-            if (!note.IsTieDestination || note.TieOrigin is not { } start || start.PercussionArticulation == note.PercussionArticulation)
+            var start = note.TieOrigin;
+            var ownDrum = HitOf(note.PercussionArticulation, BarRules.BeatBefore(note.Beat)) ?? HitOf(note.PercussionArticulation, start?.Beat);
+            if (ownDrum is null || ownDrum == start)
             {
                 continue;
             }
 
-            var ownDrum = start.Beat.Notes.FirstOrDefault(hit => hit.PercussionArticulation == note.PercussionArticulation);
-            if (ownDrum is null)
-            {
-                continue;
-            }
-
-            if (start.TieDestination == note)
+            if (start is not null && start.TieDestination == note)
             {
                 start.TieDestination = null;
             }
@@ -196,7 +194,15 @@ public static class DrumKitFixer
             note.TieOrigin = ownDrum;
             ownDrum.TieDestination = note;
         }
+
+        // Two held hits can have had the same start: where one of them got its own, the start still goes on to the other.
+        foreach (var note in heldHits.Where(note => note.TieOrigin is not null))
+        {
+            note.TieOrigin!.TieDestination ??= note;
+        }
     }
+
+    private static Note? HitOf(double drum, Beat? beat) => beat?.Notes.FirstOrDefault(hit => hit.PercussionArticulation == drum);
 
     /// <summary>The place in the drum list of the drum this note plays.</summary>
     private static int PlaceInKit(Note note, List<InstrumentArticulation> kit, Dictionary<int, int> positionById)

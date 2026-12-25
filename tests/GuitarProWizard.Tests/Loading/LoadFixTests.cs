@@ -152,19 +152,46 @@ public sealed class LoadFixTests
         Assert.Equal(HeldDrumHitsAfterAChange, DrumHits(score));
     }
 
-    [Fact]
-    public void AnOldSong_AHeldHitOfADrumChord_GoesOnFromItsOwnDrum_SoAnUndoneChangeLeavesTheSameFile()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHeldHitOfADrumChord_GoesOnFromItsOwnDrum_SoAnUndoneChangeLeavesTheSameFile(bool isSavedAsGuitarPro7)
     {
-        var score = ScoreReader.Load(OldGuitarPro5File.WithDrumBars([Hit(36, 49), Held(49), Hit(36, 49), Held(36)], [Hit(36), Hit(36), Hit(36), Hit(36)]));
+        var old = ScoreReader.Load(OldGuitarPro5File.WithDrumBars([Hit(36, 49), Held(49), Hit(36, 49), Held(36)], [Hit(36, 49), Held(36, 49), Hit(36), Hit(36)]));
+        var score = isSavedAsGuitarPro7 ? TestSongs.RoundTrip(old) : old;
 
         var notes = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
         var held = notes.Where(note => note.IsTieDestination).ToList();
-        Assert.Equal([49, 36], held.Select(Core.Tracks.DrumSounds.SoundingPitch));
-        Assert.Equal([49, 36], held.Select(note => Core.Tracks.DrumSounds.SoundingPitch(note.TieOrigin!)));
+        Assert.Equal([49, 36, 36, 49], held.Select(Core.Tracks.DrumSounds.SoundingPitch));
+        Assert.Equal([49, 36, 36, 49], held.Select(note => Core.Tracks.DrumSounds.SoundingPitch(note.TieOrigin!)));
         Assert.Equal(held, notes.Where(note => note.TieDestination is not null).Select(note => note.TieDestination));
 
         byte[] before = GuitarProWriter.ToBytes(score);
         var edit = new Editing.TestEditCommand(0, 0, 1, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
+        Assert.True(edit.Apply(score).Success);
+        edit.Undo(score);
+        Assert.Equal(before, GuitarProWriter.ToBytes(score));
+    }
+
+    [Fact]
+    public void AHeldDrumHit_GoesOnFromTheBeatBefore_NotFromAChordFurtherBack()
+    {
+        // The held hit is the second (or first) drum of its chord, and the beat before has one drum only.
+        var score = ScoreReader.Load(OldGuitarPro5File.WithDrumBars(
+            [Hit(36, 49), Hit(49), [.. Hit(36), .. Held(49)], Hit(38)], [Hit(36, 49), Hit(36), [.. Held(36), .. Hit(49)], Hit(38)]));
+
+        var held = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination).ToList();
+
+        Assert.Equal([49, 36], held.Select(Core.Tracks.DrumSounds.SoundingPitch));
+        Assert.All(held, note =>
+        {
+            Assert.Same(note.Beat.PreviousBeat, note.TieOrigin!.Beat);
+            Assert.Equal(note.PercussionArticulation, note.TieOrigin.PercussionArticulation);
+            Assert.Same(note, note.TieOrigin.TieDestination);
+        });
+
+        byte[] before = GuitarProWriter.ToBytes(score);
+        var edit = new Editing.TestEditCommand(0, 0, 0, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
         Assert.True(edit.Apply(score).Success);
         edit.Undo(score);
         Assert.Equal(before, GuitarProWriter.ToBytes(score));

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
@@ -36,6 +37,30 @@ public class SectionTests
         string applied = AssertKeptByASaveAndUndoneByUndo(Song(), new SetSectionCommand(2, new SectionMarker("B", "Verse")), Markers);
 
         Assert.Equal("bar 3: B/Verse/", applied);
+    }
+
+    public static TheoryData<string, string, IEditCommand> ChangesOfASection => new()
+    {
+        { "", "", new TimeSignatureCommand(1, 2, 4) },
+        { " B ", " Verse ", new TimeSignatureCommand(1, 2, 4) },
+        { "", "", new SetSectionCommand(2, new SectionMarker("B", "Verse")) },
+        { " B ", " Verse ", new SetSectionCommand(2, null) },
+        { " B ", " Verse ", new SetSectionCommand(3, new SectionMarker("B", "Verse"), 2) },
+    };
+
+    [Theory]
+    [MemberData(nameof(ChangesOfASection), DisableDiscoveryEnumeration = true)]
+    public void AnEmptySection_OrANameWithBlanks_OfAnOpenedFile_IsTheSameAfterUndo(string letter, string name, IEditCommand command)
+    {
+        var score = Song();
+        score.MasterBars[2].Section = new Section { Marker = letter, Text = name };
+        byte[] before = GuitarProWriter.ToBytes(score);
+
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        command.Undo(score);
+
+        Assert.Equal(before, GuitarProWriter.ToBytes(score));
     }
 
     [Fact]

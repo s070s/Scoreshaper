@@ -12,7 +12,7 @@ internal sealed class MovedMarks
     private const double TickTolerance = 1;
 
     private sealed record BarMarks(
-        MasterBar MasterBar, SectionMarker Marker, bool IsRepeatStart, double RepeatCount, double Endings, bool IsDouble, List<Direction> Jumps,
+        MasterBar MasterBar, SectionMarker Marker, Section? Section, bool IsRepeatStart, double RepeatCount, double Endings, bool IsDouble, List<Direction> Jumps,
         KeySignature Key, KeySignatureType KeyType, List<(Bar Bar, KeySignature Key, KeySignatureType Type)> BarKeys,
         List<(Automation Mark, double Ratio)> Tempos);
 
@@ -64,9 +64,9 @@ internal sealed class MovedMarks
         foreach (var saved in old)
         {
             var masterBar = saved.MasterBar;
-            if (SectionMarker.Of(masterBar) != saved.Marker)
+            if (masterBar.Section != saved.Section || SectionMarker.Of(masterBar) != saved.Marker)
             {
-                saved.Marker.WriteTo(masterBar);
+                saved.Marker.PutBack(masterBar, saved.Section);
             }
 
             (masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings) = (saved.IsRepeatStart, saved.RepeatCount, saved.Endings);
@@ -85,7 +85,7 @@ internal sealed class MovedMarks
     }
 
     private static BarMarks Read(Score score, MasterBar masterBar) => new(
-        masterBar, SectionMarker.Of(masterBar), masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings,
+        masterBar, SectionMarker.Of(masterBar), masterBar.Section, masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings,
         SetBarlineCommand.IsDouble(masterBar), JumpsOf(masterBar), masterBar.KeySignature, masterBar.KeySignatureType,
         BarLayout.StavesOf(score).Select(staff => staff.Bars[(int)masterBar.Index]).Select(bar => (bar, bar.KeySignature, bar.KeySignatureType)).ToList(),
         masterBar.TempoAutomations.Select(mark => (mark, mark.RatioPosition)).ToList());

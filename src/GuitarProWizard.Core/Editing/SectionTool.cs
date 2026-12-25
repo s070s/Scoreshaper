@@ -57,6 +57,13 @@ public sealed record SectionMarker(string Letter, string Name, bool Segno = fals
         }
     }
 
+    /// <summary>Undo: the marker and the very section the bar had, also one with nothing in it or with blanks around its name, so the song is the same as before.</summary>
+    internal void PutBack(MasterBar masterBar, Section? section)
+    {
+        WriteTo(masterBar);
+        masterBar.Section = section;
+    }
+
     /// <summary>"" when the letter and the name may be a marker's (empty is good), else the plain sentence that says why not.</summary>
     public static string Problem(string letter, string name) => LetterProblem(letter).Length > 0 ? LetterProblem(letter) : NameProblem(name);
 
@@ -142,6 +149,8 @@ public sealed class SetSectionCommand(int bar, SectionMarker? marker, int? moved
     private readonly SectionMarker wanted = marker ?? SectionMarker.None;
     private SectionMarker barBefore = SectionMarker.None;
     private SectionMarker fromBefore = SectionMarker.None;
+    private Section? barSection;
+    private Section? fromSection;
     private string name = "Section";
 
     public string Description => name;
@@ -155,11 +164,12 @@ public sealed class SetSectionCommand(int bar, SectionMarker? marker, int? moved
         }
 
         var target = score.MasterBars[bar];
-        barBefore = SectionMarker.Of(target);
+        (barBefore, barSection) = (SectionMarker.Of(target), target.Section);
         if (movedFrom is { } from)
         {
-            fromBefore = SectionMarker.Of(score.MasterBars[from]);
-            SectionMarker.None.WriteTo(score.MasterBars[from]);
+            var source = score.MasterBars[from];
+            (fromBefore, fromSection) = (SectionMarker.Of(source), source.Section);
+            SectionMarker.None.WriteTo(source);
             name = $"Move section {wanted.Label}";
         }
         else
@@ -173,10 +183,10 @@ public sealed class SetSectionCommand(int bar, SectionMarker? marker, int? moved
 
     public void Undo(Score score)
     {
-        barBefore.WriteTo(score.MasterBars[bar]);
+        barBefore.PutBack(score.MasterBars[bar], barSection);
         if (movedFrom is { } from)
         {
-            fromBefore.WriteTo(score.MasterBars[from]);
+            fromBefore.PutBack(score.MasterBars[from], fromSection);
         }
     }
 
