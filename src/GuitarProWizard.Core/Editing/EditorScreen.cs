@@ -974,7 +974,8 @@ public sealed class EditorScreen : IDisposable
         if (result.Success)
         {
             StayWithTrack(cursorTrack, place);
-            stepSelections.Remember(command, selectedBefore, anchorBefore, Selection.Items);
+            // The history may keep the command inside a step of its own, and Undo asks for that one.
+            stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
         }
 
         return result;

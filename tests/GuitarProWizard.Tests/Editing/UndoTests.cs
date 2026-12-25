@@ -177,6 +177,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
         OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),
         OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new SlurStepCommand(DeleteBeatsCommand.LeaveRests([Beat(0, 3)])),
+            score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsLegatoOrigin = true),
         OnThreeTracks(() => new CutCommand([new SelectedItem(Beat(0, 0), null)])),
         new Case(ThreeTracks, score => new PasteCommand(ClipboardContent.Copy(score, [new SelectedItem(Beat(0, 0), null)], out _)!, Beat(3, 0))),
         OnThreeTracks(() => new HumanizeCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), 10, 20, 15, 7)),

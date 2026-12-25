@@ -1,5 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -163,5 +166,53 @@ public class Stage3SlurTests
 
             Assert.NotEmpty(last.Notes);
         }
+    }
+
+    private const string FourBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    /// <summary>A screen of four bars with a slur from one note to another, after deleting one bar; Undo must give the song back.</summary>
+    private static void DeleteABarUnderASlur(SelectedItem from, SelectedItem to, int deletedBar, string expected)
+    {
+        using var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(FourBars), "", SongPlace.New, [], []));
+        Assert.True(screen.Apply(new SlurCommand([from, to], false)).Success);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        string marksBefore = Marks(screen.Score);
+
+        var result = screen.Apply(new DeleteBarsCommand(deletedBar, deletedBar));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Marks(screen.Score));
+        Assert.NotEmpty(Stage3Drawing.Symbols(screen.Score));
+        Assert.Equal(expected, Marks(TestSongs.RoundTrip(screen.Score)));
+        Assert.True(SongParts.PrintedSheet(screen.Score, null, new SheetSettings()).PageCount >= 1);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(marksBefore, Marks(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(expected, Marks(screen.Score));
+    }
+
+    [Fact]
+    public void DeletingTheBarASlurLeadsInto_TakesTheSlurOff_AtTheEndAndInTheMiddle()
+    {
+        DeleteABarUnderASlur(Item(2, 0, 3), Item(3, 0, 0), 3, "------------");
+        DeleteABarUnderASlur(Item(1, 0, 3), Item(2, 0, 0), 2, "------------");
+    }
+
+    [Fact]
+    public void DeletingABarThatASlurGoesOverWholly_KeepsTheSlur()
+    {
+        DeleteABarUnderASlur(Item(0, 0, 3), Item(2, 0, 0), 1, "---s--------");
+    }
+
+    [Fact]
+    public void ASlurOnTheLastBeatOfAnOpenedSong_IsTakenOff()
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        BeatOf(score, 3, 0, 3).IsLegatoOrigin = true;
+
+        var opened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal("----------------", Marks(opened));
     }
 }

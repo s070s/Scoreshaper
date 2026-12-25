@@ -99,6 +99,10 @@ public sealed class EditHistory(Score score)
             return result;
         }
 
+        // No slur may be left that leads to a rest or past the end of the song, whatever the command did.
+        var (recorded, repaired) = ReadGate.Edit(() => SlurStepCommand.After(score, command, result));
+        result = repaired;
+
         // Every edit that leaves notes outside the pitch range of their track still works, and says so (the notes are drawn red).
         // An edit that names its changed bars and leaves the tracks and bars as they were can only have moved notes in those bars.
         bool isLocal = result.ChangedBars.Count > 0 && score.Tracks.Count == tracksBefore && score.MasterBars.Count == barsBefore;
@@ -107,17 +111,17 @@ public sealed class EditHistory(Score score)
         string warning = TrackRanges.Warning(outsideNow, outsideBefore);
         result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
-        Remember(command, place, result);
-        RememberMarks(command, followed is null ? null : Review!.Settle(followed, command));
-        undoList.Add(command);
+        Remember(recorded, place, result);
+        RememberMarks(recorded, followed is null ? null : Review!.Settle(followed, command));
+        undoList.Add(recorded);
         redoList.Clear();
-        RaiseChanged(command);
+        RaiseChanged(recorded);
         return result;
     }
 
     private void RaiseChanged(IEditCommand command)
     {
-        ChangeKeepsPlaying = command is IKeepsPlaying;
+        ChangeKeepsPlaying = (command is SlurStepCommand step ? step.Inner : command) is IKeepsPlaying;
         try
         {
             Changed?.Invoke();

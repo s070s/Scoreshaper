@@ -128,6 +128,38 @@ public sealed class SlurFollowsDelete
             RepairVoice(firstBeat);
         }
 
+        return FinishChangedBars(score);
+    }
+
+    /// <summary>
+    /// The same repair for the slurs that touch one of the changed bars or the bar before it, in every voice. A bar number after the last one stands for the
+    /// last bar. Returns the bars it changed.
+    /// </summary>
+    public IReadOnlyList<int> ApplyNear(Score score, IReadOnlyList<int> changedBars)
+    {
+        changed.Clear();
+        int lastBar = score.MasterBars.Count - 1;
+        if (changedBars.Count == 0 || lastBar < 0)
+        {
+            return [];
+        }
+
+        var near = changedBars.SelectMany(bar => new[] { bar - 1, bar }).Select(bar => Math.Clamp(bar, 0, lastBar)).Distinct().Order().ToList();
+        var seen = new HashSet<Beat>();
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            var beats = near.Select(index => staff.Bars[index]).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+            foreach (var beat in beats.Where(beat => beat.IsLegatoOrigin))
+            {
+                RepairSlurAround(beat, seen);
+            }
+        }
+
+        return changed.Count == 0 ? [] : FinishChangedBars(score);
+    }
+
+    private List<int> FinishChangedBars(Score score)
+    {
         var barIndexes = changed.Select(entry => entry.Position.Bar).Distinct().Order().ToList();
         var barsToFinish = changed.Select(entry => Selection.Find(score, entry.Position)!.Voice.Bar).Distinct().ToList();
         BarRules.Finish(barsToFinish);
@@ -159,28 +191,53 @@ public sealed class SlurFollowsDelete
                 continue;
             }
 
-            // A slur: the beats with the mark and the beat after the last of them, which ends it.
-            var slur = new List<Beat>();
-            var current = beat;
-            while (current is not null && current.IsLegatoOrigin)
-            {
-                slur.Add(current);
-                current = current.NextBeat;
-            }
-
-            if (current is null)
-            {
-                // The marked beats run to the end of the song: no beat is left to end the slur, so the last marked beat has to be its end.
-                Clear(slur[^1]);
-            }
-            else
-            {
-                slur.Add(current);
-            }
-
+            var slur = SlurFrom(beat, current => current.NextBeat);
             Repair(slur);
             beat = slur[^1];
         }
+    }
+
+    /// <summary>Repairs the whole slur the marked beat belongs to, once.</summary>
+    private void RepairSlurAround(Beat beat, HashSet<Beat> seen)
+    {
+        if (seen.Contains(beat) || !beat.IsLegatoOrigin)
+        {
+            return;
+        }
+
+        var start = beat;
+        while (BarRules.BeatBefore(start) is { IsLegatoOrigin: true } before)
+        {
+            start = before;
+        }
+
+        var slur = SlurFrom(start, BarRules.BeatAfter);
+        seen.UnionWith(slur);
+        Repair(slur);
+    }
+
+    /// <summary>A slur: the beats with the mark from <paramref name="first"/> on and the beat after the last of them, which ends it.</summary>
+    private List<Beat> SlurFrom(Beat first, Func<Beat, Beat?> after)
+    {
+        var slur = new List<Beat>();
+        var current = first;
+        while (current is not null && current.IsLegatoOrigin)
+        {
+            slur.Add(current);
+            current = after(current);
+        }
+
+        if (current is null)
+        {
+            // The marked beats run to the end of the song: no beat is left to end the slur, so the last marked beat has to be its end.
+            Clear(slur[^1]);
+        }
+        else
+        {
+            slur.Add(current);
+        }
+
+        return slur;
     }
 
     /// <summary>Takes the marks off the rests at the start of the slur and moves its end back to the last note; a slur that ends where it started is gone.</summary>
