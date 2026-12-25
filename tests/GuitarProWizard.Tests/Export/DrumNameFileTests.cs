@@ -32,6 +32,10 @@ public sealed class DrumNameFileTests : IDisposable
         return ScoreReader.LoadFile(path);
     }
 
+    /// <summary>A copy with the new name: every song without its own kit shares the drums of alphaTab's standard list.</summary>
+    private static InstrumentArticulation Renamed(InstrumentArticulation drum, string name) =>
+        new(name, drum.StaffLine, drum.OutputMidiNumber, drum.NoteHeadDefault, drum.NoteHeadHalf, drum.NoteHeadWhole, drum.TechniqueSymbol, drum.TechniqueSymbolPlacement, drum.Id);
+
     [Fact]
     public void DrumNamesAndATempoWord_WithAmpersandsAndAngles_SurviveASave()
     {
@@ -40,7 +44,7 @@ public sealed class DrumNameFileTests : IDisposable
         var track = screen.Score.Tracks[1];
         for (int index = 0; index < names.Length; index++)
         {
-            track.PercussionArticulations[index].ElementType = names[index];
+            track.PercussionArticulations[index] = Renamed(track.PercussionArticulations[index], names[index]);
         }
 
         var master = screen.Score.MasterBars[0];
