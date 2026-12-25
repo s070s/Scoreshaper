@@ -40,6 +40,14 @@ public sealed partial class RollGestures
         return [.. StampNotesOn(hit.Pitch).Select(note => note.Pitch)];
     }
 
+    /// <summary>The root of the chord Enter would place at the pointer; null off the grid and on a drum staff.</summary>
+    public int? StampPitchAtPointer()
+    {
+        var hit = RollHitTest.At(Model, View, lastX, lastY);
+        bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
+        return isInGrid && !IsDrumStaff ? Locked(hit.Pitch) : null;
+    }
+
     /// <summary>Esc while a chord is being placed (FR-B32): the chord preview goes away until the pointer moves again.</summary>
     public void CancelStamp()
     {

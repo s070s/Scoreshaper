@@ -17,6 +17,17 @@ public static class RollHands
 
     /// <summary>True when the note is played by the left hand: its pitch is below middle C.</summary>
     public static bool IsLeftHand(int pitch) => pitch < MiddleC;
+
+    /// <summary>The staff a new note of the pitch goes to on a keyboard track with two staves (BR-GC21): 0 the upper one, 1 the lower one; null on every other track.</summary>
+    public static int? StaffOfNewNote(Track track, int pitch)
+    {
+        if (!IsKeyboard(track) || track.Staves.Count != 2)
+        {
+            return null;
+        }
+
+        return IsLeftHand(pitch) ? 1 : 0;
+    }
 }
 
 /// <summary>

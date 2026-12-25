@@ -12,7 +12,7 @@ using SkiaSharp;
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
-/// The piano roll of the Editor: holds the roll's model and viewport for the active track (staff 0, voice 0), paints them into a
+/// The piano roll of the Editor: holds the roll's model and viewport for the active track (the cursor's staff and voice), paints them into a
 /// bitmap with <see cref="RollPainter"/>, and keeps them in step with the Editor (edits, undo, track and song changes, selection,
 /// colours). Nothing here edits notes. EditorViewModel owns it and calls <see cref="Update"/> whenever the song may have changed.
 /// </summary>
@@ -117,7 +117,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     private int ModelTrack => Model?.TrackIndex ?? -1;
 
-    /// <summary>The staff and the voice the roll edits: the keeper's choice (<see cref="SetStaff"/>, <see cref="SetVoice"/>).</summary>
+    /// <summary>The staff and the voice the roll edits: the keeper's choice, which follows the Editor's cursor.</summary>
     private int StaffIndex => sync?.StaffIndex ?? FirstStaff;
 
     private int EditedVoice => sync?.VoiceIndex ?? FirstVoice;
@@ -184,7 +184,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return sync;
         }
 
-        sync = new RollSync(screen!, FirstStaff, FirstVoice) { FollowsActiveVoice = true };
+        sync = new RollSync(screen!, FirstStaff, FirstVoice) { FollowsActiveVoice = true, FollowsCursorStaff = true };
         screen!.RollSync = sync;
         screen.BarsChanged += OnBarsChanged;
         mustReadAll = true;
@@ -208,18 +208,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private void OnBarsChanged(RollBarChange change)
     {
         TimeSelection = RollSync.KeepTimeRange(TimeSelection, change);
-    }
-
-    /// <summary>Another staff of the track is edited (FR-T19); the roll reads it at the next update.</summary>
-    public void SetStaff(int staff)
-    {
-        if (screen is null)
-        {
-            return;
-        }
-
-        EnsureSync().SetStaff(staff);
-        Update();
     }
 
     /// <summary>Another voice is edited (the others are drawn faintly); the roll reads it at the next update.</summary>

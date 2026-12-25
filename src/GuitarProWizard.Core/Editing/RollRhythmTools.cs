@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The piano roll's rhythm and grace-note tools (FR-H11 Chop notes, FR-H08 Groove and swing, FR-Q20 Add grace note) as score tools (<see cref="EditorTools"/>).
-/// Like <see cref="RollNoteTools"/>, each works on the selected notes of the active track as the roll edits it (staff 0, voice 0) and is one undo step;
+/// Like <see cref="RollNoteTools"/>, each works on the selected notes of the active track as the roll edits it (the cursor's staff and voice) and is one undo step;
 /// Groove and swing works on the whole track when nothing is selected. Notes of other tracks and grace notes are left.
 /// </summary>
 public static class RollRhythmTools

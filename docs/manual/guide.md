@@ -636,7 +636,7 @@ A piano, organ or synth-keys track can have **two staves**, as piano music is wr
 3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. Chord names, texts and lyrics stay with the upper staff. One undo step.
 4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
 
-**Writing in the left hand.** Click the lower staff, or press **Ctrl+Down** from the upper staff (**Ctrl+Up** goes back). Typing, the panel at the side, **Paste**, recording and entry from a MIDI keyboard, playing from the cursor and **Copy voice to…** with nothing selected then work on that staff, and a screen reader says **lower staff** or **upper staff** when you change. Music copied from one staff is pasted into the staff of the cursor; music copied from both staves fills both again. Choosing another track starts at its upper staff. Lyrics stay with the upper staff.
+**Writing in the left hand.** Click the lower staff, or press **Ctrl+Down** from the upper staff (**Ctrl+Up** goes back). Typing, the panel at the side, **Paste**, recording and entry from a MIDI keyboard, playing from the cursor, the piano roll and **Copy voice to…** with nothing selected then work on that staff, and a screen reader says **lower staff** or **upper staff** when you change. Music copied from one staff is pasted into the staff of the cursor; music copied from both staves fills both again. Choosing another track starts at its upper staff. Lyrics stay with the upper staff.
 
 Only keyboard tracks can have two staves, and never more than two. A Guitar Pro file keeps both staves and their notes, but not the split pitch; the sheets print both staves joined by a brace.
 
@@ -1650,7 +1650,7 @@ You can also choose your own key for any score action: open **All settings** (**
 | `Double-click an empty place` | Add a note |
 | `Double-click a note` | Select every note of that pitch in the bar |
 | `Esc, or a right-click, while dragging` | Put the notes back as they were |
-| `Click a faint note` | Make its track the active track |
+| `Click a faint note` | Make its track the active track, or change to its staff |
 | `Click a key of the keyboard` | Hear its note, whatever Hear notes while entering them says |
 | `Double-click a key of the keyboard` | Select every note of that pitch |
 | `Click the ruler` | Put the cursor there |
@@ -1669,7 +1669,7 @@ You can also choose your own key for any score action: open **All settings** (**
 
 ## Piano roll
 
-The **piano roll** shows the notes of the active track as bars on a grid: time runs from left to right and pitch from
+The **piano roll** shows the notes of the active track (on a piano with two staves, of one staff at a time) as bars on a grid: time runs from left to right and pitch from
 bottom to top, with a piano keyboard at the left. It is a second view of the same song. The score, the roll, the
 selection, Undo, Play and the score tools all work on the one song, so a change in the roll shows at once in the music, and
 the other way round. Nothing changes in a song file until you save.
@@ -1746,7 +1746,7 @@ More ways to work:
 
 - Click one note; **Ctrl+click** adds or takes away one note.
 - Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool but **Cut**).
-- **Ctrl+A** selects all the notes of the track.
+- **Ctrl+A** selects all the notes of the track (on a piano with two staves, of the staff you are editing).
 - Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.
@@ -1990,6 +1990,16 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
 - **New track** (**Tools**, **Drums and tracks**) with the piano roll open copies the notes selected in the roll into a new track (as it does in the score) and
   selects the copies.
 
+### Two staves
+
+- On a track with two staves the roll shows and edits **one staff**: the staff of the cursor. **Ctrl+Down** and **Ctrl+Up** (with no note selected) or a
+  click in the lower staff of the score switch it, as everywhere in the Editor. The other staff is drawn faintly behind it; a click on one of its notes with
+  the **Select** tool changes over to that staff. A track with one staff shows that staff.
+- A note you draw on a piano with two staves goes to the staff of its hand, split at middle C: from middle C up to the upper staff, below it to the lower one
+  (**Pencil**, double click, **Brush**, **Stamp**). The roll changes to that staff first; a **Brush** stroke stays in the staff where it began, and a stamped
+  chord goes as a whole by the pitch you click. Moving, stretching, pasting, the note tools and recording stay in the staff you are editing.
+- The **sustain pedal** belongs to the whole track, so its bar shows in both staves.
+
 ### Guitar and bass
 
 On a track with strings, each note shows its fret, and the rows the strings can play are marked.
@@ -2133,6 +2143,8 @@ holds the exact values, so you can save a **.mid** afterwards.
 What the roll cannot do:
 
 - It edits one voice at a time: the active voice of the **Voice** menu. Notes of the other voices are drawn faintly and are not edited.
+- It edits one staff at a time. The notes of the other staff of a piano are drawn faintly and are not edited, and **Ctrl+A** does not select them.
+- **Move to track** puts the notes in the upper staff of the track you pick.
 - A change in a bar that holds a grace note, or a tuplet that is not whole groups of its ratio, is refused for time edits (pitch and loudness can still change).
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.

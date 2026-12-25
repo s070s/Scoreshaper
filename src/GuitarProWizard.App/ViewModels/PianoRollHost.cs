@@ -35,6 +35,9 @@ public interface IPianoRollHost
     /// <summary>A click on a faint note of another track (FR-S06): that track becomes the Editor's active track, the way the Active track box does it. Nothing is edited, so no undo step.</summary>
     void ActivateTrackFromRoll(int track);
 
+    /// <summary>The roll moved the Editor's cursor to the other staff of the track: the Editor shows it there. The score is not scrolled, so the roll stays still under the mouse.</summary>
+    void ShowCursorFromRoll();
+
     /// <summary>
     /// Plays the pitches together on the entry player with the sound of the track (the drum sounds of a drum view on MIDI channel 10), at <paramref name="velocity"/>
     /// or the usual preview loudness when null; only when "Hear notes while entering them" is on and nothing plays (FR-C09 to C13), unless <paramref name="isRequested"/> says the person asked to hear it (a click on the key column).

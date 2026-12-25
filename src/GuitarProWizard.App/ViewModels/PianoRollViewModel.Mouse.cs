@@ -248,6 +248,11 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        if (!IsGestureActive)
+        {
+            SwitchToStaffOfNewNote(x, y, button, modifiers, clickCount);
+        }
+
         var roll = ReadyGestures();
         if (!roll.IsActive)
         {
@@ -267,8 +272,8 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>
-    /// A plain left click of the Select tool on a faint note of another track makes that track active (FR-S06): no edit, no undo step. The drawing tools keep
-    /// their own click, so drawing over faint notes still draws. True when the click was used for the switch.
+    /// A plain left click of the Select tool on a faint note makes its track active (FR-S06), or changes to its staff of the same track: no edit, no undo step.
+    /// The drawing tools keep their own click, so drawing over faint notes still draws. True when the click was used for the switch.
     /// </summary>
     private bool SwitchToFaintTrack(double x, double y, RollButton button, RollModifiers modifiers)
     {
@@ -283,8 +288,33 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
-        host.ActivateTrackFromRoll(faintNote.Position.Track);
+        if (sync.ChangeToStaffOf(faintNote))
+        {
+            host.ShowCursorFromRoll();
+        }
+        else
+        {
+            host.ActivateTrackFromRoll(faintNote.Position.Track);
+        }
+
         return true;
+    }
+
+    /// <summary>A press that draws a new note on a piano with two staves changes to the staff of its hand first (BR-GC21).</summary>
+    private void SwitchToStaffOfNewNote(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
+    {
+        if (ReadyGestures().NewNotePitchAt(x, y, button, modifiers, clickCount) is { } pitch)
+        {
+            ChangeToStaffOfHand(pitch, View.TickAt(x));
+        }
+    }
+
+    private void ChangeToStaffOfHand(int pitch, long tick)
+    {
+        if (sync?.ChangeToStaffOfHand(pitch, tick) == true)
+        {
+            host.ShowCursorFromRoll();
+        }
     }
 
     /// <summary>The mouse moved: with a gesture under way it drags, else it only shows the pointer and the pitch and bar.beat under it.</summary>

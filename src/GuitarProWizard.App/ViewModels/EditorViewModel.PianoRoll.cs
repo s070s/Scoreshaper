@@ -389,6 +389,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public void ActivateTrackFromRoll(int track) => ActiveTrackIndex = track;
 
+    public void ShowCursorFromRoll() => UpdateOverlay();
+
     /// <summary>An eye of the roll's track list was clicked: the Tracks box's own check for that track changes, so the score and the roll follow.</summary>
     public void ToggleTrackShownFromRoll(int track)
     {

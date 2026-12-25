@@ -45,10 +45,10 @@ internal sealed record MarkedNotes(IReadOnlyList<Note> Notes, string Refusal, st
             return new MarkedNotes(notes, "", skipped.Sentence());
         }
 
-        // With no note selected the cursor's track says why it cannot take the mark.
+        // With no note selected the cursor's staff says why it cannot take the mark.
         var reasons = left.Count > 0
             ? left.Select(beat => WhyNot(beat.Voice.Bar.Staff, needs)).ToList()
-            : [WhyNot(score.Tracks[screen.ActiveTrack].Staves[0], needs)];
+            : [WhyNot(screen.Cursor.CurrentStaff, needs)];
         string refusal = reasons.Contains(SkipReason.NoStrings) ? NoStrings
             : reasons.Contains(SkipReason.Drum) ? drumRefusal
             : RollOperationSupport.NoneSelected;

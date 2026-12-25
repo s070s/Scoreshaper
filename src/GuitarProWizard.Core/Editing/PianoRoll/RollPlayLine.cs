@@ -28,10 +28,10 @@ public static class RollPlayLine
     }
 
     /// <summary>
-    /// The beat of the track (staff 0, voice 0, as the Editor plays) that a click at the tick lands on: the last beat that starts at or before it,
+    /// The beat of the track's staff (voice 0, as the Editor plays) that a click at the tick lands on: the last beat that starts at or before it,
     /// so a click inside a long note lands on that note's beat. Null when the bar has no beats.
     /// </summary>
-    public static BeatPosition? BeatAt(Score score, RollTimeMap time, int track, long tick)
+    public static BeatPosition? BeatAt(Score score, RollTimeMap time, int track, long tick, int staff = 0)
     {
         if (time.BarCount == 0 || track < 0 || track >= score.Tracks.Count)
         {
@@ -39,7 +39,7 @@ public static class RollPlayLine
         }
 
         int bar = time.BarAt(tick);
-        var bars = score.Tracks[track].Staves[0].Bars;
+        var bars = score.Tracks[track].Staves[staff].Bars;
         if (bar >= bars.Count)
         {
             return null;
@@ -58,7 +58,7 @@ public static class RollPlayLine
             found = index;
         }
 
-        return found < 0 ? null : new BeatPosition(track, 0, bar, 0, found);
+        return found < 0 ? null : new BeatPosition(track, staff, bar, 0, found);
     }
 
     /// <summary>The tempo in force in the bar as plain words ("120 bpm"): the last tempo mark at or before the bar, else the song's first tempo (FR-M22).</summary>

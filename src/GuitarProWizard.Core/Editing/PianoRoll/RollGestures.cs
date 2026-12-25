@@ -173,6 +173,35 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         Feedback = BuildFeedback(x, y);
     }
 
+    /// <summary>
+    /// The pitch of the new note a press here would draw (Pencil, double-click, Brush, Stamp), so the roll can change to the staff of that hand before the
+    /// press (BR-GC21); null when the press draws nothing.
+    /// </summary>
+    public int? NewNotePitchAt(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
+    {
+        bool canDraw = !isPressed && !IsDrumStaff && button == RollButton.Left && !modifiers.HasFlag(RollModifiers.Ctrl);
+        if (!canDraw)
+        {
+            return null;
+        }
+
+        var hit = RollHitTest.At(Model, View, x, y);
+        return DrawsAt(hit, clickCount) ? ScaleLock?.Nearest(hit.Pitch) ?? hit.Pitch : null;
+    }
+
+    private bool DrawsAt(RollHit hit, int clickCount)
+    {
+        bool isOnNote = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge;
+        bool isEmpty = hit.Kind == RollHitKind.Empty;
+        return Tool switch
+        {
+            RollTool.Brush or RollTool.Stamp => isOnNote || isEmpty,
+            RollTool.Erase or RollTool.Cut => false,
+            RollTool.Pencil => isEmpty,
+            _ => isEmpty && clickCount == 2 && !lastClickEdited,
+        };
+    }
+
     public void Move(double x, double y, RollModifiers modifiers)
     {
         Finished = null;

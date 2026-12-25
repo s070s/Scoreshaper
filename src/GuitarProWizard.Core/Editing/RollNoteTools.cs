@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The piano roll's note operations as score tools (<see cref="EditorTools"/>), so the menus, Find a tool, Repeat last tool and the key list cover them.
-/// Each tool builds the roll's model of the active track (staff 0, the active voice, as the roll edits it) for the selected notes, lets the builder in
+/// Each tool builds the roll's model of the active track (the cursor's staff and the active voice, as the roll edits it) for the selected notes, lets the builder in
 /// <see cref="RollOperations"/> make one <see cref="RollChangeCommand"/> (one undo step) or say why not, and applies it. A selected whole beat stands
 /// for each note of that beat, as in the roll. After a change the changed or new notes are the selection (D-after). A refusal is the builder's sentence
 /// ("Select notes first" with nothing selected, D-none); notes the builder left (tuplets, grace notes) are named in the message of a success (D-skip).
@@ -51,7 +51,6 @@ public static class RollNoteTools
         EditorAction.HearStampChord, EditorAction.ArpeggioLast, EditorAction.RecordWhilePlaying,
     ];
 
-    private const int RollStaff = 0;
     private const string PitchKey = "pitch";
     private const string LengthKey = "length";
     private const string DefaultPitch = "C4";
@@ -170,7 +169,7 @@ public static class RollNoteTools
         return count == 0 ? RollOperationSupport.NoneSelected : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the length {length}.";
     }
 
-    internal static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, RollStaff, screen.Cursor.ActiveVoice);
+    internal static RollModel ModelOf(EditorScreen screen) => RollModel.Build(screen.Score, screen.ActiveTrack, screen.Cursor.StaffIndex, screen.Cursor.ActiveVoice);
 
     private static RollGridStep LengthStep(EditorScreen screen, ToolValues values) =>
         RollGrid.Steps.FirstOrDefault(candidate => candidate.Name == values.Text(LengthKey)) ?? screen.RollGridChoice;

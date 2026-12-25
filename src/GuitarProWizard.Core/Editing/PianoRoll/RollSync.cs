@@ -88,7 +88,13 @@ public sealed class RollSync : IDisposable
         }
     }
 
-    public int StaffIndex => staffIndex;
+    public int StaffIndex => FollowsCursorStaff ? screen.Cursor.StaffIndex : staffIndex;
+
+    /// <summary>
+    /// The roll edits the staff of the Editor's cursor (BR-GC39): the staff keys and a click in the lower staff switch the roll, and <see cref="SetStaff"/> is
+    /// overruled. Off by default, so a keeper that was given a staff keeps it.
+    /// </summary>
+    public bool FollowsCursorStaff { get; set; }
 
     /// <summary>
     /// The roll edits the Editor's active voice (SS-ED3-VOICE-LOCK): the voice changes with the cursor's active voice, and <see cref="SetVoice"/> is overruled. Off by
@@ -190,6 +196,11 @@ public sealed class RollSync : IDisposable
         if (FollowsActiveVoice)
         {
             SetVoice(screen.Cursor.ActiveVoice);
+        }
+
+        if (FollowsCursorStaff)
+        {
+            SetStaff(screen.Cursor.StaffIndex);
         }
 
         var refresh = ReadEditedTrackIfStale();
@@ -298,10 +309,44 @@ public sealed class RollSync : IDisposable
             return false;
         }
 
+        PutCursorOn(note);
+        return true;
+    }
+
+    /// <summary>A click on a faint note of the other staff of the track puts the cursor on it, so the roll changes to that staff. False for a note of another track.</summary>
+    public bool ChangeToStaffOf(RollNote faintNote)
+    {
+        var note = faintNote.Position.Track == screen.ActiveTrack ? NoteAtItem(faintNote.Item) : null;
+        if (note is null)
+        {
+            return false;
+        }
+
+        PutCursorOn(note);
+        return true;
+    }
+
+    /// <summary>
+    /// BR-GC21: a new note on a piano with two staves goes to the staff of its hand. When that is not the edited staff, the cursor goes to it (in the bar of
+    /// <paramref name="tick"/>), and the roll with it. True when the staff changed.
+    /// </summary>
+    public bool ChangeToStaffOfHand(int pitch, long tick)
+    {
+        CatchUp();
+        if (model is null || RollHands.StaffOfNewNote(screen.Score.Tracks[model.TrackIndex], pitch) is not { } staff || staff == StaffIndex)
+        {
+            return false;
+        }
+
+        screen.Cursor.GoToBar(model.Time.BarAt(tick), staff: staff);
+        return true;
+    }
+
+    private void PutCursorOn(Note note)
+    {
         // The cursor finds the beat in its active voice, so that voice has to be the note's.
         screen.Cursor.SetVoice((int)note.Beat.Voice.Index + 1);
         screen.Cursor.MoveTo(note.Beat, screen.Cursor.Kind, note.IsStringed ? (int)note.String : null, EditorCursor.SoundOf(note));
-        return true;
     }
 
     // ----- Selection -----

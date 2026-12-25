@@ -279,6 +279,11 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        if (ReadyGestures().StampPitchAtPointer() is { } pitch)
+        {
+            ChangeToStaffOfHand(pitch, View.TickAt(lastPoint.X));
+        }
+
         if (ReadyGestures().PlaceStampAtPointer() is { } edit)
         {
             ApplyToEditor(edit.Command);

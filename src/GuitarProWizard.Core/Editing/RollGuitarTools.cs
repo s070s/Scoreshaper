@@ -16,7 +16,6 @@ public static class RollGuitarTools
     private const string FretKey = "fret";
     private const int DefaultStringNumber = 1;
     private const int MostStrings = 12;
-    private const int RollStaff = 0;
 
     /// <summary>The setting of Move to string: the string as Guitar Pro numbers it (1 is the highest string).</summary>
     public static IReadOnlyList<ToolField> StringFields { get; } = [ToolField.Number(StringKey, "String", DefaultStringNumber, 1, MostStrings)];
@@ -112,15 +111,13 @@ public static class RollGuitarTools
     private static EditResult Apply(EditorScreen screen, RollInPlaceEdit edit) =>
         edit.Command is { } command ? screen.Apply(command) : EditResult.Refused(edit.Message);
 
-    private static Staff StaffOf(EditorScreen screen) => screen.Score.Tracks[screen.ActiveTrack].Staves[RollStaff];
-
     /// <summary>Builds a string edit of <see cref="RollStrings"/> for the selected notes and applies it as one undo step; its message (a fret cut back) shows with the success.</summary>
     private static EditResult RunStringEdit(
         EditorScreen screen, Func<RollModel, RollStringView?, IReadOnlyCollection<SelectedItem>, RollKeyContext, RollKeyEdit> build)
     {
-        var staff = StaffOf(screen);
+        var staff = screen.Cursor.CurrentStaff;
         var strings = RollStrings.ViewOf(staff);
-        var context = new RollKeyContext(screen.ActiveTrack, RollStaff, screen.Cursor.ActiveVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
+        var context = new RollKeyContext(screen.ActiveTrack, screen.Cursor.StaffIndex, screen.Cursor.ActiveVoice, staff.IsPercussion, screen.RollGridChoice.Ticks, screen.RollGridChoice.Tuplet);
         return RollNoteTools.Run(screen, (model, selection) =>
         {
             var edit = build(model, strings, selection, context);

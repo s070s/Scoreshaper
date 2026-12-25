@@ -3,9 +3,10 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// The notes of the other visible tracks, drawn faintly behind the edited notes and never edited (FR-A29, BR-GA7, BR-GA30). Hidden tracks are left out.
+/// The notes of the other visible tracks and of the other staff of the edited track, drawn faintly behind the edited notes and never edited (FR-A29, BR-GA7,
+/// BR-GA30). Hidden tracks are left out.
 /// A drum roll shows only the other drum tracks and a pitched roll only the pitched ones, because a drum sound is not a pitch. Every note is faint
-/// (<see cref="RollNote.IsFaint"/>) and its <see cref="RollNote.Position"/> names its track, so a click on it can switch to that track (FR-S06).
+/// (<see cref="RollNote.IsFaint"/>) and its <see cref="RollNote.Position"/> names its track and staff, so a click on it can switch there (FR-S06).
 /// </summary>
 public sealed class RollOtherTracks
 {
@@ -15,7 +16,7 @@ public sealed class RollOtherTracks
     private readonly List<RollModel> models = [];
     private List<(int Track, int Staff)> built = [];
 
-    /// <summary>One model per shown staff of the other tracks, in track order.</summary>
+    /// <summary>One model per shown staff that is not edited, in track order.</summary>
     public IReadOnlyList<RollModel> Models => models;
 
     /// <summary>Goes up whenever the notes or the shown tracks changed, so the App knows to paint again.</summary>
@@ -60,12 +61,14 @@ public sealed class RollOtherTracks
 
         bool isDrumRoll = RollDrumRows.IsDrumView(activeStaffOfScore);
         var staves = new List<(int Track, int Staff)>();
-        foreach (int trackIndex in shownTracks.Where(track => track != activeTrack && track >= 0 && track < score.Tracks.Count).Order())
+        var tracks = shownTracks.Append(activeTrack).Distinct().Where(track => track >= 0 && track < score.Tracks.Count);
+        foreach (int trackIndex in tracks.Order())
         {
             var track = score.Tracks[trackIndex];
             for (int staffIndex = 0; staffIndex < track.Staves.Count; staffIndex++)
             {
-                if (RollDrumRows.IsDrumView(track.Staves[staffIndex]) == isDrumRoll)
+                bool isEdited = trackIndex == activeTrack && staffIndex == activeStaff;
+                if (!isEdited && RollDrumRows.IsDrumView(track.Staves[staffIndex]) == isDrumRoll)
                 {
                     staves.Add((trackIndex, staffIndex));
                 }

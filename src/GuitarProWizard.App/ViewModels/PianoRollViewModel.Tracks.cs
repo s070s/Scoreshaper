@@ -69,8 +69,8 @@ public sealed partial class PianoRollViewModel
     private int PitchLabelShift() =>
         editorSettings().RollShowsWrittenPitch ? RollWrittenPitch.ShiftOf(screen!.Score.Tracks[ModelTrack].Staves[StaffIndex]) : 0;
 
-    /// <summary>The stretches with the sustain pedal down on the track's staff; none unless it is a keyboard track.</summary>
-    private List<RollPedalSpan> PedalSpans() => RollSustainPedals.SpansOf(screen!.Score, ModelTrack, StaffIndex, Model!.Time);
+    /// <summary>The stretches with the sustain pedal down, read from the first staff whichever staff is edited; none unless it is a keyboard track.</summary>
+    private List<RollPedalSpan> PedalSpans() => RollSustainPedals.SpansOf(screen!.Score, ModelTrack, FirstStaff, Model!.Time);
 
     EditResult IRollViewHost.ToggleWrittenPitchRows()
     {
