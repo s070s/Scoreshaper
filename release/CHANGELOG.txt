@@ -161,6 +161,10 @@ Editing
 - A drum keeps its name and its button when you give it another MIDI number in the Kit map, and Load kit finds the open hi-hat and ride of the song.
 - The Snare and Kick buttons and Rim shot use the snare and kick your song has, also when it is the second one of the kit.
 - A grace note or flam stays with its note when you change the swing.
+- Join keeps the ties it does not need to cut, and the texts, chord names, lyrics and sound changes of the joined notes; what has no room is named.
+- A length change skips the notes of a tuplet and notes that are already the shortest or longest, changes the others and says which were left.
+- A triplet of a quarter and an eighth, the shuffle rhythm, can be written and joined.
+- The tie button and Tie to next work on piano, strings, choir and flute tracks.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
