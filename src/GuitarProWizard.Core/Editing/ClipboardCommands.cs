@@ -424,10 +424,16 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         foreach (var group in content.Groups)
         {
             int trackIndex = cursor.Track + group.TrackOffset;
-            var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(content.TargetStaff(group, cursor));
-            if (staff is null)
+            var track = score.Tracks.ElementAtOrDefault(trackIndex);
+            if (track is null)
             {
                 return $"The copied music covers {content.TrackCount} track(s), but the song has no track {trackIndex + 1} to paste into.";
+            }
+
+            var staff = track.Staves.ElementAtOrDefault(content.TargetStaff(group, cursor));
+            if (staff is null)
+            {
+                return $"Track {trackIndex + 1} has only one staff, but the copied music needs two staves, so nothing was pasted.";
             }
 
             bool isDrumInvolved = staff.IsPercussion || group.Source.IsPercussion;

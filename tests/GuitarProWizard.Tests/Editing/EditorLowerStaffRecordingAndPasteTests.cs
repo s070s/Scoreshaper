@@ -32,6 +32,20 @@ public class EditorLowerStaffRecordingAndPasteTests
     }
 
     [Fact]
+    public void TwoCopiedStaves_AreRefusedForATrackWithOneStaff_InWordsThatSaySo()
+    {
+        var screen = OpenPiano(Piano + " \\track \"Solo\" \\instrument 0 :4 c5 c5 c5 c5 | r.1 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var copied = ClipboardContent.Copy(screen.Score, [.. BarOf(Upper), .. BarOf(Lower)], out _);
+
+        var result = screen.Apply(new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)));
+
+        Assert.False(result.Success);
+        Assert.Equal("Track 2 has only one staff, but the copied music needs two staves, so nothing was pasted.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void ATakeRecordedFromTheLowerStaff_ChangesOnlyTheLowerStaff_AndUndoGivesTheSongBack()
     {
         var screen = OpenPiano();
