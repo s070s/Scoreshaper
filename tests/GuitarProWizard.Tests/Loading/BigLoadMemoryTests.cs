@@ -83,19 +83,21 @@ public class BigLoadMemoryTests
     [Fact]
     public void TrySet_WhileARegionIsActive_ReturnsFalseAndDoesNotThrow()
     {
-        // Big enough that the tests running beside this one do not use it up.
-        Assert.True(GC.TryStartNoGCRegion(64L * 1024 * 1024));
-        try
+        // The tests running beside this one can use the region up at any moment, which ends it: such a try says nothing and is made again.
+        const int mostTries = 50;
+        for (int attempt = 0; attempt < mostTries; attempt++)
         {
-            Assert.False(GcLatency.TrySet(GCLatencyMode.SustainedLowLatency));
-        }
-        finally
-        {
+            Assert.True(GC.TryStartNoGCRegion(64L * 1024 * 1024));
+            bool wasSet = GcLatency.TrySet(GCLatencyMode.SustainedLowLatency);
             if (GCSettings.LatencyMode == GCLatencyMode.NoGCRegion)
             {
                 GC.EndNoGCRegion();
+                Assert.False(wasSet);
+                return;
             }
         }
+
+        Assert.Fail("The region never lasted until the end of a try.");
     }
 
     [Fact]
