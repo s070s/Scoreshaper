@@ -248,17 +248,14 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             var cutNotes = new List<PlacedNote>();
             foreach (var note in groups[index].Notes)
             {
-                long end = nextStart;
-                if (unchangedNotes.Contains(note))
-                {
-                    end = NextCutOf(note, index, groups, cuttingGroups);
-                }
-                else if (CanStayHeld(note, nextStart))
+                bool isUnchanged = unchangedNotes.Contains(note);
+                if (!isUnchanged && CanStayHeld(note, nextStart))
                 {
                     heldChangedNotes.Add(note.Template);
-                    end = NextCutOf(note, index, groups, allGroups);
                 }
 
+                var cutting = isUnchanged ? NextCutOf(note, index, groups, cuttingGroups) : CutOfChangedNote(note, index, groups, allGroups);
+                long end = cutting?.Slot ?? long.MaxValue;
                 cutNotes.Add(CutAt(note, StartKeyOf(note), Math.Min(end, forcedEnds.GetValueOrDefault(note.Template, long.MaxValue))));
             }
 
@@ -266,6 +263,34 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return [.. cutGroups.SelectMany(group => group.Notes)];
+    }
+
+    /// <summary>The group a changed note ends at: the next one, unless the note may stay held over it; null when nothing cuts it.</summary>
+    private StartGroup? CutOfChangedNote(PlacedNote note, int index, List<StartGroup> groups, List<int> allGroups)
+    {
+        var next = index + 1 < groups.Count ? groups[index + 1] : null;
+        return CanStayHeld(note, next?.Slot ?? long.MaxValue) ? NextCutOf(note, index, groups, allGroups) : next;
+    }
+
+    /// <summary>
+    /// The notes with the changed ones ending where <see cref="CutOverlaps"/> will end them, at the written start of the note that cuts them. Asked
+    /// before the tuplet groups are known, so that a note made longer than its room does not take the group behind it apart (R18-X08-001).
+    /// </summary>
+    private List<PlacedNote> WithTheirRealEnds(List<PlacedNote> notes)
+    {
+        var groups = GroupByStart(notes);
+        var allGroups = Enumerable.Range(0, groups.Count).ToList();
+        var ended = new List<PlacedNote>();
+        for (int index = 0; index < groups.Count; index++)
+        {
+            foreach (var note in groups[index].Notes)
+            {
+                var cutting = unchangedNotes.Contains(note) ? null : CutOfChangedNote(note, index, groups, allGroups);
+                ended.Add(cutting is null ? note : CutAt(note, StartKeyOf(note), cutting.FirstKey));
+            }
+        }
+
+        return ended;
     }
 
     private bool HasChangedNote(StartGroup group) => group.Notes.Any(note => !unchangedNotes.Contains(note));
@@ -318,8 +343,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return held.PlayedEnd is not null ? other.PlayedEnd is null : ShiftOf(other) != ShiftOf(held);
     }
 
-    /// <summary>The slot of the first later group of <paramref name="cuttingGroups"/> that cuts the held note (the longest tick when none does).</summary>
-    private long NextCutOf(PlacedNote note, int index, List<StartGroup> groups, List<int> cuttingGroups)
+    /// <summary>The first later group of <paramref name="cuttingGroups"/> that cuts the held note; null when none does.</summary>
+    private StartGroup? NextCutOf(PlacedNote note, int index, List<StartGroup> groups, List<int> cuttingGroups)
     {
         int found = cuttingGroups.BinarySearch(index);
         long noteEnd = SlotOf(StartKeyOf(note) + Math.Max(note.WrittenTicks, note.SoundTicks));
@@ -333,11 +358,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
             if (CutsHeldNote(note, groups[index], group))
             {
-                return group.Slot;
+                return group;
             }
         }
 
-        return long.MaxValue;
+        return null;
     }
 
     /// <summary>
@@ -595,7 +620,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// </summary>
     private List<TupletCell> FindTupletCells(List<PlacedNote> notes)
     {
-        var cells = KeptCells(notes);
+        var cells = KeptCells(WithTheirRealEnds(notes));
         cells.AddRange(GridCells(notes, cells));
         return [.. cells.OrderBy(cell => cell.Start)];
     }

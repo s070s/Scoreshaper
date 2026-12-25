@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using static GuitarProWizard.Tests.Editing.PianoRoll.RollTupletSupport;
@@ -174,6 +175,109 @@ public class RollTupletUnstickTests
         screen.Undo();
         Assert.Equal(before, WrittenBeats(screen.Score));
     }
+
+    // ----- A note made longer or moved over the start of a group ends where the group's first note starts (R18-X08-001) -----
+
+    // A quarter (C3) before a triplet of eighths on beat 2.
+    private const string QuarterThenTriplet = ":4 3.5 :8 5.5 {tu 3} 7.5 {tu 3} 8.5 {tu 3} :2 r";
+    private const int Sixteenth = 240;
+    private const int LowC = 48;
+
+    [Theory]
+    [InlineData(QuarterThenTriplet, Sixteenth, 960)]
+    [InlineData(QuarterThenTriplet, StraightEighth, 960)]
+    [InlineData(":4 (3.5 3.4) :8 5.5 {tu 3} 7.5 {tu 3} 8.5 {tu 3} :2 r", Sixteenth, 960)]
+    [InlineData(":4 3.5 :16 5.5 {tu 5} 7.5 {tu 5} 8.5 {tu 5} 7.5 {tu 5} 5.5 {tu 5} :2 r", Sixteenth, 960)]
+    [InlineData("\\ts 3 4 :4 3.5 :8 5.5 {tu 3} 7.5 {tu 3} 8.5 {tu 3} :4 r", Sixteenth, 960)]
+    // A note, another note, then a group that begins with a rest: the first one is dragged far over both.
+    [InlineData(":8 3.5 5.5 r {tu 3} 7.5 {tu 3} 8.5 {tu 3} :2 r", Sixteenth, 480)]
+    // Tied into the first place of the group, and made one step longer.
+    [InlineData(":4 3.5 :8 -.5 {tu 3} 7.5 {tu 3} 8.5 {tu 3} :2 r", Sixteenth, 1280)]
+    public void ANoteDraggedLongerOverTheStartOfAGroup_LeavesTheSongAsItWas(string bars, int step, long end)
+    {
+        var screen = Screen(bars);
+        var rig = new Rig(screen, step, default);
+        string before = Describe(screen.Score);
+
+        rig.Apply(rig.DragEnd(end, LowC, end + (end == 480 ? 720 : step)));
+
+        Assert.Equal(before, Describe(screen.Score));
+        AssertNoTimingOffsets(screen.Score);
+    }
+
+    [Theory]
+    [InlineData("drag")]
+    [InlineData("arrow key")]
+    public void ANoteMovedOneStepIntoAGroup_EndsAtTheGroup(string way)
+    {
+        var screen = Screen(QuarterThenTriplet);
+        var rig = new Rig(screen, Sixteenth, default);
+        var saved = EditTestHelper.SavedContent(screen.Score);
+        var item = rig.Model.NotesInBar(0).Single(note => note.Start == 0).Item;
+
+        if (way == "drag")
+        {
+            rig.Apply(rig.DragNote(0, LowC, Sixteenth));
+        }
+        else
+        {
+            var context = new RollKeyContext(0, 0, 0, false, Sixteenth, default);
+            Assert.True(screen.Apply(RollKeyEdits.MoveInTime(rig.Model, [item], context, 1, byBeat: false).Command!).Success);
+        }
+
+        Assert.Equal(["240+720", "960+320", "1280+320", "1600+320"], NotesRead(screen.Score));
+        Assert.EndsWith("960+320:Eighth:50[3:2] 1280+320:Eighth:52[3:2] 1600+320:Eighth:53[3:2] 1920+1920:Half:r", Describe(screen.Score));
+        AssertNoTimingOffsets(screen.Score);
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ANoteStretchedByTheSelectionBox_EndsAtTheGroup()
+    {
+        var screen = Screen(QuarterThenTriplet);
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var item = model.NotesInBar(0).Single(note => note.Start == 0).Item;
+        string before = Describe(screen.Score);
+        var command = RollOperations.StretchBox(screen.Score, model, [item], new RollNoteBox(0, 1200, LowC, LowC)).Command!;
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+        Assert.True(command.Apply(screen.Score).Success);
+
+        Assert.Equal(before, Describe(screen.Score));
+        AssertNoTimingOffsets(screen.Score);
+    }
+
+    [Fact]
+    public void AHalfNotePastedABeatBeforeAGroup_EndsAtTheGroup()
+    {
+        var screen = Screen(":4 r r :8 5.5 {tu 3} 7.5 {tu 3} 8.5 {tu 3} :4 r | :2 3.5 r");
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var copied = RollOperations.Copy(screen.Score, model, [model.NotesInBar(1).Single().Item]);
+        var command = RollOperations.PasteAt(model, copied, 960, stepTicks: Sixteenth).Command!;
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+        Assert.True(command.Apply(screen.Score).Success);
+
+        Assert.Equal(
+            "0+960:Quarter:r 960+960:Quarter:48 1920+320:Eighth:50[3:2] 2240+320:Eighth:52[3:2] 2560+320:Eighth:53[3:2] 2880+960:Quarter:r",
+            Describe(screen.Score));
+        AssertNoTimingOffsets(screen.Score);
+    }
+
+    [Fact]
+    public void ANoteDraggedBesideTheSecondNoteOfAGroup_StillTakesTheGroupApart()
+    {
+        var screen = Screen(QuarterThenTriplet);
+        var rig = new Rig(screen, Sixteenth, default);
+
+        rig.Apply(rig.DragNote(0, LowC, 1200));
+
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => Assert.False(IsTuplet(beat)));
+    }
+
+    private static void AssertNoTimingOffsets(Score score) =>
+        Assert.All(ScoreFacts.AllNotes(score), note => Assert.Equal(0, NotePerformances.Get(note)?.OffsetTicks ?? 0));
 
     /// <summary>One text per beat of the song: bar, start, length, value, dots, tuplet, and each note's string, fret and ties.</summary>
     private static List<string> WrittenBeats(Score score) =>
