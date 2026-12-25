@@ -680,8 +680,22 @@ public sealed class MusicXmlWriterTests : IDisposable
         var saved = EditorMusicXml.SaveTo(score, path, isDemo: false);
 
         Assert.Equal("", saved.Problem);
-        Assert.Equal(MusicXmlWriter.ToCompressedBytes(Written(score).Bytes), File.ReadAllBytes(path));
+        Assert.Equal(ZipEntriesOf(MusicXmlWriter.ToCompressedBytes(Written(score).Bytes)), ZipEntriesOf(File.ReadAllBytes(path)));
         Assert.Equal(Beats(score), Beats(ScoreReader.LoadFile(path)));
+    }
+
+    /// <summary>The name and text of each file in the zip, without the time a zip stamps on them.</summary>
+    private static List<(string Name, string Text)> ZipEntriesOf(byte[] zipped)
+    {
+        using var zip = new ZipArchive(new MemoryStream(zipped), ZipArchiveMode.Read);
+        var entries = new List<(string Name, string Text)>();
+        foreach (var entry in zip.Entries)
+        {
+            using var reader = new StreamReader(entry.Open());
+            entries.Add((entry.FullName, reader.ReadToEnd()));
+        }
+
+        return entries;
     }
 
     [Fact]
