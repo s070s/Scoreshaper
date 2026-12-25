@@ -69,6 +69,9 @@ Editing
 - A fret typed quickly after moving to another track, voice or staff line is no longer joined with the digit before it.
 - While the song plays, the right-click menu, the Details boxes and the tool windows change the place they were opened for, not the bar that is playing.
 - Clear techniques, Let ring and Palm mute change only the notes you chose, and the line on the page follows the notes, also over rests.
+- In the Line view a click on the tab lands on the string you clicked, and marks are no longer painted several times over each other.
+- After bars are inserted, deleted, joined, split or duplicated, the lines below show the new bars at once, and no line shows the track name of the first line for a moment.
+- Editing lyrics no longer moves later words when a note has a hyphen of its own or several hyphens; two words on one note show as "te+a" in the Lyrics window and stay on that note.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
