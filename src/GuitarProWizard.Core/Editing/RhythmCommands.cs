@@ -332,17 +332,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     }
 
     /// <summary>
-    /// Puts a copy of the beat (same notes, no text, chord name or lyrics) with this length into the voice. Its notes are tie ends
-    /// when <paramref name="tied"/> (finishing links them to the beat before), else plain notes of the same pitches.
+    /// Puts a copy of the beat with this length into the voice. Its notes are tie ends when <paramref name="tied"/> (finishing links
+    /// them to the beat before), else plain notes of the same pitches. <see cref="CutPieces"/> then shares the marks between the pieces.
     /// </summary>
     protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource ids)
     {
         var copy = BeatSnapshot.Copy(source);
-        copy.Automations.Clear();
-        copy.Text = null;
-        copy.ChordId = null;
-        copy.Lyrics = null;
-        WhammyCommand.Clear(copy); // the first piece keeps the whammy bar; a later piece is plain
         copy.Voice = voice;
         copy.Duration = duration;
         copy.Dots = dots;
@@ -352,7 +347,6 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             note.IsTieDestination = tied;
             note.TieOrigin = null;
             note.TieDestination = null;
-            note.SlideInType = SlideInType.None;
             NoteLength.ForgetExactLength(note);
         }
 
@@ -360,16 +354,6 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         Renumber(voice, index);
         NoteCommand.RenumberCopiedNotes([copy], ids);
         return copy;
-    }
-
-    /// <summary>A hammer-on, pull-off or slide out of a note leads into the next note, so only the last of several pieces keeps it.</summary>
-    protected static void StopLeading(Beat beat)
-    {
-        foreach (var note in beat.Notes)
-        {
-            note.IsHammerPullOrigin = false;
-            note.SlideOutType = SlideOutType.None;
-        }
     }
 
     protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
@@ -891,8 +875,9 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
         var half = (Duration)((int)beat.Duration * 2);
         beat.Duration = half;
         var voice = beat.Voice;
-        secondHalves.Add(InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false, Ids));
-        StopLeading(beat);
+        var second = InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false, Ids);
+        secondHalves.Add(second);
+        CutPieces.Share([beat, second]);
     }
 }
 
@@ -987,11 +972,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
             InsertCopy(voice, at + index, first, pieces[index].Duration, pieces[index].Dots, tied, Ids);
         }
 
-        if (pieces.Count > 1)
-        {
-            // The pieces before the last lose what leads into the next note; the last piece keeps it.
-            voice.Beats.Skip(at).Take(pieces.Count - 1).ToList().ForEach(StopLeading);
-        }
+        CutPieces.Share(voice.Beats.Skip(at).Take(pieces.Count).ToList());
     }
 }
 

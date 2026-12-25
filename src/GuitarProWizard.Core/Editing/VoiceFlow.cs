@@ -396,14 +396,6 @@ internal sealed class VoiceFlow
             made.Add(beat);
         }
 
-        for (int index = 0; index + 1 < slots.Count; index++)
-        {
-            if (GoesOnIn(slots[index], slots[index + 1]))
-            {
-                StopLeadingOn(made[index]);
-            }
-        }
-
         int at = 0;
         for (int number = 0; number < layout.Count; number++)
         {
@@ -411,41 +403,29 @@ internal sealed class VoiceFlow
             at += layout[number].Count;
         }
 
+        // The pieces of a cut note all name the same source beat; new rests have none.
+        CutPieces.ShareBySource(slots.Zip(made, (slot, beat) => (slot.Source, beat)));
+
         // The new rests (the beat of insert mode, too) join the hairpin or octave line that runs on both sides of them.
         RhythmCommand.GiveRunningMarks(made.Where((_, index) => slots[index].Source is null).ToHashSet());
 
         NoteCommand.RenumberCopiedNotes(copies, ids);
     }
 
-    /// <summary>A copy of the beat whose notes are tied from the piece before; marks of the beat (text, chord name, tempo) stay on the first piece only.</summary>
+    /// <summary>A copy of the beat whose notes are tied from the piece before; <see cref="CutPieces"/> takes off what stays on the first piece.</summary>
     private static Beat TiedCopy(Beat source, List<Beat> copies)
     {
         var copy = BeatSnapshot.Copy(source);
-        copy.Automations.Clear();
-        copy.Text = null;
-        copy.ChordId = null;
-        copy.Lyrics = null;
         foreach (var note in copy.Notes)
         {
             note.IsTieDestination = true;
             note.TieOrigin = null;
             note.TieDestination = null;
-            note.SlideInType = SlideInType.None;
             NoteLength.ForgetExactLength(note);
         }
 
         copies.Add(copy);
         return copy;
-    }
-
-    /// <summary>A piece that goes on tied no longer slides or hammers into the next beat: its last piece does.</summary>
-    private static void StopLeadingOn(Beat beat)
-    {
-        foreach (var note in beat.Notes)
-        {
-            note.IsHammerPullOrigin = false;
-            note.SlideOutType = SlideOutType.None;
-        }
     }
 
     private static void Fill(Voice voice, List<Beat> beats)

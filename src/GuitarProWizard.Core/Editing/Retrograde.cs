@@ -268,10 +268,12 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             DropForwardEffects(beat, dropped);
         }
 
+        var cut = new List<(Beat? Source, Beat Piece)>();
         for (int index = 0; index < range.Bars.Count; index++)
         {
             var voice = range.Bars[index].Voices[range.VoiceIndex];
             var placed = perBar[index].Select(piece => MakeBeat(piece, endsTie, continuations)).ToList();
+            cut.AddRange(perBar[index].Zip(placed, (piece, beat) => ((Beat?)piece.Source, beat)));
             var all = (index == 0 ? before : []).Concat(placed).Concat(index == range.Bars.Count - 1 ? after : []).ToList();
             voice.Beats.Clear();
             foreach (var beat in all)
@@ -287,6 +289,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 
             RhythmCommand.Renumber(voice, 0);
         }
+
+        CutPieces.ShareBySource(cut);
     }
 
     /// <summary>The beat of a piece: the original beat for the first piece of it, a copy for the rest; its tie flags are those of the new order.</summary>

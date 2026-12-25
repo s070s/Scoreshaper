@@ -157,30 +157,29 @@ internal sealed class BeatSplitter(int fewestNotes = 2, string leftNoun = "chord
                 RenumberNew(piece, voice, ref nextBeatId, ref nextNoteId);
             }
 
-            if (isContinuation || piece != beat)
-            {
-                piece.Text = null;
-                piece.ChordId = null;
-                piece.Automations.Clear();
-            }
-
             if (isContinuation)
             {
-                piece.BrushType = BrushType.None;
                 piece.Notes.ToList().ForEach(note => note.IsTieDestination = true);
             }
-            else
-            {
-                slice.Style?.Invoke(piece);
-            }
-
-            slice.EveryPiece?.Invoke(piece);
         }
 
         int index = voice.Beats.IndexOf(beat);
         for (int next = 1; next < pieces.Count; next++)
         {
             voice.Beats.Insert(index + next, pieces[next].Beat);
+        }
+
+        CutPieces.Share(pieces.Select(entry => entry.Beat).ToList());
+
+        // After the sharing, so the brush a strum gives each of its pieces stays.
+        foreach (var (piece, slice, lengthIndex) in pieces)
+        {
+            if (lengthIndex == 0)
+            {
+                slice.Style?.Invoke(piece);
+            }
+
+            slice.EveryPiece?.Invoke(piece);
         }
     }
 

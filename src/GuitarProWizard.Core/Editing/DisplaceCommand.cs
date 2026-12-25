@@ -29,12 +29,13 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
-    /// holds the beats that move as one piece, each with the length it has.
+    /// holds the beats that move as one piece, each with the length it has. <paramref name="IsRemainder"/> marks the second part of a note
+    /// that wraps round: the tail of the note, not its start.
     /// </summary>
-    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null);
+    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null, bool IsRemainder = false);
 
     /// <summary>A beat of the new order: the beat it comes from (null = a new rest), its written length, and whether it continues a beat cut at a bar line (tied to the piece before).</summary>
-    private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation);
+    private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation, bool IsRemainder = false);
 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
@@ -312,7 +313,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
                 foreach (var length in lengths)
                 {
-                    perBar[barIndex].Add(new Piece(span.Source, length.Duration, length.Dots, !isFirst));
+                    perBar[barIndex].Add(new Piece(span.Source, length.Duration, length.Dots, !isFirst, span.IsRemainder));
                     isFirst = false;
                 }
 
@@ -369,7 +370,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         moved.Add(new Span(beat, wrapped, firstPart));
         if (firstPart < length)
         {
-            moved.Add(new Span(beat, 0, length - firstPart));
+            moved.Add(new Span(beat, 0, length - firstPart, IsRemainder: true));
         }
     }
 
@@ -460,6 +461,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             copies.Add(beat);
         }
 
+        // A wrapped note's marks go with its attack: the remainder stands first in the range but is the note's tail.
+        CutPieces.ShareBySource(placed.OrderBy(entry => entry.Piece.IsRemainder).Select(entry => (entry.Piece.Source, entry.Beat)));
+
         return beat;
     }
 
@@ -487,8 +491,10 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         foreach (var note in beat.Notes)
         {
-            droppedLinks += note.SlideOutType != SlideOutType.None || note.IsHammerPullOrigin ? 1 : 0;
-            note.SlideOutType = SlideOutType.None;
+            // Only a shift or legato slide goes into the next note; a fall or a pick slide leads nowhere and stays.
+            bool slidesIntoNext = note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+            droppedLinks += slidesIntoNext || note.IsHammerPullOrigin ? 1 : 0;
+            note.SlideOutType = slidesIntoNext ? SlideOutType.None : note.SlideOutType;
             note.IsHammerPullOrigin = false;
             RetrogradeCommand.ClearLinks(note);
         }

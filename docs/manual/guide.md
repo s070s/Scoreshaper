@@ -1119,7 +1119,9 @@ These tools change how long a note sounds or is written.
   rests after it disappear. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused.
 - **Close gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines.
-  Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"). One undo takes it back.
+  Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"); a voice with no rest stays where it is and is named too. One undo takes it back.
+- When a tool cuts one note into several (at a bar line or into shorter notes), the chord name, text and lyrics stay on the first
+  piece, a slide out or hammer-on goes to the last, and a tied piece is not struck or bent again.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
   the others are taken out; a beat that loses all notes becomes a rest. A tied note is never taken out.
 - **Split notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
