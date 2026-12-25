@@ -642,7 +642,8 @@ sound changes.
 - **This note**: **String**, **Fret**, **Pitch**, **Octave**, **Length** and **Velocity**. **Pitch** shows the note name as the key
   spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
-  where it can be played. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
+  where it can be played. A new **Fret** on a natural harmonic (typed, clicked or chosen here) moves the harmonic to that fret, or makes a plain note where the
+  string has no harmonic. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
 - **Track**: **Name**, **Sound**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
   named tuning or set each string (**Hear** next to a string plays that one note, with the capo, in the track's own sound), choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays on its string and fret and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings

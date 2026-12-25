@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -63,6 +64,22 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>
+    /// A natural harmonic keeps its fret twice: it is drawn and played from HarmonicValue, so that follows a new fret. On a fret where
+    /// no harmonic rings the note becomes a plain one.
+    /// </summary>
+    private protected static void KeepNaturalHarmonic(Note note)
+    {
+        if (note.HarmonicType != HarmonicType.Natural)
+        {
+            return;
+        }
+
+        bool rings = HarmonicPitches.Rings(note.Fret);
+        note.HarmonicType = rings ? HarmonicType.Natural : HarmonicType.None;
+        note.HarmonicValue = rings ? note.Fret : 0;
     }
 
     /// <summary>Whether the command works on strings (true); the drum commands work on a track without strings.</summary>
@@ -243,6 +260,7 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
 
         StaffPitch.ShiftTrill(note, fret - (int)note.Fret);
         note.Fret = fret;
+        KeepNaturalHarmonic(note);
     }
 }
 
@@ -308,10 +326,13 @@ public sealed class MoveNoteCommand : NoteCommand
         if (toString == fromString)
         {
             note.Fret = fret;
-            return;
+        }
+        else
+        {
+            PlaceNotes(beat, [(note, toString, fret)]);
         }
 
-        PlaceNotes(beat, [(note, toString, fret)]);
+        KeepNaturalHarmonic(note);
     }
 }
 
