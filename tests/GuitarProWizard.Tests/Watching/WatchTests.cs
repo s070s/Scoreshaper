@@ -78,6 +78,30 @@ public class WatchTests
     }
 
     [Fact]
+    public void FolderWatcher_AMidiFileEndingRmi_IsASongFileWhenMidIsChosen()
+    {
+        using var folder = new TempFolder("gpw-watch-rmi");
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".mid"] };
+        using var watcher = new FolderWatcher(input, Path.Combine(folder.Path, "out"), _ => { });
+
+        Assert.True(watcher.IsSongFile(Path.Combine(folder.Path, "Riff.RMI")));
+        Assert.False(watcher.IsSongFile(Path.Combine(folder.Path, "Riff.gp")));
+    }
+
+    [Fact]
+    public void FolderWatcher_AHiddenSongFile_IsNotASongFile()
+    {
+        using var folder = new TempFolder("gpw-watch-hidden");
+        var input = new InputSettings { InputFolder = folder.Path, FileTypes = [".gp"] };
+        using var watcher = new FolderWatcher(input, Path.Combine(folder.Path, "out"), _ => { });
+        string path = Path.Combine(folder.Path, "Hidden.gp");
+        File.WriteAllBytes(path, [1]);
+        File.SetAttributes(path, FileAttributes.Hidden);
+
+        Assert.False(watcher.IsSongFile(path));
+    }
+
+    [Fact]
     public async Task FolderWatcher_NewSongCopiedIn_IsReportedOnce()
     {
         using var folder = new TempFolder("gpw-watch-copy");

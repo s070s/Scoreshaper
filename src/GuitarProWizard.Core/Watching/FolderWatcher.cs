@@ -62,7 +62,10 @@ public sealed class FolderWatcher : IDisposable
         string name = Path.GetFileName(path);
         bool isTemporary = name.StartsWith("~$", StringComparison.Ordinal)
             || TemporaryEndings.Any(ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
-        return !isTemporary && fileTypes.Contains(Path.GetExtension(path));
+        // A file that is not there (any more) has no attributes to go by.
+        var info = new FileInfo(path);
+        var attributes = info.Exists ? info.Attributes : FileAttributes.Normal;
+        return !isTemporary && SourceScanner.IsSongFile(info.Extension, attributes, fileTypes);
     }
 
     private void Notice(string path)

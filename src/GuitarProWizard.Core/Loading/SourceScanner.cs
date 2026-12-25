@@ -68,11 +68,10 @@ public static class SourceScanner
             string file = Path.Combine(folder, info.Name);
             string name = info.Name;
             string extension = info.Extension;
-            bool isHidden = (info.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
             if (!IsReadableType(extension, allowedTypes))
             {
                 // Hidden and system files (desktop.ini, Thumbs.db) are never song files and are not worth a word.
-                if (!isHidden)
+                if (!IsHiddenOrSystem(info.Attributes))
                 {
                     skipped?.CountOtherType(extension);
                 }
@@ -84,16 +83,20 @@ public static class SourceScanner
             {
                 skipped?.CountOfficeTemp();
             }
-            else if (isHidden)
-            {
-                skipped?.CountHidden();
-            }
-            else
+            else if (IsSongFile(extension, info.Attributes, allowedTypes))
             {
                 files.Add(file);
             }
+            else
+            {
+                skipped?.CountHidden();
+            }
         }
     }
+
+    /// <summary>Which files are songs, for a run and for the watch folder: a chosen type that is neither hidden nor a system file.</summary>
+    public static bool IsSongFile(string extension, FileAttributes attributes, HashSet<string> allowedTypes) =>
+        IsReadableType(extension, allowedTypes) && !IsHiddenOrSystem(attributes);
 
     private static bool IsReadableType(string extension, HashSet<string> allowedTypes) =>
         allowedTypes.Contains(extension)
@@ -103,7 +106,7 @@ public static class SourceScanner
     {
         foreach (string subfolder in Directory.GetDirectories(folder))
         {
-            if (!IsHiddenOrSystem(subfolder))
+            if (!IsHiddenOrSystem(File.GetAttributes(subfolder)))
             {
                 pending.Push(subfolder);
             }
@@ -124,11 +127,7 @@ public static class SourceScanner
         return fullParent.Length > 0 && NormalizeFolder(folder).StartsWith(fullParent, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsHiddenOrSystem(string path)
-    {
-        var attributes = File.GetAttributes(path);
-        return (attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
-    }
+    private static bool IsHiddenOrSystem(FileAttributes attributes) => (attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
 
     public static string NormalizeFolder(string folder)
     {
