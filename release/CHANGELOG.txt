@@ -81,6 +81,7 @@ Editing
 - Ukulele and banjo tracks take the usual open chords (C on a ukulele is 0003), in the Chord builder, the Chord library and when you move chords.
 - A muted note on an open string no longer stops a new tuning or a capo with Keep the sound.
 - Merging tracks keeps the music of bars with the percent sign.
+- Editing a bar no longer strikes held notes again or changes bend shapes in notes near it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -151,6 +152,7 @@ Files
 - The small ._ files that a Mac puts into a zip are no longer taken for songs.
 - Transpose and Retune never put notes of two voices on the same string at the same time, and a song that cannot be moved names the real reason.
 - MusicXML files and text tabs hold the notes of bars with the percent sign.
+- Printing or exporting some bars no longer fails on a slur at the last bar, and a refusal says why.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -180,6 +182,7 @@ Sound
 - Old Guitar Pro songs keep every tempo change of a bar, also a return to an earlier tempo, and a change on the very first beat now counts.
 - After you correct a part and save it, Play, the notes strip, dragging and Copy as MIDI use the corrected music.
 - Merged tracks play the first track's sound, volume and pan.
+- A duplicated section plays at the same tempo, instrument, volume and pan as the original.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -196,6 +199,15 @@ Bars with different time signatures no longer count as repeats.
 - Notes tied inside a bar count as the one long note you hear when repeats are looked for.
 
 Dragging and Copy as MIDI use the new music when a file changed after you selected its row.
+- undefined
+
+Deleting a repeat or making a new part no longer leaves a second ending without its repeat.
+- A new time signature no longer fills up the pickup bar.
+
+Insert bar also says so when it cuts a note that is held over rest bars.
+- undefined
+
+Editing near a grace note no longer shortens the last note of the bar before.
 - undefined
 
 2.10.0 (2026-12)
