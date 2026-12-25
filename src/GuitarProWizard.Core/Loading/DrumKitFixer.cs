@@ -165,6 +165,37 @@ public static class DrumKitFixer
         {
             track.PercussionArticulations.Add(articulation);
         }
+
+        TieHitsToTheirOwnDrum(track);
+    }
+
+    /// <summary>
+    /// A held hit goes on from the hit of its own drum, where the beat it is tied to has one: alphaTab's link by the place in the chord can be another drum
+    /// of that beat (<see cref="PlaceInKit"/>). Every later change of the bar links by the drum, so the song would not come back exactly after an undo.
+    /// </summary>
+    private static void TieHitsToTheirOwnDrum(Track track)
+    {
+        foreach (var note in DrumStaffBeats(track).SelectMany(beat => beat.Notes))
+        {
+            if (!note.IsTieDestination || note.TieOrigin is not { } start || start.PercussionArticulation == note.PercussionArticulation)
+            {
+                continue;
+            }
+
+            var ownDrum = start.Beat.Notes.FirstOrDefault(hit => hit.PercussionArticulation == note.PercussionArticulation);
+            if (ownDrum is null)
+            {
+                continue;
+            }
+
+            if (start.TieDestination == note)
+            {
+                start.TieDestination = null;
+            }
+
+            note.TieOrigin = ownDrum;
+            ownDrum.TieDestination = note;
+        }
     }
 
     /// <summary>The place in the drum list of the drum this note plays.</summary>

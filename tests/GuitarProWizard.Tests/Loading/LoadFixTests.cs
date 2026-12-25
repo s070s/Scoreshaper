@@ -153,6 +153,24 @@ public sealed class LoadFixTests
     }
 
     [Fact]
+    public void AnOldSong_AHeldHitOfADrumChord_GoesOnFromItsOwnDrum_SoAnUndoneChangeLeavesTheSameFile()
+    {
+        var score = ScoreReader.Load(OldGuitarPro5File.WithDrumBars([Hit(36, 49), Held(49), Hit(36, 49), Held(36)], [Hit(36), Hit(36), Hit(36), Hit(36)]));
+
+        var notes = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
+        var held = notes.Where(note => note.IsTieDestination).ToList();
+        Assert.Equal([49, 36], held.Select(Core.Tracks.DrumSounds.SoundingPitch));
+        Assert.Equal([49, 36], held.Select(note => Core.Tracks.DrumSounds.SoundingPitch(note.TieOrigin!)));
+        Assert.Equal(held, notes.Where(note => note.TieDestination is not null).Select(note => note.TieDestination));
+
+        byte[] before = GuitarProWriter.ToBytes(score);
+        var edit = new Editing.TestEditCommand(0, 0, 1, beat => beat.Dynamics = AlphaTab.Model.DynamicValue.PP, "softer");
+        Assert.True(edit.Apply(score).Success);
+        edit.Undo(score);
+        Assert.Equal(before, GuitarProWriter.ToBytes(score));
+    }
+
+    [Fact]
     public async Task ARun_OfAnOldSongWithHeldDrumHits_KeepsTheTies_AndWritesNoMidiNoteZero()
     {
         using var folder = new TempFolder("helddrums");
