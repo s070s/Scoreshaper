@@ -84,11 +84,15 @@ public static class DrumKitFixer
     /// <summary>Turns the track into what alphaTab makes of a marked drum track.</summary>
     private static void MakeDrumTrack(Track track)
     {
-        // First, because the sounding number of a string note needs the tuning.
-        GiveStandardKit(track);
         foreach (var staff in track.Staves)
         {
             staff.IsPercussion = true;
+        }
+
+        // Before the tuning goes, because the sounding number of a string note needs it.
+        GiveStandardKit(track);
+        foreach (var staff in track.Staves)
+        {
             staff.StringTuning = new Tuning("", new List<double>(), false);
             staff.ShowTablature = false;
             staff.ShowStandardNotation = true;
@@ -131,7 +135,7 @@ public static class DrumKitFixer
     /// </summary>
     private static void PointSoundlessNotesAtFirstDrum(Track track)
     {
-        var soundless = Building.ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes)
+        var soundless = DrumStaffBeats(track).SelectMany(beat => beat.Notes)
             .Where(note => !note.IsPercussion && !note.IsStringed);
         foreach (var note in soundless)
         {
@@ -149,7 +153,7 @@ public static class DrumKitFixer
             positionById.TryAdd((int)kit[position].Id, position);
         }
 
-        foreach (var beat in Building.ScoreFacts.AllBeats(track))
+        foreach (var beat in DrumStaffBeats(track))
         {
             foreach (var note in beat.Notes.ToList())
             {
@@ -173,6 +177,10 @@ public static class DrumKitFixer
             track.PercussionArticulations.Add(articulation);
         }
     }
+
+    /// <summary>The beats of the drum staves: a part can have a normal staff beside them, whose notes keep their pitches.</summary>
+    private static IEnumerable<Beat> DrumStaffBeats(Track track) => track.Staves.Where(staff => staff.IsPercussion)
+        .SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
 
     /// <summary>
     /// The drum sound a note plays: its stored sound id, or for a drum note saved like a guitar note (some Guitar Pro 5
