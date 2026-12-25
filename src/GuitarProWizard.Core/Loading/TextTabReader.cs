@@ -524,18 +524,13 @@ public static class TextTabReader
         eighths % 2 == 0 ? $"\\ts {eighths / 2} 4 " : $"\\ts {eighths} 8 ";
 
     /// <summary>
-    /// The tuning from the letters of the first row, else the standard tuning of the lines. A letter says the note, not the octave: a
+    /// The tuning from the letters of the first row; a line without a letter keeps its standard string. A letter says the note, not the octave: a
     /// string starts nearest to the standard string of its line and then moves down where the whole tab shows that it is tuned down.
     /// </summary>
     private static int[] TuningOf(string?[] labels)
     {
         int[] standard = StandardTunings[labels.Length - FewestLines];
-        if (labels.Any(label => label is null))
-        {
-            return standard;
-        }
-
-        int[] distances = [.. labels.Select((label, line) => DistanceOf(label!, standard[line]))];
+        int[] distances = [.. labels.Select((label, line) => label is null ? 0 : DistanceOf(label, standard[line]))];
         // C G D A E is the usual bass with a high C: against the five-string bass every string stays at the nearest note.
         if (labels.Length != MostBassLines)
         {

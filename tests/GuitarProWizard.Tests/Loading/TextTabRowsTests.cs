@@ -165,6 +165,31 @@ public sealed class TextTabRowsTests : IDisposable
     }
 
     [Fact]
+    public void ASingleDOnTheLowestLine_GivesDropD()
+    {
+        var score = Open(Row("     D", [1]));
+
+        Assert.Equal([64, 59, 55, 50, 45, 38], score.Tracks[0].Staves[0].Tuning.Select(pitch => (int)pitch));
+    }
+
+    [Fact]
+    public void APartlyLetteredRowAndARowWithoutLetters_AreOneTrackInDropD()
+    {
+        var score = Open(Row("     D", [1]) + Row("      ", [2]));
+
+        Assert.Equal(["1 2"], Frets(score));
+        Assert.Equal([64, 59, 55, 50, 45, 38], score.Tracks[0].Staves[0].Tuning.Select(pitch => (int)pitch));
+    }
+
+    [Fact]
+    public void AFourLineRowWithoutLetters_AfterASixLineRow_IsABassInStandardTuning()
+    {
+        var score = Open(Row("eBGDAD", [1]) + Row("    ", [2]));
+
+        Assert.Equal([43, 38, 33, 28], score.Tracks[1].Staves[0].Tuning.Select(pitch => (int)pitch));
+    }
+
+    [Fact]
     public void AFileWithThreeTracksThatScoreShaperWrote_OpensAsBefore()
     {
         const string Bars = "\\tuning E4 B3 G3 D3 A2 E2 :4 1.1 2.1 3.1 4.1 | 5.1 6.1 7.1 8.1 | 9.1 8.1 7.1 6.1 | 5.1 4.1 3.1 2.1 ";
