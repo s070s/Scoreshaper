@@ -14,6 +14,9 @@ namespace GuitarProWizard.Core.Editing;
 public static partial class BarChords
 {
     private const string NoChordWord = "-";
+    // A power chord such as "E5": the root and the fifth.
+    private const string PowerChordSuffix = "5";
+    private const string PowerChordQuality = "Major";
     private const int OctaveForParsing = 4;
 
     private static readonly char[] Separators = [' ', ',', '|', '	'];
@@ -28,11 +31,12 @@ public static partial class BarChords
     [GeneratedRegex(@"^([A-G][#b]?)(.*?)(?:/([A-G][#b]?))?$", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
 
-    [GeneratedRegex(@"^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*?)(?:/([A-G][#b]?))?$", RegexOptions.CultureInvariant)]
     private static partial Regex RomanPattern();
 
-    // What may follow the chord kind: one added interval such as "(add9)" and an inversion such as "^1" (1 = the next tone lowest).
-    [GeneratedRegex(@"^(.*?)(?:\(add([#b]?\d+)\))?(?:\^(\d))?$", RegexOptions.CultureInvariant)]
+    // What may follow the chord kind, as ChordLabel and ChordToken write it: one added interval ("add9", "(add9)", "(b9)"), the left-out tones
+    // ("(no1,no5)") and an inversion such as "^1" (1 = the next tone lowest).
+    [GeneratedRegex(@"^(?<kind>.*?)(?:\(add(?<added>[#b]?\d+)\)|add(?<added>9|11|13)|\((?<added>b9|#9|#11|b13)\))?(?:\((?<left>no[135](?:,no[135])*)\))?(?:\^(?<inversion>\d))?$", RegexOptions.CultureInvariant)]
     private static partial Regex ExtrasPattern();
 
     /// <summary>
@@ -52,14 +56,15 @@ public static partial class BarChords
             return null;
         }
 
-        var quality = SplitExtras(match.Groups[2].Value.Trim(), out string added, out int inversion) is { } suffix ? NameQuality(suffix) : null;
-        if (quality is null)
+        if (SplitExtras(match.Groups[2].Value.Trim()) is not { } extras)
         {
             return null;
         }
 
-        int? bass = match.Groups[3].Success && TryPitchClass(match.Groups[3].Value, out int bassClass) ? bassClass : null;
-        return Checked(new ChordSpec(root, quality) { Bass = bass, Added = added, Inversion = inversion });
+        bool isPowerChord = extras.Kind == PowerChordSuffix;
+        var quality = isPowerChord ? ChordQualities.Find(PowerChordQuality) : NameQuality(extras.Kind);
+        var spec = SpecOf(root, quality, extras, BassOf(match.Groups[3]));
+        return isPowerChord && spec is not null ? spec with { OmitThird = true } : spec;
     }
 
     private static ChordSpec? ParseRoman(string? name, int keyClass, IReadOnlyList<int> degreeSteps)
@@ -74,11 +79,28 @@ public static partial class BarChords
         bool isSmall = char.IsLower(numeral[0]);
         int step = degreeSteps[Array.IndexOf(["I", "II", "III", "IV", "V", "VI", "VII"], numeral.ToUpperInvariant())];
         int accidental = match.Groups[1].Value switch { "b" => -1, "#" => 1, _ => 0 };
-        var quality = SplitExtras(match.Groups[3].Value, out string added, out int inversion) is { } suffix ? RomanQuality(isSmall, suffix) : null;
-        return quality is null
-            ? null
-            : Checked(new ChordSpec(KeyNames.Modulo(keyClass + step + accidental, MusicLimits.SemitonesPerOctave), quality) { Added = added, Inversion = inversion });
+        if (SplitExtras(match.Groups[3].Value) is not { } extras)
+        {
+            return null;
+        }
+
+        int root = KeyNames.Modulo(keyClass + step + accidental, MusicLimits.SemitonesPerOctave);
+        return SpecOf(root, RomanQuality(isSmall, extras.Kind), extras, BassOf(match.Groups[4]));
     }
+
+    private static int? BassOf(Group note) => note.Success && TryPitchClass(note.Value, out int bassClass) ? bassClass : null;
+
+    private static ChordSpec? SpecOf(int root, ChordQuality? quality, Extras extras, int? bass) => quality is null
+        ? null
+        : Checked(new ChordSpec(root, quality)
+        {
+            Bass = bass,
+            Added = extras.Added,
+            Inversion = extras.Inversion,
+            OmitRoot = extras.LeftOut.Contains("no1"),
+            OmitThird = extras.LeftOut.Contains("no3"),
+            OmitFifth = extras.LeftOut.Contains("no5"),
+        });
 
     /// <summary>A typed chord word as its parts (<see cref="ChordToken"/>), or null when it is not a chord ScoreShaper knows.</summary>
     internal static ChordToken? TokenOf(string? word)
@@ -89,7 +111,8 @@ public static partial class BarChords
             return ChordToken.NoChordToken;
         }
 
-        if (Parse(text, 0) is not { } spec)
+        // The chord rows have no place for a left-out tone or for the bass of a numeral, so such a word stays typed text.
+        if (Parse(text, 0) is not { } spec || spec.OmitRoot || spec.OmitThird || spec.OmitFifth)
         {
             return null;
         }
@@ -98,6 +121,11 @@ public static partial class BarChords
         if (name.Success && TryPitchClass(name.Groups[1].Value, out _))
         {
             return new ChordToken(name.Groups[1].Value, spec.Quality.Name, spec.Added, name.Groups[3].Value, spec.Inversion);
+        }
+
+        if (spec.Bass is not null)
+        {
+            return null;
         }
 
         var roman = RomanPattern().Match(text);
@@ -110,13 +138,16 @@ public static partial class BarChords
     private static ChordQuality? RomanQuality(bool isSmall, string suffix) =>
         ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);
 
-    /// <summary>The chord kind's part of a suffix, with the added interval and inversion after it read out; null when the added interval is not one ScoreShaper adds.</summary>
-    private static string? SplitExtras(string suffix, out string added, out int inversion)
+    /// <summary>A suffix as its parts: the chord kind's letters, the added interval, the left-out tones and the inversion.</summary>
+    private sealed record Extras(string Kind, string Added, string[] LeftOut, int Inversion);
+
+    /// <summary>Null when the added interval is not one ScoreShaper adds.</summary>
+    private static Extras? SplitExtras(string suffix)
     {
         var match = ExtrasPattern().Match(suffix);
-        added = match.Groups[2].Success ? match.Groups[2].Value : ChordQualities.NoAddition;
-        inversion = match.Groups[3].Success ? match.Groups[3].Value[0] - '0' : 0;
-        return ChordQualities.AdditionNames.Contains(added) ? match.Groups[1].Value : null;
+        string added = match.Groups["added"].Success ? match.Groups["added"].Value : ChordQualities.NoAddition;
+        int inversion = match.Groups["inversion"].Success ? match.Groups["inversion"].Value[0] - '0' : 0;
+        return ChordQualities.AdditionNames.Contains(added) ? new Extras(match.Groups["kind"].Value, added, match.Groups["left"].Value.Split(','), inversion) : null;
     }
 
     private static ChordSpec? Checked(ChordSpec spec) => spec.Problem().Length == 0 ? spec : null;
@@ -153,8 +184,9 @@ public static partial class BarChords
         for (int offset = 0; offset < count; offset++)
         {
             string? name = tokens.Length > 0 ? tokens[offset % tokens.Length] : NameInBar(score, staff, firstBar + offset);
-            var chord = name is null || name == NoChordWord ? null : Parse(name, keyClass);
-            if (name is not null && name != NoChordWord && chord is null)
+            bool isNoChord = name == NoChordWord || string.Equals(name, ChordName.NoChord, StringComparison.OrdinalIgnoreCase);
+            var chord = name is null || isNoChord ? null : Parse(name, keyClass);
+            if (name is not null && !isNoChord && chord is null)
             {
                 unknown.Add($"{name} (bar {firstBar + offset + 1})");
             }
