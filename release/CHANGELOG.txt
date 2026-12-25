@@ -62,6 +62,9 @@ Editing
 - The left-hand staff of a piano can be typed in: click it or press Ctrl+Down, and typing, paste, recording, playback and the side panel work there.
 - Pasting two staves into a track with one staff now says that the track has only one staff.
 - The cursor and the selection stay with their track and notes when tracks or bars are moved, added or deleted or a tool moves notes, and Undo gives the selection back.
+- Correcting an unsure note makes it sure, and the other marks stay on their notes when music moves or a tool changes many notes at once.
+- Bars can be inserted and deleted while notes are still to check.
+- Unsure notes stay unsure on their notes when you move them to another track, split them or merge tracks.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
