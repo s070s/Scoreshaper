@@ -32,10 +32,12 @@ internal static class NotePerformanceMidi
     private const int TicksPerWheelStep = 10;
     private const int PositionsPerWheelStep = 32;
 
-    // Order of events that share a tick: a note-off first (a repeated key must end before it starts again), a note-on last.
+    // Order of events that share a tick: a note-off first (a repeated key must end before it starts again), a note-on last,
+    // and of the note-ons a keyswitch before the notes it is for.
     private const int NoteOffRank = 0;
     private const int OtherRank = 1;
-    private const int NoteOnRank = 2;
+    private const int KeyswitchOnRank = 2;
+    private const int NoteOnRank = 3;
 
     private sealed record Pair(NoteOnEvent On, NoteOffEvent? Off);
 
@@ -63,8 +65,8 @@ internal static class NotePerformanceMidi
 
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
-        // A tied note makes no sound of its own, and must not take the note-on of a neighbour (a tied tremolo note has strokes of its own).
-        var valued = ScoreFacts.AllNotes(score).Where(note => NotePerformances.Has(note) && (!note.IsTieDestination || NoteStrokes.IsPlayedInStrokes(note))).ToList();
+        // A note without a sound of its own must not take the note-on of a neighbour.
+        var valued = ScoreFacts.AllNotes(score).Where(note => NotePerformances.Has(note) && NoteEvents.HasOwnStart(note)).ToList();
         if (valued.Count == 0)
         {
             return;
@@ -84,7 +86,7 @@ internal static class NotePerformanceMidi
         }
     }
 
-    /// <summary>The note-ons (and their note-offs) of the note in each bar pass; none for a note that makes no sound (a tied note).</summary>
+    /// <summary>The note-ons (and their note-offs) of the note in each bar pass.</summary>
     private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed,
         Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
@@ -106,7 +108,7 @@ internal static class NotePerformanceMidi
         var values = NotePerformances.Get(note)!;
         foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
         {
-            double expected = pass.Start + note.Beat.PlaybackStart + tickShift;
+            double expected = pass.Start + OpeningGraces.HeardStart(note.Beat, pass.Start) + tickShift;
             // Of two note-ons at the same place, the one as long as the note's beat is its own.
             var on = Nearest(candidates, expected, window, claimed, candidate => pairs.TryGetValue(candidate, out var off) && off.Tick - candidate.Tick == note.Beat.PlaybackDuration);
             if (on is null)
@@ -239,15 +241,17 @@ internal static class NotePerformanceMidi
             AddEvents(match, removed, added, wheelRuns);
         }
 
+        var keyswitchOns = added.OfType<NoteOnEvent>().Cast<MidiEvent>().ToHashSet();
         added.AddRange(NewestWheelOnly(wheelRuns));
-        Rewrite(track, track.Events.Where(midiEvent => !removed.Contains(midiEvent)).Concat(added));
+        Rewrite(track, track.Events.Where(midiEvent => !removed.Contains(midiEvent)).Concat(added), keyswitchOns);
     }
 
     /// <summary>Gives the track these events, in time order.</summary>
-    internal static void Rewrite(MidiTrack track, IEnumerable<MidiEvent> events)
+    internal static void Rewrite(MidiTrack track, IEnumerable<MidiEvent> events, IReadOnlySet<MidiEvent>? keyswitchOns = null)
     {
         var all = events.ToList();
-        var sorted = all.OrderBy(midiEvent => midiEvent.Tick).ThenBy(Rank).ToList();
+        var sorted = all.OrderBy(midiEvent => midiEvent.Tick)
+            .ThenBy(midiEvent => keyswitchOns?.Contains(midiEvent) == true ? KeyswitchOnRank : Rank(midiEvent)).ToList();
         track.Events.Clear();
         foreach (var midiEvent in sorted)
         {
@@ -378,8 +382,9 @@ internal static class NotePerformanceMidi
         AddWheel(match, start, end, wheelRuns);
         if (values.Keyswitch is { } keyswitch)
         {
-            double keyswitchOff = Math.Max(start - 1, 0);
             double keyswitchOn = Math.Max(start - leadTicks, 0);
+            // On the very first note there is no time before it: the key still ends after it starts.
+            double keyswitchOff = Math.Max(start - 1, keyswitchOn + 1);
             added.Add(new NoteOnEvent(on.Track, keyswitchOn, on.Channel, keyswitch, KeyswitchVelocity));
             added.Add(new NoteOffEvent(on.Track, keyswitchOff, on.Channel, keyswitch, KeyswitchVelocity));
         }

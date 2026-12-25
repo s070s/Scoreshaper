@@ -60,7 +60,7 @@ internal static class PickupSignature
     /// <summary>Puts the time signature at the start of a played bar, in place of one that is there.</summary>
     private static void Write(MidiFile midiFile, AlphaSynthMidiFileHandler handler, double start, double numerator, double denominator)
     {
-        // The handler moves every event by its shift (grace notes before the first beat), so the old one is looked for there.
+        // The handler adds its shift to what it writes, so the old one is looked for there.
         double tick = start + handler.TickShift;
         foreach (var track in midiFile.Tracks)
         {

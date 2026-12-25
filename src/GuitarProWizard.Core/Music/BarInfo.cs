@@ -2,7 +2,10 @@ using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Music;
 
-/// <summary>Bar-level facts from the score's master bars (0-based Index = source bar index; Tempo = tempo when the bar starts).</summary>
+/// <summary>
+/// Bar-level facts from the score's master bars (0-based Index = source bar index; Tempo = tempo when the bar starts; IsTempoGradual = the bar starts inside a
+/// gradual tempo change).
+/// </summary>
 public sealed record BarInfo(
     int Index,
     string? Marker,
@@ -15,7 +18,8 @@ public sealed record BarInfo(
     bool TimeChange,
     bool TempoChange,
     double Tempo,
-    bool IsAnacrusis);
+    bool IsAnacrusis,
+    bool IsTempoGradual = false);
 
 public static class BarInfoReader
 {
@@ -23,13 +27,15 @@ public static class BarInfoReader
     {
         var bars = new List<BarInfo>(score.MasterBars.Count);
         double tempo = score.Tempo;
+        var curve = new TempoCurve(score);
         MasterBar? previous = null;
         foreach (var masterBar in score.MasterBars)
         {
             // Only a real change counts: a file that repeats "120 BPM" at a bar keeps the same tempo there.
             double tempoBefore = tempo;
             bool tempoChange = previous != null && masterBar.TempoAutomations.Any(automation => automation.Value != tempoBefore);
-            double tempoAtStart = TempoSetAtStart(masterBar) ?? tempo;
+            double barStart = curve.BarStart((int)masterBar.Index);
+            double tempoAtStart = TempoSetAtStart(masterBar) ?? (curve.HasGradualChange ? curve.At(barStart) : tempo);
             tempo = TempoAtEnd(masterBar) ?? tempo;
 
             bool keyChange = previous != null
@@ -55,7 +61,8 @@ public static class BarInfoReader
                 timeChange,
                 tempoChange,
                 tempoAtStart,
-                masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar)));
+                masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar),
+                curve.IsGradualAt(barStart)));
             previous = masterBar;
         }
 

@@ -209,12 +209,153 @@ public class TrackMixerTests
         var mixer = new TrackMixer(score);
         mixer.SetVolume(0, 25);
         Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
-        Assert.Equal(100, mixer.VolumePercent(1));
+        // The copy has the source's own level, so it is at 25 percent of it too.
+        Assert.Equal(25, mixer.VolumePercent(1));
 
-        mixer.SetVolume(1, 400);
+        mixer.SetVolume(1, 100);
 
         Assert.Equal(12, score.Tracks[1].PlaybackInfo.Volume);
         Assert.Equal(3, score.Tracks[0].PlaybackInfo.Volume);
+    }
+
+    // ----- Volume and pan changes inside the song follow the mixer (R1-U07-005) -----
+
+    private const int ChangeVolume = 10;
+    private const int ChangeBalance = 4;
+    private const long SecondBar = 3840;
+    private const string TwoBars = "\\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |";
+
+    private static void AddChange(Score score, int bar, AutomationType type, int value) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Automations.Add(new Automation { Type = type, Value = value, IsLinear = false });
+
+    /// <summary>Volume 12 and the centre balance, with a change to volume 10 and balance 4 at bar 2.</summary>
+    private static Score SongWithChanges(string song = TwoBars)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        score.Tracks[0].PlaybackInfo.Volume = OwnVolume;
+        score.Tracks[0].PlaybackInfo.Balance = OwnBalance;
+        AddChange(score, 1, AutomationType.Volume, ChangeVolume);
+        AddChange(score, 1, AutomationType.Balance, ChangeBalance);
+        return score;
+    }
+
+    /// <summary>The value in force on the track's channel once everything at the tick is sent.</summary>
+    private static int ControllerAt(Score score, int controller, long tick, int track = 0)
+    {
+        int channel = (int)score.Tracks[track].PlaybackInfo.PrimaryChannel;
+        return MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTimedEvents()
+            .Where(timed => timed.Time <= tick && timed.Event is ControlChangeEvent change && change.Channel == channel && change.ControlNumber == controller)
+            .Select(timed => (int)((ControlChangeEvent)timed.Event).ControlValue).Last();
+    }
+
+    [Theory]
+    [InlineData(100, 80)]
+    [InlineData(50, 40)]
+    [InlineData(0, 0)]
+    public void AVolumeChangeInTheSong_IsScaledByTheSlider(int percent, int expected)
+    {
+        var score = SongWithChanges();
+        new TrackMixer(score).SetVolume(0, percent);
+
+        Assert.Equal(expected, ControllerAt(score, 7, SecondBar));
+    }
+
+    [Fact]
+    public void APanChangeInTheSong_MovesWithTheSlider_AndStaysInRange()
+    {
+        var score = SongWithChanges();
+        var mixer = new TrackMixer(score);
+
+        mixer.SetPan(0, 50);
+        Assert.Equal((12 * 8, 8 * 8), (ControllerAt(score, 10, 0), ControllerAt(score, 10, SecondBar)));
+
+        mixer.SetPan(0, -100);
+        Assert.Equal(0, ControllerAt(score, 10, SecondBar));
+    }
+
+    [Fact]
+    public void UndoAndReset_GiveBackTheSongsOwnSound_AndAnUntouchedMixerChangesNoByte()
+    {
+        var score = SongWithChanges();
+        byte[] plain = MidiWriter.ToBytes(score);
+        var mixer = new TrackMixer(score);
+        var history = new EditHistory(score);
+        Assert.Equal(100, mixer.VolumePercent(0));
+        Assert.Equal(plain, MidiWriter.ToBytes(score));
+
+        Assert.True(history.Do(new SetTrackVolumeCommand(mixer, 0, 50)).Success);
+        history.Undo();
+        Assert.Equal(plain, MidiWriter.ToBytes(score));
+
+        mixer.SetVolume(0, 50);
+        mixer.SetPan(0, 50);
+        Assert.True(history.Do(new ResetTrackMixCommand(mixer, 0)).Success);
+        Assert.Equal(plain, MidiWriter.ToBytes(score));
+    }
+
+    [Fact]
+    public void AChangeInsideARepeat_IsScaledEveryTimeItIsPlayed()
+    {
+        var score = SongWithChanges("\\track \"A\" \\ro :4 0.6 0.6 0.6 0.6 | \\rc 2 0.6 0.6 0.6 0.6 |");
+        new TrackMixer(score).SetVolume(0, 50);
+
+        Assert.Equal(40, ControllerAt(score, 7, SecondBar));
+        Assert.Equal(40, ControllerAt(score, 7, 3 * SecondBar));
+    }
+
+    [Fact]
+    public void AfterAFade_TheVolumeGivenBack_IsTheScaledChange()
+    {
+        var score = SongWithChanges();
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[1].Fade = FadeType.VolumeSwell;
+        new TrackMixer(score).SetVolume(0, 50);
+
+        Assert.Equal(40, ControllerAt(score, 7, SecondBar + (2 * 960)));
+    }
+
+    [Fact]
+    public void ADuplicateTrackAndADuplicateSection_FollowTheSliderToo()
+    {
+        var score = SongWithChanges();
+        score.MasterBars[1].Section = new Section { Marker = "A", Text = "" };
+        var mixer = new TrackMixer(score);
+        mixer.SetVolume(0, 50);
+        Assert.True(new DuplicateSectionCommand(1).Apply(score).Success);
+        Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
+
+        Assert.Equal(40, ControllerAt(score, 7, 2 * SecondBar));
+        Assert.Equal(40, ControllerAt(score, 7, 2 * SecondBar, track: 1));
+
+        mixer.SetVolume(0, 100);
+        mixer.SetVolume(1, 100);
+        Assert.Equal(80, ControllerAt(score, 7, 2 * SecondBar));
+        Assert.Equal(80, ControllerAt(score, 7, 2 * SecondBar, track: 1));
+    }
+
+    [Fact]
+    public void ANewPartOfATurnedDownTrack_CanBeTurnedUpAgain()
+    {
+        var score = SongWithChanges();
+        new TrackMixer(score).SetVolume(0, 50);
+        var items = Enumerable.Range(0, 2).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+
+        var part = NewPart.Build(score, items, out string problem);
+
+        Assert.Equal("", problem);
+        // A part is made through the Guitar Pro format, which holds no volume changes; the own level goes along.
+        Assert.Equal(50, new TrackMixer(part!).VolumePercent(0));
+    }
+
+    [Fact]
+    public void ATrackThatStartsSilent_KeepsItsFirstChange_WithAnUntouchedMixer()
+    {
+        var score = SongWithChanges();
+        score.Tracks[0].PlaybackInfo.Volume = 0;
+        AddChange(score, 0, AutomationType.Volume, 13);
+        StartVolumeFixer.Fix(score);
+
+        Assert.Equal(100, new TrackMixer(score).VolumePercent(0));
+        Assert.Equal(13 * 8, ControllerAt(score, 7, 0));
     }
 
     [Fact]

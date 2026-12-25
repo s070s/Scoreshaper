@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
@@ -10,7 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 /// the .gp and the .mid files hold): the volume is a percent of the volume the track had when the mixer first saw it (100 = the
 /// song's own; above 100 up to Guitar Pro's loudest level, and for a track that was silent the loudest level counts as 100), the pan
 /// runs from Left 100 (-100) over Centre (0) to Right 100 (100). Both are kept in whole Guitar Pro levels (0 to 16), the steps the .gp
-/// file holds, so what plays is what is saved. Mute keeps the volume.
+/// file holds, so what plays is what is saved. Mute keeps the volume. Volume and pan changes later in the song follow in the MIDI
+/// (<see cref="MixerChanges"/>).
 /// </summary>
 public sealed class TrackMixer(Score score)
 {
@@ -30,7 +33,6 @@ public sealed class TrackMixer(Score score)
 
     private readonly HashSet<Track> muted = [];
     private readonly HashSet<Track> soloed = [];
-    private readonly Dictionary<Track, (double Volume, double Balance)> own = [];
 
     /// <summary>Raised after a Mute or Solo changed.</summary>
     public event EventHandler? Changed;
@@ -39,7 +41,7 @@ public sealed class TrackMixer(Score score)
     public event Action<int>? LevelsChanged;
 
     /// <summary>The highest volume percent of the track: the one that reaches Guitar Pro's loudest level.</summary>
-    public int MaximumVolumePercent(int track) => TrackAt(track) is { } found ? HighestPercentOf(OwnOf(found).Volume) : OwnVolumePercent;
+    public int MaximumVolumePercent(int track) => TrackAt(track) is { } found ? HighestPercentOf(TrackOwnLevels.Of(found).Volume) : OwnVolumePercent;
 
     /// <summary>The volume of the track in percent of the song's own volume (0 to <see cref="MaximumVolumePercent"/>).</summary>
     public int VolumePercent(int track)
@@ -49,7 +51,7 @@ public sealed class TrackMixer(Score score)
             return OwnVolumePercent;
         }
 
-        double ownVolume = OwnOf(found).Volume;
+        double ownVolume = TrackOwnLevels.Of(found).Volume;
         int percent = (int)Math.Round(found.PlaybackInfo.Volume / FullVolumeOf(ownVolume) * OwnVolumePercent);
         return Math.Clamp(percent, 0, HighestPercentOf(ownVolume));
     }
@@ -66,7 +68,7 @@ public sealed class TrackMixer(Score score)
             return;
         }
 
-        double ownVolume = OwnOf(found).Volume;
+        double ownVolume = TrackOwnLevels.Of(found).Volume;
         int percent = Math.Clamp(volumePercent, 0, HighestPercentOf(ownVolume));
         // 100 gives back the song's own value exactly; a silent track has none to give back.
         bool isOwnVolume = percent == OwnVolumePercent && ownVolume > 0;
@@ -82,6 +84,8 @@ public sealed class TrackMixer(Score score)
             return;
         }
 
+        // Remembered before the change, as in SetVolume: the song's later pan changes move from it.
+        TrackOwnLevels.Of(found);
         found.PlaybackInfo.Balance = Math.Round(CentreBalance + (Math.Clamp(pan, LeftPan, RightPan) * GuitarProLevelsPerPan), MidpointRounding.AwayFromZero);
         LevelsChanged?.Invoke(track);
     }
@@ -92,7 +96,7 @@ public sealed class TrackMixer(Score score)
 
     /// <summary>The volume and balance the song had when the mixer first saw the track: what Reset goes back to.</summary>
     public TrackLevels OwnLevels(int track) =>
-        TrackAt(track) is { } found ? new TrackLevels(OwnOf(found).Volume, OwnOf(found).Balance) : new TrackLevels(0, CentreBalance);
+        TrackAt(track) is { } found ? TrackOwnLevels.Of(found) : new TrackLevels(0, CentreBalance);
 
     /// <summary>Puts back levels taken with <see cref="LevelsOf"/> or <see cref="OwnLevels"/>.</summary>
     public void Restore(int track, TrackLevels levels)
@@ -102,6 +106,8 @@ public sealed class TrackMixer(Score score)
             return;
         }
 
+        // Remembered before the change, so the levels put back never count as the song's own.
+        TrackOwnLevels.Of(found);
         found.PlaybackInfo.Volume = levels.Volume;
         found.PlaybackInfo.Balance = levels.Balance;
         LevelsChanged?.Invoke(track);
@@ -137,18 +143,6 @@ public sealed class TrackMixer(Score score)
 
     /// <summary>The value on the 0 to 127 scale alphaTab's MIDI writer gives a Guitar Pro level (0 to 16): eight times the level, 127 at the most.</summary>
     private static int ControllerValue(double level) => Math.Clamp((int)(Math.Clamp(level, 0, MostGuitarProLevel) * MidiPerGuitarProLevel), 0, MostMidiValue);
-
-    /// <summary>The track's own levels: what it had when first seen (a track added later is seen when it is first asked about).</summary>
-    private (double Volume, double Balance) OwnOf(Track track)
-    {
-        if (!own.TryGetValue(track, out var levels))
-        {
-            levels = (track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
-            own[track] = levels;
-        }
-
-        return levels;
-    }
 
     public bool IsMuted(int track) => TrackAt(track) is { } found && muted.Contains(found);
 
@@ -187,3 +181,28 @@ public sealed class TrackMixer(Score score)
 
 /// <summary>A track's volume and balance as the song holds them (Guitar Pro levels, 0 to 16; balance 8 is the centre).</summary>
 public readonly record struct TrackLevels(double Volume, double Balance);
+
+/// <summary>
+/// The own volume and balance of each track: what it had before the mixer first changed it. Kept beside the track, so the mixer and the MIDI writer
+/// (the song's later volume and pan changes, see <see cref="MixerChanges"/>) read the same ones.
+/// </summary>
+internal static class TrackOwnLevels
+{
+    private static readonly ConditionalWeakTable<Track, StrongBox<TrackLevels>> Table = [];
+
+    /// <summary>The track's own levels; a track not seen before has the ones it has now, and they are remembered.</summary>
+    public static TrackLevels Of(Track track) =>
+        Table.GetValue(track, seen => new StrongBox<TrackLevels>(new TrackLevels(seen.PlaybackInfo.Volume, seen.PlaybackInfo.Balance))).Value;
+
+    /// <summary>The remembered levels, or null for a track the mixer has never seen.</summary>
+    public static TrackLevels? Known(Track track) => Table.TryGetValue(track, out var levels) ? levels.Value : null;
+
+    /// <summary>A copy of a track takes over its own levels, so both stand at the same percent.</summary>
+    public static void HandOver(Track source, Track copy)
+    {
+        if (Known(source) is { } levels)
+        {
+            Table.AddOrUpdate(copy, new StrongBox<TrackLevels>(levels));
+        }
+    }
+}

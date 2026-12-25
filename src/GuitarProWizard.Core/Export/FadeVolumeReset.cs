@@ -15,7 +15,7 @@ internal static class FadeVolumeReset
     // alphaTab writes a volume of the song (0 to 16) as this many controller units each.
     private const double ControllerUnitsPerVolume = 8;
 
-    private sealed record PlayedBeat(double Start, Beat Beat)
+    internal sealed record PlayedBeat(double Start, Beat Beat)
     {
         public double End => Start + Beat.PlaybackDuration;
     }
@@ -45,7 +45,7 @@ internal static class FadeVolumeReset
     private static bool EndsSilent(Beat beat) => beat.Fade is FadeType.FadeOut or FadeType.VolumeSwell;
 
     /// <summary>Every beat of the track as often as it is played, in time order.</summary>
-    private static List<PlayedBeat> PlayedBeatsOf(Track track, MidiTickLookup lookup, double tickShift)
+    internal static List<PlayedBeat> PlayedBeatsOf(Track track, MidiTickLookup lookup, double tickShift)
     {
         var played = new List<PlayedBeat>();
         foreach (var staff in track.Staves)
@@ -83,7 +83,7 @@ internal static class FadeVolumeReset
             return;
         }
 
-        double volume = VolumeAt(track, played, next.Start) * ControllerUnitsPerVolume;
+        double volume = VolumeMessageAt(track, played, next.Start);
         var playback = track.PlaybackInfo;
         // A note that starts before the fade has ended ends the fade there.
         events.RemoveAll(midiEvent => midiEvent is ControlChangeEvent { Controller: ControllerType.VolumeCoarse } && midiEvent.Tick > tick && midiEvent.Tick <= fade.End);
@@ -91,12 +91,12 @@ internal static class FadeVolumeReset
         events.Add(new ControlChangeEvent(track.Index, tick, playback.SecondaryChannel, ControllerType.VolumeCoarse, volume));
     }
 
-    /// <summary>The volume of the song at a tick: the track's own, or the last volume change up to there.</summary>
-    private static double VolumeAt(Track track, List<PlayedBeat> played, double tick)
+    /// <summary>The volume message in force at a tick: of the track's own volume, or of the last volume change up to there.</summary>
+    private static double VolumeMessageAt(Track track, List<PlayedBeat> played, double tick)
     {
         var change = played.Where(beat => beat.Start <= tick)
             .SelectMany(beat => beat.Beat.Automations)
             .LastOrDefault(automation => automation.Type == AutomationType.Volume);
-        return change?.Value ?? track.PlaybackInfo.Volume;
+        return change is null ? track.PlaybackInfo.Volume * ControllerUnitsPerVolume : MixerChanges.VolumeMessage(track, change.Value);
     }
 }

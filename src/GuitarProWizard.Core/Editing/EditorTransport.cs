@@ -48,6 +48,8 @@ public sealed class EditorTransport : IDisposable
     private const double MillisecondsPerSecond = 1000;
     private const double PercentPerWhole = 100;
     private const int SecondsPerMinute = 60;
+    private const string NotPlayedInOneStretch =
+        "These bars are not played one after the other because of the endings or jumps. Choose other bars, or switch Play repeats off.";
 
     private readonly EditorScreen screen;
     private readonly EditorPlayback playback;
@@ -204,7 +206,7 @@ public sealed class EditorTransport : IDisposable
         var starts = selectionOnly ? [] : playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote));
         if (range is null && starts.Count == 0)
         {
-            return (null, "This place cannot be played.");
+            return (null, selectionOnly ? NotPlayedInOneStretch : "This place cannot be played.");
         }
 
         double from = range?.Start ?? starts[0];
@@ -240,7 +242,7 @@ public sealed class EditorTransport : IDisposable
         {
             if (SelectedBarsMilliseconds() is not { } span)
             {
-                return (null, "Select the bars to export first.");
+                return (null, screen.Selection.IsEmpty ? "Select the bars to export first." : NotPlayedInOneStretch);
             }
 
             (from, until) = (span.From, span.Until);
@@ -308,7 +310,7 @@ public sealed class EditorTransport : IDisposable
         var found = loops ? playback.RangeOfLoopTicks(ticks.Start, ticks.End) : playback.RangeOfTicks(ticks.Start, ticks.End);
         if (found is not { } span)
         {
-            return (null, "This stretch of time cannot be played.");
+            return (null, loops ? NotPlayedInOneStretch : "This stretch of time cannot be played.");
         }
 
         var cursor = screen.Cursor;

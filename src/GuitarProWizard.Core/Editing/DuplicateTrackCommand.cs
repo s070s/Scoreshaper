@@ -88,6 +88,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         copy.Color = source.Color;
         copy.PlaybackInfo.Volume = source.PlaybackInfo.Volume;
         copy.PlaybackInfo.Balance = source.PlaybackInfo.Balance;
+        TrackOwnLevels.HandOver(source, copy);
         if (source.IsPercussion)
         {
             // Drum notes name a place in the track's drum list, so the copy needs the same list.

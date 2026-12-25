@@ -134,7 +134,7 @@ public static class MidiWriter
     /// bars as played, and the track names. <see cref="Finish"/> needs nothing of the score, so it may run on another thread while the score is edited.
     /// Runs on this thread, without the time limit (<see cref="ToBytesInTwoSteps"/> adds it).
     /// </summary>
-    /// <param name="TickShift">How far the writer moved the music from its bars' ticks (grace notes before the first beat).</param>
+    /// <param name="TickShift">How far the music was moved from its bars' ticks; always 0, as <see cref="PairedNotesHandler"/> moves nothing.</param>
     public sealed record MidiDraft(byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars, IReadOnlyList<string> TrackNames, double TickShift);
 
     /// <summary>
@@ -145,7 +145,7 @@ public static class MidiWriter
 
     /// <summary>
     /// The first step of <see cref="ToBytes(Score, out IReadOnlyList{PlayedMasterBar})"/> under the time limit; the caller runs <see cref="Finish"/> later.
-    /// With <paramref name="playsRepeats"/> false the song is made straight through (<see cref="StraightThrough"/>): each bar once, repeats and jumps left out.
+    /// With <paramref name="playsRepeats"/> false the song is made straight through: each bar once in the order written, repeats, endings and jumps left out.
     /// </summary>
     public static MidiDraft ToBytesInTwoSteps(Score score, bool playsRepeats = true) => TimeLimit.Run(() => Draft(score, playsRepeats), WriterStuck);
 
@@ -163,36 +163,47 @@ public static class MidiWriter
         }
 
         RemoveEmptyInstrumentChanges(score);
-        var (midiFile, handler, generator) = Play(score);
-        var playedOrder = generator.TickLookup.MasterBars.Select(played => (int)played.MasterBar.Index).ToList();
-        if (JumpEndings.OrderWithoutEarlierEndings(score, playedOrder) is { } order)
-        {
-            // Written again, not cut: a sound or time signature change that a left-out ending had first must still be written.
-            (midiFile, handler, generator) = Play(PlayedOrderView.Of(score, order));
-            foreach (var played in generator.TickLookup.MasterBars)
-            {
-                // The steps below compare the song's own master bars.
-                played.MasterBar = score.MasterBars[order[(int)played.MasterBar.Index]];
-            }
-        }
-
+        var (midiFile, handler, generator) = playsRepeats ? PlayAsWritten(score) : PlayInOrder(score, [.. Enumerable.Range(0, score.MasterBars.Count)]);
         double tickShift = handler.Inner.TickShift;
         NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NoteStrokes.AtPickingSpeed(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        // After the strokes and before the exact values, which look for the grace notes at their new times.
+        OpeningGraces.Apply(score, midiFile, handler.Pairs);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        // Before the fermatas, which slow the tempo the gradual change has reached.
+        GradualTempo.Apply(score, midiFile, generator.TickLookup, tickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
+        // Before the hairpins and the fades, which work on the volumes as they sound.
+        MixerChanges.Apply(score, midiFile, generator.TickLookup, tickShift);
         HairpinSwell.Apply(score, midiFile, generator.TickLookup, tickShift);
         FadeVolumeReset.Apply(score, midiFile, generator.TickLookup, tickShift);
         PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
         IReadOnlyList<PlayedMasterBar> playedBars = [.. generator.TickLookup.MasterBars.Select(played => new PlayedMasterBar(played.Start, played.End, played.MasterBar))];
-        if (!playsRepeats)
-        {
-            playedBars = StraightThrough.Apply(midiFile, playedBars, tickShift);
-        }
-
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
         return new MidiDraft(bytes, playedBars, [.. score.Tracks.Select(track => track.Name)], tickShift);
+    }
+
+    /// <summary>The song with its repeats and jumps; after a D.C. or D.S. a repeat takes its last ending only.</summary>
+    private static (MidiFile File, PairedNotesHandler Handler, MidiFileGenerator Generator) PlayAsWritten(Score score)
+    {
+        var written = Play(score);
+        var playedOrder = written.Generator.TickLookup.MasterBars.Select(played => (int)played.MasterBar.Index).ToList();
+        // Written again, not cut: a sound or time signature change that a left-out ending had first must still be written.
+        return JumpEndings.OrderWithoutEarlierEndings(score, playedOrder) is { } order ? PlayInOrder(score, order) : written;
+    }
+
+    /// <summary>The bars of the song in the given order, without repeat signs, endings and jumps.</summary>
+    private static (MidiFile File, PairedNotesHandler Handler, MidiFileGenerator Generator) PlayInOrder(Score score, List<int> order)
+    {
+        var inOrder = Play(PlayedOrderView.Of(score, order));
+        foreach (var played in inOrder.Generator.TickLookup.MasterBars)
+        {
+            // The steps after the writer compare the song's own master bars.
+            played.MasterBar = score.MasterBars[order[(int)played.MasterBar.Index]];
+        }
+
+        return inOrder;
     }
 
     /// <summary>alphaTab's writer run over the song.</summary>

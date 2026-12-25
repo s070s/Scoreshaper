@@ -25,7 +25,10 @@ internal sealed class PairedNotesHandler(MidiFile midiFile) : IMidiFileHandler
         Pairs[on] = off;
     }
 
-    public void AddTickShift(double tickShift) => Inner.AddTickShift(tickShift);
+    // alphaTab moves the whole song later to make room for grace notes before the first beat. Not done: OpeningGraces gives them their room.
+    public void AddTickShift(double tickShift)
+    {
+    }
 
     public void AddTimeSignature(double tick, double timeSignatureNumerator, double timeSignatureDenominator) =>
         Inner.AddTimeSignature(tick, timeSignatureNumerator, timeSignatureDenominator);

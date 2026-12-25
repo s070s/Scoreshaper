@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -50,10 +51,19 @@ public sealed class RollTempoMap
     /// <summary>A map with one steady tempo.</summary>
     public static RollTempoMap Steady(double beatsPerMinute) => new([new RollTempoPoint(0, beatsPerMinute)]);
 
-    /// <summary>The tempo map of the song: its first tempo, then every tempo mark of the bars at its place in the bar. A later mark at the same tick wins.</summary>
+    /// <summary>
+    /// The tempo map of the song: its first tempo, then every tempo mark of the bars at its place in the bar (a gradual change in its steps). A later mark at
+    /// the same tick wins.
+    /// </summary>
     public static RollTempoMap From(Score score, RollTimeMap time)
     {
         var points = new List<RollTempoPoint> { new(0, score.Tempo > 0 ? score.Tempo : FallbackTempo) };
+        var curve = new TempoCurve(score);
+        if (curve.HasGradualChange)
+        {
+            return new RollTempoMap(points.Take(score.Tempo > 0 ? 0 : 1).Concat(StepsOf(curve, time, score.MasterBars.Count)));
+        }
+
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
         {
             long barLength = time.BarEnd(bar) - time.BarStart(bar);
@@ -67,6 +77,11 @@ public sealed class RollTempoMap
 
         return new RollTempoMap(points);
     }
+
+    private static IEnumerable<RollTempoPoint> StepsOf(TempoCurve curve, RollTimeMap time, int bars) =>
+        Enumerable.Range(0, bars).SelectMany(bar => curve.ChangesIn(curve.BarStart(bar), curve.BarStart(bar + 1))
+            .Where(change => change.BeatsPerMinute > 0)
+            .Select(change => new RollTempoPoint(time.BarStart(bar) + (long)Math.Round(change.Tick - curve.BarStart(bar)), change.BeatsPerMinute)));
 
     /// <summary>The song time of a tick in milliseconds from the song start.</summary>
     public double MillisecondsAt(long tick)

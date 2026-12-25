@@ -26,7 +26,7 @@ public static class PartFixer
             bool startsAfterGap = StartsAfterGap(sourceBars, position);
             if (startsAfterGap)
             {
-                CarryTempo(masterBar, pool.BarInfos[sourceBars[position]].Tempo, partTempo);
+                CarryTempo(masterBar, pool.BarInfos[sourceBars[position]], partTempo);
                 ClearTiesAcrossGap(part, position);
                 MoveMarkerFromRemovedBars(masterBar, sourceBars, position, pool);
             }
@@ -97,11 +97,14 @@ public static class PartFixer
         masterBar.BeamingRules = null;
     }
 
-    /// <summary>Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start.</summary>
-    private static void CarryTempo(MasterBar masterBar, double tempoAtStart, double partTempo)
+    /// <summary>
+    /// Writes the tempo in effect at the bar's start, unless the bar sets its own tempo right at its start. A bar inside a gradual tempo change gets a
+    /// gradual mark, so the change goes on to its end.
+    /// </summary>
+    private static void CarryTempo(MasterBar masterBar, Music.BarInfo source, double partTempo)
     {
         bool setsTempoAtStart = Music.BarInfoReader.TempoSetAtStart(masterBar) != null;
-        if (setsTempoAtStart || tempoAtStart == partTempo)
+        if (setsTempoAtStart || (source.Tempo == partTempo && !source.IsTempoGradual))
         {
             return;
         }
@@ -110,9 +113,9 @@ public static class PartFixer
         masterBar.TempoAutomations.Insert(0, new Automation
         {
             Type = AutomationType.Tempo,
-            Value = tempoAtStart,
+            Value = source.Tempo,
             RatioPosition = 0,
-            IsLinear = false,
+            IsLinear = source.IsTempoGradual,
         });
     }
 

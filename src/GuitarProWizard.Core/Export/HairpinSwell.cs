@@ -79,12 +79,13 @@ internal static class HairpinSwell
         {
             double share = (double)position / (hairpin.Beats.Count - 1);
             var beat = hairpin.Beats[position];
-            foreach (var note in beat.Notes)
+            foreach (var note in beat.Notes.Where(NoteEvents.HasOwnStart))
             {
                 foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == beat.Voice.Bar.MasterBar))
                 {
                     var sameKey = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
-                    var on = NotePerformanceMidi.Nearest(sameKey, pass.Start + beat.PlaybackStart + tickShift, Math.Max(beat.PlaybackDuration, 1), claimed);
+                    double start = pass.Start + OpeningGraces.HeardStart(beat, pass.Start) + tickShift;
+                    var on = NotePerformanceMidi.Nearest(sameKey, start, Math.Max(beat.PlaybackDuration, 1), claimed);
                     if (on is null)
                     {
                         continue;

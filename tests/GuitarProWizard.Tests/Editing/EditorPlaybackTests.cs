@@ -462,7 +462,7 @@ public class EditorPlaybackTests
     [InlineData(0, 1, 0, 4800)]
     [InlineData(1, 1, 2400, 4800)]
     [InlineData(1, 2, 2400, 16800)]
-    [InlineData(2, 3, 4800, 19200)]
+    [InlineData(2, 3, 14400, 19200)]
     public void LoopOfBars_PlaysTheRepeatsInsideItAsWritten(int firstBar, int lastBar, double from, double until)
     {
         var score = TestSongs.FromAlphaTex(Repeats);
@@ -474,6 +474,129 @@ public class EditorPlaybackTests
 
         Assert.Equal(from, span!.Value.From, OneMillisecond);
         Assert.Equal(until, span.Value.Until, OneMillisecond);
+    }
+
+    // ----- Only the chosen bars play (R2-B10-004) -----
+
+    private const string NeverPlayed = "These bars are not played one after the other because of the endings or jumps. Choose other bars, or switch Play repeats off.";
+    private const long WrittenBarTicks = 3840;
+
+    /// <summary>Bars of four quarters at 100 beats a minute, each with the signs written before it.</summary>
+    private static EditorScreen Signs(params string[] signsOfBars) =>
+        OpenScreen("\\tempo 100 . " + string.Join(" | ", signsOfBars.Select(signs => signs + " :4 1.6 1.6 1.6 1.6")) + " |");
+
+    /// <summary>The numbers of the bars that are played from the start of the play to its end.</summary>
+    private static string BarsPlayed(EditorPlayback playback, double from, double until) => string.Join(" ", playback.PlayedBars()
+        .Where(bar => bar.StartMilliseconds >= from - OneMillisecond && bar.EndMilliseconds <= until + OneMillisecond)
+        .Select(bar => (bar.WrittenStartTick / WrittenBarTicks) + 1));
+
+    private static string Looped(EditorScreen screen, int firstBar, int lastBar)
+    {
+        var playback = new EditorPlayback(screen.Score);
+        Prepared(playback, out _);
+        var bars = RollLoopRules.Bars(RollTimeMap.From(screen.Score), firstBar - 1, lastBar - 1)!;
+        var span = playback.RangeOfLoopTicks(bars.Start, bars.End)!.Value;
+        return BarsPlayed(playback, span.From, span.Until);
+    }
+
+    /// <summary>What Export as audio and Play selection play of the selected bars.</summary>
+    private static (string Exported, string Selection) ExportedAndPlayed(EditorScreen screen, int firstBar, int lastBar)
+    {
+        var playback = new EditorPlayback(screen.Score);
+        Prepared(playback, out _);
+        screen.Selection.SelectBars(screen.Score, 0, 0, firstBar - 1, lastBar - 1);
+        using var transport = new EditorTransport(screen);
+        var (export, exportProblem) = transport.ExportStart(selectedBarsOnly: true);
+        var (selection, selectionProblem) = transport.Begin(selectionOnly: true);
+        Assert.True(export is not null, exportProblem);
+        Assert.True(selection is not null, selectionProblem);
+        return (BarsPlayed(playback, export!.Milliseconds, export.Until!.Value), BarsPlayed(playback, selection!.Milliseconds, selection.Until!.Value));
+    }
+
+    [Fact]
+    public void ARepeatThatGoesBackPastTheSelection_IsNotPlayed_ByAnyOfTheFour()
+    {
+        var screen = Signs("\\ro", "\\rc 2", "");
+
+        Assert.Equal("2 3", Looped(screen, 2, 3));
+        Assert.Equal(("2 3", "2 3"), ExportedAndPlayed(screen, 2, 3));
+        var bars = RollLoopRules.Bars(RollTimeMap.From(screen.Score), 1, 2)!;
+        using var transport = new EditorTransport(screen);
+        var (start, problem) = transport.BeginTicks(bars, loops: false, fromRangeStart: true, isTimeSelection: true);
+        Assert.True(start is not null, problem);
+        Assert.Equal((7200, 12000), (Math.Round(start!.Milliseconds), Math.Round(start.Until!.Value)));
+    }
+
+    [Theory]
+    [InlineData(1, 2, "1 2", "1 2")]
+    [InlineData(1, 3, "1 2 1 3", "1 2 1 3")]
+    [InlineData(2, 2, "2", "2")]
+    [InlineData(2, 3, "2 1 3", "2 1 3")]
+    public void WithAFirstAndSecondEnding_TheChosenBarsPlay(int firstBar, int lastBar, string looped, string selection)
+    {
+        var screen = Signs("\\ro", "\\ae 1 \\rc 2", "\\ae 2", "");
+
+        Assert.Equal(looped, Looped(screen, firstBar, lastBar));
+        Assert.Equal((looped, selection), ExportedAndPlayed(screen, firstBar, lastBar));
+    }
+
+    [Fact]
+    public void AFirstEndingForTwoOfThreeRounds_LoopsBothRounds_AndPlaysOnce()
+    {
+        var screen = Signs("\\ro", "\\ae (1 2) \\rc 3", "\\ae 3", "");
+
+        Assert.Equal(("1 2 1 2", "1 2"), ExportedAndPlayed(screen, 1, 2));
+    }
+
+    [Theory]
+    [InlineData(1, 4, 4, "1 2 3 4 1 2")]
+    [InlineData(1, 3, 4, "1 2 3")]
+    [InlineData(2, 4, 4, "2 3 4")]
+    [InlineData(1, 5, 5, "1 2 3 4 1 2")]
+    public void ALoopOfTheWholeSong_PlaysItsJumps(int firstBar, int lastBar, int bars, string looped)
+    {
+        var screen = Signs(Enumerable.Repeat("", bars).ToArray());
+        screen.Score.MasterBars[1].AddDirection(Direction.TargetFine);
+        screen.Score.MasterBars[3].AddDirection(Direction.JumpDaCapoAlFine);
+
+        Assert.Equal(looped, Looped(screen, firstBar, lastBar));
+    }
+
+    [Theory]
+    [InlineData(1, 5, "1 2 3 4 5 2 3")]
+    [InlineData(2, 5, "2 3 4 5 2 3")]
+    public void ALoopThatReachesTheEndOfTheMusic_EndsThere(int firstBar, int lastBar, string looped)
+    {
+        var screen = Signs("", "", "", "", "");
+        screen.Score.MasterBars[1].AddDirection(Direction.TargetSegno);
+        screen.Score.MasterBars[2].AddDirection(Direction.TargetFine);
+        screen.Score.MasterBars[4].AddDirection(Direction.JumpDalSegnoAlFine);
+
+        Assert.Equal(looped, Looped(screen, firstBar, lastBar));
+    }
+
+    [Fact]
+    public void ALastBarThatIsAFirstEndingOfALaterRepeat_PlaysUpToTheBarBehindIt()
+    {
+        var screen = Signs("\\ro", "\\ae 1 \\rc 2", "\\ae 2", "\\ro", "\\ae 1 \\rc 2", "\\ae 2");
+
+        Assert.Equal("2 1 3 4 5", Looped(screen, 2, 5));
+        Assert.Equal(("2 1 3 4 5", "2 1 3 4 5"), ExportedAndPlayed(screen, 2, 5));
+    }
+
+    [Fact]
+    public void ABarThatIsNeverPlayed_IsRefusedWithTheReason()
+    {
+        var screen = Signs("", "", "", "");
+        screen.Score.MasterBars[1].AddDirection(Direction.TargetFine);
+        screen.Score.MasterBars[2].AddDirection(Direction.JumpDaCapoAlFine);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 3, 3);
+        using var transport = new EditorTransport(screen);
+        var bars = RollLoopRules.Bars(RollTimeMap.From(screen.Score), 3, 3)!;
+
+        Assert.Equal(NeverPlayed, transport.ExportStart(selectedBarsOnly: true).Problem);
+        Assert.Equal(NeverPlayed, transport.Begin(selectionOnly: true).Problem);
+        Assert.Equal(NeverPlayed, transport.BeginTicks(bars, loops: true, fromRangeStart: true).Problem);
     }
 
     [Fact]

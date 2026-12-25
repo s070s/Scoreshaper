@@ -297,26 +297,69 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         var written = SpanOf(played);
         return new PlayedBar(
             start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, MillisecondsOn(tempoClock, played.StartTick + beatTicks) - start,
-            (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength));
+            (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength), UnevenBeatsOf(played, tempoClock, beatTicks));
     }
 
     /// <summary>
-    /// From the start of the first beat to the end of the last one, the first time their bars are played (milliseconds);
-    /// null when none of the beats is in the song.
+    /// Where each beat of the bar starts, in milliseconds from the bar's start, when the tempo changes inside the bar (the metronome follows it);
+    /// null when the beats are all as long as the first one.
+    /// </summary>
+    private static List<double>? UnevenBeatsOf(PlayedMasterBar played, TempoClock tempoClock, double beatTicks)
+    {
+        double start = MillisecondsOn(tempoClock, played.StartTick);
+        var offsets = new List<double>();
+        for (double tick = played.StartTick; tick < played.EndTick - BarRules.TickTolerance && offsets.Count < played.Bar.TimeSignatureNumerator; tick += beatTicks)
+        {
+            offsets.Add(MillisecondsOn(tempoClock, tick) - start);
+        }
+
+        bool isEven = offsets.Count < 2 || offsets.Select((offset, beat) => Math.Abs(offset - (beat * offsets[1]))).All(gap => gap < ClickTrack.EdgeMilliseconds);
+        return isEven ? null : offsets;
+    }
+
+    /// <summary>
+    /// From the start of the first beat to the end of the last one, played once (milliseconds): where the song plays their bars one after the other
+    /// (<see cref="PlayedStretch"/>), else the first time each bar is played. Null when none of the beats is played.
     /// </summary>
     public (double Start, double End)? RangeOf(IEnumerable<BeatPosition> positions)
     {
-        var spans = positions.Select(position => Selection.Find(score, position)).OfType<Beat>()
-            .Select(beat => (Beat: beat, Start: FirstStartTick(beat))).Where(found => found.Start is not null).ToList();
-        if (spans.Count == 0 || clock is null)
+        var beats = positions.Select(position => Selection.Find(score, position)).OfType<Beat>().ToList();
+        if (beats.Count == 0 || clock is null)
         {
             return null;
         }
 
-        double start = spans.Min(found => found.Start!.Value);
-        double end = spans.Max(found => found.Start!.Value + found.Beat.PlaybackDuration);
-        return (MillisecondsAt(start), MillisecondsAt(end));
+        var (start, end) = StretchTicks(beats) ?? FirstPassTicks(beats);
+        return end > start ? (MillisecondsAt(start), MillisecondsAt(end)) : null;
     }
+
+    /// <summary>The ticks of the beats in the stretch that plays their bars one after the other; null when there is none.</summary>
+    private (double Start, double End)? StretchTicks(List<Beat> beats)
+    {
+        int firstBar = beats.Min(beat => (int)beat.Voice.Bar.Index);
+        int lastBar = beats.Max(beat => (int)beat.Voice.Bar.Index);
+        if (PlayedStretch.Unbroken(PlayedOrder(), firstBar, lastBar, isPlayedOnce: true) is not { } stretch)
+        {
+            return null;
+        }
+
+        var first = playedBars[stretch.First];
+        var last = playedBars[stretch.Last];
+        double start = beats.Where(beat => beat.Voice.Bar.Index == firstBar).Min(beat => TickOf(first, beat));
+        double end = beats.Where(beat => beat.Voice.Bar.Index == lastBar).Max(beat => EndTickOf(last, beat));
+        return (start, end);
+    }
+
+    /// <summary>The ticks of the beats the first time each one's bar is played; an empty range when none is played.</summary>
+    private (double Start, double End) FirstPassTicks(List<Beat> beats)
+    {
+        var spans = beats.Select(beat => (Beat: beat, Start: FirstStartTick(beat))).Where(found => found.Start is not null).ToList();
+        return spans.Count == 0 ? (0, 0) : (spans.Min(found => found.Start!.Value), spans.Max(found => found.Start!.Value + found.Beat.PlaybackDuration));
+    }
+
+    // The one beat that stands in for an empty bar lasts as long as the bar, whatever its own length says.
+    private static double EndTickOf(PlayedMasterBar played, Beat beat) =>
+        beat.IsEmpty && beat.Voice.Beats.Count == 1 ? played.EndTick : TickOf(played, beat) + beat.PlaybackDuration;
 
     /// <summary>
     /// The written position (alphaTab ticks, a quarter note is 960, in written bar order) of the time heard (milliseconds from the start of the MIDI).
@@ -363,18 +406,26 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     public double? MillisecondsAt(long writtenTick, int pass = 0) => MillisecondsOfWrittenTick(writtenTick, pass, false);
 
     /// <summary>
-    /// The time range (milliseconds) of the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/>, on the first pass of
-    /// their bars (a range across a repeat does not play the repeat). Null when the range is empty, outside the song or before <see cref="TryPrepare"/>.
+    /// The time range (milliseconds) of the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/> for one play (a range across
+    /// a repeat does not play the repeat): where the song plays the bars one after the other (<see cref="PlayedStretch"/>), else on the first pass of the
+    /// two ends. Null when the range is empty, outside the song or before <see cref="TryPrepare"/>.
     /// </summary>
     public (double From, double Until)? RangeOfTicks(long fromTick, long toTick)
     {
-        if (toTick <= fromTick)
+        if (toTick <= fromTick || clock is null)
         {
             return null;
         }
 
         double? from = MillisecondsOfWrittenTick(fromTick, 0, false);
         double? until = MillisecondsOfWrittenTick(toTick, 0, true);
+        if (WrittenBarAt(fromTick, false) is { } firstBar && WrittenBarAt(toTick, true) is { } lastBar
+            && PlayedStretch.Unbroken(PlayedOrder(), firstBar, lastBar, isPlayedOnce: true) is { } stretch)
+        {
+            from = MillisecondsInPass(playedBars[stretch.First], fromTick);
+            until = MillisecondsInPass(playedBars[stretch.Last], toTick);
+        }
+
         return from is { } start && until is { } end && end > start ? (start, end) : null;
     }
 
@@ -406,45 +457,55 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     }
 
     /// <summary>
-    /// The time range (milliseconds) of a loop over the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/>, with the repeats played as written (SS-ED4-LOOP-CORE):
-    /// it starts at the first time the first bar is played and ends where the last bar is played for the last time inside the loop. A repeat that goes back to a bar of the loop is played
-    /// inside it; one that goes back to a bar before the loop is not. Null when the range is empty, outside the song or before <see cref="TryPrepare"/>.
+    /// The time range (milliseconds) of a loop or an export over the written ticks from <paramref name="fromTick"/> up to <paramref name="toTick"/>, with
+    /// the repeats played as written (SS-ED4-LOOP-CORE). Only the chosen bars play where the song plays them one after the other
+    /// (<see cref="PlayedStretch"/>); the whole song plays with all its jumps. Null when the range is empty, outside the song, never played or before
+    /// <see cref="TryPrepare"/>.
     /// </summary>
     public (double From, double Until)? RangeOfLoopTicks(long fromTick, long toTick)
     {
-        if (clock is null || toTick <= fromTick)
+        if (clock is null || toTick <= fromTick || WrittenBarAt(fromTick, false) is not { } firstBar || WrittenBarAt(toTick, true) is not { } lastBar)
         {
             return null;
         }
 
-        int firstPass = playedBars.ToList().FindIndex(played => IsInBar(played.Bar, fromTick, false));
-        var lastBar = playedBars.Select(played => played.Bar).FirstOrDefault(bar => IsInBar(bar, toTick, true));
-        if (firstPass < 0 || lastBar is null)
+        if (IsWholeSong(fromTick, toTick))
+        {
+            return (MillisecondsAt(playedBars[0].StartTick), MillisecondsAt(playedBars[^1].EndTick));
+        }
+
+        if (PlayedStretch.ForLoop(PlayedOrder(), firstBar, lastBar) is not { } stretch)
         {
             return null;
         }
 
-        int firstBar = (int)playedBars[firstPass].Bar.Index;
-        for (int pass = firstPass; pass < playedBars.Count; pass++)
-        {
-            bool isLastBar = playedBars[pass].Bar.Index == lastBar.Index;
-            bool goesBackInside = pass + 1 < playedBars.Count && playedBars[pass + 1].Bar.Index >= firstBar && playedBars[pass + 1].Bar.Index <= lastBar.Index;
-            if (isLastBar && !goesBackInside)
-            {
-                double start = MillisecondsInPass(playedBars[firstPass], fromTick);
-                double end = MillisecondsInPass(playedBars[pass], toTick);
-                return end > start ? (start, end) : null;
-            }
-        }
+        var last = playedBars[stretch.Last];
+        double start = MillisecondsInPass(playedBars[stretch.First], fromTick);
+        // A stretch that runs on to the end of the music ends there, also in a bar behind the jump.
+        double end = last.Bar.Index == lastBar ? MillisecondsInPass(last, toTick) : MillisecondsAt(last.EndTick);
+        return end > start ? (start, end) : null;
+    }
 
-        return null;
+    private bool IsWholeSong(long fromTick, long toTick)
+    {
+        var lastWritten = score.MasterBars[^1];
+        return playedBars.Count > 0 && fromTick == score.MasterBars[0].Start && toTick >= lastWritten.Start + lastWritten.CalculateDuration();
     }
 
     private static bool IsInBar(MasterBar bar, long tick, bool endsRange) =>
         endsRange ? tick > bar.Start && tick <= bar.Start + bar.CalculateDuration() : tick >= bar.Start && tick < bar.Start + bar.CalculateDuration();
 
     private double? FirstStartTick(Beat beat) =>
-        playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? played.StartTick + beat.PlaybackStart : null;
+        playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? TickOf(played, beat) : null;
+
+    /// <summary>The MIDI tick at which the beat of a played bar is heard.</summary>
+    private static double TickOf(PlayedMasterBar played, Beat beat) => played.StartTick + OpeningGraces.HeardStart(beat, played.StartTick);
+
+    /// <summary>The written numbers of the bars in the order they are played.</summary>
+    private int[] PlayedOrder() => [.. playedBars.Select(played => (int)played.Bar.Index)];
+
+    private int? WrittenBarAt(long tick, bool endsRange) =>
+        score.MasterBars.FirstOrDefault(bar => IsInBar(bar, tick, endsRange)) is { } bar ? (int)bar.Index : null;
 
     private double MillisecondsAt(double tick) => MillisecondsOn(clock!, tick);
 
@@ -459,7 +520,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return [];
         }
 
-        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => played.StartTick + beat.PlaybackStart).ToList();
+        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => TickOf(played, beat)).ToList();
     }
 
     /// <summary>The beats of all voices that sound at the time in a staff of the track.</summary>

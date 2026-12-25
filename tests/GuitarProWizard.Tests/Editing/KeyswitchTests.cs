@@ -151,6 +151,25 @@ public sealed class KeyswitchTests : IDisposable
         Assert.Equal(5, notes.Count);
     }
 
+    [Theory]
+    [InlineData(KeyswitchMap.DefaultLeadTicks)]
+    [InlineData(960)]
+    public void AKeyswitchOnTheVeryFirstNote_StartsBeforeIt_AndEnds(int lead)
+    {
+        var screen = Open(":4 1.6{st} 1.6 r r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Staccato=D1", lead))).Success);
+
+        byte[] midi = GuitarProWizard.Core.Export.MidiWriter.ToBytes(screen.Score);
+
+        var keyswitch = Assert.Single(MidiNotes(midi), note => note.NoteNumber == 26);
+        Assert.Equal(0, keyswitch.Time);
+        Assert.True(keyswitch.Length >= 1);
+        var noteOns = MidiFile.Read(new MemoryStream(midi)).GetTimedEvents()
+            .Where(timed => timed.Time == 0 && timed.Event is NoteOnEvent).Select(timed => (int)((NoteOnEvent)timed.Event).NoteNumber).ToList();
+        Assert.Equal(26, noteOns[0]);
+    }
+
     [Fact]
     public void GuitarProSave_KeepsOnlyTheTechniqueMarking_TheKeyswitchIsDroppedWithOneWarning()
     {

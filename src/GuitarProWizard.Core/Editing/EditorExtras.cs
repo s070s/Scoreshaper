@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// What is kept beside a song because a Guitar Pro file cannot hold it, for a copy made by writing and reading such a file: the exact values of the
-/// notes (the swing is one of them), the trill speeds, and each track's keyswitch map, pitch range and colour.
+/// notes (the swing is one of them), the trill speeds, and each track's keyswitch map, pitch range, colour and own mixer levels.
 /// </summary>
 internal static class EditorExtras
 {
@@ -42,6 +42,7 @@ internal static class EditorExtras
             KeyswitchMaps.Set(target.Tracks[index], KeyswitchMaps.Of(source.Tracks[index]));
             TrackRanges.Set(target.Tracks[index], TrackRanges.Custom(source.Tracks[index]));
             TrackColours.Set(target.Tracks[index], TrackColours.Of(source.Tracks[index]));
+            TrackOwnLevels.HandOver(source.Tracks[index], target.Tracks[index]);
         }
     }
 }

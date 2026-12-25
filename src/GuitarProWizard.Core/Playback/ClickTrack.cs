@@ -4,9 +4,11 @@ namespace GuitarProWizard.Core.Playback;
 /// A bar as it is played (a repeated bar is played more than once): its start and end in song milliseconds and its time signature.
 /// <paramref name="BeatMilliseconds"/> is the length of one beat of that signature (the lower number) when known: a bar shorter than the signature (a pickup) then clicks fewer beats;
 /// null takes the bar as full. <paramref name="WrittenStartTick"/> and <paramref name="WrittenEndTick"/> are the written place of the bar (alphaTab ticks, in written bar order).
+/// <paramref name="BeatOffsets"/> gives each beat's start from the bar's start when the tempo changes inside the bar; null when the beats are even.
 /// </summary>
 public sealed record PlayedBar(
-    double StartMilliseconds, double EndMilliseconds, int Numerator, int Denominator, double? BeatMilliseconds = null, long WrittenStartTick = 0, long WrittenEndTick = 0)
+    double StartMilliseconds, double EndMilliseconds, int Numerator, int Denominator, double? BeatMilliseconds = null, long WrittenStartTick = 0, long WrittenEndTick = 0,
+    IReadOnlyList<double>? BeatOffsets = null)
 {
     /// <summary>The length of one beat: the signature's own, else the bar's length shared out over its beats.</summary>
     public double BeatLengthMilliseconds => BeatMilliseconds ?? ((EndMilliseconds - StartMilliseconds) / Math.Max(1, Numerator));
@@ -14,7 +16,16 @@ public sealed record PlayedBar(
     /// <summary>The length of a full bar of this signature.</summary>
     public double FullLengthMilliseconds => BeatLengthMilliseconds * Math.Max(1, Numerator);
 
-    public bool IsShort => EndMilliseconds - StartMilliseconds < FullLengthMilliseconds - ClickTrack.EdgeMilliseconds;
+    public bool IsShort => BeatOffsets is { } offsets
+        ? offsets.Count < Numerator
+        : EndMilliseconds - StartMilliseconds < FullLengthMilliseconds - ClickTrack.EdgeMilliseconds;
+
+    /// <summary>Where the beat (from 0) starts, in milliseconds from the bar's start.</summary>
+    public double BeatOffset(int beat) => BeatOffsets?[beat] ?? (beat * BeatLengthMilliseconds);
+
+    /// <summary>The time from this beat to the next one; the last beat of an uneven bar lasts to the bar's end.</summary>
+    public double BeatLength(int beat) =>
+        BeatOffsets is { } offsets ? (beat + 1 < offsets.Count ? offsets[beat + 1] : EndMilliseconds - StartMilliseconds) - offsets[beat] : BeatLengthMilliseconds;
 }
 
 /// <summary>
@@ -50,8 +61,9 @@ public static class ClickTrack
     /// <summary>One bar of clicks before the song, in the time signature and length of the bar where playing starts.</summary>
     public static CountIn CountInFor(PlayedBar bar, int volumePercent = LoudestVolumePercent, ClickSound sound = ClickSound.Click)
     {
-        double length = bar.EndMilliseconds - bar.StartMilliseconds;
-        return new CountIn(BarClicks(bar with { StartMilliseconds = 0, EndMilliseconds = length }, volumePercent, sound).ToList(), length);
+        // A count-in is even: where the tempo changes inside the bar, at the tempo the bar starts with.
+        double length = bar.BeatOffsets is null ? bar.EndMilliseconds - bar.StartMilliseconds : bar.FullLengthMilliseconds;
+        return new CountIn(BarClicks(bar with { StartMilliseconds = 0, EndMilliseconds = length, BeatOffsets = null }, volumePercent, sound).ToList(), length);
     }
 
     /// <summary>
@@ -78,7 +90,7 @@ public static class ClickTrack
             double carriedStart = bars[0].StartMilliseconds - (length * carried);
             if (carriedStart + length > countInStart + EdgeMilliseconds)
             {
-                before.Insert(0, meter with { StartMilliseconds = carriedStart, EndMilliseconds = carriedStart + length });
+                before.Insert(0, meter with { StartMilliseconds = carriedStart, EndMilliseconds = carriedStart + length, BeatOffsets = null });
             }
         }
 
@@ -131,10 +143,9 @@ public static class ClickTrack
             return ClickBeat.None;
         }
 
-        double beatLength = bar.BeatLengthMilliseconds;
         double elapsed = songMilliseconds - bar.StartMilliseconds;
-        int beat = (int)Math.Floor(elapsed / beatLength);
-        if (beat >= BeatCount(bar) || !IsLit(elapsed - (beat * beatLength), beatLength))
+        int beat = BeatNumberAt(bar, elapsed);
+        if (beat >= BeatCount(bar) || !IsLit(elapsed - bar.BeatOffset(beat), bar.BeatLength(beat)))
         {
             return ClickBeat.None;
         }
@@ -166,9 +177,12 @@ public static class ClickTrack
     /// <summary>The dot is lit for the start of a beat: up to <see cref="DotLitMilliseconds"/>, and half a beat at most.</summary>
     private static bool IsLit(double millisecondsSinceBeat, double beatLength) => millisecondsSinceBeat < Math.Min(DotLitMilliseconds, beatLength / 2);
 
+    private static int BeatNumberAt(PlayedBar bar, double elapsed) => bar.BeatOffsets is { } offsets
+        ? offsets.Count(offset => offset <= elapsed) - 1
+        : (int)Math.Floor(elapsed / bar.BeatLengthMilliseconds);
+
     /// <summary>The clicks of a bar: its beats, fewer for a bar shorter than its signature (a pickup).</summary>
-    private static int BeatCount(PlayedBar bar) =>
-        Math.Clamp((int)Math.Ceiling(((bar.EndMilliseconds - bar.StartMilliseconds) - EdgeMilliseconds) / bar.BeatLengthMilliseconds), 1, Math.Max(1, bar.Numerator));
+    private static int BeatCount(PlayedBar bar) => bar.BeatOffsets?.Count ?? Math.Clamp((int)Math.Ceiling(((bar.EndMilliseconds - bar.StartMilliseconds) - EdgeMilliseconds) / bar.BeatLengthMilliseconds), 1, Math.Max(1, bar.Numerator));
 
     private static IEnumerable<SoundEvent> BarClicks(PlayedBar bar, int volumePercent, ClickSound sound)
     {
@@ -177,12 +191,11 @@ public static class ClickTrack
             yield break;
         }
 
-        double beatLength = bar.BeatLengthMilliseconds;
         int beats = BeatCount(bar);
-        double clickLength = Math.Min(ClickMilliseconds, beatLength / 2);
         for (int beat = 0; beat < beats; beat++)
         {
-            double start = bar.StartMilliseconds + (beat * beatLength);
+            double start = bar.StartMilliseconds + bar.BeatOffset(beat);
+            double clickLength = Math.Min(ClickMilliseconds, bar.BeatLength(beat) / 2);
             int key = beat == 0 ? ClickSounds.FirstBeatKeyOf(sound) : ClickSounds.BeatKeyOf(sound);
             yield return SoundEvent.Of(start, ClickChunk, SoundEvent.NoteOnKind, DrumChannel, key, VelocityAt(beat == 0 ? FirstBeatVelocity : BeatVelocity, volumePercent));
             yield return SoundEvent.Of(start + clickLength, ClickChunk, SoundEvent.NoteOffKind, DrumChannel, key, 0);

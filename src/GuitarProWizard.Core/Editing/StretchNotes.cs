@@ -91,7 +91,7 @@ internal sealed class StretchNotes
             return;
         }
 
-        double struck = Math.Max(0, written + tickShift + values.OffsetTicks);
+        double struck = Math.Max(0, written + tickShift + OpeningDelay(note.Beat, written) + values.OffsetTicks);
         FitEvent(track, (int)NotePerformanceMidi.KeyOf(note), struck, written, stretch);
         if (values.Keyswitch is { } keyswitch)
         {
@@ -175,13 +175,16 @@ internal sealed class StretchNotes
             return;
         }
 
-        double struck = Math.Max(0, written + tickShift + (NotePerformances.Get(note)?.OffsetTicks ?? 0));
+        double struck = Math.Max(0, written + tickShift + OpeningDelay(note.Beat, written) + (NotePerformances.Get(note)?.OffsetTicks ?? 0));
         // A sound that was given a shorter length has ended before the start: nothing is held then.
         if (Find(staff.Track, (int)NotePerformanceMidi.KeyOf(note), struck) is { } on && EndOf(on) is { } off && sound.Events[off].Milliseconds > start)
         {
             MoveTo(on, start);
         }
     }
+
+    // The first note after grace notes at the very start of the song is struck after them.
+    private static double OpeningDelay(Beat beat, double written) => OpeningGraces.HeardStart(beat, written - beat.PlaybackStart) - beat.PlaybackStart;
 
     private static double WrittenStart(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart;
 

@@ -26,12 +26,23 @@ internal static class FermataHold
         var tempoTrack = midiFile.Tracks.FirstOrDefault(track => track.Events.OfType<TempoChangeEvent>().Any()) ?? midiFile.Tracks[0];
         foreach (var span in spans)
         {
-            // The tempo of the song is set again at the end of the beat, unless a change of the song is already there. A tempo change always starts on a beat, so none lies inside.
+            // A step of a gradual change can lie inside a long beat: it is slowed like the rest of the beat.
+            SlowInside(tempoTrack, originals, span);
+            // The tempo of the song is set again at the end of the beat, unless a change of the song is already there.
             tempoTrack.AddEvent(new TempoChangeEvent(span.Start, 60000000.0 / (TempoAt(originals, span.Start) / span.Slowdown)));
             if (!originals.Any(tempo => tempo.Tick == span.End))
             {
                 tempoTrack.AddEvent(new TempoChangeEvent(span.End, 60000000.0 / TempoAt(originals, span.End)));
             }
+        }
+    }
+
+    private static void SlowInside(MidiTrack tempoTrack, List<TempoChangeEvent> originals, Span span)
+    {
+        foreach (var inside in originals.Where(tempo => tempo.Tick > span.Start && tempo.Tick < span.End))
+        {
+            tempoTrack.Events.Remove(inside);
+            tempoTrack.AddEvent(new TempoChangeEvent(inside.Tick, 60000000.0 / (inside.BeatsPerMinute / span.Slowdown)));
         }
     }
 

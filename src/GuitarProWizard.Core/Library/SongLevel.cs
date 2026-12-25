@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Library;
@@ -21,17 +22,18 @@ public sealed class SongTiming
         double tempo = score.Tempo;
         var barSeconds = new List<double>(score.MasterBars.Count);
         var quartersPerTempo = new Dictionary<double, double>();
+        var curve = new TempoCurve(score);
+        bool isGradual = curve.HasGradualChange;
         foreach (var masterBar in score.MasterBars)
         {
             double barQuarters = masterBar.TimeSignatureNumerator * QuartersPerWhole / masterBar.TimeSignatureDenominator;
             double seconds = 0;
             double position = 0;
-            // A tempo mark inside the bar starts at its share of the bar (RatioPosition 0 = bar start, 0.5 = middle).
-            foreach (var mark in masterBar.TempoAutomations.OrderBy(mark => mark.RatioPosition))
+            foreach (var (start, beatsPerMinute) in isGradual ? StepsIn(curve, masterBar) : MarksIn(masterBar))
             {
-                seconds += Segment(barQuarters * (mark.RatioPosition - position), tempo, quartersPerTempo);
-                position = mark.RatioPosition;
-                tempo = mark.Value;
+                seconds += Segment(barQuarters * (start - position), tempo, quartersPerTempo);
+                position = start;
+                tempo = beatsPerMinute;
             }
 
             seconds += Segment(barQuarters * (1 - position), tempo, quartersPerTempo);
@@ -46,6 +48,18 @@ public sealed class SongTiming
             LowestTempo = tempos.Min(),
             HighestTempo = tempos.Max(),
         };
+    }
+
+    // A tempo mark inside the bar starts at its share of the bar (RatioPosition 0 = bar start, 0.5 = middle).
+    private static IEnumerable<(double Position, double BeatsPerMinute)> MarksIn(MasterBar masterBar) =>
+        masterBar.TempoAutomations.OrderBy(mark => mark.RatioPosition).Select(mark => ((double)mark.RatioPosition, (double)mark.Value));
+
+    /// <summary>The same for a song with a gradual tempo change: its steps inside the bar.</summary>
+    private static IEnumerable<(double Position, double BeatsPerMinute)> StepsIn(TempoCurve curve, MasterBar masterBar)
+    {
+        double barStart = curve.BarStart((int)masterBar.Index);
+        double length = masterBar.CalculateDuration();
+        return curve.ChangesIn(barStart, barStart + length).Select(change => ((change.Tick - barStart) / length, change.BeatsPerMinute));
     }
 
     private static double Segment(double quarters, double tempo, Dictionary<double, double> quartersPerTempo)
