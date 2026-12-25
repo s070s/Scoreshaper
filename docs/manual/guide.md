@@ -1001,8 +1001,10 @@ These tools turn a melody round. A chord moves as one unit.
 - **Harmonize**: **Add** (**Third**, **Fourth**, **Fifth**, **Sixth**, **Octave**, **Triad**, **Seventh chord**), **Interval goes** (**Above** or
   **Below**; hidden for **Triad** and **Seventh chord**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,
   **Custom notes** and **Notes outside the scale first go**. The notes are in the scale, so a third above E in C major is G.
-  In a scale of 5 or 6 notes (pentatonic, blues) a third is a real minor or major third of the scale; when the scale has none
-  there, the scale note nearest to a third (the wider one on a tie). Triads and seventh chords stack these thirds.
+  In a scale that does not have seven notes (pentatonic, blues, chromatic ...) **Third**, **Fourth**, **Fifth** and **Sixth** are intervals of
+  their real size: a minor or major third, a fourth, a fifth, a minor or major sixth. Where the scale has no such note, the nearest scale note is
+  taken (the wider one on a tie): C major pentatonic has no fourth above C, so E is added. Triads and seventh chords stack these thirds.
+  Muted hits (x) have no pitch and get no harmony; a chord that is rebuilt is harmonized from its highest note that is not muted.
 
 #### Strum and trill
 

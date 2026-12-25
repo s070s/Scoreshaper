@@ -9,11 +9,14 @@ namespace GuitarProWizard.Core.Editing;
 /// the note, or the triad or seventh chord built on it in the scale. The note stays where it is and the new notes go on free strings
 /// near the hand (on a track without strings they are just written). A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
 /// note is harmonized and the chord's other notes are taken out. A beat where a new note has no playable string or fret, or a note to take out is
-/// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed.
+/// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed. A muted hit (dead note) has no
+/// pitch: it is never harmonized, and a beat whose selected notes are all muted stays as it is.
 /// A note held by a tie gets its harmony note held by a tie too, when the beat before got that harmony note; otherwise the new note is untied.
 /// </summary>
 public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
 {
+    private const string OnlyMutedHits = "The selected notes are muted hits (x): they have no pitch to harmonize.";
+
     private BeatSnapshot? snapshot;
 
     public string Description => "Harmonize";
@@ -25,6 +28,11 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
+        }
+
+        if (AreAllMuted(notesByBeat))
+        {
+            return EditResult.Refused(OnlyMutedHits);
         }
 
         var (plan, skipped, left) = PlanBeats(notesByBeat);
@@ -51,9 +59,9 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
         string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
-        if (problem.Length > 0)
+        if (problem.Length > 0 || AreAllMuted(notesByBeat))
         {
-            return (problem, 0, 0, "");
+            return (problem.Length > 0 ? problem : OnlyMutedHits, 0, 0, "");
         }
 
         var (plan, skipped, left) = PlanBeats(notesByBeat);
@@ -68,6 +76,11 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         int left = 0;
         foreach (var (beat, notes) in notesByBeat)
         {
+            if (notes.All(note => note.IsDead))
+            {
+                continue;
+            }
+
             if (beat.Notes.Count > 1 && !rebuildChords)
             {
                 left++;
@@ -89,11 +102,13 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         return (plan, skipped, left);
     }
 
+    private static bool AreAllMuted(Dictionary<Beat, List<Note>> notesByBeat) => notesByBeat.Values.All(notes => notes.All(note => note.IsDead));
+
     /// <summary>What the beat gets, or null when it cannot take it (a drum hit, a tied note to take out, a new note with no place).</summary>
     private BeatChange? Plan(Beat beat, List<Note> selected, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
     {
         var staff = beat.Voice.Bar.Staff;
-        var source = selected.OrderByDescending(note => note.RealValue).First();
+        var source = selected.Where(note => !note.IsDead).OrderByDescending(note => note.RealValue).First();
         var remove = beat.Notes.Where(note => note != source).ToList();
         if (staff.IsPercussion || !remove.All(ChordWriting.IsRemovable))
         {

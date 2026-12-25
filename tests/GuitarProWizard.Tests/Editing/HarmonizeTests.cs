@@ -181,4 +181,60 @@ public class HarmonizeTests
         Assert.Equal("Left 1 beat that is already a chord.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void MutedHits_GetNoHarmony_AndAreNotCounted()
+    {
+        var screen = Open("\\title \"H\" . :4 5.4 x.4 x.4 7.4 |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.Equal("2 beats get a third above.", HarmonizeTool.Preview(screen, ToolValues.Defaults(HarmonizeTool.Fields)));
+
+        Assert.True(Run(screen, HarmonyKind.Third).Success);
+
+        Assert.Equal([2, 1, 1, 2], Enumerable.Range(0, 4).Select(beat => BeatOf(screen, 0, beat).Notes.Count));
+        Assert.True(BeatOf(screen, 0, 1).Notes[0].IsDead);
+    }
+
+    [Fact]
+    public void OnlyMutedHits_AreRefusedWithAPlainSentence_AndARebuiltChordIgnoresItsMutedNote()
+    {
+        const string Sentence = "The selected notes are muted hits (x): they have no pitch to harmonize.";
+        var muted = Open("\\title \"H\" . :4 x.4 x.4 x.4 x.4 |");
+        muted.Selection.SelectBars(muted.Score, 0, 0, 0, 0);
+        Assert.Equal(Sentence, HarmonizeTool.Preview(muted, ToolValues.Defaults(HarmonizeTool.Fields)));
+        Assert.Equal(Sentence, Run(muted, HarmonyKind.Third).Message);
+
+        var chord = Open("\\title \"H\" . :4 (5.4 x.2) r r r |");
+        Assert.True(Run(chord, HarmonyKind.Third, rebuild: true).Success);
+        Assert.Equal([55, 59], PitchesOf(BeatOf(chord, 0, 0)));
+        Assert.DoesNotContain(BeatOf(chord, 0, 0).Notes, note => note.IsDead);
+    }
+
+    [Theory]
+    // The scale notes of A minor pentatonic from A3 are 57 60 62 64 67.
+    [InlineData(HarmonyKind.Fourth, true, new[] { 62, 64, 67, 69, 72 })]
+    [InlineData(HarmonyKind.Fifth, true, new[] { 64, 67, 69, 72, 74 })]
+    [InlineData(HarmonyKind.Sixth, true, new[] { 67, 69, 72, 72, 76 })]
+    [InlineData(HarmonyKind.Fourth, false, new[] { 52, 55, 57, 60, 62 })]
+    [InlineData(HarmonyKind.Fifth, false, new[] { 50, 52, 55, 57, 60 })]
+    [InlineData(HarmonyKind.Sixth, false, new[] { 48, 52, 52, 55, 57 })]
+    public void InAPentatonicScale_TheOtherIntervalsAreTheScaleNoteNearestTheirRealSize(HarmonyKind kind, bool above, int[] expected)
+    {
+        var pentatonic = new ScaleChoice(ScaleTable.Find("Minor Pentatonic")!, 9);
+        int[] notes = [57, 60, 62, 64, 67];
+
+        Assert.Equal(expected, notes.Select(pitch => Harmonize.Added(pitch, pentatonic, kind, above, OutsideDirection.Up)[0]));
+    }
+
+    [Fact]
+    public void InAScaleOfMoreThanSevenNotes_IntervalsAreRealToo()
+    {
+        var eightNotes = new ScaleChoice(ScaleTable.Find("Diminished Whole-Half")!, 0);
+        var chromatic = new ScaleChoice(ScaleTable.Find("Chromatic")!, 0);
+
+        Assert.Equal([65], Harmonize.Added(60, eightNotes, HarmonyKind.Fourth, true, OutsideDirection.Up));
+        Assert.Equal([68], Harmonize.Added(60, eightNotes, HarmonyKind.Fifth, true, OutsideDirection.Up));
+        Assert.Equal([63], Harmonize.Added(60, chromatic, HarmonyKind.Third, true, OutsideDirection.Up));
+        Assert.Equal([67], Harmonize.Added(60, chromatic, HarmonyKind.Fifth, true, OutsideDirection.Up));
+    }
 }
