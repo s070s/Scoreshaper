@@ -184,6 +184,10 @@ Editing
 - Repeat selected, Retrograde, displacement and Arrange into bars work when a voice is missing in some bars.
 - The copies of Repeat selected keep their texts, chord names, lyrics, bends and sound changes.
 - Remap pitches changes every part of a held drum hit.
+- The beat number is right after uneven tuplets and in pickup bars.
+- Low and high tunings and low-voiced instruments are no longer flagged or refused as out of range.
+- Undo of Delete track keeps the changes you made to parts since.
+- Far jumps and scrolling up in long songs no longer freeze the page view.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -365,6 +369,7 @@ Files
 - Saving as MIDI names what the file does not hold.
 - The tempo filter, the catalogue and {bpm} use the tempo the song plays the longest.
 - Where several tracks change the tempo in one bar, the app shows the tempo you hear.
+- Unused voices are no longer saved as rows of rests.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
