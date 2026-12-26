@@ -362,14 +362,20 @@ public class EditorBackupsTests(ITestOutputHelper output)
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 " + string.Concat(Enumerable.Repeat(LongSongBar, LongSongBars)));
         backups.Write(Saved(folder.Path), score);
 
-        var clock = Stopwatch.StartNew();
-        string problem = backups.Write(Saved(folder.Path), score);
-        clock.Stop();
+        // Another program can slow a single try, a slow write is slow every time: the fastest of three counts.
+        const int tries = 3;
+        var times = new List<long>();
+        for (int count = 0; count < tries; count++)
+        {
+            var clock = Stopwatch.StartNew();
+            string problem = backups.Write(Saved(folder.Path), score);
+            times.Add(clock.ElapsedMilliseconds);
+            Assert.Equal("", problem);
+        }
 
-        output.WriteLine($"Backup of {score.MasterBars.Count} bars: {clock.ElapsedMilliseconds} ms");
-        Assert.Equal("", problem);
+        output.WriteLine($"Backup of {score.MasterBars.Count} bars: {string.Join(", ", times)} ms");
         Assert.Equal(LongSongBars, score.MasterBars.Count);
-        Assert.True(clock.ElapsedMilliseconds < SlowestWriteMilliseconds, $"{clock.ElapsedMilliseconds} ms");
+        Assert.True(times.Min() < SlowestWriteMilliseconds, $"{string.Join(", ", times)} ms");
     }
 
     [Fact]
