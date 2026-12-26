@@ -23,7 +23,7 @@ public class ResultSentencesTests
 
     [Theory]
     [InlineData(SplitMethod.WholeSong, "every song stays in one part.")]
-    [InlineData(SplitMethod.EveryNBeats, "every bar is cut into pieces of 2 beats.")]
+    [InlineData(SplitMethod.EveryNBeats, "bars are cut into pieces of 2 beats; beats left over stay with the piece before them.")]
     [InlineData(SplitMethod.EqualParts, "every song is cut into 4 parts of about the same length. A part shorter than 4 bars joins the part before it.")]
     public void Split_OtherMethods(SplitMethod method, string expected) =>
         Assert.Equal(expected, ResultSentences.Split(new SplitSettings { Method = method }));

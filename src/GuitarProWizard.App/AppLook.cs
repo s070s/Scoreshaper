@@ -74,7 +74,17 @@ internal static class AppLook
 
         Rgb? mainColour = highContrast ? null : LookChoices.MainColourFor(current.MainColour, isDark);
         Color windowsAccent = highContrast ? SystemColors.HighlightColor : isDark ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
-        UseAccentBrushes(resources, mainColour, windowsAccent);
+        if (highContrast)
+        {
+            UseContrastAccentBrushes(resources);
+        }
+        else
+        {
+            // Only a contrast theme sets this one; without it the theme's own colour shows.
+            resources.Remove("TextOnAccentFillColorPrimaryBrush");
+            UseAccentBrushes(resources, mainColour, windowsAccent);
+        }
+
         Color accent = mainColour is { } rgb ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue) : windowsAccent;
         if (highContrast)
         {
@@ -121,6 +131,27 @@ internal static class AppLook
             }
         }
     }
+
+    /// <summary>Under a contrast theme the accent brushes take Windows' own colours, and the theme colours the accent buttons.</summary>
+    private static void UseContrastAccentBrushes(ResourceDictionary resources)
+    {
+        foreach ((string key, _, _) in AccentBrushes)
+        {
+            resources.Remove(key);
+        }
+
+        foreach ((string key, ContrastRole role) in LookChoices.ContrastBrushes)
+        {
+            resources[key] = FrozenBrush(ContrastColourOf(role), 1);
+        }
+    }
+
+    private static Color ContrastColourOf(ContrastRole role) => role switch
+    {
+        ContrastRole.LinkColour => SystemColors.HotTrackColor,
+        ContrastRole.HighlightText => SystemColors.HighlightTextColor,
+        _ => SystemColors.HighlightColor,
+    };
 
     /// <summary>
     /// The theme has no amber and no accent at 14 %, so App.xaml holds each fixed score colour for light and for dark. This

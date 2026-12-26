@@ -141,6 +141,8 @@ public sealed class FileReport
 {
     public string SourcePath { get; set; } = "";
     public string RelativePath { get; set; } = "";
+    /// <summary>The run that made the song, kept for dragging after a later run of other songs; null until the window notes it.</summary>
+    public Export.DragJob? DragJob { get; set; }
     /// <summary>The name the song's PDF took in the run.</summary>
     internal List<string> ReservedNames { get; } = [];
     public FileStatus Status { get; set; } = FileStatus.Pending;

@@ -44,14 +44,27 @@ public static class SectionFinder
         {
             starts.Add(markerStart);
             int stretchEnd = NextStartBar(markerStarts, markerStart.Bar, analysis.BarCount);
-            // A stretch that starts with a marker is the song's own section: only unmarked stretches are searched.
-            if (split.FindSectionsFromMusic && markerStart.Reason != BoundaryReason.Marker)
+            if (split.FindSectionsFromMusic && IsSearched(markerStart, stretchEnd, split.MaximumBarsPerPart))
             {
                 AddMusicStarts(analysis, split, match, markerStart.Bar, stretchEnd, starts);
             }
         }
 
         return NameSections(analysis, starts);
+    }
+
+    /// <summary>
+    /// A stretch that starts with a named marker is the song's own section. After a marker without a name only a stretch longer than
+    /// Longest part is searched.
+    /// </summary>
+    private static bool IsSearched(SectionStart start, int stretchEnd, int maximum)
+    {
+        if (start.Reason != BoundaryReason.Marker)
+        {
+            return true;
+        }
+
+        return string.IsNullOrWhiteSpace(start.MarkerName) && stretchEnd - start.Bar > maximum;
     }
 
     /// <summary>Bar 0 plus every bar with a section marker (when markers are used).</summary>
@@ -109,8 +122,54 @@ public static class SectionFinder
             int evenCut = CutRules.EvenCutLength(stretchEnd - lastBoundary, minimum, maximum);
             best ??= new SectionStart(lastBoundary + evenCut, BoundaryReason.Maximum, null);
             starts.Add(best);
+            AddWrittenSignStarts(analysis, match, lastBoundary, best.Bar, minimum, starts);
             lastBoundary = best.Bar;
         }
+    }
+
+    /// <summary>
+    /// The second look into a stretch the search jumped over: the strongest written sign that leaves the shortest part on both
+    /// sides starts a section too, and the pieces on its two sides are looked at in the same way.
+    /// </summary>
+    private static void AddWrittenSignStarts(
+        SongAnalysis analysis, MatchSettings match, int from, int to, int minimum, List<SectionStart> starts)
+    {
+        int best = -1;
+        int bestScore = 0;
+        for (int candidate = from + minimum; candidate <= to - minimum; candidate++)
+        {
+            int score = WrittenSignScore(analysis, candidate);
+            if (score > bestScore && !IsSilent(analysis, from, candidate) && !IsSilent(analysis, candidate, to))
+            {
+                best = candidate;
+                bestScore = score;
+            }
+        }
+
+        if (best < 0)
+        {
+            return;
+        }
+
+        starts.Add(new SectionStart(best, ReasonFor(analysis, match, best), null));
+        AddWrittenSignStarts(analysis, match, from, best, minimum, starts);
+        AddWrittenSignStarts(analysis, match, best, to, minimum, starts);
+    }
+
+    /// <summary>True when no bar from "from" up to "to" has music: such a stretch gets no section of its own in the second look.</summary>
+    private static bool IsSilent(SongAnalysis analysis, int from, int to) =>
+        Enumerable.Range(from, to - from).All(bar => bar < analysis.EmptyBars.Length && analysis.EmptyBars[bar]);
+
+    /// <summary>Points for what the writer drew or left silent: repeat edge, double bar line, key change, edge of a silence.</summary>
+    private static int WrittenSignScore(SongAnalysis analysis, int candidate)
+    {
+        var bar = analysis.Bars[candidate];
+        int score = 0;
+        score += IsRepeatEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
+        score += bar.IsDoubleBar ? StrongBoundaryPoints : 0;
+        score += bar.KeyChange ? StrongBoundaryPoints : 0;
+        score += IsEmptyRunEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
+        return score;
     }
 
     /// <summary>Highest score between minimum and maximum length (tie → earliest); the rest keeps at least the minimum.</summary>
@@ -140,12 +199,8 @@ public static class SectionFinder
     private static int ScoreCandidate(SongAnalysis analysis, MatchSettings match, int candidate, int lastBoundary)
     {
         var bar = analysis.Bars[candidate];
-        int score = 0;
-        score += IsRepeatEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
-        score += bar.IsDoubleBar ? StrongBoundaryPoints : 0;
-        score += bar.KeyChange ? StrongBoundaryPoints : 0;
+        int score = WrittenSignScore(analysis, candidate);
         score += bar.TimeChange ? StrongBoundaryPoints : 0;
-        score += IsEmptyRunEdge(analysis, candidate) ? StrongBoundaryPoints : 0;
         score += bar.TempoChange ? MediumBoundaryPoints : 0;
         score += StartsPattern(analysis, match, candidate) ? MediumBoundaryPoints : 0;
         int gridStart = lastBoundary + CutRules.PickupOffset(analysis, lastBoundary);

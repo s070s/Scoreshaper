@@ -438,4 +438,44 @@ public sealed class SettingsValidatorTests : IDisposable
         Assert.False(problem.StopsRun);
         Assert.False(SettingsValidator.UnreadableNumberProblem(field)!.StopsRun);
     }
+
+    private const string NotAWholePath = @"it is not a whole path with its drive, such as C:\Music\My riffs. Choose another folder.";
+
+    [Theory]
+    [InlineData("My riffs")]
+    [InlineData("C:Riffs")]
+    [InlineData(@"\Riffs")]
+    public void SaveFolder_ThatIsNotAWholePath_IsAProblem(string typed)
+    {
+        var problem = Assert.Single(ProblemsOf(SettingsWith(songs, typed), OutputField));
+
+        Assert.Equal("The save folder cannot be used: " + NotAWholePath, problem.Message);
+    }
+
+    [Fact]
+    public void SaveFolder_WrittenAsAWholePath_StaysFine()
+    {
+        string whole = Path.Combine(temp.Path, "out");
+
+        foreach (string typed in new[] { whole, $"\"{whole}\"", @"%TEMP%\ss-riffs", @"\\server\share\riffs" })
+        {
+            Assert.Empty(ProblemsOf(SettingsWith(songs, typed), OutputField));
+        }
+    }
+
+    [Fact]
+    public void SongsFolder_ThatIsOnlyAName_IsNotAWholePath()
+    {
+        var problem = Assert.Single(ProblemsOf(SettingsWith("My riffs", Path.Combine(temp.Path, "out")), InputField));
+
+        Assert.Equal("The songs folder cannot be used: " + NotAWholePath, problem.Message);
+    }
+
+    [Fact]
+    public void SongsFolder_ThatIsADriveAlone_IsStillTaken()
+    {
+        var problems = ProblemsOf(SettingsWith("E:", Path.Combine(temp.Path, "out")), InputField);
+
+        Assert.DoesNotContain(problems, problem => problem.Message.Contains("whole path", StringComparison.Ordinal));
+    }
 }

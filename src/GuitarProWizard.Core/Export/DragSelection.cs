@@ -35,11 +35,22 @@ public static class DragSelection
     public static DragList Collect(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default) =>
         Prepare(rows, job, rowStarted, stop).WithJoinedFile();
 
+    /// <summary>The same with a gap between joined parts of its own, for rows of several runs.</summary>
+    public static DragList Collect(
+        IEnumerable<DragRow> rows, DragJob job, int gapBars, IProgress<int>? rowStarted = null, CancellationToken stop = default) =>
+        Prepare(rows, job, gapBars, rowStarted, stop).WithJoinedFile();
+
     /// <summary>
     /// Whole-song files first, then the selected parts, each once; one sentence about the rows left out. The files of single songs and parts
     /// are made; a joined file is only made ready, so that changing the selection leaves none behind. <paramref name="stop"/> is looked at before each row.
+    /// A row is made with the job of its own run; <paramref name="job"/> serves a row without one.
     /// </summary>
-    public static DragList Prepare(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default)
+    public static DragList Prepare(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default) =>
+        Prepare(rows, job, job.Settings.Output.DragGapBars, rowStarted, stop);
+
+    /// <summary>The same with a gap between joined parts of its own: the setting of now, whatever the jobs hold.</summary>
+    public static DragList Prepare(
+        IEnumerable<DragRow> rows, DragJob job, int gapBars, IProgress<int>? rowStarted = null, CancellationToken stop = default)
     {
         var paths = new List<string>();
         var reasons = new List<string>();
@@ -57,13 +68,13 @@ public static class DragSelection
             {
                 if (songsSeen.Add(row.SourcePath))
                 {
-                    AddSong(row, job, paths, reasons);
+                    AddSong(row, row.Job ?? job, paths, reasons);
                 }
 
                 continue;
             }
 
-            string reason = DragMidi.FindReason(row, job.SaveFolder, out string? midiPath);
+            string reason = DragMidi.FindReason(row, (row.Job ?? job).SaveFolder, out string? midiPath);
             if (reason.Length > 0)
             {
                 reasons.Add(reason);
@@ -75,7 +86,9 @@ public static class DragSelection
         }
 
         stop.ThrowIfCancellationRequested();
-        PendingJoin? pending = AddParts(parts, job, paths, reasons);
+        // Parts of several runs are joined into the save folder of the first one.
+        string joinFolder = parts.Count > 0 ? (parts[0].Row.Job ?? job).SaveFolder : job.SaveFolder;
+        PendingJoin? pending = AddParts(parts, joinFolder, gapBars, paths, reasons);
         return ListOf(paths, reasons, sourceTimes, pending);
     }
 
@@ -136,7 +149,8 @@ public static class DragSelection
         }
     }
 
-    private static PendingJoin? AddParts(List<(DragRow Row, string MidiPath)> parts, DragJob job, List<string> paths, List<string> reasons)
+    private static PendingJoin? AddParts(
+        List<(DragRow Row, string MidiPath)> parts, string saveFolder, int gapBars, List<string> paths, List<string> reasons)
     {
         if (parts.Count == 0)
         {
@@ -149,7 +163,7 @@ public static class DragSelection
             return null;
         }
 
-        if (TryMakeJoined(parts, job, out PendingJoin? pending, out string problem))
+        if (TryMakeJoined(parts, saveFolder, gapBars, out PendingJoin? pending, out string problem))
         {
             return pending;
         }
@@ -235,15 +249,16 @@ public static class DragSelection
     private static string MirroredFolder(string saveFolder, string relativePath) =>
         Path.GetFullPath(Path.Combine(saveFolder, DragMidi.FolderName, Path.GetDirectoryName(relativePath) ?? ""));
 
-    /// <summary>One file with the parts one after another in the given (table) order, gap bars from the settings between them.</summary>
-    private static bool TryMakeJoined(List<(DragRow Row, string MidiPath)> parts, DragJob job, out PendingJoin? pending, out string problem)
+    /// <summary>One file with the parts one after another in the given (table) order, the gap bars between them.</summary>
+    private static bool TryMakeJoined(
+        List<(DragRow Row, string MidiPath)> parts, string saveFolder, int gapBars, out PendingJoin? pending, out string problem)
     {
         pending = null;
         problem = "";
         try
         {
             var partFiles = parts.Select(part => File.ReadAllBytes(part.MidiPath)).ToList();
-            byte[] joined = MidiJoiner.Join(partFiles, job.Settings.Output.DragGapBars);
+            byte[] joined = MidiJoiner.Join(partFiles, gapBars);
             string check = OutputValidator.CheckMidi(joined);
             if (check.Length > 0)
             {
@@ -253,7 +268,7 @@ public static class DragSelection
 
             var rows = parts.Select(part => part.Row).ToList();
             bool sameSong = rows.Select(row => row.SourcePath).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
-            string folder = MirroredFolder(job.SaveFolder, sameSong ? rows[0].RelativePath : "");
+            string folder = MirroredFolder(saveFolder, sameSong ? rows[0].RelativePath : "");
             // Sets over several songs can have the same counts, so their names carry a code made from the music.
             string tail = sameSong ? "" : $" ({Convert.ToHexStringLower(SHA256.HashData(joined))[..CodeLength]})";
             pending = new PendingJoin(folder, JoinedName(rows), tail, joined, parts.Count);

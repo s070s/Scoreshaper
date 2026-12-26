@@ -864,6 +864,7 @@ public sealed partial class MainViewModel
         resultsSaveFolder = FolderPaths.Clean(Settings.OutputFolder);
         resultsSettings = runSettings.Clone();
         resultsStartedUtc = DateTime.UtcNow;
+        DragJob runJob = NewDragJob();
         memoryBeforeRun = onlyFiles == null || isWatchBatch ? null : RowMemory.Note(Results, SelectedResult);
         PrepareForRun(previewOnly, isWatchBatch);
 
@@ -885,6 +886,12 @@ public sealed partial class MainViewModel
             if (isWatchBatch)
             {
                 result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
+            }
+
+            // The songs keep their job when a later run of other songs keeps their rows.
+            foreach (FileReport file in result.Files)
+            {
+                file.DragJob = runJob;
             }
 
             // Taken before the merge adds the other songs to the result.

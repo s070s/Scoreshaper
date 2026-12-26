@@ -178,8 +178,7 @@ public sealed partial class MainViewModel
     {
         lock (dragLock)
         {
-            job.Settings.Output.DragGapBars = gapBars;
-            return DragSelection.Prepare(dragRows, job, null, stop);
+            return DragSelection.Prepare(dragRows, job, gapBars, null, stop);
         }
     }
 

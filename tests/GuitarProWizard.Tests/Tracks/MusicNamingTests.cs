@@ -63,6 +63,8 @@ public class MusicNamingTests
 
     // Five syllables under seven single notes; the same five syllables under seven chords.
     private const string SungLine = "\\lyrics \"Ev-ery night I dream\" :4 0.1 2.1 3.1 5.1 | 3.1 2.1 0.1 r |";
+    // The same words on a sound without strings, such as a choir pad.
+    private const string SungNotes = "\\lyrics \"Ev-ery night I dream\" :4 C4 D4 E4 F4 | E4 D4 C4 r |";
     private const string StrummedLine = "\\lyrics \"Ev-ery night I dream\" :4 (0.6 2.5 2.4) (0.6 2.5 2.4) (3.6 5.5 5.4) (3.6 5.5 5.4) | (0.6 2.5 2.4) (0.6 2.5 2.4) (0.6 2.5 2.4) r |";
 
     [Theory]
@@ -78,6 +80,23 @@ public class MusicNamingTests
     [InlineData("\\track \"Vocoder\" \\instrument 81 :4 C4 r r r |", InstrumentFamily.Synth)]
     [InlineData("\\track \"background\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Synth)]
     [InlineData("\\track \"Background Vocals\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Choir\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Choir\" \\instrument 53 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Choir\" \\instrument 54 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Choir\" \\instrument 85 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Pad\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Pad\" \\instrument 53 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Pad\" \\instrument 54 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Keyboard\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Keyboard\" \\instrument 53 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Keyboard\" \\instrument 54 :4 C4 r r r |", InstrumentFamily.Synth)]
+    [InlineData("\\track \"Backing Vocals\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Coros\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Vokal\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Vokál\" \\instrument 52 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Timo Kotipelto\" \\instrument 52 " + SungNotes, InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Choir\" \\instrument 52 " + SungNotes, InstrumentFamily.Vocals)]
+    [InlineData("\\track \"Voice (from audio)\" \\instrument 54 :4 C4 r r r |", InstrumentFamily.Vocals)]
     public void VocalTracksAreFoundByNameVoiceSoundAndLyrics(string trackText, InstrumentFamily expected)
     {
         var track = TrackSongs.Build(trackText).Tracks[0];

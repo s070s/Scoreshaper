@@ -253,4 +253,26 @@ public sealed class PresetTests : IDisposable
 
     private static string Bars(Func<int, string> barText) =>
         string.Join(" | ", Enumerable.Range(0, BarCount).Select(barText)) + " |";
+
+    private const string LowNoteSentence = "A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do.";
+    private const string BeatHeldSentence = "where a note other than a drum hit is held over the beat, the part is longer";
+    private const string BeatLeftOverSentence = "Beats left over stay with the piece before them, and at a bar line every part ends.";
+    private const string SectionLengthSentence = "A section shorter than 4 bars joins its neighbour, and one longer than 32 bars is cut into shorter parts.";
+
+    [Theory]
+    [InlineData("Songs retuned to standard tuning", LowNoteSentence)]
+    [InlineData("Songs retuned to Drop D", LowNoteSentence)]
+    [InlineData("Songs moved to C Major", "A song with a guitar or bass note that cannot be played after the move fails.")]
+    [InlineData("Practice parts of 1 beat", BeatHeldSentence)]
+    [InlineData("Practice parts of 1 beat", BeatLeftOverSentence)]
+    [InlineData("Practice parts of 2 beats", BeatHeldSentence)]
+    [InlineData("Practice parts of 2 beats", BeatLeftOverSentence)]
+    [InlineData("Practice parts of 2 beats, repeats left out", BeatHeldSentence)]
+    [InlineData("Practice parts of 2 beats, repeats left out", BeatLeftOverSentence)]
+    [InlineData("Practice parts by section", SectionLengthSentence)]
+    [InlineData("Practice parts by section, repeats left out", SectionLengthSentence)]
+    [InlineData(BuiltInPresets.PrintableSheetsPresetName, SectionLengthSentence)]
+    [InlineData(BuiltInPresets.PrintableSheetsPerInstrumentPresetName, SectionLengthSentence)]
+    public void PresetDescriptions_SayWhatChangesTheResult(string preset, string sentence) =>
+        Assert.Contains(sentence, PresetGuide.Describe(preset).Description, StringComparison.Ordinal);
 }

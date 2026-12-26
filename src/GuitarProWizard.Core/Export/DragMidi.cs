@@ -14,6 +14,9 @@ public sealed record DragRow(FileStatus Status, IReadOnlyList<string> Outputs, s
 {
     public bool IsSong { get; init; }
 
+    /// <summary>The run that made this row; null takes the job of the whole drag (the newest run).</summary>
+    public DragJob? Job { get; init; }
+
     public static DragRow ForSong(FileStatus status, string sourcePath, string relativePath) =>
         new(status, [], sourcePath, relativePath) { IsSong = true };
 }

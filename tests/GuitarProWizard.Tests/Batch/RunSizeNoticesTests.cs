@@ -112,7 +112,7 @@ public sealed class RunSizeNoticesTests
         second.Warnings.Add("Something else.");
         var result = new BatchResult { Files = [first, second, Song()] };
 
-        Assert.Equal("Held notes are never cut: 50 cuts in 2 songs were left out, so those parts are longer than the beats you asked for.",
+        Assert.Equal("Held notes inside a bar are not cut: 50 cuts in 2 songs were left out, so those parts are longer than the beats you asked for.",
             RunSizeNotices.HeldNoteLine(result));
         Assert.Equal("", RunSizeNotices.HeldNoteLine(new BatchResult { Files = [Song()] }));
     }

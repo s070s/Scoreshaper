@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using static GuitarProWizard.Tests.Splitting.SplitTestData;
 
@@ -204,5 +205,62 @@ public class SectionFinderTests
         var sections = FindSections(analysis, SectionSettings(false, true, 4, 8));
 
         Assert.Equal(["Section A", "Section B", "Section A 2"], sections.Select(section => section.Name));
+    }
+
+    private static int[] StartBarsFromMusic(List<BarInfo> bars, params PatternOccurrence[] patterns)
+    {
+        var analysis = Analysis(bars);
+        analysis.Patterns = [.. patterns];
+        return [.. FindSections(analysis, SectionSettings(true, true, 4, 32)).Select(section => section.StartBar)];
+    }
+
+    private static List<BarInfo> BarsWithDoubleLines(int count, params int[] indexes)
+    {
+        var bars = PlainBars(count);
+        foreach (int index in indexes)
+        {
+            bars[index] = bars[index] with { IsDoubleBar = true };
+        }
+
+        return bars;
+    }
+
+    [Fact]
+    public void Music_DoubleLinesBeforeTheBestPlace_AreBoundariesToo()
+    {
+        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 16, 24), new PatternOccurrence("P1", 24, 4, -1, 0));
+
+        // The last start is the 4-bar grid of the stretch after bar 25, as before.
+        Assert.Equal([0, 8, 16, 24, 28], starts);
+    }
+
+    [Fact]
+    public void Music_ADoubleLineTooCloseToAnotherOne_IsNoBoundary()
+    {
+        var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 10, 24), new PatternOccurrence("P1", 24, 4, -1, 0));
+
+        Assert.Contains(8, starts);
+        Assert.DoesNotContain(10, starts);
+    }
+
+    [Fact]
+    public void Music_ASongWithNames_GivesExactlyItsNames()
+    {
+        var bars = BarsWithDoubleLines(24, 8, 16);
+        bars[0] = bars[0] with { Marker = "Intro" };
+        bars[20] = bars[20] with { Marker = "Outro" };
+
+        Assert.Equal([0, 20], StartBarsFromMusic(bars));
+    }
+
+    [Theory]
+    [InlineData(40, true)]
+    [InlineData(32, false)]
+    public void Music_AMarkWithoutAName_IsSearchedOnlyWhenItsStretchIsTooLong(int barCount, bool isSearched)
+    {
+        var bars = BarsWithDoubleLines(barCount, 20);
+        bars[0] = bars[0] with { Marker = "" };
+
+        Assert.Equal(isSearched, StartBarsFromMusic(bars).Contains(20));
     }
 }

@@ -199,6 +199,60 @@ public class ContrastTests
         yield return ("menu key text on flyout", Flat(theme.TextSecondary, flyout), flyout, text);
     }
 
+    /// <summary>The four contrast themes of Windows: window, link colour, highlight and highlighted text.</summary>
+    [Theory]
+    [InlineData("Aquatic", "202020", "75E9FC", "8EE3F0", "263B50")]
+    [InlineData("Desert", "FFFAEF", "1C5E75", "903909", "FFF5E3")]
+    [InlineData("Dusk", "2D3236", "70EBDE", "A1BFDE", "212D3B")]
+    [InlineData("Night sky", "000000", "8080FF", "D6B4FD", "2B2B2B")]
+    public void ContrastThemes_AccentTextMarksAndTextOnAccent_AreReadable(
+        string theme, string window, string linkColour, string highlight, string highlightText)
+    {
+        var colours = new Dictionary<ContrastRole, Rgb>
+        {
+            [ContrastRole.LinkColour] = FromHex(linkColour),
+            [ContrastRole.Highlight] = FromHex(highlight),
+            [ContrastRole.HighlightText] = FromHex(highlightText),
+        };
+        Rgb ColourOf(string brush) => colours[LookChoices.ContrastBrushes[brush]];
+
+        foreach (string strength in new[] { "Primary", "Secondary", "Tertiary" })
+        {
+            double text = ContrastColours.Between(ColourOf($"AccentTextFillColor{strength}Brush"), FromHex(window));
+            Assert.True(text >= 4.5, $"{theme}: accent text on the window is {text:0.00}");
+        }
+
+        foreach (string strength in new[] { "Default", "Secondary", "Tertiary" })
+        {
+            Rgb fill = ColourOf($"AccentFillColor{strength}Brush");
+            double mark = ContrastColours.Between(fill, FromHex(window));
+            double word = ContrastColours.Between(ColourOf("TextOnAccentFillColorPrimaryBrush"), fill);
+            Assert.True(mark >= 3, $"{theme}: accent fill on the window is {mark:0.00}");
+            Assert.True(word >= 4.5, $"{theme}: text on the accent fill is {word:0.00}");
+        }
+    }
+
+    [Theory]
+    [InlineData("AccentButtonBackground")]
+    [InlineData("AccentButtonBackgroundPointerOver")]
+    [InlineData("AccentButtonBackgroundPressed")]
+    public void ContrastThemes_LeaveTheButtonColoursToTheTheme(string brush) => Assert.False(LookChoices.ContrastBrushes.ContainsKey(brush));
+
+    [Theory]
+    [InlineData("ChipButton")]
+    [InlineData("SegmentedItem")]
+    [InlineData("FilterChip")]
+    public void ContrastThemes_AChosenThing_HasTheHighlightGroundAndItsTextColour(string style)
+    {
+        string xaml = Editing.AppSource.File("App.xaml");
+        string body = xaml[xaml.IndexOf($"x:Key=\"{style}\"", StringComparison.Ordinal)..];
+        body = body[..body.IndexOf("</Style>", StringComparison.Ordinal)];
+
+        Assert.Contains("(SystemParameters.HighContrast)", body);
+        Assert.Contains("SystemColors.HighlightBrushKey", body);
+        Assert.Contains("SystemColors.HighlightTextBrushKey", body);
+    }
+
     /// <summary>The background of the preview strip: it sits on the card, with no fill of its own.</summary>
     private static Rgb Strip(ThemeColours theme)
     {

@@ -2505,7 +2505,8 @@ merge, split by pitch). A merge keeps every note at its height, with its harmoni
 splitting) shows only when songs are cut.
 **Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
 all tracks, or the tracks you type in **These tracks**.
-A track's family comes from its sound, but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
+A track's family comes from its sound (a "Choir Aahs" sound is a synth pad, and a track named choir on a voice sound
+is one too), but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
 or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the "voice"
 synth sound.
 
@@ -2665,8 +2666,8 @@ Tick **MusicXML as .xml** under **File types** (the line under the songs folder 
 
 **Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
-and nothing is written for it. Songs in low tunings with high solos fail most often. Try **Same frets** under
-**Retune**, or a different key or tuning. See [Move every song to one key](#move-every-song-to-one-key).
+and nothing is written for it. Songs in low tunings with high solos fail most often. For a move to another key try
+**Same frets** under **Retune**, or another key; for a retune choose a tuning that is not higher than the song's own. See [Move every song to one key](#move-every-song-to-one-key).
 
 **What does "Same music as Part 9" mean?** The part has exactly the same music as Part 9, so it is left out and you
 practice that riff once. The part is shown as skipped, not as an error. The file named after "saved as" holds that music.

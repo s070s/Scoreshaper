@@ -41,7 +41,7 @@ public static class ResultSentences
         {
             SplitMethod.WholeSong => "every song stays in one part.",
             SplitMethod.EveryNBars => $"every song is cut into parts of {Count(split.BarsPerPart, "bar")}.",
-            SplitMethod.EveryNBeats => $"every bar is cut into pieces of {Count(split.BeatsPerPart, "beat")}.",
+            SplitMethod.EveryNBeats => $"bars are cut into pieces of {Count(split.BeatsPerPart, "beat")}; beats left over stay with the piece before them.",
             SplitMethod.BySections => "every song is cut where a section starts (verse, chorus ...).",
             SplitMethod.ByRepeats => "every section between repeat signs becomes a part.",
             SplitMethod.EqualParts => $"every song is cut into {Count(split.NumberOfParts, "part")} of about the same length.",

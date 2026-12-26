@@ -115,6 +115,10 @@ public static class SettingsValidator
         {
             problems.Add(new(Field, "Choose your songs folder (step 1, Your songs); it must exist.", IsMissingInput: true));
         }
+        else if (IsOnlyAName(input))
+        {
+            problems.Add(new(Field, $"The songs folder cannot be used: {NotAWholePath}. Choose another folder."));
+        }
         else if (File.Exists(input))
         {
             problems.Add(new(Field, "That is a song file; choose the folder that holds it."));
@@ -123,6 +127,15 @@ public static class SettingsValidator
         {
             problems.Add(new(Field, "The songs folder does not exist. Choose the folder that holds your songs."));
         }
+    }
+
+    private const string NotAWholePath = @"it is not a whole path with its drive, such as C:\Music\My riffs";
+
+    /// <summary>True for a songs folder such as "My riffs"; a drive alone ("E:") is taken as it is.</summary>
+    private static bool IsOnlyAName(string folder)
+    {
+        bool isDriveAlone = folder.Length == 2 && folder[1] == Path.VolumeSeparatorChar;
+        return !isDriveAlone && !Path.IsPathFullyQualified(folder);
     }
 
     /// <summary>A save folder that does not exist yet is fine on a drive that is there: the run creates it.</summary>
@@ -138,6 +151,12 @@ public static class SettingsValidator
     /// <summary>Why the folder can never be made or written to, or "" when it exists or can be created.</summary>
     private static string SaveFolderProblem(string folder)
     {
+        // Windows would complete a name with the folder the app was started in: nobody chose that place.
+        if (!Path.IsPathFullyQualified(folder))
+        {
+            return NotAWholePath;
+        }
+
         string fullPath;
         try
         {

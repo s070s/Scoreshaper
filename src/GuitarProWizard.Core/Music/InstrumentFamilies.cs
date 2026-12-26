@@ -15,11 +15,11 @@ public enum InstrumentFamily { Guitars, Bass, Drums, Keys, Vocals, Strings, Wind
 public static class InstrumentFamilies
 {
     // Name parts that mean a singer anywhere in the name ("Lead Vocals", "Voice 2 (Axl, Izzy, Duff)", "Backing Vox").
-    // "Choir" is left out: in these files it is nearly always a keyboard choir pad.
-    private static readonly string[] VocalNameParts = ["vocal", "voice", "vox", "singer", "gesang", "вокал", "φωνή", "φωνη"];
+    // "Choir" is left out: in these files it is nearly always a keyboard choir pad (see ChoirWords).
+    private static readonly string[] VocalNameParts = ["vocal", "voice", "vox", "singer", "gesang", "vokal", "vokál", "вокал", "φωνή", "φωνη"];
 
     // Short names that mean a singer only as a whole word ("Voc.", "BV 1", "Voz"); "Vocoder" or "Chanting" do not count.
-    private static readonly string[] VocalNameWords = ["voc", "bv", "bvs", "bgv", "voz", "voix", "voce", "canto", "chant", "coro"];
+    private static readonly string[] VocalNameWords = ["voc", "bv", "bvs", "bgv", "voz", "voix", "voce", "canto", "chant", "coro", "coros"];
 
     // Name parts that name an instrument ("Lead Guitar", "Rhythm", "Keyboard 2"): such a track keeps its sound's family.
     private static readonly string[] InstrumentNameParts = ["guitar", "gitar", "chitarra", "bass", "drum", "piano", "keyboard", "synth", "rhythm"];
@@ -29,6 +29,13 @@ public static class InstrumentFamilies
         // Sound layers ("Background", "Pad", "Ambient FX") are synths or effects even when they use the voice sound;
         // a singer's track says so ("Background Vocals"), and vocal words are checked first.
         "background", "pad", "pads", "ambient", "ambience", "atmo", "atmosphere", "fx", "sfx", "effects"];
+
+    // On a choir or voice sound this word names a keyboard sound, as an instrument name does.
+    private static readonly string[] ChoirWords = ["choir"];
+
+    // General MIDI 53 to 55 (numbered from 0: 52 Choir Aahs, 53 Voice Oohs, 54 Synth Voice).
+    private const int FirstChoirProgram = 52;
+    private const int LastChoirProgram = 54;
 
     // General MIDI 85 "Lead 6 (voice)" sits among the synth sounds, but Guitar Pro files mostly use it for the singer.
     private const int VoiceLeadProgram = 85;
@@ -41,13 +48,14 @@ public static class InstrumentFamilies
 
     // General MIDI program groups: last program number of each group and its family.
     // 0-23 piano, chromatic percussion, organ; 24-31 guitar; 32-39 bass; 40-51 strings and ensembles;
-    // 52-54 choir and voice; 55 orchestra hit; 56-79 brass, reed, pipe; 80-103 synth; 104-127 ethnic, percussive, effects.
+    // 52 choir pad; 53-54 voice; 55 orchestra hit; 56-79 brass, reed, pipe; 80-103 synth; 104-127 ethnic, percussive, effects.
     private static readonly (int LastProgram, InstrumentFamily Family)[] ProgramGroups =
     [
         (23, InstrumentFamily.Keys),
         (31, InstrumentFamily.Guitars),
         (39, InstrumentFamily.Bass),
         (51, InstrumentFamily.Strings),
+        (52, InstrumentFamily.Synth),
         (54, InstrumentFamily.Vocals),
         (55, InstrumentFamily.Other),
         (79, InstrumentFamily.Winds),
@@ -81,7 +89,16 @@ public static class InstrumentFamilies
 
         int program = (int)track.PlaybackInfo.Program;
         var soundFamily = OfProgram(program);
-        if (soundFamily == InstrumentFamily.Vocals || NameHas(name, InstrumentNameParts, InstrumentNameWords))
+        bool isVoiceSound = program is >= FirstChoirProgram and <= LastChoirProgram or VoiceLeadProgram;
+        bool namesInstrument = NameHas(name, InstrumentNameParts, InstrumentNameWords)
+            || (isVoiceSound && NameHas(name, [], ChoirWords));
+        if (namesInstrument && isVoiceSound)
+        {
+            // Sung words still say it is a singer; else it is a keyboard or a sound layer.
+            return SingsLyrics(track) ? InstrumentFamily.Vocals : InstrumentFamily.Synth;
+        }
+
+        if (namesInstrument || soundFamily == InstrumentFamily.Vocals)
         {
             return soundFamily;
         }

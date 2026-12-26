@@ -316,6 +316,15 @@
                 <Trigger Property="IsMouseOver" Value="True">
                   <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 </Trigger>
+                <!-- Contrast theme: the colour of the word alone does not set the chosen one apart. -->
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsCurrent}" Value="True" />
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter TargetName="Chip" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                  <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                </MultiDataTrigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
                 </Trigger>
@@ -500,6 +509,16 @@
                   <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                   <Setter Property="FontWeight" Value="SemiBold" />
                 </Trigger>
+                <!-- Contrast theme: the colour of the word alone does not set the chosen one apart. -->
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                  <Setter TargetName="Tint" Property="Visibility" Value="Collapsed" />
+                  <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                </MultiDataTrigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
                 </Trigger>
@@ -602,6 +621,16 @@
                   <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
                   <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 </Trigger>
+                <!-- Contrast theme: the colour of the word alone does not set the chosen one apart. -->
+                <MultiDataTrigger>
+                  <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                  </MultiDataTrigger.Conditions>
+                  <Setter TargetName="Surface" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                  <Setter TargetName="Tint" Property="Visibility" Value="Collapsed" />
+                  <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                </MultiDataTrigger>
                 <Trigger Property="IsEnabled" Value="False">
                   <Setter Property="Opacity" Value="0.5" />
                 </Trigger>

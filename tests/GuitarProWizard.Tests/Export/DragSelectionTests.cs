@@ -418,4 +418,62 @@ public sealed class DragSelectionTests : IDisposable
 
         Assert.Equal(100, paths.Distinct().Count());
     }
+
+    /// <summary>A song row or part row that remembers the run it comes from.</summary>
+    private static DragRow Of(DragRow row, DragJob job) => row with { Job = job };
+
+    private static WizardSettings TwoSemitonesUp(WizardSettings settings)
+    {
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+        return settings;
+    }
+
+    [Fact]
+    public void Collect_SongsOfTwoRuns_EachHasTheChangesOfItsOwnRun()
+    {
+        var earlier = Settings();
+        var later = TwoSemitonesUp(Settings());
+        var first = RunSong(earlier, "first.gp");
+        var second = RunSong(later, "second.gp");
+
+        var list = DragSelection.Collect([Of(SongRow(first), JobOf(earlier)), Of(SongRow(second), JobOf(later))], JobOf(later));
+
+        Assert.Equal(2, list.Paths.Count);
+        Assert.Equal(PartsEndToEnd(first), MidiNotes.Of(File.ReadAllBytes(list.Paths[0])));
+        Assert.Equal(PartsEndToEnd(second), MidiNotes.Of(File.ReadAllBytes(list.Paths[1])));
+    }
+
+    [Fact]
+    public void Collect_APartFromAnEarlierSaveFolder_CanStillBeDragged()
+    {
+        var earlier = Settings(change => change.Output.Format = OutputFormat.GuitarPro);
+        var report = RunSong(earlier, "song.gp");
+        string newSaveFolder = Path.Combine(temp.Path, "out2");
+        Directory.CreateDirectory(newSaveFolder);
+        var newJob = new DragJob(Settings(), newSaveFolder, DateTime.UtcNow);
+
+        var list = DragSelection.Collect([Of(PartRow(report, 0), JobOf(earlier))], newJob);
+
+        Assert.Equal("", list.LeftOutText);
+        Assert.StartsWith(DragFolder, list.Paths.Single());
+    }
+
+    [Fact]
+    public void Collect_PartsOfTwoRuns_AreJoinedWithTheGapOfNow_InTheSaveFolderOfTheFirstPart()
+    {
+        var earlier = Settings();
+        var first = RunSong(earlier, "first.gp");
+        var second = RunSong(earlier, "second.gp");
+        var newJob = new DragJob(Settings(), Path.Combine(temp.Path, "out2"), DateTime.UtcNow);
+
+        var list = DragSelection.Collect([Of(PartRow(first, 0), JobOf(earlier)), Of(PartRow(second, 0), newJob)], newJob, gapBars: 2);
+
+        string joined = list.Paths.Single();
+        Assert.Equal(DragFolder, Path.GetDirectoryName(joined));
+        var secondPart = MidiNotes.Of(File.ReadAllBytes(MidiOfPart(second, 0)));
+        var expected = MidiNotes.Of(File.ReadAllBytes(MidiOfPart(first, 0)))
+            .Concat(MidiNotes.Shifted(secondPart, (long)(BarsPerPart + 2) * BarTicks));
+        Assert.Equal(MidiNotes.Sorted(expected), MidiNotes.Of(File.ReadAllBytes(joined)));
+    }
 }

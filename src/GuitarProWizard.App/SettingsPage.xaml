@@ -238,7 +238,7 @@
                         <TextBlock Text="beats" VerticalAlignment="Center" />
                       </StackPanel>
                       <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap"
-                                 Text="Cut every bar into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Parts never cross a bar line, and a held note is never cut." />
+                                 Text="Cuts bars into pieces of a few beats, for short practice parts. A beat is a quarter note (a dotted quarter in 6/8, 9/8 and 12/8). Beats left over at the end of a bar stay with the piece before them, so a 3/4 bar is not cut into 2 beats. Inside a bar a held note is never cut; at a bar line every part ends." />
                       <TextBlock Style="{StaticResource ErrorText}" Text="{Binding Errors[Split.BeatsPerPart]}" />
                     </StackPanel>
                   </RadioButton>

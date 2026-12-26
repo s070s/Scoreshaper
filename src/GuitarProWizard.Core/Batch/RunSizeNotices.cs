@@ -76,7 +76,7 @@ public static partial class RunSizeNotices
             return "";
         }
 
-        return $"Held notes are never cut: {Count(cuts, "cut")} in {Count(songs, "song")} {(cuts == 1 ? "was" : "were")} left out, so those parts are longer than the beats you asked for.";
+        return $"Held notes inside a bar are not cut: {Count(cuts, "cut")} in {Count(songs, "song")} {(cuts == 1 ? "was" : "were")} left out, so those parts are longer than the beats you asked for.";
     }
 
     private static int CutsLeftOutIn(string warning)

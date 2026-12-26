@@ -23,6 +23,9 @@ public sealed class LookSettings
 /// <summary>A colour as three bytes, so the Core needs no drawing library.</summary>
 public readonly record struct Rgb(byte Red, byte Green, byte Blue);
 
+/// <summary>The Windows colours a contrast theme uses in place of the accent colour.</summary>
+public enum ContrastRole { Highlight, LinkColour, HighlightText }
+
 /// <summary>What each Look choice means: which theme file, which colour, whether things move. The window only applies these answers.</summary>
 public static class LookChoices
 {
@@ -30,6 +33,22 @@ public static class LookChoices
     public const string FluentHighContrast = "Fluent.HC.xaml";
     public const string FluentLight = "Fluent.Light.xaml";
     public const string FluentDark = "Fluent.Dark.xaml";
+
+    /// <summary>
+    /// The accent brushes the app sets under a contrast theme. The three button colours are not among them: the theme's own
+    /// table has a readable pair for each state.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, ContrastRole> ContrastBrushes = new Dictionary<string, ContrastRole>
+    {
+        ["AccentFillColorDefaultBrush"] = ContrastRole.Highlight,
+        ["AccentFillColorSecondaryBrush"] = ContrastRole.Highlight,
+        ["AccentFillColorTertiaryBrush"] = ContrastRole.Highlight,
+        // The highlight colour is made as a ground; text on the window takes the colour Windows keeps for links.
+        ["AccentTextFillColorPrimaryBrush"] = ContrastRole.LinkColour,
+        ["AccentTextFillColorSecondaryBrush"] = ContrastRole.LinkColour,
+        ["AccentTextFillColorTertiaryBrush"] = ContrastRole.LinkColour,
+        ["TextOnAccentFillColorPrimaryBrush"] = ContrastRole.HighlightText,
+    };
 
     /// <summary>ScoreShaper blue: the one blue of the logo, in the two strengths that read well on white and on dark grey.</summary>
     public static readonly Rgb BlueOnLight = new(0x00, 0x67, 0xC0);

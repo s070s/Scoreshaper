@@ -149,13 +149,20 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     public string SourcePath { get; init; } = "";
     public string RelativePath { get; init; } = "";
 
+    /// <summary>The run that made the row; null while that run still goes on.</summary>
+    public DragJob? DragJob { get; init; }
+
     /// <summary>The part's number in its song (0 on a song row and on a part left out as a repeat); a joined file is named from the numbers.</summary>
     public int PartNumber { get; init; }
 
     /// <summary>The row as dragging sees it: a song row stands for its whole song, a part row for its status, the files it wrote and its number.</summary>
-    public DragRow ToDragRow() => IsSongRow
-        ? DragRow.ForSong(FileState, SourcePath, RelativePath)
-        : new DragRow(FileState, OutputPaths, SourcePath, RelativePath, PartNumber);
+    public DragRow ToDragRow()
+    {
+        DragRow row = IsSongRow
+            ? DragRow.ForSong(FileState, SourcePath, RelativePath)
+            : new DragRow(FileState, OutputPaths, SourcePath, RelativePath, PartNumber);
+        return row with { Job = DragJob };
+    }
 
     /// <summary>"" when Play can play this row, otherwise the plain reason (the Play button's tooltip).</summary>
     public string WhyNotPlayable { get; init; } = "";
@@ -235,6 +242,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         {
             File = DisplayName(file),
             IsSongRow = true,
+            DragJob = file.DragJob,
             SourcePath = file.SourcePath,
             RelativePath = file.RelativePath,
             FileState = file.Status,
@@ -258,6 +266,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     private static ResultRow FromPart(ReportRow row, PartReport part) => new()
     {
         File = DisplayName(row.File),
+        DragJob = row.File.DragJob,
         SourcePath = row.File.SourcePath,
         RelativePath = row.File.RelativePath,
         PartNumber = part.PartNumber,
