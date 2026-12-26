@@ -257,6 +257,10 @@ Editing
 - When several keys fit equally well, "Song key" takes the one the notes centre on, and Harmonize names it.
 - "Find scale of selection" no longer puts 8-tone scales first just because they hold a few passing notes.
 - With "Multi-bar rests" off, every empty bar is drawn, also in songs saved with them on.
+- A technique mark now works on the note under the cursor when nothing is selected.
+- Ghost note can be chosen from the menus on a drum track.
+- Finger numbers are now printed as you type them, whatever strings the track has.
+- Going to Start or Audio no longer warns about losing changes, because the song stays open.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -577,6 +581,7 @@ Files
 - The text tab keeps the slides, hammer-ons, pull-offs, bends and vibrato of held notes, with the right slide direction.
 - A notice says how many second-voice notes a text tab could not hold, and in which bar the first one is.
 - A text tab holds every tab staff of a track, each under its own heading.
+- A song opened from a phone or a zip program is marked as a temporary copy, and Save asks where to keep it.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -748,6 +753,7 @@ Windows
 - After Stop, All settings reads tunings, keys and tracks again when you open the page the next time.
 - The Tuner shows the buttons of all strings, also with eight to ten of them.
 - A screen reader says whether the string is too high, too low or in tune.
+- On small screens the Editor hides the header and the overview strip, so the music and piano roll have room.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
