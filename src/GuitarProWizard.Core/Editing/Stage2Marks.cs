@@ -220,15 +220,24 @@ public sealed class Stage2Marks
         foreach (var bar in staff.Bars)
         {
             int barNumber = (int)bar.Index + 1;
-            // A Guitar Pro file keeps no beat of a voice the bar does not use, so a mark on one cannot be lost.
-            foreach (var voice in bar.Voices.Where(voice => !BarRebuild.IsUnused(voice)))
+            foreach (var voice in bar.Voices)
             {
+                bool isUnused = BarRebuild.IsUnused(voice);
                 int plain = 0;
                 int grace = 0;
                 foreach (var beat in voice.Beats)
                 {
                     string beatKey = beat.GraceType == GraceType.None ? $"b{plain++}" : $"g{grace++}";
-                    ReadBeat(beat, $"{staffKey}.r{barNumber}.v{voice.Index}.{beatKey}", barNumber);
+                    string place = $"{staffKey}.r{barNumber}.v{voice.Index}.{beatKey}";
+                    if (isUnused)
+                    {
+                        // A Guitar Pro file keeps no beat of a voice the bar does not use: a playing mark there has no note to lose, but words do get lost.
+                        PutWords(beat, place, barNumber);
+                    }
+                    else
+                    {
+                        ReadBeat(beat, place, barNumber);
+                    }
                 }
             }
         }
@@ -281,12 +290,6 @@ public sealed class Stage2Marks
         }
 
         PutText($"{key}.brush", "brush or arpeggio", bar, beat.BrushType == BrushType.None ? null : $"{beat.BrushType} {Number(beat.BrushDuration)}");
-        PutText($"{key}.text", beat.IsEmpty ? EmptyBeatTextName : "free text", bar, beat.Text);
-        if (beat.Lyrics is { } lyrics && lyrics.Any(line => !string.IsNullOrEmpty(line)))
-        {
-            Put($"{key}.lyrics", "lyrics", bar, string.Join("|", lyrics));
-        }
-
         if (beat.WhammyBarType != WhammyType.None)
         {
             Put($"{key}.whammy", "whammy bar", bar, Points(beat.WhammyBarPoints)); // not the type's name: alphaTab names a curve again on reading (Custom becomes Dip or Dive)
@@ -300,6 +303,18 @@ public sealed class Stage2Marks
             {
                 Put($"{key}.buzz", BuzzRollName, bar, tremolo.Style.ToString());
             }
+        }
+
+        PutWords(beat, key, bar);
+    }
+
+    /// <summary>The text, lyrics and chord name of the beat.</summary>
+    private void PutWords(Beat beat, string key, int bar)
+    {
+        PutText($"{key}.text", beat.IsEmpty ? EmptyBeatTextName : "free text", bar, beat.Text);
+        if (beat.Lyrics is { } lyrics && lyrics.Any(line => !string.IsNullOrEmpty(line)))
+        {
+            Put($"{key}.lyrics", "lyrics", bar, string.Join("|", lyrics));
         }
 
         if (beat.Chord is { } chord && (beat.IsEmpty || chord.Strings.All(fret => fret < 0)))
