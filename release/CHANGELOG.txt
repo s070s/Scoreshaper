@@ -192,6 +192,12 @@ Editing
 - Repeat last tool works on the cursor's bar and ignores tools that changed nothing.
 - Deleting bars or making parts keeps the sustain pedal right in the bars that stay.
 - The colours of voices 2 to 4 are now easy to read in both the light and the dark look.
+- Undo of Merge tracks as voices, and redo of Add track, keep the tracks in their parts and keep the track colour.
+- Undo, paste and copy in MusicXML songs with slurs no longer leave bars that cannot be drawn.
+- A new capo asks Keep the sound, Keep the frets or Cancel.
+- Letters and shortcuts no longer change the song behind an open menu.
+- A value still being typed in Details stays with its own track and bar.
+- The screen reader names the notes of the beat, and Up and Down also reach notes outside the key.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -386,6 +392,7 @@ Files
 - A second sustain pedal in the same bar is no longer lost on saving.
 - A song made from audio is saved in the songs folder chosen at the time you save.
 - Print and Export show their progress and can be cancelled.
+- A chosen 3 or 4 bars per line and Every bar are remembered; the 4 that Guitar Pro writes by itself now counts as Auto.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
