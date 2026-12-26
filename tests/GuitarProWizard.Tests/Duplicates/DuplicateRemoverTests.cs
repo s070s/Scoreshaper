@@ -248,4 +248,100 @@ public class DuplicateRemoverTests
         Assert.Equal("Part 2", parts[0].SameAs);
         Assert.False(parts[1].IsDropped);
     }
+
+    [Theory]
+    [InlineData(KeepWhichCopies.First, "0 1 2 3 8")]
+    [InlineData(KeepWhichCopies.Last, "0 4 8 9 10 11")]
+    public void RemoveRepeats_TheCopyThatStaysServesAsTheEarlierCopyAgain(KeepWhichCopies keep, string keptBars)
+    {
+        // Bars 1-4 come back once whole and later only as bars 2-4.
+        var match = Settings(2, 4);
+        var analysis = Analysis(TestSongs.FromBarFrets(1, 2, 3, 4, 1, 2, 3, 4, 5, 2, 3, 4), match);
+        var duplicates = new DuplicateSettings { Keep = keep };
+
+        var result = DuplicateRemover.RemoveRepeats(Enumerable.Range(0, 12).ToList(), analysis, match, duplicates);
+
+        Assert.Equal(keptBars, string.Join(" ", result.KeptBars));
+    }
+
+    [Theory]
+    [InlineData("1 2 3 4 5 1 2 3 4 6", "0 1 2 3 4 9")]
+    [InlineData("5 1 2 3 4 6 1 2 3 4", "0 1 2 3 4 5")]
+    public void RemoveRepeats_BelowFullSimilarity_ABarWithOtherMusicIsNotCarriedAlong(string frets, string keptBars)
+    {
+        var match = Settings(1, 8);
+        match.SimilarityPercent = 75;
+        var analysis = Analysis(TestSongs.FromBarFrets(frets.Split(' ').Select(int.Parse).ToArray()), match);
+
+        var result = DuplicateRemover.RemoveRepeats(Enumerable.Range(0, 10).ToList(), analysis, match, new DuplicateSettings());
+
+        Assert.Equal(keptBars, string.Join(" ", result.KeptBars));
+    }
+
+    [Fact]
+    public void RemoveAfterSplitting_BelowFullSimilarity_PartsThatDifferInOneWholeBarAreBothWritten()
+    {
+        var match = Settings(1, 4);
+        match.SimilarityPercent = 75;
+        var analysis = Analysis(TestSongs.FromBarFrets(1, 2, 3, 4, 1, 2, 3, 9), match);
+        PartPlan[] parts = [new PartPlan { PartNumber = 1, Bars = [0, 1, 2, 3] }, new PartPlan { PartNumber = 2, Bars = [4, 5, 6, 7] }];
+
+        DuplicateRemover.RemoveAfterSplitting(parts, analysis, match, new DuplicateSettings(), insideParts: false);
+
+        Assert.Equal("", parts[1].SameAs);
+    }
+
+    // Every N beats: two pieces for each bar, so piece 0 and 1 are bar 1.
+    private static readonly string[] HalfBars =
+        ["beats 1-2", "beats 3-4", "beats 1-2", "beats 3-4", "beats 1-2", "beats 3-4", "beats 1-2", "beats 3-4"];
+
+    private static void AssertNamedInPieces(string notes, string details, string[] labels, params RemovedRepeat[] copies)
+    {
+        // The first label comes once in each bar.
+        int piecesInABar = labels.Length / labels.Count(label => label == labels[0]);
+
+        Assert.Equal(notes, RemovedRepeat.Summarize(copies, piece => piece / piecesInABar, labels));
+        Assert.Equal(details, string.Join("; ", RemovedRepeat.DescribeMerged(copies, piece => piece / piecesInABar, labels)));
+    }
+
+    [Fact]
+    public void Pieces_AWholeBarInTwoPiecesIsOneBar()
+    {
+        AssertNamedInPieces("2 pieces left out: 1 repeat of bar 1", "bar 2 left out (copy of bar 1)",
+            HalfBars, new RemovedRepeat([2, 3], [0, 1], ""));
+    }
+
+    [Fact]
+    public void Pieces_AWholeBarInFourPiecesIsOneBar()
+    {
+        string[] beats = ["beat 1", "beat 2", "beat 3", "beat 4", "beat 1", "beat 2", "beat 3", "beat 4"];
+
+        AssertNamedInPieces("4 pieces left out: 1 repeat of bar 1", "bar 2 left out (copy of bar 1)",
+            beats, new RemovedRepeat([4, 5, 6, 7], [0, 1, 2, 3], ""));
+    }
+
+    [Fact]
+    public void Pieces_HalfABarIsNamedWithItsBeats()
+    {
+        AssertNamedInPieces("1 piece left out: 1 repeat of bar 1 (beats 1-2)", "bar 2 (beats 1-2) left out (copy of bar 1 (beats 1-2))",
+            HalfBars, new RemovedRepeat([2], [0], ""));
+    }
+
+    [Fact]
+    public void Pieces_ABlockAcrossABarLineIsNamedByItsFirstAndLastPlace()
+    {
+        AssertNamedInPieces(
+            "2 pieces left out: 1 repeat of bar 1 (beats 3-4) to bar 2 (beats 1-2)",
+            "bar 3 (beats 3-4) to bar 4 (beats 1-2) left out (copy of bar 1 (beats 3-4) to bar 2 (beats 1-2))",
+            HalfBars, new RemovedRepeat([5, 6], [1, 2], ""));
+    }
+
+    [Fact]
+    public void Pieces_TwoHalvesOfOneBarAreTwoBlocks()
+    {
+        AssertNamedInPieces(
+            "2 pieces left out: 1 repeat of bar 1 (beats 1-2), 1 repeat of bar 1 (beats 3-4)",
+            "bar 2 (beats 1-2) left out (copy of bar 1 (beats 1-2)); bar 2 (beats 3-4) left out (copy of bar 1 (beats 3-4))",
+            HalfBars, new RemovedRepeat([2], [0], ""), new RemovedRepeat([3], [1], ""));
+    }
 }

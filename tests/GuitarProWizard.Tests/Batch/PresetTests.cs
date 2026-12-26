@@ -291,4 +291,31 @@ public sealed class PresetTests : IDisposable
     [InlineData(BuiltInPresets.PrintableSheetsPerInstrumentPresetName, SectionLengthSentence)]
     public void PresetDescriptions_SayWhatChangesTheResult(string preset, string sentence) =>
         Assert.Contains(sentence, PresetGuide.Describe(preset).Description, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData(BuiltInPresets.PrintableSheetsPerInstrumentPresetName)]
+    [InlineData(BuiltInPresets.FilesPerInstrumentPresetName)]
+    public void FilesPerFamily_SavedBeforeSilentPartsWereLeftOut_OpenWithThemLeftOut(string preset)
+    {
+        var saved = BuiltInPresets.Create(preset);
+        saved.Split.LeaveOutSilentParts = false;
+        new SettingsStore(temp.Path).SaveLast(saved);
+
+        var loaded = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.True(loaded.Split.LeaveOutSilentParts);
+        Assert.Equal(preset, loaded.PresetName);
+        Assert.Contains("Parts without a note are left out.", PresetGuide.Describe(preset).Description);
+    }
+
+    [Fact]
+    public void CustomSettings_KeepSilentParts()
+    {
+        var saved = BuiltInPresets.Create(BuiltInPresets.FilesPerInstrumentPresetName);
+        saved.PresetName = BuiltInPresets.CustomPresetName;
+        saved.Split.LeaveOutSilentParts = false;
+        new SettingsStore(temp.Path).SaveLast(saved);
+
+        Assert.False(new SettingsStore(temp.Path).LoadLast().Split.LeaveOutSilentParts);
+    }
 }

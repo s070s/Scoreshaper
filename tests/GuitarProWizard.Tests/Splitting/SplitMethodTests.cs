@@ -520,4 +520,25 @@ public class SplitMethodTests
 
         Assert.False(BarInfoReader.Read(score)[0].IsAnacrusis);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ByRepeats_ABlockLeftOutStillCuts(bool isTwoBlocks)
+    {
+        var analysis = Analysis(14);
+        analysis.RepeatBlocks = isTwoBlocks ? [new RepeatBlock(4, 5, 2), new RepeatBlock(6, 7, 2)] : [new RepeatBlock(4, 7, 2)];
+
+        var result = Splitter.Split(analysis, [0, 1, 2, 3, 8, 9, 10, 11, 12, 13], Settings(SplitMethod.ByRepeats));
+
+        Assert.Equal([4, 6], PartSizes(result));
+    }
+
+    [Fact]
+    public void ByRepeats_AHoleWithoutABlockInItMakesNoCut()
+    {
+        var result = Splitter.Split(Analysis(10), [0, 1, 4, 5, 6, 7, 8, 9], Settings(SplitMethod.ByRepeats));
+
+        Assert.Equal([8], PartSizes(result));
+    }
 }

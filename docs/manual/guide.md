@@ -277,7 +277,7 @@ file type. The music is the notes, how they are played, the time signatures, tem
 of the tracks and empty tracks do not matter. A song is only left out for a song whose files are saved: when that one fails, is filtered out or saves nothing,
 the next one is written. Songs come in the order of their names, with exact copies and files named like a copy (`Song (1)`,
 `Song - Copy`, `Song copy` next to `Song`) after the others; **Also across songs** uses the same order. **Write catalogue** makes `catalog.html` and `catalog.csv` with key, tuning, tempo, length, techniques and
-difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading.
+difficulty level (1–10) for every song; the HTML page has a search box and sorts by a click on a column heading, or with the keyboard (Tab to a heading, then Enter or Space); a line says how many songs a search leaves.
 **Filters** process only songs with the chosen tunings, keys, tempo or level; empty or 0 means any. A key is
 written like C/Am (a major key and its relative minor share the notes, so both match the same songs); C major, A minor and C-Am still work. A tuning that no song has is named in a notice, with the tunings your songs do have.
 
@@ -2501,7 +2501,7 @@ found from the music are used by By sections and to choose where a long part is 
 
 **Repeats** – music that comes back inside a song is a repeat (P1, P2 … in the results). **Match by** compares notes
 and rhythm (pitch and timing only) or exact (also playing techniques and dynamics); **Match transposed** and
-**Match octaves** also count the same music moved up or down; **How alike** (50–100%) is how many of the notes must
+**Match octaves** also count the same music moved up or down; **How alike** (50–100%) is how many of the notes of each bar must
 match, and 100% means exactly the same notes. Leaving out repeats always compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
 repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **Remove** chooses what is left out:
 **Off**, **Repeated bars** (repeated bars in the whole song, before cutting), **Repeated parts** (whole parts that sound like
@@ -2520,7 +2520,7 @@ the cuts, one file for all tracks or per track or family, and track changes (rem
 merge, split by pitch). A merge keeps every note at its height, with its harmonics, ties, slides and hammer-ons; when a note cannot stay like that on the first track’s strings, the message names its bar and nothing is merged. A voice that plays the same as an earlier one is written once, and a note says in how many bars. Split by pitch takes the slide or hammer-on off a note whose next note went to the other track, and says how many. The merged track plays the first track’s sound, volume and pan, a percent sign (repeat the bar before) that not every merged track has is written out as its notes, and a text, chord name or lyrics on a rest stay while the bar has a free voice. The drop-down names are Remove, Keep only, Copy, Rename, Reorder, Merge and Split by pitch. Each track change reads as a numbered sentence ("1. Remove tracks Drums"); **When** (before or after
 splitting) shows only when songs are cut.
 **Look for repeats in** chooses the tracks that are searched for sections, empty bars and repeats: the saved tracks,
-all tracks, or the tracks you type in **These tracks**.
+all tracks, or the tracks you type in **These tracks**. With the saved tracks and one set of files per track or family, all of them share the song's sections, so Section B is the same music on every sheet.
 A track's family comes from its sound (a "Choir Aahs" sound is a synth pad, and a track named choir on a voice sound
 is one too), but a track counts as Vocals when its name says so (Vocals, Voice, Vox, Voc.),
 or when its name names no instrument and it plays one note at a time with lyrics under most notes or uses the "voice"

@@ -32,9 +32,13 @@ public sealed class PlanException(string message) : Exception(message);
 /// <summary>Pipeline steps 4–7 (spec section 11): analyze, remove duplicates, split.</summary>
 public static class SongPlanner
 {
-    public static SongJob Plan(Score score, BarPool pool, TrackGroup group, WizardSettings settings)
+    /// <param name="comparingMusic">Every N beats: the music to compare when it is not read from the cut song itself.</param>
+    /// <param name="sharedSections">The sections all output files of the song have in common; null = found for this group.</param>
+    public static SongJob Plan(
+        Score score, BarPool pool, TrackGroup group, WizardSettings settings,
+        SongMusic? comparingMusic = null, List<Analysis.Section>? sharedSections = null)
     {
-        var analysis = Analyze(score, pool, group, settings);
+        var analysis = Analyze(score, pool, group, settings, comparingMusic, sharedSections);
         var families = group.TrackIndexes.Select(index => InstrumentFamilies.Of(score.Tracks[index])).ToList();
         var job = new SongJob { Group = group, Analysis = analysis, TrackFamilies = families };
         var removedOnPurpose = new HashSet<int>();
@@ -80,6 +84,35 @@ public static class SongPlanner
         return job;
     }
 
+    /// <summary>
+    /// A section is a place in the song, so when "Look for repeats in" is the saved tracks and they go into more than
+    /// one file, the sections are found once from all of them. Null = each group has its own list.
+    /// </summary>
+    public static List<Analysis.Section>? FindSharedSections(Score score, BarPool pool, IReadOnlyList<TrackGroup> groups, WizardSettings settings)
+    {
+        if (groups.Count < 2 || settings.Tracks.AnalysisMode != AnalysisTracksMode.OutputTracks)
+        {
+            return null;
+        }
+
+        var allSavedTracks = new TrackGroup("", groups.SelectMany(group => group.TrackIndexes).Order().ToList());
+        return Analyze(score, pool, allSavedTracks, settings, null, null).Sections;
+    }
+
+    /// <summary>
+    /// Every N beats, before the song is cut: the music of the tracks "Look for repeats in" names, which the cut copy no
+    /// longer holds. Null when they are the saved tracks.
+    /// </summary>
+    public static SongMusic? ReadComparingMusic(Score score, TrackGroup group, WizardSettings settings)
+    {
+        if (settings.Tracks.AnalysisMode == AnalysisTracksMode.OutputTracks)
+        {
+            return null;
+        }
+
+        return MusicReader.Read(score, ChooseAnalysisTracks(score, group, settings.Tracks), settings.Match.Compare);
+    }
+
     /// <summary>Removes the parts in which the output tracks play no note, numbers the rest again and returns their bars.</summary>
     private static List<int> LeaveOutSilentParts(List<PartPlan> parts, SongAnalysis analysis)
     {
@@ -108,10 +141,11 @@ public static class SongPlanner
         }
     }
 
-    private static SongAnalysis Analyze(Score score, BarPool pool, TrackGroup group, WizardSettings settings)
+    private static SongAnalysis Analyze(
+        Score score, BarPool pool, TrackGroup group, WizardSettings settings, SongMusic? comparingMusic, List<Analysis.Section>? sharedSections)
     {
-        var analysisTracks = ChooseAnalysisTracks(score, group, settings.Tracks);
-        var analysisMusic = MusicReader.Read(score, analysisTracks, settings.Match.Compare);
+        var analysisMusic = comparingMusic
+            ?? MusicReader.Read(score, ChooseAnalysisTracks(score, group, settings.Tracks), settings.Match.Compare);
         var outputMusic = MusicReader.Read(score, group.TrackIndexes, CompareMode.NotesAndRhythm);
         // One matcher per song: Pattern finding, sections and duplicate removal share its bar keys.
         var matcher = new PatternMatcher(analysisMusic, settings.Match);
@@ -126,7 +160,7 @@ public static class SongPlanner
         analysis.EmptyInOutputTracks = EmptyBarFinder.Find(outputMusic);
         analysis.RepeatBlocks = RepeatBlockFinder.Find(pool.BarInfos);
         analysis.Patterns = PatternFinder.Find(analysisMusic, settings.Match, matcher);
-        analysis.Sections = SectionFinder.Find(analysis, settings.Split, settings.Match);
+        analysis.Sections = sharedSections ?? SectionFinder.Find(analysis, settings.Split, settings.Match);
         return analysis;
     }
 

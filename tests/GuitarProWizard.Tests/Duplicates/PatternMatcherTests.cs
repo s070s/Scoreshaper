@@ -165,4 +165,16 @@ public class PatternMatcherTests
         var settings = new MatchSettings { SimilarityPercent = similarityPercent };
         return new PatternMatcher(ReadMusic(score, settings), settings).SameMusic([0], [1]);
     }
+
+    [Fact]
+    public void SimilarityBelowFull_ABlockWhoseBarsEachReachTheShareMatches()
+    {
+        // Every bar of the second block has three of the four notes of its partner.
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 0.6 0.6 0.6 1.6 | 2.6 2.6 2.6 3.6 |");
+        var settings = new MatchSettings { SimilarityPercent = 75 };
+        var matcher = new PatternMatcher(ReadMusic(score, settings), settings);
+
+        Assert.True(matcher.SameMusic([0, 1], [2, 3]));
+    }
 }

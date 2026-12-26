@@ -470,4 +470,39 @@ public sealed class LibraryTests
 
     private static List<string> CsvCells(string line) =>
         line.Trim('"').Split("\",\"").Select(cell => cell.Replace("\"\"", "\"")).ToList();
+
+    [Fact]
+    public void Catalog_WorksWithTheKeyboardAndAScreenReader()
+    {
+        using var temp = new TempFolder("catalogkeys");
+        var facts = SongFacts.Read(TrackSongs.GuitarBassDrums());
+        FileReport[] reports = [new FileReport { RelativePath = "a.gp", Facts = facts }, new FileReport { RelativePath = "b.gp", Facts = facts }];
+
+        CatalogWriter.Write(temp.Path, reports);
+
+        string html = File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName));
+        Assert.Contains("<th scope=\"col\"><button type=\"button\">File</button></th>", html);
+        Assert.DoesNotContain("<th>", html);
+        Assert.Contains("<th scope=\"row\">a.gp</th>", html);
+        Assert.Contains("<table aria-label=\"Song catalogue\">", html);
+        Assert.Contains("<span id=\"count\" role=\"status\">2 songs</span>. Press or click a column heading to sort", html);
+        Assert.Contains("\"No song fits.\"", html);
+        Assert.Contains("`${shown} of ${allSongs}`", html);
+        Assert.Contains("querySelectorAll(\"thead th\")", html);
+        Assert.Contains("heading.querySelector(\"button\").addEventListener(\"click\"", html);
+        Assert.Contains("thead th { background", html);
+        Assert.Contains("thead th::after", html);
+        Assert.Contains("thead th[aria-sort=\"ascending\"]::after", html);
+        Assert.Contains("thead th[aria-sort=\"descending\"]::after", html);
+    }
+
+    [Fact]
+    public void Catalog_OfOneSongSaysOneSong()
+    {
+        using var temp = new TempFolder("catalogone");
+
+        CatalogWriter.Write(temp.Path, [new FileReport { RelativePath = "a.gp" }]);
+
+        Assert.Contains(">1 song</span>", File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName)));
+    }
 }

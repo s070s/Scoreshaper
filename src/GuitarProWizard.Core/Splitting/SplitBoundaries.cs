@@ -21,9 +21,21 @@ public sealed class SplitBoundaries
     public bool StartsSection(int previousBar, int bar) =>
         sectionIndexByBar[bar] != Outside && sectionIndexByBar[bar] != sectionIndexByBar[previousBar];
 
-    /// <summary>True when the bars are in different repeat blocks, or one is inside a block and the other is not.</summary>
-    public bool StartsRepeatBoundary(int previousBar, int bar) =>
-        repeatBlockIndexByBar[bar] != repeatBlockIndexByBar[previousBar];
+    /// <summary>
+    /// True when the bars are in different repeat blocks, one is inside a block and the other is not, or a whole block
+    /// that was left out lay between them.
+    /// </summary>
+    public bool StartsRepeatBoundary(int previousBar, int bar)
+    {
+        int blockIndex = repeatBlockIndexByBar[bar];
+        if (blockIndex != repeatBlockIndexByBar[previousBar])
+        {
+            return true;
+        }
+
+        return blockIndex == Outside
+            && analysis.RepeatBlocks.Any(block => block.StartBar > previousBar && block.EndBar < bar);
+    }
 
     /// <summary>The repeat block that holds both bars, or null.</summary>
     public RepeatBlock? SharedRepeatBlock(int previousBar, int bar)

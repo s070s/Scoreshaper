@@ -326,6 +326,12 @@ public sealed class SettingsStore
             settings.Split.LeaveOutSilentParts = true;
         }
 
+        // The presets with files per family wrote silent parts before. A value changed by hand made the name "Custom".
+        if (BuiltInPresets.NowLeavesOutSilentParts(BuiltInPresets.RenamedTo(presetName) ?? presetName) && settings.Split is not null)
+        {
+            settings.Split.LeaveOutSilentParts = true;
+        }
+
         if (BuiltInPresets.KeepsOldSettings(presetName))
         {
             // The saved values differ from the merged preset, and values that differ from a preset show as Custom.

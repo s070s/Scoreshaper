@@ -384,7 +384,7 @@
               <app:SettingRow Title="Match octaves" Description="The same music moved up or down by whole octaves only.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OctaveCopiesMatch}" />
               </app:SettingRow>
-              <app:SettingRow Title="How alike" Description="How many of the notes must match. 100% = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
+              <app:SettingRow Title="How alike" Description="How many of the notes of each bar must match. 100% = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
                 <StackPanel Orientation="Horizontal">
                   <Slider Width="160" Minimum="{Binding Settings.LowestSimilarityPercent}" Maximum="{Binding Settings.HighestSimilarityPercent}" Ticks="50,75,100" TickPlacement="BottomRight"
                           SmallChange="1" LargeChange="5" VerticalAlignment="Center" Value="{Binding Settings.SimilarityPercent}" AutomationProperties.Name="How alike" />

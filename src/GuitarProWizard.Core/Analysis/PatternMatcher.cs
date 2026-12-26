@@ -60,9 +60,9 @@ public sealed class PatternMatcher : IMusicComparer
             return new BlockMatch(false, 0);
         }
 
-        int shift = ChooseShift([(trackA, trackB)], barsA, barsB);
-        var score = ScoreTracks(trackA, barsA, trackB, barsB, shift);
-        return new BlockMatch(IsSimilarEnough(score.Matched, score.Total), shift);
+        (TrackMusic A, TrackMusic B)[] trackPair = [(trackA, trackB)];
+        int shift = ChooseShift(trackPair, barsA, barsB);
+        return new BlockMatch(EveryBarPairIsSimilar(trackPair, barsA, barsB, shift), shift);
     }
 
     /// <summary>
@@ -134,17 +134,37 @@ public sealed class PatternMatcher : IMusicComparer
 
         // Copies are moved as a whole: every pitched track gets the same shift, so a bass moved by 7 and a guitar
         // moved by 2 are different music.
-        int shift = ChooseShift(Music.Tracks.Select(track => (track, track)).ToList(), barsA, barsB);
-        int matched = 0;
-        int total = 0;
-        foreach (var track in Music.Tracks)
+        var trackPairs = Music.Tracks.Select(track => (A: track, B: track)).ToList();
+        int shift = ChooseShift(trackPairs, barsA, barsB);
+        return new BlockMatch(EveryBarPairIsSimilar(trackPairs, barsA, barsB, shift), shift);
+    }
+
+    /// <summary>
+    /// Each pair of bars reaches the share by itself, all tracks of the pair together: a bar with other music is not
+    /// carried along by equal bars beside it.
+    /// </summary>
+    private bool EveryBarPairIsSimilar(
+        IReadOnlyList<(TrackMusic A, TrackMusic B)> trackPairs, IReadOnlyList<int> barsA, IReadOnlyList<int> barsB, int shift)
+    {
+        for (int offset = 0; offset < barsA.Count; offset++)
         {
-            var score = ScoreTracks(track, barsA, track, barsB, track.IsDrums ? 0 : shift);
-            matched += score.Matched;
-            total += score.Total;
+            int matched = 0;
+            int total = 0;
+            foreach (var (trackA, trackB) in trackPairs)
+            {
+                var notesA = trackA.Bars[barsA[offset]].Notes;
+                var notesB = trackB.Bars[barsB[offset]].Notes;
+                total += Math.Max(notesA.Count, notesB.Count);
+                matched += CountMatchingNotes(notesA, notesB, trackA.IsDrums ? 0 : shift);
+            }
+
+            if (!IsSimilarEnough(matched, total))
+            {
+                return false;
+            }
         }
 
-        return new BlockMatch(IsSimilarEnough(matched, total), shift);
+        return true;
     }
 
     /// <summary>Matched notes can never exceed the smaller note count, so this rules out most blocks cheaply.</summary>
@@ -175,22 +195,6 @@ public sealed class PatternMatcher : IMusicComparer
         }
 
         return matched * FullSimilarityPercent >= Settings.SimilarityPercent * total;
-    }
-
-    private static (int Matched, int Total) ScoreTracks(
-        TrackMusic trackA, IReadOnlyList<int> barsA, TrackMusic trackB, IReadOnlyList<int> barsB, int shift)
-    {
-        int matched = 0;
-        int total = 0;
-        for (int offset = 0; offset < barsA.Count; offset++)
-        {
-            var notesA = trackA.Bars[barsA[offset]].Notes;
-            var notesB = trackB.Bars[barsB[offset]].Notes;
-            total += Math.Max(notesA.Count, notesB.Count);
-            matched += CountMatchingNotes(notesA, notesB, shift);
-        }
-
-        return (matched, total);
     }
 
     /// <summary>

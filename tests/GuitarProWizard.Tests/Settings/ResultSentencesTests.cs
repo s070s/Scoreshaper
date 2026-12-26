@@ -380,4 +380,19 @@ public class ResultSentencesTests
         Assert.Equal(namesTheBin, sentence.EndsWith(" Exact copies go to the Recycle Bin after asking.", StringComparison.Ordinal));
         Assert.DoesNotContain("never changed", sentence, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(DuplicateRemovalMode.InWholeSong, "pieces that repeat earlier music")]
+    [InlineData(DuplicateRemovalMode.Both, "repeated pieces are left out")]
+    public void Duplicates_WithEveryNBeats_CountPieces(DuplicateRemovalMode mode, string expected)
+    {
+        var settings = new WizardSettings();
+        settings.Split.Method = SplitMethod.EveryNBeats;
+        settings.Duplicates.Mode = mode;
+
+        string sentence = ResultSentences.Duplicates(settings);
+
+        Assert.Contains(expected, sentence);
+        Assert.Contains("Blocks of 2 pieces or more count as repeats.", sentence);
+    }
 }

@@ -16,21 +16,26 @@ public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> C
     /// One clause per repeated block, with each bar index turned into a song bar by toOriginal: copies of the same block
     /// are merged, like "bars 5-24 left out (5 copies of bars 1-4)" (a Pattern ID names the block when there is one).
     /// </summary>
-    public static List<string> DescribeMerged(IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal)
+    /// <param name="pieceLabels">Every N beats: the beats each working bar holds ("" = a whole bar); null = whole bars.</param>
+    public static List<string> DescribeMerged(
+        IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal, IReadOnlyList<string>? pieceLabels = null)
     {
         var clauses = new List<string>();
-        foreach (var copies in repeats.GroupBy(repeat => repeat.BlockName(toOriginal)))
+        // Pieces of one bar share its number, so they are told apart by their own numbers, not by the block's name.
+        foreach (var copies in repeats.GroupBy(repeat => pieceLabels is null ? repeat.BlockName(toOriginal, null) : repeat.CopiedPieces))
         {
-            string leftOut = BarRanges.Describe(BarsOf(copies, toOriginal));
+            var barsLeftOut = copies.SelectMany(copy => copy.Bars).Distinct().Order().ToList();
+            string leftOut = NameOf(barsLeftOut, toOriginal, pieceLabels);
             string copyText = copies.Count() == 1 ? "copy" : $"{copies.Count()} copies";
-            clauses.Add($"{leftOut} left out ({copyText} of {copies.Key})");
+            clauses.Add($"{leftOut} left out ({copyText} of {copies.First().BlockName(toOriginal, pieceLabels)})");
         }
 
         return clauses;
     }
 
     /// <summary>One short sentence for the Notes column: "20 bars left out: 5 repeats of bars 1-4", or "" when nothing was left out.</summary>
-    public static string Summarize(IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal)
+    public static string Summarize(
+        IEnumerable<RemovedRepeat> repeats, Func<int, int> toOriginal, IReadOnlyList<string>? pieceLabels = null)
     {
         var repeatList = repeats.ToList();
         if (repeatList.Count == 0)
@@ -39,17 +44,22 @@ public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> C
         }
 
         var blocks = repeatList
-            .GroupBy(repeat => BarRanges.Describe(repeat.CopyOf.Select(toOriginal).ToList()))
-            .Select(copies => $"{Count(copies.Count(), "repeat", "repeats")} of {copies.Key}");
+            .GroupBy(repeat => pieceLabels is null ? NameOf(repeat.CopyOf, toOriginal, null) : repeat.CopiedPieces)
+            .Select(copies => $"{Count(copies.Count(), "repeat", "repeats")} of {NameOf(copies.First().CopyOf, toOriginal, pieceLabels)}");
         int barCount = repeatList.SelectMany(repeat => repeat.Bars).Distinct().Count();
-        return $"{Count(barCount, "bar", "bars")} left out: {string.Join(", ", blocks)}";
+        string counted = pieceLabels is null ? Count(barCount, "bar", "bars") : Count(barCount, "piece", "pieces");
+        return $"{counted} left out: {string.Join(", ", blocks)}";
     }
 
-    private string BlockName(Func<int, int> toOriginal) =>
-        PatternId.Length > 0 ? PatternId : BarRanges.Describe(CopyOf.Select(toOriginal).ToList());
+    private string CopiedPieces => string.Join(",", CopyOf);
 
-    private static List<int> BarsOf(IEnumerable<RemovedRepeat> copies, Func<int, int> toOriginal) =>
-        copies.SelectMany(copy => copy.Bars.Select(toOriginal)).Distinct().Order().ToList();
+    private string BlockName(Func<int, int> toOriginal, IReadOnlyList<string>? pieceLabels) =>
+        PatternId.Length > 0 ? PatternId : NameOf(CopyOf, toOriginal, pieceLabels);
+
+    private static string NameOf(IReadOnlyList<int> bars, Func<int, int> toOriginal, IReadOnlyList<string>? pieceLabels) =>
+        pieceLabels is null
+            ? BarRanges.Describe(bars.Select(toOriginal).Distinct().Order().ToList())
+            : PieceNames.Describe(bars, toOriginal, pieceLabels);
 
     private static string Count(int count, string singular, string plural) => $"{count} {(count == 1 ? singular : plural)}";
 }
@@ -121,8 +131,7 @@ public static class DuplicateRemover
     private static RemovalResult RemoveRepeats(
         IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher, DuplicateSettings duplicates)
     {
-        bool earlierCopyIsKept = duplicates.Keep == KeepWhichCopies.First;
-        var groups = new RepeatScanner(bars, analysis, matcher, earlierCopyIsKept).FindRepeatGroups();
+        var groups = FindGroups(bars, analysis, matcher, duplicates.Keep);
         var leftOut = new bool[bars.Count];
         var removed = new List<(int Position, RemovedRepeat Repeat)>();
         foreach (var group in groups)
@@ -141,6 +150,20 @@ public static class DuplicateRemover
 
         result.Removed = removed.OrderBy(copy => copy.Position).Select(copy => copy.Repeat).ToList();
         return result;
+    }
+
+    /// <summary>The scanner always keeps the copy it finds first, so to keep the last ones it reads the list from the end.</summary>
+    private static List<RepeatGroup> FindGroups(
+        IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher, KeepWhichCopies keep)
+    {
+        if (keep == KeepWhichCopies.First)
+        {
+            return new RepeatScanner(bars, analysis, matcher).FindRepeatGroups();
+        }
+
+        var groups = new RepeatScanner(bars.Reverse().ToList(), analysis, matcher).FindRepeatGroups();
+        groups.ForEach(group => group.TurnRound(bars.Count));
+        return groups;
     }
 
     private static void AddLeftOutCopies(

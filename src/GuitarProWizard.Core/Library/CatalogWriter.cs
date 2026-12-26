@@ -7,7 +7,7 @@ using GuitarProWizard.Core.Export;
 namespace GuitarProWizard.Core.Library;
 
 /// <summary>
-/// Writes catalog.csv (for spreadsheets) and catalog.html (a page that sorts by any column when its heading is clicked)
+/// Writes catalog.csv (for spreadsheets) and catalog.html (a page that sorts by any column when its heading is pressed)
 /// into the run's report folder: one row per song, read from the original files.
 /// </summary>
 public static class CatalogWriter
@@ -108,19 +108,23 @@ public static class CatalogWriter
         html.AppendLine($"<title>{Settings.ProductInfo.Name} catalogue</title>");
         html.AppendLine(PageStyle);
         html.AppendLine("</head><body>");
-        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalogue</h1><p>{rows.Count} songs. Click a column heading to sort, or type in the box to find songs.</p>");
+        // The count is a status line of its own, so a screen reader says how many songs a search leaves.
+        html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalogue</h1><p><span id=\"count\" role=\"status\">{SongCount(rows.Count)}</span>. Press or click a column heading to sort, or type in the box to find songs.</p>");
         html.AppendLine("<p><input type=\"search\" id=\"search\" placeholder=\"Search songs\" aria-label=\"Search songs\"></p>");
-        html.AppendLine("<table><thead><tr>");
+        html.AppendLine("<table aria-label=\"Song catalogue\"><thead><tr>");
         foreach (string heading in Header)
         {
-            html.Append("<th>").Append(WebUtility.HtmlEncode(heading)).Append("</th>");
+            // A button, so the keyboard reaches the heading and Enter and Space sort.
+            html.Append("<th scope=\"col\"><button type=\"button\">").Append(WebUtility.HtmlEncode(heading)).Append("</button></th>");
         }
 
         html.AppendLine("</tr></thead><tbody>");
         foreach (var row in rows)
         {
             html.Append("<tr>");
-            for (int column = 0; column < row.Length; column++)
+            // The file name heads its row, so a screen reader says which song a cell belongs to.
+            html.Append("<th scope=\"row\">").Append(WebUtility.HtmlEncode(row[0])).Append("</th>");
+            for (int column = 1; column < row.Length; column++)
             {
                 // Length shows m:ss, which sorts by its seconds; the sort script reads whole numbers from the other cells itself.
                 html.Append(column == LengthColumn ? $"<td data-sort=\"{row[LengthSecondsColumn]}\">" : "<td>");
@@ -136,16 +140,21 @@ public static class CatalogWriter
         return html.ToString();
     }
 
+    /// <summary>The words for the number of songs; the search puts them behind "12 of".</summary>
+    private static string SongCount(int count) => count == 1 ? "1 song" : $"{Number(count)} songs";
+
     private const string PageStyle = """
         <style>
         :root { color-scheme: light dark; --line: #8884; --head: #8882; }
         body { font-family: "Segoe UI", sans-serif; margin: 16px; }
         table { border-collapse: collapse; font-size: 13px; }
         th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
-        th { background: var(--head); cursor: pointer; position: sticky; top: 0; }
-        th::after { content: " ⇅"; opacity: 0.4; }
-        th[aria-sort="ascending"]::after { content: " ▲"; opacity: 1; }
-        th[aria-sort="descending"]::after { content: " ▼"; opacity: 1; }
+        thead th { background: var(--head); cursor: pointer; position: sticky; top: 0; }
+        thead th::after { content: " ⇅"; opacity: 0.4; }
+        thead th[aria-sort="ascending"]::after { content: " ▲"; opacity: 1; }
+        thead th[aria-sort="descending"]::after { content: " ▼"; opacity: 1; }
+        thead button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+        tbody th { font-weight: normal; }
         #search { font-size: 14px; padding: 4px 8px; width: 280px; }
         </style>
         """;
@@ -154,7 +163,7 @@ public static class CatalogWriter
     // in the heading shows the sorted column. The search box hides the rows that do not contain the typed words.
     private const string SortScript = """
         <script>
-        const headings = Array.from(document.querySelectorAll("th"));
+        const headings = Array.from(document.querySelectorAll("thead th"));
         headings.forEach((heading, column) => {
           let ascending = true;
           heading.addEventListener("click", () => {
@@ -173,12 +182,18 @@ public static class CatalogWriter
             rows.forEach(row => body.appendChild(row));
           });
         });
+        const count = document.getElementById("count");
+        const allSongs = count.textContent;
         document.getElementById("search").addEventListener("input", event => {
           const words = event.target.value.toLowerCase().split(" ").filter(word => word.length > 0);
+          let shown = 0;
           document.querySelectorAll("tbody tr").forEach(row => {
             const text = row.textContent.toLowerCase();
             row.hidden = !words.every(word => text.includes(word));
+            shown += row.hidden ? 0 : 1;
           });
+          const found = shown === 0 ? "No song fits." : `${shown} of ${allSongs}`;
+          count.textContent = words.length === 0 ? allSongs : found;
         });
         </script>
         """;

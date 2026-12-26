@@ -127,7 +127,7 @@ public static class BuiltInPresets
         [PrintableSheetsPerInstrumentPresetName] = settings =>
         {
             SetPrintableSheets(settings);
-            settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+            SetFilesPerFamily(settings);
         },
         [PrintableSheetsPresetName] = SetPrintableSheets,
         [OneBarRiffsPresetName] = SetOneBarRiffs,
@@ -178,7 +178,7 @@ public static class BuiltInPresets
             settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
         },
         // Each instrument is cut and de-duplicated on its own (default cutting: every 16 bars, duplicates Both); no track list needed.
-        [FilesPerInstrumentPresetName] = settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily,
+        [FilesPerInstrumentPresetName] = SetFilesPerFamily,
         ["Whole songs, guitars only"] = settings => SetOnlyTracks(settings, "Guitars"),
         ["Whole songs, bass only"] = settings => SetOnlyTracks(settings, "Bass"),
         ["Whole songs, drums only"] = settings => SetOnlyTracks(settings, "Drums"),
@@ -248,6 +248,10 @@ public static class BuiltInPresets
     /// <summary>True for a ready preset that keeps the silent bars at the start and end of a song.</summary>
     internal static bool KeepsSilentEnds(string name) => Exists(name) && !Create(name).Split.LeaveOutEmptyBars;
 
+    /// <summary>True for the presets with a set of files per family, which wrote parts without a note before.</summary>
+    internal static bool NowLeavesOutSilentParts(string name) =>
+        name is PrintableSheetsPerInstrumentPresetName or FilesPerInstrumentPresetName;
+
     /// <summary>True for an old name whose preset had a setting the renamed preset does not have, so saved values under it are not that preset.</summary>
     public static bool KeepsOldSettings(string name) => OldNameChanges.ContainsKey(name);
 
@@ -310,6 +314,13 @@ public static class BuiltInPresets
         settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         settings.Output.Format = OutputFormat.GuitarPro;
         settings.Sheets.MakeSheets = true;
+    }
+
+    /// <summary>One set of files for each family; an instrument that rests through a part gets no file for it.</summary>
+    private static void SetFilesPerFamily(WizardSettings settings)
+    {
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+        settings.Split.LeaveOutSilentParts = true;
     }
 
     private static void SetEveryNBars(WizardSettings settings, int barsPerPart)

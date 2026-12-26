@@ -13,12 +13,25 @@ internal sealed class RepeatGroup
 
     public int Length { get; }
     public List<int> Starts { get; } = [];
+
+    /// <summary>For a scan of the bar list turned round: puts the starts back into song order.</summary>
+    public void TurnRound(int barCount)
+    {
+        for (int copy = 0; copy < Starts.Count; copy++)
+        {
+            Starts[copy] = barCount - Starts[copy] - Length;
+        }
+
+        Starts.Sort();
+    }
 }
 
 /// <summary>
 /// Spec 6.2 scan: left to right, at each position take the longest block that matches an earlier non-overlapping
 /// block, then jump past it. Positions index into the bar list, which may already have gaps.
-/// An earlier copy never overlaps a copy of another group, so removing one group never takes bars another group keeps.
+/// The copy found first always stays; every later one may be left out. A copy never takes a bar that may be left out as
+/// its earlier copy, so removing one group never takes bars another group keeps. To keep the last copies, the caller
+/// hands in the list turned round.
 /// </summary>
 internal sealed class RepeatScanner
 {
@@ -28,18 +41,15 @@ internal sealed class RepeatScanner
     private readonly SongAnalysis analysis;
     private readonly PatternMatcher matcher;
     private readonly int[] repeatBlockBarCounts;
-    private readonly bool earlierCopyIsKept;
-    private readonly bool[] inGroup;
+    private readonly bool[] mayBeLeftOut;
     private readonly List<RepeatGroup> groups = [];
 
-    /// <param name="earlierCopyIsKept">True when the first copy always stays (keep first copies), so it may sit inside a repeat block.</param>
-    public RepeatScanner(IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher, bool earlierCopyIsKept)
+    public RepeatScanner(IReadOnlyList<int> bars, SongAnalysis analysis, PatternMatcher matcher)
     {
         this.bars = bars;
         this.analysis = analysis;
         this.matcher = matcher;
-        this.earlierCopyIsKept = earlierCopyIsKept;
-        inGroup = new bool[bars.Count];
+        mayBeLeftOut = new bool[bars.Count];
         // How many bars of each repeat block are in the list; a removed block must take all of them or none.
         repeatBlockBarCounts = analysis.RepeatBlocks
             .Select(repeatBlock => bars.Count(repeatBlock.Contains))
@@ -59,8 +69,7 @@ internal sealed class RepeatScanner
             }
 
             AddToGroup(firstCopy, position, length);
-            Array.Fill(inGroup, true, firstCopy, length);
-            Array.Fill(inGroup, true, position, length);
+            Array.Fill(mayBeLeftOut, true, position, length);
             position += length;
         }
 
@@ -95,8 +104,7 @@ internal sealed class RepeatScanner
         for (int start = 0; start + length <= position; start++)
         {
             bool usable = matcher.KeysCanMatch(PatternMatcher.AllTracks, bars, start, PatternMatcher.AllTracks, bars, position, length)
-                && (earlierCopyIsKept || CanBeRemoved(start, length))
-                && !OverlapsOtherGroup(start, length);
+                && Array.IndexOf(mayBeLeftOut, true, start, length) < 0;
             if (!usable)
             {
                 continue;
@@ -130,13 +138,6 @@ internal sealed class RepeatScanner
         }
 
         return true;
-    }
-
-    /// <summary>True when the block shares bars with an already found copy, unless it is exactly a group's first copy.</summary>
-    private bool OverlapsOtherGroup(int start, int length)
-    {
-        bool isGroupStart = groups.Any(group => group.Starts[0] == start && group.Length == length);
-        return !isGroupStart && Array.IndexOf(inGroup, true, start, length) >= 0;
     }
 
     private void AddToGroup(int firstCopy, int position, int length)

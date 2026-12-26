@@ -205,6 +205,12 @@ public sealed class SettingsFromVersion250Tests
                 oldFile["Split"]!["LeaveOutSilentParts"] = true;
             }
 
+            // The presets with files per family wrote silent parts before; this switch changes on purpose.
+            if (expectedName is BuiltInPresets.PrintableSheetsPerInstrumentPresetName or BuiltInPresets.FilesPerInstrumentPresetName)
+            {
+                oldFile["Split"]!["LeaveOutSilentParts"] = true;
+            }
+
             Assert.Empty(ValuesLostBySaving(oldFile, loaded));
             Assert.Equal(["settings.json"], Directory.GetFiles(temp.Path).Select(Path.GetFileName));
         }

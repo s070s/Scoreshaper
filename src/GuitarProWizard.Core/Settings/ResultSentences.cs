@@ -76,13 +76,13 @@ public static class ResultSentences
     }
 
     /// <summary>The one-line meaning of each Remove choice, shown under the choice.</summary>
-    public static string RemoveMeaning(DuplicateRemovalMode mode) => mode switch
+    public static string RemoveMeaning(DuplicateRemovalMode mode, bool cutInBeats = false) => mode switch
     {
         DuplicateRemovalMode.Off => "Nothing is left out.",
-        DuplicateRemovalMode.InWholeSong => "Bars that repeat earlier music are left out before the song is cut.",
+        DuplicateRemovalMode.InWholeSong => $"{(cutInBeats ? "Pieces" : "Bars")} that repeat earlier music are left out before the song is cut.",
         DuplicateRemovalMode.RepeatedParts => "A part with the same music as another part is written only once; nothing is cut out of a part.",
         DuplicateRemovalMode.AfterSplitting => "Repeats are left out after the song is cut: inside each part, and a part with the same music as another part is written only once.",
-        _ => "Repeated bars are left out before cutting, and a part with the same music as another part is written only once.",
+        _ => $"Repeated {(cutInBeats ? "pieces" : "bars")} are left out before cutting, and a part with the same music as another part is written only once.",
     };
 
     private const string AcrossSongsSentence = "A part with the same music as a part of another song is not written.";
@@ -104,10 +104,15 @@ public static class ResultSentences
         AddIf(sentences, compares && match.Compare == CompareMode.Exact, "Playing techniques and dynamics must match too.");
         AddIf(sentences, compares && match.TransposedCopiesMatch, "Music moved to another pitch counts as the same.");
         AddIf(sentences, compares && match.OctaveCopiesMatch && !match.TransposedCopiesMatch, "Music moved by whole octaves counts as the same.");
-        AddIf(sentences, leavesOutRepeats && match.SimilarityPercent != usual.SimilarityPercent, $"Bars that are {match.SimilarityPercent}% alike count as the same.");
+        AddIf(sentences, leavesOutRepeats && match.SimilarityPercent != usual.SimilarityPercent, $"{(CutsInBeats(settings) ? "Pieces" : "Bars")} that are {match.SimilarityPercent}% alike count as the same.");
         bool matchesBlocks = leavesOutRepeats && settings.Duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
-        AddIf(sentences, matchesBlocks && match.MaximumPatternBars != usual.MaximumPatternBars, $"A repeat is at most {Count(match.MaximumPatternBars, "bar")} long.");
+        AddIf(sentences, matchesBlocks && match.MaximumPatternBars != usual.MaximumPatternBars, $"A repeat is at most {Count(match.MaximumPatternBars, RepeatUnit(settings))} long.");
     }
+
+    private static bool CutsInBeats(WizardSettings settings) => settings.Split.Method == SplitMethod.EveryNBeats;
+
+    /// <summary>What a repeat is counted in: with Every N beats the song is compared piece by piece.</summary>
+    private static string RepeatUnit(WizardSettings settings) => CutsInBeats(settings) ? "piece" : "bar";
 
     private static string RepeatsRule(WizardSettings settings)
     {
@@ -122,12 +127,12 @@ public static class ResultSentences
 
         string which = duplicates.Keep == KeepWhichCopies.First ? "first" : "last";
         string kept = duplicates.CopiesToKeep == 1 ? $"the {which} one" : $"the {which} {duplicates.CopiesToKeep}";
-        string meaning = RemoveMeaning(duplicates.Mode);
+        string meaning = RemoveMeaning(duplicates.Mode, CutsInBeats(settings));
         // After "Result:" every page goes on in lower case.
         string sentence = $"{char.ToLowerInvariant(meaning[0])}{meaning[1..^1]}. Of each repeat, {kept} stays in.";
         // Parts are compared as a whole by Repeated parts, so the length of a repeated block does not matter there.
         bool matchesBlocks = duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
-        sentence = matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, "bar")} or more count as repeats." : sentence;
+        sentence = matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, RepeatUnit(settings))} or more count as repeats." : sentence;
         return duplicates.AcrossSongs ? $"{sentence} {AcrossSongsSentence}" : sentence;
     }
 

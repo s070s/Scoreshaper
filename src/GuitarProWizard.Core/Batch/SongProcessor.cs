@@ -164,7 +164,9 @@ public sealed partial class SongProcessor
         }
         else
         {
-            var jobs = groups.Select(group => new PlannedJob(song, SongPlanner.Plan(song.Score, song.Pool, group, settings))).ToList();
+            var sections = SongPlanner.FindSharedSections(song.Score, song.Pool, groups, settings);
+            var jobs = groups.Select(group => new PlannedJob(
+                song, SongPlanner.Plan(song.Score, song.Pool, group, settings, sharedSections: sections))).ToList();
             reportProgress(LoadShare + AnalyzeShare);
             PrepareSourceIfBarsRepeat(song, jobs.Select(job => job.Job).ToList());
             WriteJobs(report, jobs, reportProgress, songBook, token);
@@ -317,7 +319,7 @@ public sealed partial class SongProcessor
         {
             var score = index == 0 ? song.Score : song.Source.LoadFresh();
             var groupSong = CutIntoBeats(report, song, score, groups[index], groups.Count > 1);
-            var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings);
+            var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings, groupSong.ComparingMusic);
             PrepareSourceIfBarsRepeat(groupSong, [job]);
             int groupIndex = index;
             WriteJobs(report, [new PlannedJob(groupSong, job)], fraction => reportProgress((groupIndex + fraction) / groups.Count), songBook, token);
@@ -566,13 +568,17 @@ public sealed partial class SongProcessor
     /// <summary>Every N beats: each bar of this copy becomes short bars of N beats (see BeatChunker), which the splitter then parts.</summary>
     private LoadedSong CutIntoBeats(FileReport report, LoadedSong song, Score score, TrackGroup group, bool nameTheGroup)
     {
+        // Read before the cut, which empties the tracks that are not written.
+        var wholeBarMusic = SongPlanner.ReadComparingMusic(score, group, settings);
         var chunked = BeatChunker.Cut(score, settings.Split.BeatsPerPart, group.TrackIndexes);
         string prefix = nameTheGroup ? $"{group.Name}: " : "";
         report.Warnings.AddRange(chunked.Warnings.Select(warning => prefix + warning));
         ScoreCopier.ForgetSourceBytes(score);
         var originalBars = chunked.Chunks.Select(chunk => song.OriginalBars[chunk.OriginalBar]).ToList();
         var labels = chunked.Chunks.Select(chunk => chunk.Label).ToList();
-        return new LoadedSong(ScoreSource.SnapshotOf(score), score, originalBars, labels);
+        var meters = score.MasterBars.Select(bar => ((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator)).ToList();
+        var comparingMusic = wholeBarMusic is null ? null : PieceMusic.ShareOut(wholeBarMusic, chunked.Chunks, meters);
+        return new LoadedSong(ScoreSource.SnapshotOf(score), score, originalBars, labels) { ComparingMusic = comparingMusic };
     }
 
     private static LoadedSong ReadSong(FileReport report)
@@ -889,8 +895,8 @@ public sealed partial class SongProcessor
             Section = part.SectionName,
             BoundaryReason = Analysis.BoundaryReasonNames.Of(part.StartReason),
             Patterns = string.Join(", ", part.PatternIds),
-            RemovedDuplicates = string.Join("; ", RemovedRepeat.DescribeMerged(removed, bar => song.OriginalBars[bar])),
-            LeftOutSummary = RemovedRepeat.Summarize(removed, bar => song.OriginalBars[bar]),
+            RemovedDuplicates = string.Join("; ", RemovedRepeat.DescribeMerged(removed, bar => song.OriginalBars[bar], song.BarLabels)),
+            LeftOutSummary = RemovedRepeat.Summarize(removed, bar => song.OriginalBars[bar], song.BarLabels),
             SameAs = part.SameAs,
             Tracks = TrackNames(song.Score, job.Group),
             InstrumentKey = part.InstrumentKey,
@@ -1213,5 +1219,8 @@ public sealed partial class SongProcessor
 
         /// <summary>Which beats of the original bar each bar holds ("beats 1-2"; "" = whole bar); null = no beat cutting.</summary>
         public IReadOnlyList<string>? BarLabels { get; }
+
+        /// <summary>Every N beats: the music "Look for repeats in" names, piece by piece; null = the song's own saved tracks.</summary>
+        public SongMusic? ComparingMusic { get; init; }
     }
 }
