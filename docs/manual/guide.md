@@ -445,7 +445,7 @@ Nothing changes in a song file until you save.
   that are not saved. Five of its items open a short list when you click them, or press **Enter** or **Space** on them: the **bar**
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
-  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp". What begins there is said after the bar number (a section name, a new time signature or tempo, a repeat start, an ending; a repeat end on the last beat), for example "Bar 19, 7/4, beat 1, ..."; empty space is read as
+  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp". How the note is played comes last, only when there is something to say: the marks of the Technique menu, the fingers, a barre line, the text on the beat and the chord name ("Bar 13, beat 2, string 5, fret 7, eighth note, C sharp, bend, text: slowly"). What begins there is said after the bar number (a section name, a new time signature or tempo, a repeat start, an ending; a repeat end on the last beat), for example "Bar 19, 7/4, beat 1, ..."; empty space is read as
   "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. Where the
   staff or drum line of the cursor has no note, the notes of the beat are named ("C 4, no note here, the beat has D 4, quarter note"). When
   only the string, pitch or drum changes, it is said first. Notes that share a beat are counted ("beat 1, 2 of 4"), the voice is named when it is not voice 1 or

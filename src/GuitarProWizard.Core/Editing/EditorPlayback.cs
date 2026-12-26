@@ -640,7 +640,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
         var channel = (FourBitNumber)(int)track.PlaybackInfo.PrimaryChannel;
         var chunk = new TrackChunk();
-        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(int)track.PlaybackInfo.Program) { Channel = channel });
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)SetInstrumentCommand.StartingSound(track)) { Channel = channel });
         var moments = new List<(long Tick, bool IsOn, int Pitch)>();
         for (int index = 0; index < pitches.Count; index++)
         {
@@ -680,7 +680,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         var channel = (FourBitNumber)(isDrums ? PercussionChannel : (int)track.PlaybackInfo.PrimaryChannel);
         int loudness = Math.Clamp(velocity ?? PreviewVelocity, 1, MaxKey);
         var chunk = new TrackChunk();
-        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(program ?? (int)track.PlaybackInfo.Program)) { Channel = channel });
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(program ?? SetInstrumentCommand.StartingSound(track))) { Channel = channel });
         if (withTrackVolume)
         {
             chunk.Events.Add(new Melanchall.DryWetMidi.Core.ControlChangeEvent((SevenBitNumber)VolumeController, (SevenBitNumber)ChannelVolumeOf(track)) { Channel = channel });

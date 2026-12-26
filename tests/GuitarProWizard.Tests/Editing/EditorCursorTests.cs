@@ -263,6 +263,150 @@ public class EditorCursorTests
         Assert.Equal("Bar 3, beat 2, string 4, fret 6, quarter note, G sharp", Spoken("\\track \"A\" :4 r r r r | r r r r | r 6.4 r r |", 2, 1, stringNumber: 3));
     }
 
+    private const string PlainNote = "Bar 1, beat 1, string 6, fret 3, quarter note, G";
+
+    /// <summary>The sentence for the first note of a one-bar song after <paramref name="mark"/> has put something on it.</summary>
+    private static string SpokenWith(Action<Beat, Note> mark, int program = 25)
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" :4 3.6 r r r |");
+        score.Tracks[0].PlaybackInfo.Program = program;
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        mark(beat, beat.Notes[0]);
+        return SpokenCursor.Sentence(score, new EditorCursor(score, 0, StaffKind.Tab, 0, 0, 1));
+    }
+
+    public static TheoryData<string, Action<Beat, Note>> Marks => new()
+    {
+        { "palm mute", (_, note) => note.IsPalmMute = true },
+        { "let ring", (_, note) => note.IsLetRing = true },
+        { "ghost note", (_, note) => note.IsGhost = true },
+        { "hammer-on or pull-off", (_, note) => note.IsHammerPullOrigin = true },
+        { "slide in from below", (_, note) => note.SlideInType = SlideInType.IntoFromBelow },
+        { "slide in from above", (_, note) => note.SlideInType = SlideInType.IntoFromAbove },
+        { "shift slide", (_, note) => note.SlideOutType = SlideOutType.Shift },
+        { "legato slide", (_, note) => note.SlideOutType = SlideOutType.Legato },
+        { "slide out up", (_, note) => note.SlideOutType = SlideOutType.OutUp },
+        { "slide out down", (_, note) => note.SlideOutType = SlideOutType.OutDown },
+        { "pick slide up", (_, note) => note.SlideOutType = SlideOutType.PickSlideUp },
+        { "pick slide down", (_, note) => note.SlideOutType = SlideOutType.PickSlideDown },
+        { "bend", (_, note) => note.BendType = BendType.Bend },
+        { "vibrato", (_, note) => note.Vibrato = VibratoType.Slight },
+        { "vibrato", (beat, _) => beat.Vibrato = VibratoType.Wide },
+        { "natural harmonic", (_, note) => note.HarmonicType = HarmonicType.Natural },
+        { "artificial harmonic", (_, note) => note.HarmonicType = HarmonicType.Artificial },
+        { "pinch harmonic", (_, note) => note.HarmonicType = HarmonicType.Pinch },
+        { "tapped harmonic", (_, note) => note.HarmonicType = HarmonicType.Tap },
+        { "semi harmonic", (_, note) => note.HarmonicType = HarmonicType.Semi },
+        { "feedback harmonic", (_, note) => note.HarmonicType = HarmonicType.Feedback },
+        { "trill", (_, note) => note.TrillValue = 70 },
+        { "left-hand tap", (_, note) => note.IsLeftHandTapped = true },
+        { "turn", (_, note) => note.Ornament = NoteOrnament.Turn },
+        { "inverted turn", (_, note) => note.Ornament = NoteOrnament.InvertedTurn },
+        { "upper mordent", (_, note) => note.Ornament = NoteOrnament.UpperMordent },
+        { "lower mordent", (_, note) => note.Ornament = NoteOrnament.LowerMordent },
+        { "whammy bar", (beat, _) => beat.WhammyBarType = WhammyType.Dive },
+        { "tremolo picking", (beat, _) => beat.TremoloPicking = new TremoloPickingEffect() },
+        { "tapping", (beat, _) => beat.Tap = true },
+        { "slap", (beat, _) => beat.Slap = true },
+        { "pop", (beat, _) => beat.Pop = true },
+        { "dead slap", (beat, _) => beat.DeadSlapped = true },
+        { "pick stroke up", (beat, _) => beat.PickStroke = PickStroke.Up },
+        { "pick stroke down", (beat, _) => beat.PickStroke = PickStroke.Down },
+        { "brush up", (beat, _) => beat.BrushType = BrushType.BrushUp },
+        { "brush down", (beat, _) => beat.BrushType = BrushType.BrushDown },
+        { "arpeggio up", (beat, _) => beat.BrushType = BrushType.ArpeggioUp },
+        { "arpeggio down", (beat, _) => beat.BrushType = BrushType.ArpeggioDown },
+        { "fade in", (beat, _) => beat.Fade = FadeType.FadeIn },
+        { "fade out", (beat, _) => beat.Fade = FadeType.FadeOut },
+        { "volume swell", (beat, _) => beat.Fade = FadeType.VolumeSwell },
+        { "accent", (_, note) => note.Accentuated = AccentuationType.Normal },
+        { "heavy accent", (_, note) => note.Accentuated = AccentuationType.Heavy },
+        { "tenuto", (_, note) => note.Accentuated = AccentuationType.Tenuto },
+        { "staccato", (_, note) => note.IsStaccato = true },
+        { "8va", (beat, _) => beat.Ottava = Ottavia._8va },
+        { "8vb", (beat, _) => beat.Ottava = Ottavia._8vb },
+        { "15ma", (beat, _) => beat.Ottava = Ottavia._15ma },
+        { "15mb", (beat, _) => beat.Ottava = Ottavia._15mb },
+        { "crescendo", (beat, _) => beat.Crescendo = CrescendoType.Crescendo },
+        { "diminuendo", (beat, _) => beat.Crescendo = CrescendoType.Decrescendo },
+        { "wah open", (beat, _) => beat.WahPedal = WahPedal.Open },
+        { "wah closed", (beat, _) => beat.WahPedal = WahPedal.Closed },
+        { "golpe", (beat, _) => beat.Golpe = GolpeType.Finger },
+        { "rasgueado", (beat, _) => beat.Rasgueado = Rasgueado.Ii },
+        { "fermata", (beat, _) => beat.Fermata = new Fermata() },
+        { "right hand p", (_, note) => note.RightHandFinger = Fingers.Thumb },
+        { "right hand i", (_, note) => note.RightHandFinger = Fingers.IndexFinger },
+        { "right hand m", (_, note) => note.RightHandFinger = Fingers.MiddleFinger },
+        { "right hand a", (_, note) => note.RightHandFinger = Fingers.AnnularFinger },
+        { "right hand c", (_, note) => note.RightHandFinger = Fingers.LittleFinger },
+        { "finger 1, right hand p", (_, note) => (note.LeftHandFinger, note.RightHandFinger) = (Fingers.IndexFinger, Fingers.Thumb) },
+        { "thumb", (_, note) => note.LeftHandFinger = Fingers.Thumb },
+        { "barre fret 5", (beat, _) => (beat.BarreShape, beat.BarreFret) = (BarreShape.Full, 5) },
+        { "half barre fret 5", (beat, _) => (beat.BarreShape, beat.BarreFret) = (BarreShape.Half, 5) },
+        { "text: slowly", (beat, _) => beat.Text = "slowly" },
+        { "palm mute, bend", (_, note) => (note.IsPalmMute, note.BendType) = (true, BendType.Bend) },
+    };
+
+    [Theory]
+    [MemberData(nameof(Marks))]
+    public void Spoken_NamesThePlayingMarksLast(string words, Action<Beat, Note> mark) =>
+        // A harmonic sounds another note, so the name is left open here.
+        Assert.Matches($"^Bar 1, beat 1, string 6, fret 3, quarter note, [A-G]( sharp| flat)?, {words}$", SpokenWith(mark));
+
+    [Fact]
+    public void Spoken_OfANoteWithoutMarks_IsAsBefore_AndNoFingerIsNotSaid()
+    {
+        Assert.Equal(PlainNote, SpokenWith((_, _) => { }));
+        Assert.Equal(PlainNote, SpokenWith((_, note) => note.LeftHandFinger = Fingers.NoOrDead));
+    }
+
+    [Fact]
+    public void Spoken_FingerNumber_CountsTheThumbAsOneOnAPianoOrOrganSound()
+    {
+        Assert.EndsWith(", finger 1", SpokenWith((_, note) => note.LeftHandFinger = Fingers.Thumb, program: 0), StringComparison.Ordinal);
+        Assert.EndsWith(", finger 2", SpokenWith((_, note) => note.LeftHandFinger = Fingers.IndexFinger, program: 16), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Spoken_SaysTheChordName_AfterTheText()
+    {
+        var sentence = SpokenWith((beat, _) =>
+        {
+            var chord = new Chord { Name = "Am" };
+            beat.Voice.Bar.Staff.AddChord("am", chord);
+            beat.ChordId = "am";
+            beat.Text = "slowly";
+        });
+
+        Assert.Equal($"{PlainNote}, text: slowly, chord Am", sentence);
+    }
+
+    [Fact]
+    public void Spoken_WhenOnlyTheStringChanged_StillEndsWithTheMarks()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" :4 (3.6 2.5) r r r |");
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        notes.First(note => note.Fret == 2).IsPalmMute = true;
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0, 1);
+        var before = SpokenPlace.Of(cursor);
+
+        cursor.StringUp();
+
+        Assert.EndsWith("bar 1, beat 1, palm mute", SpokenCursor.Sentence(score, cursor, before), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Spoken_SaysAnAccentOnADrumHit()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"Drums\" \\instrument percussion :4 38 r r r |");
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.Accentuated = AccentuationType.Normal;
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0);
+        cursor.MoveTo(note.Beat, StaffKind.Standard, null, EditorCursor.SoundOf(note));
+
+        Assert.EndsWith(", accent", SpokenCursor.Sentence(score, cursor), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Spoken_OfARest_SaysItsLength_AndOfTheEnd_SaysEndOfSong()
     {

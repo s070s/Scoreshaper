@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Editing;
 /// restored after a crash still has the velocities, offsets and lengths the roll gave it (BR-GG11). Guitar Pro and <c>ScoreReader</c> ignore the
 /// entry; a saved .gp never gets it (a save rounds the values and warns, BR-GG2). The values are listed by the note's number in song order, with the
 /// note count beside them, so a song that reads back with other notes gets no values rather than wrong ones. The trill speeds (by note number) and the
-/// keyswitch maps (by track number), which the file cannot hold either, are in the same entry; an entry without them is one of an earlier version.
+/// keyswitch maps (by track number) and the volume and pan changes (by place), which the file cannot hold either, are in the same entry; an entry
+/// without them is one of an earlier version.
 /// </summary>
 public static class NotePerformanceEntry
 {
@@ -25,7 +26,8 @@ public static class NotePerformanceEntry
 
     private sealed record MapValues(int Track, string Map, int LeadTicks);
 
-    private sealed record SongValues(int NoteCount, List<NoteValues> Notes, List<TrillValues>? Trills = null, List<MapValues>? Maps = null);
+    private sealed record SongValues(int NoteCount, List<NoteValues> Notes, List<TrillValues>? Trills = null, List<MapValues>? Maps = null,
+        List<LevelChange>? Levels = null);
 
     /// <summary>The .gp bytes with the values entry added (or replaced); the bytes stay as they are when no note has values.</summary>
     public static byte[] AddTo(byte[] guitarProBytes, Score score)
@@ -43,7 +45,8 @@ public static class NotePerformanceEntry
 
         var trills = TrillSpeedsOf(notes);
         var maps = KeyswitchMapsOf(score);
-        if (valued.Count == 0 && trills.Count == 0 && maps.Count == 0)
+        var levels = SongLevelChanges.Of(score);
+        if (valued.Count == 0 && trills.Count == 0 && maps.Count == 0 && levels.Count == 0)
         {
             return guitarProBytes;
         }
@@ -54,7 +57,7 @@ public static class NotePerformanceEntry
         {
             zip.GetEntry(EntryName)?.Delete();
             using var entryStream = zip.CreateEntry(EntryName, CompressionLevel.Optimal).Open();
-            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued, trills, maps), JsonOptions);
+            JsonSerializer.Serialize(entryStream, new SongValues(notes.Count, valued, trills, maps, levels), JsonOptions);
         }
 
         return stream.ToArray();
@@ -86,6 +89,11 @@ public static class NotePerformanceEntry
 
         ApplyTrillSpeeds(stored.Trills ?? [], notes);
         ApplyKeyswitchMaps(stored.Maps ?? [], score);
+        if (stored.Levels is not null)
+        {
+            SongLevelChanges.Replace(score, stored.Levels);
+        }
+
         return given;
     }
 

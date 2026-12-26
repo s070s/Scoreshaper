@@ -238,7 +238,7 @@ public class TrackCommandTests
     public void SoundNameOf_IsTheSentenceCaseNameOrDrums()
     {
         var score = TestSongs.FromAlphaTex(ThreeTracks);
-        score.Tracks[1].PlaybackInfo.Program = OverdrivenGuitar;
+        Assert.True(new ChangeSoundCommand(1, OverdrivenGuitar).Apply(score).Success);
         score.Tracks[2].Staves[0].IsPercussion = true;
 
         Assert.Equal(["Acoustic guitar (steel)", "Overdriven guitar", "Drums"], score.Tracks.Select(AddTrackChoices.SoundNameOf));
@@ -398,16 +398,17 @@ public class TrackCommandTests
     [Fact]
     public void GuitarProSave_NamesASoundItDoesNotKeepAndTheOneItBecomes_AMidiSaveAndAKeptSoundGiveNoWarning()
     {
-        // A program number set alone (the first beat still has the old sound) is a sound the file cannot keep: it comes back as the first beat's sound.
+        // The file keeps a track's sound only on its first beat: without one there, the sound comes back as the piano.
         var score = TestSongs.FromAlphaTex(TwoBars);
         score.Tracks[0].PlaybackInfo.Program = OverdrivenGuitar;
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Automations.Clear();
         var saver = new SongSaver(_ => "", _ => true, null, false);
         using var folder = new TempFolder("soundwarning");
 
         Assert.Equal("", saver.Save(score, Path.Combine(folder.Path, "a.gp"), null, out string guitarProWarning));
         Assert.Equal("", saver.Save(score, Path.Combine(folder.Path, "a.mid"), null, out string midiWarning));
 
-        Assert.Contains($"the sound of the track {score.Tracks[0].Name} (Overdriven guitar) became Acoustic guitar (steel)", guitarProWarning);
+        Assert.Contains($"the sound of the track {score.Tracks[0].Name} (Overdriven guitar) became Acoustic grand piano", guitarProWarning);
         Assert.Equal("", midiWarning);
         Assert.Equal(OverdrivenGuitar, (int)score.Tracks[0].PlaybackInfo.Program);
 

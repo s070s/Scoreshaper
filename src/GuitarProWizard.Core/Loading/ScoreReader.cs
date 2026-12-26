@@ -281,7 +281,10 @@ public static class ScoreCopier
     // bytes, listed by the note's number in song order. Only in memory: no file that is written to disk gets them.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], NotePerformance?[]> SnapshotValues = new();
 
-    /// <summary>The song as Guitar Pro 7 bytes, for a copy made inside the app: <see cref="LoadBytes"/> gives its notes their exact values back.</summary>
+    // The same for the volume and pan changes inside the song, listed by their places.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], List<Editing.LevelChange>> SnapshotLevels = new();
+
+    /// <summary>The song as Guitar Pro 7 bytes, for a copy made inside the app: <see cref="LoadBytes"/> gives its notes their exact values and its volume and pan changes back.</summary>
     public static byte[] SnapshotBytes(Score score)
     {
         byte[] bytes = Export.GuitarProWriter.ToBytes(score);
@@ -291,6 +294,12 @@ public static class ScoreCopier
             SnapshotValues.AddOrUpdate(bytes, notes.Select(NotePerformances.Get).ToArray());
         }
 
+        var levels = Editing.SongLevelChanges.Of(score);
+        if (levels.Count > 0)
+        {
+            SnapshotLevels.AddOrUpdate(bytes, levels);
+        }
+
         return bytes;
     }
 
@@ -298,6 +307,11 @@ public static class ScoreCopier
     public static Score LoadBytes(byte[] bytes)
     {
         var score = ScoreReader.Load(bytes);
+        if (SnapshotLevels.TryGetValue(bytes, out var levels))
+        {
+            Editing.SongLevelChanges.Replace(score, levels);
+        }
+
         if (!SnapshotValues.TryGetValue(bytes, out var values))
         {
             return score;

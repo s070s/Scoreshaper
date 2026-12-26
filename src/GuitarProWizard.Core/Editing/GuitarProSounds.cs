@@ -24,8 +24,8 @@ internal static class GuitarProSounds
                 continue;
             }
 
-            int before = (int)track.PlaybackInfo.Program;
-            int after = (int)reopened.Tracks[index].PlaybackInfo.Program;
+            int before = SetInstrumentCommand.StartingSound(track);
+            int after = SetInstrumentCommand.StartingSound(reopened.Tracks[index]);
             if (before != after)
             {
                 parts.Add($"the sound of the track {track.Name} ({InstrumentFamilies.SoundName(before)}) became {InstrumentFamilies.SoundName(after)}");

@@ -304,6 +304,16 @@ public sealed class EditorScreen : IDisposable
         Forget();
     }
 
+    /// <summary>The tracks ticked in the track strip. A hidden track never keeps the cursor: it goes to the nearest shown track, at the same bar.</summary>
+    public void SetTickedTracks(IEnumerable<int> tracks)
+    {
+        SetTracks(tracks);
+        if (!shownTracks.Contains(Cursor.Track))
+        {
+            ActiveTrack = shownTracks.MinBy(track => Math.Abs(track - Cursor.Track));
+        }
+    }
+
     /// <summary>True when the cursor's track cannot have tab (its first staff is not stringed and not percussion, a piano): there the letters A to G write notes.</summary>
     public bool LettersWriteNotes => score.Tracks[Cursor.Track].Staves[0] is { IsStringed: false, IsPercussion: false };
 
@@ -594,9 +604,16 @@ public sealed class EditorScreen : IDisposable
 
     /// <summary>
     /// Scrolls so the cursor's bar and the staff of its track can be seen (a key can move the cursor out of view). True when the window must be
-    /// drawn again: it moved, or nothing of it is drawn yet (a new size or zoom, or an undo).
+    /// drawn again: it moved, or nothing of it is drawn yet (a new size or zoom, or an undo), or the cursor's track was hidden and is shown again.
     /// </summary>
-    public bool ShowCursor() => ShowBar(Math.Min(Cursor.Bar, score.MasterBars.Count - 1));
+    public bool ShowCursor()
+    {
+        // Every route to the cursor passes here (the overview strip, Go to, Song check, Undo), so none leaves it in a hidden track.
+        bool isTrackHidden = !shownTracks.Contains(Cursor.Track);
+        ShowCursorTrack();
+        bool isScrolled = ShowBar(Math.Min(Cursor.Bar, score.MasterBars.Count - 1));
+        return isTrackHidden || isScrolled;
+    }
 
     /// <summary><see cref="ShowCursor"/> after an action that may have moved the cursor: one that left it alone does not scroll back to it.</summary>
     public bool ShowCursorIfMoved(CursorPlace before) => Cursor.Place != before && ShowCursor();

@@ -200,7 +200,7 @@ public static class MusicXmlWriter
         }
         else
         {
-            int program = Math.Clamp((int)track.PlaybackInfo.Program + 1, 1, HighestProgramNumber);
+            int program = Math.Clamp(SetInstrumentCommand.StartingSound(track) + 1, 1, HighestProgramNumber);
             writer.WriteElementString("midi-program", program.ToString(CultureInfo.InvariantCulture));
         }
 

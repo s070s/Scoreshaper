@@ -53,6 +53,8 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
 
             screen.Selection.Clear();
             Cursor.GoToBar(Bar, track);
+            // The strip has a row for a hidden track too.
+            screen.ShowCursorTrack();
             return MenuTarget.Track;
         }
 

@@ -544,7 +544,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return "Drums";
         }
 
-        int program = (int)CurrentTrack.PlaybackInfo.Program;
+        int program = SetInstrumentCommand.StartingSound(CurrentTrack);
         string? shortName = NewSongChoices.PitchedInstruments.FirstOrDefault(choice => choice.Program == program)?.Name;
         bool isGeneralMidi = program >= 0 && program < MidiFileReader.GeneralMidiInstruments.Count;
         return shortName ?? (isGeneralMidi ? MidiFileReader.GeneralMidiInstruments[program] : $"Sound {program}");

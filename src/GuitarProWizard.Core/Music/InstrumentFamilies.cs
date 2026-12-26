@@ -33,6 +33,11 @@ public static class InstrumentFamilies
     // On a choir or voice sound this word names a keyboard sound, as an instrument name does.
     private static readonly string[] ChoirWords = ["choir"];
 
+    // General MIDI 1 to 8 are the pianos and 17 to 24 the organs (numbered from 0 here).
+    private const int LastPianoProgram = 7;
+    private const int FirstOrganProgram = 16;
+    private const int LastOrganProgram = 23;
+
     // General MIDI 53 to 55 (numbered from 0: 52 Choir Aahs, 53 Voice Oohs, 54 Synth Voice).
     private const int FirstChoirProgram = 52;
     private const int LastChoirProgram = 54;
@@ -107,6 +112,9 @@ public static class InstrumentFamilies
         bool singsMelody = program == VoiceLeadProgram || SingsLyrics(track);
         return singsMelody ? InstrumentFamily.Vocals : soundFamily;
     }
+
+    /// <summary>True for a piano or organ sound, whose fingers are counted 1 to 5 from the thumb; the others count the thumb apart and then 1 to 4.</summary>
+    public static bool CountsThumbAsOne(int program) => program is >= 0 and <= LastPianoProgram or >= FirstOrganProgram and <= LastOrganProgram;
 
     /// <summary>Family of a General MIDI program number (0-127); not for drum tracks.</summary>
     public static InstrumentFamily OfProgram(int program)

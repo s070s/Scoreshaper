@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// What is kept beside a song because a Guitar Pro file cannot hold it, for a copy made by writing and reading such a file: the exact values of the
-/// notes (the swing is one of them), the trill speeds, each track's keyswitch map, pitch range, colour and own mixer levels, and the jump faults the song was opened with.
+/// notes (the swing is one of them), the trill speeds, each track's keyswitch map, pitch range, colour and own mixer levels, the volume and pan changes inside the song, and the jump faults the song was opened with.
 /// </summary>
 internal static class EditorExtras
 {
@@ -17,6 +17,7 @@ internal static class EditorExtras
         CopyTrillSpeeds(source, target);
         CopyTrackValues(source, target);
         JumpCheck.CopyOpened(source, target);
+        SongLevelChanges.Replace(target, SongLevelChanges.Of(source));
     }
 
     private static void CopyTrillSpeeds(Score source, Score target)

@@ -773,8 +773,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         ShowActiveTrack(track);
         pointer = null;
+        int shownTracksBefore = screen!.ShownTracks.Count;
         menu.Select(null, track);
-        UpdateOverlay();
+        if (screen.ShownTracks.Count != shownTracksBefore)
+        {
+            Redraw();
+        }
+        else
+        {
+            UpdateOverlay();
+        }
+
         return menu.Items(MenuTarget.Track);
     }
 
@@ -1719,6 +1728,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowTrackStates();
     }
 
+    /// <summary>A hidden track that the cursor went to is shown again: its tick follows.</summary>
+    private void ShowTicksOfShownTracks()
+    {
+        // While a track comes or goes, the list of the strip is made again elsewhere.
+        bool isListOfThisSong = TrackChoices.Count == screen!.Score.Tracks.Count;
+        if (isListOfThisSong && TrackChoices.Count(choice => choice.IsShown) != screen.ShownTracks.Count)
+        {
+            ShowTrackStates();
+            UpdateSilentTracks();
+        }
+    }
+
     /// <summary>The track strip shows which tracks are muted or soloed and which one has the cursor.</summary>
     private void ShowTrackStates()
     {
@@ -1775,7 +1796,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        screen?.SetTracks(shown);
+        if (screen is not null)
+        {
+            int trackBefore = screen.Cursor.Track;
+            screen.SetTickedTracks(shown);
+            if (screen.Cursor.Track != trackBefore)
+            {
+                // The cursor's track was unticked: the Active track box and the strip follow the cursor.
+                ShowActiveTrack(screen.Cursor.Track);
+                ShowTrackStates();
+            }
+        }
+
         UpdateSilentTracks();
         Redraw();
     }
@@ -1812,6 +1844,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         isDrawingDue = false;
+        ShowTicksOfShownTracks();
         TracksText = screen.TracksText;
         ZoomText = $"{Math.Round(screen.Zoom * 100)}%";
         isUpdatingScroll = true;

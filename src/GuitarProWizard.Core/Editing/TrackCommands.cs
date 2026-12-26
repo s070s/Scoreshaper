@@ -410,6 +410,21 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         }
     }
 
+    /// <summary>The sound the track starts with: the sound change on its first beat when there is one (a file can list another sound first), else the number kept with the track.</summary>
+    internal static int StartingSound(Track track)
+    {
+        int listed = (int)track.PlaybackInfo.Program;
+        // A drum track has no sound to choose, and the stand-in track of a preview has no bars.
+        if (track.Staves.Count == 0 || track.Staves[0].Bars.Count == 0 || track.Staves[0].IsPercussion)
+        {
+            return listed;
+        }
+
+        // Old files mark "keep the sound" with a number that is no sound.
+        var sounds = FirstSounds(track).Where(sound => !SoundCarrier.IsEmptyInstrumentChange(sound));
+        return sounds.Select(sound => (int)sound.Value).DefaultIfEmpty(listed).Last();
+    }
+
     internal static IEnumerable<Automation> FirstSounds(Track track) =>
         track.Staves[0].Bars[0].Voices.Select(voice => voice.Beats.FirstOrDefault()).OfType<Beat>()
             .SelectMany(beat => beat.Automations).Where(automation => automation.Type == AutomationType.Instrument);
@@ -446,7 +461,7 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
             problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
         }
 
-        if (problem.Length == 0 && (int)score.Tracks[trackIndex].PlaybackInfo.Program == program)
+        if (problem.Length == 0 && SetInstrumentCommand.StartingSound(score.Tracks[trackIndex]) == program)
         {
             problem = "This track has this sound already.";
         }

@@ -51,15 +51,18 @@ public static class SpokenCursor
 
         var when = WhenWords(cursor, beat);
         var what = WhatWords(cursor, beat);
+        // Last, so a user who moves on quickly is not held up.
+        var marks = PlayingMarks.WordsOf(beat, cursor.MatchingNote);
         bool isOnlySpotChanged = earlier is not null && SpokenPlace.Of(cursor).HasOnlyChangedItsSpot(earlier);
         if (!isOnlySpotChanged)
         {
             // Right after "Bar n". Left out after Up and Down, which stay in the place where it was said.
             when.InsertRange(1, BarWords.At(score, beat));
-            return string.Join(", ", when.Concat(what));
+            return string.Join(", ", when.Concat(what).Concat(marks));
         }
 
-        return $"{string.Join(", ", what)}, bar {string.Join(", ", when)["Bar ".Length..]}";
+        string place = $"bar {string.Join(", ", when)["Bar ".Length..]}";
+        return string.Join(", ", what.Append(place).Concat(marks));
     }
 
     /// <summary>Bar, beat, "2 of 4" when more beats of the voice start in that beat, and the voice.</summary>

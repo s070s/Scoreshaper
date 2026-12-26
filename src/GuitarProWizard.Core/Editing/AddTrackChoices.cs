@@ -58,7 +58,7 @@ public static class AddTrackChoices
 
     /// <summary>The name of the sound of a track as the lists show it: "Drums", or the General MIDI name in sentence case.</summary>
     public static string SoundNameOf(Track track) =>
-        track.Staves.Any(staff => staff.IsPercussion) ? DrumsGroup : InstrumentFamilies.SoundName((int)track.PlaybackInfo.Program);
+        track.Staves.Any(staff => staff.IsPercussion) ? DrumsGroup : InstrumentFamilies.SoundName(SetInstrumentCommand.StartingSound(track));
 
     /// <summary>A short chord (root, major third, fifth) on the middle note of the track's notes (the track's lowest and highest note halfway; middle C for a track without notes).</summary>
     public static IReadOnlyList<int> ChordOnMiddleNote(Track? track)
