@@ -84,7 +84,7 @@ public sealed class TempoChangesWindowState
             var startMark = score.MasterBars[bar].TempoAutomations.LastOrDefault(mark => mark.RatioPosition <= 0 && mark.Value > 0);
             if (startMark is not null || bar == 0)
             {
-                rows.Add(new TempoChangeRow(bar + 1, startMark?.Value ?? RollPlayLine.TempoAt(score, bar)));
+                rows.Add(new TempoChangeRow(bar + 1, startMark?.Value ?? RollPlayLine.TempoAtStartOf(score, bar)));
             }
         }
 

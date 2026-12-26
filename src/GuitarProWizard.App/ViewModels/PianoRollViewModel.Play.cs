@@ -23,7 +23,7 @@ public sealed partial class PianoRollViewModel
 
     private long? playTick;
     private bool isSettingLoop;
-    private int tempoBar = -1;
+    private (long Quarter, int MarksPassed)? tempoPlace;
     private IReadOnlySet<int> selectedBars = new HashSet<int>();
     private IReadOnlyList<SelectedItem> unsureNotes = [];
 
@@ -204,14 +204,15 @@ public sealed partial class PianoRollViewModel
 
     private void ShowTempo()
     {
-        int bar = Model!.Time.BarAt(playTick ?? CursorTick());
-        if (bar == tempoBar)
+        long tick = playTick ?? CursorTick();
+        var place = RollPlayLine.TempoPlace(marks, tick);
+        if (place == tempoPlace)
         {
             return;
         }
 
-        tempoBar = bar;
-        TempoText = RollPlayLine.TempoText(screen!.Score, bar);
+        tempoPlace = place;
+        TempoText = RollPlayLine.TempoText(screen!.Score, tick);
     }
 
     /// <summary>The rectangle of something that lasts <paramref name="ticks"/> from <paramref name="start"/> on the row of the pitch.</summary>

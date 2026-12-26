@@ -1,4 +1,6 @@
 using System.Globalization;
+using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
@@ -27,12 +29,29 @@ public static class TempoTool
     public static IReadOnlyList<string> ForgottenKeys { get; } = [TempoKey, SameKey];
 
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
-        [(TempoKey, Math.Clamp((int)Math.Round(RollPlayLine.TempoAt(screen.Score, BarOf(screen))), (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo).ToString(CultureInfo.InvariantCulture))];
+        [(TempoKey, Math.Clamp((int)Math.Round(RollPlayLine.TempoAtStartOf(screen.Score, BarOf(screen))), (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo).ToString(CultureInfo.InvariantCulture))];
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         int bar = BarOf(screen);
-        return screen.Apply(values.Flag(SameKey) ? TempoCommand.Remove(bar) : new TempoCommand(bar, values.Int(TempoKey)));
+        if (values.Flag(SameKey))
+        {
+            return screen.Apply(TempoCommand.Remove(bar));
+        }
+
+        int tempo = values.Int(TempoKey);
+        return IsShownInGradualChange(screen.Score, bar, tempo) ? EditResult.Done([]) : screen.Apply(new TempoCommand(bar, tempo));
+    }
+
+    /// <summary>
+    /// Inside a gradual change the number shown for the bar is worked out, not written. Taking it over unchanged writes no mark, which would cut the
+    /// gradual change in two.
+    /// </summary>
+    internal static bool IsShownInGradualChange(Score score, int bar, double typed)
+    {
+        var tempos = new TempoCurve(score);
+        double start = tempos.BarStart(bar);
+        return tempos.IsGradualAt(start) && Math.Round(tempos.At(start)) == Math.Round(typed);
     }
 
     public static string Preview(EditorScreen screen, ToolValues values)

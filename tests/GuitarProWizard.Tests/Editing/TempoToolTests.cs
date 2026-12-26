@@ -29,6 +29,106 @@ public class TempoToolTests
 
     private static Score Reopened(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
 
+    private const string Bar = "0.6 0.6 0.6 0.6";
+
+    private static Automation Mark(double tempo, double place, bool isGradual = false) =>
+        new() { Type = AutomationType.Tempo, Value = tempo, RatioPosition = place, IsLinear = isGradual, IsVisible = true };
+
+    // 110 at bar 1, gradually down to 70 at bar 3.
+    private static EditorScreen Gliding()
+    {
+        var screen = Open($"\\title \"T\" \\tempo 110 . :4 {Bar} | {Bar} | {Bar} |");
+        var bars = screen.Score.MasterBars;
+        bars[0].TempoAutomations.Clear();
+        bars[0].TempoAutomations.Add(Mark(110, 0, isGradual: true));
+        bars[2].TempoAutomations.Add(Mark(70, 0));
+        screen.Cursor.GoToBar(1);
+        return screen;
+    }
+
+    [Fact]
+    public void InAGradualChange_TheBoxTheCounterAndTheWindowSayTheTempoThatIsHeard()
+    {
+        var screen = Gliding();
+
+        Assert.Equal(90, RollPlayLine.TempoAtStartOf(screen.Score, 1));
+        Assert.Equal("80 BPM", EditorTransport.CounterOf(RollTimeMap.From(screen.Score), screen.Score, 3840 + 1920, 0, 100).Tempo);
+        Assert.Equal("90", new EditorSidePanel(screen, new EditorToolbar(screen)).Value(PanelField.Tempo));
+        Assert.Equal([("tempo", "90")], Tool("tempo").StartWith!(screen));
+        // 50 milliseconds at 90 beats per minute are 72 ticks (shortened: a longer note would be cut at the next one).
+        var first = new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), 1);
+        var longer = RollOperations.LengthBy(screen.Score, RollModel.Build(screen.Score, 0, 0), [first], longer: false, LengthByUnit.Milliseconds, 50);
+        Assert.Equal(960 - 72, Assert.Single(longer.Command!.Additions).SoundTicks);
+    }
+
+    [Fact]
+    public void TheWorkedOutTempoOfAGradualChange_TakenOverUnchanged_WritesNoMark()
+    {
+        var screen = Gliding();
+
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "90"))).Success);
+        Assert.True(new EditorSidePanel(screen, new EditorToolbar(screen)).Set(PanelField.Tempo, "90").Success);
+
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TwoTemposInABar_AreMarkedAtTheirPlaces_AndTheBarStartsWithTheFirst()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 . :4 {Bar} | {Bar} |");
+        score.MasterBars[0].TempoAutomations.Add(Mark(90, 0.5));
+
+        Assert.Equal([0L, 1920L], RollRulerMarks.From(score).Tempos.Select(mark => mark.Tick));
+        Assert.Equal(120, RollPlayLine.TempoAtStartOf(score, 0));
+        Assert.Equal(90, RollPlayLine.TempoAtStartOf(score, 1));
+        Assert.Equal(120, RollPlayLine.TempoAtTick(score, 1919));
+        Assert.Equal(90, RollPlayLine.TempoAtTick(score, 1920));
+
+        // The window opens with the start tempo, and OK changes nothing that is heard.
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        Assert.Equal([("tempo", "120")], Tool("tempo").StartWith!(screen));
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "120"))).Success);
+        Assert.Equal(120, RollPlayLine.TempoAtTick(screen.Score, 0));
+        Assert.Equal(90, RollPlayLine.TempoAtTick(screen.Score, 1920));
+    }
+
+    private static double Wide(string text) => text.Length * 7;
+
+    [Fact]
+    public void TheRulerTexts_NeverOverlap_AndATempoAtTheStartStandsBehindTheTimeSignature()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 . :4 {string.Join(" | ", Enumerable.Repeat(Bar, 20))} |");
+        for (int bar = 1; bar < 20; bar++)
+        {
+            score.MasterBars[bar].TempoAutomations.Add(Mark(120 + bar, 0));
+        }
+
+        var view = new RollViewport { Width = 800, Height = 400 };
+        view.BeatWidth = 3;
+        var texts = RollRulerMarks.From(score).PlaceTexts(view, RollTimeMap.From(score), Wide).OrderBy(text => text.X).ToList();
+
+        Assert.Equal(["4/4", "120 BPM"], texts.Take(2).Select(text => text.Text));
+        Assert.True(texts.Count > 2);
+        Assert.All(texts.Zip(texts.Skip(1)), pair => Assert.True(pair.First.X + Wide(pair.First.Text) <= pair.Second.X));
+    }
+
+    [Fact]
+    public void ARulerText_KeepsItsPlaceInTheMusic_WhenItsNeighbourScrollsOut()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 . :4 {Bar} | \\ts 3 4 0.6 0.6 0.6 | 0.6 0.6 0.6 | 0.6 0.6 0.6 |");
+        score.MasterBars[1].TempoAutomations.Add(Mark(100, 0));
+        var view = new RollViewport { Width = 800, Height = 400 };
+        var time = RollTimeMap.From(score);
+        var marks = RollRulerMarks.From(score);
+        double PlaceInMusic() => marks.PlaceTexts(view, time, Wide).Single(text => text.Text == "100 BPM").X - view.XOf(0);
+        double before = PlaceInMusic();
+
+        // Just past the start of the time signature of bar 2.
+        view.ScrollTick = 3840 + 40;
+
+        Assert.Equal(before, PlaceInMusic(), 6);
+    }
+
     [Fact]
     public void TempoWindow_IsTheBarMenuLineAndTheRightClickLine_WithCtrlM_AndOpensOnTheTempoThePlaceHasNow()
     {

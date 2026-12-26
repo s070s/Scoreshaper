@@ -54,7 +54,8 @@ public sealed class EditorToolbar(EditorScreen screen)
         get
         {
             var beat = Current;
-            bool typesOnRest = screen.Selection.IsEmpty && beat is { Notes.Count: 0 };
+            // A rest under the cursor, or a voice the bar does not have: the length is that of the next typed note.
+            bool typesOnRest = screen.Selection.IsEmpty && (beat is { Notes.Count: 0 } || screen.Cursor.MissingVoiceSentence.Length > 0);
             return beat is null || typesOnRest ? screen.Entry.Length : beat.Duration;
         }
     }
@@ -405,7 +406,7 @@ public sealed class EditorToolbar(EditorScreen screen)
     private List<BeatPosition> Targets()
     {
         var selected = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
-        return selected.Count > 0 || screen.Cursor.Position is null ? selected : [screen.Cursor.Position];
+        return selected.Count > 0 || screen.Cursor.EditPosition is not { } place ? selected : [place];
     }
 
     /// <summary>
@@ -433,7 +434,13 @@ public sealed class EditorToolbar(EditorScreen screen)
     private EditResult OnTargets(Func<List<BeatPosition>, IEditCommand> makeCommand)
     {
         var targets = Targets();
-        return targets.Count == 0 ? EditResult.Refused(NoNote) : Follow(makeCommand(targets));
+        if (targets.Count > 0)
+        {
+            return Follow(makeCommand(targets));
+        }
+
+        string missingVoice = screen.Cursor.MissingVoiceSentence;
+        return EditResult.Refused(missingVoice.Length > 0 ? missingVoice : NoNote);
     }
 
     /// <summary>Applies the command; after a length change the selection follows the changed beats to where they are now (<see cref="FollowedSelection"/>).</summary>

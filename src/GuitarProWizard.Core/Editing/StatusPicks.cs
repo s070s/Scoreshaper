@@ -67,7 +67,7 @@ public static class StatusPicks
                 screen.Entry.IsInsertMode = index == InsertIndex;
                 return EditResult.Done([]);
             case StatusPickKind.Voice:
-                return screen.Cursor.SetVoice(index + 1);
+                return screen.ChooseVoice(index + 1);
             default:
                 screen.ActiveTrack = index;
                 return EditResult.Done([]);

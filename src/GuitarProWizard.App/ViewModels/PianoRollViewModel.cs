@@ -510,7 +510,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private void AfterRead()
     {
         needsPaint = true;
-        tempoBar = -1;
+        tempoPlace = null;
         var model = Model;
         if (model is null)
         {

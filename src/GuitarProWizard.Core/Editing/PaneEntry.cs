@@ -19,7 +19,7 @@ public static class PaneEntry
     public static EditResult ToggleSpot(EditorScreen screen, FretSpot spot)
     {
         screen.Selection.Clear();
-        var existing = screen.Cursor.CurrentBeat?.GetNoteOnString(spot.StringNumber);
+        var existing = screen.Cursor.EditBeat?.GetNoteOnString(spot.StringNumber);
         if (existing is not null && (int)existing.Fret == spot.Fret)
         {
             return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, spot.StringNumber));
@@ -42,7 +42,7 @@ public static class PaneEntry
     public static EditResult TogglePitch(EditorScreen screen, int pitch)
     {
         screen.Selection.Clear();
-        var existing = screen.Cursor.CurrentBeat?.Notes.FirstOrDefault(note => !note.IsPercussion && (int)note.RealValue == pitch);
+        var existing = screen.Cursor.EditBeat?.Notes.FirstOrDefault(note => !note.IsPercussion && (int)note.RealValue == pitch);
         if (existing is not null)
         {
             return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, Selection.NoteKey(existing)));
@@ -63,7 +63,7 @@ public static class PaneEntry
             return EditResult.Refused(DrumHits.NotADrumTrack);
         }
 
-        bool hasHit = screen.Cursor.CurrentBeat is { } beat && DrumHits.Find(beat, sound) is not null;
+        bool hasHit = screen.Cursor.EditBeat is { } beat && DrumHits.Find(beat, sound) is not null;
         if (hasHit)
         {
             return screen.Apply(new RemoveDrumHitCommand(screen.Cursor.Position!, sound));

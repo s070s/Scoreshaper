@@ -15,6 +15,10 @@ public sealed class ScoreOverlay : FrameworkElement
         nameof(Shapes), typeof(IReadOnlyList<OverlayShape>), typeof(ScoreOverlay),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty HasKeyboardProperty = DependencyProperty.Register(
+        nameof(HasKeyboard), typeof(bool), typeof(ScoreOverlay),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender, OnHasKeyboardChanged));
+
     private const double CursorNoteThickness = 2;
     private const double OutlineThickness = 1;
     private const double BarProblemFillOpacity = 0.16;
@@ -39,8 +43,25 @@ public sealed class ScoreOverlay : FrameworkElement
         set => SetValue(ShapesProperty, value);
     }
 
+    /// <summary>True while the music has the keyboard: the Windows caret then stands on the cursor box.</summary>
+    public bool HasKeyboard
+    {
+        get => (bool)GetValue(HasKeyboardProperty);
+        set => SetValue(HasKeyboardProperty, value);
+    }
+
+    // At once, not at the next drawing: a text box that takes the keyboard makes its own caret.
+    private static void OnHasKeyboardChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.NewValue is false)
+        {
+            SystemCaret.Release((ScoreOverlay)sender);
+        }
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
+        SystemCaret.Follow(this, EditorOverlay.CursorBox(Shapes ?? []), HasKeyboard);
         if (Shapes is null)
         {
             return;

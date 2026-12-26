@@ -497,7 +497,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             return Enter(null);
         }
 
-        bool hasBeat = cursor.CurrentBeat is { IsEmpty: false };
+        bool hasBeat = cursor.EditBeat is { IsEmpty: false };
         return hasBeat ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
     }
 
@@ -560,7 +560,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     public EditResult FillBar()
     {
         pending = null;
-        return cursor.IsAtEnd ? EditResult.Refused("Place the cursor in a bar first.") : history.Do(new FillBarCommand(cursor.Position!, Length));
+        if (cursor.IsAtEnd)
+        {
+            return EditResult.Refused("Place the cursor in a bar first.");
+        }
+
+        return cursor.EditPosition is { } place ? history.Do(new FillBarCommand(place, Length)) : EditResult.Refused(cursor.MissingVoiceSentence);
     }
 
     /// <summary>The string where the fret sounds nearest the cursor's pitch (the lowest string on a tie).</summary>

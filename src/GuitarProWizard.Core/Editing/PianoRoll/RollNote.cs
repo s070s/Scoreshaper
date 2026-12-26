@@ -42,6 +42,9 @@ public sealed record RollNote(
     /// <summary>The selection item that addresses this note.</summary>
     public SelectedItem Item => new(Position, NoteKey);
 
+    /// <summary>How far the pitch lies above what the track's range asks about (<see cref="TrackRanges.HarmonicLift"/>).</summary>
+    public int HarmonicLift { get; init; }
+
     /// <summary>Palm mute (FR-Q12), shown as "PM".</summary>
     public bool IsPalmMute { get; init; }
 
@@ -118,6 +121,7 @@ public sealed record RollNote(
             parts.Any(part => part.Vibrato != VibratoType.None))
         {
             IsPalmMute = note.IsPalmMute,
+            HarmonicLift = TrackRanges.HarmonicLift(note),
             IsLetRing = note.IsLetRing,
             IsHammerPullOrigin = parts.Any(part => part.IsHammerPullOrigin),
             IsHammerPullDestination = note.HammerPullOrigin is not null,

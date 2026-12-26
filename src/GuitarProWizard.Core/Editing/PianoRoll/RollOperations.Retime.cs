@@ -58,7 +58,7 @@ public static partial class RollOperations
         }
 
         long first = chosen.Notes.Min(note => note.WrittenStart);
-        double songTempo = RollPlayLine.TempoAt(score, model.Time.BarAt(first));
+        double songTempo = RollPlayLine.TempoAtTick(score, first);
         if (Math.Abs(songTempo - sourceTempo) < SameTempoLimit)
         {
             return RollOperationResult.Refused($"The source tempo is the song's tempo ({Math.Round(songTempo)} BPM) already, so there is nothing to stretch.");

@@ -473,7 +473,7 @@
                     MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" LostMouseCapture="OnMusicLostCapture" PreviewKeyDown="OnMusicKeyDown">
               <Grid>
                 <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />
+                <local:ScoreOverlay Shapes="{Binding OverlayShapes}" HasKeyboard="{Binding IsKeyboardFocusWithin, ElementName=MusicArea}" IsHitTestVisible="False" />
               </Grid>
             </UserControl>
             <ScrollBar Grid.Column="1" Orientation="Vertical" Minimum="0" Maximum="{Binding ScrollMaximum}" Value="{Binding ScrollValue, Mode=TwoWay}"

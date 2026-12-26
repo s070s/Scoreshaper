@@ -1,5 +1,7 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -63,23 +65,30 @@ public static class RollPlayLine
         return found < 0 ? null : new BeatPosition(track, staff, bar, voiceIndex, found);
     }
 
-    /// <summary>The tempo in force in the bar as plain words ("120 bpm"): the last tempo mark at or before the bar, else the song's first tempo (FR-M22).</summary>
-    public static string TempoText(Score score, int bar) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(TempoAt(score, bar))} BPM");
+    /// <summary>The tempo at the tick as plain words ("120 BPM", FR-M22).</summary>
+    public static string TempoText(Score score, long tick) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Round(TempoAtTick(score, tick))} BPM");
 
-    /// <summary>The tempo in force in the bar in beats per minute (a quarter note): the last tempo mark at or before the bar, else the song's first tempo.</summary>
+    /// <summary>What the tempo words depend on, so they are worked out again only when it changes: the quarter note (a gradual change steps there) and the marks passed.</summary>
+    public static (long Quarter, int MarksPassed) TempoPlace(RollRulerMarks marks, long tick) =>
+        (tick / BeatChunker.TicksPerQuarter, marks.TempoLine.Count(change => change.Tick <= tick));
+
+    // All of these ask the one rule for tempo marks, which counts gradual changes as they sound.
+
+    /// <summary>The tempo at the tick in beats per minute (a quarter note).</summary>
+    public static double TempoAtTick(Score score, double tick) => new TempoCurve(score).At(tick);
+
+    /// <summary>The tempo at the start of the bar: what the Tempo box and the Tempo window show.</summary>
+    public static double TempoAtStartOf(Score score, int bar)
+    {
+        var tempos = new TempoCurve(score);
+        return tempos.At(tempos.BarStart(Math.Clamp(bar, 0, score.MasterBars.Count)));
+    }
+
+    /// <summary>The tempo the bar ends with, which the next bar carries on.</summary>
     public static double TempoAt(Score score, int bar)
     {
-        double tempo = score.Tempo;
-        int last = Math.Min(bar, score.MasterBars.Count - 1);
-        for (int index = 0; index <= last; index++)
-        {
-            foreach (var automation in score.MasterBars[index].TempoAutomations)
-            {
-                tempo = automation.Value;
-            }
-        }
-
-        return tempo;
+        var tempos = new TempoCurve(score);
+        return tempos.At(tempos.BarStart(Math.Clamp(bar + 1, 0, score.MasterBars.Count)) - 1);
     }
 }

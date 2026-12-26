@@ -297,6 +297,12 @@ public sealed class RollSync : IDisposable
         }
 
         var time = model.Time;
+        // Behind the last note, where typing adds a bar.
+        if (screen.Cursor.IsAtEnd)
+        {
+            return time.SongEnd;
+        }
+
         int bar = Math.Clamp(screen.Cursor.Bar, 0, time.BarCount - 1);
         // The exact start, as the roll's notes have it (TupletTime).
         double beatStart = screen.Cursor.CurrentBeat is { } beat ? TupletTime.StartInBar(beat) : 0;

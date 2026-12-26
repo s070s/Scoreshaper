@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -99,6 +100,7 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
         }
 
         var random = new Random(seed);
+        var tempos = new TempoCurve(score);
         changes.Clear();
         foreach (var note in notes)
         {
@@ -106,7 +108,7 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
             int velocityChange = HumanizeNotes.Draw(random, velocityRange);
             double startFraction = HumanizeNotes.DrawFraction(random);
             double endFraction = HumanizeNotes.DrawFraction(random);
-            double tempo = RollPlayLine.TempoAt(score, (int)note.Beat.Voice.Bar.Index);
+            double tempo = tempos.At(tempos.BarStart((int)note.Beat.Voice.Bar.Index) + note.Beat.PlaybackStart);
             var now = NotePerformances.Get(note) ?? new NotePerformance();
             int velocity = VelocityNotes.Clamp(VelocityNotes.Of(note) + velocityChange);
             changes.Write(note, now with

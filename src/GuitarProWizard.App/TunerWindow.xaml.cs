@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -10,7 +10,7 @@ namespace GuitarProWizard.App;
 
 /// <summary>
 /// The Tuner window (Tools, Strings and tuning): the note the microphone hears and how many cents it is from the nearest string of the track under the cursor (or from the nearest note in
-/// Free tuning), on a needle bar from -50 to +50 that shows green within 5 cents; each string is a button that plays its note at A4 = 440 Hz. The microphone is listened to on its own thread
+/// Free tuning), on a needle bar from -50 to +50 that shows green within 5 cents; each string is a button that plays its note at A4 = 440 Hz and aims the Tuner at that string. The microphone is listened to on its own thread
 /// (<see cref="MicrophoneListener"/>); a timer on the window's thread shows what it last heard, and the listening stops when the window closes. Without a microphone the strings still play.
 /// </summary>
 public partial class TunerWindow : Window
@@ -21,6 +21,7 @@ public partial class TunerWindow : Window
     private const double NeedleWidth = 4;
     private const string NoMicrophoneNote = "No microphone";
     private const string ListeningNote = "Play a string";
+    private const string AimedStatus = "Tuning to this string";
 
     private readonly TunerState state;
     private readonly Func<byte[], string> hear;
@@ -34,6 +35,7 @@ public partial class TunerWindow : Window
     private string microphoneProblem = "";
     private int quietShows;
     private bool isLoading = true;
+    private Button? markedButton;
 
     public TunerWindow(TunerState state, Func<byte[], string> hear)
     {
@@ -94,6 +96,13 @@ public partial class TunerWindow : Window
         }
 
         ShowSilenceHint();
+        if (state.IsOwnNoteSounding(TimeSpan.FromMilliseconds(Environment.TickCount64)))
+        {
+            ShowNothing(ListeningNote);
+            state.HearNothing();
+            return;
+        }
+
         bool isStale = TunerState.IsStale(Volatile.Read(ref heardAt), Environment.TickCount64);
         double hertz = isStale ? double.NaN : Volatile.Read(ref heardHertz);
         if (double.IsNaN(hertz))
@@ -140,17 +149,28 @@ public partial class TunerWindow : Window
     private void Show(TunerReading reading)
     {
         var colour = (Brush)FindResource(reading.IsInTune ? "SystemFillColorSuccessBrush" : "TextFillColorPrimaryBrush");
-        NoteText.Text = reading.Note;
+        NoteText.Text = reading.Title;
         NoteText.Foreground = colour;
-        CentsText.Text = $"{reading.Cents.ToString("+0;-0;0", CultureInfo.InvariantCulture)} cents, {Describe(reading)}";
+        CentsText.Text = reading.Words;
         Needle.Fill = reading.IsInTune ? colour : (Brush)FindResource("TextFillColorPrimaryBrush");
-        Canvas.SetLeft(Needle, ((reading.Cents + TunerState.NeedleCents) / (2 * TunerState.NeedleCents) * NeedleBarWidth) - (NeedleWidth / 2));
+        Canvas.SetLeft(Needle, ((reading.NeedlePlace + TunerState.NeedleCents) / (2 * TunerState.NeedleCents) * NeedleBarWidth) - (NeedleWidth / 2));
         Needle.Visibility = Visibility.Visible;
     }
 
-    /// <summary>The words beside the cents, so the colour is not the only sign: a note too low must be tightened, one too high loosened.</summary>
-    private static string Describe(TunerReading reading) =>
-        reading.IsInTune ? "in tune" : reading.Cents < 0 ? "too low, tighten the string" : "too high, loosen the string";
+    /// <summary>Marks the button of the aimed string (none in automatic mode), so what the Tuner measures against is seen.</summary>
+    private void Mark(Button? button)
+    {
+        markedButton?.ClearValue(StyleProperty);
+        markedButton?.ClearValue(AutomationProperties.ItemStatusProperty);
+        markedButton = state.Aimed is null ? null : button;
+        if (markedButton is null)
+        {
+            return;
+        }
+
+        markedButton.Style = (Style)FindResource("AccentButtonStyle");
+        AutomationProperties.SetItemStatus(markedButton, AimedStatus);
+    }
 
     private void ShowNothing(string note)
     {
@@ -165,18 +185,26 @@ public partial class TunerWindow : Window
         if (!isLoading)
         {
             state.IsFree = FreeChoice.IsChecked == true;
+            Mark(null);
         }
     }
 
     private void OnStringClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not FrameworkElement { DataContext: TunerString tuned })
+        if (sender is not Button { DataContext: TunerString tuned } button)
         {
             return;
         }
 
+        state.Aim(tuned);
+        Mark(button);
         byte[]? bytes = state.ReferenceMidi(tuned);
         string sentence = bytes is null ? "This note cannot be played as sound here." : hear(bytes);
+        if (sentence.Length == 0)
+        {
+            state.NoteStarted(TimeSpan.FromMilliseconds(Environment.TickCount64));
+        }
+
         MessageText.Text = sentence.Length > 0 ? sentence : microphoneProblem;
     }
 }

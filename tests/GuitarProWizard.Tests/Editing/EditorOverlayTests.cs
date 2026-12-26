@@ -32,6 +32,42 @@ public class EditorOverlayTests
         NoteSpots(screen).First(note => note.Spot.Kind == StaffKind.Tab && note.Spot.Note.Beat.Voice.Bar.Staff.Track.Index == track
             && note.Spot.Note.Beat.Voice.Bar.Index == bar && note.Spot.Note.Beat.Index == beat);
 
+    [Theory]
+    // The picture starts 100 by 40 units into the window; the box is in the picture's own pixels.
+    [InlineData(1.0, 130, 60)]
+    [InlineData(1.5, 180, 80)]
+    public void TheCursorBox_IsPutAtItsPixelsOfTheWindow(double screenScale, int left, int top)
+    {
+        var place = EditorOverlay.InWindowPixels(new SpotBox(30, 20, 12.4, 9.6), 100, 40, screenScale);
+
+        Assert.Equal(new SpotBox(left, top, 12, 10), place);
+    }
+
+    [Fact]
+    public void TheCursorBox_IsTheNoteSpot_ElseTheColumn()
+    {
+        var column = new OverlayShape(OverlayKind.CursorColumn, 1, 2, 3, 4);
+        var note = new OverlayShape(OverlayKind.CursorNote, 5, 6, 7, 8);
+
+        Assert.Equal(new SpotBox(5, 6, 7, 8), EditorOverlay.CursorBox([column, note]));
+        Assert.Equal(new SpotBox(1, 2, 3, 4), EditorOverlay.CursorBox([column]));
+        Assert.Null(EditorOverlay.CursorBox([]));
+    }
+
+    [Fact]
+    public void TheScoreAndTheRoll_PutTheWindowsCaretOnTheirCursor_WhileTheyHaveTheKeyboard()
+    {
+        string overlay = AppSource.File("ScoreOverlay.cs");
+        Assert.Contains("SystemCaret.Follow(this, EditorOverlay.CursorBox(Shapes ?? []), HasKeyboard);", overlay);
+        Assert.Contains("SystemCaret.Release(", overlay);
+        Assert.Contains("HasKeyboard=\"{Binding IsKeyboardFocusWithin, ElementName=MusicArea}\"", AppSource.File("EditorView.xaml"));
+        Assert.Contains("SystemCaret.Follow(Surface, line, IsKeyboardFocusWithin);", AppSource.File("PianoRollView.xaml.cs"));
+        string caret = AppSource.File("SystemCaret.cs");
+        Assert.Contains("CreateCaret(", caret);
+        Assert.Contains("DestroyCaret();", caret);
+        Assert.DoesNotContain("ShowCaret", caret);
+    }
+
     [Fact]
     public void ClickOnEveryNoteHead_PutsTheCursorOnIt()
     {

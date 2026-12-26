@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -252,9 +253,10 @@ public static partial class RollOperations
 
         var removals = new List<SelectedItem>();
         var changes = new List<RollNoteChange>();
+        var tempos = new TempoCurve(score);
         foreach (var note in chosen.Notes)
         {
-            double tempo = RollPlayLine.TempoAt(score, model.Time.BarAt(note.WrittenStart));
+            double tempo = tempos.At(note.WrittenStart);
             int ticks = LengthByCommand.TicksAfter(note.SoundTicks, longer, unit, amount, tempo);
             if (note.WrittenTicks == ticks && note.SoundTicks == ticks)
             {

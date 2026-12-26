@@ -159,6 +159,116 @@ public class Stage3VoiceTests
         Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r / 2: v1 full 5,6,7,8", Read(screen.Score));
     }
 
+    private const string NoVoice2 = "Bar 1 has no voice 2 yet: type a note or a rest first.";
+
+    private static EditResult Press(EditorScreen screen, string key)
+    {
+        var toolbar = new EditorToolbar(screen);
+        var actions = new EditorKeyActions(screen, toolbar);
+        return key switch
+        {
+            "shorter" => actions.Do(EditorAction.ShorterNote),
+            "longer" => actions.Do(EditorAction.LongerNote),
+            "delete" => actions.Do(EditorAction.Delete),
+            "dot" => toolbar.ToggleDot(),
+            "triplet" => toolbar.Triplet(),
+            "tie" => toolbar.Tie(),
+            "split" => toolbar.Split(),
+            "join" => toolbar.Join(),
+            "clear" => toolbar.ClearBar(),
+            "fill" => screen.Entry.FillBar(),
+            _ => throw new ArgumentOutOfRangeException(nameof(key)),
+        };
+    }
+
+    [Theory]
+    [InlineData("shorter")]
+    [InlineData("longer")]
+    [InlineData("delete")]
+    [InlineData("dot")]
+    [InlineData("triplet")]
+    [InlineData("tie")]
+    [InlineData("split")]
+    [InlineData("join")]
+    [InlineData("clear")]
+    [InlineData("fill")]
+    public void WithAVoiceTheBarDoesNotHave_AKeyLeavesTheSongAsItIs(string key)
+    {
+        var screen = Open(OneVoice);
+        screen.Cursor.SetVoice(2);
+
+        var result = Press(screen, key);
+
+        Assert.Equal("1: v1 full 5,6,7,8 / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(key is "shorter" or "longer" ? "" : NoVoice2, result.Success ? "" : result.Message);
+    }
+
+    [Fact]
+    public void ShorterAndThenAFret_GivesTheNewVoiceANoteOfThatLength()
+    {
+        var screen = Open(OneVoice);
+        screen.Cursor.SetVoice(2);
+
+        Assert.True(Press(screen, "shorter").Success);
+        Assert.True(screen.Entry.TypeFret(9).Success);
+
+        var entered = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0];
+        Assert.Equal(Duration.Eighth, entered.Duration);
+        Assert.Equal(9, (int)entered.Notes[0].Fret);
+        Assert.Equal(Duration.Quarter, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+    }
+
+    [Fact]
+    public void WithTheVoiceInTheBar_TheSameKeyChangesThatVoiceOnly()
+    {
+        var screen = Open(FourVoices);
+        screen.Cursor.SetVoice(2);
+
+        Assert.True(Press(screen, "delete").Success);
+
+        Assert.StartsWith("1: v1 full 5 ; v2 full r ; v3 full 9 ; v4 full 11 /", Read(screen.Score));
+    }
+
+    [Fact]
+    public void ChoosingAVoice_LetsGoOfAClickedNoteOfAnotherVoice_SoDeleteRemovesNothing()
+    {
+        var screen = Open(OneVoice);
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+
+        Assert.True(screen.ChooseVoice(2).Success);
+        var result = Press(screen, "delete");
+
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.Equal(NoVoice2, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ChoosingAVoice_KeepsAPassageOverTwoBars()
+    {
+        var screen = Open(OneVoice);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        var actions = new EditorKeyActions(screen, new EditorToolbar(screen));
+        Assert.True(actions.Do(EditorKeys.Find("D2", ctrl: true, shift: false, alt: true)!, "D2").Success);
+
+        Assert.False(screen.Selection.IsEmpty);
+    }
+
+    [Fact]
+    public void ADrumOfVoice1_IsAddedInVoice2_AndVoice1Stays()
+    {
+        var screen = Open("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 49 |");
+        screen.Cursor.SetVoice(2);
+
+        Assert.True(PaneEntry.ToggleDrum(screen, 36).Success);
+
+        var bar = screen.Score.Tracks[0].Staves[0].Bars[0];
+        Assert.Single(bar.Voices[0].Beats[0].Notes);
+        Assert.Single(bar.Voices[1].Beats[0].Notes);
+    }
+
     [Fact]
     public void EntryIntoVoice3OfABarWithOneVoice_MakesVoices2And3()
     {

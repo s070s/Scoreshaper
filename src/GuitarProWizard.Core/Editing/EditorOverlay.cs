@@ -137,6 +137,24 @@ public static class EditorOverlay
         yield return Shape(isFocused ? OverlayKind.LoopBandFocused : OverlayKind.LoopBand, placed, new SpotBox(left, top, right - left, LoopBandHeightUnits), scale, tip);
     }
 
+    /// <summary>The cursor's box among the shapes: the note spot, else the column; null when no cursor is drawn.</summary>
+    public static SpotBox? CursorBox(IEnumerable<OverlayShape> shapes)
+    {
+        var cursor = shapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorNote)
+            ?? shapes.FirstOrDefault(shape => shape.Kind == OverlayKind.CursorColumn);
+        return cursor is null ? null : new SpotBox(cursor.X, cursor.Y, cursor.Width, cursor.Height);
+    }
+
+    /// <summary>
+    /// A cursor box in the pixels of its picture as whole pixels of the window, where the Windows caret goes. The picture's own place in the window
+    /// is in device independent units, so it is multiplied by the screen's scale.
+    /// </summary>
+    public static SpotBox InWindowPixels(SpotBox cursor, double originX, double originY, double screenScale) => new(
+        Math.Round((originX * screenScale) + cursor.X),
+        Math.Round((originY * screenScale) + cursor.Y),
+        Math.Max(1, Math.Round(cursor.Width)),
+        Math.Max(1, Math.Round(cursor.Height)));
+
     /// <summary>The tooltip of the first shape under the point, or "" when there is none.</summary>
     public static string TipAt(IEnumerable<OverlayShape> shapes, double x, double y) =>
         shapes.FirstOrDefault(shape => shape.Tip.Length > 0 && shape.Contains(x, y))?.Tip ?? "";
@@ -169,7 +187,7 @@ public static class EditorOverlay
     {
         foreach (var spot in placed.Line.Notes)
         {
-            int pitch = (int)spot.Note.RealValue;
+            int pitch = TrackRanges.ComparedPitch(spot.Note);
             if (spot.Note.IsDead || ranges[(int)spot.Note.Beat.Voice.Bar.Staff.Track.Index] is not { } range || range.Contains(pitch))
             {
                 continue;

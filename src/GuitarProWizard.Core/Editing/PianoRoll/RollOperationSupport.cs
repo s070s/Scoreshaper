@@ -245,11 +245,11 @@ internal static class RollOperationSupport
     /// The command for the removals and additions, one undo step. Same-pitch notes that the change makes overlap are shortened first (D-overlap).
     /// </summary>
     public static RollOperationResult Make(
-        RollModel model, ChosenNotes chosen, List<SelectedItem> removals, List<RollNoteChange> additions, string description, int stepTicks = 0, GridTuplet tripletGrid = default)
+        RollModel model, ChosenNotes chosen, List<SelectedItem> removals, List<RollNoteChange> additions, string description, int stepTicks = 0, GridTuplet tripletGrid = default, bool addsBarsAtEnd = false)
     {
         int ownAdditions = additions.Count;
         ShortenEarlierOverlaps(model, removals, additions);
-        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, description, stepTicks, tripletGrid)
+        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, description, stepTicks, tripletGrid, addsBarsAtEnd)
         {
             OwnAdditions = ownAdditions,
         };

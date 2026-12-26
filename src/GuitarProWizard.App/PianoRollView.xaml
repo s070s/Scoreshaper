@@ -172,7 +172,7 @@
           AllowDrop="True" DragOver="OnSurfaceDragOver" Drop="OnSurfaceDrop">
       <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
       <!-- The Editor's cursor, as a thin line at its beat: moving it never paints the notes again. -->
-      <Rectangle Width="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" IsHitTestVisible="False" Margin="{Binding CursorLineMargin}"
+      <Rectangle x:Name="CursorLine" Width="2" HorizontalAlignment="Left" VerticalAlignment="Stretch" IsHitTestVisible="False" Margin="{Binding CursorLineMargin}"
                  Fill="{DynamicResource ScoreCursorBoxBrush}" Visibility="{Binding ShowsCursorLine, Converter={StaticResource ShowWhenTrue}}" />
       <!-- The marks of a drag (faint notes, erase marks, the selection box): drawing them never paints the notes again. -->
       <local:PianoRollOverlay Ghosts="{Binding GhostRects}" Box="{Binding SelectionBox}" PlayMarks="{Binding PlayMarks}" IsHitTestVisible="False" />

@@ -100,7 +100,7 @@ public static class RollEditTools
             return RollOperationSupport.NoneSelected;
         }
 
-        double songTempo = RollPlayLine.TempoAt(screen.Score, model.Time.BarAt(notes.Min(note => note.WrittenStart)));
+        double songTempo = RollPlayLine.TempoAtTick(screen.Score, notes.Min(note => note.WrittenStart));
         return $"{RollOperationSupport.Plural(notes.Count, "note", "is", "are")} re-timed from {values.Text(SourceTempoKey)} BPM to the song's {Math.Round(songTempo)} BPM.";
     }
 
@@ -161,7 +161,7 @@ public static class RollEditTools
         }
 
         var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
-        double tempo = RollPlayLine.TempoAt(screen.Score, notes.Count == 0 ? 0 : model.Time.BarAt(notes.Min(note => note.WrittenStart)));
+        double tempo = RollPlayLine.TempoAtTick(screen.Score, notes.Count == 0 ? 0 : notes.Min(note => note.WrittenStart));
         ticks = RollOperations.MillisecondsToTicks(amount, tempo);
         return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} BPM. Type a bigger number." : "";
     }

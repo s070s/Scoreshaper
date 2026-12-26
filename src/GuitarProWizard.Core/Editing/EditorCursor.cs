@@ -102,6 +102,19 @@ public sealed class EditorCursor
     /// <summary>The chord or rest under the cursor, or null at the end.</summary>
     public Beat? CurrentBeat => Position is null ? null : Selection.Find(score, Position);
 
+    /// <summary>
+    /// The place a command changes: <see cref="Position"/> when the bar has the chosen voice, else null. The voice-1 beat the cursor then stands
+    /// on belongs to the moment only (moving, playing, chord names), not to the voice the musician chose.
+    /// </summary>
+    public BeatPosition? EditPosition => Position is { } place && HasActiveVoiceIn(Bar) ? place : null;
+
+    /// <summary>The beat at <see cref="EditPosition"/>.</summary>
+    public Beat? EditBeat => EditPosition is null ? null : CurrentBeat;
+
+    /// <summary>Why a command has no beat here although the cursor shows one; "" when the bar has the chosen voice.</summary>
+    public string MissingVoiceSentence =>
+        Position is not null && EditPosition is null ? $"Bar {Bar + 1} has no voice {ActiveVoice + 1} yet: type a note or a rest first." : "";
+
     /// <summary>The note under the cursor (by string on the tab, by pitch on the staff). It is the same note on the other staff of the track, for the highlight there; null when the spot has none.</summary>
     public Note? MatchingNote =>
         CurrentBeat?.Notes.FirstOrDefault(note => Kind == StaffKind.Tab ? note.String == StringNumber : SoundOf(note) == Pitch);

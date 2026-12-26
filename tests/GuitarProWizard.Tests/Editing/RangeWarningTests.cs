@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -12,6 +13,51 @@ public sealed class RangeWarningTests
     private static EditorTool Transpose() => EditorTools.Registry.ForAction(EditorAction.Transpose)!;
 
     private static ToolValues Octaves(int octaves) => ToolValues.Defaults(Transpose().Fields).With("octaves", octaves.ToString(System.Globalization.CultureInfo.InvariantCulture)).With("semitones", "0");
+
+    // An artificial harmonic on fret 13 of the B string: C5 fretted, sounding two octaves higher (above E6, the top of a guitar).
+    private const string HighHarmonic = "\\title \"R\" . \\track \"Guitar\" \\instrument 25 :4 13.2{ah 5} r r r |";
+
+    [Fact]
+    public void AHarmonicOverAPlayableFret_IsNotOutsideTheDefaultRange()
+    {
+        var screen = Open(HighHarmonic);
+        var note = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.True((int)note.RealValue > 88);
+
+        Assert.False(TrackRanges.IsOutside(note));
+        Assert.Empty(TrackRanges.OutsideNotes(screen.Score));
+        Assert.DoesNotContain(SongCheck.Run(screen.Score), problem => problem.Kind == SongCheckKind.OutOfRange);
+        Assert.False(RollSaysOutside(screen));
+        Assert.False(IsDrawnRed(screen));
+    }
+
+    [Fact]
+    public void AHarmonic_IsOutsideARangeThePersonTyped()
+    {
+        var screen = Open(HighHarmonic);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 88))).Success);
+
+        Assert.True(TrackRanges.IsOutside(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]));
+        Assert.Single(TrackRanges.OutsideNotes(screen.Score));
+        Assert.True(RollSaysOutside(screen));
+        Assert.True(IsDrawnRed(screen));
+    }
+
+    private static bool IsDrawnRed(EditorScreen screen)
+    {
+        screen.SetViewport(800, 600, 1);
+        screen.Draw().Dispose();
+        return EditorOverlay.Build(screen).Any(shape => shape.Kind == OverlayKind.OutOfRange);
+    }
+
+    // The piano roll asks its own paint input, so it is asked with the range and the note the roll draws.
+    private static bool RollSaysOutside(EditorScreen screen)
+    {
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var view = new RollViewport { Width = 800, Height = 400 };
+        var input = new RollPaintInput(model, view, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, Range: TrackRanges.Of(screen.Score.Tracks[0]));
+        return input.IsOutOfRange(model.NotesIn(0, 1, 0, 127).Single());
+    }
 
     [Fact]
     public void OutsideNotes_OfABarNamedTwice_AreListedOnce()

@@ -67,6 +67,107 @@ public class PianoRollSyncTests
     private static RollChangeCommand Add(long start) =>
         new(0, 0, 0, [], [new RollNoteChange(start, Quarter, Quarter, MiddleE)], "Add note", 240);
 
+    // ----- The cursor behind the last note -----
+
+    private const string OneBar = "\\track \"A\" :4 0.6 2.6 3.6 0.6 |";
+
+    private static Rig AtTheEnd(string song = OneBar, bool isDrumStaff = false)
+    {
+        var rig = new Rig(song);
+        // As the window does it: the cursor follows the notes a key of the roll adds.
+        rig.Screen.RollSync = rig.Sync;
+        rig.Screen.Cursor.MoveToBeat(rig.BeatAt(0, 3));
+        rig.Screen.Cursor.NextBeat();
+        Assert.True(rig.Screen.Cursor.IsAtEnd);
+        return rig;
+    }
+
+    private static RollKeyContext Context(bool isDrumStaff = false) => new(0, 0, 0, isDrumStaff, Quarter / 2, false);
+
+    private static void Enter(Rig rig, RollKeyEdit edit)
+    {
+        var command = Assert.IsType<RollChangeCommand>(edit.Command);
+        var result = rig.Run(command);
+        Assert.True(result.Success, result.Message);
+        RollKeyFollow.Follow(rig.Screen, command.Placed, isPlaying: false);
+    }
+
+    [Fact]
+    public void TheCursorBehindTheLastNote_IsTheEndOfTheSongInTheRoll()
+    {
+        using var rig = AtTheEnd();
+
+        Assert.Equal(BarTicks, rig.Sync.CursorTick());
+    }
+
+    [Fact]
+    public void AChordEnteredThere_GoesToBeatOneOfANewBar_AndUndoTakesTheBarAway()
+    {
+        using var rig = AtTheEnd();
+
+        var edit = RollStepEntry.EnterChord(rig.Model, Context(), rig.Sync.CursorTick(), [60, 64], 90);
+        Assert.True(rig.Run(edit.Command!).Success);
+
+        Assert.Equal(2, rig.Score.MasterBars.Count);
+        Assert.Equal(2, rig.BeatAt(1, 0).Notes.Count);
+        Assert.True(rig.Sync.Run(rig.Screen.Undo).Success);
+        Assert.Single(rig.Score.MasterBars);
+    }
+
+    [Fact]
+    public void TheInsertKeyTwiceThere_AddsOneBar_AndTheSecondPressSaysTheNoteIsThere()
+    {
+        using var rig = AtTheEnd();
+
+        Enter(rig, RollKeyEdits.InsertAtCursor(rig.Model, Context(), rig.Sync.CursorTick(), rig.Screen.Cursor, Quarter));
+        var second = RollKeyEdits.InsertAtCursor(rig.Model, Context(), rig.Sync.CursorTick(), rig.Screen.Cursor, Quarter);
+
+        Assert.Equal(2, rig.Score.MasterBars.Count);
+        Assert.Equal(BarTicks, rig.Sync.CursorTick());
+        Assert.Null(second.Command);
+        Assert.Equal("There is already a note here.", second.Message);
+    }
+
+    [Fact]
+    public void TwoDrumPadsThere_MakeOneChordOnBeatOneOfOneNewBar()
+    {
+        using var rig = AtTheEnd("\\track \"Drums\" \\instrument percussion :4 36 38 42 49 |");
+        var context = Context(isDrumStaff: true) with { DrumRows = RollDrumRows.Build(rig.Score.Tracks[0].Staves[0], rig.Model) };
+
+        Enter(rig, RollKeyEdits.Insert(rig.Model, context, rig.Sync.CursorTick(), 36, Quarter));
+        Enter(rig, RollKeyEdits.Insert(rig.Model, context, rig.Sync.CursorTick(), 38, Quarter));
+
+        Assert.Equal(2, rig.Score.MasterBars.Count);
+        Assert.Equal(2, rig.BeatAt(1, 0).Notes.Count);
+    }
+
+    [Fact]
+    public void APasteThere_AddsABar_AndASecondOneGoesOnBehindIt()
+    {
+        using var rig = AtTheEnd();
+        var clipboard = RollOperations.Copy(rig.Score, rig.Model, [Rig.ItemAt(0, 0)]);
+
+        for (int paste = 0; paste < 2; paste++)
+        {
+            var made = RollOperations.PasteAt(rig.Model, clipboard, rig.Sync.CursorTick());
+            Assert.False(made.IsRefused, made.Refusal);
+            Assert.True(rig.Run(made.Command!).Success);
+        }
+
+        Assert.Equal(3, rig.Score.MasterBars.Count);
+        Assert.Single(rig.BeatAt(1, 0).Notes);
+        Assert.Single(rig.BeatAt(2, 0).Notes);
+    }
+
+    [Fact]
+    public void WithTheCursorInsideTheSong_ThePlaceStaysItsBeat()
+    {
+        using var rig = new Rig(OneBar);
+        rig.Screen.Cursor.MoveToBeat(rig.BeatAt(0, 3));
+
+        Assert.Equal(3 * Quarter, rig.Sync.CursorTick());
+    }
+
     // ----- When the model is read again (FR-T06, T07, T19, A31, song reload) -----
 
     [Fact]

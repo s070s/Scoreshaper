@@ -45,7 +45,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Fret => TypeFret(typed - '0'),
             EditorAction.Letter => TypeLetter(typed),
             EditorAction.EnterNote => EnterCursorNote(),
-            EditorAction.ActiveVoice => cursor.SetVoice(typed - '0'),
+            EditorAction.ActiveVoice => screen.ChooseVoice(typed - '0'),
             EditorAction.ShorterNote => ChangeLength(shorter: true),
             EditorAction.LongerNote => ChangeLength(shorter: false),
             EditorAction.Rest => toolbar.Rest(),
@@ -293,9 +293,21 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             return screen.Selection.Items.ToList();
         }
 
-        var position = screen.Cursor.Position;
+        var position = screen.Cursor.EditPosition;
         var note = screen.Cursor.MatchingNote;
         return position is null ? [] : [new SelectedItem(position, note is null ? null : Selection.NoteKey(note))];
+    }
+
+    /// <summary>Why a key found nothing to work on: the chosen voice the bar lacks, else the problem of the copy, else no beat here.</summary>
+    private string WhyNothing(string problem)
+    {
+        string missingVoice = screen.Selection.IsEmpty ? screen.Cursor.MissingVoiceSentence : "";
+        if (missingVoice.Length > 0)
+        {
+            return missingVoice;
+        }
+
+        return problem.Length > 0 ? problem : NothingHere;
     }
 
     private EditResult Copy()
@@ -304,7 +316,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         var copied = ClipboardContent.Copy(screen.Score, targets, out string problem);
         NoteUnchecked(copied, targets);
         Clipboard = copied ?? Clipboard;
-        return copied is null ? EditResult.Refused(problem.Length > 0 ? problem : NothingHere) : EditResult.Done([]);
+        return copied is null ? EditResult.Refused(WhyNothing(problem)) : EditResult.Done([]);
     }
 
     private EditResult Cut()
@@ -313,7 +325,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         var copied = ClipboardContent.Copy(screen.Score, targets, out string problem);
         if (copied is null)
         {
-            return EditResult.Refused(problem.Length > 0 ? problem : NothingHere);
+            return EditResult.Refused(WhyNothing(problem));
         }
 
         NoteUnchecked(copied, targets); // before the cut takes the marks off the notes
@@ -359,6 +371,6 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     private EditResult Delete()
     {
         var targets = Targets();
-        return targets.Count == 0 ? EditResult.Refused(NothingHere) : screen.Apply(new DeleteSelectionCommand(targets));
+        return targets.Count == 0 ? EditResult.Refused(WhyNothing("")) : screen.Apply(new DeleteSelectionCommand(targets));
     }
 }

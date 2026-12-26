@@ -125,7 +125,9 @@ public static partial class RollOperations
         }
 
         long pastedEnd = tick + clipboardNotes.Max(note => note.Offset + note.WrittenTicks);
-        if (pastedEnd > model.Time.SongEnd)
+        // At the very end (the cursor behind the last note) the paste adds its bars, as the score's paste does there.
+        bool startsAtEnd = tick == model.Time.SongEnd;
+        if (pastedEnd > model.Time.SongEnd && !startsAtEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, pastedEnd));
         }
@@ -153,7 +155,7 @@ public static partial class RollOperations
 
         var nothingChosen = new ChosenNotes([], new SkipReport(), "");
         var writtenPitches = pasted.Select(change => change.Pitch).ToList();
-        var made = RollOperationSupport.Make(model, nothingChosen, removals, [.. pasted, .. lengthened], "Paste notes", stepTicks, tripletGrid);
+        var made = RollOperationSupport.Make(model, nothingChosen, removals, [.. pasted, .. lengthened], "Paste notes", stepTicks, tripletGrid, addsBarsAtEnd: startsAtEnd);
         return made with { Joined = joined, WrittenPitches = writtenPitches, Skipped = JoinedSentence(joined) };
     }
 

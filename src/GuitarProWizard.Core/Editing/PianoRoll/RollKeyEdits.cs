@@ -129,7 +129,7 @@ public static class RollKeyEdits
         }
 
         var added = new RollNoteChange(tick, ticks, ticks, pitch);
-        var command = NewCommand(context, [], [added], "Add note");
+        var command = NewCommand(context, [], [added], "Add note", addsBarsAtEnd: true);
         return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
     }
 
@@ -155,7 +155,7 @@ public static class RollKeyEdits
 
         int pitch = StaffPitch.OpenPitch(staff, stringNumber) - (int)staff.TranspositionPitch;
         var added = new RollNoteChange(tick, ticks, ticks, pitch) { StringNumber = stringNumber };
-        var command = NewCommand(context, [], [added], "Add note");
+        var command = NewCommand(context, [], [added], "Add note", addsBarsAtEnd: true);
         return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
     }
 
@@ -258,6 +258,7 @@ public static class RollKeyEdits
         return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, WrittenStart: note.WrittenStart + ticks);
     }
 
-    private static RollChangeCommand NewCommand(RollKeyContext context, IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>
-        new(context.TrackIndex, context.StaffIndex, context.VoiceIndex, removals, additions, description, context.GridStepTicks, context.TripletGrid);
+    private static RollChangeCommand NewCommand(
+        RollKeyContext context, IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description, bool addsBarsAtEnd = false) =>
+        new(context.TrackIndex, context.StaffIndex, context.VoiceIndex, removals, additions, description, context.GridStepTicks, context.TripletGrid, addsBarsAtEnd);
 }

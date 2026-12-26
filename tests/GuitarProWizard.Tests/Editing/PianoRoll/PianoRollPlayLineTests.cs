@@ -92,11 +92,11 @@ public class PianoRollPlayLineTests
     [InlineData(0, "120 BPM")]
     [InlineData(1, "60 BPM")]
     [InlineData(2, "60 BPM")]
-    public void TempoText_IsTheLastTempoMarkAtOrBeforeTheBar(int bar, string expected)
+    public void TempoText_AtTheStartOfABar_IsTheLastTempoMarkAtOrBeforeIt(int bar, string expected)
     {
         var score = TestSongs.FromAlphaTex(TempoChanges);
 
-        Assert.Equal(expected, RollPlayLine.TempoText(score, bar));
+        Assert.Equal(expected, RollPlayLine.TempoText(score, bar * 3840L));
     }
 
     // ----- Following by pages (FR-A23, BR-GA33) -----

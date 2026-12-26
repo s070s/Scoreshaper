@@ -4,9 +4,9 @@ using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The marks of the ruler: tempo and time-signature changes, repeat signs and the song's section names (FR-A33), each at its bar (counted from 0).</summary>
+/// <summary>The marks of the ruler: tempo changes at their ticks; time-signature changes, repeat signs and the song's section names (FR-A33) at their bars (counted from 0).</summary>
 public sealed record RollRulerMarks(
-    IReadOnlyList<(int Bar, string Text)> Tempos,
+    IReadOnlyList<(long Tick, string Text)> Tempos,
     IReadOnlyList<(int Bar, string Text)> TimeSignatures,
     IReadOnlyList<(int Bar, bool IsStart)> Repeats,
     IReadOnlyList<(int Bar, string Text)> Sections)
@@ -22,7 +22,7 @@ public sealed record RollRulerMarks(
     /// <summary>Reads the marks from the master bars: a tempo is marked where it differs from the one before, a time signature where it differs from the previous bar's (and in the first bar).</summary>
     public static RollRulerMarks From(Score score)
     {
-        var tempos = new List<(int Bar, string Text)>();
+        var tempos = new List<(long Tick, string Text)>();
         var signatures = new List<(int Bar, string Text)>();
         var repeats = new List<(int Bar, bool IsStart)>();
         var sections = new List<(int Bar, string Text)>();
@@ -32,12 +32,12 @@ public sealed record RollRulerMarks(
         for (int bar = 0; bar < score.MasterBars.Count; bar++)
         {
             var masterBar = score.MasterBars[bar];
-            foreach (var automation in masterBar.TempoAutomations)
+            foreach (var automation in masterBar.TempoAutomations.OrderBy(mark => mark.RatioPosition))
             {
                 if (lastTempo != automation.Value)
                 {
-                    tempos.Add((bar, string.Create(CultureInfo.InvariantCulture, $"{Math.Round(automation.Value)} BPM")));
                     long tick = (long)Math.Round(masterBar.Start + (automation.RatioPosition * masterBar.CalculateDuration()));
+                    tempos.Add((tick, string.Create(CultureInfo.InvariantCulture, $"{Math.Round(automation.Value)} BPM")));
                     tempoLine.Add((tick, automation.Value));
                     lastTempo = automation.Value;
                 }
@@ -68,6 +68,40 @@ public sealed record RollRulerMarks(
         }
 
         return new RollRulerMarks(tempos, signatures, repeats, sections) { Chords = ChordsOf(score), TempoLine = tempoLine };
+    }
+
+    /// <summary>The room left of a text of the ruler and between two of them.</summary>
+    public const double TextGap = 3;
+
+    /// <summary>
+    /// Where the time signatures and tempo texts of the row stand (their left x), worked out for the whole song so a text never moves when its neighbour
+    /// scrolls out of view. A tempo at the start of a bar with a time signature stands behind it; a tempo that would touch a text before it, or a
+    /// later time signature, is left out.
+    /// </summary>
+    public IReadOnlyList<(string Text, double X)> PlaceTexts(RollViewport view, RollTimeMap time, Func<string, double> widthOf)
+    {
+        var signatures = TimeSignatures.Where(mark => mark.Bar >= 0 && mark.Bar < time.BarCount)
+            .Select(mark => (Tick: time.BarStart(mark.Bar), mark.Text, Left: view.XOf(time.BarStart(mark.Bar)) + TextGap, Width: widthOf(mark.Text)))
+            .ToList();
+        var placed = signatures.Select(mark => (mark.Text, X: mark.Left)).ToList();
+        double lastRight = double.NegativeInfinity;
+        foreach (var (tick, text) in Tempos)
+        {
+            double width = widthOf(text);
+            var own = signatures.Where(mark => mark.Tick == tick).ToList();
+            double left = own.Count > 0 ? own[0].Left + own[0].Width + TextGap : view.XOf(tick) + TextGap;
+            bool touches = left < lastRight + TextGap
+                || signatures.Any(mark => mark.Tick != tick && left < mark.Left + mark.Width && left + width > mark.Left);
+            if (touches)
+            {
+                continue;
+            }
+
+            placed.Add((text, left));
+            lastRight = left + width;
+        }
+
+        return placed;
     }
 
     /// <summary>The chord names written above the beats of every track, at their ticks; the first track that names a tick gives its name.</summary>
@@ -149,5 +183,5 @@ public sealed record RollPaintInput(
     public RollModel? Original { get; init; }
 
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
-    public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch);
+    public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch - note.HarmonicLift);
 }

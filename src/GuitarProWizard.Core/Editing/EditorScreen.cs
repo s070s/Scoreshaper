@@ -986,6 +986,22 @@ public sealed class EditorScreen : IDisposable
         }
     }
 
+    /// <summary>
+    /// The person chose the voice to write in. A selection of one beat of another voice (a clicked note) is let go, so the next key does not change
+    /// that voice; a passage over more beats stays.
+    /// </summary>
+    public EditResult ChooseVoice(int voiceNumber)
+    {
+        var result = Cursor.SetVoice(voiceNumber);
+        var places = Selection.Items.Select(item => item.Position).Distinct().ToList();
+        if (result.Success && places.Count == 1 && places[0].Voice != Cursor.ActiveVoice)
+        {
+            Selection.Clear();
+        }
+
+        return result;
+    }
+
     /// <summary>The track, bar and start in the bar of a beat.</summary>
     private static (int Track, int Bar, double Start)? PlaceOf(Beat? beat) =>
         beat is null ? null : ((int)beat.Voice.Bar.Staff.Track.Index, (int)beat.Voice.Bar.Index, beat.DisplayStart);

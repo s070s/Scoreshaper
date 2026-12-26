@@ -1,10 +1,24 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>What the Tuner shows for one pitch: the note, how far from it (-50 to +50 cents, the needle's place) and whether it is in tune (within 5 cents).</summary>
-public sealed record TunerReading(string Note, double Cents, bool IsInTune);
+/// <summary>What the Tuner shows for one pitch: the note it is measured against, the whole distance from it in cents and whether it is in tune (within 5 cents).</summary>
+public sealed record TunerReading(string Note, double Cents, bool IsInTune)
+{
+    /// <summary>Where the needle stands: the distance, stopped at the needle's ends.</summary>
+    public double NeedlePlace => Math.Clamp(Cents, -TunerState.NeedleCents, TunerState.NeedleCents);
+
+    /// <summary>The big line: the note, with the number of its string ("E2, string 6"); far off any aim, the note heard.</summary>
+    public string Title { get; init; } = Note;
+
+    /// <summary>The line under it: the distance and what to do, in words.</summary>
+    public string Words { get; init; } = "";
+
+    /// <summary>What a screen reader says for a note more than half a semitone off; "" when the note and direction say enough.</summary>
+    public string FarSentence { get; init; } = "";
+}
 
 /// <summary>One string of the track the Tuner was opened for: its note name and sounding pitch (MIDI number).</summary>
 public sealed record TunerString(string Name, int Pitch);
@@ -30,6 +44,10 @@ public sealed class TunerState
     public const double NeedleCents = 50;
 
     private const int ReferenceNote = 69;
+    private const double CentsPerSemitone = 100;
+
+    // How long the note of a string button is heard (a half note), and a moment for it to die away.
+    private static readonly TimeSpan OwnNoteTime = TimeSpan.FromSeconds(1.5);
     private const int ReferenceNoteTicks = 1920;
 
     private static readonly TimeSpan SteadyTime = TimeSpan.FromSeconds(1);
@@ -41,6 +59,8 @@ public sealed class TunerState
     private TimeSpan waitingSince;
     private string said = "";
     private TimeSpan? saidAt;
+    private TimeSpan? notePlayedAt;
+    private bool isFree;
 
     public TunerState(Track? track)
     {
@@ -56,15 +76,82 @@ public sealed class TunerState
     public IReadOnlyList<TunerString> Strings { get; }
 
     /// <summary>True in Free tuning: any note is tuned to, not only the strings.</summary>
-    public bool IsFree { get; set; }
+    public bool IsFree
+    {
+        get => isFree;
+        set
+        {
+            isFree = value;
+            Aimed = null;
+        }
+    }
 
-    /// <summary>The note and cents of a pitch in hertz: against the nearest string, or against the nearest note in Free tuning.</summary>
+    /// <summary>The string the person is tuning (a click on its button); null lets the Tuner take the nearest one.</summary>
+    public TunerString? Aimed { get; private set; }
+
+    /// <summary>Aims at the string; the same string again goes back to the nearest one.</summary>
+    public void Aim(TunerString tuned) => Aimed = Aimed == tuned ? null : tuned;
+
+    /// <summary>The note of a string button has started: the microphone hears it too.</summary>
+    public void NoteStarted(TimeSpan now) => notePlayedAt = now;
+
+    /// <summary>True while that note is heard, when a reading would be of the loudspeaker.</summary>
+    public bool IsOwnNoteSounding(TimeSpan now) => now - notePlayedAt < OwnNoteTime;
+
+    /// <summary>The reading of a pitch in hertz: against the aimed string, else the nearest one, else (Free tuning) the nearest note.</summary>
     public TunerReading Read(double hertz)
     {
         double notes = ReferenceNote + (12 * Math.Log2(hertz / ReferenceHertz));
-        double target = IsFree || Strings.Count == 0 ? Math.Round(notes) : Strings.MinBy(tuned => Math.Abs(notes - tuned.Pitch))!.Pitch;
-        double cents = Math.Clamp((notes - target) * 100, -NeedleCents, NeedleCents);
-        return new TunerReading(NoteNames.ToName((int)target), cents, Math.Abs(cents) <= InTuneCents);
+        var tuned = Aimed ?? (IsFree ? null : Strings.MinBy(candidate => Math.Abs(notes - candidate.Pitch)));
+        int target = tuned?.Pitch ?? (int)Math.Round(notes);
+        double cents = (notes - target) * CentsPerSemitone;
+        var reading = new TunerReading(NoteNames.ToName(target), cents, Math.Abs(cents) <= InTuneCents);
+        if (tuned is not null)
+        {
+            reading = reading with { Title = $"{tuned.Name}, string {StringNumberOf(tuned)}" };
+        }
+
+        if (Math.Abs(cents) <= NeedleCents)
+        {
+            return reading with { Words = NearWords(reading) };
+        }
+
+        return Aimed is null ? FarFromAll(reading, (int)Math.Round(notes)) : FarFromAimed(reading);
+    }
+
+    // String 1 is the highest; the list starts with the lowest.
+    private int StringNumberOf(TunerString tuned) => Strings.Count - Strings.ToList().IndexOf(tuned);
+
+    private static string NearWords(TunerReading reading)
+    {
+        string direction = reading.Cents < 0 ? "too low, tighten the string" : "too high, loosen the string";
+        string cents = reading.Cents.ToString("+0;-0;0", CultureInfo.InvariantCulture);
+        return $"{cents} cents, {(reading.IsInTune ? "in tune" : direction)}";
+    }
+
+    private static TunerReading FarFromAimed(TunerReading reading)
+    {
+        string distance = SemitoneWords(reading.Cents);
+        bool isLow = reading.Cents < 0;
+        return reading with
+        {
+            Words = $"{distance} {(isLow ? "too low, tighten" : "too high, loosen")} the string",
+            FarSentence = $"{reading.Note}, {distance} {(isLow ? "too low, tighten" : "too high, loosen")}",
+        };
+    }
+
+    // So far off, the nearest string may well be the wrong one: no advice to turn a peg, only what was heard.
+    private static TunerReading FarFromAll(TunerReading reading, int heard)
+    {
+        string where = reading.Cents < 0 ? "higher" : "lower";
+        string words = $"Heard {NoteNames.ToName(heard)}. Nearest string: {reading.Note}, {SemitoneWords(reading.Cents)} {where}. Click the string you are tuning.";
+        return reading with { Title = NoteNames.ToName(heard), Words = words, FarSentence = words };
+    }
+
+    private static string SemitoneWords(double cents)
+    {
+        int count = (int)Math.Round(Math.Abs(cents) / CentsPerSemitone, MidpointRounding.AwayFromZero);
+        return count == 1 ? "1 semitone" : $"{count} semitones";
     }
 
     /// <summary>One sentence naming the strings too low to be heard; "" when every string can be.</summary>
@@ -112,6 +199,11 @@ public sealed class TunerState
 
     private static string Spoken(TunerReading reading)
     {
+        if (reading.FarSentence.Length > 0)
+        {
+            return reading.FarSentence;
+        }
+
         if (reading.IsInTune)
         {
             return $"{reading.Note}, in tune";

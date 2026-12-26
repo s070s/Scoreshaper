@@ -184,7 +184,7 @@ public static class TrackRanges
             {
                 foreach (var note in beat.Notes)
                 {
-                    if (!note.IsDead && !range.Contains((int)note.RealValue))
+                    if (!note.IsDead && !range.Contains(ComparedPitch(note)))
                     {
                         yield return note;
                     }
@@ -203,7 +203,19 @@ public static class TrackRanges
     }
 
     /// <summary>True when the note is outside the range of its track.</summary>
-    public static bool IsOutside(Note note) => !note.IsDead && Of(note.Beat.Voice.Bar.Staff.Track) is { } range && !range.Contains((int)note.RealValue);
+    public static bool IsOutside(Note note) => !note.IsDead && Of(note.Beat.Voice.Bar.Staff.Track) is { } range && !range.Contains(ComparedPitch(note));
+
+    /// <summary>The pitch the range is compared with: the sounding pitch, without the lift of a harmonic (<see cref="HarmonicLift"/>).</summary>
+    public static int ComparedPitch(Note note) => (int)note.RealValue - HarmonicLift(note);
+
+    /// <summary>
+    /// How far a harmonic sounds above the fretted note. A family's range says what the instrument can play, so it asks about the fretted note; a range the
+    /// person typed keeps the sounding pitch (0).
+    /// </summary>
+    public static int HarmonicLift(Note note) =>
+        note.HarmonicType != HarmonicType.None && note.IsStringed && Custom(note.Beat.Voice.Bar.Staff.Track) is null
+            ? (int)(note.RealValue - note.RealValueWithoutHarmonic)
+            : 0;
 
     /// <summary>
     /// The warning for an edit that has just been made: the notes that are outside their range now and were not before (<paramref name="before"/>

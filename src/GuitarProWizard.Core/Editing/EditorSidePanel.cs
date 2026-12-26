@@ -1,4 +1,5 @@
 using System.Globalization;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
@@ -489,7 +490,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     }
 
     private EditResult SetTempo(string text) =>
-        TryReadTempo(text, out double tempo) ? screen.Apply(new TempoCommand(Bar, tempo)) : EditResult.Refused(NoTempo);
+        !TryReadTempo(text, out double tempo) ? EditResult.Refused(NoTempo)
+        : TempoTool.IsShownInGradualChange(screen.Score, Bar, tempo) ? EditResult.Done([])
+        : screen.Apply(new TempoCommand(Bar, tempo));
 
     /// <summary>Reads a typed tempo (a comma or a point for the decimals); false when the text is not a number.</summary>
     internal static bool TryReadTempo(string text, out double tempo) =>
@@ -561,10 +564,6 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         _ => RepeatNone,
     };
 
-    /// <summary>The tempo that plays at the start of the bar: the last tempo mark at or before it, else the song's.</summary>
-    private double TempoInEffect()
-    {
-        var marks = screen.Score.MasterBars.Take(Bar + 1).SelectMany(masterBar => masterBar.TempoAutomations).Where(mark => mark.RatioPosition <= 0);
-        return marks.Select(mark => mark.Value).DefaultIfEmpty(screen.Score.Tempo).Last();
-    }
+    /// <summary>The tempo that plays at the start of the bar.</summary>
+    private double TempoInEffect() => RollPlayLine.TempoAtStartOf(screen.Score, Bar);
 }

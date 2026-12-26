@@ -75,8 +75,103 @@ public class TunerToolTests
         var reading = TunerTool.Open(Open(Standard)).Read(100);
 
         Assert.Equal("A2", reading.Note);
-        Assert.Equal(-TunerState.NeedleCents, reading.Cents);
+        Assert.InRange(reading.Cents, -166, -164);
+        Assert.Equal(-TunerState.NeedleCents, reading.NeedlePlace);
         Assert.False(reading.IsInTune);
+    }
+
+    private const double LowE = 82.41;
+
+    private static string Tuned(string strings) => "\\title \"T\" . \\track \"G\" \\tuning " + strings + " :4 r r r r |";
+
+    private const string CSharpStandard = "C#4 G#3 E3 B2 F#2 C#2";
+
+    [Fact]
+    public void FarFromEveryString_NamesTheNoteHeardAndTheNearestString_WithoutAdvice()
+    {
+        var state = TunerTool.Open(Open(Tuned(CSharpStandard)));
+
+        var reading = state.Read(LowE);
+
+        Assert.Equal("F#2", reading.Note);
+        Assert.Equal("E2", reading.Title);
+        Assert.Equal("Heard E2. Nearest string: F#2, 2 semitones higher. Click the string you are tuning.", reading.Words);
+        Assert.Null(state.SentenceToSay(reading, TimeSpan.FromSeconds(1)));
+        Assert.Equal(reading.Words, state.SentenceToSay(reading, TimeSpan.FromSeconds(2.1)));
+    }
+
+    [Theory]
+    [InlineData(CSharpStandard, "C#2", "3 semitones too high, loosen the string", 300)]
+    [InlineData("E4 B3 G3 D3 A2 C2", "C2", "4 semitones too high, loosen the string", 400)]
+    public void TheAimedString_GetsTheWholeDistanceAndTheDirection(string strings, string aimed, string words, int cents)
+    {
+        var state = TunerTool.Open(Open(Tuned(strings)));
+        state.Aim(state.Strings.Single(tuned => tuned.Name == aimed));
+
+        var reading = state.Read(LowE);
+
+        Assert.Equal(words, reading.Words);
+        Assert.Equal($"{aimed}, string 6", reading.Title);
+        Assert.InRange(reading.Cents, cents - 1, cents + 1);
+        Assert.Equal(TunerState.NeedleCents, reading.NeedlePlace);
+    }
+
+    [Fact]
+    public void InAutomaticMode_TheStringIsNamedWithItsNumber_SoAGreenNoteOnTheWrongStringShows()
+    {
+        var reading = TunerTool.Open(Open(Tuned("B3 F#3 D3 A2 E2 B1"))).Read(LowE);
+
+        Assert.Equal("E2, string 5", reading.Title);
+        Assert.True(reading.IsInTune);
+    }
+
+    [Fact]
+    public void AStringAFewCentsOff_ReadsAsBefore()
+    {
+        var reading = TunerTool.Open(Open(Standard)).Read(Detuned(TunerState.HertzOf(40), -30));
+
+        Assert.Equal("-30 cents, too low, tighten the string", reading.Words);
+    }
+
+    [Fact]
+    public void ASecondClickOrAChosenMode_GoesBackToTheNearestString()
+    {
+        var state = TunerTool.Open(Open(Standard));
+        var lowest = state.Strings[0];
+
+        state.Aim(lowest);
+        Assert.Same(lowest, state.Aimed);
+        state.Aim(lowest);
+        Assert.Null(state.Aimed);
+
+        state.Aim(lowest);
+        state.IsFree = false;
+        Assert.Null(state.Aimed);
+    }
+
+    [Fact]
+    public void WhileTheNoteOfAButtonSounds_ReadingsAreNotTaken()
+    {
+        var state = TunerTool.Open(Open(Standard));
+        Assert.False(state.IsOwnNoteSounding(TimeSpan.Zero));
+
+        state.NoteStarted(TimeSpan.FromSeconds(10));
+
+        Assert.True(state.IsOwnNoteSounding(TimeSpan.FromSeconds(11)));
+        Assert.False(state.IsOwnNoteSounding(TimeSpan.FromSeconds(12)));
+    }
+
+    [Fact]
+    public void TheWindow_AimsAndMarksTheClickedString_AndWaitsForItsNote()
+    {
+        string code = AppSource.File("TunerWindow.xaml.cs");
+
+        string click = AppSource.Method(code, "private void OnStringClick(");
+        Assert.Contains("state.Aim(tuned);", click);
+        Assert.Contains("Mark(button);", click);
+        Assert.Contains("state.NoteStarted(", click);
+        Assert.Contains("state.IsOwnNoteSounding(", code);
+        Assert.Contains("Mark(null);", AppSource.Method(code, "private void OnModeChanged("));
     }
 
     [Fact]

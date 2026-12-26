@@ -26,6 +26,8 @@ public partial class PianoRollView : UserControl
         KeyUp += OnRollKeyUp;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        // The cursor line moves by its margin, which raises nothing of its own; the caret is only set again when its place changed.
+        LayoutUpdated += (_, _) => FollowCursorLine();
     }
 
     /// <summary>Windows message for the sideways wheel: a touchpad's two-finger swipe left or right (WPF has no event for it).</summary>
@@ -379,6 +381,7 @@ public partial class PianoRollView : UserControl
     /// <summary>The keyboard left the roll during a drag (Alt+Tab): the drag is cancelled (BR-GL49).</summary>
     private void OnKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
     {
+        FollowCursorLine();
         if (Model is { } rollModel)
         {
             rollModel.HasKeyboard = IsKeyboardFocusWithin;
@@ -395,6 +398,17 @@ public partial class PianoRollView : UserControl
             model.CancelGesture();
             Surface.ReleaseMouseCapture();
         }
+    }
+
+    /// <summary>The Windows caret stands on the cursor line while the roll has the keyboard (the Magnifier follows it).</summary>
+    private void FollowCursorLine()
+    {
+        double scale = VisualTreeHelper.GetDpi(CursorLine).DpiScaleX;
+        var margin = CursorLine.Margin;
+        SpotBox? line = CursorLine.IsVisible
+            ? new SpotBox(margin.Left * scale, margin.Top * scale, CursorLine.ActualWidth * scale, CursorLine.ActualHeight * scale)
+            : null;
+        SystemCaret.Follow(Surface, line, IsKeyboardFocusWithin);
     }
 
     private void OnSurfaceMouseLeave(object sender, MouseEventArgs eventArgs)

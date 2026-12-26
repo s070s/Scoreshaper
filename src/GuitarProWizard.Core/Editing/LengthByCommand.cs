@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -38,7 +39,7 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
         .. ShortestToLongestDivisors.SelectMany(divisor => DotCounts, (divisor, dots) => ((Duration)divisor, dots, Ticks((Duration)divisor, dots))),
     ];
 
-    private readonly Dictionary<int, double> tempoOfBar = [];
+    private TempoCurve? tempos;
 
     // One chosen place is the user correcting that note's length; several are one rule for all, which nobody has listened to.
     public bool CarriesMarks => Positions.Count > 1;
@@ -67,7 +68,8 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
 
     public override EditResult Apply(Score score)
     {
-        tempoOfBar.Clear();
+        // Only milliseconds need the tempo; read once for the whole change.
+        tempos = unit == LengthByUnit.Milliseconds ? new TempoCurve(score) : null;
         var found = TargetBeats(score);
         if (found.Count > 0 && !found.Contains(null) && found.OfType<Beat>().All(beat => !IsChanged(beat)) && !found.All(IsGraceBeat))
         {
@@ -86,23 +88,8 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 
-    /// <summary>The tempo at the beat's bar, read once per bar (it is found by reading the bars before); only milliseconds need it.</summary>
-    private double TempoFor(Beat beat)
-    {
-        if (unit != LengthByUnit.Milliseconds)
-        {
-            return 0;
-        }
-
-        int bar = (int)beat.Voice.Bar.Index;
-        if (!tempoOfBar.TryGetValue(bar, out double tempo))
-        {
-            tempo = RollPlayLine.TempoAt(beat.Voice.Bar.Staff.Track.Score, bar);
-            tempoOfBar[bar] = tempo;
-        }
-
-        return tempo;
-    }
+    /// <summary>The tempo at the beat; only milliseconds need it.</summary>
+    private double TempoFor(Beat beat) => tempos?.At(tempos.BarStart((int)beat.Voice.Bar.Index) + beat.PlaybackStart) ?? 0;
 
     private bool IsChanged(Beat beat)
     {

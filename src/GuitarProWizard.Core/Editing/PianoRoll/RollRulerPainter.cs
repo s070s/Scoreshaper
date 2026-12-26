@@ -187,41 +187,18 @@ internal static class RollRulerPainter
         }
     }
 
-    /// <summary>Tempo and time-signature text at its bar, on the lower row; a time signature on the same bar follows the tempo text.</summary>
+    /// <summary>Tempo and time-signature texts on the lower row, where <see cref="RollRulerMarks.PlaceTexts"/> puts them.</summary>
     private static void PaintMarks(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint)
     {
         paint.Color = input.Colours.Marker;
-        var tempoWidthByBar = new Dictionary<int, float>();
-        foreach (var (bar, text) in input.Marks.Tempos)
+        foreach (var (text, x) in input.Marks.PlaceTexts(input.View, input.Model.Time, words => font.MeasureText(words)))
         {
-            if (DrawMark(canvas, input, bar, text, 0, font, paint, out float width))
+            bool isVisible = x + font.MeasureText(text) > RollViewport.KeyColumnWidth && x < input.View.Width;
+            if (isVisible)
             {
-                tempoWidthByBar[bar] = width + TextPadding;
+                RollDrawing.DrawText(canvas, text, (float)x, MarkMiddleY, font, paint);
             }
         }
-
-        foreach (var (bar, text) in input.Marks.TimeSignatures)
-        {
-            DrawMark(canvas, input, bar, text, tempoWidthByBar.GetValueOrDefault(bar), font, paint, out _);
-        }
-    }
-
-    private static bool DrawMark(SKCanvas canvas, RollPaintInput input, int bar, string text, float offset, SKFont font, SKPaint paint, out float width)
-    {
-        width = font.MeasureText(text);
-        if (bar < 0 || bar >= input.Model.Time.BarCount)
-        {
-            return false;
-        }
-
-        float x = (float)input.View.XOf(input.Model.Time.BarStart(bar)) + TextPadding + offset;
-        bool isVisible = x + width > RollViewport.KeyColumnWidth && x < input.View.Width;
-        if (isVisible)
-        {
-            RollDrawing.DrawText(canvas, text, x, MarkMiddleY, font, paint);
-        }
-
-        return isVisible;
     }
 
     /// <summary>A start sign (thick line, two dots after it) at the bar's start, an end sign (two dots, thick line) at the bar's end.</summary>
