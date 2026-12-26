@@ -370,6 +370,13 @@ Files
 - The tempo filter, the catalogue and {bpm} use the tempo the song plays the longest.
 - Where several tracks change the tempo in one bar, the app shows the tempo you hear.
 - Unused voices are no longer saved as rows of rests.
+- A settings or preset file held by another program is no longer overwritten, and the start says when your settings could not be read.
+- Files that ScoreShaper made in an earlier run are no longer read as songs; the line under step 1 says how many were left out.
+- A track with a transpose keeps its sound when saved.
+- With Remove off, a part that comes back in its own song is written again.
+- A wrong number in a greyed box or in an Editor setting no longer stops a run.
+- "Practice parts between repeat signs" gives every repeated block its own part.
+- Notes that need no action no longer mark a song "Done, check".
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
