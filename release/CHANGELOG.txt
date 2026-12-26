@@ -281,6 +281,7 @@ Editing
 - Palm mute, staccato, dead note and let ring are now heard on notes from a MIDI file or a recording.
 - A bar that was already too long, too short or had a very high fret no longer stops Copy voice, Move to voice, Paste, Join bars, Split bar, New track, Quantize, Retrograde and other tools.
 - Keyboard, strings and choir parts can be pasted between tracks with and without strings.
+- After a new key signature, sharps and flats that only repeated the old key are written by the new key.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -614,6 +615,10 @@ Files
 - A MIDI file with only one track no longer merges two guitars into one.
 - MusicXML export writes piano, voice and wind tracks as normal notes, not as tab.
 - Guitar Pro saves now name notes correctly in every key, also on tracks with a written pitch.
+- A text tab of a six-string bass, or of a five-string guitar, opens as that instrument.
+- Text tabs with sixteenth notes open with bars of the right length.
+- Finger numbers of guitar and violin parts from MusicXML are read as written.
+- Chord boxes high on the neck keep their open strings.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -729,6 +734,7 @@ Sound
 - Sound changes and swing inside a MusicXML part are now played.
 - Arpeggio signs of MusicXML songs and of piano chords now play note after note, in the right direction.
 - Speed, mute, solo, metronome, volume and start place changed while the sounds load now apply when the song starts.
+- Tremolo picking and trills on muted and staccato notes play for the whole beat.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
