@@ -218,6 +218,9 @@ Editing
 - Messages name bars and beats as the status line does.
 - Check song no longer calls triplets with grace notes incomplete.
 - A value still being typed is asked about when the window closes after a run has stopped.
+- A notice says when settings or presets could not be read, and the same damaged file is copied only once.
+- The Tab key reaches each box before its button.
+- Help texts about the Demo limit, the sound of Play, printing parts and new drum tracks are corrected.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -467,6 +470,9 @@ Files
 - Choir pads and keyboards on choir sounds no longer count as vocals.
 - Short bars in the middle of a MusicXML song stay short when the song is saved.
 - Printing makes a page smaller when the chosen paper is smaller, for example Letter or Landscape.
+- Sheets no longer show bars with a "repeat the previous bar" sign as a long rest or hide that player.
+- The Result sentences name every changed rule for splitting, matching and tracks.
+- Keys picked for songs stay when the songs are copied to a USB stick or drive.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
