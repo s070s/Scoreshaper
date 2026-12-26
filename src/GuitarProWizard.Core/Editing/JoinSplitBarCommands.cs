@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -508,6 +509,9 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         inserted = insert;
         var second = score.MasterBars[position.Bar + 1];
         var ids = new IdSource(score).ScanNow();
+
+        // A press that begins the second bar must be a Down there, or it looks like a Hold that alphaTab put in.
+        RollSustainPedals.TurnPressingHoldsIntoDowns(score);
 
         // The voices are cut first: whether a voice is unused is read from the bar's length, which the new signatures change.
         foreach (var staff in BarLayout.StavesOf(score))

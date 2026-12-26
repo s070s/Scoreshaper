@@ -83,6 +83,36 @@ public class PedalSaveTests
     }
 
     [Fact]
+    public void APedalTakenBackAfterAnotherEdit_LeavesNoPedalInTheLaterBars()
+    {
+        var screen = Piano();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        SetPedal(screen, 0, 3 * 3840);
+        Assert.True(screen.Apply(new SetLengthCommand([new BeatPosition(0, 0, 1, 0, 0)], Duration.Eighth)).Success);
+
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Empty(Spans(screen.Score));
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars, bar => Assert.Empty(bar.SustainPedals));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ABarSplitWhereASecondPedalIsPressed_KeepsBothPedals_AlsoAfterALaterUndo()
+    {
+        var screen = Piano();
+        SetPedal(screen, 0, 5760);
+        SetPedal(screen, 6720, 7680);
+
+        Assert.True(screen.Apply(new SplitBarCommand(new BeatPosition(0, 0, 1, 0, 3))).Success);
+        Assert.True(screen.Apply(new SetLengthCommand([new BeatPosition(0, 0, 0, 0, 0)], Duration.Eighth)).Success);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(BothPedals, Spans(screen.Score));
+    }
+
+    [Fact]
     public void AFileThatWouldLoseAPedal_IsNotSaved()
     {
         using var folder = new TempFolder("pedallost");

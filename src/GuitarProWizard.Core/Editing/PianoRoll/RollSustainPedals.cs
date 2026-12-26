@@ -60,6 +60,28 @@ public static class RollSustainPedals
         }
     }
 
+    /// <summary>
+    /// After an undo: takes away the Hold marks that hold nothing. alphaTab puts a Hold at the start of every bar without marks after a pedal that is still down;
+    /// when the press is taken back they stay, and would be heard, drawn and saved as a new press.
+    /// </summary>
+    public static void DropHoldsOfNothing(Score score)
+    {
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            bool isDown = false;
+            foreach (var bar in staff.Bars.Where(bar => bar.SustainPedals.Count > 0))
+            {
+                var first = bar.SustainPedals[0];
+                if (!isDown && first.PedalType == SustainPedalMarkerType.Hold && first.RatioPosition <= 0)
+                {
+                    bar.SustainPedals.RemoveAt(0);
+                }
+
+                isDown = bar.SustainPedals.Count > 0 ? bar.SustainPedals[^1].PedalType != SustainPedalMarkerType.Up : isDown;
+            }
+        }
+    }
+
     /// <summary>The stretches with the pedal down on the staff, in time order; none for a track that is not a keyboard or has no marks.</summary>
     public static List<RollPedalSpan> SpansOf(Score score, int trackIndex, int staffIndex, RollTimeMap time)
     {

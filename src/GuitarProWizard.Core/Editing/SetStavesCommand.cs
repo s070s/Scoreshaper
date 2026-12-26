@@ -22,7 +22,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     private List<(Voice Voice, List<Beat> Beats)> voiceBeats = [];
     private List<Bar> firstBars = [];
     private readonly List<string> addedChords = [];
-    private readonly List<(Bar Bar, SustainPedalMarker Pedal)> addedPedals = [];
+    private List<(Bar Bar, List<SustainPedalMarker> Pedals)> pedalsBefore = [];
     private readonly SortedSet<int> barsWithLostMarks = [];
 
     public string Description => isDouble ? "Make two staves" : "Make one staff";
@@ -80,7 +80,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         {
             mergedInto?.Restore();
             addedChords.ForEach(id => track.Staves[0].Chords!.Delete(id));
-            addedPedals.ForEach(added => added.Bar.SustainPedals.Remove(added.Pedal));
+            RestorePedals();
             track.AddStaff(takenOut);
             AddVoiceCommand.Finish(firstBars);
         }
@@ -97,7 +97,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         voiceBeats = [];
         firstBars = [];
         addedChords.Clear();
-        addedPedals.Clear();
+        pedalsBefore = [];
         barsWithLostMarks.Clear();
     }
 
@@ -158,6 +158,8 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             NoteCommand.RenumberCopiedNotes([target], ids);
         }
 
+        // Every bar, not only those that get a pedal: alphaTab goes on with a pedal that stays down in the bars after it.
+        pedalsBefore = [.. firstBars.Select(bar => (bar, bar.SustainPedals.ToList()))];
         for (int barIndex = 0; barIndex < first.Bars.Count; barIndex++)
         {
             MovePedals(second.Bars[barIndex], first.Bars[barIndex]);
@@ -243,9 +245,16 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
 
         foreach (var pedal in lower.SustainPedals)
         {
-            var copy = new SustainPedalMarker { Bar = upper, PedalType = pedal.PedalType, RatioPosition = pedal.RatioPosition };
-            upper.SustainPedals.Add(copy);
-            addedPedals.Add((upper, copy));
+            upper.SustainPedals.Add(new SustainPedalMarker { Bar = upper, PedalType = pedal.PedalType, RatioPosition = pedal.RatioPosition });
+        }
+    }
+
+    private void RestorePedals()
+    {
+        foreach (var (bar, pedals) in pedalsBefore)
+        {
+            bar.SustainPedals.Clear();
+            pedals.ForEach(bar.SustainPedals.Add);
         }
     }
 

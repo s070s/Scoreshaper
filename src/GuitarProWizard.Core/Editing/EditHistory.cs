@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -254,7 +255,11 @@ public sealed class EditHistory(Score score)
 
     private void UndoChange(IEditCommand command)
     {
-        ReadGate.Edit(() => command.Undo(score));
+        ReadGate.Edit(() =>
+        {
+            command.Undo(score);
+            RollSustainPedals.DropHoldsOfNothing(score);
+        });
         if (MarksOf(command) is { } marks)
         {
             Review!.Restore(marks.Before);

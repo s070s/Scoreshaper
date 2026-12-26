@@ -148,7 +148,8 @@ public sealed class Stage3AllRowsTests : IDisposable
             "double staff " + score.Tracks[Piano].Staves.Count + " " + string.Join(",", score.Tracks[Piano].Staves.Select(staff => staff.Bars[0].Clef)),
             "written pitch " + SetWrittenPitchCommand.Of(score.Tracks[Sax]),
             "instrument " + score.Tracks[Strum].PlaybackInfo.Program + " " + string.Join(" ", Tunings.LowToHigh(score.Tracks[Strum].Staves[0])),
-            "bars per line " + BarsPerLineChoice.Of(score),
+            // The number itself: a 4 out of a file counts as chosen only with the note a save in the app keeps beside it (Stage3BarsPerLineTests).
+            "bars per line " + score.DefaultSystemsLayout,
             "track names " + StaffNames.Of(score),
             "title frame " + string.Join("|", score.Title, score.SubTitle, score.Artist, score.Album, score.Words, score.Music),
         };
