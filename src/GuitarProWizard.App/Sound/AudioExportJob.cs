@@ -20,7 +20,7 @@ public sealed record AudioExportResult(IReadOnlyList<string> Files, string Probl
 /// </summary>
 public static class AudioExportJob
 {
-    public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.";
+    public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing. Put the Sounds folder back next to ScoreShaper.exe, or unzip ScoreShaper again (right-click the zip, Extract All).";
 
     public const string NothingToHearSentence = "There is no sound to export: every track is muted or has no notes there.";
 

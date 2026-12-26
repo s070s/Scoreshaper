@@ -502,7 +502,7 @@
               <DataTemplate>
                 <app:InfoBar Kind="{Binding Kind}">
                   <app:InfoBar.Action>
-                    <Button Content="{Binding ActionText}" MinWidth="64" Command="{Binding Command}" ToolTip="{Binding ActionHint}"
+                    <Button Content="{Binding ActionText}" MinWidth="64" Command="{Binding Command}" ToolTip="{Binding ActionHint}" ToolTipService.ShowOnDisabled="True"
                             AutomationProperties.Name="{Binding ActionText}"
                             Visibility="{Binding HasAction, Converter={StaticResource ShowWhenTrue}}" />
                   </app:InfoBar.Action>
@@ -713,10 +713,10 @@
                           </Style>
                         </MenuItem.Style>
                       </MenuItem>
-                      <MenuItem Icon="&#xE70F;" Header="Open in the Editor" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
+                      <MenuItem Icon="&#xE70F;" Header="{Binding OpenInEditorText}" InputGestureText="{app:KeyText App=OpenInEditor}" Command="{Binding OpenInEditorCommand}" />
                       <MenuItem Icon="&#xE8C8;" Header="Copy as MIDI" InputGestureText="{app:KeyText App=CopyAsMidi}" Command="{Binding CopyAsMidiCommand}" />
                       <MenuItem Icon="&#xE838;" Header="Show in folder" Command="{Binding ShowInFolderCommand}" />
-                      <MenuItem Icon="&#xE8A7;" Header="Open with your default program" Command="{Binding OpenWithDefaultProgramCommand}" />
+                      <MenuItem Icon="&#xE8A7;" Header="{Binding OpenWithDefaultText}" Command="{Binding OpenWithDefaultProgramCommand}" />
                     </ContextMenu>
                   </DataGrid.ContextMenu>
                   <DataGrid.Style>

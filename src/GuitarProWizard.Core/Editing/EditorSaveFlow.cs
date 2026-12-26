@@ -160,3 +160,31 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
         return answer == newSongAnswer ? PickAndSave(isCopy) : steps.Write(path, isCopy, isPicked);
     }
 }
+
+/// <summary>
+/// The Editor's question when the app window closes. It is asked on every close, so what was changed while the window waited for a run to stop
+/// is not lost. The close that waited does not ask again when nothing changed since the last answer.
+/// </summary>
+public sealed class EditorCloseGuard(Func<bool> confirmLeave)
+{
+    private long? answeredStamp;
+
+    /// <summary>True when the window may close; false after Cancel. A running take is not in the song yet, so it is always asked about.</summary>
+    public bool ConfirmClose(bool isWaitingForRun, bool isRecording)
+    {
+        bool isAnswered = isWaitingForRun && !isRecording && answeredStamp == EditHistory.ChangeStamp;
+        if (isAnswered)
+        {
+            return true;
+        }
+
+        if (!confirmLeave())
+        {
+            return false;
+        }
+
+        // Read after the question: it turns a running take into a change of the song first.
+        answeredStamp = EditHistory.ChangeStamp;
+        return true;
+    }
+}

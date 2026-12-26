@@ -37,8 +37,9 @@ NEEDS
   player for .mid results.
 
 START
-1. Put ScoreShaper.exe in any folder and double-click it. There is no installer and it needs no
-   administrator rights.
+1. Right-click the zip, choose Extract All, and keep the whole folder together (ScoreShaper needs
+   the Sounds folder beside it). Open the folder and double-click ScoreShaper.exe. There is no
+   installer and it needs no administrator rights.
    Windows may show "Windows protected your PC" the first time. ScoreShaper is not signed with a
    paid publisher certificate, so Windows says "Unknown publisher". Click "More info", then "Run
    anyway". Windows asks once for each downloaded copy; a new version asks again. If you see a grey

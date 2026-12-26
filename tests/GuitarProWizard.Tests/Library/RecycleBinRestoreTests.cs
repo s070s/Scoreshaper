@@ -227,4 +227,36 @@ public sealed class RecycleBinRestoreTests
             return "";
         }
     }
+
+    private sealed class Reports(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+
+    [Fact]
+    public void Restore_ReportsEachFile_AlsoOneThatCannotComeBack()
+    {
+        var reports = new List<int>();
+        var item = Item(Song, Noon);
+
+        RecycleBinRestore.Restore([Moved(Song, Noon), Moved(@"C:\Out\gone.gp", Noon)], [item], disk.Contains, Zone(2), new Reports(reports.Add));
+
+        Assert.Equal([1, 2], reports);
+    }
+
+    [Fact]
+    public void Restore_Stopped_LeavesTheRestInTheBin()
+    {
+        string other = @"C:\Out\Song\Song - 01.mid";
+        var first = Item(Song, Noon);
+        var second = Item(other, Noon);
+        using var stop = new CancellationTokenSource();
+
+        var result = RecycleBinRestore.Restore([Moved(Song, Noon), Moved(other, Noon)], [first, second], disk.Contains, Zone(2), new Reports(_ => stop.Cancel()), stop.Token);
+
+        Assert.True(result.WasStopped);
+        Assert.Equal(1, result.Restored);
+        Assert.Empty(result.NotRestored);
+        Assert.False(second.WasRestored);
+    }
 }

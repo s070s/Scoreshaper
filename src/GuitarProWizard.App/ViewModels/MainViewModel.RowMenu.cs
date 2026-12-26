@@ -14,6 +14,18 @@ public sealed partial class MainViewModel
 
     // ----- The menu items that need a file -----
 
+    /// <summary>The part rows under the chosen song row (none for a part row).</summary>
+    private List<PartFiles> PartsOfSelectedSong() => SelectedResult is { IsSongRow: true } song
+        ? Results.Where(part => !part.IsSongRow && part.File == song.File).Select(part => new PartFiles(part.FileState, part.OutputPaths)).ToList()
+        : [];
+
+    /// <summary>True when the two Open lines mean the original song: a song row without exactly one written part.</summary>
+    private bool OpensOriginalSong() => SelectedResult is { IsSongRow: true } && !ResultRowActions.SongRowOpensItsPart(PartsOfSelectedSong());
+
+    public string OpenInEditorText => ResultRowActions.EditorMenuText(PartsOfSelectedSong().Count);
+
+    public string OpenWithDefaultText => ResultRowActions.DefaultProgramMenuText(PartsOfSelectedSong().Count);
+
     /// <summary>The files of the chosen row: a song row stands for the files of all its parts.</summary>
     private IReadOnlyList<string> OutputsOfSelectedRow()
     {
@@ -33,27 +45,39 @@ public sealed partial class MainViewModel
 
     private bool SelectedRowHasFile() => SelectedResult != null && ResultRowActions.HasFile(SelectedResult.FileState, OutputsOfSelectedRow());
 
+    private bool SelectedRowCanOpen()
+    {
+        if (SelectedResult is not { IsSongRow: true } song)
+        {
+            return SelectedRowHasFile();
+        }
+
+        return ResultRowActions.CanOpenSongRow(PartsOfSelectedSong(), song.SourcePath);
+    }
+
     /// <summary>The menu items are greyed or lit again when another row is chosen.</summary>
     private void RefreshRowMenu()
     {
         OpenInEditorCommand.NotifyCanExecuteChanged();
         ShowInFolderCommand.NotifyCanExecuteChanged();
         OpenWithDefaultProgramCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(OpenInEditorText));
+        OnPropertyChanged(nameof(OpenWithDefaultText));
     }
 
     /// <summary>
-    /// The path of the chosen row's file, or "" after a notice that says why there is none. With wholeSong a song row gives
-    /// the original song file (like its drag does); a part, and Show in folder, use the part's output.
+    /// The path of the chosen row's file, or "" after a notice that says why there is none. With wholeSong a song row without
+    /// exactly one written part gives the original song file; a part, and Show in folder, use the part's output.
     /// </summary>
     private string FileOfSelectedRow(bool wholeSong = false)
     {
-        bool isSongRow = SelectedResult is { HasParts: true };
-        string? path = wholeSong && isSongRow
+        bool opensOriginal = wholeSong && OpensOriginalSong();
+        string? path = opensOriginal
             ? ResultRowActions.SongFile(SelectedResult!.SourcePath)
             : ResultRowActions.TargetFile(OutputsOfSelectedRow());
         if (path == null)
         {
-            ShowDragNotice(wholeSong && isSongRow ? SongGoneText : FileGoneText);
+            ShowDragNotice(opensOriginal ? SongGoneText : FileGoneText);
             return "";
         }
 
@@ -62,7 +86,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Enter and "Open in the Editor": the Editor area opens with this part, or with the original song for a song row (unsaved changes there ask first).</summary>
-    [RelayCommand(CanExecute = nameof(SelectedRowHasFile))]
+    [RelayCommand(CanExecute = nameof(SelectedRowCanOpen))]
     private void OpenInEditor()
     {
         string path = FileOfSelectedRow(wholeSong: true);
@@ -83,7 +107,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    [RelayCommand(CanExecute = nameof(SelectedRowHasFile))]
+    [RelayCommand(CanExecute = nameof(SelectedRowCanOpen))]
     private void OpenWithDefaultProgram()
     {
         string path = FileOfSelectedRow(wholeSong: true);

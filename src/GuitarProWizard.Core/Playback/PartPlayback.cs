@@ -101,7 +101,7 @@ public static partial class PartPlayback
         return true;
     }
 
-    private static int SpeedRank(string path)
+    internal static int SpeedRank(string path)
     {
         var ending = SpeedEnding().Match(Path.GetFileNameWithoutExtension(path));
         if (!ending.Success)

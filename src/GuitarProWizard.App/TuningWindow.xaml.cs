@@ -174,7 +174,13 @@ public partial class TuningWindow : Window, IDisposable
             return;
         }
 
-        var result = state.SaveAs(SaveNameBox.Text);
+        string name = SaveNameBox.Text.Trim();
+        if (TuningWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the tuning {name}?\n\nA saved tuning with this name already exists.", "Replace"))
+        {
+            return;
+        }
+
+        var result = state.SaveAs(name);
         ProblemText.Text = result.Success ? "" : result.Message;
         if (result.Success)
         {

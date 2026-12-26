@@ -452,6 +452,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         // Also for a preset that replaces the settings quietly: the results on screen are from the earlier ones.
         MarkResultsStale(eventArgs.PropertyName);
+        RefreshResultsFolderButtons();
         if (isChangingQuietly)
         {
             return;

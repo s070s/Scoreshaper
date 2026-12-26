@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Playback;
@@ -19,6 +20,7 @@ public static class DragSelection
     private const string SongProblemStart = "This song cannot be dragged: ";
     private const string PartsProblemStart = "These parts cannot be joined: ";
     private const int MostSameNames = 99;
+    private const int CodeLength = 6;
 
     /// <summary>The most rows whose files are made before a drag or a copy asks for them: a song row reads its whole song.</summary>
     public const int MostRowsPreparedAhead = 20;
@@ -29,8 +31,15 @@ public static class DragSelection
 
     public static bool IsPreparedAhead(int rowCount) => rowCount <= MostRowsPreparedAhead;
 
-    /// <summary>Whole-song files first, then the joined file of the selected parts, each once; one sentence about the rows left out. <paramref name="stop"/> is looked at before each row.</summary>
-    public static DragList Collect(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default)
+    /// <summary>The files of a drag or a copy: <see cref="Prepare"/> with the joined file written.</summary>
+    public static DragList Collect(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default) =>
+        Prepare(rows, job, rowStarted, stop).WithJoinedFile();
+
+    /// <summary>
+    /// Whole-song files first, then the selected parts, each once; one sentence about the rows left out. The files of single songs and parts
+    /// are made; a joined file is only made ready, so that changing the selection leaves none behind. <paramref name="stop"/> is looked at before each row.
+    /// </summary>
+    public static DragList Prepare(IEnumerable<DragRow> rows, DragJob job, IProgress<int>? rowStarted = null, CancellationToken stop = default)
     {
         var paths = new List<string>();
         var reasons = new List<string>();
@@ -66,8 +75,47 @@ public static class DragSelection
         }
 
         stop.ThrowIfCancellationRequested();
-        AddParts(parts, job, paths, reasons);
-        return new DragList { Paths = paths, LeftOutCount = reasons.Count, LeftOutText = DragMidi.LeftOutSentence(reasons), SourceTimes = sourceTimes };
+        PendingJoin? pending = AddParts(parts, job, paths, reasons);
+        return ListOf(paths, reasons, sourceTimes, pending);
+    }
+
+    private static DragList ListOf(List<string> paths, List<string> reasons, IReadOnlyDictionary<string, DateTime> sourceTimes, PendingJoin? pending) => new()
+    {
+        Paths = paths,
+        LeftOutCount = reasons.Count,
+        LeftOutText = DragMidi.LeftOutSentence(reasons),
+        Reasons = reasons,
+        SourceTimes = sourceTimes,
+        Pending = pending,
+    };
+
+    /// <summary>Writes the joined file and adds it to the list; when it cannot be written, its parts count as left out.</summary>
+    internal static DragList WriteJoined(DragList list, PendingJoin pending)
+    {
+        var paths = list.Paths.ToList();
+        var reasons = list.Reasons.ToList();
+        string? path = null;
+        string problem;
+        try
+        {
+            path = WriteUnusedName(pending, out problem);
+        }
+        catch (Exception error)
+        {
+            // Any disk failure means the parts cannot be dragged; the window shows the sentence, never a crash.
+            problem = ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
+        }
+
+        if (path == null)
+        {
+            reasons.AddRange(Enumerable.Repeat(PartsProblemStart + problem, pending.PartCount));
+        }
+        else
+        {
+            paths.Add(path);
+        }
+
+        return ListOf(paths, reasons, list.SourceTimes, null);
     }
 
     /// <summary>A song row is made from its song; a part row from any of its music files, whichever is the newest then.</summary>
@@ -88,27 +136,26 @@ public static class DragSelection
         }
     }
 
-    private static void AddParts(List<(DragRow Row, string MidiPath)> parts, DragJob job, List<string> paths, List<string> reasons)
+    private static PendingJoin? AddParts(List<(DragRow Row, string MidiPath)> parts, DragJob job, List<string> paths, List<string> reasons)
     {
         if (parts.Count == 0)
         {
-            return;
+            return null;
         }
 
         if (parts.Count == 1)
         {
             paths.Add(parts[0].MidiPath);
-            return;
+            return null;
         }
 
-        if (TryGetJoined(parts, job, out string? path, out string problem))
+        if (TryMakeJoined(parts, job, out PendingJoin? pending, out string problem))
         {
-            paths.Add(path!);
+            return pending;
         }
-        else
-        {
-            reasons.AddRange(parts.Select(_ => problem));
-        }
+
+        reasons.AddRange(parts.Select(_ => problem));
+        return null;
     }
 
     /// <summary>The MIDI of the whole song with the run's changes, in the mirrored subfolder of the drag folder; an earlier one that is not older than the song and the run is reused.</summary>
@@ -189,9 +236,9 @@ public static class DragSelection
         Path.GetFullPath(Path.Combine(saveFolder, DragMidi.FolderName, Path.GetDirectoryName(relativePath) ?? ""));
 
     /// <summary>One file with the parts one after another in the given (table) order, gap bars from the settings between them.</summary>
-    private static bool TryGetJoined(List<(DragRow Row, string MidiPath)> parts, DragJob job, out string? midiPath, out string problem)
+    private static bool TryMakeJoined(List<(DragRow Row, string MidiPath)> parts, DragJob job, out PendingJoin? pending, out string problem)
     {
-        midiPath = null;
+        pending = null;
         problem = "";
         try
         {
@@ -207,9 +254,10 @@ public static class DragSelection
             var rows = parts.Select(part => part.Row).ToList();
             bool sameSong = rows.Select(row => row.SourcePath).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
             string folder = MirroredFolder(job.SaveFolder, sameSong ? rows[0].RelativePath : "");
-            midiPath = WriteUnusedName(folder, JoinedName(rows), joined, out problem);
-            problem = problem.Length > 0 ? PartsProblemStart + problem : "";
-            return midiPath != null;
+            // Sets over several songs can have the same counts, so their names carry a code made from the music.
+            string tail = sameSong ? "" : $" ({Convert.ToHexStringLower(SHA256.HashData(joined))[..CodeLength]})";
+            pending = new PendingJoin(folder, JoinedName(rows), tail, joined, parts.Count);
+            return true;
         }
         catch (Exception error)
         {
@@ -218,16 +266,16 @@ public static class DragSelection
         }
     }
 
-    /// <summary>"Song parts 1-4" (the numbers are listed when they are not in a row), "5 parts from 2 songs" across songs.</summary>
+    /// <summary>"Song parts 1-4" (the numbers are listed when they are not in a row), "Song A part 3 and 9 more" across songs.</summary>
     internal static string JoinedName(IReadOnlyList<DragRow> rows)
     {
         var songs = rows.Select(row => row.SourcePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        string song = FileNamer.SafeName(FileNamer.Shorten(Path.GetFileNameWithoutExtension(songs[0]), FileNamer.MaxSongNameLength));
         if (songs.Count > 1)
         {
-            return $"{rows.Count} parts from {songs.Count} songs";
+            return $"{song} part {rows[0].PartNumber} and {rows.Count - 1} more";
         }
 
-        string song = FileNamer.SafeName(FileNamer.Shorten(Path.GetFileNameWithoutExtension(songs[0]), FileNamer.MaxSongNameLength));
         var numbers = rows.Select(row => row.PartNumber).ToList();
         bool inARow = numbers.Zip(numbers.Skip(1), (before, after) => after == before + 1).All(isNext => isNext);
         string numberText = inARow ? $"{numbers[0]}-{numbers[^1]}" : string.Join(",", numbers);
@@ -238,10 +286,11 @@ public static class DragSelection
     /// Writes the file under the name, or "name (2)", "name (3)" and so on when a file of that name holds other music, so a file that a
     /// music program still uses is never written over. A file of that name with exactly this music is used as it is.
     /// </summary>
-    private static string? WriteUnusedName(string folder, string name, byte[] bytes, out string problem)
+    private static string? WriteUnusedName(PendingJoin pending, out string problem)
     {
+        var (folder, name, tail, bytes, _) = pending;
         problem = "";
-        string fittedName = FileNamer.FitFileName(folder, name, $" ({MostSameNames}){MidiWriter.Extension}{SafeFile.TemporaryEnding}");
+        string fittedName = FileNamer.FitFileName(folder, name, $"{tail} ({MostSameNames}){MidiWriter.Extension}{SafeFile.TemporaryEnding}") + tail;
         for (int number = 1; number <= MostSameNames; number++)
         {
             string numberText = number == 1 ? "" : $" ({number})";
@@ -265,7 +314,7 @@ public static class DragSelection
             }
         }
 
-        problem = "too many files with this name are in the drag folder.";
+        problem = $"too many files with this name are in the folder {DragMidi.FolderName}. Files that no music project needs can be deleted there.";
         return null;
     }
 

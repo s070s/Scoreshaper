@@ -18,6 +18,9 @@ public sealed record DragRow(FileStatus Status, IReadOnlyList<string> Outputs, s
         new(status, [], sourcePath, relativePath) { IsSong = true };
 }
 
+/// <summary>The bytes of a joined file and where it goes: <paramref name="Tail"/> ends its name and is never cut off.</summary>
+internal sealed record PendingJoin(string Folder, string Name, string Tail, byte[] Bytes, int PartCount);
+
 /// <summary>The MIDI files to drag for a selection, and a one-line notice about the rows that had none.</summary>
 public sealed class DragList
 {
@@ -26,6 +29,18 @@ public sealed class DragList
 
     /// <summary>"" when no row was left out.</summary>
     public string LeftOutText { get; init; } = "";
+
+    /// <summary>The joined file of several parts, made ready but not written: only a drag or a copy writes it.</summary>
+    internal PendingJoin? Pending { get; init; }
+
+    /// <summary>Why each left out row was left out.</summary>
+    internal IReadOnlyList<string> Reasons { get; init; } = [];
+
+    /// <summary>True when a drag of this list has a file to give.</summary>
+    public bool HasFiles => Paths.Count > 0 || Pending is not null;
+
+    /// <summary>The list with its joined file written; a list that waits for none is handed back as it is.</summary>
+    public DragList WithJoinedFile() => Pending is null ? this : DragSelection.WriteJoined(this, Pending);
 
     /// <summary>The write time of every file a row could be made from, as it was when the list was made.</summary>
     internal IReadOnlyDictionary<string, DateTime> SourceTimes { get; init; } = new Dictionary<string, DateTime>();

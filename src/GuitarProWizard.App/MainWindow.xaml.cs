@@ -58,6 +58,7 @@ public partial class MainWindow : Window
 
     /// <summary>True after the musician chose to close during a run; the window closes when the run has stopped.</summary>
     private bool closeWhenStopped;
+    private readonly EditorCloseGuard closeGuard;
     private WindowStyle styleBeforeFullScreen = WindowStyle.SingleBorderWindow;
     private WindowState stateBeforeFullScreen = WindowState.Normal;
     private ResizeMode resizeBeforeFullScreen = ResizeMode.CanResize;
@@ -92,6 +93,7 @@ public partial class MainWindow : Window
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         GettingStartedBody.SizeChanged += (_, _) => QueueFitCompactPage();
+        closeGuard = new EditorCloseGuard(() => this.viewModel.Editor.ConfirmLeave());
         Closing += OnClosing;
         Application.Current.SessionEnding += OnSessionEnding;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
@@ -1046,9 +1048,11 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs eventArgs)
     {
-        // Unsaved changes in the Editor are asked about first; Cancel keeps the window open.
-        if (!closeWhenStopped && !viewModel.Editor.ConfirmLeave())
+        // Unsaved changes in the Editor are asked about first, on every close; Cancel keeps the window open.
+        bool isRecording = viewModel.Editor.IsScoreTakeRunning || viewModel.Editor.PianoRoll.IsRecording;
+        if (!closeGuard.ConfirmClose(closeWhenStopped, isRecording))
         {
+            closeWhenStopped = false;
             eventArgs.Cancel = true;
             return;
         }
@@ -1092,6 +1096,10 @@ public partial class MainWindow : Window
         string question = viewModel.IsMovingResults
             ? "Stop moving the results and close?\n\nThe move stops after the current group of files. Files already moved stay in the Recycle Bin."
             : "Stop the run and close?\n\nThe run stops when the current songs are finished. Finished files and the report are kept." + watchingText;
+        if (viewModel.IsPuttingBack)
+        {
+            question = "Stop putting the files back and close?\n\nThe files not put back yet stay in the Recycle Bin.";
+        }
         bool stop = Dialogs.Ask(question, "Stop and close");
         if (!stop)
         {

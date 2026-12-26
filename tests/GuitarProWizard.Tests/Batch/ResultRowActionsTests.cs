@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.Batch;
@@ -122,5 +123,74 @@ public sealed class ResultRowActionsTests : IDisposable
         settings.MarkTipSeen(DragHints.DraggedOnceName);
 
         Assert.False(DragHints.ShowTip(settings, hasFinishedRunWithParts: true));
+    }
+
+    private static PartFiles Part(FileStatus status, params string[] outputs) => new(status, outputs);
+
+    [Theory]
+    [InlineData(FileStatus.Failed)]
+    [InlineData(FileStatus.Skipped)]
+    [InlineData(FileStatus.Pending)]
+    [InlineData(FileStatus.Cancelled)]
+    public void SongRow_WithoutAWrittenPart_OpensTheOriginal(FileStatus status)
+    {
+        string original = Touch("song.gp");
+
+        Assert.True(ResultRowActions.CanOpenSongRow([], original));
+        Assert.False(ResultRowActions.SongRowOpensItsPart([Part(status, "a.gp")]));
+        Assert.True(ResultRowActions.CanOpenSongRow([Part(status, "a.gp")], original));
+        Assert.False(ResultRowActions.HasFile(status, []));
+    }
+
+    [Fact]
+    public void SongRow_OfACatalogueRun_OpensTheOriginal_ButShowsNoFolder()
+    {
+        Assert.True(ResultRowActions.CanOpenSongRow([], Touch("song.gp")));
+        Assert.False(ResultRowActions.HasFile(FileStatus.Success, []));
+    }
+
+    [Fact]
+    public void SongRow_WithoutItsOriginalAndWithoutAWrittenPart_OpensNothing() =>
+        Assert.False(ResultRowActions.CanOpenSongRow([], Path.Combine(temp.Path, "gone.gp")));
+
+    [Fact]
+    public void SongRow_WithOneWrittenPart_OpensThatPart_AlsoWhenTheOriginalIsGone()
+    {
+        PartFiles[] parts = [Part(FileStatus.Success, "a.gp")];
+
+        Assert.True(ResultRowActions.SongRowOpensItsPart(parts));
+        Assert.True(ResultRowActions.CanOpenSongRow(parts, ""));
+    }
+
+    [Fact]
+    public void SongRow_WithSeveralParts_OpensTheOriginal_AndTheMenuSaysSo()
+    {
+        Assert.False(ResultRowActions.SongRowOpensItsPart([Part(FileStatus.Success, "a.gp"), Part(FileStatus.Success, "b.gp")]));
+        Assert.Equal("Open the original song in the Editor", ResultRowActions.EditorMenuText(2));
+        Assert.Equal("Open the original song with your default program", ResultRowActions.DefaultProgramMenuText(2));
+        Assert.Equal("Open in the Editor", ResultRowActions.EditorMenuText(1));
+        Assert.Equal("Open with your default program", ResultRowActions.DefaultProgramMenuText(0));
+    }
+
+    [Theory]
+    [InlineData("part.musicxml")]
+    [InlineData("part.txt")]
+    public void ARowWithOnlyMusicXmlOrTextTab_HasAFile(string name)
+    {
+        string written = Touch(name);
+
+        Assert.True(ResultRowActions.HasFile(FileStatus.Success, [written]));
+        Assert.Equal(written, ResultRowActions.TargetFile([written]));
+        // No drag handle: ResultRow.CanDrag asks this.
+        Assert.NotEqual("", PartPlayback.WhyNotPlayable(FileStatus.Success, [written]));
+    }
+
+    [Fact]
+    public void TargetFile_FullSpeedMusicXml_BeforeAPracticeSpeed()
+    {
+        string slow = Touch("part (70%).musicxml");
+        string full = Touch("part (100%).musicxml");
+
+        Assert.Equal(full, ResultRowActions.TargetFile([slow, full]));
     }
 }

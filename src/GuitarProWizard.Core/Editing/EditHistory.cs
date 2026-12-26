@@ -28,9 +28,17 @@ public sealed class EditHistory(Score score)
     /// <summary>Counts the changes of the song itself (every do, undo, redo and withdraw), so what was worked out from the song can tell it is out of date.</summary>
     public int SongRevision { get; private set; }
 
+    // Counts the changes made to any song. Every change of the open song is made on the window's thread, so one count for each thread is enough.
+    [ThreadStatic]
+    private static long changeStamp;
+
+    /// <summary>A number that is another one after each change of a song on this thread (<see cref="EditorCloseGuard"/>).</summary>
+    internal static long ChangeStamp => changeStamp;
+
     private void MarkSongChanged()
     {
         SongRevision++;
+        changeStamp++;
         // What was worked out from the song's hits no longer counts.
         MainDrums.ForgetAll();
     }
@@ -76,6 +84,7 @@ public sealed class EditHistory(Score score)
     {
         savedSteps = -1;
         savedLastCommand = null;
+        changeStamp++;
         Changed?.Invoke();
     }
 

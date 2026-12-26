@@ -20,6 +20,9 @@ public sealed class RestoreResult
 {
     public int Restored { get; set; }
     public List<(string File, string Reason)> NotRestored { get; } = [];
+
+    /// <summary>True when the musician stopped it: the files not reached yet are still in the Recycle Bin.</summary>
+    public bool WasStopped { get; set; }
 }
 
 /// <summary>
@@ -34,7 +37,10 @@ public static class RecycleBinRestore
 
     /// <param name="fileExists">Tells whether a path is taken now. Null = the file system (tests pass their own).</param>
     /// <param name="zone">The time zone of the PC. Null = the real one (tests pass their own).</param>
-    public static RestoreResult Restore(IReadOnlyList<MovedFile> moved, IReadOnlyList<IRecycleBinItem> binItems, Func<string, bool>? fileExists = null, TimeZoneInfo? zone = null)
+    /// <param name="progress">Told how many files were handled, after each one.</param>
+    /// <param name="stop">Looked at before each file; the file in work is finished.</param>
+    public static RestoreResult Restore(IReadOnlyList<MovedFile> moved, IReadOnlyList<IRecycleBinItem> binItems, Func<string, bool>? fileExists = null, TimeZoneInfo? zone = null,
+        IProgress<int>? progress = null, CancellationToken stop = default)
     {
         Func<string, bool> exists = fileExists ?? File.Exists;
         var result = new RestoreResult();
@@ -42,34 +48,46 @@ public static class RecycleBinRestore
         TimeZoneInfo localZone = zone ?? TimeZoneInfo.Local;
 
         // Newest first: when one path was deleted twice, the newer move claims the newer bin item.
+        int handled = 0;
         foreach (MovedFile file in moved.OrderByDescending(candidate => candidate.MovedAt))
         {
-            if (exists(file.Path))
+            if (stop.IsCancellationRequested)
             {
-                result.NotRestored.Add((file.Path, "A file with this name is there now, so it was not replaced."));
-                continue;
+                result.WasStopped = true;
+                break;
             }
 
-            IRecycleBinItem? item = FindNewest(file, unusedItems, localZone);
-            if (item == null)
-            {
-                result.NotRestored.Add((file.Path, "It is no longer in the Recycle Bin (it may have been emptied)."));
-                continue;
-            }
-
-            unusedItems.Remove(item);
-            string problem = item.Restore();
-            if (problem.Length == 0 && exists(file.Path))
-            {
-                result.Restored++;
-            }
-            else
-            {
-                result.NotRestored.Add((file.Path, problem.Length > 0 ? problem : "Windows did not put it back."));
-            }
+            RestoreOne(file, unusedItems, exists, localZone, result);
+            progress?.Report(++handled);
         }
 
         return result;
+    }
+
+    private static void RestoreOne(MovedFile file, List<IRecycleBinItem> unusedItems, Func<string, bool> exists, TimeZoneInfo zone, RestoreResult result)
+    {
+        if (exists(file.Path))
+        {
+            result.NotRestored.Add((file.Path, "A file with this name is there now, so it was not replaced."));
+            return;
+        }
+
+        IRecycleBinItem? item = FindNewest(file, unusedItems, zone);
+        if (item == null)
+        {
+            result.NotRestored.Add((file.Path, "It is no longer in the Recycle Bin (it may have been emptied)."));
+            return;
+        }
+
+        unusedItems.Remove(item);
+        string problem = item.Restore();
+        if (problem.Length == 0 && exists(file.Path))
+        {
+            result.Restored++;
+            return;
+        }
+
+        result.NotRestored.Add((file.Path, problem.Length > 0 ? problem : "Windows did not put it back."));
     }
 
     /// <summary>

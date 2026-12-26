@@ -139,7 +139,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     public FileStatus FileState { get; init; }
 
     /// <summary>True for a row that can be dragged out (its drag handle shows): a written song with parts, or a part with a music file.</summary>
-    public bool CanDrag => HasParts ? FileState == FileStatus.Success : ResultRowActions.HasFile(FileState, OutputPaths);
+    public bool CanDrag => HasParts ? FileState == FileStatus.Success : PartPlayback.WhyNotPlayable(FileState, OutputPaths).Length == 0;
 
     /// <summary>True for the row the "New: drag parts out" tip points at: its drag handle shows while the tip does.</summary>
     [ObservableProperty]

@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
+using GuitarProWizard.Tests.Midi;
 
 namespace GuitarProWizard.Tests.Export;
 
@@ -229,9 +230,8 @@ public sealed class DragSelectionTests : IDisposable
         var list = DragSelection.Collect([SongRow(first), SongRow(second), PartRow(first, 0), PartRow(first, 1), PartRow(second, 2)], JobOf(settings));
 
         Assert.Equal(0, list.LeftOutCount);
-        Assert.Equal(
-            [Path.Combine(DragFolder, "first.mid"), Path.Combine(DragFolder, "second.mid"), Path.Combine(DragFolder, "3 parts from 2 songs.mid")],
-            list.Paths);
+        Assert.Equal([Path.Combine(DragFolder, "first.mid"), Path.Combine(DragFolder, "second.mid")], list.Paths.Take(2));
+        Assert.Matches(@"^first part 1 and 2 more \([0-9a-f]{6}\)\.mid$", Path.GetFileName(list.Paths[2]));
         var joined = MidiNotes.Of(File.ReadAllBytes(list.Paths[2]));
         Assert.Equal(3 * BarsPerPart * 4, joined.Count);
     }
@@ -361,5 +361,61 @@ public sealed class DragSelectionTests : IDisposable
         Assert.Equal([MidiOfPart(report, 0)], list.Paths);
         Assert.Equal(1, list.LeftOutCount);
         Assert.Equal("1 row was left out: this part failed, so there is no file to play.", list.LeftOutText);
+    }
+
+    /// <summary>A part row with its own made-up MIDI file of one note, for sets that need many different files.</summary>
+    private DragRow NotePartRow(string songName, int partNumber, int pitch)
+    {
+        Directory.CreateDirectory(Output);
+        string path = Path.Combine(Output, $"note {pitch} of part {partNumber}.mid");
+        File.WriteAllBytes(path, MidiTestFiles.BytesOf(MidiTestFiles.Chunk(MidiTestFiles.NoteEvents(0, BarTicks, pitch))));
+        return new DragRow(FileStatus.Success, [path], Path.Combine(Input, songName + ".gp"), songName + ".gp", partNumber);
+    }
+
+    private string[] JoinedFiles() => Directory.Exists(DragFolder) ? Directory.GetFiles(DragFolder, "*", SearchOption.AllDirectories) : [];
+
+    [Fact]
+    public void Prepare_ThreeParts_WritesNoJoinedFile_AndTheDragWritesExactlyOne()
+    {
+        var rows = new[] { NotePartRow("Song A", 3, 40), NotePartRow("Song B", 1, 41), NotePartRow("Song C", 2, 42) };
+
+        var prepared = DragSelection.Prepare(rows, JobOf(Settings()));
+
+        Assert.True(prepared.HasFiles);
+        Assert.Empty(JoinedFiles());
+
+        var dragged = prepared.WithJoinedFile();
+        var again = prepared.WithJoinedFile();
+
+        Assert.Equal(dragged.Paths, again.Paths);
+        Assert.Equal(dragged.Paths, JoinedFiles());
+        Assert.Matches(@"^Song A part 3 and 2 more \([0-9a-f]{6}\)\.mid$", Path.GetFileName(dragged.Paths.Single()));
+    }
+
+    [Fact]
+    public void Collect_TwoSetsOfOneSize_GetDifferentNames_AlsoWithAVeryLongSongName()
+    {
+        string longName = new string('a', 200);
+        var first = NotePartRow(longName, 1, 40);
+
+        string one = DragSelection.Collect([first, NotePartRow("Song B", 1, 41)], JobOf(Settings())).Paths.Single();
+        string two = DragSelection.Collect([first, NotePartRow("Song B", 2, 42)], JobOf(Settings())).Paths.Single();
+
+        Assert.NotEqual(one, two);
+        Assert.Matches(@"\([0-9a-f]{6}\)\.mid$", one);
+        Assert.Matches(@"\([0-9a-f]{6}\)\.mid$", two);
+    }
+
+    [Fact]
+    public void Collect_AHundredDifferentSetsOfOneSize_AllGetAFile()
+    {
+        var first = NotePartRow("Song A", 1, 20);
+        var settings = Settings();
+
+        var paths = Enumerable.Range(0, 100)
+            .Select(index => DragSelection.Collect([first, NotePartRow("Song B", 1, 21 + index)], JobOf(settings)).Paths.Single())
+            .ToList();
+
+        Assert.Equal(100, paths.Distinct().Count());
     }
 }

@@ -17,6 +17,9 @@ public static class ResultWords
     /// <summary>"Moving 12 of 132 files, reports included…" while Delete results works; the total is every file it moves.</summary>
     public static string Moving(int done, int total) => $"Moving {done} of {Files(total)}, reports included…";
 
+    /// <summary>"Putting back file 12 of 132" while Undo takes files out of the Recycle Bin.</summary>
+    public static string PuttingBack(int done, int total) => $"Putting back file {done} of {total}";
+
     /// <summary>"Song 15 of 40" while a run goes on.</summary>
     public static string SongProgress(int done, int total) => total == 0 ? "Starting…" : $"Song {done} of {total}";
 

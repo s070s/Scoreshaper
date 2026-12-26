@@ -22,14 +22,14 @@ public static class RecycleBinShell
     /// Puts the files back. The shell needs a thread with its own message loop (STA), so the work runs on one; the call returns
     /// when it is done. Files that cannot be put back are named in the result.
     /// </summary>
-    public static Task<RestoreResult> RestoreAsync(IReadOnlyList<MovedFile> moved)
+    public static Task<RestoreResult> RestoreAsync(IReadOnlyList<MovedFile> moved, IProgress<int>? progress = null, CancellationToken stop = default)
     {
         var completion = new TaskCompletionSource<RestoreResult>();
         var worker = new Thread(() =>
         {
             try
             {
-                completion.SetResult(RecycleBinRestore.Restore(moved, ReadItems()));
+                completion.SetResult(RecycleBinRestore.Restore(moved, ReadItems(), progress: progress, stop: stop));
             }
             catch (Exception error) when (error is COMException or InvalidOperationException or IOException or RuntimeBinderException)
             {

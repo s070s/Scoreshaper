@@ -219,9 +219,46 @@ public sealed partial class MainViewModel
     private List<KeyChoiceRow> keptWaitingRows = [];
 
     /// <summary>The tooltip of "Move chosen songs": says why it is greyed when no song has a key yet.</summary>
-    public string MoveChosenSongsHint => KeyChoiceRows.Any(IsPicked)
-        ? "Process only the songs with a picked key, moving each from that key to the target key."
-        : "Pick a key for at least one song first.";
+    public string MoveChosenSongsHint
+    {
+        get
+        {
+            if (!ResultsAreOfThisFolder)
+            {
+                return OtherSongsFolderText;
+            }
+
+            return KeyChoiceRows.Any(IsPicked)
+                ? "Process only the songs with a picked key, moving each from that key to the target key."
+                : "Pick a key for at least one song first.";
+        }
+    }
+
+    private const string OtherSongsFolderText = "These results are from another songs folder. Press Preview or Process.";
+    private const string RunAgainHint = "Make the files again and replace the ones already in the save folder.";
+
+    /// <summary>The buttons of a finished run work only while the songs folder is still the one of that run.</summary>
+    private bool ResultsAreOfThisFolder => FolderPaths.IsSameFolder(resultsSettings.Input.InputFolder, Settings.InputFolder);
+
+    private string RunAgainActionHint => ResultsAreOfThisFolder ? RunAgainHint : OtherSongsFolderText;
+
+    private bool CanRunAgain() => CanRun() && ResultsAreOfThisFolder;
+
+    /// <summary>Greys or lights the buttons of the old results after a setting changed, with the reason on them.</summary>
+    private void RefreshResultsFolderButtons()
+    {
+        MoveChosenSongsCommand.NotifyCanExecuteChanged();
+        RunAgainAndReplaceCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
+        for (int index = 0; index < RunNotices.Count; index++)
+        {
+            NoticeItem notice = RunNotices[index];
+            if (notice.Command == RunAgainAndReplaceCommand && notice.ActionHint != RunAgainActionHint)
+            {
+                RunNotices[index] = notice with { ActionHint = RunAgainActionHint };
+            }
+        }
+    }
 
     private static bool IsPicked(KeyChoiceRow row) => !row.IsMoved && row.ChosenKey.Length > 0;
 
@@ -430,10 +467,16 @@ public sealed partial class MainViewModel
     private bool isMovingResults;
 
     /// <summary>What the stop label says: Delete results stops after its current group of files, a run after its current part.</summary>
-    public string StoppingText => IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
+    public string StoppingText => IsPuttingBack ? "Stopping after the current file…"
+        : IsMovingResults ? "Stopping after the current group of files…" : "Stopping after the current part…";
+
+    /// <summary>True while Undo puts deleted files back; it locks the page as Delete results does.</summary>
+    public bool IsPuttingBack { get; private set; }
 
     /// <summary>The Stop run tooltip: what stopping keeps, which differs between a run and Delete results.</summary>
-    public string StopRunHint => IsMovingResults
+    public string StopRunHint => IsPuttingBack
+        ? "Stop after the current file; files not put back stay in the Recycle Bin."
+        : IsMovingResults
         ? "Stop after the current group of files; files already moved stay in the Recycle Bin."
         : "Stop after the part being written; files already written stay.";
 
@@ -657,7 +700,7 @@ public sealed partial class MainViewModel
         RestoreResult result;
         try
         {
-            result = await RecycleBinShell.RestoreAsync(moved);
+            result = await PutBackAsync(moved);
         }
         catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException)
         {
@@ -672,7 +715,8 @@ public sealed partial class MainViewModel
 
         if (result.Restored > 0)
         {
-            ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder. Press Preview or Process to see the results again.");
+            string stopped = result.WasStopped ? " You stopped it, so the rest is still in the Recycle Bin." : "";
+            ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder.{stopped} Press Preview or Process to see the results again.");
             AddLog($"Undo: {ResultWords.Files(result.Restored)} put back from the Recycle Bin.");
             ToastRequested?.Invoke($"{ResultWords.Files(result.Restored)} put back.", false);
         }
@@ -680,6 +724,39 @@ public sealed partial class MainViewModel
         if (result.NotRestored.Count > 0)
         {
             ShowNotRestored(result);
+        }
+    }
+
+    /// <summary>Takes the files out of the Recycle Bin with the page locked, as Delete results is: the card counts them, and Stop ends it after a file.</summary>
+    private async Task<RestoreResult> PutBackAsync(List<MovedFile> moved)
+    {
+        string cardTextBefore = FilesText;
+        double percentBefore = ProgressPercent;
+        using var stopPuttingBack = new CancellationTokenSource();
+        cancellation = stopPuttingBack;
+        IsStopping = false;
+        IsPuttingBack = true;
+        IsMovingResults = true;
+        IsRunning = true;
+        FilesText = ResultWords.PuttingBack(0, moved.Count);
+        var progress = new Progress<int>(done =>
+        {
+            FilesText = ResultWords.PuttingBack(done, moved.Count);
+            ProgressPercent = done * PercentScale / moved.Count;
+        });
+        try
+        {
+            return await RecycleBinShell.RestoreAsync(moved, progress, stopPuttingBack.Token);
+        }
+        finally
+        {
+            FilesText = cardTextBefore;
+            ProgressPercent = percentBefore;
+            cancellation = null;
+            IsRunning = false;
+            IsMovingResults = false;
+            IsPuttingBack = false;
+            IsStopping = false;
         }
     }
 
@@ -713,11 +790,16 @@ public sealed partial class MainViewModel
         return RunBatchAsync(previewOnly: false, pickedRows.Select(row => row.File).ToList());
     }
 
-    private bool CanMoveChosenSongs() => CanRun() && KeyChoiceRows.Any(IsPicked);
+    private bool CanMoveChosenSongs() => CanRun() && ResultsAreOfThisFolder && KeyChoiceRows.Any(IsPicked);
 
     private void OnKeyChosen(string file, string key)
     {
-        Settings.SetKeyChoice(file, key);
+        // A key picked for a song of another songs folder is not kept: it would be looked up in the new one.
+        if (ResultsAreOfThisFolder)
+        {
+            Settings.SetKeyChoice(file, key);
+        }
+
         MoveChosenSongsCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(MoveChosenSongsHint));
     }
@@ -1134,7 +1216,7 @@ public sealed partial class MainViewModel
             NoticeAction.ShowFailed => new NoticeItem(text, NoticeKind.Error, FailedRowCount == 1 ? "Show it" : $"Show the {FailedRowCount}",
                 ShowFailedSongsCommand, "Show only the songs that could not be made."),
             NoticeAction.RunAgainAndReplace => new NoticeItem(text, NoticeKind.Warning, "Run again and replace", RunAgainAndReplaceCommand,
-                "Make the files again and replace the ones already in the save folder."),
+                RunAgainActionHint),
             NoticeAction.Buy => new NoticeItem(text, NoticeKind.Warning, "Buy the full version", BuyFullVersionCommand, ProductInfo.BuyTooltip),
             NoticeAction.ChooseKeys => new NoticeItem(text, NoticeKind.Warning, ChooseKeysText(KeyChoiceRows.Count(row => !row.IsMoved)), OpenKeysViewCommand,
                 "Pick the key of each song that waits."),
@@ -1155,7 +1237,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>"Run again and replace": asks once, then makes the files again with this run's files written over.</summary>
-    [RelayCommand(CanExecute = nameof(CanRun))]
+    [RelayCommand(CanExecute = nameof(CanRunAgain))]
     private Task RunAgainAndReplaceAsync()
     {
         if (!Dialogs.Ask("Make the files again and replace the ones already in the save folder?", "Replace files"))

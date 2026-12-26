@@ -306,4 +306,16 @@ public class TuningWindowStateTests
         Assert.Equal("Write string 1 as a note name like E2 or F#3.", result.Message);
         Assert.Equal(StandardPitches, state.Pitches);
     }
+
+    [Fact]
+    public void IsSaved_IsTrueForASavedNameInAnyCaseAndStringCount_AndFalseForANewOne()
+    {
+        using var folder = new TempFolder("tuningwindowissaved");
+        TuningTool.Store = new TuningStore(folder.Path);
+        Assert.Equal("", TuningTool.Store.Save("Seven", [31, 36, 41, 46, 51, 55, 60]));
+
+        Assert.True(TuningWindowState.IsSaved("Seven"));
+        Assert.True(TuningWindowState.IsSaved(" sEVEN "));
+        Assert.False(TuningWindowState.IsSaved("Eight"));
+    }
 }

@@ -13,7 +13,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
 {
     public const string LoadingSentence = "Loading sounds…";
 
-    public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing, so Windows' sound plays. Put the Sounds folder back next to ScoreShaper.exe, or install ScoreShaper again.";
+    public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing, so Windows' sound plays. Put the Sounds folder back next to ScoreShaper.exe, or unzip ScoreShaper again (right-click the zip, Extract All).";
 
     /// <summary>The bank that comes with the app: next to the program, in the Sounds folder (not inside the program, so it takes no memory until used).</summary>
     public static readonly string BuiltInBankPath = Path.Combine(AppContext.BaseDirectory, "Sounds", "GeneralUser-GS.sf2");

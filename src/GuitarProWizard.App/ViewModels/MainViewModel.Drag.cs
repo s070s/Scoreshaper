@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
     {
         if (ReadyList() is { } ready)
         {
-            return ready;
+            return ready.WithJoinedFile();
         }
 
         if (!DragSelection.IsPreparedAhead(selectedRows.Count))
@@ -142,7 +142,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            return CollectLocked(DragRowsOf(selectedRows), NewDragJob(), Settings.DragGapBars, CancellationToken.None);
+            return CollectLocked(DragRowsOf(selectedRows), NewDragJob(), Settings.DragGapBars, CancellationToken.None).WithJoinedFile();
         }
         catch (Exception exception)
         {
@@ -155,7 +155,7 @@ public sealed partial class MainViewModel
         DragList? list = await PrepareAsync(TimeSpan.Zero);
         if (list is not null)
         {
-            ShowDragNotice(list.Paths.Count > 0 ? DragSelection.ReadyToDragText : list.LeftOutText);
+            ShowDragNotice(list.HasFiles ? DragSelection.ReadyToDragText : list.LeftOutText);
         }
     }
 
@@ -179,7 +179,7 @@ public sealed partial class MainViewModel
         lock (dragLock)
         {
             job.Settings.Output.DragGapBars = gapBars;
-            return DragSelection.Collect(dragRows, job, null, stop);
+            return DragSelection.Prepare(dragRows, job, null, stop);
         }
     }
 
@@ -232,6 +232,8 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Many rows were only made ready: the copy is what writes their joined file.
+        list = list.WithJoinedFile();
         if (list.Paths.Count == 0)
         {
             ShowDragNotice(list.LeftOutText.Length > 0 ? list.LeftOutText : NothingToCopyText);

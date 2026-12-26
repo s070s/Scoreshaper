@@ -82,7 +82,7 @@ public partial class PresetNameWindow : Window
             return;
         }
 
-        if (!Dialogs.Ask($"Delete the saved preset \"{name}\"?", "Delete preset", removesFiles: true))
+        if (!Dialogs.Ask($"Delete the saved preset \"{name}\"?\n\nThis cannot be undone.", "Delete preset", removesFiles: true))
         {
             return;
         }

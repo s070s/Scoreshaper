@@ -130,6 +130,9 @@ public sealed class TuningWindowState
         return EditResult.Done([]);
     }
 
+    /// <summary>True when a saved tuning has this name, in any letter case and with any number of strings (saving then asks first).</summary>
+    public static bool IsSaved(string name) => TuningTool.Store.Find(name) is not null;
+
     /// <summary>Sets every string at once (lowest first); refused with a plain sentence, and nothing changed, when it is not 3 to 10 notes of the MIDI range.</summary>
     public EditResult SetTuning(IReadOnlyList<int> lowToHigh)
     {

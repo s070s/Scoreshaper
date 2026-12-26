@@ -18,6 +18,13 @@ public static class FolderPaths
         return Environment.ExpandEnvironmentVariables(path);
     }
 
+    /// <summary>True when both texts name one folder: letter case and a closing backslash do not count.</summary>
+    public static bool IsSameFolder(string first, string second) =>
+        string.Equals(Trimmed(first), Trimmed(second), StringComparison.OrdinalIgnoreCase);
+
+    private static string Trimmed(string typedPath) =>
+        Clean(typedPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
     /// <summary>Cleans both folders of the settings in place, so a run reads the same folders the checks looked at.</summary>
     public static void CleanFolders(WizardSettings settings)
     {
