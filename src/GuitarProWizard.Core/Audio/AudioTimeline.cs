@@ -17,20 +17,25 @@ public sealed class AudioTimeline
 {
     public const int TicksPerQuarter = 480;
 
-    // Local tempo is taken over one 4/4 bar of beats, which smooths a beat tracker's small jitter (a single beat is often 5 % off).
-    public const int DriftWindowBeats = 4;
+    // How far a written beat may lie from the found one before a new tempo starts: three of the finder's 20 ms steps,
+    // so its jitter gives no new tempo while a band that speeds up stays with its recording.
+    private const double MostDriftSeconds = 0.06;
 
-    // A tempo change is written when the local tempo is more than 4 % from the tempo in force: about the smallest speed
-    // change a listener hears (4 bpm at 100 bpm), and above the jitter that a 4-beat average leaves.
-    public const double DriftShare = 0.04;
+    // A found beat that is exactly at the limit counts as inside it, whatever the rounding of the sums.
+    private const double SameSeconds = 1e-9;
 
     private const int UnitOfQuarterNote = 4;
 
-    private readonly List<double> beatSeconds;
+    // A first beat no later than this share of a beat is the start of the file, only found a moment late.
+    private const double LateStartShare = 0.25;
 
-    private AudioTimeline(List<double> beatSeconds, int ticksPerBeat, int pickupBeats)
+    private readonly List<double> beatSeconds;
+    private readonly int beatsInBar;
+
+    private AudioTimeline(List<double> beatSeconds, int ticksPerBeat, int pickupBeats, int beatsInBar)
     {
         this.beatSeconds = beatSeconds;
+        this.beatsInBar = beatsInBar;
         TicksPerBeat = ticksPerBeat;
         PickupBeats = pickupBeats;
     }
@@ -41,7 +46,7 @@ public sealed class AudioTimeline
     /// <summary>The beats of the short first bar before the first downbeat; 0 when the first bar is a whole bar or no downbeat is known.</summary>
     public int PickupBeats { get; }
 
-    /// <summary>The beats of the job (or a steady grid from its tempo when it has under two beats), covering 0 to lastSeconds.</summary>
+    /// <summary>The beats of the job (or a steady grid from its tempo when it has under two beats), from the first one with music up to lastSeconds.</summary>
     public static AudioTimeline Build(AudioJobResult result, double lastSeconds)
     {
         var beats = result.BeatSeconds.Where(seconds => seconds >= 0).Distinct().Order().ToList();
@@ -58,7 +63,11 @@ public sealed class AudioTimeline
         beats = [.. BeatHoles.Fill(beats)];
         double firstInterval = beats[1] - beats[0];
         double lastInterval = beats[^1] - beats[^2];
-        while (beats[0] > 0)
+        int unit = result.TimeSignatureUnit > 0 ? result.TimeSignatureUnit : UnitOfQuarterNote;
+        double firstNote = result.Notes.Count > 0 ? result.Notes.Min(note => note.StartSeconds) : lastSeconds;
+        // Half a 32nd note: a 32nd is an eighth of a quarter-note beat and a quarter of an eighth-note beat.
+        double halfThirtySecond = firstInterval * unit / 64;
+        while (beats[0] > firstInterval * LateStartShare || firstNote < beats[0] - halfThirtySecond)
         {
             beats.Insert(0, beats[0] - firstInterval);
             CheckBeatCount(beats);
@@ -70,8 +79,8 @@ public sealed class AudioTimeline
             CheckBeatCount(beats);
         }
 
-        int unit = result.TimeSignatureUnit > 0 ? result.TimeSignatureUnit : UnitOfQuarterNote;
-        return new AudioTimeline(beats, TicksPerQuarter * UnitOfQuarterNote / unit, PickupBeatsOf(beats, result));
+        int beatsInBar = result.TimeSignatureBeats > 0 ? result.TimeSignatureBeats : UnitOfQuarterNote;
+        return new AudioTimeline(beats, TicksPerQuarter * UnitOfQuarterNote / unit, PickupBeatsOf(beats, result), beatsInBar);
     }
 
     // The beats from the start to the first downbeat that do not fill a bar: they make a short first bar, so the downbeat starts the next one.
@@ -94,46 +103,57 @@ public sealed class AudioTimeline
         }
     }
 
-    /// <summary>The MIDI tick of a time in seconds (0 or later).</summary>
+    /// <summary>The MIDI tick of a time in seconds; a time before the first beat of the song is its start.</summary>
     public long ToTick(double seconds)
     {
-        int index = beatSeconds.BinarySearch(Math.Max(0, seconds));
+        double inSong = Math.Max(beatSeconds[0], seconds);
+        int index = beatSeconds.BinarySearch(inSong);
         int beat = Math.Clamp(index >= 0 ? index : ~index - 1, 0, beatSeconds.Count - 2);
-        double inBeat = (Math.Max(0, seconds) - beatSeconds[beat]) / (beatSeconds[beat + 1] - beatSeconds[beat]);
+        double inBeat = (inSong - beatSeconds[beat]) / (beatSeconds[beat + 1] - beatSeconds[beat]);
         return (long)Math.Round((beat + inBeat) * TicksPerBeat);
     }
 
     /// <summary>
-    /// One tempo when the local tempo never leaves the median by more than <see cref="DriftShare"/>; otherwise a change on each
-    /// beat where the local tempo is more than <see cref="DriftShare"/> from the tempo in force.
+    /// The tempos, each from a bar line on: a stretch goes on bar by bar while every found beat lies within
+    /// <see cref="MostDriftSeconds"/> of evenly spaced beats, and has the average tempo of its real length.
     /// </summary>
     public List<BeatTempo> Tempos()
     {
-        int intervals = beatSeconds.Count - 1;
-        int window = Math.Min(DriftWindowBeats, intervals);
-        var local = Enumerable.Range(0, intervals).Select(beat =>
+        var tempos = new List<BeatTempo>();
+        int start = 0;
+        while (start < beatSeconds.Count - 1)
         {
-            int first = Math.Min(beat, intervals - window);
-            return 60 * window / (beatSeconds[first + window] - beatSeconds[first]);
-        }).ToList();
-
-        double median = local.Order().ElementAt(intervals / 2);
-        if (local.All(tempo => !Drifts(tempo, median)))
-        {
-            return [new BeatTempo(0, median)];
-        }
-
-        var tempos = new List<BeatTempo> { new(0, local[0]) };
-        for (int beat = 1; beat < intervals; beat++)
-        {
-            if (Drifts(local[beat], tempos[^1].BeatsPerMinute))
-            {
-                tempos.Add(new BeatTempo(beat, local[beat]));
-            }
+            int end = StretchEnd(start);
+            tempos.Add(new BeatTempo(start, 60 * (end - start) / (beatSeconds[end] - beatSeconds[start])));
+            start = end;
         }
 
         return tempos;
     }
 
-    private static bool Drifts(double tempo, double inForce) => Math.Abs(tempo - inForce) > inForce * DriftShare;
+    // At least one bar, even an uneven one, so the next stretch starts further on.
+    private int StretchEnd(int start)
+    {
+        int end = NextBarLine(start);
+        while (end < beatSeconds.Count - 1 && IsEven(start, NextBarLine(end)))
+        {
+            end = NextBarLine(end);
+        }
+
+        return end;
+    }
+
+    // The bar line after the beat (the pickup goes with the first whole bar), or the last beat.
+    private int NextBarLine(int beat)
+    {
+        int barsBefore = Math.Max(0, beat - PickupBeats) / beatsInBar;
+        return Math.Min(PickupBeats + ((barsBefore + 1) * beatsInBar), beatSeconds.Count - 1);
+    }
+
+    private bool IsEven(int start, int end)
+    {
+        double space = (beatSeconds[end] - beatSeconds[start]) / (end - start);
+        return Enumerable.Range(start + 1, end - start - 1)
+            .All(beat => Math.Abs(beatSeconds[beat] - beatSeconds[start] - ((beat - start) * space)) <= MostDriftSeconds + SameSeconds);
+    }
 }

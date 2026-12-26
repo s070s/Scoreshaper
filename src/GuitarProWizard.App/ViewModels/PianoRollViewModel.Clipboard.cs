@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -13,6 +14,9 @@ public sealed partial class PianoRollViewModel
     private const string NoNotesSelected = RollOperations.NoneSelected;
 
     private IReadOnlyList<RollClipboardNote> rollClipboard = [];
+
+    /// <summary>How many of the roll's copied notes were still unchecked (a song made from audio).</summary>
+    private int rollUncheckedCount;
 
     /// <summary>The Editor's clipboard as it was right after the roll's last copy: a different one means the score copied since, and its copy is the newer.</summary>
     private ClipboardContent? editorCopyOfRoll;
@@ -52,7 +56,14 @@ public sealed partial class PianoRollViewModel
         }
 
         rollClipboard = copied;
-        host.EditorClipboard = ClipboardContent.Copy(screen.Score, selected.ToList(), out _) ?? host.EditorClipboard;
+        rollUncheckedCount = UncheckedNotes.CountAmong(screen.Score, screen.Review, selected.ToList());
+        var scoreCopy = ClipboardContent.Copy(screen.Score, selected.ToList(), out _);
+        if (scoreCopy is not null)
+        {
+            scoreCopy.UncheckedCount = rollUncheckedCount;
+        }
+
+        host.EditorClipboard = scoreCopy ?? host.EditorClipboard;
         editorCopyOfRoll = host.EditorClipboard;
         return true;
     }
@@ -107,9 +118,22 @@ public sealed partial class PianoRollViewModel
         }
 
         ShowSkipped(command, made.Skipped);
+        SayUnchecked(command, made.Skipped);
         RollFollow.RevealTicks(View, tick, tick);
         Repaint();
         return true;
+    }
+
+    // A paste takes no mark along; the sentence follows what the paste left out, so neither hides the other.
+    private void SayUnchecked(RollChangeCommand command, string skipped)
+    {
+        string sentence = UncheckedNotes.Sentence(rollUncheckedCount, "song");
+        if (sentence.Length == 0)
+        {
+            return;
+        }
+
+        host.ShowMessage(skipped.Length > 0 ? $"{RollEditorKeys.JoinedMessage(command.Notice, skipped)} {sentence}" : sentence);
     }
 
     // ----- Menus -----

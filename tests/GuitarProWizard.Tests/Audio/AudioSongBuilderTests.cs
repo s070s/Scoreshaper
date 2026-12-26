@@ -163,7 +163,72 @@ public sealed class AudioSongBuilderTests
         var tempos = ReadMidi(result, AudioKind.Guitar).Tempos;
 
         var only = Assert.Single(tempos);
-        Assert.Equal(120, only.BeatsPerMinute, 3);
+        // The average over the whole stretch: its two ends jitter by 4 ms each.
+        Assert.Equal(120, only.BeatsPerMinute, 0);
+    }
+
+    // Beats over four minutes as the beat finder gives them: on 20 ms steps.
+    private static List<double> BeatsOfTempo(Func<double, double> beatsPerMinuteAt)
+    {
+        var beats = new List<double>();
+        for (double seconds = 0; seconds < 240; seconds += 60 / beatsPerMinuteAt(seconds))
+        {
+            beats.Add(Math.Round(seconds / 0.02) * 0.02);
+        }
+
+        return beats;
+    }
+
+    // The largest distance in seconds between a found beat and the same beat at the written tempos (two decimals).
+    private static double LargestDrift(List<double> beats, IReadOnlyList<BeatTempo> tempos)
+    {
+        double written = beats[0];
+        double largest = 0;
+        for (int beat = 1; beat < beats.Count; beat++)
+        {
+            written += 60 / Math.Round(tempos.Last(tempo => tempo.Beat < beat).BeatsPerMinute, 2);
+            largest = Math.Max(largest, Math.Abs(written - beats[beat]));
+        }
+
+        return largest;
+    }
+
+    private static List<BeatTempo> TemposOf(List<double> beats) => AudioTimeline.Build(Result([Note(52, 0)], beats), 1).Tempos();
+
+    [Theory]
+    [InlineData(120)]
+    [InlineData(128)]
+    [InlineData(140)]
+    [InlineData(172.5)]
+    public void Tempo_SteadyBeatsOnFrameSteps_GiveOneTempoThatStaysWithTheRecording(double beatsPerMinute)
+    {
+        var beats = BeatsOfTempo(_ => beatsPerMinute);
+
+        var tempos = TemposOf(beats);
+
+        Assert.Single(tempos);
+        Assert.InRange(LargestDrift(beats, tempos), 0, 0.1);
+    }
+
+    [Theory]
+    [InlineData("to 123.6")]
+    [InlineData("then 124")]
+    [InlineData("in turn")]
+    [InlineData("to 132")]
+    public void Tempo_ChangingBeats_GetAFewMarksThatStayWithTheRecording(string change)
+    {
+        var beats = BeatsOfTempo(seconds => change switch
+        {
+            "to 123.6" => 120 + (3.6 * seconds / 240),
+            "then 124" => seconds < 60 ? 120 : 124,
+            "in turn" => (int)(seconds / 30) % 2 == 0 ? 120 : 123.6,
+            _ => 120 + (12 * seconds / 240),
+        });
+
+        var tempos = TemposOf(beats);
+
+        Assert.InRange(tempos.Count, 2, 9);
+        Assert.InRange(LargestDrift(beats, tempos), 0, 0.1);
     }
 
     [Fact]
@@ -217,6 +282,56 @@ public sealed class AudioSongBuilderTests
         var beats = Beats(8).Concat(Enumerable.Range(0, 8).Select(index => 4.0 + index * 60.0 / 90)).ToList();
 
         Assert.Equal(beats, BeatHoles.Fill(beats));
+    }
+
+    // A recording that starts on its first beat: the finder's small delay makes no bar of its own.
+    [Theory]
+    [InlineData(0.02, 0.5, 0.0, true, 0)]
+    [InlineData(0.06, 0.5, 0.06, true, 0)]
+    [InlineData(0.02, 0.5, 0.0, false, 0)]
+    [InlineData(0.06, 0.5, 0.06, false, 0)]
+    [InlineData(0.52, 0.5, 0.52, true, 1)]
+    [InlineData(0.56, 0.28, 0.56, true, 2)]
+    [InlineData(0.3, 0.5, 0.05, true, 1)]
+    [InlineData(0.0, 0.5, 0.0, true, 0)]
+    public void Start_BeatsAreAddedInFrontOnlyWhereThereIsMusic(double firstBeat, double gap, double firstNote, bool hasStrongBeat, int beatsInFront)
+    {
+        // Counted in the finder's 20 ms frames, as it gives them: a whole number of gaps after 0 can end a hair above 0.
+        var beats = Enumerable.Range(0, 16).Select(index => (Math.Round(firstBeat / 0.02) + (index * Math.Round(gap / 0.02))) * 0.02).ToList();
+        var result = Result([Note(52, firstNote), Note(55, 2.0)], beats) with { FirstBarStartSeconds = hasStrongBeat ? beats[0] : null };
+
+        var timeline = AudioTimeline.Build(result, 3);
+
+        Assert.Equal((long)beatsInFront * timeline.TicksPerBeat, timeline.ToTick(beats[0]));
+        Assert.Equal(hasStrongBeat ? beatsInFront : 0, timeline.PickupBeats);
+        Assert.True(timeline.ToTick(0) >= 0);
+    }
+
+    [Fact]
+    public void Start_AFirstBeatJustAfterZero_GivesAWholeFirstBarWithTheFirstNoteAtItsStart()
+    {
+        var beats = Beats(16).Select(seconds => seconds + 0.02).ToList();
+        var result = Result([Note(52, 0), Note(55, 2.0)], beats) with { FirstBarStartSeconds = 0.02 };
+
+        var song = AudioSongBuilder.Build(result, AudioKind.Guitar);
+
+        Assert.Equal((4, 4), BarSignatures(song)[0]);
+        Assert.Equal((0, 0), (song.Marks[0].Bar, song.Marks[0].TickInBar));
+    }
+
+    [Theory]
+    [InlineData(0.10, 0.372, 0.325)]
+    [InlineData(0.0, 0.36, 0.3125)] // here the beat is written in 32nd notes, so an overlap would show
+    public void Voices_ASureNoteMovedEarlier_LeavesASingleLineInOneVoice(double firstStart, double secondStart, double movedStart)
+    {
+        var first = new FoundNote(55, firstStart, secondStart, Sure: true, HeardAsPitch: 55, AfterBend: false);
+        var second = new FoundNote(57, secondStart, 0.70, Sure: true, HeardAsPitch: 57, AfterBend: false);
+        var marked = GuitarProWizard.AudioAddon.CrossCheck.Mark([first, second], [first, second], [first, second with { StartSeconds = movedStart }]);
+
+        var song = AudioSongBuilder.Build(Result(marked), AudioKind.Guitar);
+
+        var voices = ScoreFacts.AllNotes(song.Score).Select(note => (int)note.Beat.Voice.Index).Distinct();
+        Assert.Equal([0], voices);
     }
 
     [Fact]

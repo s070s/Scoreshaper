@@ -408,6 +408,56 @@ public class MidiImportTests
         Assert.Contains("MIDI file", error.Message);
     }
 
+    private static List<Automation> TempoMarks(params (long Tick, int MicrosecondsPerQuarter)[] tempos)
+    {
+        var conductor = MidiTestFiles.Chunk(tempos.Select(tempo => (tempo.Tick, (MidiEvent)new SetTempoEvent(tempo.MicrosecondsPerQuarter))));
+        var notes = MidiTestFiles.Chunk(Enumerable.Range(0, 24).SelectMany(beat => MidiTestFiles.NoteEvents(beat * Quarter, (beat + 1) * Quarter, 60)));
+        var score = MidiImporter.ToScore(MidiTestFiles.BytesOf(conductor, notes), []);
+        return [.. score.MasterBars.SelectMany(bar => bar.TempoAutomations.OrderBy(mark => mark.RatioPosition))];
+    }
+
+    private static int Microseconds(double beatsPerMinute) => (int)Math.Round(60_000_000 / beatsPerMinute);
+
+    [Theory]
+    [InlineData(122.6)]
+    [InlineData(120)]
+    public void Import_KeepsTheDecimalsOfATempo(double beatsPerMinute)
+    {
+        var marks = TempoMarks((0, Microseconds(beatsPerMinute)), (Bar, Microseconds(beatsPerMinute + 10)));
+
+        Assert.Equal([beatsPerMinute, Math.Round(beatsPerMinute + 10, 2)], marks.Select(mark => mark.Value));
+    }
+
+    [Fact]
+    public void Import_ATempoThatBreathesALittle_KeepsItsNumbersAndShowsOneMark()
+    {
+        double[] tempos = [120, 120.3, 119.8, 120.2, 120.1, 119.7, 120.4, 120];
+
+        var marks = TempoMarks([.. tempos.Select((tempo, beat) => ((long)beat * Quarter, Microseconds(tempo)))]);
+
+        Assert.Equal(tempos, marks.Select(mark => mark.Value));
+        Assert.Equal(120, Assert.Single(marks, mark => mark.IsVisible).Value);
+    }
+
+    [Fact]
+    public void Import_LargeTempoChangesInsideABar_AreAllShown()
+    {
+        var marks = TempoMarks((0, Microseconds(120)), (Quarter, Microseconds(100)), (2 * Quarter, Microseconds(120)));
+
+        Assert.Equal([120, 100, 120], marks.Where(mark => mark.IsVisible).Select(mark => mark.Value));
+    }
+
+    [Fact]
+    public void Import_ASlowDownInSmallSteps_ShowsAMarkAtEachWholeStep()
+    {
+        var tempos = Enumerable.Range(0, 21).Select(step => ((long)step * Quarter, Microseconds(120 - (step * 0.5))));
+
+        var marks = TempoMarks([.. tempos]);
+
+        Assert.Equal(21, marks.Count);
+        Assert.Equal(Enumerable.Range(0, 11).Select(step => 120.0 - step), marks.Where(mark => mark.IsVisible).Select(mark => mark.Value));
+    }
+
     [Fact]
     public void Import_KeepsATempoChangeInsideABar()
     {

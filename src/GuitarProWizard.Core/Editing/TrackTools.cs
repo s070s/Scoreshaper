@@ -23,7 +23,8 @@ public static class TrackTools
             return EditResult.Refused("This window cannot save a new song.");
         }
 
-        string problem = NewPart.Write(screen.Score, screen.Selection.Items, target.SongsFolder(), target.Saver, out string path, out string warning);
+        string problem = NewPart.Write(screen.Score, screen.Selection.Items, target.SongsFolder(), target.Saver, out string path, out string warning,
+            screen.Review?.Check);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);

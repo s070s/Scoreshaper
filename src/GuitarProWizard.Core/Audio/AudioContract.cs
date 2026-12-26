@@ -116,8 +116,14 @@ public static class AudioFailures
     private const string DownloadAgainStart = "Download the add-on again";
 
     /// <summary>The note for a file recorded at a low sample rate, such as "recorded at 8 kHz, so high notes may be missing".</summary>
-    public static string LowSampleRate(int sampleRate) =>
-        $"recorded at {(sampleRate / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} kHz, so high notes may be missing";
+    public static string LowSampleRate(int sampleRate, bool isDrums = false)
+    {
+        // At this rate or lower nothing as high as a hi-hat is left in the file.
+        const int NoHiHatHertz = 12000;
+        string rate = (sampleRate / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        string lost = isDrums && sampleRate <= NoHiHatHertz ? "hi-hats cannot be found" : "high notes may be missing";
+        return $"recorded at {rate} kHz, so {lost}";
+    }
 
     /// <summary>True for a sentence about the add-on itself (a blocked or missing file, a missing runtime): the app shows it on the add-on's problem screen, with Check again.</summary>
     public static bool IsAddonProblem(string message) =>

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -43,6 +44,58 @@ public sealed class Stage3ExportTests : IDisposable
 
     private static ExportResult Run(Score score, ExportRequest request, IReadOnlyList<SelectedItem>? selection = null, SongSaver? saver = null) =>
         EditorExport.Run(score, selection ?? [], request, new SheetSettings(), saver ?? Saver());
+
+    private static NoteMark MarkOn(Score score, int track, int bar)
+    {
+        var note = score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[0].Notes[0];
+        return new NoteMark(track, bar, (int)note.Beat.PlaybackStart, (int)note.RealValue, (int)note.String, Sure: false, HeardAsPitch: (int)note.RealValue, AfterBend: false);
+    }
+
+    private static AudioCheck TwoUnsure(Score score) => new(Checked: false, [MarkOn(score, 0, 0), MarkOn(score, 1, 2)]);
+
+    private const string TwoUncheckedSentence = "2 notes in it are still unchecked, and this file cannot show that. A run will use it.";
+
+    private static ExportResult RunUnsure(Score score, ExportRequest request, AudioCheck check) =>
+        EditorExport.Run(score, [], request, new SheetSettings(), Saver(), check);
+
+    [Fact]
+    public void Export_GuitarProKeepsTheUnsureNotesOfTheTracksTheFileHolds()
+    {
+        var score = Song();
+        var bass = BassPart(score);
+
+        var result = RunUnsure(score, Request(ExportFormat.GuitarPro, null, bass), TwoUnsure(score));
+
+        Assert.Equal("", result.Problem);
+        Assert.Equal($"{AudioCheckFile.NeedsCheckingStart}2 notes", AudioCheckFile.SkipReason(result.Files[0]));
+        Assert.Equal($"{AudioCheckFile.NeedsCheckingStart}1 note", AudioCheckFile.SkipReason(result.Files[1]));
+        var mark = Assert.Single(AudioCheckFile.Read(result.Files[1])!.UnsureNotes);
+        Assert.Equal((0, 2), (mark.Track, mark.Bar));
+    }
+
+    [Fact]
+    public void Export_MidiOfAnUncheckedSongSaysSo_AndACheckedSongDoesNot()
+    {
+        var score = Song();
+
+        var unchecked_ = RunUnsure(score, Request(ExportFormat.Midi), TwoUnsure(score));
+        var checked_ = RunUnsure(score, Request(ExportFormat.Midi), new AudioCheck(Checked: true, []));
+
+        Assert.Equal(TwoUncheckedSentence, unchecked_.Warning);
+        Assert.Equal("", checked_.Warning);
+    }
+
+    [Fact]
+    public void Export_MusicXmlOfAnUncheckedSongSaysSo_AndACheckedSongDoesNot()
+    {
+        var score = Song();
+
+        var unchecked_ = EditorMusicXml.SaveTo(score, Path.Combine(output, "a.musicxml"), isDemo: false, TwoUnsure(score));
+        var checked_ = EditorMusicXml.SaveTo(score, Path.Combine(output, "b.musicxml"), isDemo: false, new AudioCheck(Checked: true, []));
+
+        Assert.EndsWith(TwoUncheckedSentence, unchecked_.Warning);
+        Assert.DoesNotContain("unchecked", checked_.Warning, StringComparison.Ordinal);
+    }
 
     private string[] OutputNames() => [.. Directory.GetFiles(output).Select(path => Path.GetFileName(path)).Order()];
 

@@ -117,11 +117,14 @@ public static class BeatThisTempo
     }
 
     // The bar length is the number of beats from one downbeat to the next. 3 or 6 beats a bar (3/4, 6/8) are used when at least 75 % of the bars
-    // have them, else 4/4. Mixed: another of the three bar lengths also shows up, so the one used is only the most common (the app says so).
+    // have them, else 4/4; one strong beat too many spoils two bars, so then the places of the strong beats are looked at too.
+    // Mixed: another of the three bar lengths also shows up, so the one used is only the most common (the app says so).
     private static (int BeatsInBar, int Unit, bool Mixed, double? FirstBar) FindTimeSignature(double[] beats, double[] downbeats)
     {
         double? firstBar = downbeats.Length > 0 ? downbeats[0] : null;
-        int[] downbeatIndexes = [.. downbeats.Select(downbeat => Array.IndexOf(beats, beats.MinBy(beat => Math.Abs(beat - downbeat))))];
+        // A missed beat would shorten a bar and move every later place, so holes are filled first.
+        double[] filled = BeatHoles.Fill(beats);
+        int[] downbeatIndexes = [.. downbeats.Select(downbeat => Array.IndexOf(filled, filled.MinBy(beat => Math.Abs(beat - downbeat))))];
         int[] barLengths = [.. downbeatIndexes.Zip(downbeatIndexes.Skip(1), (start, next) => next - start)];
         if (barLengths.Length == 0)
         {
@@ -133,8 +136,23 @@ public static class BeatThisTempo
         int chosen = Share(ThreeBeatBar) >= SteadyBarShare ? ThreeBeatBar
             : Share(SixBeatBar) >= SteadyBarShare ? SixBeatBar
             : FourBeatBar;
+        var (place, share) = SharedPlace(downbeatIndexes, ThreeBeatBar);
+        if (chosen == FourBeatBar && share >= SteadyBarShare && share > SharedPlace(downbeatIndexes, FourBeatBar).Share)
+        {
+            chosen = CountOf(SixBeatBar) * 2 > barLengths.Length ? SixBeatBar : ThreeBeatBar;
+            place = SharedPlace(downbeatIndexes, chosen).Place;
+            firstBar = filled[downbeatIndexes.First(index => index % chosen == place)];
+        }
+
         bool mixed = new[] { ThreeBeatBar, FourBeatBar, SixBeatBar }.Any(length => length != chosen && CountOf(length) > 0);
         return (chosen, chosen == SixBeatBar ? EighthUnit : QuarterUnit, mixed, firstBar);
+    }
+
+    // The place in a bar of this length that most strong beats have, and the share of the strong beats on it.
+    private static (int Place, double Share) SharedPlace(int[] downbeatIndexes, int beatsInBar)
+    {
+        var largest = downbeatIndexes.GroupBy(index => index % beatsInBar).MaxBy(group => group.Count())!;
+        return (largest.Key, (double)largest.Count() / downbeatIndexes.Length);
     }
 
     // The frames whose logit is above 0 and is the largest within 3 frames either side (torch's max_pool1d(7, 1, 3) pads with minus infinity).

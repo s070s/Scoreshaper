@@ -44,7 +44,7 @@ public static class MidiToAlphaTex
         }
 
         // Only the first tempo: MidiImporter puts every later change at its place in the finished song.
-        int firstTempo = (int)Math.Round(song.Tempos[0].BeatsPerMinute);
+        double firstTempo = Math.Round(song.Tempos[0].BeatsPerMinute, 2);
         text.Append(CultureInfo.InvariantCulture, $"\\tempo {firstTempo} . ");
         written = [];
         for (int index = 0; index < parts.Count; index++)

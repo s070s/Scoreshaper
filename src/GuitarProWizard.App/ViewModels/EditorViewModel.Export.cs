@@ -43,7 +43,7 @@ public sealed partial class EditorViewModel
         {
             // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread starts again (as in a save).
             current.History.ReadGate.MarkTouched();
-            return EditorExport.Run(current.Score, items, request, sheet, saver);
+            return EditorExport.Run(current.Score, items, request, sheet, saver, current.Review?.Check);
         });
         if (asked is not var (result, folder) || result.Files.Count == 0)
         {
@@ -115,7 +115,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        var result = EditorMusicXml.SaveTo(current.Score, path, ProductInfo.IsDemo);
+        var result = EditorMusicXml.SaveTo(current.Score, path, ProductInfo.IsDemo, current.Review?.Check);
         if (result.Problem.Length > 0)
         {
             ShowSaveNotice(result.Problem, NoticeKind.Error);

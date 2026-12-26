@@ -5,6 +5,8 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Tests.Midi;
 using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -313,6 +315,34 @@ public class SongSaverTests
         Assert.Equal("", Saver([]).Save(ValuedSong(), Path.Combine(folder.Path, "valued.mid"), null, out string midiWarning));
         Assert.Equal("", midiWarning);
         Assert.Contains(QuietVelocity, MidiVelocities(Path.Combine(folder.Path, "valued.mid")));
+    }
+
+    [Fact]
+    public void Save_MidiOfASongWithMarksNamesWhatTheFileDoesNotHold()
+    {
+        using var folder = new TempFolder("save");
+        var score = Song();
+        score.MasterBars[0].Section = new Section { Text = "Intro", Marker = "" };
+        ScoreFacts.AllNotes(score).First().IsPalmMute = true;
+
+        string problem = Saver([]).Save(score, Path.Combine(folder.Path, "marks.mid"), null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Equal("A MIDI file does not hold: section names (1), palm mute (1). Use Save as with Guitar Pro (.gp) to keep them.", warning);
+    }
+
+    [Fact]
+    public void Save_AnOpenedMidiFileWithoutEditsBackToMidiGivesNoWarning()
+    {
+        using var folder = new TempFolder("save");
+        var guitar = MidiTestFiles.Chunk(MidiTestFiles.NoteEvents(0, MidiTestFiles.Quarter, 52).Concat(MidiTestFiles.NoteEvents(MidiTestFiles.Quarter, MidiTestFiles.Bar, 55)));
+        var drums = MidiTestFiles.Chunk(MidiTestFiles.NoteEvents(0, MidiTestFiles.Quarter, 36, channel: 9).Concat(MidiTestFiles.NoteEvents(MidiTestFiles.Quarter, MidiTestFiles.Quarter * 2, 42, channel: 9)));
+        var score = MidiImporter.ToScore(MidiTestFiles.BytesOf(guitar, drums), []);
+
+        string problem = Saver([]).Save(score, Path.Combine(folder.Path, "again.mid"), null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Equal("", warning);
     }
 
     [Fact]

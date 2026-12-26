@@ -107,7 +107,7 @@ public sealed class AudioAddonJob : IAudioAddon
                 : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds];
         var runner = new StepRunner(progress, expected, cancellation);
 
-        AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), DescribeReading);
+        AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), sound => DescribeReading(sound, isDrums));
         TempoFinding tempo = runner.Run(AudioStepNames.Beats, () => FindTempo(audio, cancellation), DescribeTempo);
 
         IReadOnlyList<FoundNote> notes = isDrums
@@ -194,11 +194,11 @@ public sealed class AudioAddonJob : IAudioAddon
     private static OnnxModel OpenShippedBeatThis() =>
         OnnxModel.Open(Path.Combine(OnnxModel.ModelsFolder, ModelFiles.BeatThisName), ModelFiles.BeatThisSha256);
 
-    private static string DescribeReading(AudioSamples sound)
+    private static string DescribeReading(AudioSamples sound, bool isDrums)
     {
         string length = $"{Math.Round(sound.Seconds)} s of sound";
         bool isLowRate = sound.SourceSampleRate > 0 && sound.SourceSampleRate < AudioFailures.LowSampleRateHertz;
-        return isLowRate ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate)}" : length;
+        return isLowRate ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
     }
 
     // "96 BPM, 4/4": the tempo and the time signature, as the progress list shows them.

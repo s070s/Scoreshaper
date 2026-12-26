@@ -19,6 +19,9 @@ public static class DrumOnsets
     private const double AmplitudeFloor = 1e-5; // amplitude_to_db's amin
     private const double TopDecibels = 80;
 
+    // A band whose loudest value is 80 dB (TopDecibels) below the loudest of all bands holds no sound of its own.
+    private const double SilentBandShare = 1e-4;
+
     // General MIDI pitches; a bin belongs to a band when low <= its frequency < high, in Hz.
     private static readonly DrumBand[] Bands =
     [
@@ -34,8 +37,15 @@ public static class DrumOnsets
     {
         double[][][] bandMagnitudes = BandMagnitudes(samples, sampleRate, cancellation); // [band][frame][bin]
         var hits = new List<FoundNote>();
+        double loudest = bandMagnitudes.Max(Loudest);
         for (int band = 0; band < Bands.Length; band++)
         {
+            // Such as the hi-hat band of a file with a low sample rate, which only holds what the conversion left.
+            if (Loudest(bandMagnitudes[band]) < loudest * SilentBandShare)
+            {
+                continue;
+            }
+
             double[] strength = OnsetDetector.SpectralFlux(ToDecibels(bandMagnitudes[band]), HopLength);
             foreach (int frame in OnsetDetector.PickOnsetFrames(strength, sampleRate, HopLength, Delta))
             {
@@ -74,10 +84,12 @@ public static class DrumOnsets
         return Enumerable.Range(0, binCount).Where(bin => bin * hertzPerBin >= band.LowHertz && bin * hertzPerBin < band.HighHertz).ToArray();
     }
 
+    private static double Loudest(double[][] magnitudes) => magnitudes.Max(frame => frame.Max());
+
     // amplitude_to_db(ref=np.max): decibels below the loudest value of the band, nothing lower than 80 below it.
     private static double[][] ToDecibels(double[][] magnitudes)
     {
-        double reference = Math.Max(AmplitudeFloor, magnitudes.Max(frame => frame.Max()));
+        double reference = Math.Max(AmplitudeFloor, Loudest(magnitudes));
         double[][] decibels = magnitudes.Select(frame => frame.Select(value => 20 * Math.Log10(Math.Max(AmplitudeFloor, value) / reference)).ToArray()).ToArray();
         double highest = decibels.Max(frame => frame.Max());
         foreach (double[] frame in decibels)

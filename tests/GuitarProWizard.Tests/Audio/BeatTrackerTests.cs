@@ -252,7 +252,59 @@ public sealed class BeatTrackerTests
         TempoFinding below = BeatThisTempo.Find(beats, DownbeatsAt(beats, fewer), StageOne(120));
 
         Assert.Equal((3, 4, true), (atLimit.TimeSignatureBeats, atLimit.TimeSignatureUnit, atLimit.TimeSignatureMixed));
-        Assert.Equal((4, 4, true), (below.TimeSignatureBeats, below.TimeSignatureUnit, below.TimeSignatureMixed));
+        // Too few bars of 3 by length, but 13 of the 17 strong beats share one place in bars of 3 beats.
+        Assert.Equal((3, 4, true), (below.TimeSignatureBeats, below.TimeSignatureUnit, below.TimeSignatureMixed));
+    }
+
+    [Fact]
+    public void Find_StrongBeatsOnOnePlaceInThrees_GiveThreeFourAlthoughTheDistancesDoNot()
+    {
+        double[] beats = EvenBeats(30, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, [0, 3, 6, 7, 9, 12, 13, 15, 18, 21, 24, 27]), StageOne(120));
+
+        Assert.Equal((3, 4, (double?)beats[0]), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.FirstBarStartSeconds));
+    }
+
+    [Fact]
+    public void Find_ThePlaceDecides_TheFirstBarStartsAtTheFirstStrongBeatOnThatPlace()
+    {
+        double[] beats = EvenBeats(30, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, [1, 3, 6, 7, 9, 12, 13, 15, 18, 21, 24, 27]), StageOne(120));
+
+        Assert.Equal((3, (double?)beats[3]), (found.TimeSignatureBeats, found.FirstBarStartSeconds));
+    }
+
+    [Fact]
+    public void Find_ThreeFourWithBeatsLeftOut_StaysThreeFour()
+    {
+        double[] all = EvenBeats(13, 0.5);
+        double[] heard = [.. all.Where((_, index) => index != 4 && index != 7)];
+
+        TempoFinding found = BeatThisTempo.Find(heard, DownbeatsAt(all, [0, 3, 6, 9, 12]), StageOne(120));
+
+        Assert.Equal((3, 4), (found.TimeSignatureBeats, found.TimeSignatureUnit));
+    }
+
+    [Fact]
+    public void Find_ThreeFourWithOneExtraBeatInTheMiddle_StaysThreeFour()
+    {
+        double[] beats = EvenBeats(31, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, [0, 3, 6, 9, 12, 16, 19, 22, 25, 28]), StageOne(120));
+
+        Assert.Equal((3, 4), (found.TimeSignatureBeats, found.TimeSignatureUnit));
+    }
+
+    [Fact]
+    public void Find_FourFourWithOneExtraStrongBeat_StaysFourFour()
+    {
+        double[] beats = EvenBeats(40, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, [0, 4, 8, 10, 12, 16, 20, 24, 28, 32, 36]), StageOne(120));
+
+        Assert.Equal((4, 4), (found.TimeSignatureBeats, found.TimeSignatureUnit));
     }
 
     [Fact]

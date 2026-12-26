@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
@@ -10,6 +11,35 @@ public class NewPartTests
     private const string Song = "\\title \"Tune\" . \\track \"Lead\" :4 1.6 2.6 3.6 4.6 | :8 5.6 6.6 7.6 8.6 9.6 10.6 11.6 12.6 | :4 3.6 3.6 3.6 3.6 | \\track \"Bass\" :1 0.1 | 1.1 | 2.1 |";
 
     private static List<SelectedItem> Beats(int track, int bar, params int[] beats) => [.. beats.Select(beat => new SelectedItem(new BeatPosition(track, 0, bar, 0, beat), null))];
+
+    private static NoteMark MarkOn(Score score, int track, int bar, int beat)
+    {
+        var note = score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+        return new NoteMark(track, bar, (int)note.Beat.PlaybackStart, (int)note.RealValue, (int)note.String, Sure: false, HeardAsPitch: (int)note.RealValue, AfterBend: false);
+    }
+
+    // The marks: one on a selected note, one on a note that is not selected, one in the other track.
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    public void NewPart_CarriesTheUnsureNotesItHoldsWithTheirNewNumbers(int selectedTrack, int expectedCount)
+    {
+        using var folder = new TempFolder("newpartunsure");
+        var score = TestSongs.FromAlphaTex(Song);
+        NoteMark[] marks = [MarkOn(score, 0, 1, 1), MarkOn(score, 0, 1, 5), MarkOn(score, 1, 1, 0)];
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], [], new AudioCheck(Checked: false, marks)));
+        string saved = "";
+        screen.PartTarget = new NewPartTarget(() => folder.Path, new SongSaver(isDemo: false), path => saved = path);
+        screen.Selection.SelectBeat(score.Tracks[selectedTrack].Staves[0].Bars[1].Voices[0].Beats[selectedTrack == 0 ? 1 : 0]);
+
+        var result = TrackTools.RunNewPart(screen, ToolValues.Defaults([]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal($"{AudioCheckFile.NeedsCheckingStart}{expectedCount} note", AudioCheckFile.SkipReason(saved));
+        var mark = Assert.Single(AudioCheckFile.Read(saved)!.UnsureNotes);
+        Assert.Equal((0, 0), (mark.Track, mark.Bar));
+        Assert.NotNull(AudioReview.FindNote(ScoreReader.LoadFile(saved), mark));
+    }
 
     private static string Voice(Track track, int bar) =>
         string.Join(" ", track.Staves[0].Bars[bar].Voices[0].Beats.Select(beat => (beat.Notes.Count == 0 ? "r" : $"{(int)beat.Notes[0].Fret}") + "/" + (int)beat.Duration));

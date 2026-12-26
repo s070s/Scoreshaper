@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 
@@ -20,7 +21,7 @@ public static class EditorMusicXml
     public static string Check(bool isDemo) => isDemo ? DemoLine : "";
 
     /// <summary>Writes the song to <paramref name="path"/> (an existing file was asked about before this); the result names the file, or says why not.</summary>
-    public static ExportResult SaveTo(Score score, string path, bool isDemo)
+    public static ExportResult SaveTo(Score score, string path, bool isDemo, AudioCheck? check = null)
     {
         string problem = Check(isDemo);
         if (problem.Length > 0)
@@ -33,7 +34,9 @@ public static class EditorMusicXml
             var written = MusicXmlWriter.Write(score);
             bool isCompressed = Path.GetExtension(path).Equals(MusicXmlWriter.CompressedExtension, StringComparison.OrdinalIgnoreCase);
             SafeFile.WriteAllBytes(path, isCompressed ? MusicXmlWriter.ToCompressedBytes(written.Bytes) : written.Bytes);
-            return new ExportResult("", [path], string.Join(" ", written.Notices));
+            string[] unchecked_ = [UncheckedNotes.Sentence(UncheckedNotes.CountIn(check), "file")];
+            var warnings = written.Notices.Concat(unchecked_).Where(sentence => sentence.Length > 0);
+            return new ExportResult("", [path], string.Join(" ", warnings));
         }
         catch (InvalidDataException error)
         {

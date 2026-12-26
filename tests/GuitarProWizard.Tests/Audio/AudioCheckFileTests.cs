@@ -1,7 +1,9 @@
 using System.IO.Compression;
+using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -27,6 +29,60 @@ public sealed class AudioCheckFileTests : IDisposable
         new(Checked: false, Enumerable.Range(0, count).Select(index => Mark(index, 40 + index)).ToList());
 
     private static byte[] SongBytes(params int[] fretPerBar) => GuitarProWriter.ToBytes(TestSongs.FromBarFrets(fretPerBar));
+
+    private static NoteMark MarkOn(Note note) => new((int)note.Beat.Voice.Bar.Staff.Track.Index, (int)note.Beat.Voice.Bar.Index, (int)note.Beat.PlaybackStart,
+        (int)note.RealValue, (int)note.String, Sure: false, HeardAsPitch: (int)note.RealValue, AfterBend: false);
+
+    [Theory]
+    [InlineData(1, "1 note in it is still unchecked, and this file cannot show that. A run will use it.")]
+    [InlineData(2, "2 notes in it are still unchecked, and this file cannot show that. A run will use it.")]
+    [InlineData(0, "")]
+    public void MidiSave_SaysHowManyNotesAreStillUnchecked(int count, string sentence)
+    {
+        var options = new SaveOptions(AudioCheck: count == 0 ? new AudioCheck(Checked: true, []) : Unchecked(count));
+
+        string problem = new SongSaver(isDemo: false).Save(TestSongs.FromBarFrets(1, 2), PathOf("out.mid"), options, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Equal(sentence, warning);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Paste_OfUnsureNotesSaysThatTheSongCannotShowIt(bool intoAnotherSong)
+    {
+        var score = TestSongs.FromBarFrets(1, 2);
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], [], new AudioCheck(Checked: false, [MarkOn(note)])));
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        screen.Selection.SelectBeat(note.Beat);
+        Assert.True(keys.Do(EditorAction.Copy).Success);
+        if (intoAnotherSong)
+        {
+            var other = new EditorScreen(new EditorSong(TestSongs.FromBarFrets(3, 4), "", SongPlace.New, [], [], null));
+            keys = new EditorKeyActions(other, new EditorToolbar(other)) { Clipboard = keys.Clipboard };
+        }
+
+        var pasted = keys.Do(EditorAction.Paste);
+
+        Assert.True(pasted.Success);
+        Assert.Contains("1 note in it is still unchecked, and this song cannot show that. A run will use it.", pasted.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Paste_OfSureNotesSaysNothingAboutChecking()
+    {
+        var score = TestSongs.FromBarFrets(1, 2);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], [], null));
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        screen.Selection.SelectBeat(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+        keys.Do(EditorAction.Copy);
+
+        var pasted = keys.Do(EditorAction.Paste);
+
+        Assert.DoesNotContain("unchecked", pasted.Message, StringComparison.Ordinal);
+    }
 
     private WizardSettings RunSettings()
     {

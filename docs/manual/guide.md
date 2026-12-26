@@ -1401,6 +1401,9 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
   always has its repeats written out, so every pass is in the file. Some score tools write exact MIDI values (velocity, timing, sound
   length, bends, keyswitches) that a Guitar Pro file cannot hold: a Guitar Pro save rounds them and warns once (see **What a Guitar Pro save keeps**). Every saved file is opened again and checked before it
   replaces the old one.
+  A MIDI file keeps no section names, chord names or diagrams, lyrics, texts, fingerings, marks that are only written (palm mute,
+  let ring, dead and ghost notes, hammer-ons and pull-offs, slap, pop and tapping) and no string and fret choices. A save as MIDI
+  names which of these the song has, with how many (string and fret choices are not counted).
 - **Rename file…** (**F2**) changes the name of the song's file and keeps its ending. If a song already has that name, ScoreShaper
   asks before it replaces it. **Delete song…** moves the song's file to the Recycle Bin. Both ask first, and both work on the open
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
@@ -2337,6 +2340,8 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
      so the tempo counts those). The **Time signature** list marks the one found with "(found)"; pick another and the song is built
      again with it. What comes before the first strong beat becomes a short first bar (a pickup bar). When the bars of the
      recording are not all alike, a line says the most common one is used for the whole song.
+   - The song follows the speed of the recording: a steady one gets one tempo, and where the playing speeds up or slows down
+     a new tempo starts on a bar line.
    - A stretch with no clear beat (a free intro, a pause or a quiet passage) is counted at the speed around it, and a line
      by the tempo says that part of the song had no clear beat.
    - The key is suggested from the notes. Change it here or later in the Editor.
@@ -2385,6 +2390,10 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 
 A song with notes still to check does **not** enter a run. **Preview** lists it as "needs checking" with the number of
 notes, and **Process** skips it. Once every note is checked and the song is saved, it is normal input.
+
+A Guitar Pro file made from such a song by **Save**, **Export** or **New part** keeps the list of the notes it holds. A MIDI or
+MusicXML file cannot keep it, and neither can notes you copy and paste: ScoreShaper then says how many of them are still
+unchecked, and a run uses them.
 
 Strings, frets and playing marks of a song made from audio are ScoreShaper's choice, not the player's.
 

@@ -23,6 +23,9 @@ public static class CrossCheck
     /// </summary>
     public const double HeardAsWindowSeconds = 0.1;
 
+    // Two times this close together are the same frame of the sound.
+    private const double SameSeconds = 1e-9;
+
     /// <summary>
     /// The main finder's notes, each marked sure or unsure; the notes come back in the same order. With one more way
     /// (<paramref name="thirdNotes"/>) a note is sure only when it agrees with the spectrum method and with that way.
@@ -41,6 +44,13 @@ public static class CrossCheck
             if (agreed && !note.AfterBend)
             {
                 double start = thirdNotes == null ? note.StartSeconds : thirdNotes[agreements[^1][index]].StartSeconds;
+                bool isTouchingTheNoteBefore = thirdNotes != null && index > 0 && Math.Abs(mainNotes[index - 1].EndSeconds - note.StartSeconds) <= SameSeconds;
+                if (isTouchingTheNoteBefore)
+                {
+                    // A single line has no overlap and no new gap: the note before ends where this one now starts.
+                    marked[^1] = marked[^1] with { EndSeconds = Math.Max(start, marked[^1].StartSeconds) };
+                }
+
                 marked.Add(note with { Sure = true, HeardAsPitch = note.Pitch, StartSeconds = start, EndSeconds = Math.Max(note.EndSeconds, start) });
                 continue;
             }

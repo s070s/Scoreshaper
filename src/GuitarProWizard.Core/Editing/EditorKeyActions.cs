@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -299,7 +300,9 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult Copy()
     {
-        var copied = ClipboardContent.Copy(screen.Score, Targets(), out string problem);
+        var targets = Targets();
+        var copied = ClipboardContent.Copy(screen.Score, targets, out string problem);
+        NoteUnchecked(copied, targets);
         Clipboard = copied ?? Clipboard;
         return copied is null ? EditResult.Refused(problem.Length > 0 ? problem : NothingHere) : EditResult.Done([]);
     }
@@ -313,6 +316,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused(problem.Length > 0 ? problem : NothingHere);
         }
 
+        NoteUnchecked(copied, targets); // before the cut takes the marks off the notes
         var result = screen.Apply(new CutCommand(targets));
         Clipboard = result.Success ? copied : Clipboard;
         return result;
@@ -339,7 +343,17 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             }
         }
 
-        return screen.Apply(new PasteCommand(Clipboard, position, piece, screen.Cursor.ActiveVoice));
+        var result = screen.Apply(new PasteCommand(Clipboard, position, piece, screen.Cursor.ActiveVoice));
+        string unchecked_ = UncheckedNotes.Sentence(Clipboard.UncheckedCount, "song");
+        return result.Success && unchecked_.Length > 0 ? result with { Message = $"{result.Message} {unchecked_}".TrimStart() } : result;
+    }
+
+    private void NoteUnchecked(ClipboardContent? copied, IReadOnlyList<SelectedItem> targets)
+    {
+        if (copied is not null)
+        {
+            copied.UncheckedCount = UncheckedNotes.CountAmong(screen.Score, screen.Review, targets);
+        }
     }
 
     private EditResult Delete()

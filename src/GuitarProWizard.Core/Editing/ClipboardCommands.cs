@@ -96,6 +96,9 @@ public sealed class ClipboardContent
     /// <summary>How many bars the copied music covers.</summary>
     public int BarCount => Groups.Max(group => group.BarOffset) + 1;
 
+    /// <summary>How many of the copied notes were still unchecked (a song made from audio): a paste takes no mark along, so it says so.</summary>
+    public int UncheckedCount { get; set; }
+
     /// <summary>How many beats (chords or rests) the copy holds.</summary>
     public int BeatCount => Groups.Sum(group => group.Beats.Count);
 

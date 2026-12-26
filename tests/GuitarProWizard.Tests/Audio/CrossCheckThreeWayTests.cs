@@ -69,6 +69,31 @@ public sealed class CrossCheckThreeWayTests
         Assert.Equal(55, note.Pitch);
     }
 
+    [Theory]
+    [InlineData(0.325)]
+    [InlineData(0.41)]
+    public void SureNote_MovedEarlierOrLater_TheNoteBeforeStaysTouching(double newStart)
+    {
+        var first = new FoundNote(55, 0.10, 0.372, Sure: true, HeardAsPitch: 55, AfterBend: false);
+        var second = new FoundNote(57, 0.372, 0.70, Sure: true, HeardAsPitch: 57, AfterBend: false);
+
+        IReadOnlyList<FoundNote> marked = CrossCheck.Mark([first, second], [Note(55, 0.10), Note(57, 0.372)], [Note(55, 0.10), Note(57, newStart)]);
+
+        Assert.Equal(newStart, marked[1].StartSeconds, precision: 6);
+        Assert.Equal(newStart, marked[0].EndSeconds, precision: 6);
+    }
+
+    [Fact]
+    public void SureNote_MovedAfterAGap_TheNoteBeforeKeepsItsEnd()
+    {
+        var first = new FoundNote(55, 0.10, 0.30, Sure: true, HeardAsPitch: 55, AfterBend: false);
+        var second = new FoundNote(57, 0.372, 0.70, Sure: true, HeardAsPitch: 57, AfterBend: false);
+
+        IReadOnlyList<FoundNote> marked = CrossCheck.Mark([first, second], [Note(55, 0.10), Note(57, 0.372)], [Note(55, 0.10), Note(57, 0.325)]);
+
+        Assert.Equal(0.30, marked[0].EndSeconds, precision: 6);
+    }
+
     [Fact]
     public void WithTwoWays_TheStartStaysTheMainNotes()
     {

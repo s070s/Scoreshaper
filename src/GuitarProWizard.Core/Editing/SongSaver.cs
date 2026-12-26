@@ -13,7 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>What a save may do besides writing the song.</summary>
 /// <param name="ConfirmedForGood">The musician agreed that the old file is replaced for good; needed only on a drive without a Recycle Bin.</param>
 /// <param name="LeaveOutHiddenTracks">MIDI only: tracks that are hidden in the editor are not written.</param>
-/// <param name="AudioCheck">Guitar Pro only: the unsure notes of a song made from audio (what <c>AudioReview.Check</c> says now); written as the file's check entry so the file keeps its place in the run rule.</param>
+/// <param name="AudioCheck">The unsure notes of a song made from audio (what <c>AudioReview.Check</c> says now). A Guitar Pro file gets them as its check entry, so it keeps its place in the run rule; a MIDI save can only say how many there are.</param>
 public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHiddenTracks = false, AudioCheck? AudioCheck = null);
 
 /// <summary>
@@ -50,7 +50,7 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
     /// <summary>
     /// As the other Save. <paramref name="warning"/> is one sentence when a Guitar Pro save rounded per-note MIDI values (velocity, wheel, offsets,
-    /// sound length, keyswitch) to notation, else "" (a MIDI save keeps them exact, a failed save has no warning).
+    /// sound length, keyswitch) to notation; for a MIDI save it names what the file does not hold (those values it keeps exact). Else "", also for a failed save.
     /// </summary>
     public string Save(Score score, string targetPath, SaveOptions? options, out string warning)
     {
@@ -116,7 +116,8 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         bool replaces = File.Exists(targetPath);
         problem = replaces ? CheckOldFile(targetPath, options) : "";
         problem = problem.Length > 0 ? problem : WriteAndSwap(bytes, targetPath, replaces);
-        warning = problem.Length == 0 ? rounding?.Warning ?? "" : "";
+        string saidAfterwards = isMidi ? MidiWarning(score, options.AudioCheck) : rounding?.Warning ?? "";
+        warning = problem.Length == 0 ? saidAfterwards : "";
         if (problem.Length == 0)
         {
             // The file cannot hold the tracks' pitch ranges, so they are kept beside it (see TrackRanges).
@@ -126,6 +127,12 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
         }
 
         return problem;
+    }
+
+    private static string MidiWarning(Score score, AudioCheck? check)
+    {
+        string[] sentences = [MidiSaveLosses.Sentence(score), UncheckedNotes.Sentence(UncheckedNotes.CountIn(check), "file")];
+        return string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
     }
 
     /// <summary>The song as it now is in a file at this path, for a save as: the editor goes on with the new file.</summary>

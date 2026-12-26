@@ -88,6 +88,33 @@ public sealed class DrumOnsetsTests
         Assert.True(HasHit(hits, HihatPitch, hihatStart));
     }
 
+    // A file with a low rate holds nothing as high as a hi-hat; after the conversion only the filter's leftovers are up there.
+    [Theory]
+    [InlineData(8000)]
+    [InlineData(11025)]
+    public void Transcribe_KicksAndSnaresFromALowSampleRate_GiveNoHihat(int fileRate)
+    {
+        float[] gap = new float[(int)(0.3 * SampleRate)];
+        float[] original = [.. gap, .. Kick(), .. gap, .. Snare(), .. gap, .. Kick(), .. gap, .. Snare(), .. gap];
+        float[] recorded = Resampler.Resample(original, SampleRate, fileRate);
+
+        IReadOnlyList<FoundNote> hits = DrumOnsets.Transcribe(Resampler.Resample(recorded, fileRate, SampleRate), SampleRate);
+
+        Assert.Contains(hits, hit => hit.Pitch == KickPitch);
+        Assert.Contains(hits, hit => hit.Pitch == SnarePitch);
+        Assert.DoesNotContain(hits, hit => hit.Pitch == HihatPitch);
+    }
+
+    [Theory]
+    [InlineData(8000, true, "recorded at 8 kHz, so hi-hats cannot be found")]
+    [InlineData(11025, true, "recorded at 11 kHz, so hi-hats cannot be found")]
+    [InlineData(8000, false, "recorded at 8 kHz, so high notes may be missing")]
+    [InlineData(16000, true, "recorded at 16 kHz, so high notes may be missing")]
+    public void LowSampleRate_SaysForDrumsThatHihatsCannotBeFound(int fileRate, bool isDrums, string sentence)
+    {
+        Assert.Equal(sentence, AudioFailures.LowSampleRate(fileRate, isDrums));
+    }
+
     [Fact]
     public void Transcribe_SilenceGivesNoHits()
     {

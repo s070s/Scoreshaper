@@ -96,7 +96,10 @@ public static class MidiImporter
     private static void AddTempoChanges(Score score, MidiSong song)
     {
         const double SamePlace = 1e-6;
+        // A change under one beat a minute is kept for the timing but shows no mark, or a file that breathes a little would be full of them.
+        const double SmallestShownStep = 1 - 1e-6;
         double tempoInForce = score.Tempo;
+        double shownTempo = score.Tempo;
         foreach (var change in song.Tempos.Where(change => change.Tick > 0))
         {
             double tick = change.Tick * (double)Building.BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
@@ -107,21 +110,24 @@ public static class MidiImporter
             }
 
             double ratio = (tick - masterBar.Start) / masterBar.CalculateDuration();
-            double beatsPerMinute = Math.Round(change.BeatsPerMinute);
+            double beatsPerMinute = Math.Round(change.BeatsPerMinute, 2);
             // A change after the last bar has no place in the song.
             if (ratio >= 1 || beatsPerMinute == tempoInForce)
             {
                 continue;
             }
 
+            bool isShown = Math.Abs(beatsPerMinute - shownTempo) >= SmallestShownStep;
             masterBar.TempoAutomations.Add(new Automation
             {
                 Type = AutomationType.Tempo,
                 Value = beatsPerMinute,
                 RatioPosition = ratio < SamePlace ? 0 : ratio,
                 IsLinear = false,
+                IsVisible = isShown,
             });
             tempoInForce = beatsPerMinute;
+            shownTempo = isShown ? beatsPerMinute : shownTempo;
         }
     }
 }

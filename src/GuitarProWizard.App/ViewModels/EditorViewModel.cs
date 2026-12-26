@@ -2173,15 +2173,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        // FR-O20: a Guitar Pro save rounds MIDI-only values, so the warning line says what, before the questions and the file box.
-        string rounding = IsMidiFile(path) ? "" : NotePerformances.RoundingWarning(screen.Score);
-        if (rounding.Length > 0)
+        // FR-O20: the warning line says what the file will not keep (a Guitar Pro save rounds MIDI-only values, a MIDI file has no
+        // room for many marks), before the questions and the file box.
+        string beforehand = IsMidiFile(path) ? MidiSaveLosses.Sentence(screen.Score) : NotePerformances.RoundingWarning(screen.Score);
+        if (beforehand.Length > 0)
         {
-            ShowSaveNotice(rounding, NoticeKind.Warning);
+            ShowSaveNotice(beforehand, NoticeKind.Warning);
         }
 
         bool isSaved = SaveAfterWarning(path, isCopy);
-        bool isWarningStillShown = SaveNoticeText == rounding && rounding.Length > 0;
+        bool isWarningStillShown = SaveNoticeText == beforehand && beforehand.Length > 0;
         if (!isSaved && isWarningStillShown)
         {
             // The save was cancelled or refused without a notice of its own: the warning no longer applies.

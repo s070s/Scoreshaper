@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
@@ -22,7 +23,8 @@ public static class NewPart
     private const string NoFolder = "Choose a songs folder in the settings first: the new song is saved there.";
 
     /// <summary>Writes the new song; "" in <paramref name="problem"/> and the file's path in <paramref name="path"/> when it worked. <paramref name="warning"/> is the rounding sentence of a Guitar Pro save, or "".</summary>
-    public static string Write(Score source, IReadOnlyList<SelectedItem> items, string songsFolder, SongSaver saver, out string path, out string warning)
+    public static string Write(Score source, IReadOnlyList<SelectedItem> items, string songsFolder, SongSaver saver, out string path, out string warning,
+        AudioCheck? check = null)
     {
         path = "";
         warning = "";
@@ -38,9 +40,20 @@ public static class NewPart
         }
 
         path = FreePath(songsFolder, part.Title);
-        problem = saver.Save(part, path, null, out string rounding);
+        problem = saver.Save(part, path, new SaveOptions(AudioCheck: CheckOfPart(part, items, check)), out string rounding);
         warning = string.Join(" ", new[] { leftOut, rounding }.Where(sentence => sentence.Length > 0));
         return problem;
+    }
+
+    // The part has only the selected tracks and bars, so the marks take their new numbers.
+    private static AudioCheck? CheckOfPart(Score part, IReadOnlyList<SelectedItem> items, AudioCheck? check)
+    {
+        var tracks = items.Select(item => item.Position.Track).Distinct().Order().ToList();
+        int firstBar = items.Min(item => item.Position.Bar);
+        int lastBar = items.Max(item => item.Position.Bar);
+        return UncheckedNotes.Carried(part, check, mark => tracks.Contains(mark.Track) && mark.Bar >= firstBar && mark.Bar <= lastBar
+            ? mark with { Track = tracks.IndexOf(mark.Track), Bar = mark.Bar - firstBar }
+            : null);
     }
 
     /// <summary>The song of the selected music, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>

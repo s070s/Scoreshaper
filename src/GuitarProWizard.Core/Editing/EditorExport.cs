@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
@@ -51,8 +52,11 @@ public static class EditorExport
     private const string NothingExported = "Nothing was exported.";
     private const string PngEnding = ".png";
 
-    /// <summary>Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>).</summary>
-    public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver)
+    /// <summary>
+    /// Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>);
+    /// <paramref name="check"/> is the open song's list of unsure notes (null when it has none).
+    /// </summary>
+    public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver, AudioCheck? check = null)
     {
         string problem = CheckRequest(score, selection, request, saver.IsDemo, out var bars);
         if (problem.Length > 0)
@@ -62,7 +66,7 @@ public static class EditorExport
 
         if (request.Format is ExportFormat.GuitarPro or ExportFormat.Midi)
         {
-            return WriteSongFiles(score, request, saver);
+            return WriteSongFiles(score, request, saver, check);
         }
 
         List<(string Path, byte[] Bytes)> files;
@@ -227,7 +231,7 @@ public static class EditorExport
     }
 
     /// <summary>One Guitar Pro or MIDI file per ticked part, each written and checked by the song saver; a failure removes the files of this export.</summary>
-    private static ExportResult WriteSongFiles(Score score, ExportRequest request, SongSaver saver)
+    private static ExportResult WriteSongFiles(Score score, ExportRequest request, SongSaver saver, AudioCheck? check)
     {
         string ending = request.Format == ExportFormat.Midi ? MidiWriter.Extension : GuitarProWriter.Extension;
         var written = new List<string>();
@@ -236,7 +240,7 @@ public static class EditorExport
         {
             string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), ending, 0);
             string path = Path.Combine(request.Folder, name + ending);
-            string problem = SaveOne(score, part, path, saver, out string warning);
+            string problem = SaveOne(score, part, path, saver, check, out string warning);
             if (problem.Length > 0)
             {
                 RemoveAll(written);
@@ -253,17 +257,26 @@ public static class EditorExport
         return new ExportResult("", written, string.Join(" ", warnings));
     }
 
-    private static string SaveOne(Score score, SongPart? part, string path, SongSaver saver, out string warning)
+    private static string SaveOne(Score score, SongPart? part, string path, SongSaver saver, AudioCheck? check, out string warning)
     {
         try
         {
-            return saver.Save(part is null ? score : PartScore(score, part), path, null, out warning);
+            var file = part is null ? score : PartScore(score, part);
+            var carried = part is null ? check : CheckOfPart(score, part, file, check);
+            return saver.Save(file, path, new SaveOptions(AudioCheck: carried), out warning);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             warning = "";
             return ErrorText.Describe(error, "The part could not be made");
         }
+    }
+
+    // The part's file has only its tracks, in the song's order, so the marks take the new track numbers.
+    private static AudioCheck? CheckOfPart(Score score, SongPart part, Score file, AudioCheck? check)
+    {
+        var tracks = SongParts.IndexesOf(score, part).Order().ToList();
+        return UncheckedNotes.Carried(file, check, mark => tracks.Contains(mark.Track) ? mark with { Track = tracks.IndexOf(mark.Track) } : null);
     }
 
     /// <summary>A copy of the song with only the tracks of the part (the open song never changes); what is kept beside the song comes along.</summary>
