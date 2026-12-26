@@ -94,6 +94,15 @@ public sealed class LegatoSlideTests
         Assert.Equal(slide, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].SlideOutType);
     }
 
+    [Theory]
+    [InlineData(":4 5.6{sl pm} 3.6 r r |")]
+    [InlineData(":4 5.6{sl pm} 3.6{pm} r r |")]
+    [InlineData(":4 5.6{sl x} 3.6 r r |")]
+    public void ANoteSlidTowardsFromAMutedOne_HasANoteOnAtItsWrittenStart(string bars)
+    {
+        Assert.Contains((Quarter, LowString + 3), Struck(Events(Tex(bars))));
+    }
+
     [Fact]
     public void TheSameInsideARepeat_EachTime()
     {

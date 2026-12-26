@@ -18,6 +18,7 @@ internal static class HairpinSwell
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
         var claimed = new HashSet<MidiEvent>();
+        var passes = new PlayedPasses(lookup);
         foreach (var track in score.Tracks.Where(track => track.Index < midiFile.Tracks.Count))
         {
             var hairpins = track.Staves.SelectMany(HairpinsOf).ToList();
@@ -29,7 +30,7 @@ internal static class HairpinSwell
             var index = new NotePerformanceMidi.TrackIndex(midiFile.Tracks[(int)track.Index]);
             foreach (var hairpin in hairpins)
             {
-                Swell(hairpin, index, lookup, tickShift, claimed);
+                Swell(hairpin, index, passes, tickShift, claimed);
             }
         }
     }
@@ -72,7 +73,7 @@ internal static class HairpinSwell
         }
     }
 
-    private static void Swell((CrescendoType Type, List<Beat> Beats) hairpin, NotePerformanceMidi.TrackIndex index, MidiTickLookup lookup, double tickShift, HashSet<MidiEvent> claimed)
+    private static void Swell((CrescendoType Type, List<Beat> Beats) hairpin, NotePerformanceMidi.TrackIndex index, PlayedPasses passes, double tickShift, HashSet<MidiEvent> claimed)
     {
         int change = hairpin.Type == CrescendoType.Crescendo ? HairpinCommand.LoudnessChange : -HairpinCommand.LoudnessChange;
         for (int position = 0; position < hairpin.Beats.Count; position++)
@@ -81,7 +82,7 @@ internal static class HairpinSwell
             var beat = hairpin.Beats[position];
             foreach (var note in beat.Notes.Where(NoteEvents.HasOwnStart))
             {
-                foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == beat.Voice.Bar.MasterBar))
+                foreach (var pass in passes.Of(beat.Voice.Bar))
                 {
                     var sameKey = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
                     double start = pass.Start + OpeningGraces.HeardStart(beat, pass.Start) + tickShift;

@@ -2187,7 +2187,9 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
   such marks go along when you move the note, and a barre line goes along when the whole beat moves or the note lands where no other note is.
   slap, pop and tapping replace each other. **Tremolo picking** repeats the notes at a 1/8, 1/16 or 1/32 speed, and **Trill**
-  gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
+  gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. In playback and MIDI
+  files a tremolo-picked or trilled note plays its strokes without its bend, whammy bar or slide, and a vibrato of the note alone is not heard either; a
+  note that has both tremolo picking and a trill plays only the trill. The harmonics,
   tapping, pick strokes, slap, pop and trills need a track with strings, and every one of these tools is refused on a drum track.
 - **Accent** (a normal or a heavy one) and **Staccato** also work on a track without strings. Each mark is written over the note as small letters:
   **NH**, **AH**, **PH**, **TH**, **SH** and **FH** (natural, artificial, pinch, tapped, semi and feedback harmonic), **Tap**, **Trem**, **tr**, **>** and **^** (accent and heavy

@@ -77,9 +77,10 @@ internal static class NotePerformanceMidi
         var claimed = new HashSet<MidiEvent>();
         var indexes = new Dictionary<int, TrackIndex>();
         var matches = new List<Match>();
+        var passes = new PlayedPasses(lookup);
         foreach (var note in valued)
         {
-            matches.AddRange(FindEvents(note, midiFile, lookup, tickShift, indexes, claimed, pairs));
+            matches.AddRange(FindEvents(note, midiFile, passes, tickShift, indexes, claimed, pairs));
         }
 
         foreach (var track in matches.GroupBy(match => (int)match.Strokes[0].On.Track))
@@ -89,7 +90,7 @@ internal static class NotePerformanceMidi
     }
 
     /// <summary>The note-ons (and their note-offs) of the note in each bar pass.</summary>
-    private static List<Match> FindEvents(Note note, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed,
+    private static List<Match> FindEvents(Note note, MidiFile midiFile, PlayedPasses passes, double tickShift, Dictionary<int, TrackIndex> indexes, HashSet<MidiEvent> claimed,
         Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var found = new List<Match>();
@@ -108,7 +109,7 @@ internal static class NotePerformanceMidi
         double window = Math.Max(note.Beat.PlaybackDuration, 1);
         var candidates = index.OnByKey.GetValueOrDefault(KeyOf(note)) ?? [];
         var values = NotePerformances.Get(note)!;
-        foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
+        foreach (var pass in passes.Of(note.Beat.Voice.Bar))
         {
             double expected = pass.Start + OpeningGraces.HeardStart(note.Beat, pass.Start) + tickShift;
             // Of two note-ons at the same place, the one as long as the note's beat is its own.

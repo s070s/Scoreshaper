@@ -76,6 +76,31 @@ public sealed class RepeatAndJumpOrderTests
     }
 
     [Fact]
+    public void TwoDalSegnos_WithTheirOwnSegno_AreBothTaken()
+    {
+        var score = Song($"{Bar}|{Bar}|{Bar}|{Bar}|",
+            (0, Direction.TargetSegno), (1, Direction.JumpDalSegno), (2, Direction.TargetSegno), (3, Direction.JumpDalSegno));
+
+        Assert.Equal("1 2 1 2 3 4 3 4", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void RepeatsAndEndingsBehindTheJumpBar_ArePlayed()
+    {
+        var score = Song($"{Bar}|{Bar}| \\ro{Bar}| \\ae 1 \\rc 2{Bar}| \\ae 2{Bar}|", (0, Direction.TargetSegno), (1, Direction.JumpDalSegno));
+
+        Assert.Equal("1 2 1 2 3 4 3 5", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void TheJumpWindow_SaysThatThePlayerGoesBackOnce()
+    {
+        var instruction = Assert.Single(JumpTool.Fields, field => field.Label == "Instruction");
+
+        Assert.Equal("The player goes back at the end of this bar, once.", instruction.Explanation);
+    }
+
+    [Fact]
     public void ThePlayLine_AndALoop_FollowTheSecondRound()
     {
         var score = RepeatAtTheEnd(2, (1, Direction.TargetFine), (3, Direction.JumpDaCapoAlFine));

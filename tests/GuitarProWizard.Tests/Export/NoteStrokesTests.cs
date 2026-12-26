@@ -118,14 +118,46 @@ public sealed class NoteStrokesTests
         Assert.All(notes, note => Assert.Equal(Eighth, note.Length));
     }
 
-    [Fact]
-    public void APlainNoteBeforeAStrokedHeldNote_EndsWhereTheStrokesBegin()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APlainNoteBeforeAStrokedHeldNote_EndsWhereTheStrokesBegin(bool isTrill)
     {
-        var score = Stroked(TiedHalves, isTrill: false, Duration.Eighth, 1);
+        var score = Stroked(TiedHalves, isTrill, Duration.Eighth, 1);
 
         var notes = Notes(score);
 
         Assert.Equal([0L, Half, Half + Eighth, Half + (2 * Eighth), Half + (3 * Eighth)], notes.Select(note => note.Time));
         Assert.Equal(Half, notes[0].Length);
+    }
+
+    [Theory]
+    [InlineData(":2 2.6{sl} 4.6 |", false, 1)]
+    [InlineData(":2 2.6{sl} 4.6 |", false, 2)]
+    [InlineData(":2 2.6{sl} 4.6 |", true, 1)]
+    [InlineData(":2 2.6{sl} 4.6 |", true, 2)]
+    [InlineData(":4 2.6{sl} 4.6{sl} 5.6{sl} 7.6 |", false, 1)]
+    public void StrokesOfASlidingNote_EndWhereTheNoteItLeadsToBegins(string bar, bool isTrill, int stroked)
+    {
+        var score = Stroked("\\title \"T\" . " + bar, isTrill, Duration.Eighth, [.. Enumerable.Range(0, stroked)]);
+        var second = BeatAt(score, 1);
+
+        var notes = Notes(score);
+
+        Assert.All(notes.Zip(notes.Skip(1)), pair => Assert.True(pair.First.Time + pair.First.Length <= pair.Second.Time));
+        Assert.Contains(notes, note => note.Time == second.PlaybackStart && (int)note.NoteNumber == (int)second.Notes[0].RealValue);
+    }
+
+    [Fact]
+    public void ADrumRollOverABarLine_NeverStrikesAKeyTwiceAtOnce()
+    {
+        var score = TestSongs.FromAlphaTex("\\instrument percussion . :1 38 | 38{t} |");
+        var beats = score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats[0]).ToList();
+        Assert.True(beats[1].Notes[0].IsTieDestination);
+        beats.ForEach(beat => beat.TremoloPicking = new TremoloPickingEffect { Marks = 1 });
+
+        var notes = Notes(score);
+
+        Assert.Equal(Enumerable.Range(0, 16).Select(index => (long)index * Eighth), notes.Select(note => note.Time));
     }
 }
