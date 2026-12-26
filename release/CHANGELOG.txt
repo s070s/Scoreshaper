@@ -486,6 +486,9 @@ Files
 - A song that is left out as the same music no longer uses up one of the Demo's places.
 - A comment or an extra comma in a settings file no longer loses saved presets, and a damaged or wrong settings file is reported, also on the command line.
 - The Result sentences are right for one empty bar, one speed and exact copies sent to the Recycle Bin.
+- With a Windows contrast theme the delete button shows its words and keyboard frame, and finished steps show their check mark.
+- The line under your own preset also shows tuning notes, practice speeds, kept tracks, one file per track or family and a set filter; the 70/85/100 preset says that it leaves out repeated parts.
+- The guide, the quick starts and the page say how to change to the full or a new version and how to update the Audio Add-on.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
