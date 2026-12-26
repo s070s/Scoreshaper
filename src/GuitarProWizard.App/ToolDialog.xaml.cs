@@ -136,6 +136,10 @@ public partial class ToolDialog : Window
         DockPanel.SetDock(button, Dock.Right);
         panel.Children.Add(button);
         panel.Children.Add(seedRow);
+        // The button is added first for the layout; Tab goes to the seed box first, as the row reads.
+        System.Windows.Input.KeyboardNavigation.SetTabNavigation(panel, System.Windows.Input.KeyboardNavigationMode.Local);
+        seedBox.TabIndex = 0;
+        button.TabIndex = 1;
         return panel;
     }
 

@@ -96,12 +96,15 @@ public static class SheetRenderer
         var apartBars = new List<MasterBar>();
         var wrappedTexts = new List<(Beat Beat, string Text)>();
         var showTranscriber = HideTranscriber(score);
+        Action countRepeatsAsRests = () => { };
         RenderedScore? rendered = null;
         try
         {
             // A slashed beat keeps its notes, and alphaTab would draw their signs over the slash: hidden for the drawing only.
             hiddenSigns = Editing.SlashedBeatSigns.Hide(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
             hiddenMarks = Editing.TempoMarkRoom.HideForSheet(score);
+            // Before the rests are set apart: a bar that repeats notes is no rest.
+            countRepeatsAsRests = Editing.SimileRests.CountAsMusic(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
             if (sheet.MultiBarRests)
             {
                 apartBars = Editing.MultiBarRestRuns.SetApart(score, score.Tracks.ToList(), 0, score.MasterBars.Count - 1);
@@ -143,6 +146,7 @@ public static class SheetRenderer
             Editing.WrittenKeySignature.Restore(writtenKeys);
             BeatTextWrap.Restore(wrappedTexts);
             showTranscriber();
+            countRepeatsAsRests();
             rendered?.Renderer.Destroy();
         }
     }
@@ -307,10 +311,12 @@ public static class SheetRenderer
         // The song's own numbers are drawn by the sheet (SheetPiece.SongBar, on the first bar of each line), so alphaTab's count of the part's bars is off; a whole song
         // is numbered by alphaTab with the choice of the song (Bar numbers in the View menu).
         style.BarNumberDisplay = numbers.Bars != null ? BarNumberDisplay.Hide : numbers.Display;
-        style.HideEmptyStaves = sheet.HideEmptyStaves;
+        // Without the way to keep bars that repeat notes out of the rests, neither space saver is used.
+        style.HideEmptyStaves = sheet.HideEmptyStaves && Editing.SimileRests.CanCountAsMusic;
         style.HideEmptyStavesInFirstSystem = false;
-        style.MultiTrackMultiBarRest = sheet.MultiBarRests;
-        style.PerTrackMultiBarRest = sheet.MultiBarRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
+        bool joinsRests = sheet.MultiBarRests && Editing.SimileRests.CanCountAsMusic;
+        style.MultiTrackMultiBarRest = joinsRests;
+        style.PerTrackMultiBarRest = joinsRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
         RemoveUnusedChordBoxes(score);
         GiveShortNames(score, families);
         UseBassClefForBass(score, families);

@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
     private const string PickPartText = "Select a part in the list first, then press Play to hear it.";
     private static readonly string PauseText = AppKeys.WithKey("Pause the sound; Play goes on from the same place", AppKeyAction.PlayOrStop);
     public const string StopToolTip = "Stop the sound and go back to the start of the part";
-    private static readonly string PlayText = AppKeys.WithKey("Hear the selected part with Windows' simple built-in sound (not Guitar Pro's sound)", AppKeyAction.PlayOrStop);
+    private static readonly string PlayText = AppKeys.WithKey("Hear the selected part (a quick preview, not Guitar Pro's sound)", AppKeyAction.PlayOrStop);
 
     private readonly SongPlayer player = new();
 

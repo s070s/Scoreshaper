@@ -15,10 +15,10 @@
       <TextBlock Text="Chord name" Margin="0,6,0,6" />
       <TextBox x:Name="NameBox" AutomationProperties.Name="Chord name" TextChanged="OnNameChanged"
                ToolTip="Such as Am7 or C/G. A chord box needs a name." />
-      <DockPanel Margin="0,12,0,0">
-        <ComboBox x:Name="BarreBox" DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" AutomationProperties.Name="Barre" SelectionChanged="OnBarreChanged"
+      <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
+        <ComboBox x:Name="BarreBox" TabIndex="1" DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" AutomationProperties.Name="Barre" SelectionChanged="OnBarreChanged"
                   ToolTip="A barre on one of the frets shown: one finger across the strings." />
-        <TextBox x:Name="FirstFretBox" DockPanel.Dock="Right" Width="56" VerticalContentAlignment="Center" AutomationProperties.Name="First fret" LostFocus="OnFirstFretCommit"
+        <TextBox x:Name="FirstFretBox" TabIndex="0" DockPanel.Dock="Right" Width="56" VerticalContentAlignment="Center" AutomationProperties.Name="First fret" LostFocus="OnFirstFretCommit"
                  ToolTip="The fret of the top row of the grid, 1 to 24." />
         <TextBlock Text="First fret" VerticalAlignment="Center" />
       </DockPanel>

@@ -22,10 +22,10 @@
           <DataGridTextColumn Header="Tempo (beats per minute)" Binding="{Binding TempoText, Mode=OneWay}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
-      <DockPanel Margin="0,12,0,0">
-        <Button DockPanel.Dock="Right" Content="Change" MinWidth="90" Margin="8,0,0,0" Click="OnChangeClick" AutomationProperties.Name="Change tempo"
+      <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
+        <Button DockPanel.Dock="Right" Content="Change" MinWidth="90" Margin="8,0,0,0" Click="OnChangeClick" TabIndex="1" AutomationProperties.Name="Change tempo"
                 ToolTip="Give the picked bar the tempo typed here." />
-        <TextBox x:Name="TempoBox" VerticalContentAlignment="Center" KeyDown="OnTempoKeyDown" AutomationProperties.Name="New tempo" ToolTip="The new tempo of the picked bar, 20 to 400 beats per minute." />
+        <TextBox x:Name="TempoBox" TabIndex="0" VerticalContentAlignment="Center" KeyDown="OnTempoKeyDown" AutomationProperties.Name="New tempo" ToolTip="The new tempo of the picked bar, 20 to 400 beats per minute." />
       </DockPanel>
       <Button Content="Remove" MinWidth="90" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnRemoveClick" AutomationProperties.Name="Remove tempo"
               ToolTip="Take the tempo off the picked bar, so it plays the tempo of the bar before. The first bar cannot be taken off." />

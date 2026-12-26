@@ -195,6 +195,38 @@ public sealed class KeyTests
         Assert.True(legacyChoice.IsCurrentFor(song));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3600)]
+    public void KeyChoice_StaysWhenOnlyTheTimeOfTheSongFileChanges(int seconds)
+    {
+        using var temp = new TempFolder("keychoice");
+        string song = Path.Combine(temp.Path, "riff.gp");
+        File.WriteAllText(song, "one");
+        var choice = new KeyChoice { File = "riff.gp", Key = "G/Em", Stamp = KeyChoice.StampOf(song) };
+
+        File.SetLastWriteTimeUtc(song, File.GetLastWriteTimeUtc(song).AddSeconds(seconds));
+
+        Assert.True(choice.IsCurrentFor(song));
+    }
+
+    [Fact]
+    public void KeyChoice_IsForgottenForOtherContentOfTheSameSize_AndTimeStampsStillCount()
+    {
+        using var temp = new TempFolder("keychoice");
+        string song = Path.Combine(temp.Path, "riff.gp");
+        File.WriteAllText(song, "one");
+        var time = File.GetLastWriteTimeUtc(song);
+        var choice = new KeyChoice { File = "riff.gp", Key = "G/Em", Stamp = KeyChoice.StampOf(song) };
+        var stampWithTime = new KeyChoice { File = "riff.gp", Key = "G/Em", Stamp = $"3-{time.Ticks}" };
+
+        Assert.True(stampWithTime.IsCurrentFor(song));
+        File.WriteAllText(song, "two");
+        File.SetLastWriteTimeUtc(song, time);
+
+        Assert.False(choice.IsCurrentFor(song));
+    }
+
     [Fact]
     public void Planner_SaysWhenAKeyChosenEarlierIsUsed()
     {

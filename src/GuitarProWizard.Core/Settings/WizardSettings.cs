@@ -142,15 +142,26 @@ public sealed class KeyChoice
     public string Key { get; set; } = "";
     public string Stamp { get; set; } = "";
 
-    /// <summary>The size and the last change of a song file, so a choice can be forgotten when the song changes.</summary>
+    /// <summary>
+    /// The size of a song file and the sum of its bytes, so a choice can be forgotten when the song changes. Not the time of the
+    /// last change: USB sticks round it, and shift it with daylight saving time. "" when the file cannot be read.
+    /// </summary>
     public static string StampOf(string filePath)
+    {
+        var info = new FileInfo(filePath);
+        string sum = info.Exists ? Library.FileSum.OfFile(filePath) : "";
+        return sum.Length > 0 ? $"{info.Length}-{sum}" : "";
+    }
+
+    /// <summary>False when the song file changed since the key was picked, so the pick is forgotten.</summary>
+    public bool IsCurrentFor(string filePath) => string.IsNullOrEmpty(Stamp) || Stamp == StampOf(filePath) || Stamp == StampWithTimeOf(filePath);
+
+    /// <summary>The stamp older versions saved; it still counts when it fits exactly.</summary>
+    private static string StampWithTimeOf(string filePath)
     {
         var info = new FileInfo(filePath);
         return info.Exists ? $"{info.Length}-{info.LastWriteTimeUtc.Ticks}" : "";
     }
-
-    /// <summary>False when the song file changed since the key was picked, so the pick is forgotten.</summary>
-    public bool IsCurrentFor(string filePath) => string.IsNullOrEmpty(Stamp) || Stamp == StampOf(filePath);
 }
 
 public sealed class SplitSettings

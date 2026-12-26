@@ -55,9 +55,9 @@
       </StackPanel>
 
       <TextBlock Text="Folder" Margin="0,16,0,6" />
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Click="OnBrowseClick" AutomationProperties.Name="Browse for a folder" />
-        <TextBox x:Name="FolderBox" VerticalContentAlignment="Center" AutomationProperties.Name="Export folder" ToolTip="The files are made here. A name that is taken gets a number." />
+      <DockPanel KeyboardNavigation.TabNavigation="Local">
+        <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Click="OnBrowseClick" TabIndex="1" AutomationProperties.Name="Browse for a folder" />
+        <TextBox x:Name="FolderBox" TabIndex="0" VerticalContentAlignment="Center" AutomationProperties.Name="Export folder" ToolTip="The files are made here. A name that is taken gets a number." />
       </DockPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
     </StackPanel>

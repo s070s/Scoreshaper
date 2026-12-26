@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Sheets;
@@ -271,6 +272,50 @@ public class SheetRestMarkTests
 
         Assert.InRange(draws, 2, 6);
         Assert.All(score.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));
+    }
+
+    /// <summary>Puts the one-bar sign on these bars of a track and loads the song as from a file.</summary>
+    private static Score WithSigns(Score score, int track, bool holdsRests, params int[] bars)
+    {
+        foreach (int index in bars)
+        {
+            var bar = score.Tracks[track].Staves[0].Bars[index];
+            bar.SimileMark = SimileMark.Simple;
+            if (!holdsRests)
+            {
+                bar.Voices[0].Beats.Clear();
+            }
+        }
+
+        return TestSongs.RoundTrip(score);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BarsThatRepeatNotesByASign_ArePrintedOneByOne(bool holdsRests)
+    {
+        Score Song() => WithSigns(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" {Notes} r.1 | r.1 | r.1 | {Notes}"), 0, holdsRests, 1, 2, 3);
+
+        var joining = SheetPictures.Draw(Song(), new SheetSettings { MultiBarRests = true });
+        var plain = SheetPictures.Draw(Song(), new SheetSettings { MultiBarRests = false });
+
+        Assert.Equal(SheetPictures.Of(plain), SheetPictures.Of(joining));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheStaffOfBarsThatRepeatNotesByASign_IsNotHidden(bool holdsRests)
+    {
+        string plays = string.Join(" ", Enumerable.Repeat(Notes, 8));
+        string rests = $"{Notes} {Notes} {Notes} {Notes} r.1 | r.1 | r.1 | r.1 |";
+        Score Song() => WithSigns(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" {plays} \\track \"B\" {rests}"), 1, holdsRests, 4, 5, 6, 7);
+
+        var hiding = SheetPictures.Draw(Song(), new SheetSettings { BarsPerLine = 4, HideEmptyStaves = true, MultiBarRests = false });
+        var showing = SheetPictures.Draw(Song(), new SheetSettings { BarsPerLine = 4, HideEmptyStaves = false, MultiBarRests = false });
+
+        Assert.Equal(SheetPictures.Of(showing), SheetPictures.Of(hiding));
     }
 
     [Fact]

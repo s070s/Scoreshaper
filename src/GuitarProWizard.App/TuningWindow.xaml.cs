@@ -95,6 +95,10 @@ public partial class TuningWindow : Window, IDisposable
         row.Children.Add(label);
         row.Children.Add(hear);
         row.Children.Add(box);
+        // The Hear button is added first for the layout; Tab goes to the box first, as the row reads.
+        System.Windows.Input.KeyboardNavigation.SetTabNavigation(row, System.Windows.Input.KeyboardNavigationMode.Local);
+        box.TabIndex = 0;
+        hear.TabIndex = 1;
         boxes.Add(box);
         return row;
     }

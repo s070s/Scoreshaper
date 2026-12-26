@@ -267,6 +267,61 @@ public class SettingsCompatibilityTests
     }
 
     [Fact]
+    public void DamagedSettings_AreSaidOnce_AndAGoodFileSaysNothing()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "settings.json");
+        File.WriteAllText(path, "{ \"PresetName\": \"Mine\" }");
+        var good = new SettingsStore(temp.Path);
+        good.LoadLast();
+        File.WriteAllText(path, "not settings");
+        var first = new SettingsStore(temp.Path);
+        first.LoadLast();
+        var second = new SettingsStore(temp.Path);
+        second.LoadLast();
+
+        Assert.Equal("", good.ResetNotice);
+        Assert.Equal("Some of your settings could not be read and are back to the defaults. The old file is kept in the settings folder.", first.ResetNotice);
+        Assert.Equal("", second.ResetNotice);
+    }
+
+    [Fact]
+    public void SettingsOfANewerVersion_GiveOnlyTheSentenceAboutTheNewerVersion()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), "{ \"FormatVersion\": 999, \"Split\": { \"Method\": \"FromTheFuture\" } }");
+        var store = new SettingsStore(temp.Path);
+
+        store.LoadLast();
+
+        Assert.Equal(
+            "These settings were saved by a newer ScoreShaper. This version uses all it knows; the full file is kept in the settings folder.",
+            store.ResetNotice);
+    }
+
+    [Fact]
+    public void DamagedPresets_LoadedAgain_KeepOneCopy_AndAChangedFileASecond()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "presets.json");
+        File.WriteAllText(path, "{ \"Bad\": 5 }");
+        new SettingsStore(temp.Path).LoadUserPresets();
+        // As if the first copy were from an earlier day, so the next one gets another name.
+        string copy = Assert.Single(Directory.GetFiles(temp.Path, "presets.damaged-*.json"));
+        File.Move(copy, Path.Combine(temp.Path, "presets.damaged-2026-01-01_00-00-00.json"));
+
+        var again = new SettingsStore(temp.Path);
+        again.LoadUserPresets();
+
+        Assert.Single(Directory.GetFiles(temp.Path, "presets.damaged-*.json"));
+        Assert.Equal("", again.ResetNotice);
+        File.WriteAllText(path, "{ \"Bad\": 6 }");
+        again.LoadUserPresets();
+        Assert.Equal(2, Directory.GetFiles(temp.Path, "presets.damaged-*.json").Length);
+        Assert.StartsWith("Some of your settings", again.ResetNotice, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RenamedSavedPreset_KeepsItsSettingsUnderTheNewName()
     {
         using var temp = new TempFolder("compat");

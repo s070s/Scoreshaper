@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Splitting;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
 
@@ -10,7 +11,7 @@ public class ResultSentencesTests
     {
         var split = new SplitSettings { Method = SplitMethod.EveryNBars, BarsPerPart = 8, MinimumBarsPerPart = 4 };
 
-        Assert.Equal("every song is cut into parts of 8 bars. A part shorter than 4 bars joins the part before it.", ResultSentences.Split(split));
+        Assert.Equal("every song is cut into parts of 8 bars. A part shorter than 4 bars joins the part before it, except the last part.", ResultSentences.Split(split));
     }
 
     [Fact]
@@ -24,9 +25,102 @@ public class ResultSentencesTests
     [Theory]
     [InlineData(SplitMethod.WholeSong, "every song stays in one part.")]
     [InlineData(SplitMethod.EveryNBeats, "bars are cut into pieces of 2 beats; beats left over stay with the piece before them.")]
-    [InlineData(SplitMethod.EqualParts, "every song is cut into 4 parts of about the same length. A part shorter than 4 bars joins the part before it.")]
+    [InlineData(SplitMethod.EqualParts, "every song is cut into 4 parts of about the same length. A part shorter than 4 bars joins the part before it, except the last part.")]
     public void Split_OtherMethods(SplitMethod method, string expected) =>
         Assert.Equal(expected, ResultSentences.Split(new SplitSettings { Method = method }));
+
+    [Theory]
+    [InlineData(SplitMethod.EveryNBars)]
+    [InlineData(SplitMethod.EqualParts)]
+    public void Split_ShorterLastPartOff_JoinsTheLastPartToo(SplitMethod method)
+    {
+        var split = new SplitSettings { Method = method, BarsPerPart = 8, AllowShorterLastPart = false };
+
+        Assert.EndsWith("A part shorter than 4 bars joins the part before it.", ResultSentences.Split(split));
+    }
+
+    [Theory]
+    [InlineData(true, new[] { 8, 8, 2 })]
+    [InlineData(false, new[] { 8, 10 })]
+    public void Split_SaysTheExceptionForTheLastPartWhenTheSplitterMakesOne(bool allowsShorterLast, int[] bars)
+    {
+        var split = new SplitSettings { Method = SplitMethod.EveryNBars, BarsPerPart = 8, AllowShorterLastPart = allowsShorterLast };
+        List<PartDraft> parts = [Part(0, 8), Part(8, 8), Part(16, 2)];
+
+        SplitRules.JoinShortParts(parts, split);
+
+        Assert.Equal(bars, parts.Select(part => part.Bars.Count));
+        Assert.Equal(allowsShorterLast, ResultSentences.Split(split).Contains("except the last part", StringComparison.Ordinal));
+    }
+
+    private static PartDraft Part(int first, int count) => new([.. Enumerable.Range(first, count)], default);
+
+    [Fact]
+    public void EveryRuleOfSplitMatchAndTracks_ChangesItsResultSentence()
+    {
+        var splitRules = new Dictionary<string, (SplitMethod Method, Action<SplitSettings> Change)>
+        {
+            ["Method"] = (SplitMethod.EveryNBars, split => split.Method = SplitMethod.WholeSong),
+            ["BarsPerPart"] = (SplitMethod.EveryNBars, split => split.BarsPerPart = 8),
+            ["BeatsPerPart"] = (SplitMethod.EveryNBeats, split => split.BeatsPerPart = 4),
+            ["UseSectionMarkers"] = (SplitMethod.BySections, split => split.UseSectionMarkers = false),
+            ["FindSectionsFromMusic"] = (SplitMethod.BySections, split => split.FindSectionsFromMusic = false),
+            ["NumberOfParts"] = (SplitMethod.EqualParts, split => split.NumberOfParts = 6),
+            ["EmptyBarsInRow"] = (SplitMethod.ByEmptyBars, split => split.EmptyBarsInRow = 3),
+            ["MinimumBarsPerPart"] = (SplitMethod.EveryNBars, split => split.MinimumBarsPerPart = 2),
+            ["MaximumBarsPerPart"] = (SplitMethod.EveryNBars, split => split.MaximumBarsPerPart = 8),
+            ["KeepRepeatBlocksWhole"] = (SplitMethod.EveryNBars, split => split.KeepRepeatBlocksWhole = false),
+            ["AllowShorterLastPart"] = (SplitMethod.EveryNBars, split => split.AllowShorterLastPart = false),
+            ["LeaveOutEmptyBars"] = (SplitMethod.EveryNBars, split => split.LeaveOutEmptyBars = false),
+            ["WriteOutRepeats"] = (SplitMethod.EveryNBars, split => split.WriteOutRepeats = true),
+            ["LeaveOutSilentParts"] = (SplitMethod.EveryNBars, split => split.LeaveOutSilentParts = true),
+        };
+        var matchRules = new Dictionary<string, Action<MatchSettings>>
+        {
+            ["Compare"] = match => match.Compare = CompareMode.Exact,
+            ["TransposedCopiesMatch"] = match => match.TransposedCopiesMatch = true,
+            ["OctaveCopiesMatch"] = match => match.OctaveCopiesMatch = true,
+            ["SimilarityPercent"] = match => match.SimilarityPercent = 90,
+            ["MinimumPatternBars"] = match => match.MinimumPatternBars = 4,
+            ["MaximumPatternBars"] = match => match.MaximumPatternBars = 8,
+        };
+        var trackRules = new Dictionary<string, Action<TrackSettings>>
+        {
+            ["KeepTracks"] = tracks => tracks.KeepTracks = "#1",
+            ["AnalysisMode"] = tracks => tracks.AnalysisMode = AnalysisTracksMode.AllTracks,
+            ["AnalysisRule"] = tracks => (tracks.AnalysisMode, tracks.AnalysisRule) = (AnalysisTracksMode.TrackRule, "Drums"),
+            ["OutputFiles"] = tracks => tracks.OutputFiles = OutputFilesMode.OnePerTrack,
+            ["Operations"] = tracks => tracks.Operations.Add(new TrackOperationSettings()),
+        };
+        // Not used any more, so they change no file; neither has a row in the window.
+        AssertNamesEveryProperty(typeof(SplitSettings), [.. splitRules.Keys, "SnapWithinBars"]);
+        AssertNamesEveryProperty(typeof(MatchSettings), [.. matchRules.Keys, "MatchAcrossTracks"]);
+        AssertNamesEveryProperty(typeof(TrackSettings), [.. trackRules.Keys]);
+
+        foreach (var (name, rule) in splitRules)
+        {
+            var changed = new SplitSettings { Method = rule.Method };
+            rule.Change(changed);
+            Assert.True(ResultSentences.Split(new SplitSettings { Method = rule.Method }) != ResultSentences.Split(changed), name);
+        }
+
+        foreach (var (name, change) in matchRules)
+        {
+            var changed = new WizardSettings();
+            change(changed.Match);
+            Assert.True(ResultSentences.Duplicates(new WizardSettings()) != ResultSentences.Duplicates(changed), name);
+        }
+
+        foreach (var (name, change) in trackRules)
+        {
+            var changed = new TrackSettings();
+            change(changed);
+            Assert.True(ResultSentences.Tracks(new TrackSettings()) != ResultSentences.Tracks(changed), name);
+        }
+    }
+
+    private static void AssertNamesEveryProperty(Type settings, string[] names) =>
+        Assert.Equal(settings.GetProperties().Select(property => property.Name).Order(), names.Order());
 
     [Theory]
     [InlineData(DuplicateRemovalMode.Off)]

@@ -38,7 +38,14 @@ public sealed class SettingsStore
         Converters = { new JsonStringEnumConverter() },
     };
 
+    private const string DamagedNotice = "Some of your settings could not be read and are back to the defaults. The old file is kept in the settings folder.";
+    private const string NewerVersionNotice =
+        "These settings were saved by a newer ScoreShaper. This version uses all it knows; the full file is kept in the settings folder.";
+
     private readonly string folder;
+
+    /// <summary>Why this store made new copies of settings files it could not fully use.</summary>
+    private readonly HashSet<string> newCopyLabels = [];
 
     /// <summary>settings.json was there but could not be read, so what is on screen did not come from it.</summary>
     private bool isLastSettingsUnread;
@@ -55,6 +62,23 @@ public sealed class SettingsStore
     /// <summary>One sentence when the last <see cref="LoadLast"/> could not read the settings file, else "".</summary>
     public string LoadProblem { get; private set; } = "";
 
+    /// <summary>
+    /// What to tell the person when reading made a new copy of a settings or presets file, else "". A file whose content was
+    /// kept before brings no word again.
+    /// </summary>
+    public string ResetNotice
+    {
+        get
+        {
+            if (newCopyLabels.Contains(NewerVersionCopyLabel))
+            {
+                return NewerVersionNotice;
+            }
+
+            return newCopyLabels.Contains(DamagedCopyLabel) ? DamagedNotice : "";
+        }
+    }
+
     public WizardSettings LoadLast()
     {
         string path = Path.Combine(folder, LastSettingsFileName);
@@ -68,11 +92,11 @@ public sealed class SettingsStore
             return new WizardSettings();
         }
 
-        WizardSettings? settings = ReadSettings(json, path, keepCopies: true);
+        WizardSettings? settings = ReadSettings(json, path, KeepAndNote);
         if (settings == null || !settings.HasAllParts())
         {
             // A file with a missing section would stop the app at start, so it is treated like a damaged file.
-            KeepCopy(path, DamagedCopyLabel);
+            KeepAndNote(path, DamagedCopyLabel);
             return new WizardSettings();
         }
 
@@ -129,7 +153,7 @@ public sealed class SettingsStore
         JsonObject? root = ParseObject(json);
         if (root == null)
         {
-            KeepCopy(path, DamagedCopyLabel);
+            KeepAndNote(path, DamagedCopyLabel);
             return [];
         }
 
@@ -137,7 +161,7 @@ public sealed class SettingsStore
         var presets = new Dictionary<string, WizardSettings>();
         foreach (var (name, presetJson) in root)
         {
-            WizardSettings? preset = presetJson == null ? null : ReadSettings(presetJson.ToJsonString(), path, keepCopies: true);
+            WizardSettings? preset = presetJson == null ? null : ReadSettings(presetJson.ToJsonString(), path, KeepAndNote);
             if (preset != null && preset.HasAllParts())
             {
                 // A name a built-in preset has now (renamed in 1.2.2 or new) would hide the saved one: keep it under another name.
@@ -147,8 +171,8 @@ public sealed class SettingsStore
                 continue;
             }
 
-            // Several bad presets make one copy: a second copy from the same second is not made.
-            KeepCopy(path, DamagedCopyLabel);
+            // Several bad presets make one copy: content that is kept already is not copied again.
+            KeepAndNote(path, DamagedCopyLabel);
         }
 
         return presets;
@@ -223,7 +247,7 @@ public sealed class SettingsStore
             return null;
         }
 
-        WizardSettings? settings = ReadSettings(json, path, keepCopies: false);
+        WizardSettings? settings = ReadSettings(json, path, keepCopy: null);
         if (settings == null || !settings.HasAllParts())
         {
             problem = $"\"{path}\" is not a ScoreShaper settings file.";
@@ -237,7 +261,7 @@ public sealed class SettingsStore
     /// Reads settings from any app version. Values this version cannot read (a choice added by a newer version, or a
     /// hand-edited mistake) keep their defaults, and everything else is kept; the original file is kept as a copy.
     /// </summary>
-    private static WizardSettings? ReadSettings(string json, string path, bool keepCopies)
+    private static WizardSettings? ReadSettings(string json, string path, Action<string, string>? keepCopy)
     {
         WizardSettings? settings = TryDeserialize(json);
         if (settings == null)
@@ -250,16 +274,13 @@ public sealed class SettingsStore
 
             settings = new WizardSettings();
             SalvageInto(settings, root, SalvageDepth);
-            if (keepCopies)
-            {
-                KeepCopy(path, DamagedCopyLabel);
-            }
+            keepCopy?.Invoke(path, DamagedCopyLabel);
         }
 
-        if (settings.FormatVersion > WizardSettings.CurrentFormatVersion && keepCopies)
+        if (settings.FormatVersion > WizardSettings.CurrentFormatVersion)
         {
             // The next save writes this version's format, so the newer file is kept for when the newer app is back.
-            KeepCopy(path, NewerVersionCopyLabel);
+            keepCopy?.Invoke(path, NewerVersionCopyLabel);
         }
 
         return Upgrade(settings);
@@ -404,20 +425,54 @@ public sealed class SettingsStore
         }
     }
 
-    /// <summary>The next save replaces the file, so a dated copy keeps its content for recovery. False when there is no copy.</summary>
-    internal static bool KeepCopy(string path, string label)
+    private void KeepAndNote(string path, string label)
     {
+        if (KeepCopy(path, label, out bool isNew) && isNew)
+        {
+            newCopyLabels.Add(label);
+        }
+    }
+
+    /// <summary>The next save replaces the file, so a dated copy keeps its content for recovery. False when there is no copy.</summary>
+    internal static bool KeepCopy(string path, string label) => KeepCopy(path, label, out _);
+
+    /// <summary>As <see cref="KeepCopy(string, string)"/>; <paramref name="isNew"/> is false when the newest copy holds this content already.</summary>
+    private static bool KeepCopy(string path, string label, out bool isNew)
+    {
+        isNew = false;
+        if (IsKeptAlready(path, label))
+        {
+            return true;
+        }
+
         string copyName = $"{Path.GetFileNameWithoutExtension(path)}.{label}-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         string copyPath = Path.Combine(Path.GetDirectoryName(path)!, copyName);
         try
         {
             File.Copy(path, copyPath, overwrite: false);
+            isNew = true;
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // Loading must still work; a copy from the same second may already exist.
             return File.Exists(copyPath);
+        }
+    }
+
+    /// <summary>True when the newest copy with this label holds the same bytes as the file.</summary>
+    private static bool IsKeptAlready(string path, string label)
+    {
+        string pattern = $"{Path.GetFileNameWithoutExtension(path)}.{label}-*.json";
+        try
+        {
+            // The date in the name sorts by age.
+            string? newest = Directory.GetFiles(Path.GetDirectoryName(path)!, pattern).Order(StringComparer.OrdinalIgnoreCase).LastOrDefault();
+            return newest != null && File.ReadAllBytes(newest).AsSpan().SequenceEqual(File.ReadAllBytes(path));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

@@ -132,6 +132,7 @@ public sealed partial class MainViewModel : ObservableObject
         LoadGetStartedRows();
         CheckSettings();
         ShowSettingsLoadProblem();
+        ShowSettingsResetNotice();
     }
 
     public SettingsViewModel Settings { get; }
@@ -749,6 +750,19 @@ public sealed partial class MainViewModel : ObservableObject
 
         SetRunNotices([new NoticeItem(store.LoadProblem, NoticeKind.Error)]);
         AddLog(store.LoadProblem);
+    }
+
+    /// <summary>Said at the start only, after the settings and the presets were read.</summary>
+    private void ShowSettingsResetNotice()
+    {
+        string text = store.ResetNotice;
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        RunNotices.Add(new NoticeItem(text, NoticeKind.Warning, "Show settings folder", ShowSettingsFolderCommand));
+        AddLog(text);
     }
 
     private Dictionary<string, WizardSettings> LoadUserPresets()

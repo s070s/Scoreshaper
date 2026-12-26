@@ -42,6 +42,69 @@ public class Stage3MultiBarRestTests
         Assert.Equal([(1, 4)], Runs(score));
     }
 
+    /// <summary>The song with signs on these bars, loaded as from a file: the marked bars hold nothing, or a rest.</summary>
+    private static Score Signs(string bars, bool holdsRests, params (int Bar, SimileMark Mark)[] signs)
+    {
+        var score = Song($"\\title \"T\" . \\track \"G\" {bars}");
+        foreach (var (bar, mark) in signs)
+        {
+            var marked = score.Tracks[0].Staves[0].Bars[bar];
+            marked.SimileMark = mark;
+            if (!holdsRests)
+            {
+                marked.Voices[0].Beats.Clear();
+            }
+        }
+
+        return TestSongs.RoundTrip(score);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BarsThatRepeatNotesByASign_AreNoMultiBarRest(bool holdsRests)
+    {
+        var oneBar = Signs($"{FullBar} {EmptyBar} {EmptyBar} {EmptyBar} {FullBar}", holdsRests,
+            (1, SimileMark.Simple), (2, SimileMark.Simple), (3, SimileMark.Simple));
+        var twoBars = Signs($"{FullBar} {FullBar} {EmptyBar} {EmptyBar} {EmptyBar} {EmptyBar} {FullBar}", holdsRests,
+            (2, SimileMark.FirstOfDouble), (3, SimileMark.SecondOfDouble), (4, SimileMark.FirstOfDouble), (5, SimileMark.SecondOfDouble));
+
+        foreach (var score in new[] { oneBar, twoBars })
+        {
+            var bars = score.Tracks[0].Staves[0].Bars;
+            var before = bars.Select(bar => (bar.IsEmpty, bar.IsRestOnly)).ToList();
+
+            Assert.Empty(Runs(score));
+            Assert.Equal(score.MasterBars.Count, BarsDrawn(score, () => 0));
+            Assert.Equal(before, bars.Select(bar => (bar.IsEmpty, bar.IsRestOnly)));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARestRepeatedByASign_StaysInTheMultiBarRest(bool holdsRests)
+    {
+        var score = Signs($"{EmptyBar} {EmptyBar} {EmptyBar} {FullBar}", holdsRests, (1, SimileMark.Simple), (2, SimileMark.Simple));
+
+        Assert.Equal([(0, 2)], Runs(score));
+    }
+
+    [Fact]
+    public void BarsCountedAsMusicForADrawing_AreAsBeforeAfterwards()
+    {
+        var score = Signs($"{FullBar} {EmptyBar} {EmptyBar}", holdsRests: false, (1, SimileMark.Simple), (2, SimileMark.Simple));
+        var bars = score.Tracks[0].Staves[0].Bars;
+        var before = bars.Select(bar => (bar.IsEmpty, bar.IsRestOnly)).ToList();
+
+        var putBack = SimileRests.CountAsMusic(bars);
+        var during = bars.Select(bar => bar.IsEmpty || bar.IsRestOnly).ToList();
+        putBack();
+
+        Assert.Equal([false, false, false], during);
+        Assert.Equal(before, bars.Select(bar => (bar.IsEmpty, bar.IsRestOnly)));
+    }
+
     [Fact]
     public void ARun_BreaksAtASectionName_ATimeChange_AndARepeat()
     {

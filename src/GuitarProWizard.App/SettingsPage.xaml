@@ -116,10 +116,10 @@
               <TextBlock Text="Your songs" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Songs folder" Description="The folder with your Guitar Pro, MIDI or MusicXML files. They are only read, never changed."
                               Error="{Binding Errors[Input.InputFolder]}">
-                <DockPanel Width="360">
-                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
+                <DockPanel KeyboardNavigation.TabNavigation="Local" Width="360">
+                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}" TabIndex="1"
                           AutomationProperties.Name="Browse for the songs folder" />
-                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
+                  <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
                            LostKeyboardFocus="OnSongsFolderBoxLostFocus" />
                 </DockPanel>
               </app:SettingRow>
@@ -151,10 +151,10 @@
               <TextBlock Text="Save folder" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Save folder" Description="New files go in a new folder next to your songs. It must differ from the songs folder."
                               Error="{Binding Errors[Output.OutputFolder]}">
-                <DockPanel Width="360">
-                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
+                <DockPanel KeyboardNavigation.TabNavigation="Local" Width="360">
+                  <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}" TabIndex="1"
                           AutomationProperties.Name="Browse for the save folder" />
-                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}" />
+                  <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" TabIndex="0" ToolTip="{Binding Settings.OutputFolder}" />
                 </DockPanel>
               </app:SettingRow>
 
@@ -976,11 +976,11 @@
               <TextBlock Text="Editor keys" Style="{StaticResource GroupTitle}" />
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
                          Text="Choose your own key for any action of the Editor. Press Change, then the key you want (Esc cancels). A key that another action already has is refused." />
-              <DockPanel Margin="0,0,0,8">
-                <Button DockPanel.Dock="Right" Content="Reset all" Margin="12,0,0,0" Command="{Binding EditorKeyList.ResetAllCommand}"
+              <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Reset all" Margin="12,0,0,0" Command="{Binding EditorKeyList.ResetAllCommand}" TabIndex="1"
                         AutomationProperties.Name="Reset all keys" ToolTip="Give every action its default key back." />
                 <Grid>
-                  <TextBox Text="{Binding EditorKeyList.Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find an action or a key" />
+                  <TextBox Text="{Binding EditorKeyList.Search, UpdateSourceTrigger=PropertyChanged}" TabIndex="0" AutomationProperties.Name="Find an action or a key" />
                   <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
                   <TextBlock Text="Find an action or a key" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0"
                              Foreground="{DynamicResource TextFillColorSecondaryBrush}">

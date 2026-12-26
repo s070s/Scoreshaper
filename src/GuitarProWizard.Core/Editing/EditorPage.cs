@@ -310,10 +310,12 @@ public sealed class EditorPage : IDisposable
         var redNumbers = new List<(Bar Bar, BarStyle? Style)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
         var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
+        Action countRepeatsAsRests = () => { };
         try
         {
-            style.HideEmptyStaves = hideEmptyStaves;
-            style.HideEmptyStavesInFirstSystem = hideEmptyStaves;
+            // Without the way to keep bars that repeat notes out of the rests, no staff is hidden and no rest joined.
+            style.HideEmptyStaves = hideEmptyStaves && SimileRests.CanCountAsMusic;
+            style.HideEmptyStavesInFirstSystem = hideEmptyStaves && SimileRests.CanCountAsMusic;
             if (layout == EditorLayout.Page && firstBar > 0)
             {
                 NamesOfALaterLine(names).ApplyTo(score);
@@ -338,7 +340,8 @@ public sealed class EditorPage : IDisposable
             // Before the rests are set apart: only a mark that is drawn keeps a bar out of a joined rest.
             hiddenMarks = TempoMarkRoom.HideCrowded(score.MasterBars.Skip(firstBar).Take(barCount));
             int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
-            if (openMultiBarRestAt is not null)
+            countRepeatsAsRests = SimileRests.CountAsMusic(BarsIn(firstBar, barCount));
+            if (openMultiBarRestAt is not null && SimileRests.CanCountAsMusic)
             {
                 style.MultiTrackMultiBarRest = true;
                 style.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>(trackIndexes);
@@ -396,6 +399,7 @@ public sealed class EditorPage : IDisposable
             style.HideEmptyStavesInFirstSystem = hadFirstSystemHidingOn;
             names.ApplyTo(score);
             voiceStyles.Restore();
+            countRepeatsAsRests();
             renderer.Destroy();
             hiddenLinks.ForEach(putBack => putBack());
         }

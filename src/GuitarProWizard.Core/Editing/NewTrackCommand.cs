@@ -8,8 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
 /// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a rest of the same length. The other bars are whole-bar rests. Ties are not
-/// copied: a copied note starts a new sound. Pitch, string and fret never change, so no note can be left out. Refused: a drum track (new drum tracks
-/// cannot be added yet), a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
+/// copied: a copied note starts a new sound. Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
+/// the same kit. Refused: a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
 /// </summary>
 public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {

@@ -293,7 +293,8 @@ public static class MultiBarRestRuns
         foreach (var staff in tracks.SelectMany(track => track.Staves))
         {
             var bar = staff.Bars[(int)masterBar.Index];
-            if (!bar.IsRestOnly)
+            // A bar that repeats notes by a sign holds none of its own, but its player plays.
+            if (!bar.IsRestOnly || SimileRests.RepeatsMusic(bar))
             {
                 return false;
             }

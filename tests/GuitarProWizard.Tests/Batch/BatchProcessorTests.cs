@@ -278,6 +278,37 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(output, "sub")));
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Process_WithASongLimit_ATwinUsesAPlaceOnlyWhenItIsSaved(bool skipsSameMusic, bool savesTheTwin)
+    {
+        string songs = Path.Combine(root, "twelve-with-twins");
+        Directory.CreateDirectory(songs);
+        for (int index = 0; index < 11; index++)
+        {
+            var score = TestSongs.FromBarFrets(index, 1, 2, 3, 4, 5, 6, 7);
+            // The biggest file starts first, so the original is made the bigger one of the pair.
+            score.Title = index == 0 ? "The original, which has a much longer title than its twin" : "";
+            File.WriteAllBytes(Path.Combine(songs, $"g{index:00}.gp"), TestSongs.ToGuitarProBytes(score));
+        }
+
+        // The same music as g00 in another file, next by name.
+        var twin = TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7);
+        File.WriteAllBytes(Path.Combine(songs, "g00x.gp"), TestSongs.ToGuitarProBytes(twin));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Input.InputFolder = songs;
+        settings.Library.SkipSameMusic = skipsSameMusic;
+        // One song at a time: a twin that starts before its original is written first and has then used a place.
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Equal(10, result.Successful);
+        Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "g00.gp").Status);
+        Assert.Equal(savesTheTwin, result.Files.Single(file => file.RelativePath == "g00x.gp").Status == FileStatus.Success);
+    }
+
     [Fact]
     public async Task Process_WithASongLimit_DamagedFilesDoNotUseItUp()
     {

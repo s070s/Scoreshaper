@@ -7,8 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Writes a generated note pattern over whole bars through the Pattern library's insert (<see cref="InsertPatternCommand"/>), as one undo step: into the bars of
 /// the track the pattern was made for (their music is replaced, the rest of the song stays), or into a new track of the same bars that the command adds
-/// first (a guitar or bass track with the source track's sound; it has the same bar lines and whole-bar rests outside the pattern). A drum track cannot be
-/// added yet, so a drum pattern goes into the bars of a drum track only. The message names what the insert had to leave out or shorten.
+/// first (a guitar or bass track with the source track's sound; it has the same bar lines and whole-bar rests outside the pattern). A drum pattern gets a new drum
+/// track. The message names what the insert had to leave out or shorten.
 /// </summary>
 public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPosition start, bool newTrack) : IEditCommand
 {

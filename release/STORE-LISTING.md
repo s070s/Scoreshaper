@@ -236,7 +236,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > **Requirements:** Windows 10 or 11 (64-bit). No installation, no account, no internet needed.
 > To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
 > files; any MIDI player opens the .mid results. Or listen to a part right in ScoreShaper with its Play button
-> (Windows' simple built-in sound).
+> (ScoreShaper's own sound at first, or Windows' simple sound).
 >
 > *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not
 > made, endorsed or supported by Arobas Music.*
@@ -249,7 +249,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Guitar Pro and MIDI output, every file verified
 - Printable PDF practice sheets (notes and tab), checked note by note
 - Watch folder for new songs
-- Play any part inside the app (simple built-in Windows sound, a preview)
+- Play any part inside the app (ScoreShaper's own sound, a preview)
 - MIDI to tablature conversion
 - Transpose, move to one key, retune with exact pitches
 - Practice speeds and speed-up files

@@ -118,11 +118,11 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
-          <DockPanel Margin="0,0,0,8">
-            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}"
+          <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}" TabIndex="1"
                     AutomationProperties.Name="New song" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
             <Grid>
-              <TextBox x:Name="SongSearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
+              <TextBox x:Name="SongSearchBox" TabIndex="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
                        AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
               <!-- The text box has no hint of its own: this one shows while it is empty. -->
               <TextBlock Text="Find a song" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Search hint">
@@ -229,9 +229,9 @@
                     Background="{DynamicResource FlyoutBackground}">
               <StackPanel Width="220">
                 <TextBlock Text="{Binding GoToPrompt}" Margin="0,0,0,4" />
-                <DockPanel>
-                  <Button DockPanel.Dock="Right" Content="Go" Margin="8,0,0,0" MinWidth="56" Command="{Binding GoToBarCommand}" AutomationProperties.Name="Go" ToolTip="Move the cursor there." />
-                  <TextBox x:Name="GoToBox" Text="{Binding GoToText, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnGoToKeyDown" AutomationProperties.Name="Go to number" />
+                <DockPanel KeyboardNavigation.TabNavigation="Local">
+                  <Button DockPanel.Dock="Right" Content="Go" Margin="8,0,0,0" MinWidth="56" Command="{Binding GoToBarCommand}" TabIndex="1" AutomationProperties.Name="Go" ToolTip="Move the cursor there." />
+                  <TextBox x:Name="GoToBox" TabIndex="0" Text="{Binding GoToText, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnGoToKeyDown" AutomationProperties.Name="Go to number" />
                 </DockPanel>
                 <TextBlock Text="{Binding GoToMessage}" Style="{StaticResource ErrorText}" Margin="0,6,0,0" TextWrapping="Wrap" />
               </StackPanel>

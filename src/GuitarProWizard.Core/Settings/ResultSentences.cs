@@ -52,7 +52,25 @@ public static class ResultSentences
         bool shortPartsJoin = split.Method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats)
             && split.MinimumBarsPerPart > 1
             && !(split.Method == SplitMethod.EveryNBars && split.BarsPerPart <= split.MinimumBarsPerPart);
-        return shortPartsJoin ? $"{cut} A part shorter than {Count(split.MinimumBarsPerPart, "bar")} joins the part before it." : cut;
+        var sentences = new List<string> { cut };
+        string exception = split.AllowShorterLastPart ? ", except the last part" : "";
+        AddIf(sentences, shortPartsJoin, $"A part shorter than {Count(split.MinimumBarsPerPart, "bar")} joins the part before it{exception}.");
+        AddSplitChanges(sentences, split);
+        return string.Join(" ", sentences);
+    }
+
+    /// <summary>One clause for each further rule that is changed from its usual value and used by the chosen method.</summary>
+    private static void AddSplitChanges(List<string> sentences, SplitSettings split)
+    {
+        bool usesSections = SectionRules.MethodUsesSections(split.Method);
+        AddIf(sentences, usesSections && !split.UseSectionMarkers, "Section markers are not used.");
+        AddIf(sentences, usesSections && !split.FindSectionsFromMusic, "Sections are not looked for in the music.");
+        AddIf(sentences, !split.LeaveOutEmptyBars, "Empty bars at the start and end are kept.");
+        AddIf(sentences, split.LeaveOutSilentParts, "Parts in which nothing plays are left out.");
+        AddIf(sentences, split.WriteOutRepeats, "Repeats are written out.");
+        bool hasOwnLongest = split.MaximumBarsPerPart != new SplitSettings().MaximumBarsPerPart;
+        AddIf(sentences, SettingRules.UsesLongestPart(split.Method) && hasOwnLongest, $"No part is longer than {Count(split.MaximumBarsPerPart, "bar")}.");
+        AddIf(sentences, SettingRules.UsesPartRules(split.Method) && !split.KeepRepeatBlocksWhole, "Cuts may fall between repeat signs.");
     }
 
     /// <summary>The one-line meaning of each Remove choice, shown under the choice.</summary>
@@ -68,6 +86,28 @@ public static class ResultSentences
     private const string AcrossSongsSentence = "A part with the same music as a part of another song is not written.";
 
     public static string Duplicates(WizardSettings settings)
+    {
+        var sentences = new List<string> { RepeatsRule(settings) };
+        AddMatchChanges(sentences, settings);
+        return string.Join(" ", sentences);
+    }
+
+    /// <summary>One clause for each changed rule of what counts as the same, only while something is compared.</summary>
+    private static void AddMatchChanges(List<string> sentences, WizardSettings settings)
+    {
+        var match = settings.Match;
+        var usual = new MatchSettings();
+        bool leavesOutRepeats = settings.Duplicates.Mode != DuplicateRemovalMode.Off;
+        bool compares = leavesOutRepeats || settings.Duplicates.AcrossSongs;
+        AddIf(sentences, compares && match.Compare == CompareMode.Exact, "Playing techniques and dynamics must match too.");
+        AddIf(sentences, compares && match.TransposedCopiesMatch, "Music moved to another pitch counts as the same.");
+        AddIf(sentences, compares && match.OctaveCopiesMatch && !match.TransposedCopiesMatch, "Music moved by whole octaves counts as the same.");
+        AddIf(sentences, leavesOutRepeats && match.SimilarityPercent != usual.SimilarityPercent, $"Bars that are {match.SimilarityPercent}% alike count as the same.");
+        bool matchesBlocks = leavesOutRepeats && settings.Duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
+        AddIf(sentences, matchesBlocks && match.MaximumPatternBars != usual.MaximumPatternBars, $"A repeat is at most {Count(match.MaximumPatternBars, "bar")} long.");
+    }
+
+    private static string RepeatsRule(WizardSettings settings)
     {
         var duplicates = settings.Duplicates;
         if (duplicates.Mode == DuplicateRemovalMode.Off)
@@ -102,7 +142,12 @@ public static class ResultSentences
         string kept = keepsAll ? $"every track goes into the new files{files}." : $"only {rule} go into the new files{files}.";
         int changes = tracks.Operations.Count;
         string follow = changes == 1 ? "1 track change follows" : $"{changes} track changes follow";
-        return changes == 0 ? kept : $"{kept} {follow} in the order shown.";
+        var sentences = new List<string> { kept };
+        AddIf(sentences, changes > 0, $"{follow} in the order shown.");
+        AddIf(sentences, tracks.AnalysisMode == AnalysisTracksMode.AllTracks, "Repeats are looked for in all tracks.");
+        string analysisRule = tracks.AnalysisRule.Trim();
+        AddIf(sentences, tracks.AnalysisMode == AnalysisTracksMode.TrackRule && analysisRule.Length > 0, $"Repeats are looked for in {analysisRule} only.");
+        return string.Join(" ", sentences);
     }
 
     public static string Pitch(PitchSettings pitch, PracticeSettings practice)

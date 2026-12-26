@@ -103,8 +103,8 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
   files, from a copy made in memory. A Guitar Pro file that you changed after its `.mid` file was written (in the Editor or
   in Guitar Pro) is played instead of the `.mid` file, and dragging and **Copy as MIDI** use it too. **Save** changes only the file you opened, and the files of the practice speeds keep the old music until the part is made again. Nothing is written
   to your save folder, and a **Process** or watch run can overwrite the part while it plays. Play is off, with a tooltip that says why, when no part is selected, after **Preview** (no
-  files exist yet) and for parts that failed or were skipped. The sound is Windows' simple built-in General MIDI
-  sound, a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
+  files exist yet) and for parts that failed or were skipped. It plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first),
+  a quick preview and not Guitar Pro's sound; it needs no extra program or internet. The free Demo plays too.
 - The **notes strip** in the **Now playing** bar draws every note of the selected part: time runs from left to right over the
   whole part (a 1-bar riff and a 300-bar song both fill the strip), low notes are at the bottom, each track has its own
   colour and drums sit in a band along the bottom. The vertical line shows where the sound is, and the time next to
@@ -724,7 +724,7 @@ A **part** is a named choice of whole tracks of a song, such as "Guitar and bass
 3. **Rename** gives the picked part the name in the box, **Duplicate** copies it (type a new name first, or the copy is named after it with "copy"), and **Delete** removes it after asking; the tracks stay in the song.
 4. Close the window, then choose the part in **View** > **Part**. The Editor shows only its tracks; choose **All tracks** to see every track again. One part is open at a time.
 
-If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **on this PC for the song's file**, not inside or beside it, when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; the Editor has no print or PDF button of its own yet.
+If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **on this PC for the song's file**, not inside or beside it, when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; **Print…** and **Export…** in the File menu let you choose the parts.
 
 #### Song structure and information
 
@@ -1243,8 +1243,8 @@ see **The play line, the ruler and loops** in the roll chapter.
 **Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
 
 - **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
-  sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A drum track, a second
-  voice and a second staff are refused.
+  sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. Ties are not copied. A second voice and a
+  second staff are refused; a drum track gives a new drum track with the same kit.
 - **Move to track…** (also in the **Edit** menu and the right-click menu on notes; no key) takes the selected notes to the track you pick, at the same time and pitch: the notes keep their voice, every note keeps its sounding pitch and goes
   to a string and fret that play it in the other track's tuning. Tick **Copy instead of move** to leave the notes where they are; the **Copy to tracks** list then has a tick box for each other track, so one run can copy to several tracks. A note
   that no string of a target track can play refuses the whole copy (the sentence names the track and the note) and nothing is written; a drum track (to or from a pitched track) and the track the notes are already in are refused. The move and the copy are one undo step.
@@ -1260,7 +1260,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 #### Generate
 
 The generators write notes into the **selected bars** (they replace what is there) or into a **New track** (**Write into**). A new
-track copies the sound and the tuning of the selected guitar or bass track; a new drum track is refused. In a drum track a hit
+track copies the sound and the tuning of the selected guitar or bass track; from a drum track it is a new drum track. In a drum track a hit
 is a drum sound (**Drum sound** (used in a drum track)). In a string track a hit is a note of the **Pitch of a hit**.
 
 | Tool | Key | What it does |
@@ -1380,7 +1380,7 @@ While the song plays, a right-click menu, a box of **Details** you type in, and 
 
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began. After a pause the keys work at the place where the music stopped: a single clicked note or rest elsewhere in the score is no longer selected, a marked passage stays marked. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
-up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. The sound is Windows' simple built-in General MIDI sound, a quick
+up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. It plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first), a quick
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) four switches are **Play line as a bar**, **Hear notes while entering them**,
 **Mute hidden tracks** (silence the tracks you hide) and **Play repeats**. **Play repeats** is on at first and is remembered: the song plays its repeats and endings as written. Switch it off and the song plays straight through, each bar once, with no repeats and no jumps; the sound starts again from the play line at once if it was playing. It changes only what you hear: the song and an exported file keep their repeats. A change to the song stops the sound.
 
@@ -2306,7 +2306,7 @@ What the roll cannot do:
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.
 - A **.gp** save rounds the exact values as described above.
-- The roll plays with Windows' simple built-in General MIDI sound, a quick preview.
+- The roll plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first), a quick preview.
 - Repeats are shown once, as in the score; a **.mid** file writes them out.
 
 ## Audio input
@@ -2633,8 +2633,8 @@ The free **Demo** has every setting of the full version, with two differences. T
 renames or deletes a song (see below). And **Preview** shows
 every song, but **Process** saves at most 10 songs per run. Damaged songs do not use up the 10. With 12 songs,
 Preview marks the last 2 "Over the Demo limit", and Process saves 10 and lists the other 2 as skipped with the reason
-"Over the Demo limit". Songs that are already in the save folder count among the 10, and so do songs found to have the same music as
-another song. Songs that a filter or "nothing to save" left out do not. A second Process on the same
+"Over the Demo limit". Songs that are already in the save folder count among the 10. Songs that a filter, **Skip same music** or "nothing to
+save" left out do not. A second Process on the same
 folder says "0 new songs saved". To go on, move the finished songs out of the songs folder, then press **Process**
 again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
 buy the full version. The full version has no limit (one payment, free updates, 14-day refund).
@@ -2688,7 +2688,7 @@ complete. Write to me through **Help → Support** and say which song it was.
 **The catalogue opens in one column in Excel.** Open `catalog.html` in your browser instead, or import the CSV with
 comma as separator.
 
-**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). Delete one to start that part again from nothing. Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. Problem logs:
+**Where are my settings and logs?** Settings and presets: `%AppData%\ScoreShaper`. Next to `settings.json` the Editor's score tools keep a few small files of their own, made when you first use the feature: `tool-settings.json` (the settings each tool had when you last used it), `remap-tables.json` (saved pitch tables), `bend-presets.json` (saved bends), `pattern-library.json` (your patterns), `tunings.json` (your tunings), `track-ranges.json` (the pitch ranges you set, by song file) and `keyswitch-maps.json` (saved keyswitch maps). Delete one to start that part again from nothing. Only one ScoreShaper window runs at a time: starting it again brings the open window to the front. A file that another program holds so that it cannot be read is left as it is, and a damaged file, or one of a newer version, is kept as a dated copy before a new one is written. The same goes for `settings.json` and `presets.json`: the copies are named like `settings.damaged-2026-01-31_18-00-00.json` or `presets.from-newer-version-…json`, a notice at the start says when one was made (with **Show settings folder**), and content that is kept already is not copied again. Problem logs:
 `%LocalAppData%\ScoreShaper\logs` (Help → Support → Open problem logs).
 
 **Can I use it for teaching or paid work?** Yes. The licence allows private and commercial work, for example

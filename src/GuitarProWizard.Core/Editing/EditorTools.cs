@@ -425,7 +425,7 @@ public static class EditorTools
             SavedItems = RandomPatternTool.Saved,
             Preview = RandomPatternTool.Preview,
         })
-        // Euclidean pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track (never a new drum track); the settings can be saved to the Pattern library. One undo step.
+        // Euclidean pattern: hits spread as evenly as possible over steps of one grid length with a rotation, repeated over the selected bars; each hit is a note of one step with a chosen pitch (or drum sound in a drum track), each miss a rest; written into the selected bars (replaced) or a new track; the settings can be saved to the Pattern library. One undo step.
         .Register(new EditorTool("euclid-pattern", "Euclidean pattern", EuclidTool.Group,
             Key(EditorAction.EuclidPattern, "F11", true, true, "Fill the selected bars with a Euclidean rhythm"),
             EuclidTool.Run)
@@ -639,7 +639,7 @@ public static class EditorTools
         .Register(new EditorTool(RepeatLastTool.Id, "Repeat last tool", RepeatTool.Group,
             Key(EditorAction.RepeatLast, "6", true, false, "Run the last tool again on the selection"),
             RepeatLastTool.Run))
-        // New track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. Drum tracks, a second voice and a second staff are refused. No dialog. One undo step.
+        // New track: the selected notes are copied into a new track at the end of the song (one new track for each selected track) with the same sound, strings (tuning and capo) and bars; in the bars from the first to the last selected one every other beat is a rest of the same length, the other bars are whole-bar rests; ties are not copied. A second voice and a second staff are refused; a drum track gives a new drum track with the same kit. No dialog. One undo step.
         .Register(new EditorTool("new-track", "New track", TrackTools.Group,
             Key(EditorAction.NewTrack, "N", true, true, "Copy the selection into a new track"),
             TrackTools.RunNewTrack))
