@@ -424,6 +424,9 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
 
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
+    /// <summary>The sustain pedal marks of the bars next to the cut (and of a cleared first bar) as they were.</summary>
+    private List<(Bar Bar, List<SustainPedalMarker> Marks)> pedalsBefore = [];
+
     /// <summary>The slurs that led into the deleted bars: their last beat before the gap loses the mark.</summary>
     private List<Beat> cutSlurs = [];
 
@@ -474,6 +477,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         TakeOffEndings(score, last);
+        MendPedals(score, last, isEveryBar);
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
         {
@@ -512,6 +516,38 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         return slurs;
+    }
+
+    /// <summary>Run while the deleted bars are still there, as their marks say how the pedal stood.</summary>
+    private void MendPedals(Score score, int last, bool isEveryBar)
+    {
+        pedalsBefore = [];
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            if (isEveryBar)
+            {
+                // Bar 1 stays and is cleared, so its pedal marks go too.
+                RememberPedals(staff.Bars[0]);
+                staff.Bars[0].SustainPedals.Clear();
+                continue;
+            }
+
+            var isDown = PedalCuts.DownAtBarStarts(staff);
+            bool wasLifted = PedalCuts.LiftsInBars(staff).AsSpan(firstBar, last + 1 - firstBar).Contains(true);
+            var before = firstBar > 0 ? staff.Bars[firstBar - 1] : null;
+            var after = last + 1 < staff.Bars.Count ? staff.Bars[last + 1] : null;
+            RememberPedals(before);
+            RememberPedals(after);
+            PedalCuts.Mend(before, after, isDown[firstBar], isDown[last + 1], wasLifted);
+        }
+    }
+
+    private void RememberPedals(Bar? bar)
+    {
+        if (bar is not null)
+        {
+            pedalsBefore.Add((bar, [.. bar.SustainPedals]));
+        }
     }
 
     private void TakeOffEndings(Score score, int last)
@@ -592,6 +628,12 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         {
             beat.Automations.Clear();
             automations.ForEach(beat.Automations.Add);
+        }
+
+        foreach (var (bar, marks) in pedalsBefore)
+        {
+            bar.SustainPedals.Clear();
+            marks.ForEach(bar.SustainPedals.Add);
         }
     }
 

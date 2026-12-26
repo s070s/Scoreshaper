@@ -513,6 +513,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // The Editor's keys for Open and Save also work while the keyboard is on a button of the window's header or nowhere.
+        if (viewModel.ShowEditorArea && !EditorArea.IsKeyboardFocusWithin && EditorArea.Page is EditorView editor && editor.RunFileKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         var modifiers = System.Windows.Input.Keyboard.Modifiers;
         AppKey? appKey = modifiers is System.Windows.Input.ModifierKeys.None or System.Windows.Input.ModifierKeys.Control
             ? AppKeys.Find(e.Key.ToString(), modifiers == System.Windows.Input.ModifierKeys.Control)

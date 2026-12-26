@@ -50,8 +50,13 @@ public static class RollEditorKeys
 
     public static bool MovesCursor(EditorAction action) => CursorMoves.Contains(action);
 
-    /// <summary>The actions the roll runs on its own notes with Ctrl (PianoRollView).</summary>
-    public static bool HasOwnControlKey(EditorAction action) => action is EditorAction.SelectAll or EditorAction.Copy or EditorAction.Cut or EditorAction.Paste;
+    /// <summary>The actions the roll runs on itself, whatever key the given rows have for them (PianoRollView): its zoom and its own notes.</summary>
+    public static bool HasOwnControlKey(EditorAction action) =>
+        action is EditorAction.ZoomIn or EditorAction.ZoomOut or EditorAction.SelectAll or EditorAction.Copy or EditorAction.Cut or EditorAction.Paste;
+
+    /// <summary>The roll's own action of a pressed key, or null when the key has none.</summary>
+    public static EditorAction? OwnActionOf(IReadOnlyList<EditorKey> rows, string keyName, bool ctrl, bool shift, bool alt) =>
+        EditorKeys.Find(rows, keyName, ctrl, shift, alt: alt) is { } row && HasOwnControlKey(row.Action) ? row.Action : null;
 
     /// <summary>With the roll alone on screen, the menu lines and buttons of Select all and Zoom act on it, as their keys do there.</summary>
     public static bool MenuActsOnRoll(MusicViewKind view, EditorAction action) =>

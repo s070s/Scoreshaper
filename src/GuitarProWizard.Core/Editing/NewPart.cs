@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Validation;
@@ -204,7 +205,10 @@ public static class NewPart
         return "";
     }
 
-    /// <summary>In the track, every note that is not selected is taken out (a beat left with no note is a rest) and the ties to such notes go; a beat that is not selected keeps no text, chord name, chord box or lyrics.</summary>
+    /// <summary>
+    /// In the track, every note that is not selected is taken out (a beat left with no note is a rest) and the ties, slides and hammer-ons to and from such
+    /// notes go; a beat that is not selected keeps no mark, text, chord name, chord box or lyrics.
+    /// </summary>
     private static void ClearUnselected(Track track, Dictionary<BeatPosition, List<SelectedItem>> places)
     {
         var beats = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
@@ -216,6 +220,7 @@ public static class NewPart
                 beat.Text = null; // the text, chord name and box and lyrics of a beat that is not selected stay behind
                 beat.ChordId = null;
                 beat.Lyrics = null;
+                TakeOffBeatMarks(beat);
             }
 
             for (int index = beat.Notes.Count - 1; index >= 0; index--)
@@ -230,14 +235,24 @@ public static class NewPart
         }
 
         // Only now are all the pieces that go gone, also those in later beats.
-        TakeOffCutTies(beats.SelectMany(beat => beat.Notes));
+        TakeOffCutLinks(beats.SelectMany(beat => beat.Notes));
+    }
+
+    private static void TakeOffBeatMarks(Beat beat)
+    {
+        BeatEffects.ClearNoteMarks(beat);
+        // These belong to the time and not to the notes, but the music they were written for is not copied.
+        beat.Crescendo = CrescendoType.None;
+        beat.Ottava = Ottavia.Regular;
+        beat.IsLegatoOrigin = false;
     }
 
     /// <summary>A note whose piece before it is gone starts a new sound; a note whose next piece is gone holds on to nothing.</summary>
-    private static void TakeOffCutTies(IEnumerable<Note> notes)
+    private static void TakeOffCutLinks(IEnumerable<Note> notes)
     {
         foreach (var note in notes)
         {
+            TakeOffCutSlidesAndHammerOns(note);
             if (note.IsTieDestination && !IsStillThere(note.TieOrigin))
             {
                 note.IsTieDestination = false;
@@ -249,6 +264,28 @@ public static class NewPart
                 note.TieDestination = null;
             }
         }
+    }
+
+    /// <summary>
+    /// A slide or hammer-on to a note that was taken out goes, and one that came from such a note is forgotten, so this note sounds by itself. It is done here:
+    /// finishing the bar would look for another note on the string and slide to one the song never slid to.
+    /// </summary>
+    private static void TakeOffCutSlidesAndHammerOns(Note note)
+    {
+        if (note.SlideTarget is not null && !IsStillThere(note.SlideTarget))
+        {
+            note.SlideOutType = SlideOutType.None;
+            note.SlideTarget = null;
+        }
+
+        if (note.HammerPullDestination is not null && !IsStillThere(note.HammerPullDestination))
+        {
+            note.IsHammerPullOrigin = false;
+            note.HammerPullDestination = null;
+        }
+
+        note.SlideOrigin = IsStillThere(note.SlideOrigin) ? note.SlideOrigin : null;
+        note.HammerPullOrigin = IsStillThere(note.HammerPullOrigin) ? note.HammerPullOrigin : null;
     }
 
     private static bool IsStillThere(Note? note) => note?.Beat.Notes.Contains(note) == true;

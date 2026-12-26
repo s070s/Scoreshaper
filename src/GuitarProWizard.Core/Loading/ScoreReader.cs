@@ -6,6 +6,7 @@ using AlphaTab.Importer;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -198,6 +199,8 @@ public static class ScoreReader
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);
+            // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
+            RollSustainPedals.TurnPressingHoldsIntoDowns(score);
             return score;
         }
     }
@@ -338,6 +341,10 @@ public static class AlphaTabBytes
         return bytes;
     }
 
-    public static byte[] ExportGuitarPro(Score score) =>
-        ToArray(new Gp7Exporter().Export(score, ScoreReader.CreateAlphaTabSettings()));
+    public static byte[] ExportGuitarPro(Score score)
+    {
+        // Here and not only after opening: alphaTab leaves held pedal marks out of the file.
+        RollSustainPedals.TurnPressingHoldsIntoDowns(score);
+        return ToArray(new Gp7Exporter().Export(score, ScoreReader.CreateAlphaTabSettings()));
+    }
 }

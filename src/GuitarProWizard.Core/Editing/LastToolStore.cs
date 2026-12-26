@@ -12,4 +12,6 @@ public sealed class LastToolStore
     public LastTool? Last { get; private set; }
 
     public void Record(string toolId, ToolValues values) => Last = new LastTool(toolId, values);
+
+    public void Clear() => Last = null;
 }

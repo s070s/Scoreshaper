@@ -648,6 +648,22 @@ public static class EditorKeys
         return exact ?? (key.Length == 1 ? rows.FirstOrDefault(row => row.Ctrl == ctrl && Contains(row, key) && !row.Shift) : null);
     }
 
+    /// <summary>
+    /// Open a song or Save, when the pressed key is the one the given rows have for it; else null. In a box, a drop-down list or the files panel
+    /// (<paramref name="isInBox"/>) only a key with Ctrl or Alt or a function key counts: a plain own key such as W is typed there.
+    /// </summary>
+    public static EditorAction? FileActionOf(IReadOnlyList<EditorKey> rows, string keyName, bool ctrl, bool shift, bool alt, bool isInBox)
+    {
+        var action = Find(rows, keyName, ctrl, shift, alt: alt)?.Action;
+        if (action is not (EditorAction.OpenSong or EditorAction.Save))
+        {
+            return null;
+        }
+
+        bool isFunctionKey = keyName.Length > 1 && keyName[0] == 'F' && char.IsDigit(keyName[1]);
+        return !isInBox || ctrl || alt || isFunctionKey ? action : null;
+    }
+
     /// <summary>The Editor window runs this action itself (it is not a move or an edit of the music): the key works from any part of the Editor. A tool with a key of the roll's scope is run by the roll.</summary>
     public static bool IsRunByWindow(EditorAction action) =>
         RunByWindow.Contains(action) || EditorTools.Registry.ForAction(action) is { Key.Scope: EditorKeyScope.Editor };

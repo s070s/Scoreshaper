@@ -16,18 +16,33 @@ public sealed class RollTapTempo
     private const int MostTaps = 8;
     private const double MillisecondsPerMinute = 60000;
     private const int Decimals = 1;
+    private const int QuarterTicks = 960;
 
     private readonly List<double> taps = [];
 
+    private int firstBeatTicks = QuarterTicks;
+
     public int TapCount => taps.Count;
 
-    /// <summary>A tap at the time; returns the tempo in beats per minute, or null for the first tap of a count (one tap has no gap). The tempo stays inside what a bar may have.</summary>
-    public double? Tap(double nowMilliseconds)
+    /// <summary>The bar of the first tap of this count, where the tapped tempo goes: a playing song moves the cursor on while you tap.</summary>
+    public int FirstBar { get; private set; }
+
+    /// <summary>
+    /// A tap at the time, with the bar the cursor is in and the length of one beat of that bar; returns the tempo in quarter notes per minute, or null for the
+    /// first tap of a count (one tap has no gap). The bar and the beat of the first tap count. The tempo stays inside what a bar may have.
+    /// </summary>
+    public double? Tap(double nowMilliseconds, int bar = 0, int beatTicks = QuarterTicks)
     {
         bool isNewCount = taps.Count > 0 && (nowMilliseconds - taps[^1] > ForgetAfterMilliseconds || nowMilliseconds <= taps[^1]);
         if (isNewCount)
         {
             taps.Clear();
+        }
+
+        if (taps.Count == 0)
+        {
+            FirstBar = bar;
+            firstBeatTicks = beatTicks;
         }
 
         taps.Add(nowMilliseconds);
@@ -42,7 +57,7 @@ public sealed class RollTapTempo
         }
 
         double averageGap = (taps[^1] - taps[0]) / (taps.Count - 1);
-        double tempo = Math.Round(MillisecondsPerMinute / averageGap, Decimals);
+        double tempo = Math.Round(MillisecondsPerMinute / averageGap * firstBeatTicks / QuarterTicks, Decimals);
         return Math.Clamp(tempo, TempoCommand.LowestTempo, TempoCommand.HighestTempo);
     }
 

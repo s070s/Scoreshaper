@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -37,6 +38,7 @@ public sealed class Stage2Marks
     {
         var marks = new Stage2Marks(stage3 ?? Stage3Marks.All);
         marks.ReadSong(score);
+        marks.ReadPedals(score);
         foreach (var track in score.Tracks)
         {
             foreach (var staff in track.Staves)
@@ -115,6 +117,25 @@ public sealed class Stage2Marks
     private bool IsRounded(string name) =>
         name is FastBendName or BuzzRollName or EmptyBeatTextName or EmptyChordName or ThinBarreName
         || stage3Marks.Any(mark => mark.RoundedWhat is not null && mark.Name == name);
+
+    /// <summary>The pedal stretches (from and to) and not the kinds of the marks: an opened song has a Hold where the song has a Down.</summary>
+    private void ReadPedals(Score score)
+    {
+        if (score.Tracks.All(track => track.Staves.All(staff => staff.Bars.All(bar => bar.SustainPedals.Count == 0))))
+        {
+            return;
+        }
+
+        var time = RollTimeMap.From(score);
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            foreach (var span in RollSustainPedals.SpansOf(score, (int)staff.Track.Index, (int)staff.Index, time))
+            {
+                string place = $"t{staff.Track.Index}.s{staff.Index}.pedal{span.Start}";
+                Put(place, "sustain pedal", time.BarAt(span.Start) + 1, $"{span.Start}-{span.End}");
+            }
+        }
+    }
 
     private void Put(string place, string name, int bar, string value)
     {

@@ -116,7 +116,7 @@
       <Button Content="{Binding TempoText}" Command="{Binding ChangeTempoCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
               ToolTip="The tempo at the play line (or the cursor). Click to set a new tempo from this bar on." AutomationProperties.Name="{Binding TempoText, StringFormat='Tempo, {0}'}" />
       <Button Content="Tap" Command="{Binding TapTheTempoCommand}" Focusable="False" Margin="4,0,0,0" VerticalAlignment="Center"
-              ToolTip="Tap to the beat: after two taps the tempo of the cursor's bar is set from your rhythm once you stop." AutomationProperties.Name="Tap tempo" />
+              ToolTip="Tap to the beat: after two taps the tempo of the bar where you began to tap is set from your rhythm once you stop." AutomationProperties.Name="Tap tempo" />
       <!-- Record (FR-N06): plays the song from the cursor and records the MIDI keyboard into the active track; the same button stops the take. -->
       <Button Content="{Binding RecordButtonText}" Command="{Binding ToggleRecordingCommand}" Focusable="False" Margin="12,0,0,0" VerticalAlignment="Center"
               ToolTip="{Binding RecordButtonToolTip}" />

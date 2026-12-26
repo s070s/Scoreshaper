@@ -43,6 +43,12 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<EditorScreen, IReadOnlyList<(string Key, string Text)>>? StartWith { get; init; }
 
     /// <summary>
+    /// The keys of <see cref="StartWith"/> that name the place the tool works on (the bar). Repeat last tool takes these from the song as it is now, and every
+    /// other setting from the last run.
+    /// </summary>
+    public IReadOnlyList<string> PlaceKeys { get; init; } = [];
+
+    /// <summary>
     /// For a dialog whose boxes follow another setting from the song (the Lyrics window's verses follow From bar): called once when the dialog opens, it gives the
     /// function that takes the settings after each change and says which boxes get a new text. Null (the default): no box follows.
     /// </summary>

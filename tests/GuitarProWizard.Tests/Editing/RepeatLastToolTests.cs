@@ -1,5 +1,7 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -56,6 +58,132 @@ public class RepeatLastToolTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    private const string EightBars = "\\title \"T\" . \\track \"A\" :1 1.6 | 2.6 | 3.6 | 4.6 | 5.6 | 6.6 | 7.6 | 8.6 |";
+
+    private static EditorScreen OpenEightBars()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(EightBars), "", SongPlace.New, [], []));
+        screen.Selection.Clear();
+        return screen;
+    }
+
+    // The dialog answers with the settings it opened with, and these over them.
+    private static ToolRunner RunnerWith(TempFolder folder, params (string Key, string Text)[] typed) =>
+        new(new ToolSettingsStore(folder.Path), request => typed.Aggregate(request.Values, (values, entry) => values.With(entry.Key, entry.Text)));
+
+    /// <summary>Runs the tool on bar 1, clicks bar 3 and repeats.</summary>
+    private static EditorScreen RunOnBarOneThenRepeatOnBarThree(string toolId, params (string Key, string Text)[] typed)
+    {
+        using var folder = new TempFolder("repeatplace");
+        var screen = OpenEightBars();
+        var runner = RunnerWith(folder, typed);
+        var first = runner.Run(EditorTools.Registry.ForId(toolId)!, screen);
+        Assert.True(first.Success, first.Message);
+        screen.Selection.Clear();
+        screen.Cursor.GoToBar(2);
+
+        var repeated = runner.Run(Tool(), screen);
+
+        Assert.True(repeated.Success, repeated.Message);
+        Assert.Equal(2, screen.History.UndoSteps);
+        return screen;
+    }
+
+    [Fact]
+    public void Repeat_OfSection_MarksTheCursorsBar_AndLeavesTheFirstMarkerWhereItIs()
+    {
+        var bars = RunOnBarOneThenRepeatOnBarThree("section", ("name", "Verse")).Score.MasterBars;
+
+        Assert.Equal("Verse", bars[0].Section?.Text);
+        Assert.Equal("Verse", bars[2].Section?.Text);
+    }
+
+    [Fact]
+    public void Repeat_OfJump_WorksOnTheCursorsBar()
+    {
+        var bars = RunOnBarOneThenRepeatOnBarThree("jump", ("instruction", JumpCheck.Words(Direction.JumpDaCapo))).Score.MasterBars;
+
+        Assert.True(bars[0].Directions?.Has(Direction.JumpDaCapo));
+        Assert.True(bars[2].Directions?.Has(Direction.JumpDaCapo));
+    }
+
+    [Fact]
+    public void Repeat_OfBarline_WorksOnTheCursorsBar()
+    {
+        var score = RunOnBarOneThenRepeatOnBarThree("barline", ("type", "Double")).Score;
+
+        Assert.True(SetBarlineCommand.IsShownDouble(score, 0));
+        Assert.True(SetBarlineCommand.IsShownDouble(score, 2));
+    }
+
+    [Fact]
+    public void Repeat_OfDeleteBars_TakesAsManyBarsAtTheCursor()
+    {
+        var score = RunOnBarOneThenRepeatOnBarThree("delete-bars-from-ruler", ("count", "2")).Score;
+
+        // Bars 1 and 2 went first; then bars 3 and 4 of what was left (the old bars 5 and 6).
+        Assert.Equal([3d, 4d, 7d, 8d], ScoreFacts.AllNotes(score).Select(note => note.Fret));
+    }
+
+    [Fact]
+    public void Repeat_OfPickupBar_AsksItsQuestionAgain_AndNoChangesNothing()
+    {
+        using var folder = new TempFolder("repeatpickup");
+        var screen = Open();
+        int asked = 0;
+        bool answer = true;
+        var runner = RunnerWith(folder, ("pickup", "4"));
+        runner.Confirm = (_, _) =>
+        {
+            asked++;
+            return answer;
+        };
+        Assert.True(runner.Run(EditorTools.Registry.ForId("pickup-bar")!, screen).Success);
+        Assert.True(screen.Undo().Success);
+        answer = false;
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        runner.Run(Tool(), screen);
+
+        Assert.Equal(2, asked);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void AViewLineAndThePieceDialogOfAPaste_DoNotBecomeTheLastTool()
+    {
+        using var folder = new TempFolder("repeatview");
+        var screen = OpenEightBars();
+        var runner = RunnerWith(folder);
+        var barline = EditorTools.Registry.ForId("barline")!;
+        Assert.True(runner.Run(EditorTools.Registry.ForId("section")!, screen).Success);
+        var view = new EditorTool("view-toggle", "View", barline.Group, barline.Key, (_, _) => EditResult.Done([])) { Needs = ToolNeeds.Song };
+
+        runner.Run(view, screen);
+        PastePieceChooser.Choose([new DrumPiece("Snare", 38)], runner, screen);
+
+        Assert.Equal("section", runner.Last.Last?.ToolId);
+    }
+
+    [Fact]
+    public void AfterTheChordBox_NoToolIsLeftToRepeat()
+    {
+        using var folder = new TempFolder("repeatchordbox");
+        var screen = Open();
+        var runner = RunnerWith(folder);
+        runner.ShowChordBox = state =>
+        {
+            state.Name = "em";
+            state.FillFromNotes();
+            return true;
+        };
+        runner.Last.Record("section", ToolValues.Defaults(SectionTool.Fields));
+
+        Assert.True(runner.Run(EditorTools.Registry.ForAction(EditorAction.ChordBox)!, screen).Success);
+
+        Assert.Null(runner.Last.Last);
     }
 
     [Fact]

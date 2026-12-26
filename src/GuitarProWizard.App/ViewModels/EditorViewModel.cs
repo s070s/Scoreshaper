@@ -1940,8 +1940,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         editorSettings().SpeedTrainerTopPercent = top.Value;
         saveSettings();
-        PlayLoops = true;
-        Play(atLoopStart: true, withTrainer: new SpeedTrainer(PlaySpeedPercent, top.Value));
+        // Loop goes on without PianoRoll.PrepareLoop, so the trainer never stores a stretch as the song's loop.
+        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = true);
+        var range = transport.TrainerRange(ShowsRoll ? PianoRoll.TimeSelection : null);
+        Play(timeSelection: range, withTrainer: new SpeedTrainer(PlaySpeedPercent, top.Value));
     }
 
     /// <summary>The loop was set, moved or cleared (the Play menu, the right-click menu, the roll's ruler or an edit that moved bars): the band, the roll's flags and a loop that plays follow it.</summary>

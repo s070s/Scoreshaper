@@ -310,7 +310,7 @@ public sealed partial class PianoRollViewModel
         return EditResult.Done([]);
     }
 
-    /// <summary>A tap: the tempo shows at once, and is set on the cursor's bar when the tapping has stopped for a moment.</summary>
+    /// <summary>A tap: the tempo shows at once, and is set on the bar of the first tap when the tapping has stopped for a moment.</summary>
     EditResult IRollViewHost.TapTempo()
     {
         if (Model is null)
@@ -318,7 +318,8 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(NoRollShown);
         }
 
-        if (tapTempo.Tap(Environment.TickCount64) is not { } tempo)
+        int bar = Model.Time.BarAt(CursorTick());
+        if (tapTempo.Tap(Environment.TickCount64, bar, Model.Time.BeatTicks(bar)) is not { } tempo)
         {
             host.ShowNotice("Tap tempo: keep tapping T or the Tap button to the beat.");
             return EditResult.Done([]);
@@ -360,7 +361,7 @@ public sealed partial class PianoRollViewModel
         }
 
         tapTempo.Reset();
-        host.ApplyRollTempo(new TempoCommand(Model.Time.BarAt(CursorTick()), tappedTempo));
+        host.ApplyRollTempo(new TempoCommand(tapTempo.FirstBar, tappedTempo));
     }
 
     /// <summary>The Tap button next to the tempo: the same tap as the Tap tempo line of the menus.</summary>

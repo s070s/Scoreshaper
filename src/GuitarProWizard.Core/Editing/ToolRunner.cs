@@ -191,6 +191,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             BeforeTrial?.Invoke();
         }
 
+        var before = SongState.Of(screen);
         var trial = new ToolTrial(screen, tool);
         var chosen = ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
         {
@@ -213,13 +214,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
-        if (tool.Question?.Invoke(chosen) is var (question, button) && !Confirm(question, button))
-        {
-            trial.Cancel();
-            return EditResult.Done([]);
-        }
-
-        if (tool.QuestionAbout?.Invoke(screen, chosen) is var (songQuestion, songButton) && !Confirm(songQuestion, songButton))
+        if (!IsConfirmed(tool, screen, chosen))
         {
             trial.Cancel();
             return EditResult.Done([]);
@@ -229,7 +224,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         lastChosen = chosen;
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)
         {
-            RecordIfSongChanged(tool, chosen);
+            RecordIfRepeatable(tool, chosen, screen, before);
             return kept;
         }
 
@@ -255,7 +250,41 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingToRepeat);
         }
 
-        return IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, last.Values);
+        if (IsMissingSelection(tool, screen))
+        {
+            return EditResult.Refused(NothingSelected);
+        }
+
+        var values = OnThePlaceOfNow(tool, screen, last.Values);
+        return IsConfirmed(tool, screen, values) ? RunWith(tool, screen, values) : EditResult.Done([]);
+    }
+
+    /// <summary>The settings of the last run, with the place (the bar) taken from the song as it is now, as a normal run of the tool would start.</summary>
+    private static ToolValues OnThePlaceOfNow(EditorTool tool, EditorScreen screen, ToolValues values)
+    {
+        if (tool.PlaceKeys.Count == 0)
+        {
+            return values;
+        }
+
+        var place = (tool.StartWith?.Invoke(screen) ?? []).Where(start => tool.PlaceKeys.Contains(start.Key));
+        return place.Aggregate(values, (current, start) => current.With(start.Key, start.Text));
+    }
+
+    /// <summary>Asks the tool's questions about these settings; false when one is answered with no.</summary>
+    private bool IsConfirmed(EditorTool tool, EditorScreen screen, ToolValues values)
+    {
+        if (tool.Question?.Invoke(values) is var (question, button) && !Confirm(question, button))
+        {
+            return false;
+        }
+
+        if (tool.QuestionAbout?.Invoke(screen, values) is var (songQuestion, songButton) && !Confirm(songQuestion, songButton))
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private void OnShowsChangeSet(bool isOn)
@@ -278,7 +307,20 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(problem);
         }
 
-        return ShowChordBox(state) ? ChordBoxTool.Write(screen, state) : EditResult.Done([]);
+        if (!ShowChordBox(state))
+        {
+            return EditResult.Done([]);
+        }
+
+        var lastStep = screen.History.LastCommand;
+        var result = ChordBoxTool.Write(screen, state);
+        // The Chord box cannot be repeated, so after it there is no "last tool": an older one would be a surprise.
+        if (!ReferenceEquals(screen.History.LastCommand, lastStep))
+        {
+            Last.Clear();
+        }
+
+        return result;
     }
 
     /// <summary>The Find scale of selection window: it lists the best scales for the selected notes. Nothing in the song changes.</summary>
@@ -314,10 +356,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
     private EditResult RunWith(EditorTool tool, EditorScreen screen, ToolValues values)
     {
+        var before = SongState.Of(screen);
         var result = tool.RunAsking is { } runAsking ? runAsking(screen, values, AskKeepFrets) : tool.Run(screen, values);
         if (result.Success)
         {
-            RecordIfSongChanged(tool, values);
+            RecordIfRepeatable(tool, values, screen, before);
         }
 
         return result;
@@ -325,11 +368,19 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
     private bool AskKeepFrets(string question) => Confirm(question, "Keep the frets");
 
-    private void RecordIfSongChanged(EditorTool tool, ToolValues values)
+    /// <summary>A run that added no undo step and left the selection alone (a view, playback or file line) is not one to repeat: the last tool stays.</summary>
+    private void RecordIfRepeatable(EditorTool tool, ToolValues values, EditorScreen screen, SongState before)
     {
-        if (tool.ChangesSong?.Invoke(values) ?? true)
+        bool hasChanged = !ReferenceEquals(screen.History.LastCommand, before.LastStep) || !screen.Selection.Items.SequenceEqual(before.Selected);
+        if (hasChanged && (tool.ChangesSong?.Invoke(values) ?? true))
         {
             Last.Record(tool.Id, values);
         }
+    }
+
+    /// <summary>What a run of a tool may change that makes it worth repeating: the last undo step and the selection.</summary>
+    private sealed record SongState(IEditCommand? LastStep, IReadOnlyList<SelectedItem> Selected)
+    {
+        public static SongState Of(EditorScreen screen) => new(screen.History.LastCommand, screen.Selection.Items);
     }
 }

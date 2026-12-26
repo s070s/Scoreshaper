@@ -227,6 +227,30 @@ public class PianoRollPlaybackTests : IDisposable
     }
 
     [Fact]
+    public void Tap_AtAMovingBar_KeepsTheBarOfTheFirstTap_AndANewCountTakesItsOwn()
+    {
+        var tap = new RollTapTempo();
+        tap.Tap(0, bar: 0);
+        tap.Tap(500, bar: 1);
+        double? tempo = tap.Tap(1000, bar: 2);
+
+        Assert.Equal(120, tempo);
+        Assert.Equal(0, tap.FirstBar);
+        tap.Tap(1000 + RollTapTempo.ForgetAfterMilliseconds + 1, bar: 4);
+        Assert.Equal(4, tap.FirstBar);
+    }
+
+    [Fact]
+    public void Tap_CountsOneTapAsTheBeatOfTheFirstBar()
+    {
+        var tap = new RollTapTempo();
+        // A 6/8 beat is a dotted quarter (1440 ticks): a beat every second is 90 quarter notes a minute.
+        tap.Tap(0, bar: 0, beatTicks: 1440);
+
+        Assert.Equal(90, tap.Tap(1000, bar: 1, beatTicks: 960));
+    }
+
+    [Fact]
     public void Tap_StaysInsideTheTemposABarMayHave()
     {
         var fast = new RollTapTempo();

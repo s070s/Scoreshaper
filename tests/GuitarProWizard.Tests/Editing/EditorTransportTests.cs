@@ -670,6 +670,61 @@ public class EditorTransportTests : IDisposable
         Assert.Equal(0, shapesWhenHeard);
     }
 
+    // ----- The speed trainer's stretch -----
+
+    private static readonly string TwelveBars = string.Concat(Enumerable.Repeat(":4 1.6 1.6 1.6 1.6 | ", 12));
+
+    [Fact]
+    public void TrainerRange_IsTheLoop_ElseTheSelection_ElseTheWholeSong_AlsoWithTheCursorInTheMiddle()
+    {
+        var (screen, transport) = Open(TwelveBars);
+        screen.Cursor.GoToBar(5);
+        screen.Selection.Clear();
+        Assert.Equal(Bars(0, 12), transport.TrainerRange(null));
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 4, 7);
+        Assert.Equal(Bars(4, 4), transport.TrainerRange(null));
+        Assert.Equal(Bars(4, 4), transport.TrainerRange(null));
+        Assert.Null(screen.Loop);
+
+        screen.SetLoop(Bars(8, 4));
+        Assert.Equal(Bars(8, 4), transport.TrainerRange(null));
+    }
+
+    [Fact]
+    public void TrainerRange_ALoopOverTheWholeSongGivesWayToASelection_AndTheRollsTimeSelectionCounts()
+    {
+        var (screen, transport) = Open(TwelveBars);
+        screen.Selection.Clear();
+        screen.SetLoop(Bars(0, 12));
+        Assert.Equal(Bars(0, 12), transport.TrainerRange(null));
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 4, 7);
+        Assert.Equal(Bars(4, 4), transport.TrainerRange(null));
+        Assert.Equal(Bars(1, 2), transport.TrainerRange(Bars(1, 2)));
+    }
+
+    [Fact]
+    public void TrainerRange_OneSelectedBeatIsTheWholeSong_AndAGraceNoteShortensNothing()
+    {
+        var (screen, transport) = Open(":4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 3.6{gr} 1.6 |");
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        screen.Selection.SelectNotes([beats[1].Notes[0]]);
+        Assert.Equal(Bars(0, 2), transport.TrainerRange(null));
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        Assert.Equal(Bars(0, 1), transport.TrainerRange(null));
+    }
+
+    [Fact]
+    public void TheSpeedTrainer_SwitchesLoopOnWithoutStoringALoop()
+    {
+        string method = AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), "private void OpenSpeedTrainer(");
+
+        Assert.Contains("TrainerRange(", method);
+        Assert.DoesNotContain("PlayLoops = true;\n        Play(", method);
+    }
+
     // ----- Playing again after an edit -----
 
     private static RollTimeRange Bars(int first, int count) => new(first * 3840L, (first + count) * 3840L);

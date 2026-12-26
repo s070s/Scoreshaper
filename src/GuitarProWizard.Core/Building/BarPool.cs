@@ -28,6 +28,8 @@ public sealed class BarPool
         NoteCounts = Template.Tracks.Select(CountNotesPerBar).ToList();
         SoundsAtBarStart = Template.Tracks.Select(SoundCarrier.ReadSoundsAtBarStarts).ToList();
         PlayedBars = Template.Tracks.Select(track => track.Staves.Select(SimileWriter.FindPlayedBars).ToArray()).ToList();
+        PedalDownAtBarStarts = Template.Tracks.Select(track => track.Staves.Select(Editing.PedalCuts.DownAtBarStarts).ToArray()).ToList();
+        PedalLiftsInBars = Template.Tracks.Select(track => track.Staves.Select(Editing.PedalCuts.LiftsInBars).ToArray()).ToList();
         RepeatStarts = Analysis.RepeatBlockFinder.FindStartOfEachEnd(BarInfos);
         ClosedRepeatStarts = RepeatStarts.Values.ToHashSet();
         PickupLengths = Template.MasterBars.Where(masterBar => masterBar.IsAnacrusis)
@@ -53,6 +55,12 @@ public sealed class BarPool
     /// "repeat the previous bar" the bar it repeats.
     /// </summary>
     public IReadOnlyList<int[][]> PlayedBars { get; }
+
+    /// <summary>PedalDownAtBarStarts[track][staff][bar] = the sustain pedal is down when the bar starts; one entry past the last bar is up.</summary>
+    internal IReadOnlyList<bool[][]> PedalDownAtBarStarts { get; }
+
+    /// <summary>PedalLiftsInBars[track][staff][bar] = the sustain pedal is lifted somewhere in the bar.</summary>
+    internal IReadOnlyList<bool[][]> PedalLiftsInBars { get; }
 
     /// <summary>For each bar with a repeat end: the bar its repeat begins on.</summary>
     public IReadOnlyDictionary<int, int> RepeatStarts { get; }

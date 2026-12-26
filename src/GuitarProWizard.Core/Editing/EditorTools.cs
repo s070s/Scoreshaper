@@ -1522,6 +1522,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = LyricsTool.Fields,
             StartWith = LyricsTool.StartWith,
+            PlaceKeys = [LyricsTool.BarKey],
             Following = LyricsTool.FollowFromBar,
             Preview = LyricsTool.Preview,
             ForgottenKeys = LyricsTool.ForgottenKeys,
@@ -1625,6 +1626,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = JumpTool.Fields,
             StartWith = JumpTool.StartWith,
+            PlaceKeys = [JumpTool.BarKey],
             ForgottenKeys = JumpTool.ForgottenKeys,
         })
         // Track clef and Change clef at this bar: the clef a track starts with, and a clef change from a bar on (treble, treble 8vb or 8va, bass, alto, tenor); the sound never changes. Their lines are in the Bar menu (the Track menu is full); no keys.
@@ -1644,6 +1646,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = ClefTool.BarFields,
             StartWith = ClefTool.StartWithBar,
+            PlaceKeys = [ClefTool.BarKey],
             ForgottenKeys = ClefTool.ForgottenKeys,
         })
         // Tempo: the tempo of the cursor's bar, 20 to 400 beats per minute (a quarter note), or "Same as the bar before" to take it off (not on the first bar). The one tempo command of the score, the piano roll and the lists below. Its line is in the Bar menu and the right-click menu; its key (Ctrl+M) is the old Tempo key. One undo step.
@@ -1695,6 +1698,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = BarlineTool.Fields,
             StartWith = BarlineTool.StartWith,
+            PlaceKeys = [BarlineTool.BarKey],
             ForgottenKeys = BarlineTool.ForgottenKeys,
         })
         // Bar numbers: every bar, the first bar of each line, or never, for the sheet and the print. Its line is in the View menu; no key.
@@ -1735,6 +1739,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = SectionTool.Fields,
             StartWith = SectionTool.StartWith,
+            PlaceKeys = [SectionTool.BarKey],
             ForgottenKeys = SectionTool.ForgottenKeys,
         })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
@@ -1789,6 +1794,7 @@ public static class EditorTools
             Fields = RollBarTools.TimeSignatureFields,
             ForgottenKeys = RollBarTools.ForgottenKeys,
             StartWith = RollBarTools.StartWith,
+            PlaceKeys = [RollBarTools.BarKey],
         })
         .Register(new EditorTool("key-signature-from-bar", "Bar key signature", BarTools.Group,
             RollNoKey(EditorAction.KeySignatureFromBar, "Set a key signature from a bar on, until the next change"),
@@ -1798,6 +1804,7 @@ public static class EditorTools
             Fields = RollBarTools.KeySignatureFields,
             ForgottenKeys = RollBarTools.ForgottenKeys,
             StartWith = RollBarTools.StartWith,
+            PlaceKeys = [RollBarTools.BarKey],
         })
         .Register(new EditorTool("insert-bars-from-ruler", "Insert bars", BarTools.Group,
             RollNoKey(EditorAction.InsertBarsFromRuler, "Put empty bars in every track before a bar"),
@@ -1807,6 +1814,7 @@ public static class EditorTools
             Fields = RollBarTools.InsertFields,
             ForgottenKeys = RollBarTools.ForgottenKeys,
             StartWith = RollBarTools.StartWith,
+            PlaceKeys = [RollBarTools.BarKey],
             Preview = RollBarTools.PreviewInsert,
         })
         .Register(new EditorTool("delete-bars-from-ruler", "Delete bars", BarTools.Group,
@@ -1817,6 +1825,7 @@ public static class EditorTools
             Fields = RollBarTools.DeleteFields,
             ForgottenKeys = RollBarTools.DeleteForgottenKeys,
             StartWith = RollBarTools.StartDeleteWith,
+            PlaceKeys = [RollBarTools.BarKey],
             Preview = RollBarTools.PreviewDelete,
         })
         // Piano roll help (FR-P11): a searchable list of the roll's keys and mouse gestures. Opens a list only; no song change, no undo step.

@@ -52,6 +52,8 @@ public static class PartFixer
             Editing.BarLayout.SetStarts(part);
         }
 
+        MendPedals(part, sourceBars, trackIndexes, pool);
+
         // A tie out of the last bar would point into the song the bars came from, and the MIDI writer would hold it past the end.
         ClearTiesAcrossGap(part, sourceBars.Count);
         DropTiesWithoutTheirNote(part, sourceBars);
@@ -66,6 +68,38 @@ public static class PartFixer
         }
 
         RepeatFixer.CloseBrokenRepeats(part, sourceBars, pool, warnings);
+    }
+
+    /// <summary>A pedal that goes on over a gap, or starts or ends in bars that are not in the part, gets its marks at the gap, the part's start and its end.</summary>
+    private static void MendPedals(Score part, IReadOnlyList<int> sourceBars, IReadOnlyList<int> trackIndexes, BarPool pool)
+    {
+        for (int position = 0; position <= sourceBars.Count; position++)
+        {
+            if (position == sourceBars.Count || StartsAfterGap(sourceBars, position))
+            {
+                MendPedalsAt(part, position, sourceBars, trackIndexes, pool);
+            }
+        }
+    }
+
+    private static void MendPedalsAt(Score part, int position, IReadOnlyList<int> sourceBars, IReadOnlyList<int> trackIndexes, BarPool pool)
+    {
+        // The song bars on the two sides of the cut: the one after the bar before it, and the one that now follows.
+        int cutFrom = position > 0 ? sourceBars[position - 1] + 1 : 0;
+        int? cutTo = position < sourceBars.Count ? sourceBars[position] : null;
+        for (int partTrack = 0; partTrack < trackIndexes.Count; partTrack++)
+        {
+            var staves = part.Tracks[partTrack].Staves;
+            for (int staff = 0; staff < staves.Count; staff++)
+            {
+                var isDown = pool.PedalDownAtBarStarts[trackIndexes[partTrack]][staff];
+                var lifts = pool.PedalLiftsInBars[trackIndexes[partTrack]][staff];
+                bool wasLifted = cutTo > cutFrom && lifts.AsSpan(cutFrom, cutTo.Value - cutFrom).Contains(true);
+                var before = position > 0 ? staves[staff].Bars[position - 1] : null;
+                var after = cutTo is null ? null : staves[staff].Bars[position];
+                Editing.PedalCuts.Mend(before, after, isDown[cutFrom], cutTo is { } next && isDown[next], wasLifted);
+            }
+        }
     }
 
     /// <summary>

@@ -134,32 +134,29 @@ public partial class PianoRollView : UserControl
         return row is not null && row.Shift == (modifiers == ModifierKeys.Shift) && model.RunRollKey(row);
     }
 
+    /// <summary>Ctrl+Up and Ctrl+Down are the roll's own; zoom, Select all, Copy, Cut and Paste have the keys of the Editor's key list, so own keys work here too.</summary>
     private static bool HandleControlKey(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Control)
+        var modifiers = Keyboard.Modifiers;
+        if (modifiers == ModifierKeys.Control && eventArgs.Key is Key.Up or Key.Down)
         {
-            return false;
+            return model.MoveByOctave(eventArgs.Key == Key.Up ? 1 : -1);
         }
 
-        switch (eventArgs.Key)
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        var action = RollEditorKeys.OwnActionOf(EditorKeys.All, keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt));
+        switch (action)
         {
-            case Key.OemPlus or Key.Add:
-                model.ZoomTime(true);
+            case EditorAction.ZoomIn or EditorAction.ZoomOut:
+                model.ZoomTime(action == EditorAction.ZoomIn);
                 return true;
-            case Key.OemMinus or Key.Subtract:
-                model.ZoomTime(false);
-                return true;
-            case Key.Up:
-                return model.MoveByOctave(1);
-            case Key.Down:
-                return model.MoveByOctave(-1);
-            case Key.A:
+            case EditorAction.SelectAll:
                 return model.SelectAllNotes();
-            case Key.C:
+            case EditorAction.Copy:
                 return model.CopyNotes();
-            case Key.X:
+            case EditorAction.Cut:
                 return model.CutNotes();
-            case Key.V:
+            case EditorAction.Paste:
                 return model.PasteNotes(null);
             default:
                 return false;

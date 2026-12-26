@@ -1463,6 +1463,35 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
+    /// The keys of Open a song and Save as the key list has them, run as their menu lines run. They work from a box, a list or the files panel too
+    /// when they have Ctrl or Alt or are a function key (<see cref="EditorKeys.FileActionOf"/>).
+    /// </summary>
+    internal bool RunFileKey(KeyEventArgs eventArgs)
+    {
+        if (Model is null)
+        {
+            return false;
+        }
+
+        var modifiers = Keyboard.Modifiers;
+        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        bool isInBox = FocusedControl.TakesKeysItself() || IsInSongTree(Keyboard.FocusedElement);
+        var action = EditorKeys.FileActionOf(EditorKeys.All, keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt), isInBox);
+        if (action is null)
+        {
+            return false;
+        }
+
+        ICommand command = action == EditorAction.OpenSong ? Model.OpenSongCommand : Model.SaveCommand;
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// F6 and Shift+F6 move between the files panel, the toolbar, the check bar, the music, the fretboard and percussion panes, the track strip and the side panel, so the keyboard reaches every
     /// part (Tab inside the music switches tab and staff). A panel that is hidden is left out.
     /// </summary>
@@ -1486,7 +1515,7 @@ public partial class EditorView : UserControl
         bool isPartKey = eventArgs.Key == Key.F6 && (Keyboard.Modifiers & ~ModifierKeys.Shift) == ModifierKeys.None;
         if (!isPartKey)
         {
-            eventArgs.Handled = RunRollKey(eventArgs) || RunWindowKey(eventArgs);
+            eventArgs.Handled = RunRollKey(eventArgs) || RunFileKey(eventArgs) || RunWindowKey(eventArgs);
             return;
         }
 

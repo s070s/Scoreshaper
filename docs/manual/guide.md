@@ -883,8 +883,9 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
 - Where a tool uses chance (**Humanize**, **Randomize**, **Random pattern**, **Polymeter**, random **Chord to arpeggio**), the
   row **Random pattern number** has a **New random** button. **New random** puts a new number in the box. The same number on the same notes always gives the
   same result, so you can come back to a result you liked.
-- **Repeat last tool** (**Ctrl+6**) runs the tool you used last again, with the same settings, on the notes selected now, and
-  without a dialog. It is off, with a tooltip, until a tool has run. A tool you cancelled or that was refused does not count.
+- **Repeat last tool** (**Ctrl+6**) runs the last tool that changed the song or the selection again, with the same settings, on the notes selected now;
+  a tool that works on a bar takes the bar of the cursor. A tool that asks a question asks it again, else there is no dialog. It is off, with a tooltip, until
+  a tool has run. Showing or hiding something, playing and saving do not count, and neither does a tool you cancelled or that was refused.
 - Every tool is **one undo step**: **Ctrl+Z** takes the whole change back. The tools that only select have no undo step.
 - The pitch tools (**Transpose**, **Remap to scale**, **Remap pitches**, **Transpose diatonically**, **Mirror pitches**, **Reverse pitch only**,
   **Rotate pitches**, **Harmonize** and **Randomize** pitch) work on tracks with and without strings, such as a piano. Without strings a chord has each pitch
@@ -1382,7 +1383,7 @@ preview. **Follow** scrolls with the play line again after you scrolled away. Un
 
 **Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again. The loop, **Play selection** and an export of selected bars play only the chosen bars; where endings or jumps mean the song never plays them one after the other, a sentence says so (choose other bars, or switch **Play repeats** off). a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round, and rests at its end are played out before it goes round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band, then press **Esc**, or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. Bars inserted or deleted in a song shown without the piano roll end the loop.
 
-**Speed trainer…** (the **Play** menu, no key) opens a small window for the top speed (100 at first, 50 to 150, remembered). **Start** then loops the loop (or the selection, or the whole song) from its start at the speed shown in the speed list, and each time round is 5% faster, up to the top speed, where the loop goes on. The status line says each new speed. The count-in comes only before the first time round. Choosing a speed by hand, or any other play, ends the trainer.
+**Speed trainer…** (the **Play** menu, no key) opens a small window for the top speed (100 at first, 50 to 150, remembered). **Start** then loops the loop (or the selection of more than one beat, in the piano roll also the time selection, or the whole song) from its start at the speed shown in the speed list, and each time round is 5% faster, up to the top speed, where the loop goes on. The status line says each new speed. The count-in comes only before the first time round. Choosing a speed by hand, or any other play, ends the trainer.
 
 Right of the play row a small text reads the place of the play line, for example **Bar 12 beat 3  1:42**: the bar, the beat and the time that has gone at the speed you chose (at 50% the time runs twice as long as the song's own time). While nothing plays it shows the cursor's bar and beat. In the score the tempo of that bar (**120 BPM**) shows next to it. Both follow the speed list.
 
@@ -2227,7 +2228,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Piano roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
   starts at its first beat; with a loop on, a bar behind the loop plays to the end of the song without it), **Metronome volume** (0 to 100% of the usual click, for
   the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap to
-  the beat, and when you stop for a moment the tempo of the cursor's bar is set from your taps, as one undo step), **Keyboard piano**,
+  the beat, and when you stop for a moment the tempo of the bar where you began to tap is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
 - **Piano roll view**: **Piano roll help**, **Open in piano roll**, **Hide empty rows**, **Likeliest keys**, **Fold to scale**, **Curve points**,
   **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**

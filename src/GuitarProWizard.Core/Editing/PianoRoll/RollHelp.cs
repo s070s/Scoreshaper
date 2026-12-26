@@ -12,20 +12,27 @@ public static class RollHelp
     public const string MouseGroup = "Piano roll: mouse";
 
     /// <summary>
-    /// The roll's Ctrl keys, which the roll handles in its own code (PianoRollView) and so have no row in <see cref="EditorKeys"/>;
-    /// Ctrl+D is an Editor-scope row already. They sit with the roll's other keys in the Shortcuts window.
+    /// The keys the roll runs on itself (PianoRollView) and so have no row of the roll's scope: the Editor's keys for Select all, Copy, Cut, Paste and Zoom
+    /// as they are now, and the fixed Ctrl+Up and Ctrl+Down. They sit with the roll's other keys in the Shortcuts window.
     /// </summary>
-    public static readonly IReadOnlyList<ShortcutRow> CtrlKeyRows =
-    [
-        new(EditorKeys.RollGroup, "Select all the notes of the track", "Ctrl+A"),
-        new(EditorKeys.RollGroup, "Copy the selected notes", "Ctrl+C"),
-        new(EditorKeys.RollGroup, "Cut the selected notes", "Ctrl+X"),
-        new(EditorKeys.RollGroup, "Paste the copied notes at the cursor", "Ctrl+V"),
-        new(EditorKeys.RollGroup, "Move the selected notes up an octave", "Ctrl+Up"),
-        new(EditorKeys.RollGroup, "Move the selected notes down an octave", "Ctrl+Down"),
-        new(EditorKeys.RollGroup, "Zoom in time", "Ctrl+Plus"),
-        new(EditorKeys.RollGroup, "Zoom out in time", "Ctrl+Minus"),
-    ];
+    public static IReadOnlyList<ShortcutRow> CtrlKeyRows => CtrlKeyRowsOf(EditorKeys.All);
+
+    /// <summary><see cref="CtrlKeyRows"/> with the key words of these rows of the key list.</summary>
+    public static IReadOnlyList<ShortcutRow> CtrlKeyRowsOf(IReadOnlyList<EditorKey> rows)
+    {
+        string KeyOf(EditorAction action) => EditorKeys.ShortcutOf(rows.First(row => row.Action == action));
+        return
+        [
+            new(EditorKeys.RollGroup, "Select all the notes of the track", KeyOf(EditorAction.SelectAll)),
+            new(EditorKeys.RollGroup, "Copy the selected notes", KeyOf(EditorAction.Copy)),
+            new(EditorKeys.RollGroup, "Cut the selected notes", KeyOf(EditorAction.Cut)),
+            new(EditorKeys.RollGroup, "Paste the copied notes at the cursor", KeyOf(EditorAction.Paste)),
+            new(EditorKeys.RollGroup, "Move the selected notes up an octave", "Ctrl+Up"),
+            new(EditorKeys.RollGroup, "Move the selected notes down an octave", "Ctrl+Down"),
+            new(EditorKeys.RollGroup, "Zoom in time", KeyOf(EditorAction.ZoomIn)),
+            new(EditorKeys.RollGroup, "Zoom out in time", KeyOf(EditorAction.ZoomOut)),
+        ];
+    }
 
     /// <summary>The gestures of the mouse in the roll, in the order the guide tells them.</summary>
     public static readonly IReadOnlyList<ShortcutRow> MouseRows =

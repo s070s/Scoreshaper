@@ -35,6 +35,28 @@ public class RollEditorKeysTests
         Assert.Empty(dead);
     }
 
+    [Fact]
+    public void TheRollsOwnActions_FollowTheOwnKeys_AlsoOneWithoutCtrl()
+    {
+        var rows = EditorKeyOverrides.Apply(EditorKeys.Defaults, new Dictionary<string, string> { ["Copy"] = "Ctrl+Alt+K", ["ZoomIn"] = "K" });
+
+        Assert.Equal(EditorAction.Copy, RollEditorKeys.OwnActionOf(rows, "K", ctrl: true, shift: false, alt: true));
+        Assert.Null(RollEditorKeys.OwnActionOf(rows, "C", ctrl: true, shift: false, alt: false));
+        Assert.Equal(EditorAction.ZoomIn, RollEditorKeys.OwnActionOf(rows, "K", ctrl: false, shift: false, alt: false));
+        Assert.Equal(EditorAction.ZoomOut, RollEditorKeys.OwnActionOf(rows, "OemMinus", ctrl: true, shift: false, alt: false));
+        Assert.Null(RollEditorKeys.OwnActionOf(rows, "S", ctrl: true, shift: false, alt: false));
+    }
+
+    [Fact]
+    public void TheShortcutsOfTheRollsOwnActions_SayTheOwnKeys()
+    {
+        var rows = EditorKeyOverrides.Apply(EditorKeys.Defaults, new Dictionary<string, string> { ["Copy"] = "Ctrl+Alt+K" });
+
+        var captions = RollHelp.CtrlKeyRowsOf(rows).Select(line => line.Caption).ToList();
+
+        Assert.Equal(["Ctrl+A", "Ctrl+Alt+K", "Ctrl+X", "Ctrl+V", "Ctrl+Up", "Ctrl+Down", "Ctrl+Plus", "Ctrl+Minus"], captions);
+    }
+
     [Theory]
     [InlineData(EditorAction.GoToBar)]
     [InlineData(EditorAction.SongEnd)]

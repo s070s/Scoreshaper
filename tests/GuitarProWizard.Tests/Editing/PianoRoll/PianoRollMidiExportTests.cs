@@ -106,6 +106,44 @@ public class PianoRollMidiExportTests
         Assert.Contains((Quarter + 30L + 240, WheelCentre + 1024), wheel);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OfALegatoSlide_OnlyTheSelectedEndIsWritten_AsAPlainNote(int selected)
+    {
+        using var rig = new RollSaveRig("\\track \"Lead\" :4 5.3{sl} 7.3 r r |");
+
+        byte[] midi = Export(rig, Items(rig, 0, selected), Options());
+
+        var note = Assert.Single(RollSaveRig.MidiNotes(midi));
+        Assert.Equal((selected * Quarter, Quarter), (note.Time, note.Length));
+        Assert.All(WheelOf(midi), point => Assert.Equal(WheelCentre, point.Value));
+    }
+
+    [Fact]
+    public void WithoutTheStartOfALegatoSlideInTheMiddleBar_ItsTargetIsStillInTheFile()
+    {
+        using var rig = new RollSaveRig("\\track \"Lead\" :1 r | :4 5.3 7.3 9.3{sl} 7.3 | :1 r");
+        List<SelectedItem> allButTheStart = [.. new[] { (0, 0), (1, 0), (1, 1), (1, 3), (2, 0) }
+            .Select(place => new SelectedItem(new BeatPosition(0, 0, place.Item1, 0, place.Item2), null))];
+
+        byte[] midi = Export(rig, allButTheStart, Options());
+
+        var times = RollSaveRig.MidiNotes(midi).Select(note => note.Time);
+        Assert.Equal([4 * Quarter, 5 * Quarter, 7 * Quarter], times);
+    }
+
+    [Fact]
+    public void ASelectedNoteAfterAGraceNoteOfAnUnselectedBeat_StartsOnTheBeatWithItsFullLength()
+    {
+        using var rig = new RollSaveRig("\\track \"Lead\" :4 0.6 3.6{gr} 2.6 r r |");
+
+        byte[] midi = Export(rig, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 2), null)], Options());
+
+        var note = Assert.Single(RollSaveRig.MidiNotes(midi));
+        Assert.Equal((Quarter, Quarter), (note.Time, note.Length));
+    }
+
     // ----- FR-O03: a time range -----
 
     [Fact]

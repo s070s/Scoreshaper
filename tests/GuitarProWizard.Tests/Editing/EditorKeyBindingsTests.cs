@@ -15,6 +15,35 @@ public class EditorKeyBindingsTests
 
     private static EditorKey FirstRow(IReadOnlyList<EditorKey> rows, EditorAction action) => rows.First(row => row.Action == action);
 
+    [Theory]
+    [InlineData("S", false, EditorAction.Save)]
+    [InlineData("S", true, EditorAction.Save)]
+    [InlineData("O", true, EditorAction.OpenSong)]
+    public void TheStandardFileKeys_WorkAlsoInABox(string key, bool isInBox, EditorAction expected) =>
+        Assert.Equal(expected, EditorKeys.FileActionOf(EditorKeys.Defaults, key, true, false, false, isInBox));
+
+    [Fact]
+    public void AnOwnSaveKey_Saves_TheOldOneNoLongerDoes_AndAPlainOneIsTypedInABox()
+    {
+        var rows = RowsOf(new() { ["Save"] = "W", ["OpenSong"] = "F5" });
+
+        Assert.Equal(EditorAction.Save, EditorKeys.FileActionOf(rows, "W", false, false, false, isInBox: false));
+        Assert.Null(EditorKeys.FileActionOf(rows, "W", false, false, false, isInBox: true));
+        Assert.Null(EditorKeys.FileActionOf(rows, "S", true, false, false, isInBox: false));
+        Assert.Equal(EditorAction.OpenSong, EditorKeys.FileActionOf(rows, "F5", false, false, false, isInBox: true));
+        Assert.Null(EditorKeys.FileActionOf(rows, "O", true, false, false, isInBox: false));
+    }
+
+    [Fact]
+    public void TheWindow_HasNoFixedSaveKey_AndTheEditorLooksTheFileKeysUp()
+    {
+        Assert.DoesNotContain("SaveInEditorCommand", AppSource.File("MainWindow.xaml"));
+        Assert.Contains("if (ShowEditorArea)\n        {\n            return;", AppSource.Method(AppSource.File("ViewModels", "MainViewModel.FrontPage.cs"), "private void OpenSongInEditor("));
+        Assert.Contains("RunFileKey(eventArgs)", AppSource.Method(AppSource.File("EditorView.xaml.cs"), "private void OnEditorKeyDown("));
+        // With the keyboard on a header button the Editor sees no key, so the window asks it.
+        Assert.Contains("!EditorArea.IsKeyboardFocusWithin && EditorArea.Page is EditorView editor && editor.RunFileKey(e)", AppSource.Method(AppSource.File("MainWindow.xaml.cs"), "protected override void OnPreviewKeyDown("));
+    }
+
     [Fact]
     public void AnOwnKey_AppliesOverTheDefault_RunsTheAction_AndTheOldKeyNoLongerDoes()
     {

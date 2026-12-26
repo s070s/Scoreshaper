@@ -137,6 +137,34 @@ public sealed class EditorTransport : IDisposable
     }
 
     /// <summary>
+    /// The stretch the speed trainer goes round: the set loop, else the time selection of the roll (null: none, or the roll is not shown), else the selected
+    /// music when it covers more than one beat, else the whole song. A loop over the whole song (F9 in the roll stores one) gives way to a selection.
+    /// Nothing is stored as the song's loop.
+    /// </summary>
+    public RollTimeRange? TrainerRange(RollTimeRange? timeSelection)
+    {
+        var wholeSong = RollLoopRules.WholeSong(TimeMap);
+        var selected = timeSelection is { IsEmpty: false } ? timeSelection.Normalized() : SelectedMusicOfMoreThanOneBeat();
+        var loop = LoopToPlay();
+        bool isLoopUsed = loop is not null && (selected is null || loop != wholeSong);
+        return isLoopUsed ? loop : selected ?? wholeSong;
+    }
+
+    /// <summary>The time of the selected beats as they are written (a grace note shortens what is played, not this); null for one beat or none.</summary>
+    private RollTimeRange? SelectedMusicOfMoreThanOneBeat()
+    {
+        var beats = screen.Selection.Items.Select(item => Selection.Find(screen.Score, item.Position)).OfType<Beat>()
+            .Where(beat => beat.GraceType == GraceType.None).ToList();
+        double StartOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.DisplayStart;
+        if (beats.Select(StartOf).Distinct().Count() < 2)
+        {
+            return null;
+        }
+
+        return new RollTimeRange((long)Math.Round(beats.Min(StartOf)), (long)Math.Round(beats.Max(beat => StartOf(beat) + beat.DisplayDuration)));
+    }
+
+    /// <summary>
     /// The loop set with "Loop these bars" (or on the roll's ruler), kept inside the song, or null when none is set. While <see cref="Loops"/> is on, F9 plays
     /// this loop; without one it loops the selection, else the whole song.
     /// </summary>

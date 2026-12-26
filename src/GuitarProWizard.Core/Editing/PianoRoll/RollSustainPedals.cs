@@ -34,6 +34,32 @@ public static class RollSustainPedals
     public static double RatioOf(long tick, int bar, RollTimeMap time) =>
         (double)(tick - time.BarStart(bar)) / (time.BarEnd(bar) - time.BarStart(bar));
 
+    /// <summary>
+    /// A Hold mark with no pedal down before it (none, or an Up) is a press: it becomes Down. alphaTab makes a Hold of every Down of a bar that begins with the
+    /// pedal down, also one after an Up, and writes no Hold marks, so without this such a pedal is lost by a save; the page draws "Ped." only for a Down.
+    /// </summary>
+    public static void TurnPressingHoldsIntoDowns(Score score)
+    {
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            TurnPressingHoldsIntoDowns(staff);
+        }
+    }
+
+    private static void TurnPressingHoldsIntoDowns(Staff staff)
+    {
+        bool isDown = false;
+        foreach (var mark in staff.Bars.SelectMany(bar => bar.SustainPedals.OrderBy(mark => mark.RatioPosition)))
+        {
+            if (mark.PedalType == SustainPedalMarkerType.Hold && !isDown)
+            {
+                mark.PedalType = SustainPedalMarkerType.Down;
+            }
+
+            isDown = mark.PedalType != SustainPedalMarkerType.Up;
+        }
+    }
+
     /// <summary>The stretches with the pedal down on the staff, in time order; none for a track that is not a keyboard or has no marks.</summary>
     public static List<RollPedalSpan> SpansOf(Score score, int trackIndex, int staffIndex, RollTimeMap time)
     {

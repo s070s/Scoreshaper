@@ -124,10 +124,15 @@ public sealed partial class MainViewModel
     /// <summary>The Audio area: the stage list, or the screen for a missing add-on.</summary>
     public AudioViewModel Audio { get; }
 
-    /// <summary>Ctrl+O: the file dialog of the Editor, from any area.</summary>
+    /// <summary>Ctrl+O from another area: the Editor shows and asks for a file. While it is on show, its own key list decides what Ctrl+O does.</summary>
     [RelayCommand]
     private void OpenSongInEditor()
     {
+        if (ShowEditorArea)
+        {
+            return;
+        }
+
         ShowArea(AppArea.Editor);
         Editor.OpenSongCommand.Execute(null);
     }
@@ -137,16 +142,6 @@ public sealed partial class MainViewModel
     {
         ShowArea(AppArea.Editor);
         Editor.OpenPath(path);
-    }
-
-    /// <summary>Ctrl+S: saves the open song when the Editor is the area on show.</summary>
-    [RelayCommand]
-    private void SaveInEditor()
-    {
-        if (ShowEditorArea)
-        {
-            Editor.SaveCommand.Execute(null);
-        }
     }
 
     /// <summary>

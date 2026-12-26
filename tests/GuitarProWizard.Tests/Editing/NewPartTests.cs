@@ -85,6 +85,79 @@ public class NewPartTests
         Assert.Equal(ScoreFacts.AllNotes(score).Where(note => note.Beat.Voice.Bar.Index == 0).Select(note => (int)note.RealValue), ScoreFacts.AllNotes(part).Select(note => (int)note.RealValue));
     }
 
+    /// <summary>All beats of the bar, but for the one given (none: null).</summary>
+    private static List<SelectedItem> AllBut(int bar, int? leftOut) => Beats(0, bar, [.. Enumerable.Range(0, 4).Where(beat => beat != leftOut)]);
+
+    private static Score WritePart(Score score, List<SelectedItem> items)
+    {
+        using var folder = new TempFolder("newpartlinks");
+        Assert.Equal("", NewPart.Write(score, items, folder.Path, new SongSaver(isDemo: false), out string path, out _));
+        return ScoreReader.LoadFile(path);
+    }
+
+    private static Note NoteAt(Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    [Fact]
+    public void ASlideIntoABarThatIsNotCopied_IsTakenOff()
+    {
+        var score = TestSongs.FromAlphaTex(":4 5.3 7.3 9.3 7.3{sl} | 9.3 9.3 9.3 9.3 |");
+
+        var note = NoteAt(WritePart(score, AllBut(0, null)), 0, 3);
+
+        Assert.Equal(SlideOutType.None, note.SlideOutType);
+    }
+
+    [Theory]
+    [InlineData("ss", false)]
+    [InlineData("ss", true)]
+    [InlineData("sl", false)]
+    [InlineData("sl", true)]
+    [InlineData("h", false)]
+    [InlineData("h", true)]
+    public void ASlideOrHammerOnToANoteThatIsNotSelected_IsTakenOff(string mark, bool hasALaterNote)
+    {
+        string lastBar = hasALaterNote ? "9.3 9.3 9.3 9.3" : "r r r r";
+        var score = TestSongs.FromAlphaTex($":4 r r r r | 5.3 7.3 9.3{{{mark}}} 7.3 | {lastBar} |");
+        List<SelectedItem> items = [.. AllBut(0, null), .. AllBut(1, 3), .. AllBut(2, null)];
+
+        var note = NoteAt(WritePart(score, items), 1, 2);
+
+        Assert.Equal((SlideOutType.None, false), (note.SlideOutType, note.IsHammerPullOrigin));
+    }
+
+    [Fact]
+    public void ASlideToASelectedNoteStays()
+    {
+        var score = TestSongs.FromAlphaTex(":4 5.3 7.3 9.3{sl} 7.3 |");
+
+        var note = NoteAt(WritePart(score, AllBut(0, null)), 0, 2);
+
+        Assert.Equal(SlideOutType.Legato, note.SlideOutType);
+    }
+
+    [Fact]
+    public void BeatsThatAreNotSelected_KeepNoMarks_AndNoEmptyGraceBeat_AndASelectedGraceStays()
+    {
+        var score = TestSongs.FromAlphaTex(":4 1.6 3.6{gr} 2.6 3.6 4.6 | 1.6 3.6{gr} 2.6 3.6 4.6 |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[0].Crescendo = CrescendoType.Crescendo;
+        beats[2].Crescendo = CrescendoType.Crescendo;
+        beats[0].PickStroke = PickStroke.Down;
+        beats[2].WhammyBarType = WhammyType.Dive;
+        beats[2].WhammyBarPoints = [new BendPoint(0, 0), new BendPoint(60, -4)];
+        // Bar 1: only beats 3 and 4 (after the grace and beat 2). Bar 2: all, the grace note too.
+        List<SelectedItem> items = [.. Beats(0, 0, 3, 4), .. Beats(0, 1, 0, 1, 2, 3, 4)];
+
+        var part = NewPart.Build(score, items, out string problem);
+
+        Assert.Equal("", problem);
+        var first = part!.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(4, first.Count);
+        Assert.All(first.Take(2), beat => Assert.Equal((CrescendoType.None, PickStroke.None, WhammyType.None), (beat.Crescendo, beat.PickStroke, beat.WhammyBarType)));
+        Assert.Contains(part.Tracks[0].Staves[0].Bars[1].Voices[0].Beats, beat => beat.GraceType != GraceType.None);
+        Assert.Empty(BarRules.FindLengthProblems(part));
+    }
+
     /// <summary>Eight one-note bars with these repeat start signs and end signs (0-based bars).</summary>
     private static Score EightBars(int[] starts, int[] ends)
     {
