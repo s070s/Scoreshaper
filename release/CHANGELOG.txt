@@ -247,6 +247,14 @@ Piano roll
 - Brush, Erase and Cut no longer skip notes while the roll scrolls along.
 - A new song gets its key guess only after five different notes, not after the first one.
 - A note can be moved to the pitch of the grace note after it.
+- A change or Undo while a stretch or selected notes play plays that stretch again.
+- Insert on a tab adds the open note of the cursor's string.
+- After a key edit the cursor follows the note, and a screen reader hears what happened to several notes.
+- R enters a rest while you play a MIDI keyboard, also without Keyboard piano; Keyboard entry and Keyboard piano no longer change each other.
+- Palm mute, let ring and dead note work on the whole tied note.
+- Bars with triplets of mixed lengths can be edited.
+- Every piece of a cut note keeps its part of the bend.
+- Move to track says when a harmonic became a plain note.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
