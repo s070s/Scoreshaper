@@ -485,6 +485,11 @@ Sound
 - In 6/8 a strum is written as one chord again.
 - Soft mains hum in the pauses no longer becomes low notes.
 - The Demo no longer names a 10-song limit for songs from audio, which never applied.
+- A recording with five or seven beats in a bar says so instead of showing 4/4 as found, and the result page names the bar from which the bar lines may be off.
+- In 6/8 the result page and the progress list show one tempo, in quarter notes.
+- The Tuner reads low strings right when the microphone hisses.
+- A drum recording that starts on beat 1 keeps its first hit.
+- A knock or a pulled plug no longer melts softly repeated notes into long ones.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
