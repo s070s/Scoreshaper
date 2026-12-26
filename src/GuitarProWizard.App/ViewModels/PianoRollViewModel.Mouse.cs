@@ -510,6 +510,7 @@ public sealed partial class PianoRollViewModel
     private RollGestures ReadyGestures()
     {
         gestures ??= new RollGestures(Model!, View);
+        gestures.PitchLabelShift = PitchLabelShift();
         if (gestures.IsActive)
         {
             return gestures;

@@ -569,18 +569,6 @@ public class PianoRollDrumTests
         Assert.True(transpose.IsRefused);
     }
 
-    [Fact]
-    public void AChordProgression_StaysRefusedOnADrumTrack()
-    {
-        var rig = new Rig();
-        var key = new ScaleChoice(ScaleTable.All[0], 0);
-
-        var result = RollChordStamp.PlaceProgression(rig.Screen.Score, rig.Model, 0, "I-V-vi-IV", key, ChordVoicing.GuitarShape, 3);
-
-        Assert.True(result.IsRefused);
-        Assert.Contains("drum track", result.Refusal);
-    }
-
     // ----- Velocity (GC16, FR-R09) -----
 
     [Fact]

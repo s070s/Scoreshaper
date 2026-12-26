@@ -708,4 +708,16 @@ public class PianoRollGestureTests
         var note = rig.Model.NotesInBar(0).Single();
         Assert.Equal((Quarter, Quarter), (note.WrittenStart, note.Start));
     }
+
+    [Fact]
+    public void TheDragText_NamesTheWrittenPitch_WhenTheRowsShowIt()
+    {
+        var rig = new Rig("\\title \"T\" . :4 r r r r |");
+        rig.Gestures.PitchLabelShift = 2;
+
+        rig.Gestures.Press(rig.X(0), rig.Y(60), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(1920), rig.Y(60), RollModifiers.None);
+
+        Assert.StartsWith("D4 ", rig.Gestures.Feedback.Status);
+    }
 }

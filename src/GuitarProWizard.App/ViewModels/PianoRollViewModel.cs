@@ -708,7 +708,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         if (View.DrumRows is null)
         {
-            return NoteNames.ToName(pitch);
+            return NoteNames.ToName(pitch + PitchLabelShift());
         }
 
         return pitch < 0 ? NoDrumRow : RollDrumRows.NameOf(pitch);

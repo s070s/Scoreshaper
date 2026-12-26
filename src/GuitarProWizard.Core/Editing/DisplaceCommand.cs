@@ -190,7 +190,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         lengths.ForgetOnCopies(copiedFrom);
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
-        string dropped = droppedLinks == 0 ? "" : $"Dropped {droppedLinks} {(droppedLinks == 1 ? "slide or hammer-on" : "slides and hammer-ons")} that lost their next note.";
+        string dropped = LooseJoins.Sentence(droppedLinks);
         string message = string.Join(" ", new[] { dropped, Note }.Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
     }

@@ -659,4 +659,22 @@ public class PianoRollSyncTests
         Assert.Equal(40000, expected.Count);
         Assert.Equal(expected, rig.Screen.Selection.Items);
     }
+
+    [Fact]
+    public void TheCursorAfterASeptuplet_IsOnTheWrittenStartOfTheNoteThere()
+    {
+        string group = string.Join(" ", Enumerable.Repeat("3.6{tu 7}", 7));
+        using var rig = new Rig($"\\track \"A\" :16 {group} :4 5.6 r r |");
+        rig.Screen.Cursor.GoToBar(0);
+        for (int beat = 0; beat < 7; beat++)
+        {
+            rig.Screen.Cursor.NextBeat();
+        }
+
+        long tick = rig.Sync.CursorTick();
+
+        Assert.Equal(Quarter, tick);
+        var context = new RollKeyContext(0, 0, 0, false, 240, false);
+        Assert.Equal("There is already a note here.", RollKeyEdits.Insert(rig.Model, context, tick, 45, 240).Message);
+    }
 }

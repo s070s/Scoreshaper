@@ -72,7 +72,7 @@ public static partial class RollOperations
             : StartsEvery(RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart, windowStart, windowEnd);
         if ((long)copyStarts.Count * chosen.Notes.Count > MostNotesIntoTime)
         {
-            return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select a shorter time or more notes.");
+            return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select a shorter time.");
         }
 
         var copies = new List<RollNoteChange>();

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -258,6 +259,7 @@ public sealed class RollChangeCommand(
         }
 
         var items = SetPlacedAndDynamics(score, plans, written, startsWithNotes);
+        int looseJoins = staff.IsStringed ? TakeOffLooseJoins(score, plans, items) : 0;
         var barsWithoutBarre = MoveBarreLines(score, items);
         int fingersLost = TakeOffFingers(score, items);
         BarRules.Finish(bars);
@@ -271,7 +273,8 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(problem);
         }
 
-        Notice = string.Join(" ", new[] { layout.Notice, BarreLine.Sentence(barsWithoutBarre, fingersLost) }.Where(text => text.Length > 0));
+        string joins = LooseJoins.Sentence(layout.DroppedJoins + looseJoins);
+        Notice = string.Join(" ", new[] { joins, layout.Notice, BarreLine.Sentence(barsWithoutBarre, fingersLost) }.Where(text => text.Length > 0));
         NoteCommand.RefreshBars(bars);
         return EditResult.Done(written.ChangedBars);
     }
@@ -535,13 +538,21 @@ public sealed class RollChangeCommand(
     private static Plan PlanFromTemplate(Staff staff, RollNoteChange change)
     {
         var copy = NoteCopies.Clone(change.Template!);
+        var pieces = change.Pieces;
         var stringNumber = change.StringNumber ?? StringKept(staff, copy, change);
+        if (change.StringNumber is null && stringNumber is { } kept && kept != (int)copy.String)
+        {
+            // The same string under another number: renumbered, so the note does not count as moved and keeps its harmonic.
+            pieces = OnString(pieces, kept);
+            copy.String = kept;
+        }
+
         var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, stringNumber, copy)
         {
             TemplatePitch = change.TemplatePitch,
             OffsetTicks = OffsetOf(change),
             IsPasted = true,
-            Pieces = change.Pieces,
+            Pieces = pieces,
             BeatEffects = change.BeatEffects,
             CopiedFrom = change.CopiedFrom,
             Cell = change.Cell,
@@ -558,12 +569,17 @@ public sealed class RollChangeCommand(
     /// The template's own string when the pitch stays and the template sounds it from the same fret of that string of this staff; else null (the fret
     /// choice picks one).
     /// </summary>
-    private static int? StringKept(Staff staff, Note template, RollNoteChange change)
-    {
-        int stringNumber = (int)template.String;
-        bool isSamePlace = staff.IsStringed && change.TemplatePitch == change.Pitch && stringNumber >= 1 && stringNumber <= staff.Tuning.Count;
-        return isSamePlace && StaffPitch.FretFor(staff, stringNumber, change.Pitch) == PlainFretOf(template) ? stringNumber : null;
-    }
+    private static int? StringKept(Staff staff, Note template, RollNoteChange change) =>
+        change.TemplatePitch == change.Pitch ? StaffPitch.StringWithFret(staff, (int)template.String, change.Pitch, PlainFretOf(template)) : null;
+
+    // Copies of the pieces: the ones of the clipboard are pasted into several tracks.
+    private static List<ChainPiece>? OnString(IReadOnlyList<ChainPiece>? pieces, int stringNumber) =>
+        pieces?.Select(piece =>
+        {
+            var template = NoteCopies.Clone(piece.Template);
+            template.String = stringNumber;
+            return piece with { Template = template };
+        }).ToList();
 
     /// <summary>The fret a plain note would need to sound like this one: a harmonic sounds above its fret, a natural one above the open string.</summary>
     private static int PlainFretOf(Note note)
@@ -609,7 +625,8 @@ public sealed class RollChangeCommand(
 
             items[index] = new SelectedItem(result.Position, result.NoteKey);
             var beat = Selection.Find(score, result.Position);
-            long start = beat is null ? 0 : (long)Math.Round(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
+            // The exact start, as in StartsWithNotes: alphaTab's own is a tick or two early after a group of 7, 9, 11 or 13.
+            long start = beat is null ? 0 : NoteCopies.StartOf(beat);
             if (beat is null)
             {
                 continue;
@@ -625,6 +642,37 @@ public sealed class RollChangeCommand(
 
         placed = [.. items.Take(OwnAdditions ?? items.Length).OfType<SelectedItem>()];
         return items;
+    }
+
+    // ----- Hammer-ons and slides -----
+
+    /// <summary>A pasted hammer-on or slide whose second note was pasted too must lead to that copy; returns how many marks were taken off.</summary>
+    private static int TakeOffLooseJoins(Score score, List<Plan> plans, SelectedItem?[] items)
+    {
+        // A note that is pasted several times (Duplicate into time) joins the copy that comes next.
+        var copies = Enumerable.Range(0, plans.Count).Where(index => plans[index].Note.CopiedFrom?.Source is not null)
+            .ToLookup(index => plans[index].Note.CopiedFrom!.Source!);
+        var joins = new List<(Note From, Note To)>();
+        for (int index = 0; index < plans.Count; index++)
+        {
+            var leadsTo = plans[index].Note.CopiedFrom?.LeadsTo;
+            if (leadsTo is null)
+            {
+                continue;
+            }
+
+            long start = plans[index].Note.Start;
+            var later = copies[leadsTo].Where(other => plans[other].Note.Start > start).OrderBy(other => plans[other].Note.Start).Take(1);
+            foreach (int other in later)
+            {
+                if (WrittenNote(score, items[index]) is { } from && WrittenNote(score, items[other]) is { } to)
+                {
+                    joins.Add((SkipRules.TieOf(from)[^1], to));
+                }
+            }
+        }
+
+        return LooseJoins.TakeOff(joins);
     }
 
     // ----- Barre lines -----

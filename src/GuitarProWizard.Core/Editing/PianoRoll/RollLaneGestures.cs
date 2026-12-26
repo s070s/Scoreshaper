@@ -66,7 +66,7 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
         pressX = x;
         pressY = y;
         pressValue = RollLane.ValueAt(View, y);
-        stems = RollLane.Stems(Model, View);
+        stems = StemsInView();
         pressedStem = RollLane.StemAt(stems, x);
         preview = [];
         status = "";
@@ -213,9 +213,13 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
     private void ShowHover(double x, double y)
     {
         bool isInLane = RollHitTest.At(Model, View, x, y).Kind == RollHitKind.Lane;
-        var stem = isInLane ? RollLane.StemAt(RollLane.Stems(Model, View), x) : null;
+        var stem = isInLane ? RollLane.StemAt(StemsInView(), x) : null;
         Feedback = stem is null ? RollLaneFeedback.Idle : new RollLaneFeedback([], $"Velocity {stem.Note.Velocity}", RollPointer.Move);
     }
+
+    // The painter's list reaches a little left of the grid, under the lane's name; a note hidden there is not edited.
+    private List<LaneStem> StemsInView() =>
+        [.. RollLane.Stems(Model, View).Where(stem => View.XOf(stem.Note.Start) >= RollViewport.KeyColumnWidth)];
 
     private void EndPress()
     {

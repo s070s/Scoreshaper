@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Keeps the techniques of notes the roll moves, copies or pastes only while they still make sense (FR-Q33, BR-GB46). A hammer-on, pull-off, shift
 /// slide or legato slide leads to the next note on the same string. When alphaTab finishes the written bars it takes the mark off a note that has no
 /// such note after it any more (it moved to another string or time, or the note after it did), and a Guitar Pro file keeps none that reaches past the first
-/// beat of the next bar (<see cref="GuitarProLinks"/>); <see cref="Dropped"/> finds those notes and returns
-/// the one-line note that says so. Every other technique (palm mute, let ring, dead note, bend, vibrato, slide in and out marks) travels with the
+/// beat of the next bar (<see cref="GuitarProLinks"/>); <see cref="Dropped"/> finds those notes and counts
+/// them for the one line of <see cref="Building.LooseJoins.Sentence"/>. Every other technique (palm mute, let ring, dead note, bend, vibrato, slide in and out marks) travels with the
 /// note as it is.
 /// </summary>
 internal static class RollTechniqueKeeper
@@ -31,45 +31,24 @@ internal static class RollTechniqueKeeper
 
     /// <summary>
     /// Of the notes from <see cref="Linked"/>, those that lost their mark in the finishing (or kept it without a note to lead to) lose it for good;
-    /// "" when none did, else one line saying how many.
+    /// gives back how many did.
     /// </summary>
-    public static string Dropped(IEnumerable<(Note Note, bool IsHammer)> linkedBefore)
+    public static int Dropped(IEnumerable<(Note Note, bool IsHammer)> linkedBefore)
     {
-        int hammers = 0;
-        int slides = 0;
-        bool isAnyTooFar = false;
+        int count = 0;
         foreach (var (note, wasHammer) in linkedBefore)
         {
             bool hammerLost = wasHammer && (!note.IsHammerPullOrigin || !GuitarProLinks.Keeps(note, note.HammerPullDestination));
             bool slideLost = !wasHammer && (!IsSlide(note) || !GuitarProLinks.Keeps(note, note.SlideTarget));
-            isAnyTooFar |= (hammerLost || slideLost) && Note.NextNoteOnSameLine(note) is not null;
-            hammers += hammerLost ? 1 : 0;
-            slides += slideLost ? 1 : 0;
+            count += (hammerLost ? 1 : 0) + (slideLost ? 1 : 0);
             note.IsHammerPullOrigin = hammerLost ? false : note.IsHammerPullOrigin;
             note.SlideOutType = slideLost ? SlideOutType.None : note.SlideOutType;
         }
 
-        return Sentence(hammers, slides, isAnyTooFar);
+        return count;
     }
 
     private static bool IsSlide(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
-
-    private static string Sentence(int hammers, int slides, bool isAnyTooFar)
-    {
-        var parts = new List<string>();
-        if (hammers > 0)
-        {
-            parts.Add(hammers == 1 ? "1 hammer-on or pull-off" : $"{hammers} hammer-ons and pull-offs");
-        }
-
-        if (slides > 0)
-        {
-            parts.Add(slides == 1 ? "1 slide" : $"{slides} slides");
-        }
-
-        string where = isAnyTooFar ? "in the same bar or on the first beat of the next bar" : "any more";
-        return parts.Count == 0 ? "" : $"Dropped {string.Join(" and ", parts)}: no note on the same string follows {where}.";
-    }
 }
 
 /// <summary>Counts the notes that stopped being harmonics when they were written, each once, and says so with the reason.</summary>

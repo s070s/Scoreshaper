@@ -103,6 +103,9 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     public RollViewport View { get; set; } = view;
 
+    /// <summary>Added to the pitch the status text names, as the painters add it (written pitch of a transposing track).</summary>
+    public int PitchLabelShift { get; set; }
+
     public RollTool Tool { get; set; } = RollTool.Pencil;
 
     public int TrackIndex { get; set; }
@@ -766,7 +769,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     }
 
     private string StatusText(int pitch, long tick) =>
-        $"{(pressedRows is null ? NoteNames.ToName(pitch) : RollDrumRows.NameOf(pitch))} {Model.Time.BarBeatText(tick)}";
+        $"{(pressedRows is null ? NoteNames.ToName(pitch + PitchLabelShift) : RollDrumRows.NameOf(pitch))} {Model.Time.BarBeatText(tick)}";
 
     /// <summary>True when the pointer is within a few pixels of an edge of the grid, or beyond it (BR-GE25).</summary>
     private bool IsNearEdge(double x, double y) =>

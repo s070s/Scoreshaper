@@ -164,4 +164,15 @@ public class ProgressionToolTests
         Assert.True(result.Success, result.Message);
         Assert.Equal([(1440, "0,4,7", "C"), (1440, "0,4,7", "")], Bar(screen, 0));
     }
+
+    [Fact]
+    public void Refused_OnADrumTrack_AndNothingChanges()
+    {
+        var screen = OpenSong("\\title \"T\" . \\track \"D\" \\instrument percussion :4 36 r r r |");
+
+        var result = ProgressionTool.Run(screen, Values());
+
+        Assert.Equal("A chord progression goes into a track with strings: select its bars.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

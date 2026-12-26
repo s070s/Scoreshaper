@@ -2175,7 +2175,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   gives a note a second note a semitone up or down, or at a fret you type, at a speed; both have a choice that takes the mark off. The harmonics,
   tapping, pick strokes, slap, pop and trills need a track with strings, and every one of these tools is refused on a drum track.
 - **Accent** (a normal or a heavy one) and **Staccato** also work on a track without strings. Each mark is written over the note as small letters:
-  **NH**, **AH**, **PH** and **TH** (natural, artificial, pinch and tapped harmonic), **Tap**, **Trem**, **tr**, **>** and **^** (accent and heavy
+  **NH**, **AH**, **PH**, **TH**, **SH** and **FH** (natural, artificial, pinch, tapped, semi and feedback harmonic), **Tap**, **Trem**, **tr**, **>** and **^** (accent and heavy
   accent), **St**, **Dn** and **Up** (pick stroke), **Slap** and **Pop**; they are kept in a Guitar Pro file. A chord whose fretted notes lie more
   than 5 frets apart shows **wide** (open strings do not count).
 - **Show technique only** (right-click menu or **Tools**, **Piano roll view**) lights the notes that carry the technique you choose (or any

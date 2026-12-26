@@ -13,18 +13,19 @@ public static class RollFollow
         RevealPitches(view, area.LowPitch, area.HighPitch);
     }
 
-    /// <summary>Scrolls sideways so [fromTick, toTick] shows with a beat of room; a stretch wider than the grid keeps its start in view.</summary>
+    /// <summary>Scrolls sideways so [fromTick, toTick] shows with a beat (at most a quarter of the grid) of room; a stretch wider than the grid keeps its start in view.</summary>
     public static void RevealTicks(RollViewport view, long fromTick, long toTick)
     {
         var (visibleFrom, visibleTo) = view.VisibleTicks;
         long visibleWidth = visibleTo - visibleFrom;
-        if (fromTick - MarginTicks < visibleFrom)
+        long lead = Math.Min(MarginTicks, visibleWidth / 4);
+        if (fromTick - lead < visibleFrom)
         {
-            view.ScrollTick = fromTick - MarginTicks;
+            view.ScrollTick = fromTick - lead;
         }
-        else if (toTick + MarginTicks > visibleTo)
+        else if (toTick + lead > visibleTo)
         {
-            view.ScrollTick = Math.Min(toTick + MarginTicks - visibleWidth, fromTick - MarginTicks);
+            view.ScrollTick = Math.Min(toTick + lead - visibleWidth, fromTick - lead);
         }
     }
 

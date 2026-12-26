@@ -404,43 +404,6 @@ public class PianoRollScaleAndChordTests
         Assert.Equal("", RollChordNames.NameOfSelection(rig.Model, rig.AllNotes().Take(1).Select(note => note.Item)));
     }
 
-    // ----- Progression -----
-
-    [Fact]
-    public void Progression_GivesOneChordPerBarInFourBarsAsOneStep()
-    {
-        var rig = new Rig(EmptyGuitar);
-        var key = new ScaleChoice(Major, 0);
-
-        var result = RollChordStamp.PlaceProgression(rig.Screen.Score, rig.Model, 0, "I-V-vi-IV", key, ChordVoicing.GuitarShape, 3);
-        Assert.False(result.IsRefused, result.Refusal);
-        EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, result.Command!);
-        Assert.True(rig.Screen.Apply(result.Command!).Success);
-        rig.Reload();
-
-        string[] expected = ["C", "G", "Am", "F"];
-        for (int bar = 0; bar < 4; bar++)
-        {
-            long barStart = bar * BarTicks;
-            Assert.Equal(expected[bar], RollChordNames.NameAt(rig.Model, barStart + 10));
-            Assert.All(rig.AllNotes().Where(note => note.Start == barStart), note => Assert.Equal(BarTicks, note.SoundTicks));
-        }
-    }
-
-    [Fact]
-    public void Progression_WithTooFewBarsOrAWrongWord_IsRefusedWithASentence()
-    {
-        var rig = new Rig(EmptyGuitar);
-        var key = new ScaleChoice(Major, 0);
-
-        var tooShort = RollChordStamp.PlaceProgression(rig.Screen.Score, rig.Model, 2, "I-V-vi-IV", key, ChordVoicing.GuitarShape, 3);
-        var wrong = RollChordStamp.PlaceProgression(rig.Screen.Score, rig.Model, 0, "I-banana", key, ChordVoicing.GuitarShape, 3);
-
-        Assert.True(tooShort.IsRefused);
-        Assert.Contains("bars", tooShort.Refusal);
-        Assert.True(wrong.IsRefused);
-    }
-
     // ----- Scale lock and a move in time only -----
 
     // Four bars: with fewer the view zooms in to fill its width, and a quarter is no longer 96 pixels.

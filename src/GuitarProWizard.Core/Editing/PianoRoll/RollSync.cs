@@ -298,7 +298,8 @@ public sealed class RollSync : IDisposable
 
         var time = model.Time;
         int bar = Math.Clamp(screen.Cursor.Bar, 0, time.BarCount - 1);
-        double beatStart = screen.Cursor.CurrentBeat?.DisplayStart ?? 0;
+        // The exact start, as the roll's notes have it (TupletTime).
+        double beatStart = screen.Cursor.CurrentBeat is { } beat ? TupletTime.StartInBar(beat) : 0;
         return time.BarStart(bar) + (long)Math.Round(beatStart);
     }
 

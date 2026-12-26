@@ -1152,6 +1152,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             bool HoldsTrill(int index, int stringNumber) =>
                 !beat.Notes[index].IsTrill || StaffPitch.FretFits(staff, (int)beat.Notes[index].TrillValue - StaffPitch.OpenPitch(staff, stringNumber));
             var strings = HeldStrings(beat, pitches);
+            KeepStrings(beat, pitches, strings, HoldsTrill);
             var free = Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList();
             var freePitches = free.Select(index => pitches[index]).ToList();
             var taken = strings.OfType<int>().ToHashSet();
@@ -1174,6 +1175,17 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         return "";
+    }
+
+    // A string that sounds the pitch from the same fret comes first, so bass and guitar lines keep their strings.
+    private static void KeepStrings(Beat beat, int[] pitches, int?[] strings, Func<int, int, bool> holdsTrill)
+    {
+        foreach (int index in Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList())
+        {
+            var note = beat.Notes[index];
+            var same = StaffPitch.StringWithFret(beat.Voice.Bar.Staff, (int)note.String, pitches[index], (int)note.Fret, strings.OfType<int>().ToHashSet());
+            strings[index] = same is { } found && holdsTrill(index, found) ? found : null;
+        }
     }
 
     /// <summary>A held note stays on the string of the note it holds on from; null for every note that is not held.</summary>

@@ -418,7 +418,7 @@ public class PianoRollGuitarTests
 
         AssertDone(screen.Apply(edit.Command!));
 
-        Assert.StartsWith("Dropped 1 hammer-on or pull-off", ((RollChangeCommand)edit.Command!).Notice);
+        Assert.StartsWith("Dropped 1 slide or hammer-on that lost its next note.", ((RollChangeCommand)edit.Command!).Notice);
         Assert.DoesNotContain('\n', ((RollChangeCommand)edit.Command!).Notice);
         Assert.False(ModelOf(screen).NotesInBar(0).First(note => note.Start == 0).IsHammerPullOrigin);
         AssertDone(screen.Undo());

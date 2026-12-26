@@ -55,7 +55,13 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
 }
 
 /// <summary>The kind of staff a note was copied from and, for a drum hit, its drum there, so another kit can be searched for the same one.</summary>
-internal sealed record CopySource(NoteWriting Writing, ClipDrum? Drum);
+internal sealed record CopySource(NoteWriting Writing, ClipDrum? Drum)
+{
+    /// <summary>The copied note, and the note its hammer-on or slide leads to (null without one), to see that the written copies still join.</summary>
+    public Note? Source { get; init; }
+
+    public Note? LeadsTo { get; init; }
+}
 
 /// <summary>
 /// One written piece of a note: where it starts (ticks after the note's first piece), a detached copy of its note, the effects of its beat,

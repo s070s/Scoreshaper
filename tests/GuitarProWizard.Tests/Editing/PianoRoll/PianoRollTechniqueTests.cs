@@ -602,4 +602,29 @@ public sealed class PianoRollTechniqueTests
             return EditResult.Done([]);
         }
     }
+
+    [Theory]
+    [InlineData(HarmonicType.Natural)]
+    [InlineData(HarmonicType.Artificial)]
+    [InlineData(HarmonicType.Pinch)]
+    [InlineData(HarmonicType.Tap)]
+    [InlineData(HarmonicType.Semi)]
+    [InlineData(HarmonicType.Feedback)]
+    public void EveryKindOfHarmonic_HasARollMark_AndNoHarmonicTakesItOffAndKeepsTheFret(HarmonicType type)
+    {
+        var screen = Open("\\title \"T\" . :4 12.3 r r r |");
+        var note = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.HarmonicType = type;
+        note.HarmonicValue = 12;
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Assert.NotEqual(RollMark.None, MarksOf(screen, 0));
+
+        var result = screen.Apply(new RollMarkCommand([RollNotes(screen)[0].Item], RollMark.AnyHarmonic, false));
+
+        Assert.True(result.Success, result.Message);
+        var plain = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Equal((HarmonicType.None, 12), (plain.HarmonicType, (int)plain.Fret));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

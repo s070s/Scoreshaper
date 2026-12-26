@@ -828,4 +828,15 @@ public class PianoRollOperationsTests
 
         Assert.StartsWith($"0+{Quarter + Eighth}:40 ", Text(screen.Score), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void DuplicateIntoTime_RefusedForTooManyNotes_AsksForAShorterTime()
+    {
+        var screen = Open(":32 (0.6 0.5 0.4 0.3 0.2 0.1) r r r r r r r :4 r r r |" + string.Concat(Enumerable.Repeat(" r.1 |", 12)));
+        var model = ModelOf(screen.Score);
+
+        var result = RollOperations.DuplicateIntoTimeSelection(screen.Score, model, PickAll(screen.Score), new RollTimeRange(0, model.Time.SongEnd), 120);
+
+        Assert.Equal("The copies would be more than 2000 notes. Select a shorter time.", result.Refusal);
+    }
 }

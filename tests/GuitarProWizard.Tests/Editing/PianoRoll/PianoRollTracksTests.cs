@@ -1052,4 +1052,180 @@ public class PianoRollTracksTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(before, Places(1));
     }
+
+    // ----- Strings kept between basses and guitars with more or fewer low strings -----
+
+    private const string FourStrings = "\\tuning G2 D2 A1 E1";
+    private const string FiveStrings = "\\tuning G2 D2 A1 E1 B0";
+    private const string SixStrings = "\\tuning C3 G2 D2 A1 E1 B0";
+
+    /// <summary>A bass line with a hammer-on on the D string, then empty basses with five, six and four strings.</summary>
+    private const string Basses =
+        Header + "\\track \"A\" " + FourStrings + " :4 3.2{h} 5.2 0.3 r | \\track \"B\" " + FiveStrings + " :4 r r r r | \\track \"C\" "
+        + SixStrings + " :4 r r r r | \\track \"D\" " + FourStrings + " :4 r r r r |";
+
+    // D2 string fret 3 and 5 (the first hammered on to the second), then the open A1 string.
+    private static readonly string[] BassLine = ["38:3h", "38:5", "33:0"];
+
+    /// <summary>Every note of the first bar as "open string:fret", with an h after a hammer-on.</summary>
+    private static string[] Places(EditorScreen screen, int track)
+    {
+        var tuning = screen.Score.Tracks[track].Staves[0].Tuning;
+        return [.. Beats(screen, track).SelectMany(beat => beat.Notes.OrderBy(note => note.String))
+            .Select(note => $"{(int)tuning[tuning.Count - (int)note.String]}:{(int)note.Fret}{(note.IsHammerPullOrigin ? "h" : "")}")];
+    }
+
+    private static List<SelectedItem> ItemsOf(EditorScreen screen, int track) => [.. AllNotes(ModelOf(screen, track)).Select(note => note.Item)];
+
+    private static void Apply(EditorScreen screen, IEditCommand command)
+    {
+        var result = screen.Apply(command);
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Theory]
+    [InlineData("move")]
+    [InlineData("copy")]
+    [InlineData("paste")]
+    public void BassLine_ToFiveAndSixStringsAndBack_KeepsEveryStringFretAndHammerOn(string way)
+    {
+        var screen = Open(Basses);
+        Assert.Equal(BassLine, Places(screen, 0));
+
+        foreach (var (from, to) in new[] { (0, 1), (1, 2), (2, 3) })
+        {
+            var model = ModelOf(screen, from);
+            var items = ItemsOf(screen, from);
+            var before = Content(screen);
+            IEditCommand command = way switch
+            {
+                "move" => RollOperations.MoveToTrack(screen.Score, model, items, to).Command!,
+                "copy" => RollOperations.CopyToTracks(screen.Score, model, items, [to]).Command!,
+                _ => RollOperations.PasteAt(ModelOf(screen, to), RollOperations.Copy(screen.Score, model, items), 0).Command!,
+            };
+
+            Apply(screen, command);
+
+            Assert.Equal(BassLine, Places(screen, to));
+            Assert.True(screen.Undo().Success);
+            Assert.Equal(before, Content(screen));
+            Assert.True(screen.Redo().Success);
+        }
+    }
+
+    [Fact]
+    public void Chord_OfSixStrings_MovedToSevenStrings_KeepsEveryStringAndFret()
+    {
+        var screen = Open(Header + "\\track \"A\" :1 (3.6 5.3 5.2) | \\track \"B\" \\tuning E4 B3 G3 D3 A2 E2 B1 :1 r |");
+        var expected = Places(screen, 0);
+
+        Apply(screen, RollOperations.MoveToTrack(screen.Score, ModelOf(screen), ItemsOf(screen, 0), 1).Command!);
+
+        Assert.Equal(expected, Places(screen, 1));
+    }
+
+    [Fact]
+    public void LowB_MovedToFourStrings_IsRefused()
+    {
+        var screen = Open(Header + "\\track \"A\" " + FiveStrings + " :4 0.5 r r r | \\track \"B\" " + FourStrings + " :4 r r r r |");
+        var before = Content(screen);
+
+        var move = RollOperations.MoveToTrack(screen.Score, ModelOf(screen), ItemsOf(screen, 0), 1);
+        var result = move.Command is null ? EditResult.Refused(move.Refusal) : screen.Apply(move.Command);
+
+        Assert.False(result.Success);
+        Assert.Contains("string", result.Message);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Fact]
+    public void HammerOn_WhoseNotesLandOnTwoStrings_IsTakenOffAndCounted_NotJoinedToAThirdNote()
+    {
+        // In drop D the two hammered notes go to different strings, and the low F would be the next note on the first one's string.
+        var screen = Open(Header + "\\track \"A\" " + FourStrings + " :4 3.4{h} 5.4 1.4 r | \\track \"B\" \\tuning G2 D2 A1 D1 :4 r r r r |");
+        var before = Content(screen);
+
+        var result = screen.Apply(RollOperations.MoveToTrack(screen.Score, ModelOf(screen), ItemsOf(screen, 0), 1).Command!);
+
+        Assert.True(result.Success, result.Message);
+        var notes = Beats(screen, 1).SelectMany(beat => beat.Notes).ToList();
+        Assert.NotEqual(notes[0].String, notes[1].String);
+        Assert.False(notes[0].IsHammerPullOrigin);
+        Assert.Null(notes[0].HammerPullDestination);
+        Assert.Contains("Dropped 1 slide or hammer-on that lost its next note.", result.Message);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Fact]
+    public void NaturalHarmonic_MovedFromFourToFiveStrings_StaysAHarmonic()
+    {
+        var screen = Open(Header + "\\track \"A\" " + FourStrings + " :4 12.2{nh} r r r | \\track \"B\" " + FiveStrings + " :4 r r r r |");
+
+        Apply(screen, RollOperations.MoveToTrack(screen.Score, ModelOf(screen), ItemsOf(screen, 0), 1).Command!);
+
+        Assert.Equal(["38:12"], Places(screen, 1));
+        Assert.Equal(HarmonicType.Natural, Beats(screen, 1)[0].Notes[0].HarmonicType);
+    }
+
+    [Fact]
+    public void PagePaste_FromFourToFiveStrings_KeepsEveryStringAndFret()
+    {
+        var screen = Open(Basses);
+        List<SelectedItem> beats = [.. Enumerable.Range(0, 3).Select(beat => new SelectedItem(new BeatPosition(0, 0, 0, 0, beat), null))];
+        var copied = ClipboardContent.Copy(screen.Score, beats, out _);
+
+        Apply(screen, new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)));
+
+        Assert.Equal(BassLine, Places(screen, 1));
+    }
+
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, "Dropped 1 slide or hammer-on that lost its next note.")]
+    [InlineData(3, "Dropped 3 slides or hammer-ons that lost their next note.")]
+    public void LooseJoins_SayHowManyMarksWereTakenOff(int count, string sentence) => Assert.Equal(sentence, LooseJoins.Sentence(count));
+
+    [Fact]
+    public void LooseJoins_ANoteWhoseHammerOnNoteWasTakenOut_ForgetsIt()
+    {
+        var screen = Open(Basses);
+        var first = Beats(screen)[0].Notes[0];
+        var second = Beats(screen)[1].Notes[0];
+        Assert.Same(first, second.HammerPullOrigin);
+        first.Beat.RemoveNote(first);
+
+        LooseJoins.TakeOff([(first, second)]);
+
+        Assert.Null(second.HammerPullOrigin);
+    }
+
+    // ----- Sustain pedal and tension curve -----
+
+    [Fact]
+    public void SustainPedal_RemovedFromAStretchItOnlyTouches_IsRefusedWithoutAnUndoStep()
+    {
+        var screen = Open(Keys);
+        Apply(screen, new SustainPedalCommand(0, 0, 0, BarTicks, isOn: true));
+
+        var result = screen.Apply(new SustainPedalCommand(0, 0, BarTicks, 2 * BarTicks, isOn: false));
+
+        Assert.False(result.Success);
+        Assert.Equal("No sustain pedal in that stretch of time.", result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData(":4 3.3 5.3 7.3 r |", 0, 2)]
+    [InlineData(":4 3.3 (5.3 5.2) r r |", 0, 1)]
+    public void TensionCurve_OnNotesThatAreNotNeighbours_IsRefused(string bars, int first, int second)
+    {
+        var screen = Open(Header + bars);
+        var notes = AllNotes(ModelOf(screen));
+
+        var tension = RollTension.Make(screen.Score, ModelOf(screen), [notes[first].Item, notes[second].Item], RollCurveLimit.Guitar);
+
+        Assert.Null(tension.Command);
+        Assert.Equal("Select two neighbouring notes.", tension.Refusal);
+    }
 }

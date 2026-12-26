@@ -105,7 +105,7 @@ public class HammerOnSaveTests
         Assert.True(result.Success, result.Message);
         Assert.False(NoteAt(score, 0, 3).IsHammerPullOrigin);
         Assert.Equal(SlideOutType.None, NoteAt(score, 0, 3).SlideOutType);
-        Assert.StartsWith(isHammer ? "Dropped 1 hammer-on or pull-off" : "Dropped 1 slide", move.Notice);
+        Assert.StartsWith("Dropped 1 slide or hammer-on that lost its next note.", move.Notice);
         AssertSaves(score);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(score));

@@ -167,7 +167,8 @@ public class PianoRollVelocityLaneTests
         double fromX = stems[0].X - 10;
         double toX = stems[3].X + 10;
 
-        var edit = rig.Drag(fromX, rig.Y(20), toX, rig.Y(110));
+        // Drawn from right to left: the left end is on the lane's name, where a press starts nothing.
+        var edit = rig.Drag(toX, rig.Y(110), fromX, rig.Y(20));
 
         Assert.NotNull(edit);
         Assert.Equal("Set velocities", edit.Command.Description);
@@ -387,5 +388,29 @@ public class PianoRollVelocityLaneTests
         rig.View.BeatWidth = 240;
 
         Assert.All(rig.Stems.GroupBy(stem => stem.Note.Start).Select(group => group.First()), stem => Assert.Equal(rig.View.XOf(stem.Note.Start), stem.X, 6));
+    }
+
+    [Fact]
+    public void ANoteHiddenUnderTheLanesName_IsNotHoveredPressedOrDrawnOver()
+    {
+        var rig = new Rig(FourNotes);
+        rig.View.BeatWidth = 96;
+        // The first note starts 16 pixels left of the grid: still in the painter's list, but hidden.
+        rig.View.ScrollTick = 160;
+        double hidden = rig.View.XOf(0);
+        var before = rig.Velocities();
+
+        rig.Gestures.Move(hidden, rig.Y(60), RollModifiers.None);
+        Assert.Equal("", rig.Gestures.Feedback.Status);
+        rig.Gestures.Press(hidden, rig.Y(60), RollButton.Left, RollModifiers.None);
+        Assert.False(rig.Gestures.IsActive);
+
+        var edit = rig.Drag(rig.View.XOf(2 * 960) + 8, rig.Y(40), 0, rig.Y(40));
+        Assert.NotNull(edit);
+        rig.Apply(edit);
+
+        var after = rig.Velocities();
+        Assert.Equal(before[0], after[0]);
+        Assert.NotEqual(before[1], after[1]);
     }
 }

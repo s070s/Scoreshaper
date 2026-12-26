@@ -396,4 +396,19 @@ public class PianoRollKeyEditTests
         Assert.Null(Assert.IsType<RollChangeCommand>(Assert.IsType<RollChangeCommand>(onStaff.Command)).Additions[0].StringNumber);
         Assert.Equal("This drum track has no rows in the piano roll yet.", onDrums.Message);
     }
+
+    [Fact]
+    public void RevealTicks_AtTheWidestBeat_LeavesRoomOnBothSides_AndASecondCallMovesNothing()
+    {
+        var view = View();
+        view.BeatWidth = 100000;
+
+        RollFollow.RevealTicks(view, 4 * Quarter, 4 * Quarter);
+
+        var (from, to) = view.VisibleTicks;
+        Assert.InRange(4 * Quarter, from + 1, to - 1);
+        long scrolled = view.ScrollTick;
+        RollFollow.RevealTicks(view, 4 * Quarter, 4 * Quarter);
+        Assert.Equal(scrolled, view.ScrollTick);
+    }
 }

@@ -155,12 +155,13 @@ public sealed class SustainPedalCommand(int trackIndex, int staffIndex, long sta
         var time = RollTimeMap.From(score);
         var touching = RollSustainPedals.SpansOf(score, trackIndex, staffIndex, time)
             .Where(span => span.Start <= endTick && span.EndOrSongEnd(time.SongEnd) >= startTick).ToList();
-        if (!isOn && touching.Count == 0)
+        var overlapping = touching.Where(span => span.Start < endTick && span.EndOrSongEnd(time.SongEnd) > startTick).ToList();
+        // A pedal that only touches the stretch is not taken away, so it is nothing to remove.
+        if (!isOn && overlapping.Count == 0)
         {
             return EditResult.Refused("No sustain pedal in that stretch of time.");
         }
 
-        var overlapping = touching.Where(span => span.Start < endTick && span.EndOrSongEnd(time.SongEnd) > startTick).ToList();
         if (!isOn)
         {
             Remove(overlapping);

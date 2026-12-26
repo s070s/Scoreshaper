@@ -420,4 +420,35 @@ public class PianoRollChangeCommandTests
             "\\title \"T\" . :4 r 0.5 r.2 |");
         EditTestHelper.AssertSavesAsMidi(Screen("0.6 2.6 3.6 0.6 |").Score, Command([Item(0, 1)], [Copied(Item(0, 1), Quarter + Eighth, Eighth, PitchOfB2)]));
     }
+
+    [Theory]
+    [InlineData(7, 4, 16)]
+    [InlineData(9, 8, 32)]
+    [InlineData(13, 8, 32)]
+    public void Move_ASoftNoteOntoALoudChordAfterALongGroup_LeavesTheChordsDynamic(int count, int into, int duration)
+    {
+        string group = string.Join(" ", Enumerable.Repeat($"3.6{{tu ({count} {into})}}", count));
+        var screen = Screen($":{duration} {group} :4 (0.6 0.5){{dy ff}} 9.4{{dy p}} r |");
+        var soft = Item(0, count + 1, 3);
+
+        var result = screen.Apply(Command([soft], [Copied(soft, Quarter, Quarter, 59)]));
+
+        Assert.True(result.Success, result.Message);
+        var chord = VoiceOf(screen.Score, 0).Beats[count];
+        Assert.Equal(3, chord.Notes.Count);
+        Assert.Equal(DynamicValue.FF, chord.Dynamics);
+    }
+
+    [Fact]
+    public void Move_TheNoteAfterAHeldNoteBehindASeptuplet_KeepsTheMarkOfItsMiddlePiece()
+    {
+        string group = string.Join(" ", Enumerable.Repeat("3.6{tu 7}", 7));
+        var screen = Screen($":16 {group} :4 5.6 :8 -.6{{v}} :16 -.6 r :4 7.6 |");
+        var after = Item(0, 11);
+
+        var result = screen.Apply(Command([after], [Copied(after, 3 * Quarter, Eighth, 47)]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotEqual(VibratoType.None, VoiceOf(screen.Score, 0).Beats[8].Notes[0].Vibrato);
+    }
 }

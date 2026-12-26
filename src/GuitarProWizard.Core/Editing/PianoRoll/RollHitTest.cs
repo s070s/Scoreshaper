@@ -54,7 +54,13 @@ public static class RollHitTest
 
         if (view.LaneHeight > 0 && y >= view.LaneTop)
         {
-            return y < view.LaneTop + SplitterHeight ? RollHitKind.LaneSplitter : RollHitKind.Lane;
+            if (y < view.LaneTop + SplitterHeight)
+            {
+                return RollHitKind.LaneSplitter;
+            }
+
+            // Left of the key column's edge is the lane's name. Not KeyColumn: a click there would play a piano key.
+            return x < RollViewport.KeyColumnWidth ? RollHitKind.Outside : RollHitKind.Lane;
         }
 
         return x < RollViewport.KeyColumnWidth ? RollHitKind.KeyColumn : null;

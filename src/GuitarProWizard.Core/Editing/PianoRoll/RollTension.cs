@@ -39,6 +39,13 @@ public static class RollTension
             return Refused("Select two notes one after the other, not a chord.");
         }
 
+        bool isNoteBetween = RollOperationSupport.EditedNotes(model).Any(note =>
+            !note.IsGrace && note.Item != second.Item && note.WrittenStart > first.WrittenStart && note.WrittenStart <= second.WrittenStart);
+        if (isNoteBetween)
+        {
+            return Refused("Select two neighbouring notes.");
+        }
+
         int slide = (second.Pitch - first.Pitch) * RollCurves.SemitoneWheel;
         if (slide == 0)
         {

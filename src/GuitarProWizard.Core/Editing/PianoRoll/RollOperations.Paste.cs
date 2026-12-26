@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -99,7 +100,7 @@ public static partial class RollOperations
             TimingOffset = (int)(note.Start - note.WrittenStart),
             Pieces = chain.Select(piece => NoteCopies.Piece(piece, chainStart, cell: null)).ToList(),
             BeatEffects = BeatEffects.Of(first.Beat),
-            CopiedFrom = new CopySource(StaffPitch.WritingOf(staff), drum),
+            CopiedFrom = new CopySource(StaffPitch.WritingOf(staff), drum) { Source = first, LeadsTo = LooseJoins.TargetOf(chain[^1]) },
         };
     }
 

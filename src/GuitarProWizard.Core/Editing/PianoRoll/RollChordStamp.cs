@@ -20,7 +20,7 @@ public sealed record RollChordFamily(string Name, IReadOnlyList<ChordQuality> Ty
 
 /// <summary>
 /// The chord stamp (FR-B16): chord types from the Chord builder's list, the notes of a chord on a row with an inversion and a voicing
-/// (FR-I15, FR-I16), the chord built on selected notes (FR-B22) and a progression with one chord per bar (FR-I18).
+/// (FR-I15, FR-I16), the chord built on selected notes (FR-B22).
 /// On a track with strings every chord is placed by the Chord builder's own rules, so each note has a string and the hand can play it.
 /// </summary>
 public static class RollChordStamp
@@ -178,67 +178,6 @@ public static class RollChordStamp
         }
 
         return RollOperationSupport.Make(model, chosen, removals, additions, "Build chord", stepTicks, tripletGrid);
-    }
-
-    /// <summary>
-    /// A chord progression with one chord per bar from the bar (FR-I18): "I-V-vi-IV" in the key, or chord names, each held for its bar. Null with the
-    /// sentence in <paramref name="problem"/> when the text is no progression, the song has too few bars or a chord cannot be played on the track.
-    /// </summary>
-    public static IReadOnlyList<RollNoteChange>? Progression(
-        Score score, RollModel model, int firstBar, string chords, ScaleChoice key, ChordVoicing voicing, int rootOctave, out string problem)
-    {
-        var specs = ChordProgression.Parse(chords, key, out problem);
-        if (specs is null)
-        {
-            return null;
-        }
-
-        var time = model.Time;
-        if (firstBar < 0 || firstBar + specs.Count > time.BarCount)
-        {
-            problem = $"The song needs {specs.Count} bars from bar {firstBar + 1} for this progression: add bars at the end first.";
-            return null;
-        }
-
-        var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
-        if (staff.IsPercussion)
-        {
-            problem = "A chord progression cannot be placed on a drum track.";
-            return null;
-        }
-
-        var changes = new List<RollNoteChange>();
-        for (int index = 0; index < specs.Count; index++)
-        {
-            var spec = specs[index] with { Voicing = voicing, RootOctave = rootOctave };
-            var notes = NotesOf(staff, spec);
-            if (notes is null)
-            {
-                problem = $"The chord {ChordLabel.Name(spec, false)} in bar {firstBar + index + 1} cannot be played on this track.";
-                return null;
-            }
-
-            long start = time.BarStart(firstBar + index);
-            int ticks = (int)(time.BarEnd(firstBar + index) - start);
-            changes.AddRange(notes.Select(note => new RollNoteChange(start, ticks, ticks, note.Pitch, null, note.StringNumber)));
-        }
-
-        problem = "";
-        return changes;
-    }
-
-    /// <summary>The progression as one undo step.</summary>
-    public static RollOperationResult PlaceProgression(
-        Score score, RollModel model, int firstBar, string chords, ScaleChoice key, ChordVoicing voicing, int rootOctave)
-    {
-        var changes = Progression(score, model, firstBar, chords, key, voicing, rootOctave, out string problem);
-        if (changes is null)
-        {
-            return RollOperationResult.Refused(problem);
-        }
-
-        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [], changes, "Chord progression");
-        return new RollOperationResult(command, "");
     }
 
     private static SkipReason? ReasonNotToBuild(Staff staff, RollNote note, Func<int, IReadOnlyList<RollStampNote>?> chordOn)

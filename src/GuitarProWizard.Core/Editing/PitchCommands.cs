@@ -35,6 +35,21 @@ internal static class StaffPitch
 
     public static bool FretFits(Staff staff, int fret) => fret >= 0 && fret <= BarRules.HighestFret(staff);
 
+    /// <summary>
+    /// The string on which the pitch gives the fret a note had: the string with its old number first, then the others; null when there is none. Between
+    /// basses or guitars with more or fewer low strings this is the string with the same open pitch.
+    /// </summary>
+    public static int? StringWithFret(Staff staff, int oldString, int pitch, int fret, ISet<int>? takenStrings = null)
+    {
+        if (!staff.IsStringed || oldString < 1 || !FretFits(staff, fret))
+        {
+            return null;
+        }
+
+        var oldFirst = Enumerable.Range(1, staff.Tuning.Count).OrderBy(number => number == oldString ? 0 : 1);
+        return oldFirst.Where(number => takenStrings?.Contains(number) != true && FretFor(staff, number, pitch) == fret).Cast<int?>().FirstOrDefault();
+    }
+
     /// <summary>Gives a note of a staff without strings (piano, strings, flute) the pitch: such a note stores the written octave and tone.</summary>
     public static void SetWrittenPitch(Note note, Staff staff, int pitch)
     {

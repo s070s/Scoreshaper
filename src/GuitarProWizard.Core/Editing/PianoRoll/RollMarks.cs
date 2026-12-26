@@ -31,14 +31,16 @@ public enum RollMark
     Slide = 1 << 18,
     Bend = 1 << 19,
     Vibrato = 1 << 20,
+    SemiHarmonic = 1 << 21,
+    FeedbackHarmonic = 1 << 22,
 
-    AnyHarmonic = NaturalHarmonic | ArtificialHarmonic | PinchHarmonic | TappedHarmonic,
+    AnyHarmonic = NaturalHarmonic | ArtificialHarmonic | PinchHarmonic | TappedHarmonic | SemiHarmonic | FeedbackHarmonic,
     AnyAccent = Accent | HeavyAccent,
     AnyPickStroke = PickDown | PickUp,
     AnySlapPop = Slap | Pop,
 
     /// <summary>Every technique the roll knows, for "any technique".</summary>
-    Any = (1 << 21) - 1,
+    Any = (1 << 23) - 1,
 }
 
 /// <summary>Reads the marks of a note (FR-Q15 to Q25), their small letters in the painter and the words of the "show only" choice (FR-Q31), and the stretch of a chord (FR-Q34).</summary>
@@ -62,6 +64,8 @@ public static class RollMarks
         (RollMark.ArtificialHarmonic, "AH"),
         (RollMark.PinchHarmonic, "PH"),
         (RollMark.TappedHarmonic, "TH"),
+        (RollMark.SemiHarmonic, "SH"),
+        (RollMark.FeedbackHarmonic, "FH"),
         (RollMark.Tapping, "Tap"),
         (RollMark.Tremolo, "Trem"),
         (RollMark.Trill, "tr"),
@@ -80,6 +84,8 @@ public static class RollMarks
         ("Artificial harmonic", RollMark.ArtificialHarmonic),
         ("Pinch harmonic", RollMark.PinchHarmonic),
         ("Tapped harmonic", RollMark.TappedHarmonic),
+        ("Semi harmonic", RollMark.SemiHarmonic),
+        ("Feedback harmonic", RollMark.FeedbackHarmonic),
         ("Tapping", RollMark.Tapping),
         ("Tremolo picking", RollMark.Tremolo),
         ("Trill", RollMark.Trill),
@@ -172,6 +178,8 @@ public static class RollMarks
         HarmonicType.Artificial => RollMark.ArtificialHarmonic,
         HarmonicType.Pinch => RollMark.PinchHarmonic,
         HarmonicType.Tap => RollMark.TappedHarmonic,
+        HarmonicType.Semi => RollMark.SemiHarmonic,
+        HarmonicType.Feedback => RollMark.FeedbackHarmonic,
         _ => RollMark.None,
     };
 }

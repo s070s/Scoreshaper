@@ -66,8 +66,17 @@ public sealed class VoiceLayout
     /// <summary>The tuplet of the grid step (none for a straight step): a stretch of its places that the notes fill is written as a tuplet group, the places no note takes as rests (BR-GB5).</summary>
     public GridTuplet TripletGrid { get; set; }
 
-    /// <summary>After <see cref="Write"/>: "" or the one-line note that hammer-ons or slides were dropped because no note follows them on their string any more.</summary>
+    /// <summary>After <see cref="Write"/>: "" or the one-line note about notes that stopped being harmonics.</summary>
     public string Notice { get; private set; } = "";
+
+    /// <summary>After <see cref="Write"/>: how many hammer-ons and slides lost their mark; the caller says it in one line.</summary>
+    public int DroppedJoins { get; private set; }
+
+    private void NoteDropped(IEnumerable<(Note Note, bool IsHammer)> linkedBefore, HarmonicLosses harmonics)
+    {
+        DroppedJoins = RollTechniqueKeeper.Dropped(linkedBefore);
+        Notice = harmonics.Sentence;
+    }
 
     /// <summary>Reads the notes of the voice in the bars (0-based, ends included), widened to whole tie chains.</summary>
     public static VoiceLayout Read(Score score, int trackIndex, int staffIndex, int voiceIndex, int firstBar, int lastBar)
@@ -222,7 +231,7 @@ public sealed class VoiceLayout
 
         var barsToFinish = voices.Select(voice => voice.Bar).ToList();
         BarRules.Finish(barsToFinish);
-        Notice = NoticeOf(linked, harmonics);
+        NoteDropped(linked, harmonics);
         NoteCommand.RefreshBars(barsToFinish);
         var placed = changes.Select(change => new PlacedResult(change.Note, BeatPosition.Of(change.First.Beat), Selection.NoteKey(change.First))).ToList();
         return new LayoutWriteResult(true, "", barIndexes, placed);
@@ -463,15 +472,12 @@ public sealed class VoiceLayout
         else
         {
             // Finishing took the mark off every hammer-on or slide that has no note after it on its string now (FR-Q33, BR-GB46).
-            Notice = NoticeOf(linked, writer.Harmonics);
+            NoteDropped(linked, writer.Harmonics);
         }
 
         NoteCommand.RefreshBars(barsToFinish);
         return problem;
     }
-
-    private static string NoticeOf(IEnumerable<(Note Note, bool IsHammer)> linkedBefore, HarmonicLosses harmonics) =>
-        string.Join(" ", new[] { RollTechniqueKeeper.Dropped(linkedBefore), harmonics.Sentence }.Where(text => text.Length > 0));
 
     private static void PutBeats(List<Voice> voices, List<List<Beat>> beatsPerVoice)
     {
