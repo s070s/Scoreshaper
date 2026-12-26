@@ -193,7 +193,7 @@ public sealed class PitchRangeTests : IDisposable
     [InlineData(25)]
     [InlineData(33)]
     [InlineData(0)]
-    [InlineData(52)]
+    [InlineData(53)]
     [InlineData(40)]
     [InlineData(73)]
     public void TheRedNotesAndTheSoundChangeUseOneRange(int program)
