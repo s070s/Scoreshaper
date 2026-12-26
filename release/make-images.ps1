@@ -1,5 +1,6 @@
 # Makes the store cover images from the app icon and the printed sheet screenshot (release/images).
 # Run from the repository folder:  pwsh release/make-images.ps1
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $repository = Split-Path $PSScriptRoot -Parent
 $images = Join-Path $PSScriptRoot 'images'

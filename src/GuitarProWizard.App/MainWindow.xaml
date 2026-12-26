@@ -951,7 +951,7 @@
                                 <Grid Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center">
                                   <Ellipse x:Name="Circle" Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1.5" />
                                   <app:IconText x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11" HorizontalAlignment="Center"
-                                                VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" Visibility="Collapsed" />
+                                                VerticalAlignment="Center" Foreground="{DynamicResource TextOnStatusFillBrush}" Visibility="Collapsed" />
                                 </Grid>
                                 <TextBlock Text="{Binding Label}" AutomationProperties.Name="{Binding ReaderText}" VerticalAlignment="Center" />
                               </StackPanel>

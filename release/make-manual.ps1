@@ -1,6 +1,8 @@
 # Builds the user guide: docs/manual/guide.md -> release/ScoreShaper-Guide.html, one self-contained page (styles,
 # table of contents and screenshots inside), opened by Help -> User guide and shipped in the zip.
 # Run from the repository folder:  pwsh release/make-manual.ps1   (uses PowerShell 7's built-in Markdown reader)
+# A file that cannot be read or written stops the script, so a release never packs an old or incomplete guide.
+$ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $source = Join-Path $repository 'docs\manual\guide.md'
 $target = Join-Path $PSScriptRoot 'ScoreShaper-Guide.html'

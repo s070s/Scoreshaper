@@ -103,168 +103,8 @@ speeds, MIDI to tab, track edits and a song catalog.
 Split into practice loops · Find repeated riffs · Edit tracks · Transpose or move to one key · Retune ·
 Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 
-**Long description:**
-
-> **USD 10.99 once. Free updates. 14-day money-back guarantee: if it does not work with your
-> songs, write to me and you get all your money back. Works offline, no account, no subscription.**
->
-> **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
-> paid publisher certificate. So Windows shows "Windows protected your PC" and "Unknown publisher" the first time
-> you open each downloaded copy, and again for a new version. Click **More info**, then **Run anyway**. Your browser
-> may also say the zip "isn't commonly downloaded": choose Keep / Keep anyway (Edge) or Allow download (Firefox).
-> Some Windows 11 PCs use Smart App Control, which blocks every unsigned program with no "Run anyway": ScoreShaper
-> cannot run there (write to me within 14 days for a full refund). The free Demo lets you test your PC before you
-> pay. No installer, no administrator rights, works offline, collects nothing.
->
-> Practising songs means cutting them into small parts – intro, verse riff, solo, the tricky four
-> bars – and often changing their key, tuning or speed. Doing that by hand in Guitar Pro or a MIDI
-> editor takes minutes per song. ScoreShaper does it for your whole library at once, for guitarists,
-> bassists, drummers and keyboard players alike.
->
-> **What it does**
-> - Cuts songs into parts by sections, every N bars, every N beats (down to one beat), by repeats, by
->   silent bars or into equal parts – or keeps whole songs.
-> - Finds repeated riffs and leaves them out, so you practice each riff once.
-> - Changes tracks: keep only guitars, remove drums for a backing track, merge or split tracks,
->   rename and reorder.
-> - Writes out repeats and alternate endings as plain bars.
-> - Transposes, or moves every song to one key (C Major, G Major …) – the key is found from the notes played.
->   Retunes guitars and basses (Drop D, Eb standard, your own tuning) while every note keeps its pitch.
-> - Practice speeds: each part at 70 %, 85 %, 100 % … plus a speed-up file that gets faster each round.
-> - Library tools: finds exact copies and songs with the same music, writes a sortable catalog
->   (key, tuning, tempo, techniques, difficulty level) and filters songs by tuning, key, tempo or level.
-> - Saves Guitar Pro 7 (.gp) files and standard MIDI (.mid) files.
-> - Prints practice sheets: a PDF with notes and tab for every part, engraved cleanly – rests tidied
->   by the beat, empty bars as multi-bar rests, chord boxes for the chords played – and checked note
->   by note against the part. A4 or Letter, normal or large notes. New in 1.2.3: one PDF per song with every part in
->   order, each part on a new page with a bookmark.
-> - Watch folder: new songs (for example downloads) are processed as soon as they arrive.
-> - Listen to any part inside the app: select it and press Play. It plays with ScoreShaper's own instrument
->   sounds, a quick preview (not Guitar Pro's sound); no extra program needed.
-> - See the whole part at a glance: a small strip next to Play shows every note, each track in its own colour, with
->   a line you can drag or click to move through the part while it plays.
-> - Reads Guitar Pro 3 to 8 (.gp3, .gp4, .gp5, .gpx, .gp), MIDI, MusicXML and alphaTex files –
->   it even turns MIDI files into tablature.
-> - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
->   riff comes back in another key or octave.
-> - 41 ready-made presets, from "Practice parts of 4 bars, repeats left out" to "Printable practice sheets, one per family".
-> - A full illustrated user guide (F1) and a Help menu with support details.
->
-> **Safe and transparent**
-> - A run only reads your files. A song is changed only when you say so, for example with Save in the Editor.
-> - Every saved file is opened again and checked before it counts as done; every transposed or retuned
->   song is compared note by note, and a note that cannot be played stops that song instead of changing it.
-> - A report lists every part, its original bars and anything unusual; unexpected problems are saved
->   with their details, so they can be fixed quickly.
-> - Preview shows the plan before anything is written.
->
-> **Fast**
-> Measured on a 6-core PC with 300 generated songs of 40 bars (longer real songs take longer):
-> - 300 songs retuned to Drop D in about 1.4 minutes (every note checked).
-> - 300 songs cut into practice loops at 70, 85 and 100 % speed, with a speed-up file, in about 4 minutes.
-> - 300 songs turned into printable notes-and-tab sheets in about 2 minutes.
->
-> **New in 2.9.0: Guitar Pro keys, bend graphs, a mixer, practice tools and a song check**
->
-> - Guitar Pro keys in the score, and your own keys for any action in All settings.
-> - Bend and whammy bar curve graphs, a mixer with volume and pan, tempo changes at any bar, a loop with a speed trainer, and a song check for bar lengths.
-> - Export a song as a text tab or MusicXML, and open a text tab.
->
-> **New in 2.8.0: voices, marks, bars, rhythm, tracks, text, layout and printing**
->
-> - Up to four voices, dynamics, slurs, clefs, a pickup bar, custom tuplets, parts, a title frame, and Export and Print in the File menu.
->
-> **New in 2.7.0: an editor for guitar techniques, drums, song structure and text**
->
-> - **Guitar techniques:** bends, whammy bar, slides, hammer-ons and pull-offs, harmonics, grace notes, touch marks,
->   accents and fingering, from a Technique menu.
-> - **Drums:** a standard kit of 18 pieces, rim shots, drum rolls and hi-hat states, entered on the staff, with a Kit map
->   window and saved kits.
-> - **Song structure:** section markers, jumps and repeats checked on every save, Go to a section, Duplicate section.
-> - **Text:** free text on a beat, chord names and chord boxes, and lyrics with several verses.
-> - **Song information** window.
-> - These marks are kept when you save and open the song again; the guide lists the few that a Guitar Pro file cannot hold.
->
-> **New in 2.1.0: 58 score tools in the Editor**
->
-> The Editor (second item on the left) opens one song so you can correct it, play it and save it. Version 2.1.0 adds a
-> new **Tools** menu, also in the right-click menu: 58 tools that change many notes at once. Every tool is one undo
-> step, remembers your settings and says in a sentence what it will do.
-> - **Selection:** select by pitch, velocity or length, odd or even beats, every other note, with an offset, or invert
->   the selection.
-> - **Pitch:** remap to another scale, remap single pitches, transpose in the key, by octaves or by
->   semitones.
-> - **Melodic:** invert, reverse, retrograde, retrograde inversion, rotate.
-> - **Harmony:** chord builder with inversions, voicings and chord names or Roman numerals; harmonize a melody.
-> - **Techniques:** chord to arpeggio, strum patterns, trill, tremolo, slides.
-> - **Pitch bend:** bend and vibrato presets, pitch bend ramp.
-> - **Velocity and humanize:** change, set, ramp or compress the loudness; humanize or randomize length, loudness,
->   timing and pitch.
-> - **Timing:** quantize, swing, displace, half or double time, map to a subdivision.
-> - **Note length:** change durations, remove overlap, lengthen into gaps, close gaps, soloize, split notes.
-> - **Bars, repeat and tracks:** arrange into bars, fill with rests, repeat a selection n times or repeat the last
->   tool, send a selection to a new track or a new song file.
-> - **Generate:** random pattern, Euclidean pattern, ostinato, polymeter, polyrhythm, chord progression, and a pattern
->   library with ready-made patterns that you can add to.
-> - **Instrument:** tuning, pitch range (notes outside it turn red) and keyswitches for sample-library (VST)
->   instruments.
->
-> **Enter notes by clicking:** a Fretboard pane (strings and frets, plus a piano keyboard) and a Percussion pane (one
-> button per drum) show the notes at the cursor, mark the tones of a scale or chord, and put a note in, or take it
-> away, with a click. The main window now also opens maximized.
->
-> Values only MIDI can hold (exact loudness, timing, sound length, pitch wheel) are kept in MIDI files. The free Demo's
-> Editor never saves. An optional free Audio Add-on (a separate download on this page) turns a recording into a song
-> you can check in the Editor.
->
-> **2.1.1 fixes:** Play in the Editor works again (Windows refused the sound), the menus stay open when clicked, the
-> New/Add/Subtract and Tab/Staff switches take clicks, and a length button on a rest changes the rest (eight eighth
-> rests become one whole rest with one click).
->
-> **Demo or Full?**
->
-> | | Free Demo | Full version (USD 10.99) |
-> |---|---|---|
-> | Songs saved per Process run | 10 | No limit |
-> | All 41 presets and every setting | Yes | Yes |
-> | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
-> | Play and the notes strip | Yes | Yes |
-> | Printable practice sheets | Yes | Yes |
-> | Exact copies (moved to the Recycle Bin) | Yes | Yes |
-> | One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes |
->
-> **Requirements:** Windows 10 or 11 (64-bit). No installation, no account, no internet needed.
-> To open the .gp results you need Guitar Pro 7 or 8 or another program that reads Guitar Pro 7
-> files; any MIDI player opens the .mid results. Or listen to a part right in ScoreShaper with its Play button
-> (ScoreShaper's own sound at first, or Windows' simple sound).
->
-> *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not
-> made, endorsed or supported by Arobas Music.*
-
-**Feature list (for stores with bullet fields):**
-- Batch processing of whole folders
-- Split by sections, bars, beats, repeats, silence or equal parts
-- Repeated riff detection and duplicate removal
-- Track changes: keep, remove, merge, split, rename, reorder
-- Guitar Pro and MIDI output, every file verified
-- Printable PDF practice sheets (notes and tab), checked note by note
-- Watch folder for new songs
-- Play any part inside the app (ScoreShaper's own sound, a preview)
-- MIDI to tablature conversion
-- Transpose, move to one key, retune with exact pitches
-- Practice speeds and speed-up files
-- Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
-- Reads MusicXML and alphaTex too
-- 41 presets plus your own
-- Illustrated user guide and Help menu
-- Editor for one song: menu bar, one right-click menu, typing chords like Guitar Pro. Most actions have a key, and you can set your own
-- An editor for guitar techniques, drums, song structure and text (new in 2.7.0)
-- Up to four voices, dynamics, clefs, parts, a title frame, Export and Print in the Editor (new in 2.8.0)
-- Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, text tab and MusicXML export (new in 2.9.0)
-- More than 100 tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
-  strums, pitch bends, velocity, humanize, quantize and swing, note lengths, generators and a pattern library
-- Fretboard and Percussion panes: enter notes by clicking
-- Drag a whole song, or joined parts with a gap you set, into your music program as MIDI
+**Long description, feature list and "New in" lists:** [release/itch-description.html](itch-description.html) is their one
+source; change them there.
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
 400 MB free disk space plus room for the results.
@@ -323,9 +163,9 @@ not paste log files or folder names: if I need files, I reply with how to send t
 
 | File | Use |
 |---|---|
-| `release/out/ScoreShaper-2.1.1-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
-| `release/out/ScoreShaper-Demo-2.1.1-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
-| `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description (built from sections 3 and 9a) |
+| `release/out/ScoreShaper-<version>-win-x64.zip` | The download (program, quick start, EULA, notices, version history) |
+| `release/out/ScoreShaper-Demo-<version>-win-x64.zip` | The free demo (every setting; Process saves 10 songs per run; its Editor never saves, renames or deletes): itch.io upload ticked "This file is a demo and can be downloaded for free" |
+| `release/itch-description.html` | The whole itch.io description: open it in a browser, Ctrl+A, Ctrl+C, paste into the description |
 | `release/images/cover-1280x720.png` | Payhip, Ko-fi, Lemon Squeezy product image |
 | `release/images/thumbnail-600x600.png` | Square thumbnail (other stores) |
 | `release/images/itch-cover-630x500.png` | itch.io cover image |
@@ -353,7 +193,7 @@ The itch.io page went live on 2026-10-07 (a Gumroad page ran from 2026-10-07 unt
 | Launch price | Sale "Launch sale", 26 % off, until 2026-10-21, ScoreShaper only |
 | Owner test | A download key (works only when the page is Public; delete it after the test) |
 | License keys | – |
-| Refund | 14 days: add the line of section 9a after you have checked itch.io's refund rules (the owner can refund from the itch.io dashboard) |
+| Refund | 14 days: add the refund policy text of section 3 after you have checked itch.io's refund rules (the owner can refund from the itch.io dashboard) |
 | Taxes | Payout mode "Collected by itch.io, paid later" (itch.io handles VAT); W-8BEN tax form on file: 0 % US withholding under the US–Greece treaty |
 | Payouts | Chosen when requesting the first payout |
 | Discovery | Tags: guitar pro, midi, tablature, guitar, practice, transpose, retune, midi to tab, musicxml, batch; new pages appear in search after itch.io's review (can take days) |
@@ -472,49 +312,9 @@ For the strangers-only push in the sales plan (kept in the project's handoffs no
 ### 9a. itch.io page
 
 **The whole description, ready to paste, is `release/itch-description.html`** (open it in a browser, Ctrl+A, Ctrl+C,
-paste over the old description). The blocks below are its source; change both together.
+paste over the old description). Change the text in that file; no copy of it is kept here.
 
-**Top of the description** (no price line: the price and any sale show on the buy button; owner 2026-11-22):
-
-> **Before you download: Windows will ask you once.** ScoreShaper is made by one person and is not signed with a
-> paid publisher certificate. So Windows shows "Windows protected your PC" and "Unknown publisher" the first time
-> you open each downloaded copy, and again for a new version. That is Windows being careful about an unsigned
-> program, not a virus report. **Two clicks:** click **More info**, then **Run anyway**. Your browser may also say
-> the zip "isn't commonly downloaded": choose Keep / Keep anyway (Edge) or Allow download (Firefox). Only do this
-> for the file from this page. Some Windows 11 PCs use Smart App Control, which blocks every unsigned program with
-> no "Run anyway": ScoreShaper cannot run there, and you get a full refund within 14 days. The free demo below lets
-> you test your PC before you pay. No installer, no administrator rights, works offline, collects nothing, never
-> changes your song files.
->
-> **Practise smarter with the Guitar Pro files you already have.**
->
-> **1. Practice loops in one click** – every song cut into its sections or 4-bar loops, each riff once, at 70, 85
-> and 100 % speed, with printable notes-and-tab sheets.
->
-> **2. Your whole folder in your tuning** – retune or transpose hundreds of songs to Drop D, Eb standard or any key;
-> every note is checked, so nothing comes out unplayable.
->
-> **3. MIDI to tab and a clean library** – MIDI files become tablature, duplicates are found, and you get a
-> sortable catalog by key, tuning, tempo and difficulty.
->
-> **How it works:** 1. pick your songs folder · 2. pick what to do (41 ready-made presets) · 3. press Preview, then
-> Process. A run only reads your files; the Editor changes a song only when you press Save.
->
-> **Try it free:** the demo below has every setting and saves 10 songs per run; its Editor never saves, renames or deletes.
->
-> **Demo or Full?**
->
-> | | Free Demo | Full version |
-> |---|---|---|
-> | Songs saved per Process run | 10 | No limit |
-> | All 41 presets and every setting | Yes | Yes |
-> | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
-> | Play and the notes strip | Yes | Yes |
-> | Printable practice sheets | Yes | Yes |
-> | Exact copies (moved to the Recycle Bin) | Yes | Yes |
-> | One run, one catalog and one riff library for a whole library | No: 10 songs per run | Yes |
-
-After pasting, insert `release/images/demo-loop.gif` as an image right below the "Try it free" paragraph (Edit → description → image button).
+After pasting, insert `release/images/demo-loop.gif` as an image below the line about the free Demo (Edit → description → image button).
 
 **Then the FAQ heading and the questions from section 3** (the three Windows and browser questions first; the HTML file already has them). Before you paste the 14-day refund lines, check itch.io's own refund rules once (its buyer refund page was not readable on 2026-11-20); the payments documentation says itch.io refunds payments on the seller's behalf and charges them against later payouts.
 
@@ -669,7 +469,7 @@ The preset names are the 1.2.4 names; if a name changes, change it in the descri
 | `howto-midi-to-tab` | Convert MIDI to guitar tab (a whole folder at once) | You have MIDI files and want guitar tabs: ScoreShaper turns every MIDI file in a folder into a Guitar Pro file with notes and tab.<br>Pick your folder, pick the preset "Whole songs as Guitar Pro files", press Process.<br>Strings and frets are chosen for you, and your MIDI files are never changed. | midi to guitar tab, midi to guitar pro, convert midi to tab, midi to tablature, guitar pro, guitar tabs |
 | `howto-retune` | Change the tuning of a Guitar Pro tab without changing the notes | Your tab is in E standard but you play in Drop D: ScoreShaper rewrites the frets so every note keeps its pitch.<br>Pick your folder, pick the preset "Songs retuned to Drop D", press Process; Eb standard, Drop C and your own tuning work the same way.<br>A note that cannot be played in the new tuning stops that song instead of being changed. | change tuning guitar pro, retune guitar pro, drop d tab, guitar pro tuning, eb standard, drop c, guitar tabs |
 | `howto-slow-down` | Slow down a Guitar Pro tab for practice (70, 85 and 100% speed) | Learn a hard riff slowly: ScoreShaper cuts every song into 4-bar loops and saves each at 70, 85 and 100 % speed, plus one file that plays the loop at all three speeds.<br>Pick your folder, pick the preset "Practice loops of 4 bars at 70, 85 and 100 percent speed", press Process.<br>Open the files in Guitar Pro or any MIDI player and practise slow to fast. | slow down guitar pro, slow down tab, guitar practice, practice loops, speed trainer, learn riffs, guitar pro |
-| `howto-print-tab` | Print a Guitar Pro tab as a PDF sheet | Print the riff you are stuck on: ScoreShaper makes a PDF with notes and tab for every practice part of your Guitar Pro songs.<br>Pick your folder, pick the preset "Printable practice sheets, one per instrument", press Process.<br>A4 or Letter; rests are tidied, chords get chord boxes, and every sheet is checked note by note. | guitar pro to pdf, print guitar tab, printable tabs, guitar tab pdf, sheet music, practice sheets, guitar teacher |
+| `howto-print-tab` | Print a Guitar Pro tab as a PDF sheet | Print the riff you are stuck on: ScoreShaper makes a PDF with notes and tab for every practice part of your Guitar Pro songs.<br>Pick your folder, pick the preset "Printable practice sheets, one per family", press Process.<br>A4 or Letter; rests are tidied, chords get chord boxes, and every sheet is checked note by note. | guitar pro to pdf, print guitar tab, printable tabs, guitar tab pdf, sheet music, practice sheets, guitar teacher |
 
 Thumbnails (1280×720, the result plus three or four words) and the voice-over text the owner may record (two
 sentences, about 15 seconds; every video also works without it, the captions say the same):
@@ -680,7 +480,7 @@ sentences, about 15 seconds; every video also works without it, the captions say
 | `howto-midi-to-tab` | MIDI → guitar tab | Got MIDI files and want tabs? Pick the folder, pick "Whole songs as Guitar Pro files" and press Process: you get a Guitar Pro tab for every song. |
 | `howto-retune` | E standard → Drop D | Playing in Drop D but the tab is in E standard? Pick the folder, pick "Songs retuned to Drop D" and press Process: the frets change, the notes stay the same. |
 | `howto-slow-down` | Practice at 70% speed | Want to learn a fast riff? Pick the folder, pick the 70, 85 and 100 percent preset and press Process: every loop comes at three speeds, slow to fast. |
-| `howto-print-tab` | Print the riff as PDF | Need the riff on paper? Pick the folder, pick "Printable practice sheets" and press Process: you get a PDF with notes and tab for every part. |
+| `howto-print-tab` | Print the riff as PDF | Need the riff on paper? Pick the folder, pick "Printable practice sheets, one per family" and press Process: you get a PDF with notes and tab for every part. |
 
 ### 9d. Promotion posts (owner posts; one group every 2–3 days)
 
@@ -742,7 +542,7 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 
 **Discount announcement (store pages, end of each post, devlog comment):**
 
-> Launch offer until `<END DATE>`: 25 % off with the itch.io sale (USD 12.75). The free demo stays free.
+> Launch offer until `<END DATE>`: 25 % off with the itch.io sale. The free demo stays free.
 
 ### 9e. Directory listings (owner submits; use the demo zip where the site wants a free download)
 

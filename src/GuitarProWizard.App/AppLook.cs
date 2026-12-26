@@ -85,6 +85,9 @@ internal static class AppLook
             UseAccentBrushes(resources, mainColour, windowsAccent);
         }
 
+        // Words and check marks on the red and the green ground: window colour on text colour is the pair every contrast theme keeps readable.
+        resources["TextOnStatusFillBrush"] = FrozenBrush(highContrast ? SystemColors.WindowColor : isDark ? Colors.Black : Colors.White, 1);
+
         Color accent = mainColour is { } rgb ? Color.FromRgb(rgb.Red, rgb.Green, rgb.Blue) : windowsAccent;
         if (highContrast)
         {

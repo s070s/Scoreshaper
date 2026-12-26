@@ -2,16 +2,19 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Styles shared by the dialog, the help pages and About. Colours come from the theme, so light and dark both work. -->
 
-  <!-- The red main button of a question that removes files. The text colour is the theme's "on accent" colour, so it stays readable on the lighter red of the dark theme. -->
+  <!-- The red main button of a question that removes files. Its text has its own brush (AppLook), which is readable on every red. The keyboard frame is outside the red box, with a gap, so a contrast theme shows it too. -->
   <Style x:Key="DangerButton" TargetType="Button">
     <Setter Property="MinWidth" Value="90" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Box" MinHeight="32" Padding="12,5" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent"
-                  Background="{DynamicResource SystemFillColorCriticalBrush}">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                              TextElement.Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+          <!-- The negative margin takes back the frame and its gap, so the button keeps its size. -->
+          <Border x:Name="KeyboardFrame" CornerRadius="6" BorderThickness="2" BorderBrush="Transparent" Padding="2" Margin="-4">
+            <Border x:Name="Box" MinHeight="32" Padding="12,5" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent"
+                    Background="{DynamicResource SystemFillColorCriticalBrush}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                TextElement.Foreground="{DynamicResource TextOnStatusFillBrush}" />
+            </Border>
           </Border>
           <ControlTemplate.Triggers>
             <!-- The same strengths as the accent buttons (LookChoices.HoverStrength and PressedStrength), so the text keeps 4.5:1 when pressed. -->
@@ -22,7 +25,7 @@
               <Setter TargetName="Box" Property="Opacity" Value="0.88" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+              <Setter TargetName="KeyboardFrame" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

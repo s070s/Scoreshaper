@@ -33,6 +33,64 @@ public sealed class PresetSummaryTests
         Assert.StartsWith("1 part", PresetSummary.Of(parts), StringComparison.Ordinal);
     }
 
+    private static WizardSettings EveryEightBars(Action<WizardSettings> change)
+    {
+        var settings = BuiltInPresets.Create("Every 8 bars");
+        change(settings);
+        return settings;
+    }
+
+    private static string OwnTuning(string notes) => PresetSummary.Of(EveryEightBars(settings =>
+    {
+        settings.Pitch.Retune = RetuneTarget.Custom;
+        settings.Pitch.CustomTuning = notes;
+    }));
+
+    [Fact]
+    public void TwoOwnTunings_ListTheirNotes()
+    {
+        Assert.Equal("Every 8 bars, tuning C2 F2 A#2 D#3 G3 C4", OwnTuning("C2 F2 A#2 D#3 G3 C4"));
+        Assert.Equal("Every 8 bars, tuning B1 E2 A2 D3 F#3 B3", OwnTuning("B1 E2 A2 D3 F#3 B3"));
+    }
+
+    [Theory]
+    [InlineData("70, 85, 100", "Every 8 bars, at 70, 85, 100%")]
+    [InlineData("50 100", "Every 8 bars, at 50, 100%")]
+    [InlineData("100", "Every 8 bars")]
+    public void PracticeSpeeds_AreListedWhenTheyAreNotTheStartValue(string speeds, string line) =>
+        Assert.Equal(line, PresetSummary.Of(EveryEightBars(settings => settings.Practice.Speeds = speeds)));
+
+    [Fact]
+    public void KeptTracksAndOneFileEach_AreListed()
+    {
+        Assert.Equal("Every 8 bars, keeps Guitars", PresetSummary.Of(EveryEightBars(settings => settings.Tracks.KeepTracks = "Guitars")));
+        Assert.Equal("Every 8 bars, one file per track", PresetSummary.Of(EveryEightBars(settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack)));
+        Assert.Equal("Every 8 bars, one file per family", PresetSummary.Of(EveryEightBars(settings => settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily)));
+    }
+
+    [Theory]
+    [InlineData("tunings")]
+    [InlineData("keys")]
+    [InlineData("slowest tempo")]
+    [InlineData("fastest tempo")]
+    [InlineData("lowest level")]
+    [InlineData("highest level")]
+    public void ASetLibraryFilter_IsSaid(string filter)
+    {
+        var settings = EveryEightBars(changed =>
+        {
+            var library = changed.Library;
+            library.Tunings = filter == "tunings" ? "Drop D" : "";
+            library.Keys = filter == "keys" ? "E Minor" : "";
+            library.MinimumTempo = filter == "slowest tempo" ? 100 : 0;
+            library.MaximumTempo = filter == "fastest tempo" ? 90 : 0;
+            library.MinimumLevel = filter == "lowest level" ? 3 : SongLevels.Lowest;
+            library.MaximumLevel = filter == "highest level" ? 5 : SongLevels.Highest;
+        });
+
+        Assert.Equal("Every 8 bars, only some songs", PresetSummary.Of(settings));
+    }
+
     [Fact]
     public void TwoDifferentPresets_GetDifferentDescriptions()
     {

@@ -20,12 +20,23 @@ public static class PresetSummary
             choices.Add(settings.Tracks.Operations.Count == 1 ? "1 track change" : $"{settings.Tracks.Operations.Count} track changes");
         }
 
+        AddTrackChoices(settings.Tracks, choices);
         if (settings.Sheets.MakeSheets)
         {
             choices.Add("PDF sheets");
         }
 
         AddPitchChoices(settings.Pitch, choices);
+        var speeds = PracticeSpeeds.Read(settings.Practice.Speeds);
+        if (speeds is not [PracticeSpeeds.FullSpeed])
+        {
+            choices.Add($"at {string.Join(", ", speeds)}%");
+        }
+
+        if (HasLibraryFilter(settings.Library))
+        {
+            choices.Add("only some songs");
+        }
 
         if (settings.Output.Format != OutputFormat.GuitarProAndMidi)
         {
@@ -47,6 +58,30 @@ public static class PresetSummary
         SplitMethod.EveryNBeats => split.BeatsPerPart == 1 ? "every beat" : $"every {split.BeatsPerPart} beats",
         _ => "",
     };
+
+    private static void AddTrackChoices(TrackSettings tracks, List<string> choices)
+    {
+        string kept = tracks.KeepTracks.Trim();
+        if (kept.Length > 0 && !kept.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            choices.Add($"keeps {kept}");
+        }
+
+        if (tracks.OutputFiles == OutputFilesMode.OnePerTrack)
+        {
+            choices.Add("one file per track");
+        }
+        else if (tracks.OutputFiles == OutputFilesMode.OnePerFamily)
+        {
+            choices.Add("one file per family");
+        }
+    }
+
+    /// <summary>Empty or 0 is no filter, and so is the whole range of levels.</summary>
+    private static bool HasLibraryFilter(LibrarySettings library) =>
+        !string.IsNullOrWhiteSpace(library.Tunings) || !string.IsNullOrWhiteSpace(library.Keys)
+        || library.MinimumTempo > 0 || library.MaximumTempo > 0
+        || library.MinimumLevel > SongLevels.Lowest || library.MaximumLevel is > 0 and < SongLevels.Highest;
 
     private static void AddPitchChoices(PitchSettings pitch, List<string> choices)
     {
@@ -76,7 +111,7 @@ public static class PresetSummary
         RetuneTarget.DropD => "Drop D",
         RetuneTarget.DropCSharp => "Drop C#",
         RetuneTarget.DropC => "Drop C",
-        RetuneTarget.Custom => "your own tuning",
+        RetuneTarget.Custom => $"tuning {pitch.CustomTuning.Trim()}",
         RetuneTarget.SameFrets => "same frets",
         _ => "",
     };

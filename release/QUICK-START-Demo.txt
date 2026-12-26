@@ -24,6 +24,9 @@ THE FREE DEMO
 - To get the full version (no limit), open the ScoreShaper page on itch.io
   (https://s070s.itch.io/scoreshaper) and get the full version there. The Demo needs no key and no activation;
   the full version is a separate download: one payment, free updates, 14-day refund.
+- Coming from the Demo: unzip the full version into its own folder and start ScoreShaper.exe there. Your settings,
+  presets and finished files stay. Move the Audio Add-on folder over if you use it, then delete the Demo folder and
+  its shortcut.
 
 ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
 riffs, leaves out repeated music, changes tracks, transposes and retunes, makes practice-speed versions,
@@ -95,6 +98,7 @@ The user guide has the Editor and Piano roll chapters, with every key and tool; 
 
 AUDIO
 "Audio" on the left rail (Ctrl+3) turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. It needs the free Audio Add-on (a separate download of about 15 MB from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
+To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 Choose a sound file, press "Find the notes", then "Check the notes" to open the song in the Editor. The user guide has the Audio input chapter (F1 in the Audio area).
 - The Demo makes songs from audio like the full version, one sound file at a time, without a limit; your checks cannot be saved.
 - In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass

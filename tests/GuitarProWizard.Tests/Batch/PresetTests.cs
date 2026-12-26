@@ -151,6 +151,21 @@ public sealed class PresetTests : IDisposable
     }
 
     [Fact]
+    public void PresetDescriptions_SayThatRepeatsAreLeftOutExactlyWhenTheyAre()
+    {
+        const string SaysSo = "is left out|repeats left out|each once|once in all|leaves out (music|bars)";
+
+        var wrong = BuiltInPresets.Names.Where(preset =>
+        {
+            bool leavesOut = BuiltInPresets.Create(preset).Duplicates.Mode != DuplicateRemovalMode.Off;
+            string words = preset + " " + PresetGuide.Describe(preset).Description;
+            return leavesOut != System.Text.RegularExpressions.Regex.IsMatch(words, SaysSo);
+        });
+
+        Assert.Empty(wrong);
+    }
+
+    [Fact]
     public void PresetInfo_ReadsAsItsNameForAScreenReader()
     {
         // A drop-down entry is read by its ToString; the record's default text would be "PresetInfo { Name = ... }".

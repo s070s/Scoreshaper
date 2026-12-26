@@ -284,7 +284,7 @@ public sealed class AddonLocator
             return File.Exists(path) ? LoadUnmanagedDllFromPath(path) : IntPtr.Zero;
         }
 
-        /// <summary>Reads the file into memory first, so the add-on's files stay free to be replaced or deleted (an update, or a test's clean-up).</summary>
+        /// <summary>Reads the managed files into memory, so those can be replaced; onnxruntime.dll stays locked until the program ends (an update needs it closed).</summary>
         public Assembly LoadFromFile(string path)
         {
             using FileStream stream = File.OpenRead(path);

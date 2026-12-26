@@ -17,18 +17,10 @@
       <app:StepStateTextConverter x:Key="StepStateText" />
       <app:ParagraphConverter x:Key="Paragraph" />
 
-      <!-- Design tokens: the sizes of the window, in one place. Spacing goes in 4-px steps. -->
-      <system:Double x:Key="Space1">4</system:Double>
-      <system:Double x:Key="Space2">8</system:Double>
-      <system:Double x:Key="Space3">12</system:Double>
-      <system:Double x:Key="Space4">16</system:Double>
-      <system:Double x:Key="Space6">24</system:Double>
+      <!-- Sizes that several places of the windows share. -->
       <Thickness x:Key="CardPadding">16</Thickness>
       <CornerRadius x:Key="CardRadius">8</CornerRadius>
       <CornerRadius x:Key="ControlRadius">4</CornerRadius>
-      <!-- Control height 32 (the Fluent controls already are), 36 for the main field, 28 for a table row. -->
-      <system:Double x:Key="ControlHeight">32</system:Double>
-      <system:Double x:Key="MainFieldHeight">36</system:Double>
       <system:Double x:Key="TableRowHeight">28</system:Double>
       <!-- Type ramp: Caption 12, Body 14 (also Body Strong, semibold), Subtitle 20. -->
       <system:Double x:Key="CaptionFontSize">12</system:Double>
@@ -212,7 +204,7 @@
                 <Ellipse x:Name="Circle" Fill="Transparent" Stroke="{DynamicResource TextFillColorPrimaryBrush}" StrokeThickness="1" />
                 <TextBlock x:Name="Number" Text="{TemplateBinding Content}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 <app:IconText x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="14" Visibility="Collapsed"
-                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource TextOnStatusFillBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="Tag" Value="{x:Static viewModels:StepState.Active}">
@@ -382,7 +374,6 @@
       <!-- Unsure notes: the two fixed amber values (light 5.9:1 on white, dark 7.5:1 on its tint). -->
       <SolidColorBrush x:Key="ScoreUnsureLightBrush" Color="#9A5100" />
       <SolidColorBrush x:Key="ScoreUnsureDarkBrush" Color="#FFB547" />
-      <system:Double x:Key="ScoreCursorBoxThickness">1.5</system:Double>
 
       <!-- Rail item (a RadioButton: one item on, arrow keys move it). Content = the word (12 px), Tag = the icon code (18 px). 64 x 56 in a 76-px rail; the active item has a 3-px accent bar on its left. -->
       <Style x:Key="RailItem" TargetType="RadioButton">
@@ -556,8 +547,8 @@
       </Style>
 
       <!--
-        Status pill: 22 px high, a coloured dot and a word (Content). Plain StatusPill = grey, for Working and Skipped; the
-        three coloured ones use the theme's status colours: green Done, red Failed, amber Check.
+        Status pill: 22 px high, a coloured dot and a word (Content). StatusPill itself is grey, for Working and Skipped; the
+        results table gives the others the theme's status colours: green Done, red Failed, amber Check.
       -->
       <Style x:Key="StatusPill" TargetType="ContentControl">
         <Setter Property="Height" Value="22" />
@@ -578,21 +569,6 @@
             </ControlTemplate>
           </Setter.Value>
         </Setter>
-      </Style>
-
-      <Style x:Key="StatusPillDone" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
-      </Style>
-
-      <Style x:Key="StatusPillFailed" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
-      </Style>
-
-      <Style x:Key="StatusPillCheck" TargetType="ContentControl" BasedOn="{StaticResource StatusPill}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
       </Style>
 
       <!-- Count chip that filters the results (a RadioButton: one chip on). Content = the word and its number; the chosen chip has an accent tint and outline. -->

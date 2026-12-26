@@ -122,10 +122,13 @@ $lines += foreach ($file in Get-ChildItem $addonFolder -File -Recurse | Sort-Obj
 
 # The zip is deterministic: entries in sorted order, a fixed time stamp and the same compression, so two builds of the same files give the same bytes.
 $zip = Join-Path $outFolder "$name.zip"
+# Packed under another name until the size checks have passed, so a refused zip cannot be uploaded by mistake.
+$checkingZip = "$zip.checking"
 if (Test-Path $zip) { Remove-Item $zip -Force }
+if (Test-Path $checkingZip) { Remove-Item $checkingZip -Force }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $fixedTime = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+$archive = [IO.Compression.ZipFile]::Open($checkingZip, [IO.Compression.ZipArchiveMode]::Create)
 try {
     [string[]]$entryNames = Get-ChildItem $addonFolder -File -Recurse | ForEach-Object { $_.FullName.Substring($addonFolder.Length + 1).Replace('\', '/') }
     [Array]::Sort($entryNames, [StringComparer]::Ordinal)
@@ -141,14 +144,14 @@ try {
     }
 }
 finally { $archive.Dispose() }
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash
-"$hash  $name.zip" | Set-Content "$zip.sha256.txt"
-
 # The size budget: a warning from 40 MB, a failure from 150 MB. The size in the texts (AudioAddonScreen.AddonSizeText) is this size rounded to 5 MB.
-$sizeInMegabytes = (Get-Item $zip).Length / 1MB
+$sizeInMegabytes = (Get-Item $checkingZip).Length / 1MB
 if ($sizeInMegabytes -ge $failMegabytes) { throw ('The add-on zip is {0:N1} MB; the limit is {1} MB.' -f $sizeInMegabytes, $failMegabytes) }
 if ($sizeInMegabytes -ge $warnMegabytes) { Write-Warning ('The add-on zip is {0:N1} MB; the usual size is under {1} MB.' -f $sizeInMegabytes, $warnMegabytes) }
 $roundedMegabytes = [int]([Math]::Round($sizeInMegabytes / 5, [MidpointRounding]::AwayFromZero) * 5)
 if ($roundedMegabytes -ne $textMegabytes) { throw "The add-on zip is {0:N1} MB, about $roundedMegabytes MB, but AudioAddonScreen.AddonSizeText says about $textMegabytes MB; change the text (and the store texts) first." -f $sizeInMegabytes }
+Move-Item $checkingZip $zip
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+"$hash  $name.zip" | Set-Content "$zip.sha256.txt"
 "Packed $zip ({0:N1} MB)" -f $sizeInMegabytes
 "SHA-256: $hash"

@@ -73,6 +73,7 @@ The user guide has the Editor and Piano roll chapters, with every key and tool; 
 
 AUDIO
 "Audio" on the left rail (Ctrl+3) turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. It needs the free Audio Add-on (a separate download of about 15 MB from the ScoreShaper page on itch.io): extract it beside ScoreShaper.exe, then press "Check again".
+To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 Choose a sound file, press "Find the notes", then "Check the notes" to open the song in the Editor; it is saved in "Your songs \ From audio". The user guide has the Audio input chapter (F1 in the Audio area).
 - In our tests with generated music, 93-100 % of the notes marked sure on a single line were right; on guitar and bass
   many notes are left for you to check. Real recordings score lower.
@@ -95,6 +96,9 @@ GOOD TO KNOW
 - If the drive of the save folder is nearly full, Process says so before it starts.
 - A transposed or retuned song is checked note by note. If a note cannot be played after the change
   (for example below the lowest string), that song fails and nothing is written for it.
+
+NEW VERSION
+How do I change to a new version? Close ScoreShaper. Unzip the new version into its own folder and start ScoreShaper.exe there. Your settings, presets and files stay. If you use the Audio Add-on, move its folder over (when the new version says it is too old, download the new one). Then delete the old folder and its shortcut.
 
 HELP
 Write a comment on the ScoreShaper page on itch.io (https://s070s.itch.io/scoreshaper). I reply within 1 week.

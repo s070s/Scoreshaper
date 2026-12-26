@@ -81,6 +81,29 @@ public sealed class AddonPackTests
     }
 
     [Fact]
+    public void EveryReleaseScript_StopsAtTheFirstError()
+    {
+        var scripts = Directory.GetFiles(RepositoryFile.Path("release"), "*.ps1");
+
+        Assert.NotEmpty(scripts);
+        Assert.All(scripts, path => Assert.Matches(@"(?m)^\$ErrorActionPreference = 'Stop'\r?$", File.ReadAllText(path)));
+    }
+
+    [Fact]
+    public void TheScript_ChecksTheSize_BeforeTheZipGetsItsName()
+    {
+        string script = Script();
+
+        int lastCheck = script.IndexOf("$roundedMegabytes -ne $textMegabytes", StringComparison.Ordinal);
+        int rename = script.IndexOf("Move-Item $checkingZip $zip", StringComparison.Ordinal);
+        int checksum = script.IndexOf("Set-Content \"$zip.sha256.txt\"", StringComparison.Ordinal);
+
+        Assert.Contains("$checkingZip = \"$zip.checking\"", script, StringComparison.Ordinal);
+        Assert.Contains("ZipFile]::Open($checkingZip", script, StringComparison.Ordinal);
+        Assert.True(lastCheck >= 0 && lastCheck < rename && rename < checksum, $"check {lastCheck}, rename {rename}, checksum {checksum}");
+    }
+
+    [Fact]
     public void TheScript_WarnsAt40MB_FailsAt150MB_ReadsTheSizeText_AndPacksDeterministically()
     {
         string script = Script();

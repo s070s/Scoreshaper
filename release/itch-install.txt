@@ -5,6 +5,8 @@
 5. If Windows blocks it and shows no "Run anyway" button, your PC uses Smart App Control, which blocks every unsigned program. ScoreShaper cannot run there. Please do not turn Windows security off for it. The free Demo lets you test your PC first.
 6. QUICK-START.txt explains the three steps on the front page; F1 opens the full guide.
 
+Coming from the Demo: Unzip the full version into its own folder and start ScoreShaper.exe there. Your settings, presets and finished files stay. Move the Audio Add-on folder over if you use it, then delete the Demo folder and its shortcut.
+
 Check the file (optional): in PowerShell run Get-FileHash <zip file> -Algorithm SHA256 and compare the result with the SHA-256 of your zip:
 ScoreShaper-2.10.0-win-x64.zip: 938092D5ECAC93AE13159556A12E8FBF964B143719B840D8FBDBF42D4659EDE4
 ScoreShaper-Demo-2.10.0-win-x64.zip: B66BD526C7027F638185AEB4242B2D53C814F3B422E341173F8590C7EE42F3DB
@@ -15,6 +17,7 @@ Audio Add-on (optional, free; turns a recording into a song)
 3. Start ScoreShaper again. ScoreShaper checks the add-on's files itself the first time.
 If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.
 4. Windows may say it protected your PC. Click More info, then Run anyway. The add-on works offline and sends nothing anywhere.
-If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing: download the zip again and extract it over the old folder.
+If ScoreShaper says "Download the add-on again", a file of the add-on is damaged or missing. Close ScoreShaper first, then download the zip again and extract it over the old folder.
+To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
 
 Needs Windows 10 or 11 (64-bit). No account, no internet.

@@ -172,6 +172,29 @@ public class KitMapTests
     }
 
     [Fact]
+    public void TheDrumsOfThePane_FollowARenamedAndAnAddedDrum_AndGoBackOnUndo()
+    {
+        var score = Open();
+        var drums = DrumsOf(score).Staves[0];
+        var usual = DrumKit.PiecesOf(drums);
+        IReadOnlyList<KitPiece>[] changes =
+        [
+            Replace(score, Cowbell, piece => piece with { Name = "Big bell" }),
+            [.. KitMap.Read(DrumsOf(score)), new KitPiece("Gong", 90, 3, KitHead.Normal)],
+        ];
+
+        foreach (var pieces in changes)
+        {
+            var command = new SetKitMapCommand(0, pieces);
+            var result = command.Apply(score);
+            Assert.True(result.Success, result.Message);
+            Assert.False(usual.SequenceEqual(DrumKit.PiecesOf(drums)));
+            command.Undo(score);
+            Assert.Equal(usual, DrumKit.PiecesOf(drums));
+        }
+    }
+
+    [Fact]
     public void ADrumListWhoseNumbersAreTheIds_ShowsNoBuiltInDrumAsAnExtraPiece()
     {
         var screen = KitMapWindowTests.OpenNewDrums();

@@ -2341,6 +2341,8 @@ were made from music whose licences we cannot vouch for, and ScoreShaper makes n
    folder it is in and what to move.
 3. Back in ScoreShaper, press **Check again**. The Audio area now shows the steps.
 
+To update the add-on: close ScoreShaper, delete the old Audio Add-on folder, extract the new zip, start ScoreShaper again.
+
 If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again; most PCs have it already.
 
 Windows may say it protected your PC the first time. Click **More info**, then **Run anyway**. The add-on is not signed with
@@ -2646,6 +2648,10 @@ folder says "0 new songs saved". To go on, move the finished songs out of the so
 again. Use the Demo to see your own songs come out right, and to test that ScoreShaper starts on your PC, before you
 buy the full version. The full version has no limit (one payment, free updates, 14-day refund).
 
+When you have the full version: unzip it into its own folder and start **ScoreShaper.exe** there. Your settings,
+presets and finished files stay. Move the **Audio Add-on** folder over if you use it, then delete the Demo folder and
+its shortcut.
+
 The **Editor** is in the Demo too: it opens, edits and plays songs, but it never saves, renames or deletes a song, and it keeps
 no backups. See [Editor](#editor).
 
@@ -2670,6 +2676,10 @@ on and nothing is written for the failed song. See [Which song files can I use?]
 
 **Process saved only 10 songs, or says "0 new songs saved".** You are using the Demo, which saves at most 10 songs
 per run. Move the finished songs out of the songs folder, then press **Process** again. See [Demo and Full](#demo-and-full).
+
+**How do I change to a new version?** Close ScoreShaper. Unzip the new version into its own folder and start
+**ScoreShaper.exe** there. Your settings, presets and files stay. If you use the **Audio Add-on**, move its folder over
+(when the new version says it is too old, download the new one). Then delete the old folder and its shortcut.
 
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.

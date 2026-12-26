@@ -77,7 +77,7 @@ public static class PresetGuide
         ["Songs retuned to standard tuning"] = (KeyAndTuning, "Rewrites guitar and bass parts for standard tuning; every note sounds the same. A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do."),
         ["Songs retuned to Drop D"] = (KeyAndTuning, "Rewrites guitar and bass parts for Drop D; every note sounds the same. A song with a note lower than the new lowest string fails and is not written; most songs in lower tunings do."),
         ["Practice parts of 4 bars at 70, 85 and 100 percent speed"] = (KeyAndTuning,
-            "4-bar parts at 70%, 85% and full speed, plus a file per part that gets faster each time round."),
+            "4-bar parts at 70%, 85% and full speed, plus a file per part that gets faster each time round; a part that sounds like an earlier one is left out."),
         ["Catalog of all songs, no new song files"] = (Library,
             "Makes a list of all your songs (key, tuning, tempo, length, level …) without making new song files."),
     };

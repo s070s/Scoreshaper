@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.SettingsChecks;
@@ -146,7 +147,7 @@ public class ContrastTests
         yield return ("primary text on a chip", Flat(theme.TextPrimary, control), control, text);
         yield return ("accent text on the drop zone", accent, Over(accent, 0.08, card), text);
 
-        // The red button of a question that removes files: the "on accent" text on the critical fill, in every state (it sits on the window).
+        // The red button of a question that removes files: its white or black text (the same as the "on accent" text here) on the critical fill, in every state.
         yield return ("danger button text", onAccent, theme.Critical.Colour, text);
         yield return ("danger button text, hovered", onAccent, Over(theme.Critical, LookChoices.HoverStrength, window), text);
         yield return ("danger button text, pressed", onAccent, Over(theme.Critical, LookChoices.PressedStrength, window), text);
@@ -251,6 +252,71 @@ public class ContrastTests
         Assert.Contains("(SystemParameters.HighContrast)", body);
         Assert.Contains("SystemColors.HighlightBrushKey", body);
         Assert.Contains("SystemColors.HighlightTextBrushKey", body);
+    }
+
+    /// <summary>Words and check marks on the red and the green ground: the window colour on the text colour, the pair Windows keeps readable in every contrast theme.</summary>
+    [Theory]
+    [InlineData("Aquatic", "202020", "FFFFFF")]
+    [InlineData("Desert", "FFFAEF", "3D3D3D")]
+    [InlineData("Dusk", "2D3236", "FFFFFF")]
+    [InlineData("Night sky", "000000", "FFFFFF")]
+    public void ContrastThemes_WindowColourOnTextColour_IsReadable(string theme, string window, string windowText)
+    {
+        double ratio = ContrastColours.Between(FromHex(window), FromHex(windowText));
+
+        Assert.True(ratio >= ContrastColours.MinimumTextContrast, $"{theme}: {ratio:0.00}");
+    }
+
+    [Fact]
+    public void TheStatusTextBrush_IsTheWindowColourWithAContrastTheme_AndElseBlackOrWhite()
+    {
+        string look = Editing.AppSource.File("AppLook.cs");
+
+        Assert.Contains("resources[\"TextOnStatusFillBrush\"]", look);
+        Assert.Contains("highContrast ? SystemColors.WindowColor : isDark ? Colors.Black : Colors.White", look);
+    }
+
+    [Theory]
+    [InlineData("PageStyles.xaml")]
+    [InlineData("App.xaml")]
+    [InlineData("MainWindow.xaml")]
+    public void TheDangerButtonAndTheCheckMarks_UseTheStatusTextBrush(string file) =>
+        Assert.Contains("{DynamicResource TextOnStatusFillBrush}", Editing.AppSource.File(file));
+
+    [Fact]
+    public void TheTextOnAccentBrush_NeverStandsOnTheRedOrTheGreenGround()
+    {
+        var wrong = Editing.AppSource.XamlFiles()
+            .SelectMany(file => file.Document.Descendants().Where(IsTemplate).SelectMany(AccentTextOnAStatusGround).Select(_ => file.Name))
+            .ToList();
+
+        Assert.Empty(wrong);
+    }
+
+    private static bool IsTemplate(XElement element) => element.Name.LocalName is "ControlTemplate" or "DataTemplate";
+
+    /// <summary>In a template with a red or green ground the "on accent" colour may stand only in a trigger that puts the accent colour under it.</summary>
+    private static IEnumerable<XElement> AccentTextOnAStatusGround(XElement template)
+    {
+        var own = template.Descendants().Where(element => element.Ancestors().First(IsTemplate) == template).ToList();
+        bool hasStatusGround = own.Any(element => Grounds(element).Any(value => value is "{DynamicResource SystemFillColorCriticalBrush}"
+            or "{DynamicResource SystemFillColorSuccessBrush}"));
+        if (!hasStatusGround)
+        {
+            return [];
+        }
+
+        return own.Where(element => element.Attributes().Any(attribute => attribute.Value.Contains("TextOnAccentFillColorPrimaryBrush", StringComparison.Ordinal))
+            && !element.ElementsBeforeSelf().Concat(element.ElementsAfterSelf()).SelectMany(Grounds).Any(value => value.Contains("AccentFillColor", StringComparison.Ordinal)));
+    }
+
+    /// <summary>What the element paints behind: its own Fill or Background, or the one it sets as a Setter.</summary>
+    private static IEnumerable<string> Grounds(XElement element)
+    {
+        bool isGroundSetter = element.Name.LocalName == "Setter" && element.Attribute("Property")?.Value is "Fill" or "Background";
+        return element.Attributes()
+            .Where(attribute => attribute.Name.LocalName is "Fill" or "Background" || (isGroundSetter && attribute.Name.LocalName == "Value"))
+            .Select(attribute => attribute.Value);
     }
 
     /// <summary>The background of the preview strip: it sits on the card, with no fill of its own.</summary>
