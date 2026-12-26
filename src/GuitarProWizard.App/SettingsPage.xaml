@@ -713,12 +713,10 @@
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetNoteSize}" />
               </app:SettingRow>
-              <app:SettingRow Title="Bars per line" Description="0 is best for most songs: as many bars as fit nicely. 1 to 8 = always this many bars on a line."
+              <app:SettingRow Title="Bars per line" Description="0 is best for most songs: as many bars as fit nicely. 1 to 8 = this many bars on a line; busy music is drawn smaller, and when that is not enough it gets fewer bars."
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}" Error="{Binding Errors[Sheets.BarsPerLine]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Sheets.BarsPerLine" Text="{Binding Settings.SheetBarsPerLine, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
-              <TextBlock Style="{StaticResource SettingsHint}" Text="Many bars on a line make small notes. Check one sheet or use 0."
-                         Visibility="{Binding Settings.SheetBarsPerLineIsHigh, Converter={StaticResource ShowWhenTrue}}" />
               <app:SettingRow Title="Fit at least 2 bars per line" Description="Busy songs get 2 bars per line instead of 1, so fewer pages."
                               IsEnabled="{Binding Settings.UsesFitTwoBars}" Reason="{Binding Settings.Texts.FitTwoBarsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SheetFitTwoBarsPerLine}" />

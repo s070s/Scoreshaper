@@ -141,4 +141,24 @@ public class Stage3StaffNamesTests
         Assert.Equal(untouched, StaffNameStyle.Of(screen.Score));
         Assert.Null(StaffNames.Of(screen.Score));
     }
+
+    [Theory]
+    [InlineData(StaffNameChoice.Short, false)]
+    [InlineData(StaffNameChoice.Full, true)]
+    public void ThePrint_OfAChosenSong_HasTheUsersShortNames(StaffNameChoice choice, bool showsFullName)
+    {
+        // Bars enough for several lines: with Full, only the first line has the full name.
+        string bars = string.Concat(Enumerable.Repeat(":4 0.6 2.6 3.6 5.6 | ", 24));
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"{LeadName}\" {bars} \\track \"Second Part\" {bars}");
+        score.Tracks[0].ShortName = LeadShort;
+        score.Tracks[1].ShortName = "Sec";
+        Assert.True(new StaffNamesCommand(choice, false).Apply(score).Success);
+
+        SheetRenderer.Draw(score, new SheetSettings(), 1200);
+
+        Assert.Equal([LeadShort, "Sec"], score.Tracks.Select(track => track.ShortName));
+        var texts = Stage3Drawing.Texts(score);
+        Assert.True(Shows(texts, LeadShort));
+        Assert.Equal(showsFullName, Shows(texts, LeadName));
+    }
 }

@@ -81,16 +81,18 @@ public static class SheetRenderer
     /// <param name="families">Each track's instrument family as decided on the whole song, or null to decide here.</param>
     /// <param name="songBars">The song's own bar number (1-based) of each bar of the score, or null to number the lines by the
     /// score's own bars. Written out rounds (practice speeds) repeat the list.</param>
+    /// <param name="stretchForce">How wide the notes are spread, or null for the usual spread; 0 takes the least width at which numbers do not touch.</param>
     /// <param name="chosenNumbers">The bar numbers chosen for the song, or null to read them from the score (a copy read from
     /// bytes no longer knows that Every bar was chosen).</param>
     public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null,
-        IReadOnlyList<int>? songBars = null, BarNumberDisplay? chosenNumbers = null)
+        IReadOnlyList<int>? songBars = null, BarNumberDisplay? chosenNumbers = null, double? stretchForce = null)
     {
         var numbers = new SongNumbers(SongBarsFit(score, songBars) ? songBars : null, chosenNumbers ?? Editing.BarNumberChoice.PrintDisplay(score));
         var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
         var storedNames = Editing.StaffNameStyle.Of(score); // the print's own name look must not be read back as a choice of the song
         var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers);
         var settings = PrintSettings(sheet);
+        settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
         var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
         var hiddenMarks = new List<Automation>();
         var apartBars = new List<MasterBar>();
@@ -318,7 +320,6 @@ public static class SheetRenderer
         style.MultiTrackMultiBarRest = joinsRests;
         style.PerTrackMultiBarRest = joinsRests ? new AlphaTab.Core.EcmaScript.Set<double>(score.Tracks.Select(track => track.Index)) : null;
         RemoveUnusedChordBoxes(score);
-        GiveShortNames(score, families);
         UseBassClefForBass(score, families);
         UseNeutralClefForDrums(score);
         GiveGraceGroupsOwnNames(score);
@@ -340,6 +341,7 @@ public static class SheetRenderer
             return writtenKeys;
         }
 
+        GiveShortNames(score, families);
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
         style.MultiTrackTrackNamePolicy = TrackNamePolicy.AllSystems;
@@ -378,29 +380,52 @@ public static class SheetRenderer
 
     /// <summary>
     /// The usual score abbreviations at the left of each line (Voc., Gtr. 1, Gtr. 2, Bass, Dr.): Guitar Pro gives most
-    /// tracks the same short name ("s.guit."), which tells nothing.
+    /// tracks the same short name ("s.guit."), which tells nothing. One word cannot tell winds, strings or keys apart,
+    /// so those are called by their track names.
     /// </summary>
     private static void GiveShortNames(Score score, IReadOnlyList<Music.InstrumentFamily> families)
     {
+        var ownNames = score.Tracks.Select(track => Editing.TrackLayout.ShortNameOf((track.Name ?? "").Trim())).ToList();
         for (int index = 0; index < score.Tracks.Count; index++)
         {
             var family = families[index];
-            int sameFamily = families.Count(other => other == family);
-            int number = families.Take(index + 1).Count(other => other == family);
-            string label = family switch
-            {
-                Music.InstrumentFamily.Guitars => "Gtr.",
-                Music.InstrumentFamily.Bass => "Bass",
-                Music.InstrumentFamily.Drums => "Dr.",
-                Music.InstrumentFamily.Vocals => "Voc.",
-                Music.InstrumentFamily.Keys => "Keys",
-                Music.InstrumentFamily.Strings => "Str.",
-                Music.InstrumentFamily.Winds => "Wind",
-                Music.InstrumentFamily.Synth => "Syn.",
-                _ => ShortOf(score.Tracks[index].Name),
-            };
-            score.Tracks[index].ShortName = sameFamily > 1 ? $"{label} {number}" : label;
+            string? word = WordFor(family);
+            bool ownNameTellsIt = word == null && ownNames[index].Length > 0 && IsOnlyOnce(ownNames, families, ownNames[index]);
+            score.Tracks[index].ShortName = ownNameTellsIt ? ownNames[index] : Numbered(FamilyWord(family) ?? ownNames[index], families, index);
         }
+    }
+
+    /// <summary>The word that stands for a track of these families whatever its name; null for the others.</summary>
+    private static string? WordFor(Music.InstrumentFamily family) => family switch
+    {
+        Music.InstrumentFamily.Guitars => "Gtr.",
+        Music.InstrumentFamily.Bass => "Bass",
+        Music.InstrumentFamily.Drums => "Dr.",
+        Music.InstrumentFamily.Vocals => "Voc.",
+        _ => null,
+    };
+
+    /// <summary>The family's word, also for a track whose own name cannot be used; null when the family has none.</summary>
+    private static string? FamilyWord(Music.InstrumentFamily family) => family switch
+    {
+        Music.InstrumentFamily.Keys => "Keys",
+        Music.InstrumentFamily.Strings => "Str.",
+        Music.InstrumentFamily.Winds => "Wind",
+        Music.InstrumentFamily.Synth => "Syn.",
+        _ => WordFor(family),
+    };
+
+    /// <summary>True when no other track that is called by its name would get this text.</summary>
+    private static bool IsOnlyOnce(List<string> ownNames, IReadOnlyList<Music.InstrumentFamily> families, string name) =>
+        ownNames.Where((other, index) => WordFor(families[index]) == null && other == name).Count() == 1;
+
+    /// <summary>The word, with the track's place in its family when the family has several tracks.</summary>
+    private static string Numbered(string word, IReadOnlyList<Music.InstrumentFamily> families, int index)
+    {
+        var family = families[index];
+        int sameFamily = families.Count(other => other == family);
+        int number = families.Take(index + 1).Count(other => other == family);
+        return sameFamily > 1 ? $"{word} {number}" : word;
     }
 
     /// <summary>
@@ -457,13 +482,6 @@ public static class SheetRenderer
             var staff = group.Beats[0].Voice.Bar.Staff;
             group.Id = $"{staff.Track.Index}_{staff.Index}_{group.Id}";
         }
-    }
-
-    private static string ShortOf(string name)
-    {
-        const int MostLetters = 6;
-        string trimmed = (name ?? "").Trim();
-        return trimmed.Length <= MostLetters ? trimmed : trimmed[..MostLetters] + ".";
     }
 
     /// <summary>

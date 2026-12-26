@@ -24,6 +24,9 @@ public static class SheetWriter
     /// </summary>
     private static readonly double[] SmallerMusicSizes = [0.85, 0.75, 0.65];
     private const int FewestBarsPerLine = 2;
+    private const double ChosenMusicSize = 1;
+    /// <summary>With alphaTab's stretch force at 0 a bar takes only the least width at which its numbers do not touch.</summary>
+    private const double LeastStretchForce = 0;
 
     /// <summary>The part's file bytes and, when known, each track's instrument family as decided on the whole song.</summary>
     private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families, IReadOnlyList<int>? SongBars,
@@ -71,6 +74,10 @@ public static class SheetWriter
         {
             drawing = FitTwoBarsPerLine(source, copy, sheet, width, drawing);
         }
+        else if (sheet.BarsPerLine > 0)
+        {
+            drawing = FitFixedBarsPerLine(source, copy, sheet, width, drawing);
+        }
 
         if (drawing.Pieces.Count == 0)
         {
@@ -90,11 +97,12 @@ public static class SheetWriter
     /// alphaTab's layout fails on a few rare parts when it joins empty bars or hides staves; such a part is drawn again
     /// without those two display extras (the notes are the same, already checked).
     /// </summary>
-    private static SheetDrawing DrawWithFallback(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width)
+    private static SheetDrawing DrawWithFallback(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width,
+        IReadOnlyList<int>? lineBreaks = null, double? stretchForce = null)
     {
         try
         {
-            return SheetRenderer.Draw(copy, sheet, width, source.Families, source.SongBars, source.BarNumbers);
+            return DrawBroken(source, copy, sheet, width, lineBreaks, stretchForce);
         }
         catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
         {
@@ -113,7 +121,33 @@ public static class SheetWriter
             };
             var fresh = ScoreReader.Load(source.GuitarProBytes);
             SheetCleaner.Clean(fresh, plainer);
-            return SheetRenderer.Draw(fresh, plainer, width, source.Families, source.SongBars, source.BarNumbers);
+            return DrawBroken(source, fresh, plainer, width, lineBreaks, stretchForce);
+        }
+    }
+
+    /// <summary>Draws with a new line before each of these bars; the breaks are taken off again, because the same copy is drawn several times.</summary>
+    private static SheetDrawing DrawBroken(PartSource source, AlphaTab.Model.Score score, SheetSettings sheet, double width,
+        IReadOnlyList<int>? lineBreaks, double? stretchForce)
+    {
+        var breaksBefore = score.Tracks.Select(track => track.LineBreaks).ToList();
+        try
+        {
+            if (lineBreaks is { Count: > 0 })
+            {
+                foreach (var track in score.Tracks)
+                {
+                    track.LineBreaks = new AlphaTab.Core.EcmaScript.Set<double>(lineBreaks.Select(bar => (double)bar));
+                }
+            }
+
+            return SheetRenderer.Draw(score, sheet, width, source.Families, source.SongBars, source.BarNumbers, stretchForce);
+        }
+        finally
+        {
+            for (int index = 0; index < breaksBefore.Count; index++)
+            {
+                score.Tracks[index].LineBreaks = breaksBefore[index];
+            }
         }
     }
 
@@ -158,16 +192,87 @@ public static class SheetWriter
     }
 
     /// <summary>
+    /// With a chosen number of bars per line alphaTab never makes the notes smaller, so busy bars run into each other. The
+    /// music is drawn at the largest size at which every line has room for its bars. When even the smallest size is too
+    /// large, only the lines that are still too full get fewer bars.
+    /// </summary>
+    private static SheetDrawing FitFixedBarsPerLine(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, SheetDrawing normal)
+    {
+        var groupStarts = GroupStarts(copy, sheet);
+        var measuredStarts = new List<int>();
+        double size = ChosenMusicSize;
+        foreach (double tried in SmallerMusicSizes.Prepend(ChosenMusicSize))
+        {
+            var starts = MeasureLineStarts(source, copy, sheet, width / tried, groupStarts);
+            if (starts == null)
+            {
+                return normal;
+            }
+
+            size = tried;
+            measuredStarts = starts;
+            bool everyGroupFits = starts.All(start => start == 0 || groupStarts.Contains(start));
+            if (everyGroupFits)
+            {
+                break;
+            }
+        }
+
+        bool hasFullLines = measuredStarts.Any(start => start != 0 && !groupStarts.Contains(start));
+        if (size == ChosenMusicSize && !hasFullLines)
+        {
+            return normal;
+        }
+
+        var smaller = TryDrawSmaller(source, copy, sheet, width, size, hasFullLines ? measuredStarts : null);
+        return smaller == null ? normal : WithNormalHeader(normal, smaller);
+    }
+
+    /// <summary>The first bar of each group of the chosen number of drawn bars, after the first group; a joined rest counts as one bar.</summary>
+    private static List<int> GroupStarts(AlphaTab.Model.Score score, SheetSettings sheet)
+    {
+        bool joinsRests = sheet.MultiBarRests && Editing.SimileRests.CanCountAsMusic;
+        var runs = joinsRests
+            ? Editing.MultiBarRestRuns.Runs(score, score.Tracks.ToList(), 0, score.MasterBars.Count - 1)
+            : [];
+        var drawnBars = Enumerable.Range(0, score.MasterBars.Count)
+            .Where(bar => !runs.Any(run => bar > run.First && bar <= run.Last))
+            .ToList();
+        return drawnBars.Where((_, place) => place > 0 && place % sheet.BarsPerLine == 0).ToList();
+    }
+
+    /// <summary>The first bar of each line when the bars take their least width and each group starts a line; null when alphaTab cannot lay it out.</summary>
+    private static List<int>? MeasureLineStarts(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, List<int> groupStarts)
+    {
+        try
+        {
+            var measured = DrawWithFallback(source, copy, sheet.WithBarsPerLine(0), width, groupStarts, LeastStretchForce);
+            var starts = measured.Pieces.Where(piece => !IsAboveTheMusic(piece)).Select(piece => piece.FirstBar).Distinct().ToList();
+            foreach (var piece in measured.Pieces)
+            {
+                piece.Picture.Dispose();
+            }
+
+            return starts;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The part drawn at a smaller music size, or null when alphaTab cannot lay it out at that width (the sheet then
     /// keeps the size it has).
     /// </summary>
-    private static SheetDrawing? TryDrawSmaller(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, double size)
+    private static SheetDrawing? TryDrawSmaller(PartSource source, AlphaTab.Model.Score copy, SheetSettings sheet, double width, double size,
+        IReadOnlyList<int>? lineBreaks = null)
     {
         try
         {
             // A wider layout drawn at a smaller scale fills the same paper width with more music. The renderer puts back
             // what it changes, so drawing the tidied copy again gives the same result as a fresh read and no file is read.
-            var drawing = DrawWithFallback(source, copy, sheet, width / size);
+            var drawing = DrawWithFallback(source, copy, sheet, width / size, lineBreaks);
             var smallerPieces = drawing.Pieces.Select(piece => piece with { Size = size }).ToList();
             return drawing with { Pieces = smallerPieces };
         }

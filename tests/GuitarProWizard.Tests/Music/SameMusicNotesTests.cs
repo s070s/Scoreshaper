@@ -2,13 +2,17 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Loading;
+using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Music;
 
 /// <summary>What makes two bars, riffs or parts "the same music": ties, playing marks, swing, grace notes and drum strikes.</summary>
+[Collection(AlphaTabCollection.Name)]
 public sealed class SameMusicNotesTests
 {
     private static Score Song(string alphaTex) => TestSongs.FromAlphaTex(alphaTex);
@@ -75,16 +79,33 @@ public sealed class SameMusicNotesTests
             beat => beat.Notes[0].TrillValue = beat.Notes[0].RealValue + 4,
             beat => Bend(beat, 2),
             beat => Bend(beat, 4),
+            beat => beat.Notes[0].IsPalmMute = true,
+            beat => beat.Notes[0].IsLetRing = true,
+            beat => beat.Notes[0].SlideInType = SlideInType.IntoFromBelow,
+            beat => beat.Notes[0].SlideOutType = SlideOutType.OutDown,
+            beat => beat.Notes[0].IsHammerPullOrigin = true,
+            beat => beat.Notes[0].IsGhost = true,
+            beat => beat.Notes[0].Accentuated = AccentuationType.Normal,
+            beat => beat.Notes[0].IsStaccato = true,
+            beat => beat.Notes[0].Dynamics = DynamicValue.P,
+            beat => NaturalHarmonic(beat),
         ];
         var scores = marks.Select(mark =>
         {
-            var score = Song(":1 3.6 |");
+            // Fret 12, where a natural harmonic has the pitch of the fretted note.
+            var score = Song(":1 12.6 |");
             mark(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
             return score;
         }).ToList();
 
         Assert.Equal(marks.Length, scores.Select(score => Bar(score)).Distinct().Count());
         Assert.Single(scores.Select(score => Bar(score, 0, CompareMode.NotesAndRhythm)).Distinct());
+    }
+
+    private static void NaturalHarmonic(Beat beat)
+    {
+        beat.Notes[0].HarmonicType = HarmonicType.Natural;
+        beat.Notes[0].HarmonicValue = 12;
     }
 
     private static void Whammy(Beat beat, int depth)
@@ -226,5 +247,28 @@ public sealed class SameMusicNotesTests
         Assert.Equal(Key(Song(Guitars), 0), Key(Song($"{Guitars} \\track \"C\" :1 r |"), 0));
         Assert.NotEqual(Key(Song(Guitars), 0), Key(Song($"{Guitars} \\track \"C\" :1 7.6 |"), 0));
         Assert.NotEqual(Key(Song("\\track \"A\" :1 r |"), 0), Key(Song("\\track \"D\" \\instrument percussion :1 r |"), 0));
+    }
+
+    [Fact]
+    public void ABarThatRepeatsASwungBar_IsReadWithThatBarsSign()
+    {
+        var score = Song(":8 0.6 2.6 :4 3.6 3.6 3.6 | r.1 |");
+        score.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+        score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+
+        Assert.Equal(Bar(score, 0), Bar(score, 1));
+    }
+
+    [Fact]
+    public void PlainDrumHits_AreTheSameInAnOldFileAndANewOne()
+    {
+        byte[] sounds = [38, 46, 49, 38];
+        TestBeat[] beats = sounds.Select(sound => new TestBeat { Notes = [new TestNote(1, sound)] }).ToArray();
+        TestBeat[][] oldBar = [beats];
+        var old = ScoreReader.Load(new OldSongBuilder { Tracks = [new TestTrack("Drums", 0x01) { Channel = 10 }] }.Build(oldBar));
+        var newer = TestSongs.RoundTrip(WithStandardDrumList(Song("\\track \"Drums\" \\instrument percussion :4 38 46 49 38 |")));
+
+        Assert.Equal(Bar(newer), Bar(old));
+        Assert.Contains("38", Bar(old));
     }
 }

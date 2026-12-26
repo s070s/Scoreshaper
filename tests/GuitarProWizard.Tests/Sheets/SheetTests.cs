@@ -533,4 +533,76 @@ public class SheetTests
         Assert.True(settings.Sheets.FitTwoBarsPerLine);
         Assert.True(settings.HasAllParts() || settings.Input.InputFolder == "");
     }
+
+    private const string TunedBar = "\\tuning E4 B3 G3 D3 A2 E2 :4 3.6 5.6 3.6 5.6 |";
+
+    private static List<string> PrintedShortNames(Score score)
+    {
+        SheetRenderer.Draw(score, new SheetSettings(), 1200);
+        return score.Tracks.Select(track => track.ShortName).ToList();
+    }
+
+    [Fact]
+    public void SheetRenderer_WindTracks_AreCalledByTheirOwnNames_AndGuitarsAreNumbered()
+    {
+        var score = TestSongs.FromAlphaTex(
+            $"\\track \"Alto Sax 1\" \\instrument 65 {TunedBar} \\track \"Tenor Sax\" \\instrument 66 {TunedBar} \\track \"Trumpet 1\" \\instrument 56 {TunedBar} "
+            + $"\\track \"Rhythm\" \\instrument 25 {TunedBar} \\track \"Lead\" \\instrument 25 {TunedBar}");
+
+        Assert.Equal(["Alto Sax 1", "Tenor Sax", "Trumpet 1", "Gtr. 1", "Gtr. 2"], PrintedShortNames(score));
+    }
+
+    [Fact]
+    public void SheetRenderer_WindTracksThatWouldShareAShortName_OrHaveNone_AreNumbered()
+    {
+        var score = TestSongs.FromAlphaTex(
+            $"\\track \"Alto Saxophone 1\" \\instrument 65 {TunedBar} \\track \"Alto Saxophone 2\" \\instrument 65 {TunedBar} "
+            + $"\\track \"Horn\" \\instrument 60 {TunedBar}");
+        score.Tracks[2].Name = "";
+
+        Assert.Equal(["Wind 1", "Wind 2", "Wind 3"], PrintedShortNames(score));
+    }
+
+    /// <summary>One guitar with 16th notes on fret 12 in every bar: wide numbers close together.</summary>
+    private static byte[] FastHighFrets(int barCount)
+    {
+        string bar = ":16 " + string.Join(" ", Enumerable.Repeat("12.1", 16)) + " | ";
+        return GuitarProWriter.ToBytes(TestSongs.FromAlphaTex("\\title \"Fast\" . " + string.Concat(Enumerable.Repeat(bar, barCount))));
+    }
+
+    [Fact]
+    public void SheetWriter_FourFastBarsOnALine_AreDrawnSmaller()
+    {
+        var drawing = SheetWriter.Draw(FastHighFrets(4), new SheetSettings { BarsPerLine = 4 });
+
+        Assert.True(drawing.MusicSize < 1, "the music should be drawn smaller");
+    }
+
+    [Fact]
+    public void SheetWriter_LinesStillTooFull_GetFewerBars_AndEveryGroupStartsALine()
+    {
+        const int Bars = 12;
+        byte[] part = FastHighFrets(Bars);
+        var copy = GuitarProWizard.Core.Loading.ScoreReader.Load(part);
+
+        var drawing = SheetWriter.Draw(part, new SheetSettings { BarsPerLine = 8 }, copy);
+
+        Assert.Equal(0.65, drawing.MusicSize);
+        Assert.True(BarsPerLine(drawing, Bars)[0] < 8, "the first line should hold fewer than 8 bars");
+        Assert.Contains(8, drawing.Pieces.Select(piece => piece.FirstBar));
+        Assert.All(copy.Tracks, track => Assert.Null(track.LineBreaks));
+    }
+
+    [Fact]
+    public void SheetWriter_CalmBarsWithFixedBarsPerLine_AreDrawnAsBefore()
+    {
+        byte[] part = GuitarProWriter.ToBytes(TestSongs.FromAlphaTex(string.Concat(Enumerable.Repeat(":4 0.6 2.6 3.6 5.6 | ", 8))));
+        var sheet = new SheetSettings { BarsPerLine = 4 };
+
+        var drawing = SheetWriter.Draw(part, sheet);
+
+        Assert.Equal(1, drawing.MusicSize);
+        Assert.Equal([4, 4], BarsPerLine(drawing, 8));
+        Assert.Equal(SheetPictures.Of(SheetPictures.Draw(GuitarProWizard.Core.Loading.ScoreReader.Load(part), sheet)), SheetPictures.Of(drawing));
+    }
 }

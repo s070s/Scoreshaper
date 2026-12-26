@@ -614,4 +614,46 @@ public class ScoreBuilderTests
 
         Assert.Equal(expected, PlayedNotes(written.Score));
     }
+
+    /// <summary>Two tracks of an old song can each set a tempo at the same place of bar 2; the second one counts.</summary>
+    private static Score TwoTemposInBarTwo(double place)
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 90 . :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 5.6 5.6 5.6 5.6 |");
+        foreach (double tempo in new double[] { 140, 147 })
+        {
+            score.MasterBars[1].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = tempo, RatioPosition = place });
+        }
+
+        return score;
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.5)]
+    public void Build_OfTwoTempoMarksAtOnePlace_CarriesTheSecond(double place)
+    {
+        var pool = PoolFor(TwoTemposInBarTwo(place));
+
+        var fromBarThree = ScoreBuilder.Build(pool, [2], [0], new KeepSettings()).Score;
+        var withBarTwoLeftOut = ScoreBuilder.Build(pool, [0, 2], [0], new KeepSettings()).Score;
+
+        Assert.Equal(147, Assert.Single(fromBarThree.MasterBars[0].TempoAutomations).Value);
+        Assert.Equal(147, Assert.Single(withBarTwoLeftOut.MasterBars[1].TempoAutomations).Value);
+    }
+
+    [Fact]
+    public void PrintedBars_AfterTwoTempoMarksAtOnePlace_StartAtTheSecond()
+    {
+        var printed = ScoreReader.Load(GuitarProWizard.Core.Editing.SongParts.PrintableBytes(TwoTemposInBarTwo(0), null, (3, 4)));
+
+        Assert.Equal(147, Assert.Single(printed.MasterBars[0].TempoAutomations).Value);
+    }
+
+    [Fact]
+    public void ANewGuitarProSong_KeepsBothTempoMarksOfOnePlace()
+    {
+        var opened = ScoreReader.Load(TestSongs.ToGuitarProBytes(TwoTemposInBarTwo(0)));
+
+        Assert.Equal([140.0, 147.0], opened.MasterBars[1].TempoAutomations.Select(mark => mark.Value));
+    }
 }

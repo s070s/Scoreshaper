@@ -50,16 +50,10 @@ public sealed partial class SettingsViewModel
         {
             if (SetProperty(settings.Sheets.BarsPerLine, value, settings.Sheets, (sheets, newValue) => sheets.BarsPerLine = newValue))
             {
-                OnPropertyChanged(nameof(SheetBarsPerLineIsHigh));
                 OnPropertyChanged(nameof(UsesFitTwoBars));
             }
         }
     }
-
-    private const int MostBarsPerLineWithoutHint = 4;
-
-    /// <summary>More than 4 bars on a line make the notes small and the tab numbers crowded, so the tab shows a hint.</summary>
-    public bool SheetBarsPerLineIsHigh => SheetBarsPerLine > MostBarsPerLineWithoutHint;
 
     public bool SheetFitTwoBarsPerLine
     {

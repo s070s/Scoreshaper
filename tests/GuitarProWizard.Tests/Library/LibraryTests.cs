@@ -506,4 +506,16 @@ public sealed class LibraryTests
 
         Assert.Contains(">1 song</span>", File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName)));
     }
+
+    private static string FingerprintOf(string bars) => SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . " + bars)).MusicFingerprint;
+
+    [Fact]
+    public void Fingerprint_HearsTheSwingSign()
+    {
+        const string Pair = ":8 0.6 2.6 :4 3.6 3.6 3.6 |";
+
+        Assert.NotEqual(FingerprintOf(Pair), FingerprintOf("\\tf t8 " + Pair));
+        Assert.Equal(FingerprintOf(":2 0.6 2.6 |"), FingerprintOf("\\tf t8 :2 0.6 2.6 |"));
+        Assert.Equal(FingerprintOf(":4 0.6{tu 3} :8 2.6{tu 3} :4 3.6 3.6 3.6 |"), FingerprintOf("\\tf t8 " + Pair));
+    }
 }

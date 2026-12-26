@@ -622,4 +622,17 @@ public sealed class AcrossSongsTests : IDisposable
 
     private static void WriteSong(string folder, string name, string bars) =>
         File.WriteAllBytes(Path.Combine(folder, name), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {bars}")));
+
+    [Fact]
+    public async Task OneBarRiffs_AStraightAndASwungRiff_AreBothWritten()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "straight.gp", $"{Riff} |");
+        WriteSong(input, "swung.gp", $"\\tf t8 {Riff} |");
+
+        var result = await RunKeepingRepeats(input, Path.Combine(temp.Path, "out"), KeepWhichCopies.First);
+
+        Assert.Equal([FileStatus.Success, FileStatus.Success], result.Files.Select(file => file.Parts.Single().Status));
+    }
 }

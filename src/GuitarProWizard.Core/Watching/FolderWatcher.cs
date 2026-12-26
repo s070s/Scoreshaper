@@ -20,6 +20,8 @@ public sealed class FolderWatcher : IDisposable
 
     private readonly string inputFolder;
     private readonly string outputFolder;
+    /// <summary>The save folder written the way the paths of the songs folder are, so the check of each file only compares texts.</summary>
+    private readonly string saveFolderAsSeen;
     private readonly HashSet<string> fileTypes;
     private readonly bool includeSubfolders;
     private readonly Action<IReadOnlyList<string>> onReady;
@@ -52,6 +54,7 @@ public sealed class FolderWatcher : IDisposable
     {
         inputFolder = Path.GetFullPath(input.InputFolder);
         this.outputFolder = outputFolder.Length > 0 ? Path.GetFullPath(outputFolder) : "";
+        saveFolderAsSeen = AsSeenFrom(inputFolder, this.outputFolder);
         fileTypes = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
         includeSubfolders = input.IncludeSubfolders;
         this.onReady = onReady;
@@ -96,7 +99,8 @@ public sealed class FolderWatcher : IDisposable
 
     private bool IsWatchable(string path)
     {
-        if (outputFolder.Length > 0 && SourceScanner.IsSameOrInside(RealPaths.Of(Path.GetDirectoryName(path) ?? ""), RealPaths.Of(outputFolder)))
+        string folder = Path.GetDirectoryName(path) ?? "";
+        if (SourceScanner.IsSameOrInside(folder, outputFolder) || SourceScanner.IsSameOrInside(folder, saveFolderAsSeen))
         {
             return false;
         }
@@ -108,6 +112,23 @@ public sealed class FolderWatcher : IDisposable
         var info = new FileInfo(path);
         var attributes = info.Exists ? info.Attributes : FileAttributes.Normal;
         return !isTemporary && SourceScanner.IsSongFile(name, attributes, fileTypes);
+    }
+
+    /// <summary>
+    /// A save folder inside the songs folder, also under another name, with the start of the songs folder; else its real path. Windows is asked once,
+    /// when watching starts.
+    /// </summary>
+    private static string AsSeenFrom(string songsFolder, string saveFolder)
+    {
+        if (saveFolder.Length == 0)
+        {
+            return "";
+        }
+
+        string realSongs = RealPaths.Of(songsFolder);
+        string realSave = RealPaths.Of(saveFolder);
+        bool isInside = SourceScanner.IsSameOrInside(realSave, realSongs);
+        return isInside ? Path.Combine(songsFolder, Path.GetRelativePath(realSongs, realSave)) : realSave;
     }
 
     private List<string> ListSongs(string folder)

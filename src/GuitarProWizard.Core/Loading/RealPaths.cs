@@ -16,6 +16,8 @@ public static class RealPaths
     private const string LongPathPrefix = @"\\?\";
     private const string LongSharePrefix = @"\\?\UNC\";
 
+    private static readonly AsyncLocal<Func<string, string>?> HandedIn = new();
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFile(
         string path, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
@@ -35,6 +37,12 @@ public static class RealPaths
         }
 
         string full = Path.GetFullPath(path);
+        if (HandedIn.Value is { } translate)
+        {
+            string answer = translate(full);
+            return answer.Length == 0 ? full : answer;
+        }
+
         string existing = Path.TrimEndingDirectorySeparator(full);
         var notThereYet = new Stack<string>();
         while (!Path.Exists(existing) && Path.GetDirectoryName(existing) is { } parent)
@@ -45,6 +53,21 @@ public static class RealPaths
 
         string real = AskWindows(existing);
         return real.Length == 0 ? full : notThereYet.Aggregate(real, Path.Combine);
+    }
+
+    /// <summary>
+    /// For tests, which cannot connect a network drive: the handed-in function answers in place of Windows ("" where Windows could not say) on this
+    /// flow of work, until the result is disposed.
+    /// </summary>
+    public static IDisposable AskInstead(Func<string, string> translate)
+    {
+        HandedIn.Value = translate;
+        return new HandedInEnd();
+    }
+
+    private sealed class HandedInEnd : IDisposable
+    {
+        public void Dispose() => HandedIn.Value = null;
     }
 
     private static string AskWindows(string path)
