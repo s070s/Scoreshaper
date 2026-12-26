@@ -13,10 +13,14 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
     private readonly List<(Track Track, InstrumentArticulation Drum)> addedDrums = [];
     private readonly HashSet<Note> doneHits = [];
 
+    /// <summary>What a drum of a beat became, so a drum written twice goes to the same new drum both times.</summary>
+    private readonly Dictionary<(Beat Beat, int OldPlace), int> newPlaces = [];
+
     public override EditResult Apply(Score score)
     {
         addedDrums.Clear();
         doneHits.Clear();
+        newPlaces.Clear();
         var result = base.Apply(score);
         if (!result.Success)
         {
@@ -65,12 +69,18 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
             }
 
             doneHits.Add(parts[0]);
-            if (FreePlace(parts) is null)
+            int oldPlace = (int)parts[0].PercussionArticulation;
+            if (!newPlaces.TryGetValue((parts[0].Beat, oldPlace), out int place))
             {
-                continue;
+                if (FreePlace(parts) is null)
+                {
+                    continue;
+                }
+
+                place = NewPlace(parts[0], isWriting: true)!.Value;
+                parts.ForEach(part => newPlaces[(part.Beat, oldPlace)] = place);
             }
 
-            int place = NewPlace(parts[0], isWriting: true)!.Value;
             parts.ForEach(part => part.PercussionArticulation = place);
         }
     }

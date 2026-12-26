@@ -661,4 +661,94 @@ public class PitchCommandTests
 
     private static List<(int Track, int Bar, int Voice, int Beat, double String, double Fret, double Pitch, int Duration)> NoteFacts(Score score, int beat) =>
         EditTestHelper.NoteFacts(score).Where(fact => fact.Beat == beat).ToList();
+
+    private const string DeadOnly = "Dead notes have no pitch, so nothing was changed.";
+
+    /// <summary>Each note of the bar as string:fret, the string counted from the lowest; an x has no fret.</summary>
+    private static string Places(Score score, int bar = 0) => string.Join(" ", score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat =>
+        string.Join("+", beat.Notes.OrderBy(note => note.String).Select(note => note.IsDead ? $"{(int)note.String}:x" : $"{(int)note.String}:{(int)note.Fret}"))));
+
+    private static SelectedItem[] AllBeats => [WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2), WholeBeat(0, 3)];
+
+    private static void AssertMoved(string bar, IEditCommand command, string places)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bar));
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message ?? "");
+        Assert.Equal(places, Places(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("x.6 5.6 x.6 5.6 |", "1:x 1:4 1:x 1:4")]
+    [InlineData("(5.4 x.5) 5.4 (5.4 x.5 x.6) 5.4 |", "2:x+3:4 3:4 1:x+2:x+3:4 3:4")]
+    [InlineData("x.6 -.6 5.5 5.5 |", "1:x 1:0 2:4 2:4")]
+    public void OneDown_LeavesEveryDeadNoteOnItsString_AndSkipsNothing(string bar, string places)
+    {
+        AssertMoved(bar, new TransposeNotesCommand(AllBeats, -1), places);
+        AssertMoved(bar, new TransposeSelectionCommand(AllBeats, -1), places);
+    }
+
+    [Fact]
+    public void ANoteThatNeedsTheStringOfADeadNote_GetsIt_AndTheDeadNoteTakesAFreeString()
+    {
+        var score = TestSongs.FromAlphaTex(Song("(x.6 0.5) r r r |"));
+
+        var result = new TransposeNotesCommand([WholeBeat(0, 0)], -1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        var sounding = notes.Single(note => !note.IsDead);
+        var dead = notes.Single(note => note.IsDead);
+        Assert.Equal((1, 4), ((int)sounding.String, (int)sounding.Fret));
+        Assert.NotEqual(1, (int)dead.String);
+        Assert.Equal(0, (int)dead.Fret);
+    }
+
+    [Fact]
+    public void OnlyDeadNotesSelected_IsRefused_ButPitchStillSetsThem()
+    {
+        AssertRefused(Song("x.6 x.5 r r |"), new TransposeNotesCommand([WholeBeat(0, 0), WholeBeat(0, 1)], -1), DeadOnly);
+        AssertRefused(Song("x.6 x.5 r r |"), new TransposeSelectionCommand([WholeBeat(0, 0)], -1), DeadOnly);
+        var score = TestSongs.FromAlphaTex(Song("x.6 r r r |"));
+        Assert.True(new SetNotePitchCommand([WholeBeat(0, 0)], 7, null).Apply(score).Success);
+    }
+
+    [Fact]
+    public void SettingThePitchOfAChordWithADeadNote_LeavesTheDeadNote()
+    {
+        AssertMoved("(x.6 5.4) r r r |", new SetNotePitchCommand([WholeBeat(0, 0)], 2, null), "1:x+3:0   ");
+    }
+
+    [Fact]
+    public void AChordNameAboveABeatOfDeadNotes_MovesWithTheOthers()
+    {
+        var score = TestSongs.FromAlphaTex(Song("(x.6 x.5){ch \"Am\"} 5.4 r r |"));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TransposeNotesCommand([WholeBeat(0, 0), WholeBeat(0, 1)], -1);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.NotEqual("Am", score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Chord!.Name);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TheBatchAndTheEditor_PutEveryDeadNoteOnTheSameString()
+    {
+        const string bar = "(x.6 5.4) x.5 (5.3 x.4) x.6 |";
+        var batch = TestSongs.FromAlphaTex(Song(bar));
+        var editor = TestSongs.FromAlphaTex(Song(bar));
+
+        Repitcher.Apply(batch, new PitchPlan { Semitones = -1 });
+        Assert.True(new TransposeNotesCommand(AllBeats, -1).Apply(editor).Success);
+
+        Assert.Equal(Places(batch), Places(editor));
+    }
 }

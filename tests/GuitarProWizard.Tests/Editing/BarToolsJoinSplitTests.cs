@@ -361,4 +361,29 @@ public class BarToolsJoinSplitTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
+
+    [Fact]
+    public void Split_ARestOfAnotherTrackKeepsItsTextChordNameLyricAndSound_OnItsFirstPiece()
+    {
+        var screen = Open(Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | \\track \"B\" :1 r |");
+        var track = screen.Score.Tracks[1];
+        var rest = track.Staves[0].Bars[0].Voices[0].Beats[0];
+        track.Staves[0].AddChord("am", new Chord { Name = "Am" });
+        (rest.Text, rest.ChordId, rest.Lyrics) = ("soft", "am", ["la"]);
+        rest.Automations.Add(Automation.BuildInstrumentAutomation(false, 0, 30));
+        var before = Content(screen);
+        GoToBeat(screen, 0, 2);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        var first = Assert.Single(Beats(screen, 1, 0));
+        Assert.Equal(("soft", "Am", "la"), (first.Text, first.Chord!.Name, Assert.Single(first.Lyrics!)));
+        Assert.Single(first.Automations, mark => mark.Type == AutomationType.Instrument && mark.Value == 30);
+        var second = Assert.Single(Beats(screen, 1, 1));
+        Assert.Null(second.Text);
+        Assert.Equal(30, GuitarProWizard.Core.Building.SoundCarrier.ReadSoundsAtBarStarts(track)[1][AutomationType.Instrument]);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
 }

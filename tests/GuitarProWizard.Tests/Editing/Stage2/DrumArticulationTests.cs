@@ -155,4 +155,30 @@ public class DrumArticulationTests
 
         Assert.Equal("-,2,-,-", applied);
     }
+
+    [Fact]
+    public void ASnareWrittenTwice_BecomesTwoRimShots_AndGoesBack()
+    {
+        var score = WithStandardDrumList(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 r r r | \\track \"D\" \\instrument percussion :4 (38 38) r r r |"));
+        var notes = score.Tracks[DrumTrack].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        var command = new RimShotCommand(Beats(DrumTrack, 0), isOn: true);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal([true, true], notes.Select(RimShots.IsRimShotHit));
+        Assert.True(new RimShotCommand(Beats(DrumTrack, 0), isOn: false).Apply(score).Success);
+        Assert.Equal([false, false], notes.Select(RimShots.IsRimShotHit));
+    }
+
+    [Fact]
+    public void AClosedHiHatWrittenTwice_BecomesHalfOpenTwice_AndUndoGivesItBack()
+    {
+        var score = WithStandardDrumList(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 r r r | \\track \"D\" \\instrument percussion :4 (42 42) r r r |"));
+        var notes = score.Tracks[DrumTrack].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        var command = new HiHatStateCommand(Beats(DrumTrack, 0));
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal([HiHatState.HalfOpen, HiHatState.HalfOpen], notes.Select(note => HiHatStates.Of(note)!.Value));
+        command.Undo(score);
+        Assert.Equal([HiHatState.Closed, HiHatState.Closed], notes.Select(note => HiHatStates.Of(note)!.Value));
+    }
 }

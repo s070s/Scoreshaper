@@ -156,4 +156,50 @@ public class TrackToolsRefretTests
         Assert.Equal("Refret selected notes", tool.Label);
         Assert.Equal("", EditorKeys.ShortcutOf(tool.Action));
     }
+
+    [Fact]
+    public void Refret_AChordWithADeadNote_MovesTheSoundingNote_AndTheDeadNoteStays()
+    {
+        var screen = Open(Header + "\\track \"A\" :4 (x.6 0.3) r r r |");
+        var before = Content(screen);
+        SelectAll(screen);
+
+        var result = Run(screen, ("lowestFret", "5"), ("highestFret", "9"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("could not move", result.Message, StringComparison.Ordinal);
+        var places = Places(screen);
+        Assert.Contains((4, 5), places);
+        Assert.Contains(6, places.Select(place => place.String));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Fact]
+    public void Refret_DeadNotesInsideTheStringRange_StayWhereTheyAre()
+    {
+        var screen = Open(Header + "\\track \"A\" :4 (x.4 x.5 x.6) r r r |");
+        var places = Places(screen);
+        SelectAll(screen);
+
+        var result = Run(screen, ("lowestFret", "0"), ("highestFret", "4"));
+
+        Assert.Equal("The selected notes are already as the string range and fret area ask, so nothing was changed.", result.Message);
+        Assert.Equal(places, Places(screen));
+    }
+
+    [Fact]
+    public void Refret_DeadNotesOutsideTheStringRange_GoToItsFreeStringsAtFretZero()
+    {
+        var screen = Open(Header + "\\track \"A\" :4 (x.4 x.5 x.6) r r r |");
+        var before = Content(screen);
+        SelectAll(screen);
+
+        var result = Run(screen, ("highestString", "1"), ("lowestString", "3"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, 0), (2, 0), (3, 0)], Places(screen).Order());
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
 }

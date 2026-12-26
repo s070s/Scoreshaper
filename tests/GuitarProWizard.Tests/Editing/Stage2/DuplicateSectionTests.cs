@@ -336,4 +336,66 @@ public class DuplicateSectionTests
         Assert.Contains("Medium", bars[3]);
         Assert.Contains("Down", bars[3]);
     }
+
+    private const string NotCopied = "The repeat that goes past this section was not copied.";
+
+    /// <summary>Six bars, bar n with the fret n, in the sections bars 1-3 (A, Verse) and 4-6 (B, Chorus); each bar starts with its repeat signs.</summary>
+    private static Score Repeated(params string[] signs)
+    {
+        var bars = Enumerable.Range(1, 6).Select(fret => $"{signs[fret - 1]} {fret}.6 {fret}.6 {fret}.6 {fret}.6 |");
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 " + string.Join(" ", bars));
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "Verse")).Apply(score).Success);
+        Assert.True(new SetSectionCommand(3, new SectionMarker("B", "Chorus")).Apply(score).Success);
+        return score;
+    }
+
+    /// <summary>The frets in the order the bars are played.</summary>
+    private static string Played(Score score) => string.Join(" ", GuitarProWizard.Core.Export.PlayedBarOrder.Read(score)
+        .Select(bar => (int)score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Notes[0].Fret));
+
+    private static void AssertPlays(Score score, int cursorBar, string played, string message)
+    {
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DuplicateSectionCommand(cursorBar);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(played, Played(score));
+        Assert.Equal(message, result.Message ?? "");
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TheEndOfARepeatThatStartsBeforeTheSection_IsNotCopied()
+    {
+        var score = Repeated("", "\\ro", "", "", "\\rc 2", "");
+
+        AssertPlays(score, 3, "1 2 3 4 5 2 3 4 5 6 4 5 6", NotCopied);
+    }
+
+    [Fact]
+    public void TheStartOfARepeatThatEndsAfterTheSection_IsNotCopied()
+    {
+        var score = Repeated("", "\\ro", "", "", "\\rc 2", "");
+
+        AssertPlays(score, 0, "1 2 3 1 2 3 4 5 2 3 1 2 3 4 5 6", NotCopied);
+    }
+
+    [Fact]
+    public void TheSecondEndingOfARepeatThatStartsBeforeTheSection_IsNotCopied()
+    {
+        var score = Repeated("", "\\ro", "\\ae 1 \\rc 2", "\\ae 2", "", "");
+
+        AssertPlays(score, 3, "1 2 3 2 4 5 6 4 5 6", NotCopied);
+    }
+
+    [Fact]
+    public void ARepeatWhollyInsideTheSection_WithItsEndings_IsCopied()
+    {
+        var score = Repeated("", "", "", "\\ro", "\\ae 1 \\rc 2", "\\ae 2");
+
+        AssertPlays(score, 3, "1 2 3 4 5 4 6 4 5 4 6", "");
+    }
 }

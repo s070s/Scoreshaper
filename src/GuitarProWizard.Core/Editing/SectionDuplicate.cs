@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 
@@ -6,13 +7,14 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Duplicate section: the section of the cursor's bar (from its marker to the bar before the next marker, or the song's end) is copied in every track right after
-/// the section, with its time signatures (a pickup bar gets the one of its length), keys, tempos, fermatas, pedal marks and repeat signs. The copy's marker takes the next free letter and the name with " 2" added. The copy has no
+/// the section, with its time signatures (a pickup bar gets the one of its length), keys, tempos, fermatas, pedal marks and repeat signs (those of a repeat that goes past the section are left out). The copy's marker takes the next free letter and the name with " 2" added. The copy has no
 /// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). A note held into the section is struck at the start of the copy; a note
 /// held out of the section is held from the copy. One undo step.
 /// </summary>
 public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMarks
 {
     private const string NameAddition = " 2";
+    private const string RepeatNotCopied = "The repeat that goes past this section was not copied.";
 
     private InsertBarsCommand? insert;
     private string name = "Duplicate section";
@@ -50,6 +52,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         // Read before the copy goes in: the copy starts with what the section starts with, not with what is in force where the section ends.
         double tempoAtStart = BarInfoReader.TempoSetAtStart(bars[first]) ?? BarLayout.TempoBefore(score, first);
         double tempoAtEnd = BarLayout.TempoBefore(score, last + 1);
+        var leftOut = SignsThatGoPast(score, first, last);
         insert = new InsertBarsCommand(last + 1, count, cutsHeldNotes: true);
         var inserted = insert.Apply(score);
         if (!inserted.Success)
@@ -60,8 +63,12 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
         for (int step = 0; step < count; step++)
         {
-            CopyMasterBar(bars[first + step], bars[last + 1 + step]);
+            var copy = bars[last + 1 + step];
+            CopyMasterBar(bars[first + step], copy);
+            leftOut[step].TakeOffFrom(copy);
         }
+
+        string repeatLeftOut = leftOut.Any(signs => signs != default) ? RepeatNotCopied : "";
 
         copyMarker.WriteTo(bars[last + 1]);
         StartAtSectionTempo(bars[last + 1], tempoAtStart, tempoAtEnd);
@@ -76,10 +83,41 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         var newBars = BarLayout.Neighbourhood(score, last + 1, count);
         NoteCommand.RefreshBars(newBars);
         name = $"Duplicate section {(marker.Label.Length > 0 ? marker.Label : $"at bar {first + 1}")}";
-        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = string.Join(" ", new[] { StruckSentence(struck), droppedMarks }.Where(part => part.Length > 0)) };
+        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = string.Join(" ", new[] { StruckSentence(struck), repeatLeftOut, droppedMarks }.Where(part => part.Length > 0)) };
     }
 
     public void Undo(Score score) => insert?.Undo(score);
+
+    /// <summary>The signs a copied bar does not take over.</summary>
+    private record struct LeftOutSigns(bool Start, bool End, bool Ending)
+    {
+        public readonly void TakeOffFrom(MasterBar copy)
+        {
+            copy.IsRepeatStart &= !Start;
+            copy.RepeatCount = End ? 0 : copy.RepeatCount;
+            copy.AlternateEndings = Ending ? (byte)0 : copy.AlternateEndings;
+        }
+    }
+
+    /// <summary>For each bar of the section the signs of a repeat that begins before the section or ends after it: the copy would have only half of it.</summary>
+    private static List<LeftOutSigns> SignsThatGoPast(Score score, int first, int last)
+    {
+        var barInfos = BarInfoReader.Read(score);
+        var blocks = RepeatBlockFinder.Find(barInfos);
+        var startOfEachEnd = RepeatBlockFinder.FindStartOfEachEnd(barInfos);
+        var startsGoingPast = blocks.Where(block => (block.StartBar < first && block.EndBar >= first) || (block.StartBar <= last && block.EndBar > last))
+            .Select(block => block.StartBar).ToHashSet();
+        return Enumerable.Range(first, last - first + 1).Select(index =>
+        {
+            var masterBar = score.MasterBars[index];
+            bool start = masterBar.IsRepeatStart && startsGoingPast.Contains(index);
+            bool end = startOfEachEnd.TryGetValue(index, out int startBar) && startsGoingPast.Contains(startBar);
+            // The blocks are listed inner first, so an ending belongs to the first block that holds its bar.
+            var own = blocks.FirstOrDefault(block => block.StartBar <= index && index <= block.EndBar);
+            bool ending = masterBar.AlternateEndings != 0 && own is not null && startsGoingPast.Contains(own.StartBar);
+            return new LeftOutSigns(start, end, ending);
+        }).ToList();
+    }
 
     /// <summary>The copies of the notes held into the section: another bar stands before them now, so they are struck. Returns these copies.</summary>
     private static List<Note> StrikeHeldIntoCopy(Score score, int first, int count)

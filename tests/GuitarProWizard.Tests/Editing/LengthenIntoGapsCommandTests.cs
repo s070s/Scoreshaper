@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
@@ -55,5 +56,82 @@ public class LengthenIntoGapsCommandTests
     public void RefusesATupletInTheChangedRange()
     {
         AssertRefused(Song("1.6.8 {tu 3} 2.6.8 {tu 3} 3.6.8 {tu 3} r.4 r.2 |"), Lengthen(0, 0), "A tuplet in bar 1 cannot be lengthened, so nothing was changed: leave it out of the selection, or make its notes plain first.");
+    }
+
+    private const string HeldToTheBar = "no note follows, so the note was held to the end of its bar only.";
+
+    /// <summary>Every bar as its beats: the fret (r for a rest) and the written value; a tied note has a "-" in front.</summary>
+    private static string Read(Score score) => string.Join(" | ", score.Tracks[0].Staves[0].Bars.Select(bar => string.Join(" ", bar.Voices[0].Beats.Select(beat =>
+        beat.Notes.Count == 0 ? $"r{(int)beat.Duration}" : $"{(beat.Notes[0].IsTieDestination ? "-" : "")}{(int)beat.Notes[0].Fret}:{(int)beat.Duration}"))));
+
+    /// <summary>A repeat sign must stand before anything else of its bar, so these songs give every length themselves.</summary>
+    private static Score Signed(string bars) => TestSongs.FromAlphaTex("\\title \"T\" . " + bars);
+
+    private static void AssertHeld(Score score, LengthenIntoGapsCommand command, string bars, string message)
+    {
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(bars, Read(score));
+        Assert.Equal(message, result.Message ?? "");
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void WithNoNoteLeft_TheNoteIsHeldToTheEndOfItsOwnBarOnly_AndTheBarIsNamed()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6.4 r.4 r.2 | r.1 | r.1 | r.1 |"));
+
+        AssertHeld(score, Lengthen(0, 0), "1:1 | r1 | r1 | r1", "Bar 1: " + HeldToTheBar);
+    }
+
+    [Fact]
+    public void WithANoteInTheLastBar_TheNoteIsHeldToIt()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6.4 r.4 r.2 | r.1 | 3.6.1 |"));
+
+        AssertHeld(score, Lengthen(0, 0), "1:1 | -1:1 | 3:1", "");
+    }
+
+    [Theory]
+    [InlineData("\\rc 2 1.6.4 r.4 r.2 | r.1 | 3.6.1 |", "held to the repeat sign only.")]
+    [InlineData("1.6.4 r.4 r.2 | \\ro r.1 | \\rc 2 3.6.1 |", "held to the repeat sign only.")]
+    [InlineData("\\ro 1.6.4 r.4 r.2 | \\ae 1 \\rc 2 r.1 | 3.6.1 |", "held to the ending bracket only.")]
+    public void ARepeatOrAnEndingBeforeTheNextNote_StopsAtTheEndOfTheNotesBar(string bars, string why)
+    {
+        var score = Signed(bars);
+
+        AssertHeld(score, Lengthen(0, 0), "1:1 | r1 | 3:1", "Bar 1: " + why);
+    }
+
+    [Fact]
+    public void AJumpBeforeTheNextNote_StopsAtTheEndOfTheNotesBar()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6.4 r.4 r.2 | r.1 | 3.6.1 |"));
+        score.MasterBars[0].AddDirection(Direction.JumpDaCapo);
+
+        AssertHeld(score, Lengthen(0, 0), "1:1 | r1 | 3:1", "Bar 1: held to the jump only.");
+    }
+
+    [Fact]
+    public void ARepeatSignBetweenTwoSelectedNotes_StopsTheFirstOne_AndTheSecondIsHeldAsUsual()
+    {
+        var score = Signed("1.6.4 r.4 r.2 | \\rc 2 r.1 | 3.6.4 r.4 r.2 |");
+        var command = new LengthenIntoGapsCommand([new SelectedItem(Beat(0, 0), null), new SelectedItem(Beat(2, 0), null)]);
+
+        AssertHeld(score, command, "1:1 | r1 | 3:1", "Bar 1: held to the repeat sign only.");
+    }
+
+    [Fact]
+    public void MoreThanThreeBars_AreNamedByTheFirstThreeAndACount()
+    {
+        const string Bar = "\\rc 2 1.6.4 r.4 r.2 | r.1 | ";
+        var score = Signed(Bar + Bar + Bar + Bar);
+        var command = new LengthenIntoGapsCommand([.. Enumerable.Range(0, 4).Select(note => new SelectedItem(Beat(2 * note, 0), null))]);
+
+        AssertHeld(score, command, "1:1 | r1 | 1:1 | r1 | 1:1 | r1 | 1:1 | r1", "Bars 1, 3, 5 and 1 more: held to the repeat sign only.");
     }
 }

@@ -290,4 +290,64 @@ public sealed class PitchRemapToolTests : IDisposable
         Assert.False(skipped.Success);
         Assert.Equal("Skipped 1 beat with a note that cannot be played there: bar 1, beat 1. Choose a smaller step or another octave, or a track whose strings reach that pitch.", skipped.Message);
     }
+
+    private const string InTheBeatAlready = "because its new drum is played in the same beat already";
+
+    private static EditorScreen OpenDrums(string beat)
+    {
+        var score = Stage2.Stage2MarkHelper.WithStandardDrumList(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 {beat} r r r |"));
+        return new(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    private static int[] DrumsOfTheFirstBeat(EditorScreen screen) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes.Select(GuitarProWizard.Core.Music.MusicReader.SoundingPitch).Order()];
+
+    [Theory]
+    [InlineData("(49 36 36)", "drum 49>51", new[] { 36, 36, 51 })]
+    [InlineData("(36 36 42)", "drum 36>35", new[] { 35, 35, 42 })]
+    [InlineData("(36 38)", "drum 36>38, drum 38>36", new[] { 36, 38 })]
+    public void DrumRemap_ADoubledDrum_DoesNotHoldItsBeatBack(string beat, string rules, int[] drums)
+    {
+        var screen = OpenDrums(beat);
+        SelectBar(screen, 0);
+        var before = DrumsOfTheFirstBeat(screen);
+
+        var result = Tool().Run(screen, Values(rules));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message ?? "");
+        Assert.Equal(drums, DrumsOfTheFirstBeat(screen));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, DrumsOfTheFirstBeat(screen));
+    }
+
+    [Fact]
+    public void DrumRemap_OnlyTheHitThatWouldDoubleADrumStays()
+    {
+        var screen = OpenDrums("(35 36 40)");
+        SelectBar(screen, 0);
+
+        var result = Tool().Run(screen, Values("drum 40>38, drum 35>36"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([35, 36, 38], DrumsOfTheFirstBeat(screen));
+        Assert.StartsWith($"Skipped 1 drum hit, {InTheBeatAlready}: bar 1 ({DrumKit.NameOf(35)}).", result.Message);
+        Assert.DoesNotContain("has no such drum", result.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("(36 38 40)", "drum 36>38, drum 38>40", "Skipped 2 drum hits, because their new drum is played in the same beat already")]
+    [InlineData("(45 47)", "drum 47>45", "Skipped 1 drum hit, because its new drum is played in the same beat already")]
+    public void DrumRemap_WhenEveryChangeWouldDoubleADrum_NothingChanges_AndTheSentenceSaysWhy(string beat, string rules, string start)
+    {
+        var screen = OpenDrums(beat);
+        SelectBar(screen, 0);
+        var before = DrumsOfTheFirstBeat(screen);
+
+        var result = Tool().Run(screen, Values(rules));
+
+        Assert.False(result.Success);
+        Assert.StartsWith(start, result.Message);
+        Assert.Equal(before, DrumsOfTheFirstBeat(screen));
+    }
 }

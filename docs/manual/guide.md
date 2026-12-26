@@ -714,7 +714,7 @@ A piano, organ or synth-keys track can have **two staves**, as piano music is wr
 1. Put the cursor in the keyboard track and open **Tools** > **Drums and tracks** > **Double staff…** (or find it with **Find a tool…**).
 2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
 3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. Chord names, texts and lyrics stay with the upper staff. One undo step.
-4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Texts, chord names, lyrics, pedal marks and playing marks of the lower staff move up too; where the upper staff has its own, it keeps them and the status line names the bars. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
+4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing (a high and a low grace note that followed each other before the split come back as one grace chord, because the two staves do not say which came first). Texts, chord names, lyrics, pedal marks and playing marks of the lower staff move up too; where the upper staff has its own, it keeps them and the status line names the bars. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
 
 **Writing in the left hand.** Click the lower staff, or press **Ctrl+Down** from the upper staff (**Ctrl+Up** goes back). Typing, the panel at the side, **Paste**, recording and entry from a MIDI keyboard, playing from the cursor, the piano roll and **Copy voice to…** with nothing selected then work on that staff, and a screen reader says **lower staff** or **upper staff** when you change. Music copied from one staff is pasted into the staff of the cursor; music copied from both staves fills both again. Choosing another track starts at its upper staff. Lyrics stay with the upper staff.
 
@@ -747,7 +747,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   **Previous section** and **Next section** (**View** menu, **Ctrl+Alt+Left** and **Ctrl+Alt+Right**) move the cursor from marker to marker, and **Go to** (**Ctrl+G**)
   takes a bar number, a marker's letter or its name.
 - **Duplicate section** (**Bar** menu) copies the section of the cursor's bar (from its marker to the bar before the next marker, or to the end of the song) in every
-  track right after it, with its time signatures, keys, tempos, fermatas, pedal marks and repeat signs (the copy of a pickup bar gets the time signature of its length). The copy starts with the tempo, instrument, volume and pan that the section starts with. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
+  track right after it, with its time signatures, keys, tempos, fermatas, pedal marks and repeat signs (a repeat that goes past the section is not copied, and the status line says so; the copy of a pickup bar gets the time signature of its length). The copy starts with the tempo, instrument, volume and pan that the section starts with. The copy gets the next free letter and the name with " 2" added, and no signs or jumps
   of its own. A note held into the section is struck again at the start of the copy, and the status line says so; a note held out of the section is held from the copy. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
 - A note held over the edge of bars you delete, or over the place where **Insert bar** puts new ones, is no reason to refuse: its tie is cut, the later part is struck
   again and the status line says how many held notes were cut, and in which tracks. No repeat is left in half: when you delete the bar a repeat starts on, the next bar
@@ -979,7 +979,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
 - **Remap pitches**: the dialog lists each note found in the selection once, under **Notes** (`D2 becomes`, then a note and an octave);
   change the ones that should change. Every row reads the original pitches, so two notes can be swapped. Drums have rows of
   their own (**Snare becomes**, then a drum of the kit), also when a note of the selection has the same number; a drum the
-  track's kit lacks is named and left as it was. With pitched notes and drum hits selected together, OK changes both in one
+  track's kit lacks is named and left as it was, and a hit also stays when its new drum is in the beat already. With pitched notes and drum hits selected together, OK changes both in one
   undo step. **Saved tables** keeps a table for next time: pick or type a name, then **Load** (puts the table's notes in the
   rows), **Save**, **Rename…** or **Delete**. The buttons act at once, before OK. Rules for every octave or for intervals come
   only from tables saved with 2.1; they are named under the rows and kept. A table saved before drums had rows of their own
@@ -1180,7 +1180,7 @@ These tools change how long a note sounds or is written.
 - **Remove overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let ring goes off. The same pitch in
   two voices at once is left and named.
 - **Lengthen into gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
-  rests after it disappear. A rest with a text, chord name or lyrics keeps them in place: the note is written as tied pieces there. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused. A voice with
+  rests after it disappear. When no note follows, or a repeat sign, an ending or a jump comes first, the note is held to the end of its own bar only, and the status line names the bar. A rest with a text, chord name or lyrics keeps them in place: the note is written as tied pieces there. A length that is no single note value is written as tied pieces. Tuplets and grace notes are refused. A voice with
   no rest to fill is left as it is.
 - **Close gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines. The text, chord name and lyrics of a deleted rest go to the beat that followed it, and the message says so.

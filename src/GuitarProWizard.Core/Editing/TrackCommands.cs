@@ -579,6 +579,9 @@ internal static class SoundChangeSpot
         return "";
     }
 
+    /// <summary>Every sound change of the bar's first beat: an older save of a two-staff track can hold two.</summary>
+    public static List<Automation> ChangesOn(Beat beat) => [.. beat.Automations.Where(IsSoundChange)];
+
     /// <summary>True for an automation that changes the instrument.</summary>
     public static bool IsSoundChange(Automation automation) =>
         automation.Type == AutomationType.Instrument && !SoundCarrier.IsEmptyInstrumentChange(automation);
@@ -596,8 +599,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
 {
     private Beat? beat;
     private Automation? added;
-    private Automation? replaced;
-    private double replacedValue;
+    private List<(Automation Mark, double Value)> replaced = [];
     private string? oldText;
 
     public string Description => "Change sound at bar";
@@ -610,7 +612,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
             problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
         }
 
-        if (problem.Length == 0 && change is not null && (int)change.Value == program)
+        if (problem.Length == 0 && change is not null && SoundChangeSpot.ChangesOn(firstBeat!).All(mark => (int)mark.Value == program))
         {
             problem = "This bar has this sound change already.";
         }
@@ -623,7 +625,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
         beat = firstBeat!;
         oldText = beat.Text;
         bool writesName = SoundChangeSpot.IsOurText(beat, change);
-        (added, replaced) = (null, null);
+        (added, replaced) = (null, [.. SoundChangeSpot.ChangesOn(beat).Select(mark => (mark, mark.Value))]);
         if (change is null)
         {
             added = Automation.BuildInstrumentAutomation(false, 0, program);
@@ -631,8 +633,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
         }
         else
         {
-            (replaced, replacedValue) = (change, change.Value);
-            change.Value = program;
+            replaced.ForEach(entry => entry.Mark.Value = program);
         }
 
         if (writesName)
@@ -649,10 +650,8 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
         {
             beat!.Automations.Remove(added);
         }
-        else
-        {
-            replaced!.Value = replacedValue;
-        }
+
+        replaced.ForEach(entry => entry.Mark.Value = entry.Value);
 
         beat!.Text = oldText;
     }
@@ -662,8 +661,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
 public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEditCommand
 {
     private Beat? beat;
-    private Automation? removed;
-    private int removedAt;
+    private List<(int Place, Automation Mark)> removed = [];
     private string? oldText;
 
     public string Description => "Back to the track's sound";
@@ -681,10 +679,10 @@ public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEd
             return EditResult.Refused(problem);
         }
 
-        (beat, removed, oldText) = (firstBeat!, change!, firstBeat!.Text);
-        removedAt = beat.Automations.IndexOf(removed);
-        beat.Automations.Remove(removed);
-        if (SoundChangeSpot.IsOurText(beat, removed))
+        (beat, oldText) = (firstBeat!, firstBeat!.Text);
+        removed = [.. SoundChangeSpot.ChangesOn(beat).Select(mark => (beat.Automations.IndexOf(mark), mark))];
+        removed.ForEach(entry => beat.Automations.Remove(entry.Mark));
+        if (removed.Any(entry => SoundChangeSpot.IsOurText(beat, entry.Mark)))
         {
             beat.Text = null;
         }
@@ -694,8 +692,8 @@ public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEd
 
     public void Undo(Score score)
     {
-        beat!.Automations.Insert(removedAt, removed!);
-        beat.Text = oldText;
+        removed.ForEach(entry => beat!.Automations.Insert(entry.Place, entry.Mark));
+        beat!.Text = oldText;
     }
 }
 

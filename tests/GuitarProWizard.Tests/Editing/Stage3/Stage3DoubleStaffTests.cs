@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Tracks;
+using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
@@ -291,5 +292,93 @@ public class Stage3DoubleStaffTests
         Assert.True(result.Success, result.Message);
         Assert.Contains("the upper staff has its own: bar 1.", result.Message, StringComparison.Ordinal);
         Assert.Equal("Loudly", score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Text);
+    }
+
+    [Theory]
+    [InlineData(":4 d5{gr} (c5 c3) e4 g2 b4 |")]
+    [InlineData(":4 d3{gr} (c5 c3) e4 g2 b4 |")]
+    [InlineData(":4 (d5 d3){gr} (c5 c3) e4 g2 b4 |")]
+    [InlineData(":4 e5{gr} (d5 d3){gr} (c5 c3) e4 g2 b4 |")]
+    [InlineData(":4 c5 e4 g2 b4 | d5{gr} c3 e4 g2 b4 |")]
+    public void TwoStavesThenOneStaff_GivesTheSameGraceNotesAndStarts_AndUndoAndRedoGiveTheSameSong(string bars)
+    {
+        var score = Song(Header + "\\track \"Piano\" \\instrument 0 " + bars);
+        string read = Read(score);
+        var sounding = Sounding(score);
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var split = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        var result = history.Do(new SetStavesCommand(0, false));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(read, Read(score));
+        Assert.Equal(sounding, Sounding(score));
+        var merged = EditTestHelper.SavedContent(score);
+        history.Undo();
+        Assert.Equal(split, EditTestHelper.SavedContent(score));
+        history.Redo();
+        Assert.Equal(merged, EditTestHelper.SavedContent(score));
+        Assert.True(history.Do(new SetStavesCommand(0, true, 72)).Success);
+        Assert.Equal(sounding, Sounding(score));
+    }
+
+    private const string PianoWithSoundBars = Header + "\\track \"Piano\" \\instrument 0 :4 c5 c3 e5 e3 | c5 c3 e5 e3 |";
+
+    private static List<int> ProgramsOf(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetTrackChunks()
+            .SelectMany(chunk => chunk.Events).OfType<ProgramChangeEvent>().Select(change => (int)(byte)change.ProgramNumber).Distinct().Order()];
+
+    private static List<Automation> Sounds(Score score, int staff, int bar) =>
+        [.. score.Tracks[0].Staves[staff].Bars[bar].Voices[0].Beats.SelectMany(beat => beat.Automations).Where(mark => mark.Type == AutomationType.Instrument)];
+
+    [Fact]
+    public void TwoStaves_LeaveTheSoundMarksOnTheUpperStaff_SoANewSoundIsTheOnlyOnePlayed()
+    {
+        var score = Song(PianoWithSoundBars);
+        Assert.True(new SetSoundChangeCommand(0, 1, 19).Apply(score).Success);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetStavesCommand(0, true));
+
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+
+        Assert.Empty(Sounds(score, 1, 0));
+        Assert.Empty(Sounds(score, 1, 1));
+        Assert.True(new ChangeSoundCommand(0, 40).Apply(score).Success);
+        Assert.Equal([19, 40], ProgramsOf(score));
+        Assert.Equal([19, 40], ProgramsOf(TestSongs.RoundTrip(score)));
+        Assert.True(new RemoveSoundChangeCommand(0, 1).Apply(score).Success);
+        Assert.Equal([40], ProgramsOf(score));
+    }
+
+    [Fact]
+    public void TwoStaves_ASoundChangeOnALowGraceNote_StaysAtItsBar()
+    {
+        var score = Song(Header + "\\track \"Piano\" \\instrument 0 :4 c5 c3 e5 e3 | c3{gr} c5 c3 e5 e3 |");
+        Assert.True(new SetSoundChangeCommand(0, 1, 19).Apply(score).Success);
+
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+
+        Assert.Equal(19, Assert.Single(Sounds(score, 0, 1)).Value);
+        Assert.Empty(Sounds(score, 1, 1));
+    }
+
+    [Fact]
+    public void ABarWithTwoSoundMarks_IsChangedAndCleared_AsOne()
+    {
+        var score = Song(PianoWithSoundBars);
+        var first = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0];
+        first.Automations.Add(Automation.BuildInstrumentAutomation(false, 0, 19));
+        first.Automations.Add(Automation.BuildInstrumentAutomation(false, 0, 19));
+        var change = new SetSoundChangeCommand(0, 1, 40);
+
+        Assert.True(change.Apply(score).Success);
+        Assert.Equal([40.0, 40.0], Sounds(score, 0, 1).Select(mark => mark.Value));
+        change.Undo(score);
+        Assert.Equal([19.0, 19.0], Sounds(score, 0, 1).Select(mark => mark.Value));
+        var remove = new RemoveSoundChangeCommand(0, 1);
+        Assert.True(remove.Apply(score).Success);
+        Assert.Empty(Sounds(score, 0, 1));
+        remove.Undo(score);
+        Assert.Equal(2, Sounds(score, 0, 1).Count);
     }
 }

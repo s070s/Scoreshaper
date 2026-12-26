@@ -54,6 +54,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
         string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        // Asked before the dead notes are left out: the beats of which every sounding note is selected.
+        var wholeBeats = notesByBeat.Where(entry => entry.Key.Notes.All(note => MovePlanner.IsDeadNote(note) || entry.Value.Contains(note))).Select(entry => entry.Key).ToList();
+        problem = problem.Length > 0 ? problem : MovePlanner.LeaveOutDeadNotes(notesByBeat);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -66,13 +69,14 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         var ids = new IdSource(score);
+        var deadBeats = wholeBeats.Where(beat => beat.Notes.All(MovePlanner.IsDeadNote)).ToList();
         var result = MovePlanner.Write(plan, out var before, () =>
         {
             WritePitched(plan, notesByBeat, newPitches);
             overflow.Write(secondNotes, ids);
             WriteResized(ids);
             WriteSecondNotes(plan, secondNotes);
-        }, overflow.Beats);
+        }, overflow.Beats.Concat(deadBeats));
         snapshot = before;
         secondVoice = overflow;
         if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
@@ -89,7 +93,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
         else
         {
-            WrittenBeats([.. plan.Select(entry => entry.Beat).Where(beat => notesByBeat.TryGetValue(beat, out var notes) && notes.Count == beat.Notes.Count)]);
+            var planned = plan.Select(entry => entry.Beat).ToHashSet();
+            WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats]);
         }
 
         return result.Success && skipped.Count > 0 ? result with { Message = $"{PitchSkipSentence(skipped)} {result.Message}".TrimEnd() } : result;
@@ -100,6 +105,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
         string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        problem = problem.Length > 0 ? problem : MovePlanner.LeaveOutDeadNotes(notesByBeat);
         if (problem.Length > 0)
         {
             return new PitchPreview(problem, 0, 0, 0, "");
@@ -218,7 +224,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
     }
 
-    /// <summary>Called after the notes were written, with the beats whose notes were all selected and moved, for a command that moves more with them (the chord names).</summary>
+    /// <summary>Called after the notes were written, with the beats whose sounding notes were all selected and moved, and the selected beats of dead notes only, for a command that moves more with them (the chord names).</summary>
     private protected virtual void WrittenBeats(IReadOnlyList<Beat> beats)
     {
     }
