@@ -356,6 +356,13 @@ Files
 - Opening a .gp file now says when bends or whammy bar moves lose their middle points.
 - Old Guitar Pro songs with completely empty bars open, and a failed opening leaves the open song as it was.
 - New part leaves out a jump that leads outside the selection, and says so.
+- A song made from a recording stays in time with it, and MIDI tempos keep their decimals.
+- A 3/4 recording is no longer written in 4/4 because of one extra or missed strong beat.
+- Drum recordings with a low sample rate get no false hi-hats.
+- A single melody from a recording is no longer broken up when a note's start is corrected.
+- A recording that starts on its first beat gets no empty bar in front.
+- Export and New part keep the notes to check; MIDI, MusicXML and paste say when notes are still unchecked.
+- Saving as MIDI names what the file does not hold.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
