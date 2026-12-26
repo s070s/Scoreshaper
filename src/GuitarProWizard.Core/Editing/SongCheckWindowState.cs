@@ -58,8 +58,10 @@ public sealed class SongCheckWindowState
     /// <summary>Fixes every wrong bar length that can be fixed, as one undo step; refused with a plain sentence when none can.</summary>
     public EditResult FixAll()
     {
-        var result = screen.Apply(new FixBarLengthsCommand(SongCheck.BarLengths(screen.Score)));
+        var command = new FixBarLengthsCommand(SongCheck.BarLengths(screen.Score));
+        var result = screen.Apply(command);
         Refresh();
+        Rows = [.. Rows.Select(row => command.Refusals.TryGetValue(row.Problem, out string? reason) ? row with { Problem = row.Problem with { NotFixedReason = reason } } : row)];
         return result;
     }
 

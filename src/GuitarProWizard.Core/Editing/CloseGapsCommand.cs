@@ -12,6 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    protected override bool KeepsChangesAtTheirTime => false;
+
     private readonly List<(string Voice, int Ticks, int BeatTicks)> moves = [];
 
     public override string Description => "Close gaps";

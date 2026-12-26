@@ -34,6 +34,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
+    private HeldChanges? heldChanges;
 
     public string Description => "Retrograde";
 
@@ -64,12 +65,14 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         var dropped = new Dropped();
         var continuations = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
+        heldChanges = HeldChanges.Take(ranges.SelectMany(range => range.Bars));
         for (int index = 0; index < ranges.Count; index++)
         {
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
         }
 
         NoteCommand.RenumberCopiedNotes(continuations, new IdSource(score));
+        heldChanges.Place(isBehindLongNotes: false);
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
@@ -87,6 +90,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
         {
             while (voice.Beats.Count > beatCount)
@@ -297,6 +302,11 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private static Beat MakeBeat(Piece piece, Dictionary<Note, bool> endsTie, List<Beat> continuations)
     {
         var beat = piece.IsContinuation ? BeatSnapshot.Copy(piece.Source) : piece.Source;
+        if (piece.IsContinuation)
+        {
+            beat.Automations.Clear(); // the change stays with the first piece
+        }
+
         beat.Duration = piece.Duration;
         beat.Dots = piece.Dots;
         if (piece.IsContinuation)

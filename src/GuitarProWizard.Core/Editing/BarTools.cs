@@ -13,9 +13,14 @@ public static class BarTools
     public static EditResult JoinRun(EditorScreen screen, ToolValues values)
     {
         var bars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
-        return bars.Count == 0
-            ? EditResult.Refused("Select music in two or more bars to join them.")
-            : screen.Apply(new JoinBarsCommand(bars.Min(), bars.Max()));
+        if (bars.Count == 0)
+        {
+            return EditResult.Refused("Select music in two or more bars to join them.");
+        }
+
+        // The new bar is made in every track, so every bar in between counts.
+        string problem = BarChoice.GapProblem(screen.Selection.Items);
+        return problem.Length > 0 ? EditResult.Refused(problem) : screen.Apply(new JoinBarsCommand(bars.Min(), bars.Max()));
     }
 
     /// <summary>Split bar: the cursor's bar is cut in two in front of the cursor's beat.</summary>

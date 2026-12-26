@@ -348,7 +348,8 @@ public static class BarRules
 
         int index = (int)masterBar.Index;
         var staves = masterBar.Score.Tracks.SelectMany(track => track.Staves).Where(staff => index < staff.Bars.Count);
-        return staves.SelectMany(staff => staff.Bars[index].Voices).Select(voice => WrittenLength(voice)).DefaultIfEmpty(0).Max();
+        // Rounded to whole ticks: the exact parts of a septuplet add up to a hair under their sum, which a cast would cut to a tick less.
+        return Math.Round(staves.SelectMany(staff => staff.Bars[index].Voices).Select(voice => WrittenLength(voice)).DefaultIfEmpty(0).Max());
     }
 
     /// <summary>The length of the pickup bar as it is now; null when the song has none.</summary>

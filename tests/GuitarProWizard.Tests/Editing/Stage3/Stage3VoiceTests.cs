@@ -310,7 +310,7 @@ public class Stage3VoiceTests
     {
         const string kept = "v1 5,5,5,5 ; v2 7,7,7,7 ; v3 3 / v1 5,5,5,5 ; v3 3~";
 
-        AssertGapClosed(() => Song(HeldBass), () => new DeleteEmptyRestsCommand(Start(0), 2), kept);
+        AssertGapClosed(() => Song(HeldBass), () => new DeleteEmptyRestsCommand([new SelectedItem(Start(0), null), new SelectedItem(Start(1), null)]), kept);
         AssertGapClosed(() => Song(HeldBass), () => new RemoveVoiceCommand(Start(1), 1, 2), kept);
     }
 

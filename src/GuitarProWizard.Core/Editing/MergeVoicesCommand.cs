@@ -65,18 +65,12 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
             return "Select the bars whose voices are merged.";
         }
 
-        var places = items.Select(item => (item.Position.Track, item.Position.Staff, item.Position.Bar)).Distinct();
-        foreach (var (track, staff, bar) in places)
+        if (BarChoice.Find(score, items) is not { } found)
         {
-            if (track >= score.Tracks.Count || staff >= score.Tracks[track].Staves.Count || bar >= score.Tracks[track].Staves[staff].Bars.Count)
-            {
-                return "A selected bar is no longer in the song.";
-            }
-
-            bars.Add(score.Tracks[track].Staves[staff].Bars[bar]);
+            return "A selected bar is no longer in the song.";
         }
 
-        bars = [.. bars.OrderBy(bar => bar.Staff.Track.Index).ThenBy(bar => bar.Staff.Index).ThenBy(bar => bar.Index)];
+        bars = found;
         bool hasOtherVoice = bars.Any(bar => bar.Voices.Skip(1).Any(voice => voice.Beats.Any(beat => beat.Notes.Count > 0)));
         return hasOtherVoice ? "" : "The selected bars have no voice 2, 3 or 4 with notes, so there is nothing to merge.";
     }

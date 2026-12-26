@@ -31,7 +31,14 @@ internal sealed record GeneratorSpan(Staff Staff, BeatPosition Start, IReadOnlyL
             return null;
         }
 
-        var sameStaff = items.Select(item => item.Position).Where(position => position.Track == first.Track && position.Staff == first.Staff).ToList();
+        var sameStaffItems = items.Where(item => item.Position.Track == first.Track && item.Position.Staff == first.Staff).ToList();
+        problem = BarChoice.GapProblem(sameStaffItems, [cursor.Voice.Bar.Staff]);
+        if (problem.Length > 0)
+        {
+            return null;
+        }
+
+        var sameStaff = sameStaffItems.Select(item => item.Position).ToList();
         int firstBar = sameStaff.Min(position => position.Bar);
         int lastBar = sameStaff.Max(position => position.Bar);
         var barTicks = Enumerable.Range(firstBar, lastBar - firstBar + 1).Select(bar => (int)score.MasterBars[bar].CalculateDuration()).ToList();

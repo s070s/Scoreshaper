@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 /// Fix all of the Song check's bar lengths in one undo step: a bar that is too short gets rests at its end (grouped by the time signature, by
 /// <see cref="FillBarCommand"/>), a bar that is too long loses the rests at its end when they are exactly the extra length. A note is never removed: a long bar
 /// that ends with a note, or whose rests are longer than the extra length, is left as it is (<see cref="WhyNotFixed"/> says why in the list).
-/// Refused when no bar could be fixed. Undo puts every bar back as it was.
+/// A bar whose fix is refused stays, with its sentence in <see cref="Refusals"/>, and the other bars are fixed. Refused when no bar could be fixed. Undo puts every bar back as it was.
 /// </summary>
 public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand, ICarriesMarks
 {
@@ -15,9 +15,13 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
 
     public string Description => "Fix bar lengths";
 
+    /// <summary>After Apply: why a listed problem's bar was left, by the problem.</summary>
+    public Dictionary<SongCheckProblem, string> Refusals { get; } = [];
+
     public EditResult Apply(Score score)
     {
         undoSteps.Clear();
+        Refusals.Clear();
         struckNotes = 0;
         var changedBars = new SortedSet<int>();
         foreach (var problem in problems.Where(item => item.Kind == SongCheckKind.BarLength))
@@ -30,8 +34,8 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
 
             if (!result.Success)
             {
-                Undo(score);
-                return result;
+                Refusals[problem] = result.Message;
+                continue;
             }
 
             changedBars.UnionWith(result.ChangedBars);
@@ -39,7 +43,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
 
         if (undoSteps.Count == 0)
         {
-            return EditResult.Refused("No bar could be fixed.");
+            return EditResult.Refused(Refusals.Values.FirstOrDefault() ?? "No bar could be fixed.");
         }
 
         return EditResult.Done([.. changedBars]) with { Message = HeldNotes.StruckSentence(struckNotes) };
@@ -125,15 +129,9 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
 
         var removed = voice.Beats.Skip(voice.Beats.Count - count).ToList();
         removed.ForEach(_ => voice.Beats.RemoveAt(voice.Beats.Count - 1));
+        // Taking rests off the end cannot make a new fault, and a fault of another voice is no reason to leave this one.
         var bar = voice.Bar;
         BarRules.Finish([bar]);
-        string problem = BarRules.Check([bar]);
-        if (problem.Length > 0)
-        {
-            PutBack(voice, removed);
-            return EditResult.Refused(problem);
-        }
-
         NoteCommand.RefreshBars([bar]);
         undoSteps.Add(_ => PutBack(voice, removed));
         return EditResult.Done([(int)bar.Index]);

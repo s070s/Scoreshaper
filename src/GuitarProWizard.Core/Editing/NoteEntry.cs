@@ -169,6 +169,11 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
             ? RestGrouping.Pieces(voice.Bar.MasterBar, (int)Math.Round(shortBar.ActualTicks), gap)
             : Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
                 .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
+        if (pieces.Count == 0)
+        {
+            return EditResult.Refused($"Bar {voice.Bar.Index + 1} cannot be filled: no rest is as short as what is missing.");
+        }
+
         var ids = new IdSource(score);
         marks = NoteMarks.Take([voice.Bar], keepsLinks: true);
         var held = HeldNotes.At(voice.Bar.NextBar is { } next ? [next] : []);
@@ -179,11 +184,11 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
 
         added = pieces.Count;
         BarRules.Finish([voice.Bar]);
-        string problem = BarRules.Check([voice.Bar]);
-        if (problem.Length > 0)
+        // Only this voice is checked: a fault of another voice was there before and is no reason to leave this one short.
+        if (BarRules.WrittenLength(voice) - BarRules.LengthOf(voice.Bar.MasterBar) > BarRules.TickTolerance)
         {
             Undo(score);
-            return EditResult.Refused(problem);
+            return EditResult.Refused($"Bar {voice.Bar.Index + 1} is full: shorten a note first.");
         }
 
         NoteCommand.RefreshBars([voice.Bar]);

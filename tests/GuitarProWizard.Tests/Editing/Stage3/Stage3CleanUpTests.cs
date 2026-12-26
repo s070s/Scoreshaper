@@ -33,13 +33,16 @@ public class Stage3CleanUpTests
         return score;
     }
 
+    private static List<SelectedItem> FirstBars(int count) =>
+        [.. Enumerable.Range(0, count).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null))];
+
     [Fact]
     public void CleanUp_ResetsBeamsStemsAndSpelling_KeepsTimingAndPitch_AndUndoesInOneStep()
     {
         var score = Messy();
         var before = EditTestHelper.SavedContent(score);
         string playing = Playing(score);
-        var command = new CleanUpCommand(new BeatPosition(0, 0, 0, 0, 0), 2);
+        var command = new CleanUpCommand(FirstBars(2));
 
         var result = command.Apply(score);
 
@@ -63,7 +66,7 @@ public class Stage3CleanUpTests
         string looks = Looks(score);
         var secondBarBefore = Looks(score).Split(',')[8..];
 
-        var result = new CleanUpCommand(new BeatPosition(0, 0, 0, 0, 0), 1).Apply(score);
+        var result = new CleanUpCommand(FirstBars(1)).Apply(score);
 
         Assert.True(result.Success, result.Message);
         Assert.NotEqual(looks, Looks(score));

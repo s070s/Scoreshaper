@@ -30,6 +30,7 @@ internal sealed class VoiceFlow
     private List<(Automation Mark, double Ratio)> automationPlaces = [];
     private InsertBarsCommand? addedBars;
     private BeatSnapshot? changedBeats;
+    private HeldChanges? heldChanges;
 
     /// <summary>
     /// A beat of the new layout: a beat that stays in the song (<see cref="Old"/>, maybe with a new length), a copy of a beat
@@ -141,7 +142,9 @@ internal sealed class VoiceFlow
         bars = staffBars.Skip((int)from[0].Index).Take(layout.Count).ToList();
         automationPlaces = saved.SelectMany(entry => entry.Beats).SelectMany(oldBeat => oldBeat.Automations).Select(mark => (mark, mark.RatioPosition)).ToList();
         changedBeats = BeatSnapshot.Take(ChangedOldBeats());
+        heldChanges = HeldChanges.Take(bars);
         Write();
+        heldChanges.Place(isBehindLongNotes: true);
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
         if (barProblem.Length > 0)
@@ -156,6 +159,8 @@ internal sealed class VoiceFlow
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         foreach (var (voice, beats) in saved)
         {
             Fill(voice, beats);
@@ -276,7 +281,7 @@ internal sealed class VoiceFlow
             return isFirst ? NotPushable : "";
         }
 
-        if (cutsNotes && beats.Sum(beat => (int)beat.DisplayDuration) != (int)BarRules.LengthOf(bar.MasterBar))
+        if (cutsNotes && (int)Math.Round(BarRules.WrittenLength(bar.Voices[voiceIndex])) != (int)BarRules.LengthOf(bar.MasterBar))
         {
             return $"{BarName(bar)} does not fill its bar exactly: use Fill with rests or fix that bar first.";
         }
@@ -286,12 +291,22 @@ internal sealed class VoiceFlow
         foreach (var beat in beats)
         {
             var group = groups.FirstOrDefault(members => members.Contains(beat));
-            queue.Add(new Slot(beat, beat.Duration, (int)beat.Dots, (int)beat.DisplayDuration, group));
+            int ticks = (int)beat.DisplayDuration + (group is not null && beat == group[^1] ? MissingTicks(group) : 0);
+            queue.Add(new Slot(beat, beat.Duration, (int)beat.Dots, ticks, group));
         }
 
         GiveNewLengths(queue, firstOfBar);
         return "";
     }
+
+    /// <summary>
+    /// The ticks a complete tuplet group lacks: alphaTab cuts each beat of a 7:4, 9:8, 11:8 or 13:8 group to whole ticks, so the group ends a little
+    /// before its time. Its last slot takes them, so the bar counts as full.
+    /// </summary>
+    private static int MissingTicks(List<Beat> group) =>
+        TupletGroups.IsComplete([.. group.Where(beat => beat.GraceType == GraceType.None)])
+            ? (int)Math.Round(group.Sum(BarRules.WrittenLength)) - group.Sum(beat => (int)beat.DisplayDuration)
+            : 0;
 
     /// <summary>
     /// The beats of the bar (from <paramref name="firstOfBar"/> in the queue) that get a new length: a shorter beat is followed
@@ -419,6 +434,7 @@ internal sealed class VoiceFlow
     private static Beat TiedCopy(Beat source, List<Beat> copies)
     {
         var copy = BeatSnapshot.Copy(source);
+        copy.Automations.Clear(); // a sound, volume or pan change stays at its time, on the first piece
         foreach (var note in copy.Notes)
         {
             note.IsTieDestination = true;

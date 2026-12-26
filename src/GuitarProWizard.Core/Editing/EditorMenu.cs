@@ -370,6 +370,13 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>With a selection, the bars from its first to its last bar go in one step; with none, the bar the menu was opened for.</summary>
     private EditResult DeleteBars(int bar)
     {
+        // The bars go out of every track, so every bar in between counts.
+        string problem = BarChoice.GapProblem(screen.Selection.Items);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
         int first = selectedBars.Count > 0 ? selectedBars.Min() : bar;
         int last = selectedBars.Count > 0 ? selectedBars.Max() : bar;

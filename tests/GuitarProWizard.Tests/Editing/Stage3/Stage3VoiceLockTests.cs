@@ -204,7 +204,7 @@ public class Stage3VoiceLockTests
     {
         var score = Song();
 
-        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new DeleteEmptyRestsCommand(Start(0), 2), Read);
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new DeleteEmptyRestsCommand([new SelectedItem(Start(0), null), new SelectedItem(Start(1), null)]), Read);
 
         Assert.Equal("1: v1 full 5 ; v2 full 7 ; v3 full 9 ; v4 full 11 / 2: v1 full 5,6,7,8", applied);
         Assert.Equal("1: v1 full 5 ; v2 full 7 ; v3 full 9 ; v4 full 11 / 2: v1 full 5,6,7,8 ; v2 full r ; v3 full r ; v4 full r", Read(score));
@@ -216,7 +216,7 @@ public class Stage3VoiceLockTests
         var score = Song();
         var before = EditTestHelper.SavedContent(score);
 
-        var refused = new DeleteEmptyRestsCommand(Start(0), 1).Apply(score);
+        var refused = new DeleteEmptyRestsCommand([new SelectedItem(Start(0), null)]).Apply(score);
 
         Assert.False(refused.Success);
         Assert.Equal("The selected bars have no voice 2, 3 or 4 that holds only rests.", refused.Message);

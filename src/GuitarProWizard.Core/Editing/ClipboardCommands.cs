@@ -39,6 +39,27 @@ internal sealed record ClipGroup(int TrackOffset, int Staff, int Voice, int BarO
     public bool IsSilent => Beats.Count == 0;
 }
 
+/// <summary>A bar that was copied whole: its time signature and the tempo marks that stand in it.</summary>
+internal sealed record ClipBar(int Beats, int Unit, bool IsCommon, List<Automation> Tempos)
+{
+    public int Ticks => Beats * BeatChunker.TicksPerWhole / Unit;
+
+    public string Signature => $"{Beats}/{Unit}";
+
+    public static ClipBar Of(MasterBar bar) => new(
+        (int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator, bar.TimeSignatureCommon, bar.TempoAutomations.Select(Copy).ToList());
+
+    public static Automation Copy(Automation mark) => new()
+    {
+        Type = mark.Type,
+        Value = mark.Value,
+        RatioPosition = mark.RatioPosition,
+        IsLinear = mark.IsLinear,
+        IsVisible = mark.IsVisible,
+        Text = mark.Text,
+    };
+}
+
 /// <summary>ScoreShaper's own clipboard: the copied music as detached beat copies, kept in memory (no system clipboard in Core).</summary>
 public sealed class ClipboardContent
 {
@@ -62,6 +83,9 @@ public sealed class ClipboardContent
     /// A bar copied only in part brings no marker.
     /// </summary>
     internal IReadOnlyDictionary<int, SectionMarker> Markers { get; }
+
+    /// <summary>The bars that were copied whole (silent ones too), by bar offset.</summary>
+    internal Dictionary<int, ClipBar> WholeBars { get; private init; } = [];
 
     /// <summary>Content made from beats a command built itself (a library pattern), one group per bar.</summary>
     internal static ClipboardContent FromGroups(List<ClipGroup> groups) => new(groups);
@@ -137,7 +161,14 @@ public sealed class ClipboardContent
         }
 
         var ordered = groups.OrderBy(group => (group.TrackOffset, group.Staff, group.BarOffset, group.Voice)).ToList();
-        return new ClipboardContent(ordered, WholeBarMarkers(pieces, firstBar));
+        var silentBars = ordered.Where(group => group.IsSilent).Select(group => score.MasterBars[firstBar + group.BarOffset]);
+        var wholeBars = pieces.GroupBy(piece => (piece.Bar, piece.Source))
+            .Where(voice => IsWhole(voice.Key.Bar.MasterBar, voice.Sum(piece => piece.Ticks)))
+            .Select(voice => voice.Key.Bar.MasterBar)
+            .Concat(silentBars)
+            .Distinct()
+            .ToDictionary(bar => (int)bar.Index - firstBar, ClipBar.Of);
+        return new ClipboardContent(ordered, WholeBarMarkers(pieces, firstBar)) { WholeBars = wholeBars };
     }
 
     private static bool RepeatsAnotherBar(Bar bar) => SimileWriter.PlayedBar(bar) != bar;
@@ -172,7 +203,7 @@ public sealed class ClipboardContent
         {
             var masterBar = voice.Key.Bar.MasterBar;
             var marker = SectionMarker.Of(masterBar) with { Segno = false, Fine = false };
-            if (!marker.IsEmpty && voice.Sum(piece => piece.Ticks) >= masterBar.CalculateDuration() - 1)
+            if (!marker.IsEmpty && IsWhole(masterBar, voice.Sum(piece => piece.Ticks)))
             {
                 markers[(int)masterBar.Index - firstBar] = marker;
             }
@@ -180,6 +211,8 @@ public sealed class ClipboardContent
 
         return markers;
     }
+
+    private static bool IsWhole(MasterBar masterBar, double copiedTicks) => copiedTicks >= masterBar.CalculateDuration() - 1;
 
     private static ClipBeat Detach(Beat beat, List<Note> kept, HashSet<Note> copiedNotes)
     {
@@ -321,6 +354,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private List<MasterBar> markedBars = [];
+    private readonly List<(MasterBar Bar, Automation Mark)> addedTempos = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
     private HandLosses handLosses = new();
@@ -340,6 +374,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         addedBars = null;
         snapshot = null;
         markedBars = [];
+        addedTempos.Clear();
         addedChords.Clear();
         boxesNotKept = 0;
         handLosses = new HandLosses();
@@ -355,11 +390,14 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         string problem = CheckTracks(score);
         problem = problem.Length > 0 ? problem : CheckDrums(score);
+        problem = problem.Length > 0 ? problem : CheckLongerBars(score);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
+        // Said before bars are added: these have the signature of the copy.
+        string shorterBars = ShorterBarsSentence(score);
         int missingBars = cursor.Bar + content.BarCount - score.MasterBars.Count;
         if (missingBars > 0)
         {
@@ -371,6 +409,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             addedBars = inserted;
+            GiveCopiedSignatures(score, score.MasterBars.Count - missingBars);
         }
 
         // At the end of the song the cursor stood on no beat: the paste starts at the first beat of the first added bar.
@@ -421,10 +460,84 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
+        PasteTempos(score);
         var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
-        string message = string.Join(" ", new[] { boxes, handLosses.Sentence() }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, handLosses.Sentence(), shorterBars }.Where(part => part.Length > 0));
         return new EditResult(true, message, barsChanged);
+    }
+
+    /// <summary>The copied whole bars that go into bars the song has already, with those bars.</summary>
+    private IEnumerable<(ClipBar Copied, int Offset, MasterBar Target)> IntoOldBars(Score score) => content.WholeBars
+        .Where(entry => cursor.Bar + entry.Key < score.MasterBars.Count)
+        .OrderBy(entry => entry.Key)
+        .Select(entry => (entry.Value, entry.Key, score.MasterBars[cursor.Bar + entry.Key]));
+
+    /// <summary>"" or why a copied bar with music does not fit the shorter bar it would go into.</summary>
+    private string CheckLongerBars(Score score)
+    {
+        var soundingOffsets = content.Groups.Where(group => group.Beats.Any(beat => beat.Pitches.Length > 0)).Select(group => group.BarOffset).ToHashSet();
+        foreach (var (copied, offset, target) in IntoOldBars(score))
+        {
+            var there = ClipBar.Of(target);
+            if (soundingOffsets.Contains(offset) && copied.Ticks > there.Ticks)
+            {
+                return $"The copied bars are in {copied.Signature} and bar {target.Index + 1} is in {there.Signature}, so the pasted music does not fit it. "
+                    + $"Set the time signature of these bars to {copied.Signature} and paste again.";
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>"" or the warning that the copied bars are shorter than the bars they go into.</summary>
+    private string ShorterBarsSentence(Score score)
+    {
+        foreach (var (copied, _, target) in IntoOldBars(score))
+        {
+            var there = ClipBar.Of(target);
+            if (copied.Ticks < there.Ticks)
+            {
+                return $"The copied bars are in {copied.Signature} and these bars are in {there.Signature}, so the pasted music ends before each bar line. "
+                    + $"To avoid this, undo, set the time signature of these bars to {copied.Signature} and paste again.";
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>The bars the paste added get the time signature of the copied bar, and rests of that length.</summary>
+    private void GiveCopiedSignatures(Score score, int firstAdded)
+    {
+        var changed = new List<MasterBar>();
+        for (int index = firstAdded; index < score.MasterBars.Count; index++)
+        {
+            if (!content.WholeBars.TryGetValue(index - cursor.Bar, out var copied))
+            {
+                continue;
+            }
+
+            var masterBar = score.MasterBars[index];
+            masterBar.TimeSignatureNumerator = copied.Beats;
+            masterBar.TimeSignatureDenominator = copied.Unit;
+            masterBar.TimeSignatureCommon = copied.IsCommon;
+            changed.Add(masterBar);
+        }
+
+        if (changed.Count == 0)
+        {
+            return;
+        }
+
+        BarLayout.Relink(score);
+        var ids = new IdSource(score);
+        var newBars = BarLayout.StavesOf(score).SelectMany(staff => changed.Select(masterBar => staff.Bars[(int)masterBar.Index])).ToList();
+        foreach (var voice in newBars.SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty))
+        {
+            AddVoiceCommand.FillWithRests(voice, ids);
+        }
+
+        BarRules.Finish(newBars);
     }
 
     /// <summary>The beats the paste takes out of the target voice.</summary>
@@ -454,6 +567,25 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return after is not null && after.Notes.Any(note => note.IsTieDestination) ? after : null;
     }
 
+    /// <summary>The copied whole bars' tempo marks go on the bars they were pasted into, where those have none.</summary>
+    private void PasteTempos(Score score)
+    {
+        foreach (var (offset, copied) in content.WholeBars)
+        {
+            var masterBar = score.MasterBars[cursor.Bar + offset];
+            if (masterBar.TempoAutomations.Count > 0)
+            {
+                continue;
+            }
+
+            foreach (var mark in copied.Tempos.Select(ClipBar.Copy))
+            {
+                masterBar.TempoAutomations.Add(mark);
+                addedTempos.Add((masterBar, mark));
+            }
+        }
+    }
+
     /// <summary>The copied bars' markers go on the bars they were pasted into, where those have none.</summary>
     private void PasteMarkers(Score score)
     {
@@ -472,6 +604,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     {
         markedBars.ForEach(SectionMarker.None.WriteTo);
         markedBars = [];
+        addedTempos.ForEach(added => added.Bar.TempoAutomations.Remove(added.Mark));
+        addedTempos.Clear();
         if (snapshot is not null)
         {
             foreach (var (staff, id) in addedChords)

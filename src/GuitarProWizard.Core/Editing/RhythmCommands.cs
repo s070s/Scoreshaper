@@ -22,6 +22,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private List<Bar> bars = [];
     private readonly List<VoiceFlow> flows = [];
     private BeatSnapshot? tiesBefore;
+    private HeldChanges? heldChanges;
     private SkipReport leftOut = new();
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
@@ -117,6 +118,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
         flows.Clear();
         tiesBefore = null;
+        heldChanges = null;
         Ids = new IdSource(score);
         ChangedPositions = [];
         var beats = TargetBeats(score);
@@ -155,6 +157,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
         untied.ForEach(ReleaseTies);
+        heldChanges = HeldChanges.Take(bars);
 
         Prepare(chosen.ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
@@ -164,6 +167,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         DropEmptiedGraceBeats(chosen.ToList());
+        heldChanges.Place(isBehindLongNotes: true);
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars, snapshot.PickupTicks);
         if (barProblem.Length > 0)
@@ -198,6 +202,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         if (tiesBefore is not null)
         {
             UndoFlows(score);

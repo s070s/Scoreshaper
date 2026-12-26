@@ -10,13 +10,13 @@ public static class VoiceRests
 }
 
 /// <summary>
-/// Delete empty rests: every voice 2 to 4 that holds only rests goes from every selected bar of the first selected track's staff, so the voices after it move up
+/// Delete empty rests: every voice 2 to 4 that holds only rests goes from every selected bar of every selected track and staff, so the voices after it move up
 /// one number, except where that would cut a held note (<see cref="VoiceGaps"/>). Voice 1 stays (its rests are the bar), so the bar keeps its full length. Hide
 /// empty rests (View) only stops drawing them and leaves them in the song. Undo puts the voices back in their places.
 /// </summary>
-public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : IEditCommand
+public sealed class DeleteEmptyRestsCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
-    private readonly VoiceGaps gaps = new();
+    private readonly List<VoiceGaps> gaps = [];
     private List<(Bar Bar, Voice Voice)> paddedVoices = [];
     private List<Bar> changedBars = [];
     private NoteMarks? marks;
@@ -26,13 +26,13 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
     public EditResult Apply(Score score)
     {
         paddedVoices = [];
-        if (Selection.Find(score, start) is not { } source)
+        gaps.Clear();
+        if (items.Count == 0 || BarChoice.Find(score, items) is not { } bars)
         {
             return EditResult.Refused("Select the bars the empty rests are deleted from.");
         }
 
-        var staff = source.Voice.Bar.Staff;
-        changedBars = [.. staff.Bars.Skip(start.Bar).Take(barCount)];
+        changedBars = bars;
         var going = changedBars.SelectMany(bar => Enumerable.Range(0, bar.Voices.Count).Skip(1)
             .Where(index => VoiceRests.IsRestOnly(bar.Voices[index])).Select(index => (bar, index))).ToList();
         if (going.Count == 0)
@@ -42,8 +42,14 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
 
         marks = NoteMarks.Take(changedBars);
         var ids = new IdSource(score);
-        gaps.Close(staff, going, ids);
-        paddedVoices = AddVoiceCommand.PadToSameCount(staff, ids);
+        foreach (var ofStaff in going.GroupBy(place => place.bar.Staff))
+        {
+            var staffGaps = new VoiceGaps();
+            staffGaps.Close(ofStaff.Key, [.. ofStaff], ids);
+            gaps.Add(staffGaps);
+            paddedVoices.AddRange(AddVoiceCommand.PadToSameCount(ofStaff.Key, ids));
+        }
+
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
         return EditResult.Done([.. going.Select(place => (int)place.bar.Index).Distinct()]);
     }
@@ -55,7 +61,7 @@ public sealed class DeleteEmptyRestsCommand(BeatPosition start, int barCount) : 
             bar.Voices.Remove(voice);
         }
 
-        gaps.Reopen();
+        gaps.ForEach(staffGaps => staffGaps.Reopen());
         marks?.Restore();
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
     }

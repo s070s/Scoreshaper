@@ -27,6 +27,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>The displaced music of one voice: its bars, and its beats in their original order.</summary>
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
 
+    private HeldChanges? heldChanges;
+
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
     /// holds the beats that move as one piece, each with the length it has. <paramref name="IsRemainder"/> marks the second part of a note
@@ -118,6 +120,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
         droppedLinks = 0;
+        heldChanges = KeepsChangesAtTheirTime ? HeldChanges.Take(voices.Select(voice => voice.Bar)) : null;
 
         var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
@@ -129,6 +132,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
+        if (heldChanges is not null)
+        {
+            // A sound, volume or pan change stays with the first piece of a beat; the copies of Repeat selected keep theirs.
+            copies.ForEach(copy => copy.Automations.Clear());
+            heldChanges.Place(isBehindLongNotes: IsBehindLongNotes);
+        }
 
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
@@ -149,6 +158,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     public virtual void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
         {
             while (voice.Beats.Count > beatCount)
@@ -195,6 +206,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         return "";
     }
+
+    /// <summary>A sound, volume or pan change stays at its time in the bar; the tools that move bar lines or the marks themselves leave it on its beat.</summary>
+    protected virtual bool KeepsChangesAtTheirTime => true;
+
+    /// <summary>For a tool that makes notes longer: a change under a longer note goes behind it.</summary>
+    protected virtual bool IsBehindLongNotes => false;
 
     /// <summary>The first beat of the range for the first selected beat: itself here; a command that works on whole bars starts at the bar start.</summary>
     protected virtual Beat FirstBeatOf(Beat firstSelected) => firstSelected;

@@ -3,12 +3,12 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Clean up (Bar menu): the selected bars of the first selected track go back to what the page works out by itself, in one undo step. Beams (a beat that ends or joins a
+/// Clean up (Bar menu): the selected bars of every selected track and staff go back to what the page works out by itself, in one undo step. Beams (a beat that ends or joins a
 /// beam), stems (a stem up or down) and the spelling of the notes (a sharp, a flat, a natural or no sign written on purpose, which a Guitar Pro file brings in on every
 /// note) are reset, as Reset beams, Stem auto and Spell automatic do one by one. The notes, their pitch and their timing are not touched, so the song sounds the same; voices,
 /// slurs, dynamics and the other marks stay (Split into voices and Delete empty rests are lines of their own).
 /// </summary>
-public sealed class CleanUpCommand(BeatPosition start, int barCount) : IEditCommand
+public sealed class CleanUpCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private BeatSnapshot? snapshot;
 
@@ -16,13 +16,12 @@ public sealed class CleanUpCommand(BeatPosition start, int barCount) : IEditComm
 
     public EditResult Apply(Score score)
     {
-        if (Selection.Find(score, start) is not { } first)
+        if (items.Count == 0 || BarChoice.Find(score, items) is not { } bars)
         {
             return EditResult.Refused("Select the bars to clean up.");
         }
 
-        var staff = first.Voice.Bar.Staff;
-        var beats = staff.Bars.Skip(start.Bar).Take(barCount).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
+        var beats = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
         var dirty = beats.Where(NeedsCleaning).ToList();
         if (dirty.Count == 0)
         {
@@ -61,7 +60,5 @@ public static class CleanUpTool
     public const string Group = "Note length";
 
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
-        GeneratorSpan.From(screen.Score, screen.Selection.Items, out _) is { } span
-            ? screen.Apply(new CleanUpCommand(span.Start, span.BarTicks.Count))
-            : EditResult.Refused("Select the bars to clean up.");
+        screen.Apply(new CleanUpCommand(screen.Selection.Items.ToList()));
 }

@@ -65,10 +65,11 @@ public static class TabPlanner
     /// Place for each pitch (same order), or null for a pitch that fits on no free string. Higher notes take higher
     /// strings; the cheapest choice keeps frets close to handPosition (open strings are free).
     /// </summary>
-    public static FretPlace?[] PlaceChord(IReadOnlyList<int> pitches, Tuning tuning, int handPosition)
+    public static FretPlace?[] PlaceChord(
+        IReadOnlyList<int> pitches, Tuning tuning, int handPosition, int lowestFret = 0, int highestFret = MusicLimits.HighestFret)
     {
         var order = Enumerable.Range(0, pitches.Count).OrderByDescending(index => pitches[index]).ToArray();
-        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), tuning.OpenStrings, handPosition);
+        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), tuning.OpenStrings, handPosition, lowestFret, highestFret);
         search.Run(0, 0, 0);
 
         var places = new FretPlace?[pitches.Count];
@@ -92,7 +93,7 @@ public static class TabPlanner
     }
 
     /// <summary>Tries every way to put the notes (high to low) on strings (high to low) and keeps the cheapest.</summary>
-    private sealed class ChordSearch(int[] pitches, int[] openStrings, int handPosition)
+    private sealed class ChordSearch(int[] pitches, int[] openStrings, int handPosition, int lowestFret, int highestFret)
     {
         private readonly int[] current = new int[pitches.Length];
 
@@ -118,7 +119,7 @@ public static class TabPlanner
             for (int stringIndex = firstFreeString; stringIndex < openStrings.Length; stringIndex++)
             {
                 int fret = pitches[note] - openStrings[stringIndex];
-                if (fret < 0 || fret > MusicLimits.HighestFret)
+                if (fret < lowestFret || fret > highestFret)
                 {
                     continue;
                 }

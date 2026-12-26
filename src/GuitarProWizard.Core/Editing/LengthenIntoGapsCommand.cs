@@ -11,6 +11,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    protected override bool IsBehindLongNotes => true;
+
     public override string Description => "Lengthen into gaps";
 
     protected override string Verb => "lengthened";

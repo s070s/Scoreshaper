@@ -74,17 +74,30 @@ public static class VoiceMoveTool
             return $"There is no bar {first} in this song (it has {barCount}).";
         }
 
-        return last > 0 && last < first ? "The last bar must not come before the first bar." : "";
+        if (last > 0 && last < first)
+        {
+            return "The last bar must not come before the first bar.";
+        }
+
+        return first > 0 || last > 0 ? "" : SelectionGapProblem(screen);
+    }
+
+    /// <summary>"" when the selected bars of the staff the tool takes follow each other, else the sentence.</summary>
+    private static string SelectionGapProblem(EditorScreen screen)
+    {
+        var (track, staff, _, _) = BarRange(screen, null);
+        var selected = screen.Selection.Items.Where(item => item.Position.Track == track && item.Position.Staff == staff).ToList();
+        return selected.Count == 0 ? "" : BarChoice.GapProblem(selected, [screen.Score.Tracks[track].Staves[staff]]);
     }
 
     /// <summary>
     /// The staff and the bars (0-based, both included): the bars typed in the window, else the selected bars of the first selected track, else the whole song
     /// of the cursor's track and staff. A last bar of 0 alone means the end of the song; a last bar past the end stops at the last bar.
     /// </summary>
-    private static (int Track, int Staff, int First, int Last) BarRange(EditorScreen screen, ToolValues values)
+    private static (int Track, int Staff, int First, int Last) BarRange(EditorScreen screen, ToolValues? values)
     {
-        int typedFirst = values.Int(FirstBarKey);
-        int typedLast = values.Int(LastBarKey);
+        int typedFirst = values?.Int(FirstBarKey) ?? 0;
+        int typedLast = values?.Int(LastBarKey) ?? 0;
         var first = screen.Selection.Items.Select(item => item.Position).OrderBy(position => position.Track).ThenBy(position => position.Staff).FirstOrDefault();
         int track = first?.Track ?? screen.Cursor.Track;
         int staff = first?.Staff ?? screen.Cursor.StaffIndex;

@@ -13,6 +13,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, int count) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    protected override bool KeepsChangesAtTheirTime => false;
+
     public const int MostCopies = 64;
 
     private InsertBarsCommand? insertedBars;

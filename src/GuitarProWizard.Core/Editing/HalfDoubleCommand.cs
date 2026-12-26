@@ -13,6 +13,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    protected override bool KeepsChangesAtTheirTime => false;
+
     // Over all voices: one report names every beat that stayed as it was.
     private readonly List<Beat> skipped = [];
 

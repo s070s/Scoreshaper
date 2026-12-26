@@ -15,6 +15,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
+    protected override bool KeepsChangesAtTheirTime => false;
+
     private InsertBarsCommand? insertedBars;
     private int addedBars;
     private MovedMarks? marks;
@@ -52,6 +54,13 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         if (Items.Count == 0)
         {
             return base.Apply(score);
+        }
+
+        var staves = Items.Select(item => score.Tracks[item.Position.Track].Staves[item.Position.Staff]).Distinct().ToList();
+        string gap = BarChoice.GapProblem(Items, staves);
+        if (gap.Length > 0)
+        {
+            return EditResult.Refused(gap);
         }
 
         Prepare(score);
