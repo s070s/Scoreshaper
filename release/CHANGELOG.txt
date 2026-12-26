@@ -224,6 +224,13 @@ Piano roll
 - A curve that goes up, down and up and then stays there is saved as a bend, not as a vibrato.
 - A drum clip from a music program can be merged into a drum track even when it is not on the drum channel.
 - A click on the ruler puts the cursor into the voice you edit.
+- Recording over a repeat keeps what you played, and an early first beat lands on the bar played next.
+- Pitch and scale tools work on tuplets, and Move to track and Copy to tracks take whole tuplet groups.
+- The repeat button no longer covers notes.
+- Adding vibrato again keeps the bend.
+- A sustain pedal set before an earlier one survives saving.
+- Large selections no longer slow the roll.
+- Moved chords stay playable.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
