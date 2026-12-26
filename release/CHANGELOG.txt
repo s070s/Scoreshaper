@@ -229,6 +229,12 @@ Editing
 - Inserted bars keep the swing feel, free time and the common time sign, and moving music no longer leaves a second fermata behind.
 - Hairpins, slurs, octave lines and loudness in a voice that pauses for a bar can be saved.
 - The message about too many tracks says what really ran out.
+- A longer note, Lengthen into gaps, Close gaps and Split bar no longer delete the texts, chord names and lyrics of rests without a word.
+- Duplicate section keeps the length of a pickup bar and copies fermatas.
+- Merge voices into chords keeps a soft note's loudness over a rest and says when notes take the loudness of voice 1.
+- Split into voices leaves a held note where it is when it is tied into a chord with a new note.
+- Soloize, Split into voices and Remove overlap no longer treat following notes as overlapping after a grace note or in uneven tuplets.
+- Retrograde over whammy bar notes in a row no longer ends in the box for unexpected problems.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
