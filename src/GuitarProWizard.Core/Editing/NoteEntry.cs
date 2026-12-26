@@ -13,6 +13,14 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
 {
     private readonly List<IEditCommand> done = [];
 
+    /// <summary>One command of steps that were applied already, for one Undo of them all.</summary>
+    internal static EntryCommand OfDone(IReadOnlyList<IEditCommand> steps)
+    {
+        var joined = new EntryCommand(steps);
+        joined.done.AddRange(steps);
+        return joined;
+    }
+
     /// <summary>The note's step names the entry ("Set fret 5 on string 6"), else the last step.</summary>
     public string Description => (namedBy ?? steps[^1]).Description;
 

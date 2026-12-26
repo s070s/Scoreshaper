@@ -489,7 +489,8 @@ public sealed class LibraryTests
         Assert.Contains("\"No song fits.\"", html);
         Assert.Contains("`${shown} of ${allSongs}`", html);
         Assert.Contains("querySelectorAll(\"thead th\")", html);
-        Assert.Contains("heading.querySelector(\"button\").addEventListener(\"click\"", html);
+        // The whole heading takes the click; a key press on its button arrives there as a click too.
+        Assert.Contains("heading.addEventListener(\"click\"", html);
         Assert.Contains("thead th { background", html);
         Assert.Contains("thead th::after", html);
         Assert.Contains("thead th[aria-sort=\"ascending\"]::after", html);

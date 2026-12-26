@@ -147,7 +147,8 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new EntryCommand([RestCommand.ToRest(At(0), Duration.Eighth), new SetFretCommand(Beat(0, 0), 1, 5)])),
         On(NoteCommandTests.Song("0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |"), () => new InsertBeatCommand(Beat(0, 1), Duration.Eighth)),
         On(NoteCommandTests.Song("0.6 2.6 |"), () => new FillBarCommand(Beat(0, 0), Duration.Quarter)),
-        On(Header + "\\ts 3 4 r.1 |", () => new WriteFullBarRestCommand(Beat(0, 0))),
+        // The second track takes the edit made before the command: a fret on the whole-bar rest itself needs the command first.
+        On(Header + "\\track \"A\" \\ts 3 4 r.1 | \\track \"B\" :4 0.6 2.6 3.6 |", () => new WriteFullBarRestCommand(Beat(0, 0))),
         new Case(EmptyEnd, score => TrimEmptyEndCommand.For(score)),
         OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
         OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),

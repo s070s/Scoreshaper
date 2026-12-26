@@ -159,7 +159,7 @@ public sealed class EditHistory(Score score)
 
         var steps = undoList.TakeLast(count).ToList();
         undoList.RemoveRange(undoList.Count - count, count);
-        var joined = new EntryCommand(steps);
+        var joined = EntryCommand.OfDone(steps);
         if (places.TryGetValue(steps[0], out var firstPlace))
         {
             places.AddOrUpdate(joined, firstPlace);
