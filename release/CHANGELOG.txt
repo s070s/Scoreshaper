@@ -494,6 +494,7 @@ Files
 - With a Windows contrast theme the delete button shows its words and keyboard frame, and finished steps show their check mark.
 - The line under your own preset also shows tuning notes, practice speeds, kept tracks, one file per track or family and a set filter; the 70/85/100 preset says that it leaves out repeated parts.
 - The guide, the quick starts and the page say how to change to the full or a new version and how to update the Audio Add-on.
+- MusicXML files in other alphabets, or with letters written as codes, keep their accented letters.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -591,6 +592,9 @@ Sound
 - A note to check says truly why it is unsure, and the check bar of the Demo no longer tells you to save.
 - A track whose first beat has another sound than its listed one is shown, played and exported with that sound.
 - Parts, New part, Export selection, speed-up files and restored backups keep the volume and pan changes of the song.
+- Whammy bar dives of Guitar Pro 3 songs are shown, played and saved, and their finger vibrato is no longer played as a much wider whammy bar vibrato.
+- A tempo change on the very first beat of an old Guitar Pro song is played and saved.
+- The ride bell of Guitar Pro 6 songs is no longer played as the second ride cymbal.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
