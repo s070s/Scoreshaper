@@ -5,7 +5,8 @@ namespace GuitarProWizard.Tests.SettingsChecks;
 
 public sealed class OneWindowTests
 {
-    private static readonly TimeSpan Long = TimeSpan.FromSeconds(4);
+    // Only a failing test waits this long; a busy PC may need some seconds.
+    private static readonly TimeSpan Long = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(100);
 
     private readonly string name = "ScoreShaper-test-" + Guid.NewGuid().ToString("N");
@@ -50,11 +51,18 @@ public sealed class OneWindowTests
         using var close = new ManualResetEventSlim();
         using var shown = new ManualResetEventSlim();
         var first = FirstStart(isOpen, close, shown);
-        using var closing = new Timer(_ => close.Set(), null, Short, Timeout.InfiniteTimeSpan);
+        // A thread of its own: a timer needs a pool thread, and the other tests may hold them all.
+        var closing = new Thread(() =>
+        {
+            Thread.Sleep(Short);
+            close.Set();
+        });
+        closing.Start();
 
         using var second = OneWindow.TryTake(name, Long);
 
         Assert.NotNull(second);
+        closing.Join();
         first.Join();
     }
 
