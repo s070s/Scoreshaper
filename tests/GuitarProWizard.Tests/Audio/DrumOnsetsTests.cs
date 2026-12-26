@@ -72,6 +72,59 @@ public sealed class DrumOnsetsTests
     private static bool HasHit(IReadOnlyList<FoundNote> hits, int pitch, double seconds) =>
         hits.Any(hit => hit.Pitch == pitch && Math.Abs(hit.StartSeconds - seconds) <= StartToleranceSeconds);
 
+    // Bursts half a second apart, the first one so long after the start of the file, with even noise 35 dB below full level or none.
+    private static float[] Loop(float[] burst, double firstSeconds, bool withNoise)
+    {
+        float[] samples = new float[(int)((firstSeconds + 4) * SampleRate)];
+        for (int beat = 0; beat < 8; beat++)
+        {
+            burst.CopyTo(samples, (int)((firstSeconds + (beat * 0.5)) * SampleRate));
+        }
+
+        var random = new Random(11);
+        double peak = withNoise ? Math.Pow(10, -35 / 20.0) * Math.Sqrt(3) : 0;
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] += (float)(peak * ((2 * random.NextDouble()) - 1));
+        }
+
+        return samples;
+    }
+
+    [Theory]
+    [InlineData(KickPitch, 0, false)]
+    [InlineData(SnarePitch, 0, false)]
+    [InlineData(HihatPitch, 0, false)]
+    [InlineData(KickPitch, 0.02, false)]
+    [InlineData(SnarePitch, 0.02, false)]
+    [InlineData(HihatPitch, 0.02, false)]
+    [InlineData(KickPitch, 0, true)]
+    [InlineData(SnarePitch, 0, true)]
+    [InlineData(HihatPitch, 0, true)]
+    [InlineData(KickPitch, 0.4, true)]
+    [InlineData(SnarePitch, 0.4, true)]
+    [InlineData(HihatPitch, 0.4, true)]
+    public void Transcribe_EveryBurstOfALoopIsFound_AlsoRightAtTheStartOfTheFile(int pitch, double firstSeconds, bool withNoise)
+    {
+        float[] burst = pitch switch
+        {
+            KickPitch => Kick(),
+            SnarePitch => Snare(),
+            _ => Hihat(),
+        };
+
+        IReadOnlyList<FoundNote> hits = DrumOnsets.Transcribe(Loop(burst, firstSeconds, withNoise), SampleRate);
+
+        Assert.All(Enumerable.Range(0, 8), beat => Assert.True(HasHit(hits, pitch, firstSeconds + (beat * 0.5)), $"no hit for burst {beat}"));
+        Assert.DoesNotContain(hits, hit => hit.Pitch == pitch && hit.StartSeconds < firstSeconds - StartToleranceSeconds);
+    }
+
+    [Fact]
+    public void Transcribe_DigitalSilence_HasNoHit()
+    {
+        Assert.Empty(DrumOnsets.Transcribe(new float[2 * SampleRate], SampleRate));
+    }
+
     [Fact]
     public void Transcribe_ThreePiecesInARowAreFoundInOrder()
     {

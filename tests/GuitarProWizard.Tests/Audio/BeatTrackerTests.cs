@@ -319,6 +319,51 @@ public sealed class BeatTrackerTests
     }
 
     [Fact]
+    public void Find_OneBarOfTwoBeats_ReportsTheFirstStrongBeatThatIsOffTheLines()
+    {
+        double[] beats = EvenBeats(72, 0.5);
+        int[] places = [.. EveryNth(9, 4), .. EveryNth(9, 4, first: 34)];
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, places), StageOne(120));
+
+        Assert.Equal((4, 4, false), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.TimeSignatureMixed));
+        Assert.Equal(beats[34], found.BarsShiftSeconds);
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 4, 6, 8, 12, 16, 20, 24, 28, 32, 36 })] // one strong beat too many: two bars of two
+    [InlineData(new[] { 0, 4, 8, 16, 20, 24, 28, 32, 36 })] // one strong beat missed
+    [InlineData(new[] { 0, 5, 10, 15, 20, 25, 30, 35 })] // five beats in every bar
+    public void Find_BarsThatDoNotStayOffTheLines_ReportNoShift(int[] places)
+    {
+        double[] beats = EvenBeats(40, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, places), StageOne(120));
+
+        Assert.Null(found.BarsShiftSeconds);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(5)]
+    public void Find_EverySeventhOrFifthBeatStrong_CountsThatBarLength(int length)
+    {
+        double[] beats = EvenBeats(60, 0.5);
+
+        TempoFinding found = BeatThisTempo.Find(beats, DownbeatsAt(beats, EveryNth(60 / length, length)), StageOne(120));
+
+        Assert.Equal((4, 4, false, length), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.TimeSignatureMixed, found.CommonBarBeats));
+    }
+
+    [Fact]
+    public void TheProgressLine_ShowsQuarterNotesInSixEight()
+    {
+        var tempo = new TempoFinding(StageOne(180), 6, 8, Unsure: false, TimeSignatureMixed: false, FirstBarStartSeconds: null);
+
+        Assert.Equal("90 BPM, 6/8", AudioAddonJob.DescribeTempo(tempo));
+    }
+
+    [Fact]
     public void Find_TheFirstBarStartsAtTheFirstDownbeat()
     {
         double[] beats = EvenBeats(40, 0.5);

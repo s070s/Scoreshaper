@@ -37,13 +37,16 @@ public sealed class AudioResultScreen
 
     private const string FilledBeatsNote = "Part of the song had no clear beat, so beats were filled in there at the speed around it.";
 
+    // The shortest bar that is another time signature; multiples of 3 or 4 (8, 9, 12) are bars with strong beats missed.
+    private const int ShortestOtherBar = 5;
+
     private readonly AudioJobResult job;
     private readonly bool hasFilledBeats;
     private readonly AudioKind kind;
     private readonly string soundFilePath;
     private readonly AudioSongSaver saver;
 
-    private readonly int foundStartTempo;
+    private int foundStartTempo;
     private readonly AudioTimeSignature foundSignature;
     private AudioTimeSignature signature;
     private bool hasChosenSignature;
@@ -119,7 +122,7 @@ public sealed class AudioResultScreen
 
     public bool HasTempoNote => TempoNote.Length > 0;
 
-    /// <summary>The starting tempo of the song built for the tempo found, as the middle of the Half / Double choice shows it.</summary>
+    /// <summary>The starting tempo of the song built for the tempo found and the time signature chosen, as the middle of the Half / Double choice shows it.</summary>
     public string FoundTempoNumber => foundStartTempo.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Builds the song again with the half, the double or the found tempo; returns "" or the sentence that says why not (the tempo then stays as it was).</summary>
@@ -146,9 +149,15 @@ public sealed class AudioResultScreen
     /// <summary>The same as <see cref="ChooseTempo"/>, built on another thread so the window stays free; the caller keeps the tempo buttons disabled until it returns.</summary>
     public Task<string> ChooseTempoAsync(AudioTempo tempo) => Task.Run(() => ChooseTempo(tempo));
 
-    /// <summary>The names of the time signatures the list offers, the one found marked: "4/4", "3/4 (found)", "6/8".</summary>
+    /// <summary>
+    /// The names of the time signatures the list offers, the one found marked: "4/4", "3/4 (found)", "6/8"; none is marked when the
+    /// bars have a length the list does not offer.
+    /// </summary>
     public IReadOnlyList<string> TimeSignatureNames =>
-        [.. AudioTimeSignature.All.Select(option => option == foundSignature ? $"{option.Text} (found)" : option.Text)];
+        [.. AudioTimeSignature.All.Select(option => option == foundSignature && !HasBarsOfAnotherLength ? $"{option.Text} (found)" : option.Text)];
+
+    // 5, 7, 10 or 11 beats a bar: 4/4 is then only the fallback.
+    private bool HasBarsOfAnotherLength => job.CommonBarBeats >= ShortestOtherBar && job.CommonBarBeats % 3 != 0 && job.CommonBarBeats % 4 != 0;
 
     /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature now chosen.</summary>
     public int TimeSignatureIndex => IndexOf(signature);
@@ -156,12 +165,33 @@ public sealed class AudioResultScreen
     /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature the add-on found.</summary>
     public int FoundTimeSignatureIndex => IndexOf(foundSignature);
 
-    /// <summary>The sentence that says the song has bars of different lengths ("" when they are alike, or once the user has chosen a time signature).</summary>
+    /// <summary>
+    /// What is wrong with the bars: a length the list does not offer, bars of different lengths, or bar lines that move after one odd
+    /// bar ("" when nothing is, or once the user has chosen a time signature).
+    /// </summary>
     public string TimeSignatureNote
     {
         get
         {
-            if (!job.TimeSignatureMixed || hasChosenSignature)
+            if (hasChosenSignature)
+            {
+                return "";
+            }
+
+            if (HasBarsOfAnotherLength)
+            {
+                return $"Most bars seem to have {job.CommonBarBeats} beats. ScoreShaper writes a recording in 4/4, 3/4 or 6/8 only, so set the time signature in the Editor.";
+            }
+
+            return string.Join(" ", new[] { MixedBarsNote, ShiftedBarsNote }.Where(note => note.Length > 0));
+        }
+    }
+
+    private string MixedBarsNote
+    {
+        get
+        {
+            if (!job.TimeSignatureMixed)
             {
                 return "";
             }
@@ -171,6 +201,21 @@ public sealed class AudioResultScreen
             return isOnlyTheFallback
                 ? CheckSignatureNote
                 : $"The bars are not all alike, so {foundSignature.Text}, the most common, is used for the whole song.";
+        }
+    }
+
+    private string ShiftedBarsNote
+    {
+        get
+        {
+            if (job.BarsShiftSeconds is not double shift)
+            {
+                return "";
+            }
+
+            // The bars as the song now has them: Half and Double change how much one bar holds.
+            var timeline = AudioTimeline.Build(JobFor(Tempo, signature), job.Notes.Max(note => note.EndSeconds));
+            return $"Around bar {timeline.BarNumberAt(shift)} a bar seems to be shorter or longer than the others. From there the bar lines may be off: give that bar its own time signature in the Editor.";
         }
     }
 
@@ -186,7 +231,11 @@ public sealed class AudioResultScreen
 
         try
         {
-            song = AudioSongBuilder.Build(JobFor(Tempo, AudioTimeSignature.All[index]), kind);
+            AudioSong rebuilt = AudioSongBuilder.Build(JobFor(Tempo, AudioTimeSignature.All[index]), kind);
+            // The button of the tempo found shows the tempo that song would start with in the new time signature.
+            AudioSong foundTempoSong = Tempo == AudioTempo.Found ? rebuilt : AudioSongBuilder.Build(JobFor(AudioTempo.Found, AudioTimeSignature.All[index]), kind);
+            foundStartTempo = StartTempoOf(foundTempoSong);
+            song = rebuilt;
         }
         catch (InvalidDataException error)
         {

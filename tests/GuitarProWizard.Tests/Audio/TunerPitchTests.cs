@@ -93,6 +93,63 @@ public sealed class TunerPitchTests
         Assert.InRange(CentsBetween(found.Value, hertz), -5, 5);
     }
 
+    // A string sound exactly in tune with even hiss so many decibels below it: 24 notes, each at another place of its wave.
+    private static List<double> CentsOfNotesInHiss(double hertz, double decibelsBelow)
+    {
+        var random = new Random(7);
+        var cents = new List<double>();
+        for (int note = 0; note < 24; note++)
+        {
+            float[] samples = Tone(hertz, Voices[1], 48000, phase: note * 0.26);
+            double loudness = Math.Sqrt(samples.Average(sample => sample * (double)sample));
+            double peak = loudness * Math.Pow(10, -decibelsBelow / 20) * Math.Sqrt(3);
+            for (int index = 0; index < samples.Length; index++)
+            {
+                samples[index] += (float)(peak * ((2 * random.NextDouble()) - 1));
+            }
+
+            double? found = TunerPitch.Find(samples, 48000);
+            Assert.NotNull(found);
+            cents.Add(CentsBetween(found.Value, hertz));
+        }
+
+        cents.Sort();
+        return cents;
+    }
+
+    [Theory]
+    [InlineData(30.87)]
+    [InlineData(41.2)]
+    [InlineData(55)]
+    [InlineData(82.41)]
+    public void ALowStringInHiss15DecibelsBelow_IsInTheMiddleWithin3Cents(double hertz)
+    {
+        List<double> cents = CentsOfNotesInHiss(hertz, 15);
+
+        Assert.InRange((cents[11] + cents[12]) / 2, -MostCents, MostCents);
+    }
+
+    [Theory]
+    [InlineData(30.87)]
+    [InlineData(41.2)]
+    [InlineData(55)]
+    [InlineData(82.41)]
+    public void ALowStringInHiss12DecibelsBelow_IsNeverMoreThan25CentsOff(double hertz)
+    {
+        Assert.All(CentsOfNotesInHiss(hertz, 12), cents => Assert.InRange(cents, -25, 25));
+    }
+
+    [Theory]
+    [InlineData(1318.51)]
+    [InlineData(1760)]
+    [InlineData(2093)]
+    public void ANoteFromE6Up_IsNeverShownAnOctaveLow(double hertz)
+    {
+        double? found = TunerPitch.Find(Tone(hertz, Voices[0], 48000), 48000);
+
+        Assert.True(found is null || Math.Abs(CentsBetween(found.Value, hertz)) <= MostCents, $"{hertz} Hz was shown as {found}");
+    }
+
     [Fact]
     public void ADetunedNote_IsFoundWhereItIs_SoTheNeedleCanShowTheDifference()
     {

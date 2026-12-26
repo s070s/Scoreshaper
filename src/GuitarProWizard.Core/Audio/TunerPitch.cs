@@ -55,8 +55,9 @@ public static class TunerPitch
     }
 
     /// <summary>
-    /// The difference of the sound from itself shifted by each distance, divided by its running average (so the shift 0 does not win); <paramref name="period"/> is the first dip
-    /// below <see cref="ClearDip"/> from <paramref name="shortestPeriod"/> on, followed down to its bottom, or 0 when there is none. The array holds one more value than the dip needs.
+    /// The difference of the sound from itself shifted by each distance, divided by its running average (so the shift 0 does not win); <paramref name="period"/> is the lowest
+    /// value of the first valley that goes below <see cref="ClearDip"/> (the valley ends above twice that), or 0 when there is none or its lowest value lies outside
+    /// <paramref name="shortestPeriod"/> to <paramref name="longestPeriod"/>. The array holds the value after the lowest one.
     /// </summary>
     private static double[] NormalisedDifference(ReadOnlySpan<float> samples, int longestPeriod, int shortestPeriod, out int period)
     {
@@ -64,7 +65,7 @@ public static class TunerPitch
         double[] normalised = new double[longestPeriod + 1];
         normalised[0] = 1;
         double runningSum = 0;
-        bool isInDip = false;
+        int lowest = 0;
         period = 0;
         for (int shift = 1; shift <= longestPeriod; shift++)
         {
@@ -77,20 +78,21 @@ public static class TunerPitch
 
             runningSum += difference;
             normalised[shift] = runningSum > 0 ? difference * shift / runningSum : 1;
-            if (shift < shortestPeriod)
+            bool isFirstClearValue = lowest == 0 && normalised[shift] < ClearDip;
+            bool isLowerInTheValley = lowest != 0 && normalised[shift] < normalised[lowest];
+            if (isFirstClearValue || isLowerInTheValley)
             {
-                continue;
+                lowest = shift;
             }
-
-            isInDip = isInDip || normalised[shift] < ClearDip;
-            if (isInDip && normalised[shift] > normalised[shift - 1])
+            else if (lowest != 0 && normalised[shift] > 2 * ClearDip)
             {
-                // A dip that was already falling before the shortest period is a pitch above the highest one looked for.
-                period = shift - 1 >= shortestPeriod ? shift - 1 : 0;
-                return normalised;
+                // Hiss moves the edge of a wide valley up and down, so only twice the line ends it.
+                break;
             }
         }
 
+        // A lowest place before the shortest period is a pitch above the highest one looked for.
+        period = lowest >= shortestPeriod && lowest < longestPeriod ? lowest : 0;
         return normalised;
     }
 

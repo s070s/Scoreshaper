@@ -18,6 +18,19 @@ public static class OnsetDetector
     // wait 0.03 s, in frames (1, 1, 4, 5, 1 at 22,050 Hz with a hop of 512), all rounded up as valid_int does.
     private const double Delta = 0.07;
 
+    // A knock or a pulled plug jumps far higher than any note start, and as the loudest one it would be the measure for all of
+    // them. So the strongest tops are left out (one for each so many seconds, at least two), and nothing counts for more than
+    // half as much again as the next one.
+    private const double SecondsForOneLoudNoise = 20;
+    private const int LeastLoudNoises = 2;
+    private const double MostTimesUsualStart = 1.5;
+
+    // The limit is never below this many decibels, so the hiss between long notes does not become note starts.
+    private const double LowestLimitDecibels = 6;
+
+    // With fewer tops there is no usual start to measure by.
+    private const int FewestTops = 4;
+
     // The same settings as seconds, for a hop other than 512 (the drum onsets use 256): librosa's floor division of
     // seconds * sample rate by the hop.
     private const double PreMaxSeconds = 0.03;
@@ -34,7 +47,28 @@ public static class OnsetDetector
     /// <summary>The frames (of hop <see cref="HopLength"/>) where a note starts.</summary>
     public static List<int> FindOnsetFrames(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        return PickOnsetFrames(OnsetStrength(samples, sampleRate, cancellation: cancellation), sampleRate, HopLength, Delta);
+        double[] strength = OnsetStrength(samples, sampleRate, cancellation: cancellation);
+        LimitLoudStarts(strength, (double)samples.Length / sampleRate);
+        return PickOnsetFrames(strength, sampleRate, HopLength, Delta);
+    }
+
+    private static void LimitLoudStarts(double[] strength, double seconds)
+    {
+        double[] tops = [.. Enumerable.Range(1, Math.Max(0, strength.Length - 2))
+            .Where(frame => strength[frame] > strength[frame - 1] && strength[frame] >= strength[frame + 1])
+            .Select(frame => strength[frame])
+            .OrderDescending()];
+        int loudNoises = Math.Max(LeastLoudNoises, (int)(seconds / SecondsForOneLoudNoise));
+        if (tops.Length < FewestTops || tops.Length <= loudNoises)
+        {
+            return;
+        }
+
+        double limit = Math.Max(MostTimesUsualStart * tops[loudNoises], LowestLimitDecibels);
+        for (int frame = 0; frame < strength.Length; frame++)
+        {
+            strength[frame] = Math.Min(strength[frame], limit);
+        }
     }
 
     /// <summary>

@@ -22,6 +22,12 @@ public static class DrumOnsets
     // A band whose loudest value is 80 dB (TopDecibels) below the loudest of all bands holds no sound of its own.
     private const double SilentBandShare = 1e-4;
 
+    // Silence put in front, so a hit at second 0 is a rise too; whole hops, so all later hits stay where they were.
+    private const int LeadHops = 9;
+
+    // The first pictures reach into that silence (each is 8 hops wide and centred on its place).
+    private const int LeadPictures = LeadHops + 4;
+
     // General MIDI pitches; a bin belongs to a band when low <= its frequency < high, in Hz.
     private static readonly DrumBand[] Bands =
     [
@@ -35,7 +41,9 @@ public static class DrumOnsets
     /// <summary>The drum hits of a mono signal, by start time.</summary>
     public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default)
     {
-        double[][][] bandMagnitudes = BandMagnitudes(samples, sampleRate, cancellation); // [band][frame][bin]
+        float[] padded = new float[(LeadHops * HopLength) + samples.Length];
+        samples.CopyTo(padded, LeadHops * HopLength);
+        double[][][] bandMagnitudes = BandMagnitudes(padded, sampleRate, cancellation); // [band][frame][bin]
         var hits = new List<FoundNote>();
         double loudest = bandMagnitudes.Max(Loudest);
         for (int band = 0; band < Bands.Length; band++)
@@ -46,15 +54,37 @@ public static class DrumOnsets
                 continue;
             }
 
-            double[] strength = OnsetDetector.SpectralFlux(ToDecibels(bandMagnitudes[band]), HopLength);
+            double[][] decibels = ToDecibels(bandMagnitudes[band]);
+            RaiseLeadToTheQuietLevel(decibels);
+            double[] strength = OnsetDetector.SpectralFlux(decibels, HopLength);
             foreach (int frame in OnsetDetector.PickOnsetFrames(strength, sampleRate, HopLength, Delta))
             {
-                double start = (double)(frame * HopLength) / sampleRate;
+                double start = (double)(Math.Max(0, frame - LeadHops) * HopLength) / sampleRate;
                 hits.Add(new FoundNote(Bands[band].Pitch, start, start + HitSeconds, Sure: true, HeardAsPitch: Bands[band].Pitch, AfterBend: false));
             }
         }
 
         return hits.OrderBy(hit => hit.StartSeconds).ToList();
+    }
+
+    // True silence in front of noise or ringing cymbals would be one huge jump that hides the later hits, so the pictures
+    // that reach into it are raised, at each frequency, to the value a quarter of the other pictures stay below.
+    private static void RaiseLeadToTheQuietLevel(double[][] decibels)
+    {
+        if (decibels.Length <= LeadPictures)
+        {
+            return;
+        }
+
+        for (int bin = 0; bin < decibels[0].Length; bin++)
+        {
+            double[] others = [.. decibels.Skip(LeadPictures).Select(frame => frame[bin]).Order()];
+            double quietLevel = others[others.Length / 4];
+            for (int frame = 0; frame < LeadPictures; frame++)
+            {
+                decibels[frame][bin] = Math.Max(decibels[frame][bin], quietLevel);
+            }
+        }
     }
 
     // The stft magnitudes of the bins of each band, frame by frame, so the whole spectrogram is never kept.

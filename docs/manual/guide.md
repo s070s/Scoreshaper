@@ -2364,11 +2364,13 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    straight away. It also shows the **tempo**, the **time signature** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
      happens often.
-   - The time signature is found from where the strong beats fall: **4/4**, **3/4** or **6/8** (a beat is an eighth note in 6/8,
-     so the tempo counts those). The **Time signature** list marks the one found with "(found)"; pick another and the song is built
+   - The time signature is found from where the strong beats fall: **4/4**, **3/4** or **6/8** (a beat is an eighth note in 6/8;
+     the tempo counts quarter notes, as the Editor does). The **Time signature** list marks the one found with "(found)"; pick another and the song is built
      again with it, and the bars keep their length (two bars of 6/8 make one of 4/4). What comes before the first strong beat
      becomes a short first bar (a pickup bar). When the bars of the recording are not all alike, a line says so until you pick a
-     time signature.
+     time signature. A single shorter bar moves all bar lines after it: the line then names the bar around which that happens, so
+     that you can give it its own time signature in the Editor. When most bars seem to have five or seven beats, the line says
+     that and none is marked "(found)".
    - The song follows the speed of the recording: a steady one gets one tempo, and where the playing speeds up or slows down
      a new tempo starts on a bar line.
    - A stretch with no clear beat (a free intro, a pause or a quiet passage) is counted at the speed around it, and a line
@@ -2438,7 +2440,7 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
   standard tuning and a lower one. The player may have played it differently.
 - **Drums** give only kick, snare and hi-hat. Toms and cymbals are missed.
 - **Tempo** can come out at half or double speed, and very fast runs can give a wrong tempo. Use **Half** or **Double**.
-- **Time signatures** other than 4/4, 3/4 and 6/8 are not found; a song that changes its time signature gets one for the whole song.
+- **Time signatures** other than 4/4, 3/4 and 6/8 are not found; a song that changes its time signature gets one for the whole song, and a single shorter bar moves all bar lines after it.
 - **Long files:** a sound file longer than 10 minutes is refused with a sentence that says to cut it into parts, and a file too big for the
   PC's memory gets its own sentence. A file recorded at a low sample rate (under 16 kHz) is read, with a note on the result page that high notes may be missing.
   Other files that cannot be read (damaged, empty or of a kind ScoreShaper does not know) say so in plain words and nothing is saved.

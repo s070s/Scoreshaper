@@ -113,6 +113,18 @@ public sealed class AudioTimeline
         return (long)Math.Round((beat + inBeat) * TicksPerBeat);
     }
 
+    /// <summary>The number of the bar (from 1, the pickup counted) that holds a time of the sound file.</summary>
+    public int BarNumberAt(double seconds)
+    {
+        int beat = (int)(ToTick(seconds) / TicksPerBeat);
+        if (PickupBeats == 0)
+        {
+            return 1 + (beat / beatsInBar);
+        }
+
+        return beat < PickupBeats ? 1 : 2 + ((beat - PickupBeats) / beatsInBar);
+    }
+
     /// <summary>
     /// The tempos, each from a bar line on: a stretch goes on bar by bar while every found beat lies within
     /// <see cref="MostDriftSeconds"/> of evenly spaced beats, and has the average tempo of its real length.

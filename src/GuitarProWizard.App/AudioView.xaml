@@ -310,7 +310,7 @@
                        IsEnabled="{Binding Audio.TempoIdle}" VerticalAlignment="Center" AutomationProperties.Name="Time signature" />
               <StackPanel>
                 <TextBlock Text="{Binding Audio.TimeSignatureLine}" />
-                <TextBlock Style="{StaticResource Caption}" Text="The bars follow it. Change it before you check the notes if the song is in another one." TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Caption}" Text="The bars follow it. Change it before you check the notes if another one of these fits." TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Audio.TimeSignatureNote}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                            Visibility="{Binding Audio.HasTimeSignatureNote, Converter={StaticResource ShowWhenTrue}}" />
               </StackPanel>

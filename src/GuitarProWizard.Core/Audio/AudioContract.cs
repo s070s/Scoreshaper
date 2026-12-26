@@ -33,6 +33,7 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// <param name="TimeSignatureMixed">True when the bars were not all alike (another of 4/4, 3/4 and 6/8 also showed up).</param>
 /// <param name="CommonBarBeats">The most common number of beats from one downbeat to the next, which the 4/4 chosen when unsure does not say; 4 when no bar was found.</param>
 /// <param name="SourceSampleRate">The sample rate the sound file had, in hertz; 0 when not known.</param>
+/// <param name="BarsShiftSeconds">The first strong beat from which four bars or more stand off the bar lines counted from the first one, as after a single shorter bar; null when none do.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -45,7 +46,8 @@ public sealed record AudioJobResult(
     double? FirstBarStartSeconds = null,
     bool TimeSignatureMixed = false,
     int CommonBarBeats = 4,
-    int SourceSampleRate = 0);
+    int SourceSampleRate = 0,
+    double? BarsShiftSeconds = null);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames

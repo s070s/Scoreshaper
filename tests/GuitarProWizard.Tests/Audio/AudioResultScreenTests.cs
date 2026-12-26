@@ -625,6 +625,76 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal("The bars are not all alike, so check the time signature. The whole song gets the one chosen here.", screen.TimeSignatureNote);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void TimeSignatureNote_FiveOrSevenBeats_SaysSoAndMarksNoneAsFound(int beatsInBar)
+    {
+        var screen = new AudioResultScreen(Job() with { CommonBarBeats = beatsInBar }, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
+
+        Assert.Equal(["4/4", "3/4", "6/8"], screen.TimeSignatureNames);
+        Assert.Equal($"Most bars seem to have {beatsInBar} beats. ScoreShaper writes a recording in 4/4, 3/4 or 6/8 only, so set the time signature in the Editor.", screen.TimeSignatureNote);
+        Assert.Equal("", screen.ChooseTimeSignature(ThreeFourChoice));
+        Assert.Equal("", screen.TimeSignatureNote);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(12)]
+    public void TimeSignatureNote_MultiplesOfThreeOrFour_StayFoundAndSilent(int beatsInBar)
+    {
+        var screen = new AudioResultScreen(Job() with { CommonBarBeats = beatsInBar }, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
+
+        Assert.Equal("4/4 (found)", screen.TimeSignatureNames[0]);
+        Assert.Equal("", screen.TimeSignatureNote);
+    }
+
+    [Fact]
+    public void TimeSignatureNote_NamesTheBarAroundWhichTheLinesMayBeOff()
+    {
+        // The 35th beat (17 s) is in bar 9 of a song in 4/4 that starts on its first beat.
+        var job = Job() with { BeatSeconds = Beats(72, FoundBeat), BarsShiftSeconds = 34 * FoundBeat };
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
+
+        Assert.Equal("Around bar 9 a bar seems to be shorter or longer than the others. From there the bar lines may be off: give that bar its own time signature in the Editor.", screen.TimeSignatureNote);
+        Assert.Equal("4/4 (found)", screen.TimeSignatureNames[0]);
+        Assert.Equal("", screen.ChooseTimeSignature(ThreeFourChoice));
+        Assert.Equal("", screen.TimeSignatureNote);
+    }
+
+    [Fact]
+    public void FoundTempoNumber_FollowsSixEightChosenForASongFoundInFourFour()
+    {
+        var screen = Screen();
+
+        Assert.Equal("", screen.ChooseTimeSignature(SixEightChoice));
+
+        Assert.Equal($"{screen.FoundTempoNumber} BPM", screen.TempoText);
+    }
+
+    [Fact]
+    public void FoundTempoNumber_IsTheFoundTempoWhileAnotherTempoIsChosen()
+    {
+        var screen = Screen();
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Double));
+
+        Assert.Equal("", screen.ChooseTimeSignature(SixEightChoice));
+        string shownOnTheButton = screen.FoundTempoNumber;
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Found));
+
+        Assert.Equal($"{shownOnTheButton} BPM", screen.TempoText);
+    }
+
+    [Fact]
+    public void FoundTempoNumber_SongFoundInSixEight_IsTheLineNumber()
+    {
+        var screen = ScreenIn(6, 8);
+
+        Assert.Equal($"{screen.FoundTempoNumber} BPM", screen.TempoText);
+    }
+
     [Fact]
     public void TimeSignatureNote_IsGoneOnceATimeSignatureIsChosen()
     {

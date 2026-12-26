@@ -180,6 +180,80 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
         })];
     }
 
+    // Soft hiss under the whole sound, and a tenth of a second of loud noise (a knock) one second before or after the music.
+    private static float[] WithHissAndKnock(float[] music, double noteDecibels, bool knockBefore, bool knockAfter)
+    {
+        float[] knock = Hiss(0.1, noteDecibels, seed: 5);
+        float[] second = Silence(1);
+        float[] sound = Join(knockBefore ? Join(knock, second) : second, music, knockAfter ? Join(second, knock) : second);
+        float[] hiss = Hiss((double)sound.Length / SampleRate, 20 * Math.Log10(0.0003), seed: 6);
+        return [.. sound.Select((sample, index) => sample + hiss[index])];
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void SoftRepeatedNotes_AreAllFound_AlsoWithAKnockBesideThem(bool knockBefore, bool knockAfter)
+    {
+        int[] line = [40, 40, 40, 40, 43, 43, 45, 45];
+        int[] played = [.. line, .. line, .. line];
+        float[] music = Join([.. played.Select(midi => Pluck(midi, 0.2, -30))]);
+
+        IReadOnlyList<FoundNote> notes = NoteCutter.Transcribe(WithHissAndKnock(music, -30, knockBefore, knockAfter), SampleRate, JobRange);
+
+        Assert.Equal(played, notes.Select(note => note.Pitch));
+    }
+
+    // Notes struck again while the one before still sounds: each start is only a small jump, 6 dB up.
+    private static float[] StruckAgain(int[] played, double noteSeconds, double decibels)
+    {
+        const double dropDecibels = 6;
+        const double attackSeconds = 0.01;
+        double peak = Math.Pow(10, decibels / 20) * Math.Sqrt(2);
+        var samples = new List<float>();
+        double phase = 0;
+        double level = 0;
+        foreach (int midi in played)
+        {
+            double levelBefore = level;
+            for (int index = 0; index < (int)(noteSeconds * SampleRate); index++)
+            {
+                double time = (double)index / SampleRate;
+                double target = peak * Math.Pow(10, -dropDecibels * (time / noteSeconds) / 20);
+                level = time < attackSeconds ? levelBefore + ((target - levelBefore) * time / attackSeconds) : target;
+                phase += 2 * Math.PI * PitchRange.MidiToHertz(midi) / SampleRate;
+                samples.Add((float)(level * (Math.Sin(phase) + (0.5 * Math.Sin(2 * phase)) + (0.25 * Math.Sin(3 * phase)))));
+            }
+        }
+
+        return [.. samples];
+    }
+
+    [Fact]
+    public void AKnockAfterTheMusic_DoesNotMeltNotesStruckAgainIntoLongOnes()
+    {
+        int[] line = [40, 40, 40, 40, 43, 43, 45, 45];
+        float[] music = StruckAgain([.. line, .. line, .. line], noteSeconds: 0.2, decibels: -30);
+
+        IReadOnlyList<FoundNote> notes = NoteCutter.Transcribe(WithHissAndKnock(music, -20, knockBefore: false, knockAfter: true), SampleRate, JobRange);
+
+        // Of the 24 notes 20 are found; when the knock was the measure for every start it was 9.
+        Assert.True(notes.Count >= 18, $"{notes.Count} notes");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LongNotesInHiss_StayWhole_WithAndWithoutAKnock(bool knock)
+    {
+        float[] music = Join(Pluck(40, 2.5, -30), Pluck(43, 2.5, -30), Pluck(45, 2.5, -30));
+
+        IReadOnlyList<FoundNote> notes = NoteCutter.Transcribe(WithHissAndKnock(music, -30, knockBefore: false, knockAfter: knock), SampleRate, JobRange);
+
+        Assert.Equal([40, 43, 45], notes.Select(note => note.Pitch));
+    }
+
     [Theory]
     [InlineData(-66)]
     [InlineData(-46)]

@@ -116,7 +116,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
         TempoChoice found = tempo.Tempos.Found;
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate);
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate, tempo.BarsShiftSeconds);
     }
 
     // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.
@@ -200,11 +200,14 @@ public sealed class AudioAddonJob : IAudioAddon
         return AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
     }
 
-    // "96 BPM, 4/4": the tempo and the time signature, as the progress list shows them.
-    private static string DescribeTempo(TempoFinding tempo) =>
-        tempo.Tempos.Found.BeatSeconds.Count == 0
-            ? $"no steady beat found, {Math.Round(tempo.Tempos.Found.BeatsPerMinute)} BPM used"
-            : $"{Math.Round(tempo.Tempos.Found.BeatsPerMinute)} BPM, {tempo.TimeSignatureBeats}/{tempo.TimeSignatureUnit}";
+    /// <summary>"96 BPM, 4/4": the tempo in quarter notes (as the Editor counts it) and the time signature, as the progress list shows them.</summary>
+    public static string DescribeTempo(TempoFinding tempo)
+    {
+        double quartersPerMinute = Math.Round(ChordGrouper.QuartersPerMinute(tempo.Tempos.Found.BeatsPerMinute, tempo.TimeSignatureUnit));
+        return tempo.Tempos.Found.BeatSeconds.Count == 0
+            ? $"no steady beat found, {quartersPerMinute} BPM used"
+            : $"{quartersPerMinute} BPM, {tempo.TimeSignatureBeats}/{tempo.TimeSignatureUnit}";
+    }
 
     private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
