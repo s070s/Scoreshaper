@@ -131,13 +131,37 @@ public static class CrashLog
     private static string AppVersion() =>
         Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
+    /// <summary>Tidying never throws, so the log just saved is named even when an old one cannot be removed.</summary>
     private static void RemoveOldLogs()
     {
-        // The names hold the time, so sorting by name sorts by age.
-        var oldLogs = Directory.GetFiles(Folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).SkipLast(LogsToKeep);
-        foreach (string oldLog in oldLogs)
+        foreach (string oldLog in OldLogs())
+        {
+            TryRemove(oldLog);
+        }
+    }
+
+    private static List<string> OldLogs()
+    {
+        try
+        {
+            // The names hold the time, so sorting by name sorts by age.
+            return Directory.GetFiles(Folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).SkipLast(LogsToKeep).ToList();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private static void TryRemove(string oldLog)
+    {
+        try
         {
             File.Delete(oldLog);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A read-only or open log stays; the next problem tries again.
         }
     }
 }

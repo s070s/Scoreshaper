@@ -156,7 +156,7 @@ public static class LibraryChecks
         || (report.Status == FileStatus.Skipped && report.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
 
     /// <summary>The earlier songs of a watch session that are not in the batch and whose files are still on disk.</summary>
-    private static IEnumerable<FileReport> SavedEarlierSongs(FileReport[] reports, IReadOnlyList<FileReport>? earlierSongs)
+    internal static IEnumerable<FileReport> SavedEarlierSongs(FileReport[] reports, IReadOnlyList<FileReport>? earlierSongs)
     {
         var batchNames = reports.Select(report => report.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return (earlierSongs ?? []).Where(song => !batchNames.Contains(song.RelativePath) && HasSavedFiles(song) && AreFilesOnDisk(song));

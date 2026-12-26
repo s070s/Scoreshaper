@@ -38,6 +38,9 @@ public sealed class SettingsStore
         Converters = { new JsonStringEnumConverter() },
     };
 
+    // The same leniency for the first look at a file as for reading its values.
+    private static readonly JsonDocumentOptions HandEditedJson = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
     private const string DamagedNotice = "Some of your settings could not be read and are back to the defaults. The old file is kept in the settings folder.";
     private const string NewerVersionNotice =
         "These settings were saved by a newer ScoreShaper. This version uses all it knows; the full file is kept in the settings folder.";
@@ -231,9 +234,13 @@ public sealed class SettingsStore
     public static WizardSettings? LoadFile(string path) => LoadFile(path, out _);
 
     /// <summary>As <see cref="LoadFile(string)"/>; when it gives null, <paramref name="problem"/> says why: not found, could not be read, or not a settings file.</summary>
-    public static WizardSettings? LoadFile(string path, out string problem)
+    public static WizardSettings? LoadFile(string path, out string problem) => LoadFile(path, out problem, out _);
+
+    /// <summary>As <see cref="LoadFile(string, out string)"/>; <paramref name="note"/> says when values that could not be read were replaced by defaults, else "".</summary>
+    public static WizardSettings? LoadFile(string path, out string problem, out string note)
     {
         problem = "";
+        note = "";
         if (!File.Exists(path))
         {
             problem = $"The settings file \"{path}\" was not found.";
@@ -247,13 +254,15 @@ public sealed class SettingsStore
             return null;
         }
 
-        WizardSettings? settings = ReadSettings(json, path, keepCopy: null);
-        if (settings == null || !settings.HasAllParts())
+        bool hasReplacedValues = false;
+        WizardSettings? settings = ReadSettings(json, path, (_, label) => hasReplacedValues |= label == DamagedCopyLabel);
+        if (settings == null || !settings.HasAllParts() || !HasASettingsName(json))
         {
             problem = $"\"{path}\" is not a ScoreShaper settings file.";
             return null;
         }
 
+        note = hasReplacedValues ? $"Some values in \"{path}\" could not be read, so their defaults are used." : "";
         return settings;
     }
 
@@ -413,11 +422,15 @@ public sealed class SettingsStore
         }
     }
 
+    /// <summary>False for {} or another program's file (a presets file too), which would otherwise load as all defaults.</summary>
+    private static bool HasASettingsName(string json) =>
+        ParseObject(json) is { } root && typeof(WizardSettings).GetProperties().Any(property => root.ContainsKey(property.Name));
+
     private static JsonObject? ParseObject(string json)
     {
         try
         {
-            return JsonNode.Parse(json) as JsonObject;
+            return JsonNode.Parse(json, documentOptions: HandEditedJson) as JsonObject;
         }
         catch (JsonException)
         {

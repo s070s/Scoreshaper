@@ -76,13 +76,22 @@ public sealed class WizardSettings
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
             Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.NewSongTemplate, Editor.RollBendLimits, Editor.KeyOverrides,
+            Editor.SongViews, Editor.RollGridStep, Editor.RollScaleName, Editor.RollStampChord, Editor.RollSideBarButtons,
             MidiInput.OnDevices, MidiInput.OffDevices, Sound.BankPath,
         ];
         return inner.All(part => part != null)
-            && Tracks.Operations.All(operation => operation != null)
-            && Input.KeyChoices.All(choice => choice is { File: not null, Key: not null })
+            && Tracks.Operations.All(HasAllTexts)
+            && Input.KeyChoices.All(choice => choice is { File: not null, Key: not null, Stamp: not null })
+            && Editor.SongViews.All(entry => entry is { Path: not null })
             && Editor.RollBendLimits.All(entry => entry is { TrackName: not null });
     }
+
+    private static bool HasAllTexts(TrackOperationSettings operation) =>
+        operation is
+        {
+            Rule: not null, ReplaceText: not null, WithText: not null, FamilyOrder: not null, NewName: not null, SplitNote: not null,
+            PitchRanges: not null,
+        };
 
     public WizardSettings Clone()
     {

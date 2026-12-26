@@ -332,6 +332,18 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void ByEmptyBars_OneEmptyBarSet_TheNoteSpeaksOfOneBar()
+    {
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 1;
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(Analysis(40), settings);
+
+        Assert.Equal(["No empty bar found: cut by the 32-bar limit."], result.Warnings);
+    }
+
+    [Fact]
     public void BySections_NoSections_SaysItCutByTheLimit()
     {
         var settings = Settings(SplitMethod.BySections);

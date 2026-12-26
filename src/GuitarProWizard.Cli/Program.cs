@@ -84,10 +84,15 @@ public static class Program
         WizardSettings? settings;
         if (options.SettingsFile.Length > 0)
         {
-            settings = SettingsStore.LoadFile(options.SettingsFile, out error);
+            settings = SettingsStore.LoadFile(options.SettingsFile, out error, out string note);
             if (settings == null)
             {
                 return null;
+            }
+
+            if (note.Length > 0)
+            {
+                Console.WriteLine(note);
             }
         }
         else if (!BuiltInPresets.Exists(options.Preset) && BuiltInPresets.RenamedTo(options.Preset) == null)

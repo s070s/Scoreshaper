@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Audio;
@@ -30,6 +31,20 @@ public sealed class AddonPackTests
 
         Assert.Contains(AudioAddonScreen.AddonSizeText, text, StringComparison.Ordinal);
         Assert.DoesNotContain("under 10 MB", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("itch-description.html")]
+    [InlineData("STORE-LISTING.md")]
+    [InlineData("QUICK-START-Demo.txt")]
+    public void TheStoreTexts_NameTheNumberOfPresetsThereAre(string file)
+    {
+        string text = File.ReadAllText(RepositoryFile.Path("release", file));
+
+        var numbers = Regex.Matches(text, @"\b(\d+) (?:ready-made )?(?:presets|ready-made jobs)\b").Select(match => match.Groups[1].Value).ToList();
+
+        Assert.NotEmpty(numbers);
+        Assert.All(numbers, number => Assert.Equal($"{BuiltInPresets.Names.Count}", number));
     }
 
     [Theory]

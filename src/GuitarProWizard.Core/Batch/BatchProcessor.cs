@@ -450,8 +450,8 @@ public sealed partial class BatchProcessor
                 }
 
                 ProcessAll(files, sizes, round);
-                used += round.Count(index => UsesUpTheLimit(reports[index]));
                 next += round.Count;
+                used = PlacesUsed(byName.Take(next));
             }
 
             LeaveOutSongs(byName.Skip(next).ToList(), limit);
@@ -462,6 +462,27 @@ public sealed partial class BatchProcessor
         /// that a filter or "nothing to save" left out, does not.
         /// </summary>
         private static bool UsesUpTheLimit(FileReport report) => LibraryChecks.HasSavedFiles(report);
+
+        /// <summary>
+        /// The places of the limit these songs take up. With "Skip same music" twins take one place together, and a twin of an
+        /// earlier watch batch takes none: the check after the run takes the others out again.
+        /// </summary>
+        private int PlacesUsed(IEnumerable<int> indexes)
+        {
+            var earlierMusic = MusicSavedEarlier();
+            return indexes.Select(index => reports[index]).Where(UsesUpTheLimit).Select(MusicKeyOf)
+                .Distinct().Count(music => !earlierMusic.Contains(music));
+        }
+
+        /// <summary>What makes two songs one for the limit: their music with "Skip same music", else every song is its own.</summary>
+        private string MusicKeyOf(FileReport report)
+        {
+            string fingerprint = report.Facts?.MusicFingerprint ?? "";
+            return sameMusicClaims != null && fingerprint.Length > 0 ? fingerprint : report.RelativePath;
+        }
+
+        private HashSet<string> MusicSavedEarlier() =>
+            LibraryChecks.SavedEarlierSongs(reports, watchSession?.SongsForComparison).Select(MusicKeyOf).ToHashSet();
 
         private void LeaveOutSongs(List<int> leftOut, int limit)
         {
@@ -485,6 +506,7 @@ public sealed partial class BatchProcessor
         /// <summary>Preview has looked at every song; the ones Process would not reach are marked, the rest stay "Ready".</summary>
         private void MarkSongsPastTheLimitInPreview(List<int> byName, int limit)
         {
+            var taken = MusicSavedEarlier();
             int used = 0;
             foreach (int index in byName)
             {
@@ -493,9 +515,9 @@ public sealed partial class BatchProcessor
                     continue;
                 }
 
-                used++;
-                if (used <= limit)
+                if (used < limit)
                 {
+                    used += taken.Add(MusicKeyOf(reports[index])) ? 1 : 0;
                     continue;
                 }
 

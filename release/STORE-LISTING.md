@@ -147,7 +147,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 >   it even turns MIDI files into tablature.
 > - Builds a riff library: every 1-bar riff of each instrument once across all your songs, even when a
 >   riff comes back in another key or octave.
-> - 40 ready-made presets, from "Practice parts of 4 bars, repeats left out" to "Printable practice sheets, one per family".
+> - 41 ready-made presets, from "Practice parts of 4 bars, repeats left out" to "Printable practice sheets, one per family".
 > - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**
@@ -226,7 +226,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > | | Free Demo | Full version (USD 10.99) |
 > |---|---|---|
 > | Songs saved per Process run | 10 | No limit |
-> | All 40 presets and every setting | Yes | Yes |
+> | All 41 presets and every setting | Yes | Yes |
 > | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
 > | Play and the notes strip | Yes | Yes |
 > | Printable practice sheets | Yes | Yes |
@@ -255,19 +255,19 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 - Practice speeds and speed-up files
 - Song catalog, exact copies, same-music finder, filters by tuning, key, tempo and level
 - Reads MusicXML and alphaTex too
-- 40 presets plus your own
+- 41 presets plus your own
 - Illustrated user guide and Help menu
-- Editor for one song: menu bar, one right-click menu, a key for every action, typing chords like Guitar Pro
+- Editor for one song: menu bar, one right-click menu, typing chords like Guitar Pro. Most actions have a key, and you can set your own
 - An editor for guitar techniques, drums, song structure and text (new in 2.7.0)
 - Up to four voices, dynamics, clefs, parts, a title frame, Export and Print in the Editor (new in 2.8.0)
 - Guitar Pro keys, bend and whammy graphs, a mixer, tempo and practice tools, a song check, text tab and MusicXML export (new in 2.9.0)
-- 58 score tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
+- More than 100 tools in the Editor's Tools menu: select, transpose, remap scales, chords and harmonies, arpeggios and
   strums, pitch bends, velocity, humanize, quantize and swing, note lengths, generators and a pattern library
 - Fretboard and Percussion panes: enter notes by clicking
 - Drag a whole song, or joined parts with a gap you set, into your music program as MIDI
 
 **System requirements:** Windows 10/11 64-bit, 4 GB RAM (8 GB recommended for very large libraries),
-200 MB free disk space plus room for the results.
+400 MB free disk space plus room for the results.
 
 **Tags / keywords:** guitar, guitar pro, tabs, tablature, midi, musicxml, practice, music, musician,
 guitar teacher, batch, converter, splitter, transpose, retune, drop d, loops, riffs, catalog, windows,
@@ -290,7 +290,7 @@ retune, midi to tab, batch, musicxml, windows.
   choose Keep, then Show more, then Keep anyway; in Firefox choose Allow download.
 - *Can I correct a song in ScoreShaper?* Yes, in the Editor (second item on the left): open a song, type frets or
   notes, change lengths, ties and rests, play it and save it. Every action is in the menu bar and in the right-click
-  menu, with its key. The Demo's Editor never saves.
+  menu. Most actions have a key, and you can set your own. The Demo's Editor never saves.
 - *Does the Editor keep every value when I save as Guitar Pro?* A Guitar Pro file has no place for exact MIDI values,
   so a Guitar Pro save rounds them: loudness to the nearest dynamic, timing shifts and keyswitches are dropped, and a
   pitch wheel becomes the nearest bend or vibrato. One warning tells you what was rounded. Save a MIDI file to keep
@@ -432,7 +432,7 @@ handoffs notes (`handoffs/ScoreShaper/media-pipeline/`, its README lists the ord
 own library: 1,234 Guitar Pro songs (real artists' songs, shown as they are; owner's choice) cut by "Practice parts
 by section" into 17,377 parts in 9 min 54 s (the app's own Total time, on the i5-9600K at normal priority, PC
 otherwise idle), 0 failed.
-- The step "Choose one of 40 ready-made jobs" scrolls through the whole preset list.
+- The step that chooses a ready-made job (its caption still says 40) scrolls through the whole preset list.
 - A timer box counts the processing time live for the first 7 s, the video then jumps to the last 4 s of the run
   (the timer keeps counting there) and shows the total on the result.
 - One part (3 Doors Down - Kryptonite, part 1, Intro) is played in the app from start to end; its sound is the MIDI
@@ -466,7 +466,7 @@ Sold on **itch.io** (Gumroad tried 2026-10-07 to 2026-11-22, then deleted); add 
 
 ## 9. Paste-ready texts (written 2026-11-06)
 
-For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3: 40 presets, the demo saves
+For the strangers-only push in the sales plan (kept in the project's handoffs notes: handoffs/ScoreShaper/docs/SALES-PLAN.md). Every number here matches 1.2.3, but for the 41 presets of today: the demo saves
 10 songs per run, USD 10.99 on itch.io. Discount: an itch.io sale of 25 % (USD 8.24) for 14 days from the first post; replace `<END DATE>` with that day + 14.
 
 ### 9a. itch.io page
@@ -497,7 +497,7 @@ paste over the old description). The blocks below are its source; change both to
 > **3. MIDI to tab and a clean library** – MIDI files become tablature, duplicates are found, and you get a
 > sortable catalog by key, tuning, tempo and difficulty.
 >
-> **How it works:** 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then
+> **How it works:** 1. pick your songs folder · 2. pick what to do (41 ready-made presets) · 3. press Preview, then
 > Process. A run only reads your files; the Editor changes a song only when you press Save.
 >
 > **Try it free:** the demo below has every setting and saves 10 songs per run; its Editor never saves, renames or deletes.
@@ -507,7 +507,7 @@ paste over the old description). The blocks below are its source; change both to
 > | | Free Demo | Full version |
 > |---|---|---|
 > | Songs saved per Process run | 10 | No limit |
-> | All 40 presets and every setting | Yes | Yes |
+> | All 41 presets and every setting | Yes | Yes |
 > | Preview (the plan, before anything is written) | Yes, every song | Yes, every song |
 > | Play and the notes strip | Yes | Yes |
 > | Printable practice sheets | Yes | Yes |
@@ -652,7 +652,7 @@ video uses the first, every other video the second.
 
 | Video | Title | 3-line description | Tags |
 |---|---|---|---|
-| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | 1,234 Guitar Pro songs cut into 17,377 practice parts in 9 min 54 s on an ordinary PC, with the timer on screen, then one part played from start to end. Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 40 presets: ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
+| `ScoreShaper-demo-16x9.mp4` | Turn a folder of Guitar Pro songs into practice loops, retuned files and printable tab sheets | 1,234 Guitar Pro songs cut into 17,377 practice parts in 9 min 54 s on an ordinary PC, with the timer on screen, then one part played from start to end. Pick a folder of Guitar Pro, MIDI or MusicXML songs and one of 41 presets: ScoreShaper cuts every song into practice loops, retunes or transposes it, and prints notes-and-tab sheets. Your original files are never changed; every result is checked note by note. | guitar pro, guitar practice, tablature, practice loops, retune, drop d, midi to tab, guitar tabs, batch |
 
 #### How-to videos for 1.2.4 (30–60 s each; the result shows in the first 5 seconds, then three clicks)
 
@@ -694,7 +694,7 @@ one that does: posts must stay true.
 
 > Cutting songs into small practice parts by hand in Guitar Pro takes ages, so I wrote a Windows program that does it
 > for a whole folder: sections or 4-bar loops, each riff once, at 70/85/100 % speed, plus printable notes-and-tab
-> PDFs. It also retunes or transposes whole folders (every note keeps its pitch) and turns MIDI into tab.
+> PDFs. It also retunes or transposes whole folders (every note is checked) and turns MIDI into tab.
 > A run never changes your originals (only the Editor's Save does). There is a free demo that saves 10 songs per run: [link]. I'd really like to hear
 > what breaks or what you'd want it to do.
 

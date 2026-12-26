@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
 
@@ -127,6 +128,34 @@ public sealed class EditorGuideTests
                 return guide[start..end];
             }
         }
+    }
+
+    [Fact]
+    public void Guide_DrumTrackSentence_NamesExactlyTheGroupsThatWorkOnDrums()
+    {
+        string sentence = Regex.Match(ReadGuide(), @"On a \*\*drum track\*\* only the (.+?) groups work").Groups[1].Value;
+
+        var named = Regex.Matches(sentence, @"\*\*(.+?)\*\*").Select(match => match.Groups[1].Value);
+
+        Assert.Equal(TechniqueMenu.Groups.Where(group => group.IsOnDrumsToo || group.IsForDrums).Select(group => group.Title), named);
+    }
+
+    [Fact]
+    public void GuideAndKeyTexts_NameNoSettingsPageThatDoesNotExist()
+    {
+        var wrongName = new Regex(@"(?<!All )(\*\*)?Settings(\*\*)? page");
+
+        Assert.DoesNotMatch(wrongName, ReadGuide());
+        Assert.All(AppKeys.Rows(), row => Assert.DoesNotMatch(wrongName, row.Words));
+    }
+
+    [Fact]
+    public void GuidePage_KeepsTheBackslashOfTheTextTabSignBold()
+    {
+        string page = File.ReadAllText(FindRepositoryFile(Path.Combine("release", "ScoreShaper-Guide.html")));
+
+        Assert.Contains("<strong>\\</strong> slide down", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("**\\**", ReadGuide(), StringComparison.Ordinal);
     }
 
     [Fact]

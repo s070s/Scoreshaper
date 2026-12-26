@@ -254,12 +254,12 @@ public static class EditorTools
             Fields = SetVelocityTool.Fields,
             Preview = SetVelocityTool.Preview,
         })
-        // Increase velocity / Decrease velocity: the selected notes get louder or softer by the step of the Settings page (10 at first), kept to 1-127, at once with no window; exact in MIDI, rounded with one warning in Guitar Pro. Also lines of the piano roll's note menu. One undo step.
+        // Increase velocity / Decrease velocity: the selected notes get louder or softer by the Velocity step of All settings (10 at first), kept to 1-127, at once with no window; exact in MIDI, rounded with one warning in Guitar Pro. Also lines of the piano roll's note menu. One undo step.
         .Register(new EditorTool("increase-velocity", "Increase velocity", VelocityNotes.Group,
-            Key(EditorAction.IncreaseVelocity, "Up", false, true, "Make the notes louder by the velocity step of the Settings page"),
+            Key(EditorAction.IncreaseVelocity, "Up", false, true, "Make the notes louder by the Velocity step of All settings"),
             VelocityStepTool.RunIncrease))
         .Register(new EditorTool("decrease-velocity", "Decrease velocity", VelocityNotes.Group,
-            Key(EditorAction.DecreaseVelocity, "Down", false, true, "Make the notes softer by the velocity step of the Settings page"),
+            Key(EditorAction.DecreaseVelocity, "Down", false, true, "Make the notes softer by the Velocity step of All settings"),
             VelocityStepTool.RunDecrease))
         // Velocity by: the same window as Change velocity (points or percent), a second line for it beside the two quick actions.
         .Register(new EditorTool("velocity-by", "Velocity by", VelocityNotes.Group,
@@ -1744,7 +1744,7 @@ public static class EditorTools
         })
         // Ghost note (FR-L02): the selected notes become Guitar Pro ghost notes (soft, in brackets), or lose the mark when every one has it; one undo step.
         .Register(new EditorTool("ghost-note", "Ghost note", TrackTools.Group,
-            Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (soft, in brackets), or take the mark away"),
+            Key(EditorAction.GhostNote, "F1", true, true, "Mark the selected notes as ghost notes (in brackets), or take the mark away"),
             RollLaneTools.GhostNote)
         {
             Needs = ToolNeeds.Song,

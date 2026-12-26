@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Watching;
 
 namespace GuitarProWizard.Tests.Batch;
 
@@ -307,6 +308,63 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal(10, result.Successful);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "g00.gp").Status);
         Assert.Equal(savesTheTwin, result.Files.Single(file => file.RelativePath == "g00x.gp").Status == FileStatus.Success);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ASongLimit_ALargerTwinThatIsTakenOutUsesNoPlace(bool severalAtATime, bool previewOnly)
+    {
+        string songs = Path.Combine(root, "larger-twin");
+        Directory.CreateDirectory(songs);
+        for (int index = 0; index < 11; index++)
+        {
+            var score = TestSongs.FromBarFrets(index, 1, 2, 3, 4, 5, 6, 7);
+            // The biggest files start first. g08 gets no title, so it starts last of the round, also with several songs at a time.
+            score.Title = index == 8 ? "" : Words(index * 100, 20);
+            File.WriteAllBytes(Path.Combine(songs, $"g{index:00}.gp"), TestSongs.ToGuitarProBytes(score));
+        }
+
+        // The same music as g08 under the longest title: the twin starts first and is written before its original.
+        var twin = TestSongs.FromBarFrets(8, 1, 2, 3, 4, 5, 6, 7);
+        twin.Title = Words(5000, 80);
+        File.WriteAllBytes(Path.Combine(songs, "g08x.gp"), TestSongs.ToGuitarProBytes(twin));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Input.InputFolder = songs;
+        settings.Library.SkipSameMusic = true;
+        settings.Run.ParallelFiles = severalAtATime;
+
+        var result = await new BatchProcessor(songLimit: 10).RunAsync(settings, previewOnly, null, CancellationToken.None);
+
+        Assert.Equal(10, result.Successful);
+        Assert.Equal("g08.gp", result.Files.Single(file => file.RelativePath == "g08x.gp").SameMusicAs);
+        Assert.StartsWith("Over the Demo limit", result.Files.Single(file => file.RelativePath == "g10.gp").Reason, StringComparison.Ordinal);
+    }
+
+    private static string Words(int first, int count) => string.Join(' ', Enumerable.Range(first, count).Select(number => $"word{number}"));
+
+    [Fact]
+    public async Task ASongLimit_ATwinOfAnEarlierWatchBatchUsesNoPlace()
+    {
+        string songs = Path.Combine(root, "watched-twin");
+        Directory.CreateDirectory(songs);
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7)));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Input.InputFolder = songs;
+        settings.Library.SkipSameMusic = true;
+        var session = new WatchSession();
+        var processor = new BatchProcessor(songLimit: 2);
+        await processor.RunAsync(settings, false, null, CancellationToken.None, ["a.gp"], session);
+        var twin = TestSongs.FromBarFrets(0, 1, 2, 3, 4, 5, 6, 7);
+        twin.Title = "The same music again";
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(twin));
+        File.WriteAllBytes(Path.Combine(songs, "c.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(1, 1, 2, 3, 4, 5, 6, 7)));
+        File.WriteAllBytes(Path.Combine(songs, "d.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(2, 1, 2, 3, 4, 5, 6, 7)));
+
+        var result = await processor.RunAsync(settings, false, null, CancellationToken.None, ["b.gp", "c.gp", "d.gp"], session);
+
+        Assert.Equal(2, result.Successful);
     }
 
     [Fact]

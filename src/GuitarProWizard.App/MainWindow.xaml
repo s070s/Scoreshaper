@@ -151,11 +151,11 @@
                   <Button x:Name="ChooseSongsFolderButton" Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
                           IsVisibleChanged="OnChooseSongsFolderButtonVisibleChanged"
                           AutomationProperties.Name="Choose the songs folder"
-                          ToolTip="Choose the folder with your Guitar Pro, MIDI or MusicXML files, or drop it here; the files are only read, never changed."
+                          ToolTip="Choose the folder with your Guitar Pro, MIDI or MusicXML files, or drop it here."
                           Visibility="{Binding HasNoSongsFolder, Converter={StaticResource ShowWhenTrue}}" />
                   <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local" Margin="0"
                              Visibility="{Binding HasSongsFolder, Converter={StaticResource ShowWhenTrue}}"
-                             ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files; they are only read, never changed.">
+                             ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files.">
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
                     <TextBox x:Name="SongsFolderBox" Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"

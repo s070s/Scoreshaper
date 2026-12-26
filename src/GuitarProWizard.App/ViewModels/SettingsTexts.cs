@@ -22,7 +22,7 @@ public sealed class SettingsTexts : ObservableObject
 
     // ----- The Result sentence of each page -----
 
-    public string ResultSongs => $"{ResultSentences.Songs(Current.Input)} {ResultSentences.Backups(Current.Output, ProductInfo.IsDemo)}";
+    public string ResultSongs => $"{ResultSentences.Songs(Current.Input, Current.Library)} {ResultSentences.Backups(Current.Output, ProductInfo.IsDemo)}";
 
     /// <summary>The Demo Editor keeps no backup copies, so the interval is greyed there.</summary>
     public string BackupReason => ProductInfo.IsDemo ? "The Demo Editor does not save, so it keeps no backup copies." : "";

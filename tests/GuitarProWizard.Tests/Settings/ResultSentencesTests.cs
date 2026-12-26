@@ -351,4 +351,33 @@ public class ResultSentencesTests
             ResultSentences.Look(look, windowsIsDark: false, windowsAnimates: true));
         Assert.Contains("Nothing moves, because Windows has animations off.", ResultSentences.Look(new LookSettings(), windowsIsDark: false, windowsAnimates: false));
     }
+
+    [Fact]
+    public void Split_ByOneEmptyBar_SpeaksOfEveryEmptyBar()
+    {
+        var split = new SplitSettings { Method = SplitMethod.ByEmptyBars, EmptyBarsInRow = 1, MinimumBarsPerPart = 1 };
+
+        Assert.Equal("every song is cut at every empty bar; the empty bars are left out.", ResultSentences.Split(split));
+    }
+
+    [Fact]
+    public void Pitch_OneSpeedUnderFull_HasNoSpeedUpFile()
+    {
+        Assert.Equal(
+            "the notes and the tuning stay as they are. Files are made at 70% of the tempo (no normal-speed files).",
+            ResultSentences.Pitch(new PitchSettings(), new PracticeSettings { Speeds = "70", SpeedUpFile = true }));
+    }
+
+    [Theory]
+    [InlineData(CopyMode.Keep, false)]
+    [InlineData(CopyMode.Skip, false)]
+    [InlineData(CopyMode.RecycleBin, true)]
+    public void Songs_NamesTheRecycleBinOnlyWhenExactCopiesGoThere(CopyMode copies, bool namesTheBin)
+    {
+        string sentence = ResultSentences.Songs(new InputSettings(), new LibrarySettings { ExactCopies = copies });
+
+        Assert.Contains("A run only reads them.", sentence, StringComparison.Ordinal);
+        Assert.Equal(namesTheBin, sentence.EndsWith(" Exact copies go to the Recycle Bin after asking.", StringComparison.Ordinal));
+        Assert.DoesNotContain("never changed", sentence, StringComparison.Ordinal);
+    }
 }

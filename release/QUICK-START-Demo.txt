@@ -4,7 +4,7 @@ DEMO OR FULL (what is the same, what is not)
                                                                 | Free Demo            | Full version
   --------------------------------------------------------------+----------------------+-----------------------
   Songs saved per Process run                                   | 10                   | No limit
-  All 40 presets and every setting                              | Yes                  | Yes
+  All 41 presets and every setting                              | Yes                  | Yes
   Preview (the plan, before anything is written)                | Yes, every song      | Yes, every song
   Play and the notes strip                                      | Yes                  | Yes
   Editor: open, change and play a song                          | Yes                  | Yes

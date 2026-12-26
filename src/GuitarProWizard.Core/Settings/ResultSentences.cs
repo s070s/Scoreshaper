@@ -12,7 +12,7 @@ namespace GuitarProWizard.Core.Settings;
 /// </summary>
 public static class ResultSentences
 {
-    public static string Songs(InputSettings input)
+    public static string Songs(InputSettings input, LibrarySettings library)
     {
         string kinds = NoSongsNotice.KindsText(input);
         if (kinds.Length == 0)
@@ -21,7 +21,8 @@ public static class ResultSentences
         }
 
         string where = input.IncludeSubfolders ? "in the songs folder and the folders inside it" : "in the songs folder only";
-        return $"{kinds} songs {where} are read. They are only read, never changed.";
+        string sentence = $"{kinds} songs {where} are read. A run only reads them.";
+        return library.ExactCopies == CopyMode.RecycleBin ? $"{sentence} Exact copies go to the Recycle Bin after asking." : sentence;
     }
 
     /// <summary>What the backup interval does; the Demo Editor never saves, so it keeps no copies.</summary>
@@ -45,6 +46,7 @@ public static class ResultSentences
             SplitMethod.BySections => "every song is cut where a section starts (verse, chorus ...).",
             SplitMethod.ByRepeats => "every section between repeat signs becomes a part.",
             SplitMethod.EqualParts => $"every song is cut into {Count(split.NumberOfParts, "part")} of about the same length.",
+            SplitMethod.ByEmptyBars when split.EmptyBarsInRow == 1 => "every song is cut at every empty bar; the empty bars are left out.",
             SplitMethod.ByEmptyBars => $"every song is cut where {Count(split.EmptyBarsInRow, "empty bar")} come in a row; the empty bars are left out.",
             _ => "",
         };
@@ -180,7 +182,7 @@ public static class ResultSentences
 
         string files = $"Files are made at {string.Join(", ", speeds)}% of the tempo";
         files = speeds.Contains(PracticeSpeeds.FullSpeed) ? files : $"{files} (no normal-speed files)";
-        files = practice.SpeedUpFile ? $"{files} and one speed-up file per part" : files;
+        files = practice.SpeedUpFile && speeds.Count > 1 ? $"{files} and one speed-up file per part" : files;
         return $"{pitchSentence} {files}.";
     }
 

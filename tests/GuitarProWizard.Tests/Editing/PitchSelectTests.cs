@@ -203,4 +203,28 @@ public class PitchSelectTests
         screen.Selection.SelectNote(BeatAt(screen, 0, 0, 1).Notes[0]);
         Assert.Equal(45, PitchSelect.SelectedNotePitch(screen.Score, screen.Selection));
     }
+
+    [Fact]
+    public void SelectedNotePitch_TakesTheNoteThatStartsFirst_AlsoInALowerTrack()
+    {
+        var screen = Open();
+        screen.Selection.SelectBeat(BeatAt(screen, 0, 0, 3));
+        screen.Selection.Toggle(BeatAt(screen, 1, 0, 0));
+
+        Assert.Equal(40, PitchSelect.SelectedNotePitch(screen.Score, screen.Selection));
+    }
+
+    [Fact]
+    public void SelectedNotePitch_TakesTheNoteThatStartsFirst_AlsoInAVoiceWithShorterBeats()
+    {
+        const string twoVoices = "\\title \"Voices\" . :2 1.6 3.6 | 1.6 3.6 | \\voice :4 5.5 7.5 8.5 10.5 | r r r r |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(twoVoices), "", SongPlace.New, [], []));
+        var voices = screen.Score.Tracks[0].Staves[0].Bars[0].Voices;
+        var halfwayThrough = voices[0].Beats[1];
+        var secondQuarter = voices[1].Beats[1];
+        screen.Selection.SelectBeat(halfwayThrough);
+        screen.Selection.Toggle(secondQuarter);
+
+        Assert.Equal((int)secondQuarter.Notes[0].RealValue, PitchSelect.SelectedNotePitch(screen.Score, screen.Selection));
+    }
 }

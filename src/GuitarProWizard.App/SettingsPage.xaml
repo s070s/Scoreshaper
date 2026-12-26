@@ -114,7 +114,7 @@
               </app:InfoBar>
 
               <TextBlock Text="Your songs" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Songs folder" Description="The folder with your Guitar Pro, MIDI or MusicXML files. They are only read, never changed."
+              <app:SettingRow Title="Songs folder" Description="The folder with your Guitar Pro, MIDI or MusicXML files."
                               Error="{Binding Errors[Input.InputFolder]}">
                 <DockPanel KeyboardNavigation.TabNavigation="Local" Width="360">
                   <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}" TabIndex="1"

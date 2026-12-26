@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
@@ -252,6 +254,113 @@ public class SettingsCompatibilityTests
 
         Assert.Equal(WizardSettings.CurrentFormatVersion, store.LoadLast().FormatVersion);
         Assert.Empty(Directory.GetFiles(temp.Path, "*.saving"));
+    }
+
+    [Fact]
+    public void PresetsFile_WithACommentAndACommaTooMany_LoadsAllPresets()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(
+            Path.Combine(temp.Path, "presets.json"),
+            "// my presets\n{ \"One\": { \"PresetName\": \"One\" }, \"Two\": { \"PresetName\": \"Two\" }, }");
+
+        var presets = new SettingsStore(temp.Path).LoadUserPresets();
+
+        Assert.Equal(["One", "Two"], presets.Keys.Order());
+    }
+
+    [Fact]
+    public void SettingsFile_WithACommentAndAnUnknownChoice_LosesOnlyThatChoice_AndSaysSo()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "mine.json");
+        File.WriteAllText(path, "{ // mine\n \"PresetName\": \"Mine\", \"Split\": { \"Method\": \"FromTheFuture\", \"BarsPerPart\": 7, }, }");
+
+        var settings = SettingsStore.LoadFile(path, out _, out string note);
+
+        Assert.NotNull(settings);
+        Assert.Equal("Mine", settings.PresetName);
+        Assert.Equal(7, settings.Split.BarsPerPart);
+        Assert.Equal(new SplitSettings().Method, settings.Split.Method);
+        Assert.Equal($"Some values in \"{path}\" could not be read, so their defaults are used.", note);
+    }
+
+    [Fact]
+    public void SettingsFile_ThatIsReadCompletely_SaysNothing()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "mine.json");
+        File.WriteAllText(path, "{ \"PresetName\": \"Mine\" }");
+
+        Assert.NotNull(SettingsStore.LoadFile(path, out _, out string note));
+        Assert.Equal("", note);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{ \"Mine\": { \"PresetName\": \"Mine\" } }")]
+    public void SettingsFile_WithoutAnySettingsSection_IsRefused(string json)
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "other.json");
+        File.WriteAllText(path, json);
+
+        Assert.Null(SettingsStore.LoadFile(path, out string problem));
+        Assert.EndsWith("is not a ScoreShaper settings file.", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SettingsFile_WithAnyListOrTextSetToNull_CountsAsDamaged()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "mine.json");
+        var settings = new WizardSettings();
+        settings.Input.KeyChoices.Add(new KeyChoice { File = "a.gp", Key = "C/Am" });
+        settings.Tracks.Operations.Add(new TrackOperationSettings());
+        settings.Editor.SongViews.Add(new SongViewEntry { Path = "a.gp" });
+        settings.Editor.RollBendLimits.Add(new TrackBendLimitEntry { TrackName = "Guitar" });
+        string complete = JsonSerializer.Serialize(settings);
+        var accepted = new List<string>();
+
+        foreach (var way in ListsAndTexts(JsonNode.Parse(complete)!, []))
+        {
+            JsonNode changed = JsonNode.Parse(complete)!;
+            JsonNode parent = way.SkipLast(1).Aggregate(changed, (node, name) => name == "0" ? node[0]! : node[name]!);
+            parent[way[^1]] = null;
+            File.WriteAllText(path, changed.ToJsonString());
+            if (SettingsStore.LoadFile(path) != null)
+            {
+                accepted.Add(string.Join('.', way));
+            }
+        }
+
+        Assert.Empty(accepted);
+    }
+
+    /// <summary>The way to every text, list and section of the settings, as property names (and "0" for a list's first entry).</summary>
+    private static List<List<string>> ListsAndTexts(JsonNode node, List<string> way)
+    {
+        if (node is JsonArray array)
+        {
+            return array.Count > 0 && array[0] is JsonObject first ? ListsAndTexts(first, [.. way, "0"]) : [];
+        }
+
+        var found = new List<List<string>>();
+        foreach (var (name, value) in node.AsObject())
+        {
+            if (value is JsonValue single && single.GetValueKind() != JsonValueKind.String)
+            {
+                continue;
+            }
+
+            found.Add([.. way, name]);
+            if (value is JsonObject or JsonArray)
+            {
+                found.AddRange(ListsAndTexts(value, [.. way, name]));
+            }
+        }
+
+        return found;
     }
 
     [Fact]

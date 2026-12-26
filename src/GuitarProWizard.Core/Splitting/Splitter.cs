@@ -127,6 +127,7 @@ public static class Splitter
         string? nothingFound = settings.Method switch
         {
             SplitMethod.ByRepeats => "No repeat signs found",
+            SplitMethod.ByEmptyBars when settings.EmptyBarsInRow == 1 => "No empty bar found",
             SplitMethod.ByEmptyBars => $"No stretch of {settings.EmptyBarsInRow} empty bars found",
             SplitMethod.BySections => "No section changes found",
             _ => null,

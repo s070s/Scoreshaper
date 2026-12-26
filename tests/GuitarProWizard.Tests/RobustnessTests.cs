@@ -67,6 +67,35 @@ public class RobustnessTests
     }
 
     [Fact]
+    public void CrashLog_AnOldLogThatCannotBeRemoved_StillGivesTheNewLogsPath()
+    {
+        using var temp = new TempFolder("crash");
+        string oldFolder = CrashLog.Folder;
+        CrashLog.Folder = temp.Path;
+        string locked = Path.Combine(temp.Path, "problem-2000-01-01_00-00-00-000.txt");
+        try
+        {
+            for (int count = 0; count < CrashLog.LogsToKeep + 3; count++)
+            {
+                File.WriteAllText(Path.Combine(temp.Path, $"problem-2000-01-01_00-00-{count:00}-000.txt"), "old");
+            }
+
+            File.SetAttributes(locked, FileAttributes.ReadOnly);
+
+            string path = CrashLog.Write(new InvalidOperationException("Test problem"), "test");
+
+            Assert.True(File.Exists(path));
+            Assert.True(File.Exists(locked));
+            Assert.Equal(CrashLog.LogsToKeep + 1, Directory.GetFiles(temp.Path).Length);
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+            CrashLog.Folder = oldFolder;
+        }
+    }
+
+    [Fact]
     public async Task FileTooBigToBeASong_FailsWithAClearReason()
     {
         using var temp = new TempFolder("big");
