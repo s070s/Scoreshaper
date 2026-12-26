@@ -271,6 +271,12 @@ Editing
 - Chord names such as E5 are now shown as power chords by the tools that follow the chords.
 - Saved patterns keep loudness, ghost notes, accents, muted notes, palm mute, let ring, staccato and drum sounds, and saving names what was left out.
 - The Tempo window shows and accepts decimals, and OK leaves an unusual tempo of the song unchanged.
+- A loudness mark on all voices now also reaches a voice that holds a long note there, from its next note on.
+- A triplet, sextuplet or other tuplet can be changed into another kind in a full bar, duplets too.
+- Music with harmonics can be pasted on a track with other strings; a harmonic with no place there becomes a plain note, and the message names the bar.
+- A long held note shows its new fret in every bar.
+- Making tuplets of a very long selection is much faster.
+- Moving or refretting notes no longer puts two voices on one string at the same time.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -707,6 +713,7 @@ Sound
 - Vibrato now waits for a slide in and stops at a slide off, and the whammy bar is also heard on bent notes.
 - A held bend no longer drops to a wrong pitch when it shakes or slides.
 - The first note typed into a new voice, or into voice 2 to 4 at the end of the song, is now the one you hear.
+- A typed or clicked note now takes the loudness, and in a chord the start, of the notes around it.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
