@@ -272,7 +272,7 @@ public class PianoRollChangeCommandTests
         var result = screen.Apply(Command([from], [Copied(from, Quarter, Quarter, NoStringCanPlay)]));
 
         Assert.False(result.Success);
-        Assert.Contains("cannot be played", result.Message);
+        Assert.Contains("is lower than the lowest string of this track", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 

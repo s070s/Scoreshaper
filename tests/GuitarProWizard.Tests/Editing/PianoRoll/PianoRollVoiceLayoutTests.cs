@@ -410,7 +410,7 @@ public class PianoRollVoiceLayoutTests
         var result = layout.Write(score);
 
         Assert.False(result.Success);
-        Assert.Contains("cannot be played", result.Problem);
+        Assert.Contains("is lower than the lowest string of this track", result.Problem);
         Assert.Contains("bar 1", result.Problem);
     }
 

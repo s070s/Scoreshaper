@@ -217,9 +217,6 @@ public class EditorMenuTests
     [InlineData(2, "Tie")]
     [InlineData(0, "Dot")]
     [InlineData(0, "Triplet")]
-    [InlineData(2, "Accidental", "Spell sharp")]
-    [InlineData(2, "Accidental", "Spell flat")]
-    [InlineData(0, "Accidental", "Spell natural")]
     public void NoteMenuLine_EditsTheSongInOneStep_AndUndoRestoresIt(int beat, params string[] path)
     {
         var (screen, menu) = Open();
@@ -235,6 +232,26 @@ public class EditorMenuTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
         Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    /// <summary>A sign that says what the key says anyway leaves the note's name in the saved file as it was, so the note itself is looked at.</summary>
+    [Theory]
+    [InlineData("Spell sharp", NoteAccidentalMode.ForceSharp)]
+    [InlineData("Spell flat", NoteAccidentalMode.ForceFlat)]
+    [InlineData("Spell natural", NoteAccidentalMode.ForceNatural)]
+    public void SpellLine_FixesTheSignOfTheNoteInOneStep_AndUndoRestoresIt(string label, NoteAccidentalMode sign)
+    {
+        var (screen, menu) = Open();
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Find(menu.Items(MenuTarget.Note), "Accidental", label).Run!();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(sign, Assert.Single(BeatAt(screen, 0, 0).Notes).AccidentalMode);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(NoteAccidentalMode.Default, Assert.Single(BeatAt(screen, 0, 0).Notes).AccidentalMode);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
