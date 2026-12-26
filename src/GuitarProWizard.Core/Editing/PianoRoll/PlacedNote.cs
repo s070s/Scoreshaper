@@ -37,6 +37,9 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
 
     internal bool IsPasted { get; init; }
 
+    /// <summary>True when nobody asked for the string: the copied note had it, and it is given up when the chord cannot be played otherwise.</summary>
+    internal bool IsStringKept { get; init; }
+
     /// <summary>For a pasted note the kind of track it was copied from (null = not known, or not a copy).</summary>
     internal CopySource? CopiedFrom { get; init; }
 

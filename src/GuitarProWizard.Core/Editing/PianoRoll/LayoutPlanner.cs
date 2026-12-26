@@ -966,6 +966,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         var taken = strings.OfType<int>().Concat(HeldStrings(beat)).ToHashSet();
         var pitches = freeIndexes.Select(index => beat.Placed[index].Pitch).ToList();
         var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand, (position, number) => SecondNoteFits(beat.Placed[freeIndexes[position]], number));
+        if (chosen.Contains(null) && GiveUpKeptStrings(beat, strings))
+        {
+            return ChooseFreeStrings(beat, strings, frets, hand);
+        }
+
         for (int position = 0; position < freeIndexes.Count; position++)
         {
             if (chosen[position] is not { } stringNumber)
@@ -980,6 +985,17 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// Frees the strings that copied notes only kept from their old track: one of them can be the only one left for another note (a guitar chord on
+    /// a ukulele). False when there is none.
+    /// </summary>
+    private static bool GiveUpKeptStrings(LayoutBeat beat, int?[] strings)
+    {
+        var kept = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && beat.Placed[index].IsStringKept).ToList();
+        kept.ForEach(index => strings[index] = null);
+        return kept.Count > 0;
     }
 
     /// <summary>The second note of a trill is a pitch of its own that moves with the note: it needs a fret on the note's string too.</summary>

@@ -552,6 +552,7 @@ public sealed class RollChangeCommand(
             TemplatePitch = change.TemplatePitch,
             OffsetTicks = OffsetOf(change),
             IsPasted = true,
+            IsStringKept = change.StringNumber is null && stringNumber is not null,
             Pieces = pieces,
             BeatEffects = change.BeatEffects,
             CopiedFrom = change.CopiedFrom,

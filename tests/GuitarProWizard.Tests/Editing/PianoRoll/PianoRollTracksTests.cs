@@ -1124,6 +1124,31 @@ public class PianoRollTracksTests
         Assert.Equal(expected, Places(screen, 1));
     }
 
+    [Theory]
+    [InlineData("move")]
+    [InlineData("copy")]
+    [InlineData("paste")]
+    public void CChordOfAGuitar_ToAUkulele_TakesTheThreeOpenStrings(string way)
+    {
+        // The G has fret 3 on an E string of both tracks, but the E needs that string on the ukulele.
+        var screen = Open(Header + "\\track \"A\" :1 (5.3 5.2 3.1) | \\track \"B\" \\tuning A4 E4 C4 G4 :1 r |");
+        var before = Content(screen);
+        var model = ModelOf(screen, 0);
+        var items = ItemsOf(screen, 0);
+        IEditCommand command = way switch
+        {
+            "move" => RollOperations.MoveToTrack(screen.Score, model, items, 1).Command!,
+            "copy" => RollOperations.CopyToTracks(screen.Score, model, items, [1]).Command!,
+            _ => RollOperations.PasteAt(ModelOf(screen, 1), RollOperations.Copy(screen.Score, model, items), 0).Command!,
+        };
+
+        Apply(screen, command);
+
+        Assert.Equal(["60:0", "64:0", "67:0"], Places(screen, 1).Order());
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
     [Fact]
     public void LowB_MovedToFourStrings_IsRefused()
     {

@@ -1153,13 +1153,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 !beat.Notes[index].IsTrill || StaffPitch.FretFits(staff, (int)beat.Notes[index].TrillValue - StaffPitch.OpenPitch(staff, stringNumber));
             var strings = HeldStrings(beat, pitches);
             KeepStrings(beat, pitches, strings, HoldsTrill);
-            var free = Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList();
-            var freePitches = free.Select(index => pitches[index]).ToList();
-            var taken = strings.OfType<int>().ToHashSet();
-            int?[] chosen = free.Count == 0 ? [] : StaffPitch.ChooseStrings(staff, freePitches, taken, StaffPitch.HandPositionBefore(beat), (place, number) => HoldsTrill(free[place], number));
-            for (int place = 0; place < free.Count; place++)
+            ChooseFreeStrings(beat, pitches, strings, HoldsTrill);
+            if (strings.Contains(null))
             {
-                strings[free[place]] = chosen[place];
+                // A string kept for one note can be the only one left for another (a guitar chord on a ukulele): all are chosen anew then.
+                strings = HeldStrings(beat, pitches);
+                ChooseFreeStrings(beat, pitches, strings, HoldsTrill);
             }
 
             for (int index = 0; index < pitches.Length; index++)
@@ -1175,6 +1174,25 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         return "";
+    }
+
+    /// <summary>Gives every note without a string one that is still free; a note stays without one when none is left.</summary>
+    private static void ChooseFreeStrings(Beat beat, int[] pitches, int?[] strings, Func<int, int, bool> holdsTrill)
+    {
+        var free = Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList();
+        if (free.Count == 0)
+        {
+            return;
+        }
+
+        var freePitches = free.Select(index => pitches[index]).ToList();
+        var taken = strings.OfType<int>().ToHashSet();
+        var chosen = StaffPitch.ChooseStrings(
+            beat.Voice.Bar.Staff, freePitches, taken, StaffPitch.HandPositionBefore(beat), (place, number) => holdsTrill(free[place], number));
+        for (int place = 0; place < free.Count; place++)
+        {
+            strings[free[place]] = chosen[place];
+        }
     }
 
     // A string that sounds the pitch from the same fret comes first, so bass and guitar lines keep their strings.
