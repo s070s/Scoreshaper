@@ -46,6 +46,9 @@ public static class ChordQualities
         new("Minor 13", "m13", "13", true, [0, 3, 7, 10, 14, 21]),
     ];
 
+    /// <summary>The power chord (root and fifth): not in the Chord builder's list; the chord names and the piano roll's stamp know it.</summary>
+    public static ChordQuality Power { get; } = new("Power", "5", "5", false, [0, 7]);
+
     /// <summary>The names an "added interval" setting lists: None, then b9 to 13.</summary>
     public static IReadOnlyList<string> AdditionNames { get; } = [NoAddition, .. Additions.Select(addition => addition.Name)];
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -37,11 +39,40 @@ public static class PatternKinds
 public sealed record StepTuplet(int Numerator, int Denominator, int WrittenTicks);
 
 /// <summary>
+/// The marks of one note of a step, found by its pitch: the drum's own id when it is not the number it plays (a rim shot), its exact velocity and how it is played.
+/// Only what a note has is written to the library file.
+/// </summary>
+public sealed record StepNote(
+    int Pitch,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Drum = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Velocity = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Ghost = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] AccentuationType Accent = AccentuationType.None,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Muted = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PalmMute = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LetRing = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staccato = false);
+
+/// <summary>
 /// One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums),
 /// its velocity (null = the track's own) and, for a note of a tuplet, how it is written (then the length is the whole number of ticks nearest to its real length).
-/// A rest inside a tuplet is a step too, with no pitches.
+/// A rest inside a tuplet is a step too, with no pitches. The loudness mark of the beat (null = that of the place it goes to) and the marks of single notes are
+/// there only when the music they were saved from has them, so older files and versions read a pattern as before.
 /// </summary>
-public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null, StepTuplet? Tuplet = null);
+public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitches, int? Velocity = null, StepTuplet? Tuplet = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DynamicValue? Loudness = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<StepNote>? Entries = null)
+{
+    /// <summary>The marks of the note with this pitch, or null when the step keeps none for it.</summary>
+    public StepNote? EntryFor(int pitch) => Entries?.FirstOrDefault(entry => entry.Pitch == pitch);
+
+    /// <summary>The step with every pitch moved; the marks of a note move with its pitch.</summary>
+    public PatternStep Moved(Func<int, int> move) => this with
+    {
+        Pitches = [.. Pitches.Select(move)],
+        Entries = Entries?.Select(entry => entry with { Pitch = move(entry.Pitch) }).ToList(),
+    };
+}
 
 /// <summary>
 /// The notes of a pattern: its length in ticks, whether it is a drum pattern, the scale and root it was written in (so it can be moved into the
@@ -121,9 +152,23 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
                 return "A pattern's notes must start one after the other, inside its length, with MIDI pitches 0 (lowest) to 127 (highest) and a velocity from 1 (softest) to 127 (loudest).";
             }
 
+            if (!AreMarksGood(step))
+            {
+                return "A pattern's loudness marks and note marks must be ones ScoreShaper knows.";
+            }
+
             previousStart = step.Start;
         }
 
         return "";
+    }
+
+    // The library file can be edited by hand, so what it says about the marks is checked too.
+    private static bool AreMarksGood(PatternStep step)
+    {
+        bool isLoudnessGood = step.Loudness is not { } loudness || Enum.IsDefined(loudness);
+        bool areEntriesGood = step.Entries is null || step.Entries.All(entry => entry is not null && Enum.IsDefined(entry.Accent)
+            && entry.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity));
+        return isLoudnessGood && areEntriesGood;
     }
 }

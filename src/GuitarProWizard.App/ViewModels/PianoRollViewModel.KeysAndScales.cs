@@ -371,9 +371,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Why the key and scale tools cannot run now, or "": no roll shown, a drum track (no keys or scales there, BR-GC19), or (for the tools that need one) no lit scale.</summary>
     private string RollKeyToolsRefusal(bool needsLitScale)
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return NoRollShown;
+            return refusal;
         }
 
         if (IsDrumTrack)

@@ -79,9 +79,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Shift+P, the Tools menu and Find a tool: the points of the pitch curves are hidden, or shown again. The curves stay; only the roll's picture changes.</summary>
     EditResult IRollViewHost.ToggleCurvePoints()
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         View.ShowCurvePoints = !View.ShowCurvePoints;
@@ -92,9 +92,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Show technique only (FR-Q31): the notes that carry it stay lit and the others step back; the song is not changed.</summary>
     EditResult IRollViewHost.HighlightTechnique(RollMark marks)
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         View.HighlightMarks = marks;

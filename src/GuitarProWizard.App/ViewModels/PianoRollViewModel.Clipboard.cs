@@ -89,7 +89,7 @@ public sealed partial class PianoRollViewModel
         }
 
         CopyNotes();
-        return ApplyKeyEdit(RollKeyEdits.Delete(Model, SelectedNotes(), KeyContext()));
+        return ApplyKeyEdit(RollKeyEdits.Delete(Model, SelectedNotes(), KeyContext(), "Cut"));
     }
 
     /// <summary>

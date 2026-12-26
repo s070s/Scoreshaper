@@ -14,12 +14,12 @@ public static class TempoTool
     internal const string TempoKey = "tempo";
     internal const string SameKey = "same";
 
-    private const int DefaultTempo = 120;
+    private const string DefaultTempo = "120";
 
     /// <summary>The settings of the window.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(TempoKey, "Tempo", DefaultTempo, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)
+        ToolField.Text(TempoKey, "Tempo", DefaultTempo, text => EditorSidePanel.TryReadTempo(text, out _) ? "" : EditorSidePanel.NoTempo)
             .Explained("Beats per minute (quarter notes), 20 to 400, from the start of the bar until the next tempo change.") with { ShownWhen = values => !values.Flag(SameKey) },
         ToolField.Toggle(SameKey, "Same as the bar before", false)
             .Explained("Takes the tempo off this bar, so it plays the tempo of the bar before. The first bar always has a tempo."),
@@ -29,7 +29,7 @@ public static class TempoTool
     public static IReadOnlyList<string> ForgottenKeys { get; } = [TempoKey, SameKey];
 
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
-        [(TempoKey, Math.Clamp((int)Math.Round(RollPlayLine.TempoAtStartOf(screen.Score, BarOf(screen))), (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo).ToString(CultureInfo.InvariantCulture))];
+        [(TempoKey, TextOf(RollPlayLine.TempoAtStartOf(screen.Score, BarOf(screen))))];
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
@@ -39,9 +39,24 @@ public static class TempoTool
             return screen.Apply(TempoCommand.Remove(bar));
         }
 
-        int tempo = values.Int(TempoKey);
-        return IsShownInGradualChange(screen.Score, bar, tempo) ? EditResult.Done([]) : screen.Apply(new TempoCommand(bar, tempo));
+        if (!EditorSidePanel.TryReadTempo(values.Text(TempoKey), out double tempo))
+        {
+            return EditResult.Refused(EditorSidePanel.NoTempo);
+        }
+
+        bool isLeftAsShown = IsShownInGradualChange(screen.Score, bar, tempo) || IsOddTempoLeftAlone(screen.Score, bar, tempo);
+        return isLeftAsShown ? EditResult.Done([]) : screen.Apply(new TempoCommand(bar, tempo));
     }
+
+    /// <summary>A song can play a tempo that cannot be typed (7 or 600). Taken over unchanged it stays as it is; the command refuses any other such number.</summary>
+    private static bool IsOddTempoLeftAlone(Score score, int bar, double typed)
+    {
+        bool isOutsideTheLimits = typed < TempoCommand.LowestTempo || typed > TempoCommand.HighestTempo;
+        return isOutsideTheLimits && TextOf(typed) == TextOf(RollPlayLine.TempoAtStartOf(score, bar));
+    }
+
+    /// <summary>A tempo as the side panel writes it.</summary>
+    private static string TextOf(double tempo) => tempo.ToString(EditorSidePanel.TempoFormat, CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Inside a gradual change the number shown for the bar is worked out, not written. Taking it over unchanged writes no mark, which would cut the
@@ -51,7 +66,7 @@ public static class TempoTool
     {
         var tempos = new TempoCurve(score);
         double start = tempos.BarStart(bar);
-        return tempos.IsGradualAt(start) && Math.Round(tempos.At(start)) == Math.Round(typed);
+        return tempos.IsGradualAt(start) && TextOf(tempos.At(start)) == TextOf(typed);
     }
 
     public static string Preview(EditorScreen screen, ToolValues values)
@@ -59,7 +74,9 @@ public static class TempoTool
         int bar = BarOf(screen);
         if (!values.Flag(SameKey))
         {
-            return $"Bar {bar + 1}: {values.Int(TempoKey)} beats per minute until the next tempo change.";
+            return EditorSidePanel.TryReadTempo(values.Text(TempoKey), out double tempo)
+                ? $"Bar {bar + 1}: {TextOf(tempo)} beats per minute until the next tempo change."
+                : EditorSidePanel.NoTempo;
         }
 
         if (bar == 0)
@@ -67,7 +84,7 @@ public static class TempoTool
             return "The first bar needs a tempo: untick Same as the bar before and type one.";
         }
 
-        return $"Bar {bar + 1}: the tempo of the bar before, {Math.Round(RollPlayLine.TempoAt(screen.Score, bar - 1))} beats per minute.";
+        return $"Bar {bar + 1}: the tempo of the bar before, {TextOf(RollPlayLine.TempoAt(screen.Score, bar - 1))} beats per minute.";
     }
 
     /// <summary>The cursor's bar, or the last bar when the cursor is at the end of the song.</summary>

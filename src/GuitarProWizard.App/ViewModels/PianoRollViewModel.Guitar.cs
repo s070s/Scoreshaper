@@ -111,9 +111,9 @@ public sealed partial class PianoRollViewModel : IRollViewHost
 
     EditResult IRollViewHost.SetTimeSelectionEnd(bool isStart)
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         long from = CursorTick();
@@ -127,15 +127,15 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         // No notes stay selected, so the arrow keys go on moving the cursor to the other end.
         host.ClearSelectionFromRoll();
         SetTimeSelection(range);
-        host.ShowNotice($"Time selection: {Model.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}");
+        host.ShowNotice($"Time selection: {Model!.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}");
         return EditResult.Done([]);
     }
 
     EditResult IRollViewHost.ChangeRowHeight(bool isTaller)
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         double middle = (RollViewport.RulerHeight + View.LaneTop) / 2;
@@ -148,9 +148,9 @@ public sealed partial class PianoRollViewModel : IRollViewHost
 
     EditResult IRollViewHost.ChangeLaneHeight(bool isTaller)
     {
-        if (Model is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         double height = editorSettings().RollLaneHeight;
@@ -170,11 +170,14 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         return EditResult.Done([]);
     }
 
+    /// <summary>What a tool of the roll asks before it runs: "" when the roll is on screen, else the sentence to show it.</summary>
+    private string RollRefusal() => RollShown.Refusal(Model, isShown);
+
     EditResult IRollViewHost.ToggleHideEmptyDrumRows()
     {
-        if (Model is null)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         if (!IsDrumTrack)

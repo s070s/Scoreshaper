@@ -314,12 +314,12 @@ public sealed partial class PianoRollViewModel
     /// <summary>A tap: the tempo shows at once, and is set on the bar of the first tap when the tapping has stopped for a moment.</summary>
     EditResult IRollViewHost.TapTempo()
     {
-        if (Model is null)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
-        int bar = Model.Time.BarAt(CursorTick());
+        int bar = Model!.Time.BarAt(CursorTick());
         if (tapTempo.Tap(Environment.TickCount64, bar, Model.Time.BeatTicks(bar)) is not { } tempo)
         {
             host.ShowNotice("Tap tempo: keep tapping T or the Tap button to the beat.");

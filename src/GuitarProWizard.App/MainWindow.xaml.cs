@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         BindEverywhereKeys();
         viewModel.PropertyChanged += OnViewModelChanged;
         viewModel.Editor.PropertyChanged += OnEditorChanged;
+        viewModel.Settings.PropertyChanged += OnBackupMinutesChanged;
         viewModel.ToastRequested += ResultsToast.Show;
         viewModel.ToastDismissRequested += ResultsToast.Dismiss;
         ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
@@ -103,6 +104,15 @@ public partial class MainWindow : Window
         // A drive may have been connected, or songs copied in, while another window was in front.
         Activated += (_, _) => viewModel.WindowActivated();
         ContentRendered += OnFirstRendered;
+    }
+
+    /// <summary>A new "Minutes between backups" counts at once for the song that is open; an empty name says that all settings are new (Reset all settings).</summary>
+    private void OnBackupMinutesChanged(object? sender, PropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.PropertyName is "" or nameof(SettingsViewModel.BackupMinutes))
+        {
+            viewModel.Editor.ApplyBackupInterval();
+        }
     }
 
     /// <summary>Full screen (the Editor's View menu): the window loses its frame and covers the screen; turned off, it gets its frame, size and state back.</summary>

@@ -23,7 +23,7 @@ public sealed partial class PianoRollViewModel
     private static readonly IReadOnlyList<(int Beats, int Unit)> RulerSignatures = [.. TimeSignatureCommand.Presets, (5, 4), (7, 8)];
 
     /// <summary>Opens the Shortcuts window with "Piano roll" typed, so it lists the roll's keys and mouse gestures.</summary>
-    EditResult IRollViewHost.ShowHelp() => OpenPopup(Model is null || !isShown ? NoRollShown : "", () => Dialogs.ShowShortcuts(EditorKeys.RollGroup));
+    EditResult IRollViewHost.ShowHelp() => OpenPopup(RollRefusal(), () => Dialogs.ShowShortcuts(EditorKeys.RollGroup));
 
     /// <summary>Opens the Editor's song dialog a moment later: the song that opens replaces the one this tool runs in.</summary>
     EditResult IRollViewHost.OpenSongInRoll()

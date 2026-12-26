@@ -76,9 +76,9 @@ public sealed partial class PianoRollViewModel
     /// <summary>Plays the chord the Stamp would place where the mouse last was on the grid (FR-B21), with the chord preview on or off.</summary>
     EditResult IRollViewHost.HearStampChord()
     {
-        if (Model is null || screen is null || !isShown)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         if (IsDrumTrack)

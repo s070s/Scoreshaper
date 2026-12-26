@@ -10,6 +10,10 @@ public sealed partial class EditorViewModel
 {
     private readonly EditorBackups backups = new(EditorBackups.DefaultFolder);
     private readonly DispatcherTimer backupTimer = new();
+
+    /// <summary>The minutes the timer was last set to.</summary>
+    private int timedMinutes;
+
     private string newSongId = Guid.NewGuid().ToString("N");
 
     /// <summary>A copy an edit spoiled while it was made is tried again this soon, not a whole interval later.</summary>
@@ -43,14 +47,33 @@ public sealed partial class EditorViewModel
         changedSinceBackup = false;
         backupWarning.AnotherSong();
         screen.History.Changed += () => changedSinceBackup = true;
-        backupTimer.Interval = EditorBackups.IntervalFor(backupMinutes());
+        TimeBackups(backupMinutes());
         backupTimer.Start();
+    }
+
+    /// <summary>The minutes setting may have changed: a running timer waits the new time from now on, not only after its old wait ends.</summary>
+    public void ApplyBackupInterval()
+    {
+        int minutes = backupMinutes();
+        // A new interval starts the wait again, so the same number of minutes leaves the timer alone.
+        if (!backupTimer.IsEnabled || minutes == timedMinutes)
+        {
+            return;
+        }
+
+        TimeBackups(minutes);
+    }
+
+    private void TimeBackups(int minutes)
+    {
+        timedMinutes = minutes;
+        backupTimer.Interval = EditorBackups.IntervalFor(minutes);
     }
 
     private void OnBackupTick()
     {
-        // The setting may have changed since the last tick.
-        backupTimer.Interval = EditorBackups.IntervalFor(backupMinutes());
+        // A tick after a spoiled copy comes sooner; the next one waits the setting's time again.
+        TimeBackups(backupMinutes());
         if (isMakingBackup || isMakingFiles || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
         {
             return;

@@ -177,8 +177,8 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    /// <summary>True while the roll shows the track as drum rows: a drum track, or a track on MIDI channel 10 (BR-GC28). Set when the notes are read.</summary>
-    private bool IsDrumTrack => View.DrumRows is not null;
+    /// <summary>True when the roll shows its track as drum rows: a drum track, or a track on MIDI channel 10 (BR-GC28). Asked of the song, also while the roll is hidden.</summary>
+    private bool IsDrumTrack => screen is not null && RollShown.IsDrumTrack(screen.Score, ModelTrack, StaffIndex);
 
     /// <summary>True from a press to the end of its drag; the keys then cancel it or play.</summary>
     public bool IsGestureActive => gestures?.IsActive == true || rulerDrag.IsActive || IsLaneActive || IsExtrasActive;

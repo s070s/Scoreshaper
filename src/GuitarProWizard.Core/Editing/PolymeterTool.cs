@@ -116,8 +116,8 @@ public static class PolymeterTool
         return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span, drawn);
     }
 
-    /// <summary>The pitches of each step of the cycle (null = a rest), or null with the sentence that says why there is no cycle.</summary>
-    private static int[]?[]? Cycle(EditorScreen screen, GeneratorSpan span, ToolValues values, int stepTicks, out string problem)
+    /// <summary>The hit of each step of the cycle (null = a rest; only its notes and their marks count), or null with the sentence that says why there is no cycle.</summary>
+    private static PatternStep?[]? Cycle(EditorScreen screen, GeneratorSpan span, ToolValues values, int stepTicks, out string problem)
     {
         int length = values.Int(CycleKey);
         string source = values.Text(SourceKey);
@@ -146,7 +146,7 @@ public static class PolymeterTool
             return null;
         }
 
-        return [.. hits.Select(hit => hit ? sound : null)];
+        return [.. hits.Select(hit => hit ? new PatternStep(0, 0, sound) : null)];
     }
 
     /// <summary>The drum sound (drum track) or the pitch the hits play; 0 and the sentence when the track cannot play it.</summary>
@@ -175,7 +175,7 @@ public static class PolymeterTool
     }
 
     /// <summary>The first steps of the first selected bar: a step has the notes that start on it (a start between two steps goes to the nearer step); the rest are misses.</summary>
-    private static int[]?[]? SelectedCycle(EditorScreen screen, GeneratorSpan span, int length, int stepTicks, out string problem)
+    private static PatternStep?[]? SelectedCycle(EditorScreen screen, GeneratorSpan span, int length, int stepTicks, out string problem)
     {
         var captured = OstinatoTool.BarMotif(screen, span, out problem);
         if (captured is null)
@@ -183,14 +183,14 @@ public static class PolymeterTool
             return null;
         }
 
-        var cycle = new int[length][];
+        var cycle = new PatternStep?[length];
         // A rest inside a tuplet is a miss like any rest.
         foreach (var step in captured.Steps.Where(step => step.Pitches.Count > 0))
         {
             int index = (int)Math.Round((double)step.Start / stepTicks);
             if (index < length)
             {
-                cycle[index] ??= [.. step.Pitches];
+                cycle[index] ??= step;
             }
         }
 
@@ -198,7 +198,7 @@ public static class PolymeterTool
     }
 
     /// <summary>A note for each hit of the cycle, which runs on across the bar lines, one step long and cut short at the end of its bar.</summary>
-    private static List<PatternStep> CycleNotes(IReadOnlyList<int> barTicks, int stepTicks, int[]?[] cycle)
+    private static List<PatternStep> CycleNotes(IReadOnlyList<int> barTicks, int stepTicks, PatternStep?[] cycle)
     {
         var notes = new List<PatternStep>();
         int barStart = 0;
@@ -207,9 +207,9 @@ public static class PolymeterTool
         {
             for (int start = barStart; start < barStart + ticks; start += stepTicks, step++)
             {
-                if (cycle[step % cycle.Length] is { } pitches)
+                if (cycle[step % cycle.Length] is { } hit)
                 {
-                    notes.Add(new PatternStep(start, Math.Min(stepTicks, barStart + ticks - start), pitches));
+                    notes.Add(hit with { Start = start, Length = Math.Min(stepTicks, barStart + ticks - start), Tuplet = null });
                 }
             }
 

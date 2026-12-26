@@ -14,6 +14,17 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class PatternCapture
 {
+    /// <summary>The marks a pattern cannot hold, named after saving.</summary>
+    private static readonly (string One, string Many, Func<Note, bool> IsOn)[] UnheldMarks =
+    [
+        ("bend", "bends", note => note.HasBend),
+        ("slide", "slides", note => note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None),
+        ("hammer-on", "hammer-ons", note => note.IsHammerPullOrigin),
+        ("harmonic", "harmonics", note => note.IsHarmonic),
+        ("trill", "trills", note => note.IsTrill),
+        ("vibrato", "vibratos", note => note.Vibrato != VibratoType.None),
+    ];
+
     /// <summary>A selected beat with the notes taken from it and the song ticks where it starts and ends.</summary>
     private sealed record Chosen(Beat Beat, List<Note> Kept, int Start, int End);
 
@@ -37,8 +48,7 @@ public static class PatternCapture
             // A grace note takes no time, so it is no step of a pattern.
             if (beat.GraceType == GraceType.None)
             {
-                bool isWhole = place.Any(item => item.IsWholeBeat);
-                beats.Add(Choose(beat, [.. beat.Notes.Where(note => isWhole || place.Any(item => item.NoteKey == Selection.NoteKey(note)))]));
+                beats.Add(Choose(beat, KeptNotes(beat, place)));
             }
         }
 
@@ -80,6 +90,26 @@ public static class PatternCapture
         return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, key.Scale.Name, steps);
     }
 
+    /// <summary>"Left out: 3 bends, 2 slides." for the marks of the selected notes that a pattern cannot hold, or "" when it holds them all.</summary>
+    public static string LeftOutSentence(Score score, IReadOnlyList<SelectedItem> items)
+    {
+        var notes = items.GroupBy(item => item.Position)
+            .SelectMany(place => Selection.Find(score, place.Key) is { GraceType: GraceType.None } beat ? KeptNotes(beat, place) : [])
+            .ToList();
+        var counted = UnheldMarks
+            .Select(mark => (Count: notes.Count(mark.IsOn), mark.One, mark.Many))
+            .Where(mark => mark.Count > 0)
+            .Select(mark => $"{mark.Count} {(mark.Count == 1 ? mark.One : mark.Many)}")
+            .ToList();
+        return counted.Count == 0 ? "" : $"Left out: {string.Join(", ", counted)}.";
+    }
+
+    private static List<Note> KeptNotes(Beat beat, IEnumerable<SelectedItem> place)
+    {
+        bool isWhole = place.Any(item => item.IsWholeBeat);
+        return [.. beat.Notes.Where(note => isWhole || place.Any(item => item.NoteKey == Selection.NoteKey(note)))];
+    }
+
     /// <summary>The beat with its written place in the song. The stand-in beat of an empty bar counts as the whole bar.</summary>
     private static Chosen Choose(Beat beat, List<Note> kept)
     {
@@ -118,6 +148,8 @@ public static class PatternCapture
     private static string AddSteps(List<PatternStep> steps, List<Chosen> beats, Dictionary<Beat, List<Beat>> groups)
     {
         int origin = beats[0].Start;
+        // Music that is forte throughout has no loudness marks: it takes the loudness of the place it goes to.
+        bool keepsLoudness = beats.Any(chosen => chosen.Kept.Count > 0 && chosen.Beat.Dynamics != DynamicValue.F);
         Beat? last = null;
         foreach (var chosen in beats.Where(chosen => chosen.Kept.Count > 0 || groups.ContainsKey(chosen.Beat)))
         {
@@ -126,7 +158,9 @@ public static class PatternCapture
             if (!ContinuesLast(steps, chosen, start, pitches))
             {
                 var velocities = chosen.Kept.Select(note => NotePerformances.Get(note)?.Velocity).OfType<int>().ToList();
-                steps.Add(new PatternStep(start, chosen.End - chosen.Start, pitches, velocities.Count > 0 ? velocities.Max() : null, TupletOf(chosen.Beat)));
+                DynamicValue? loudness = keepsLoudness && pitches.Count > 0 ? chosen.Beat.Dynamics : null;
+                steps.Add(new PatternStep(start, chosen.End - chosen.Start, pitches, velocities.Count > 0 ? velocities.Max() : null, TupletOf(chosen.Beat),
+                    loudness, EntriesOf(chosen.Kept)));
             }
             else if (!TryJoin(steps, chosen.End - origin, last!, chosen.Beat, groups))
             {
@@ -138,6 +172,47 @@ public static class PatternCapture
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// One entry for each pitch of the beat (of two notes with one pitch the louder one), or null when the step's own velocity says all there is: no note has a mark
+    /// and all have the same velocity.
+    /// </summary>
+    private static List<StepNote>? EntriesOf(List<Note> notes)
+    {
+        var entries = notes.GroupBy(note => MusicReader.SoundingPitch(note))
+            .OrderBy(samePitch => samePitch.Key)
+            .Select(samePitch => EntryOf(samePitch.MaxBy(StrengthOf)!))
+            .ToList();
+        bool hasMarks = entries.Any(entry => entry with { Velocity = null } != new StepNote(entry.Pitch));
+        bool hasOwnVelocities = entries.Select(entry => entry.Velocity).Distinct().Count() > 1;
+        return hasMarks || hasOwnVelocities ? entries : null;
+    }
+
+    // A higher exact velocity is louder; without one an accent is louder and a ghost note softer.
+    private static (int Velocity, int Mark) StrengthOf(Note note) =>
+        (NotePerformances.Get(note)?.Velocity ?? 0, (int)note.Accentuated - (note.IsGhost ? 1 : 0));
+
+    private static StepNote EntryOf(Note note) => new(MusicReader.SoundingPitch(note), DrumIdOf(note), NotePerformances.Get(note)?.Velocity,
+        note.IsGhost, note.Accentuated, note.IsDead, note.IsPalmMute, note.IsLetRing, note.IsStaccato);
+
+    /// <summary>The id of the note's drum when it is not the number the drum plays (a half-open hi-hat, a rim shot), else null.</summary>
+    private static int? DrumIdOf(Note note)
+    {
+        if (!note.IsPercussion)
+        {
+            return null;
+        }
+
+        var drums = note.Beat.Voice.Bar.Staff.Track.PercussionArticulations;
+        int index = (int)note.PercussionArticulation;
+        if (index < 0 || index >= drums.Count)
+        {
+            return null;
+        }
+
+        int id = (int)drums[index].Id;
+        return id == (int)drums[index].OutputMidiNumber ? null : id;
     }
 
     private static bool ContinuesLast(List<PatternStep> steps, Chosen chosen, int start, List<int> pitches) =>

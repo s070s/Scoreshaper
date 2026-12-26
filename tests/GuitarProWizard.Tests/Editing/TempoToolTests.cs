@@ -150,13 +150,57 @@ public class TempoToolTests
         Assert.Equal(1, screen.History.UndoSteps);
     }
 
+    private static EditorScreen OpenAt(double tempo, int cursorBar = 0)
+    {
+        var screen = Open();
+        var marks = screen.Score.MasterBars[0].TempoAutomations;
+        marks.Clear();
+        marks.Add(Mark(tempo, 0));
+        screen.Cursor.GoToBar(cursorBar);
+        return screen;
+    }
+
+    [Fact]
+    public void TempoWindow_OpensWithTheDecimalsOfTheSong_AndOkKeepsThem()
+    {
+        var screen = OpenAt(92.5);
+        var tool = Tool("tempo");
+
+        Assert.Equal([("tempo", "92.5")], tool.StartWith!(screen));
+        Assert.Equal("Bar 1: 92.5 beats per minute until the next tempo change.", tool.Preview!(screen, Values("tempo", ("tempo", "92.5"))));
+        Assert.True(tool.Run(screen, Values("tempo", ("tempo", "92.5"))).Success);
+        Assert.Equal(92.5, screen.Score.MasterBars[0].TempoAutomations.Single().Value);
+        Assert.True(tool.Run(screen, Values("tempo", ("tempo", "101,25"))).Success);
+        Assert.Equal(101.25, screen.Score.MasterBars[0].TempoAutomations.Single().Value);
+    }
+
+    [Theory]
+    [InlineData(18, 0)]
+    [InlineData(12, 2)]
+    public void TempoWindow_ATempoOutsideTheLimits_IsShownAsItIs_AndOkWritesNothing(double tempo, int cursorBar)
+    {
+        var screen = OpenAt(tempo, cursorBar);
+        var tool = Tool("tempo");
+        string shown = tempo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal([("tempo", shown)], tool.StartWith!(screen));
+        Assert.True(tool.Run(screen, Values("tempo", ("tempo", shown))).Success);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(tempo, screen.Score.MasterBars[0].TempoAutomations.Single().Value);
+        Assert.Equal(cursorBar == 0 ? 1 : 0, screen.Score.MasterBars[cursorBar].TempoAutomations.Count);
+
+        var refused = tool.Run(screen, Values("tempo", ("tempo", "19")));
+        Assert.Equal("A tempo goes from 20 to 400 beats per minute.", refused.Message);
+    }
+
     [Fact]
     public void TempoWindow_HasTheNumberAndSameAsTheBarBefore_WithNoKeyOfItsOwnBesideCtrlM()
     {
         var fields = Tool("tempo").Fields;
 
         Assert.Equal(["Tempo", "Same as the bar before"], fields.Select(field => field.Label));
-        Assert.Equal((20, 400), (fields[0].Min, fields[0].Max));
+        // A text box, so that a tempo with decimals can be typed; the Tempo command holds the limits.
+        Assert.Equal(ToolFieldKind.Text, fields[0].Kind);
         Assert.All(fields, field => Assert.Equal("", field.Problem(field.Default)));
         Assert.Equal("Ctrl+M", EditorKeys.ShortcutOf(EditorAction.Tempo));
         Assert.False(EditorKeys.HasKey(Tool("tempo-ramp").Key));

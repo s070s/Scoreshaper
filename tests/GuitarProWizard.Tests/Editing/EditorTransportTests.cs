@@ -556,6 +556,69 @@ public class EditorTransportTests : IDisposable
         Assert.NotNull(transport.EntrySound(EditorAction.Fret, null));
     }
 
+    private const string TwoBars = ":4 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 |";
+
+    private static byte[]? SoundOfVoice(EditorScreen screen, int bar, int voice) =>
+        EditorPlayback.PreviewMidi(screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats.First(beat => beat.Notes.Count > 0));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void EntrySound_ANoteThatMakesANewVoice_IsTheTypedOne(int beatsAlong)
+    {
+        var (screen, transport) = Open(TwoBars);
+        screen.Cursor.GoToBar(0);
+        for (int beat = 0; beat < beatsAlong; beat++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        screen.Cursor.SetVoice(2);
+        var before = screen.Cursor.Position;
+        Assert.True(screen.Entry.TypeFret(7).Success);
+
+        Assert.Equal(SoundOfVoice(screen, 0, 1), transport.EntrySound(EditorAction.Fret, before));
+    }
+
+    [Fact]
+    public void EntrySound_ANoteInVoiceTwoAtTheEndOfTheSong_IsHeard()
+    {
+        var (screen, transport) = Open(TwoBars);
+        screen.Cursor.GoToBar(1);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        screen.Cursor.SetVoice(2);
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.True(screen.Entry.TypeFret(7).Success);
+
+        var sound = transport.EntrySound(EditorAction.Fret, null);
+
+        Assert.NotNull(sound);
+        Assert.Equal(SoundOfVoice(screen, 2, 1), sound);
+    }
+
+    [Fact]
+    public void EntrySound_AChangeInAnotherBarAfterAnEntry_IsTheSoundOfThatBar()
+    {
+        var (screen, transport) = Open(TwoBars);
+        screen.Cursor.GoToBar(0);
+        Assert.True(screen.Entry.TypeFret(7).Success);
+        screen.Cursor.GoToBar(1);
+
+        Assert.Equal(SoundOfVoice(screen, 1, 0), transport.EntrySound(EditorAction.Fret, screen.Cursor.Position));
+    }
+
+    [Fact]
+    public void EntrySound_AfterADrumHitIsTakenOff_IsWhatStaysOnTheBeat()
+    {
+        var (screen, transport) = Open("\\track \"Drums\" \\instrument percussion :4 36 42 38 46 | (36 42) 42 38 42 |");
+        screen.Cursor.GoToBar(1);
+        var before = screen.Cursor.Position!;
+        Assert.True(screen.Apply(new RemoveDrumHitCommand(before, 42)).Success);
+
+        Assert.Equal(SoundOfVoice(screen, 1, 0), transport.EntrySound(EditorAction.EnterNote, before));
+    }
+
     [Fact]
     public void AnEditWhilePlayingStopsThePlayingAndTellsTheWindow()
     {

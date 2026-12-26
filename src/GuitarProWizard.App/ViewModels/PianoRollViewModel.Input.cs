@@ -179,9 +179,9 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.ToggleComputerKeyboard()
     {
-        if (Model is null)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         isKeyboardPiano = !isKeyboardPiano;
@@ -195,9 +195,9 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.ToggleKeyboardEntry()
     {
-        if (Model is null)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         EntersKeyboardNotes = !EntersKeyboardNotes;
@@ -218,9 +218,9 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.MergeMidiFile()
     {
-        if (Model is null)
+        if (RollRefusal() is { Length: > 0 } refusal)
         {
-            return EditResult.Refused(NoRollShown);
+            return EditResult.Refused(refusal);
         }
 
         string? path = Dialogs.PickMidiFile(MergeTitle);

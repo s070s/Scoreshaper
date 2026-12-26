@@ -203,6 +203,17 @@ public class PianoRollKeyEditTests
     }
 
     [Fact]
+    public void Delete_ForACut_IsNamedCutInTheUndoText()
+    {
+        var rig = new Rig(ThreeNotes);
+
+        var edit = RollKeyEdits.Delete(rig.Model, [rig.ItemAt(0, FretThreeOnA)], rig.Context, "Cut");
+
+        Assert.Equal("Cut", edit.Command!.Description);
+        Assert.Contains("RollKeyEdits.Delete(Model, SelectedNotes(), KeyContext(), \"Cut\")", AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs"));
+    }
+
+    [Fact]
     public void Delete_RemovesTheSelectedNotes_InOneUndoStep()
     {
         var rig = new Rig(ThreeNotes);

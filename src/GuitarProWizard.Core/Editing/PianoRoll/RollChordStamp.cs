@@ -27,8 +27,8 @@ public static class RollChordStamp
 {
     private const int FirstOctaveNumber = -1;
 
-    /// <summary>The power chord (root and fifth): not in the Chord builder's list, so only the stamp offers it.</summary>
-    public static ChordQuality Power { get; } = new("Power", "5", "5", false, [0, 7]);
+    /// <summary>The power chord (root and fifth): not in the Chord builder's list, so the stamp offers it beside that list.</summary>
+    public static ChordQuality Power => ChordQualities.Power;
 
     /// <summary>The chord types the stamp offers: the Chord builder's list, in its order.</summary>
     public static IReadOnlyList<ChordQuality> Types { get; } = ChordQualities.All;

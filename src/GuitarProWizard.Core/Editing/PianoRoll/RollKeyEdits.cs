@@ -88,8 +88,8 @@ public static class RollKeyEdits
         return notes.Count == 0 ? RollKeyEdit.Nothing : Move(model, notes, context, 0, semitones);
     }
 
-    /// <summary>Delete takes the selected notes out (FR-E16); with nothing selected it does nothing (BR-GE18).</summary>
-    public static RollKeyEdit Delete(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context)
+    /// <summary>Delete takes the selected notes out (FR-E16); with nothing selected it does nothing (BR-GE18). A cut gives its own name for the undo text.</summary>
+    public static RollKeyEdit Delete(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, string name = "Delete notes")
     {
         var notes = SelectedNotes(model, selection);
         if (notes.Count == 0)
@@ -97,7 +97,7 @@ public static class RollKeyEdits
             return RollKeyEdit.Nothing;
         }
 
-        var command = NewCommand(context, notes.Select(note => note.Item).ToList(), [], "Delete notes");
+        var command = NewCommand(context, notes.Select(note => note.Item).ToList(), [], name);
         return new RollKeyEdit(command, "");
     }
 

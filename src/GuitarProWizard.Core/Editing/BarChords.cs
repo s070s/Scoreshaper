@@ -15,9 +15,6 @@ namespace GuitarProWizard.Core.Editing;
 public static partial class BarChords
 {
     private const string NoChordWord = "-";
-    // A power chord such as "E5": the root and the fifth.
-    private const string PowerChordSuffix = "5";
-    private const string PowerChordQuality = "Major";
     private const int OctaveForParsing = 4;
     private const int NotesOfANumeralScale = 7;
 
@@ -64,10 +61,8 @@ public static partial class BarChords
             return null;
         }
 
-        bool isPowerChord = extras.Kind == PowerChordSuffix;
-        var quality = isPowerChord ? ChordQualities.Find(PowerChordQuality) : NameQuality(extras.Kind);
-        var spec = SpecOf(root, quality, extras, BassOf(match.Groups[3]));
-        return isPowerChord && spec is not null ? spec with { OmitThird = true } : spec;
+        var quality = NameQuality(extras.Kind);
+        return SpecOf(root, quality, extras, BassOf(match.Groups[3]));
     }
 
     private static ChordSpec? ParseRoman(string? name, int keyClass, IReadOnlyList<int> degreeSteps)
@@ -114,8 +109,8 @@ public static partial class BarChords
             return ChordToken.NoChordToken;
         }
 
-        // The chord rows have no place for a left-out tone or for the bass of a numeral, so such a word stays typed text.
-        if (Parse(text, 0) is not { } spec || spec.OmitRoot || spec.OmitThird || spec.OmitFifth)
+        // The chord rows have no choice for a power chord, a left-out tone or the bass of a numeral, so such a word stays typed text.
+        if (Parse(text, 0) is not { } spec || spec.Quality == ChordQualities.Power || spec.OmitRoot || spec.OmitThird || spec.OmitFifth)
         {
             return null;
         }
@@ -136,7 +131,8 @@ public static partial class BarChords
     }
 
     private static ChordQuality? NameQuality(string suffix) =>
-        ChordQualities.All.FirstOrDefault(kind => kind.Suffix == suffix) ?? ChordQualities.Find(Aliases.FirstOrDefault(alias => alias.Written == suffix).Quality);
+        suffix == ChordQualities.Power.Suffix ? ChordQualities.Power
+        : ChordQualities.All.FirstOrDefault(kind => kind.Suffix == suffix) ?? ChordQualities.Find(Aliases.FirstOrDefault(alias => alias.Written == suffix).Quality);
 
     private static ChordQuality? RomanQuality(bool isSmall, string suffix) =>
         ChordQualities.All.FirstOrDefault(kind => kind.IsMinor == isSmall && kind.RomanSuffix == suffix);

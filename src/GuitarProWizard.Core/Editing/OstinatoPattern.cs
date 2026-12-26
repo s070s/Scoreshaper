@@ -48,5 +48,5 @@ public static class OstinatoPattern
     }
 
     private static PatternStep Move(PatternStep step, ScaleChoice key, int scaleSteps) =>
-        step with { Pitches = [.. step.Pitches.Select(pitch => DiatonicStep.Step(pitch, key, scaleSteps, OutsideDirection.Up))] };
+        step.Moved(pitch => DiatonicStep.Step(pitch, key, scaleSteps, OutsideDirection.Up));
 }

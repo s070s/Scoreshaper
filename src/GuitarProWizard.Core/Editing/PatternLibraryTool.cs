@@ -101,7 +101,14 @@ public static class PatternLibraryTool
             MoveAction => Store.Move(PatternKinds.Notes, name, values.Text(FolderKey)),
             _ => Store.Delete(PatternKinds.Notes, name),
         };
-        return problem.Length > 0 ? EditResult.Refused(problem) : new EditResult(true, DoneSentence(action, values), []);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        // A save says which marks of the music a pattern cannot hold.
+        string leftOut = action == SaveAction ? PatternCapture.LeftOutSentence(screen.Score, screen.Selection.Items) : "";
+        return new EditResult(true, $"{DoneSentence(action, values)} {leftOut}".TrimEnd(), []);
     }
 
     /// <summary>The sentence that tells the user a library change worked (the song does not change, so nothing else shows it).</summary>

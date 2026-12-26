@@ -143,7 +143,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             var indexes = new List<int>();
             foreach (int sound in step.Pitches)
             {
-                int index = DrumKit.IndexOf(staff, sound);
+                int index = DrumIndexOf(staff, sound, step.EntryFor(sound)?.Drum);
                 if (index < 0)
                 {
                     return null;
@@ -153,6 +153,13 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             }
 
             return indexes;
+        }
+
+        /// <summary>The drum with the saved id and number first (a rim shot), else the plain drum of the number.</summary>
+        private static int DrumIndexOf(Staff staff, int sound, int? drum)
+        {
+            int saved = staff.Track.PercussionArticulations.ToList().FindIndex(entry => (int)entry.Id == drum && (int)entry.OutputMidiNumber == sound);
+            return saved >= 0 ? saved : DrumKit.IndexOf(staff, sound);
         }
 
         private string Segment(List<(PatternStep Step, int Length, IReadOnlyList<int>? Pitches)> steps, int from, int to, int group, out List<ClipBeat> beats)
@@ -203,19 +210,38 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
 
         private ClipBeat NoteBeat(PatternStep step, IReadOnlyList<int> pitches, (int Ticks, Duration Duration, int Dots) piece)
         {
-            var beat = new Beat { Duration = piece.Duration, Dots = piece.Dots, Dynamics = cursor.Dynamics };
+            var loudness = step.Loudness ?? cursor.Dynamics;
+            var beat = new Beat { Duration = piece.Duration, Dots = piece.Dots, Dynamics = loudness };
             for (int index = 0; index < pitches.Count; index++)
             {
                 var note = cursor.Voice.Bar.Staff.IsPercussion ? new Note { PercussionArticulation = pitches[index] } : new Note { String = index + 1, Fret = 0 };
-                note.Dynamics = cursor.Dynamics;
+                note.Dynamics = loudness;
                 beat.AddNote(note);
-                if (step.Velocity is { } velocity)
+                // The pitches written here are in the order of the step's own pitches, which the marks are found by.
+                var entry = step.EntryFor(step.Pitches[index]);
+                GiveMarks(note, entry);
+                if ((entry is null ? step.Velocity : entry.Velocity) is { } velocity)
                 {
                     NotePerformances.Set(note, new NotePerformance(Velocity: velocity));
                 }
             }
 
             return new ClipBeat(beat, [.. pitches]);
+        }
+
+        private static void GiveMarks(Note note, StepNote? entry)
+        {
+            if (entry is null)
+            {
+                return;
+            }
+
+            note.IsGhost = entry.Ghost;
+            note.Accentuated = entry.Accent;
+            note.IsDead = entry.Muted;
+            note.IsPalmMute = entry.PalmMute;
+            note.IsLetRing = entry.LetRing;
+            note.IsStaccato = entry.Staccato;
         }
     }
 }
