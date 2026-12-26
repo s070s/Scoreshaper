@@ -204,6 +204,7 @@ Editing
 - The guide lists the keys that do something else than in Guitar Pro 8.
 - Screen readers read the rows of the chord, scale, drum kit, song check and tempo lists by name.
 - The harmonic tools say when a note keeps its pitch, and that taking a harmonic off leaves it on its fret.
+- Saving a tuning under a name that exists asks before it replaces the old one.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -416,6 +417,12 @@ Files
 - The window no longer stops while a slow or missing network folder is checked: the Start page says "Looking for the folder…" until the answer is there.
 - Watch folder keeps your open songs and the chosen row, brings its report up to date at most every half minute, and makes a deleted report folder again; open songs also stay open after a run.
 - Error messages say what to try and how to write to me, and the licence and quick start say correctly when a song file is changed.
+- Changes made in the Editor while the app waits for a run to stop before closing are no longer lost: the app asks about them.
+- In the results, a song with one new file opens that file, and MusicXML and text tab results can be opened too.
+- Undo after Delete results shows its progress and can be stopped, and no run can start until it ends.
+- Move chosen songs and Run again and replace are greyed after another songs folder is chosen.
+- Selecting several parts no longer leaves joined MIDI files behind; the file is written when you drag or copy, and sets from different songs get different names.
+- The quick start says to extract the whole folder, so that the sounds are found.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
