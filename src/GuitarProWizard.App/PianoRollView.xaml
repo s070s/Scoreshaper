@@ -228,6 +228,8 @@
                ViewportSize="{Binding HorizontalPage}" SmallChange="960" LargeChange="{Binding HorizontalPage}" Focusable="False" AutomationProperties.Name="Scroll the piano roll sideways" />
     <TextBlock x:Name="RollStatusText" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding StatusText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
                AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Piano roll status: {0}'}" />
+    <!-- The guessed key, spoken when it lights the scale; the status line also holds hover hints, so it is not announced as a whole. -->
+    <TextBlock Grid.Row="3" Text="{Binding SpokenKeyGuess}" Width="1" Height="1" Opacity="0" IsHitTestVisible="False" local:LiveText.Announces="True" />
     <!-- The MIDI input light (FR-N15): lit for a moment when a MIDI keyboard plays; the tooltip names the keyboard. A Label carries the name, because a
          shape alone is not seen by screen readers and UI Automation. -->
     <Label Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Padding="0" Margin="0,4,6,0" HorizontalAlignment="Right" VerticalAlignment="Center"

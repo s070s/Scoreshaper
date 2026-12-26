@@ -9,8 +9,8 @@ public interface IPianoRollHost
     /// <summary>The length of a note the Pencil adds by a click: the Editor's current note length, in ticks.</summary>
     int PencilTicks { get; }
 
-    /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. A refusal is shown in the Editor's message line.</summary>
-    void ApplyRollEdit(RollChangeCommand command);
+    /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. False when it was refused; the refusal is shown in the Editor's message line.</summary>
+    bool ApplyRollEdit(RollChangeCommand command);
 
     /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollVelocity(SetVelocitiesCommand command);
@@ -77,10 +77,10 @@ public interface IPianoRollHost
     /// <summary>Runs one of the roll's own lines for a tool (Q: Quantize selected notes, Shift+Q: its settings, G and Shift+G for Strum) as the line of the note menu does.</summary>
     void RunRollTool(EditorAction action);
 
-    /// <summary>A key of the Editor pressed while the roll has the keyboard (Space plays during a drag). False when it is not one of the Editor's keys.</summary>
-    bool PressKey(string keyName, bool ctrl, bool shift);
-
-    /// <summary>The same with Alt, which a person's own key may use.</summary>
+    /// <summary>
+    /// A key the person really pressed while the roll has the keyboard (Space plays during a drag), with Alt, which a person's own key may use. False when
+    /// it is not one of the Editor's keys. To run an action use <see cref="RunEditorAction"/>: its key may be another one.
+    /// </summary>
     bool PressKey(string keyName, bool ctrl, bool shift, bool alt);
 
     /// <summary>True when the Editor's play line is drawn as the whole sounding bar, not a thin line (the Editor's setting, FR-M18).</summary>
@@ -118,7 +118,7 @@ public interface IPianoRollHost
     /// <summary>Applies the tempo a tap tempo worked out as one undo step, the way the Editor applies its own Tempo (FR-M23).</summary>
     void ApplyRollTempo(TempoCommand command);
 
-    /// <summary>Runs one of the Editor's own play actions (follow, play the selection, metronome, count-in, speed, tempo) as its key does.</summary>
+    /// <summary>Runs one of the Editor's own actions (the play actions, the cursor moves, Paste) as its key does, whatever key that is.</summary>
     void RunEditorAction(EditorAction action);
 
     /// <summary>Whether a play option (loop, metronome, count-in) is on, for the check mark of its menu line.</summary>

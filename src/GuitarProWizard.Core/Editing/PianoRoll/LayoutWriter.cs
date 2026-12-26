@@ -16,6 +16,10 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     private double nextBeatId = firstBeatId;
     private List<Beat> lastBuilt = [];
+
+    /// <summary>The harmonics the written notes lost, for the notice line.</summary>
+    public HarmonicLosses Harmonics { get; } = new();
+
     private long[]? latestEndUpTo;
 
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
@@ -552,7 +556,11 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         note.IsTieDestination = !opensChain;
         note.TieOrigin = null;
         note.TieDestination = null;
-        PlaceNote(staff, note, planned);
+        if (PlaceNote(staff, note, planned))
+        {
+            Harmonics.Count(planned.Note);
+        }
+
         // A note that something cut short keeps the start of its bend; the bend of a changed note is cut where the change is made.
         bool isCutShort = opensChain && planned.IsAsRead && planned.Note.Pieces!.Count == 1 && planned.Note.SoundTicks < planned.ReadSoundTicks;
         if (isCutShort)
@@ -637,8 +645,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// <summary>
     /// Gives the note its string and fret (or written pitch, or drum). A note that moved loses a harmonic: its sound would no longer be the pitch asked
     /// for. A copy from a track of another kind counts as moved, and so does every copy into a track without strings: its kit or transposition may differ.
+    /// True when a harmonic was taken off.
     /// </summary>
-    internal static void PlaceNote(Staff staff, Note note, BeatNote planned)
+    internal static bool PlaceNote(Staff staff, Note note, BeatNote planned)
     {
         var placed = planned.Note;
         // The same string number in a staff with another tuning may need another fret for the same pitch, so a different fret counts as a move too.
@@ -647,7 +656,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             || (staff.IsStringed && ((int)placed.Template.String != planned.StringNumber || (int)placed.Template.Fret != planned.Fret));
         if (!moved)
         {
-            return;
+            return false;
         }
 
         StaffPitch.ShiftTrill(note, placed.Pitch - (placed.TemplatePitch ?? placed.Pitch));
@@ -667,7 +676,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             StaffPitch.SetUnstringedPitch(note, staff, placed.Pitch);
         }
 
+        bool hadHarmonic = note.HarmonicType != HarmonicType.None;
         note.HarmonicType = HarmonicType.None;
         note.HarmonicValue = 0;
+        return hadHarmonic;
     }
 }

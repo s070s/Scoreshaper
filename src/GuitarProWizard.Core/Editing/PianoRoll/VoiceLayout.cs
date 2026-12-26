@@ -213,7 +213,8 @@ public sealed class VoiceLayout
         }
 
         var linked = RollTechniqueKeeper.Linked(voices);
-        string problem = RollRetune.Write(staff, changes, planner.Beats);
+        var harmonics = new HarmonicLosses();
+        string problem = RollRetune.Write(staff, changes, planner.Beats, harmonics);
         if (problem.Length > 0)
         {
             return Failure(problem);
@@ -221,7 +222,7 @@ public sealed class VoiceLayout
 
         var barsToFinish = voices.Select(voice => voice.Bar).ToList();
         BarRules.Finish(barsToFinish);
-        Notice = RollTechniqueKeeper.Dropped(linked);
+        Notice = NoticeOf(linked, harmonics);
         NoteCommand.RefreshBars(barsToFinish);
         var placed = changes.Select(change => new PlacedResult(change.Note, BeatPosition.Of(change.First.Beat), Selection.NoteKey(change.First))).ToList();
         return new LayoutWriteResult(true, "", barIndexes, placed);
@@ -462,12 +463,15 @@ public sealed class VoiceLayout
         else
         {
             // Finishing took the mark off every hammer-on or slide that has no note after it on its string now (FR-Q33, BR-GB46).
-            Notice = RollTechniqueKeeper.Dropped(linked);
+            Notice = NoticeOf(linked, writer.Harmonics);
         }
 
         NoteCommand.RefreshBars(barsToFinish);
         return problem;
     }
+
+    private static string NoticeOf(IEnumerable<(Note Note, bool IsHammer)> linkedBefore, HarmonicLosses harmonics) =>
+        string.Join(" ", new[] { RollTechniqueKeeper.Dropped(linkedBefore), harmonics.Sentence }.Where(text => text.Length > 0));
 
     private static void PutBeats(List<Voice> voices, List<List<Beat>> beatsPerVoice)
     {

@@ -185,13 +185,16 @@ public sealed partial class RollGestures
 
     /// <summary>
     /// The string each moved note keeps, in the order given (null = the fret choice picks one). When one note of a chord needs the fret choice, every moved
-    /// note of that chord gets it, so the choice can share the strings among them.
+    /// note of that chord gets it, so the choice can share the strings among them; a harmonic whose pitch stays keeps its own, or it would become a plain note.
     /// </summary>
     internal static int?[] KeptStrings(IReadOnlyList<(RollNote Note, int NewPitch)> moved, int highestFret)
     {
         var chosenTogether = moved.Where(entry => StringFor(entry.Note, entry.NewPitch, highestFret) is null).Select(entry => entry.Note.WrittenStart).ToHashSet();
-        return [.. moved.Select(entry => chosenTogether.Contains(entry.Note.WrittenStart) ? null : StringFor(entry.Note, entry.NewPitch, highestFret))];
+        return [.. moved.Select(entry => IsChosenWithItsChord(entry.Note, entry.NewPitch, chosenTogether) ? null : StringFor(entry.Note, entry.NewPitch, highestFret))];
     }
+
+    private static bool IsChosenWithItsChord(RollNote note, int newPitch, HashSet<long> chosenTogether) =>
+        chosenTogether.Contains(note.WrittenStart) && !(note.IsHarmonic && note.Pitch == newPitch);
 
     /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it, else null.</summary>
     private static int? StringFor(RollNote note, int newPitch, int highestFret)
@@ -199,6 +202,12 @@ public sealed partial class RollGestures
         if (note.StringNumber is null || note.Fret is null)
         {
             return null;
+        }
+
+        // A harmonic sounds far above its fret: at another pitch it becomes a plain note, on whichever string can play that.
+        if (note.IsHarmonic)
+        {
+            return newPitch == note.Pitch ? note.StringNumber : null;
         }
 
         int openStringPitch = note.Pitch - note.Fret.Value;

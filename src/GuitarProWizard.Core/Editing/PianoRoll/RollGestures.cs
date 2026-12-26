@@ -82,8 +82,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     /// <summary>Where a box select began, as a tick and a pitch value (not pixels), so it stays on the music when the roll scrolls during the drag.</summary>
     private (double Tick, double Pitch) boxAnchor;
     private readonly List<RollNote> erased = [];
-    private double eraseFromX;
-    private double eraseFromY;
+    /// <summary>The last point of the path of an erase, cut or brush drag, kept as <see cref="boxAnchor"/> is, so it stays on the music when the roll scrolls.</summary>
+    private (double Tick, double Pitch) pathFrom;
     private List<RollNote> movingNotes = [];
     private long moveTicks;
     private int movePitch;
@@ -308,8 +308,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
             dragKind = DragKind.Erase;
             clickKind = ClickKind.Menu;
-            eraseFromX = pressX;
-            eraseFromY = pressY;
+            pathFrom = boxAnchor;
             return;
         }
 
@@ -331,8 +330,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         {
             dragKind = DragKind.Erase;
             eraseImmediate = true;
-            eraseFromX = pressX;
-            eraseFromY = pressY;
+            pathFrom = boxAnchor;
             return;
         }
 
@@ -489,11 +487,19 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private (double Tick, double Pitch) TickAndPitchAt(double x, double y) =>
         (View.ScrollTick + ((x - RollViewport.KeyColumnWidth) / View.PixelsPerTick), View.TopPitch - ((y - RollViewport.RulerHeight) / View.RowHeight));
 
+    /// <summary>A point kept by <see cref="TickAndPitchAt"/>, in the pixels of the view as it is now.</summary>
+    private (double X, double Y) PointOf((double Tick, double Pitch) place) =>
+        (RollViewport.KeyColumnWidth + ((place.Tick - View.ScrollTick) * View.PixelsPerTick), RollViewport.RulerHeight + ((View.TopPitch - place.Pitch) * View.RowHeight));
+
+    /// <summary>The point held inside the note grid, so Erase and Cut go on over the notes while the pointer is outside it and the roll scrolls.</summary>
+    private (double X, double Y) HeldInGrid(double x, double y) =>
+        (Math.Clamp(x, RollViewport.KeyColumnWidth, Math.Max(RollViewport.KeyColumnWidth, View.Width - 1)),
+            Math.Clamp(y, RollViewport.RulerHeight, Math.Max(RollViewport.RulerHeight, View.LaneTop - 1)));
+
     /// <summary>The box from its anchor, turned into pixels with the view as it is now, to the pointer.</summary>
     private (double X, double Y, double Width, double Height) BoxTo(double x, double y)
     {
-        double anchorX = RollViewport.KeyColumnWidth + ((boxAnchor.Tick - View.ScrollTick) * View.PixelsPerTick);
-        double anchorY = RollViewport.RulerHeight + ((View.TopPitch - boxAnchor.Pitch) * View.RowHeight);
+        var (anchorX, anchorY) = PointOf(boxAnchor);
         return (Math.Min(anchorX, x), Math.Min(anchorY, y), Math.Abs(x - anchorX), Math.Abs(y - anchorY));
     }
 
@@ -639,19 +645,21 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     private void MarkErased(double x, double y)
     {
-        double distance = Math.Sqrt(Math.Pow(x - eraseFromX, 2) + Math.Pow(y - eraseFromY, 2));
+        var (fromX, fromY) = PointOf(pathFrom);
+        (x, y) = HeldInGrid(x, y);
+        double distance = Math.Sqrt(Math.Pow(x - fromX, 2) + Math.Pow(y - fromY, 2));
         int samples = (int)Math.Ceiling(distance / EraseSamplePixels);
         for (int sample = 0; sample <= samples; sample++)
         {
             double part = samples == 0 ? 1 : sample / (double)samples;
-            var hit = RollHitTest.At(Model, View, eraseFromX + ((x - eraseFromX) * part), eraseFromY + ((y - eraseFromY) * part));
+            var hit = RollHitTest.At(Model, View, fromX + ((x - fromX) * part), fromY + ((y - fromY) * part));
             if (hit.Note is not null && !erased.Contains(hit.Note))
             {
                 erased.Add(hit.Note);
             }
         }
-        eraseFromX = x;
-        eraseFromY = y;
+
+        pathFrom = TickAndPitchAt(x, y);
     }
 
     // ----- Feedback -----

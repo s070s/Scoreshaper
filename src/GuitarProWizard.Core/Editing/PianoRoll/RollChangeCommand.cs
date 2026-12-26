@@ -550,12 +550,27 @@ public sealed class RollChangeCommand(
         return new Plan(note, change.Velocity ?? NoteFilter.VelocityOf(copy));
     }
 
-    /// <summary>The template's own string when the pitch stays and that string of this staff gives the template's fret; else null (the fret choice picks one).</summary>
+    /// <summary>
+    /// The template's own string when the pitch stays and the template sounds it from the same fret of that string of this staff; else null (the fret
+    /// choice picks one).
+    /// </summary>
     private static int? StringKept(Staff staff, Note template, RollNoteChange change)
     {
         int stringNumber = (int)template.String;
         bool isSamePlace = staff.IsStringed && change.TemplatePitch == change.Pitch && stringNumber >= 1 && stringNumber <= staff.Tuning.Count;
-        return isSamePlace && StaffPitch.FretFor(staff, stringNumber, change.Pitch) == (int)template.Fret ? stringNumber : null;
+        return isSamePlace && StaffPitch.FretFor(staff, stringNumber, change.Pitch) == PlainFretOf(template) ? stringNumber : null;
+    }
+
+    /// <summary>The fret a plain note would need to sound like this one: a harmonic sounds above its fret, a natural one above the open string.</summary>
+    private static int PlainFretOf(Note note)
+    {
+        if (note.HarmonicType == HarmonicType.None)
+        {
+            return (int)note.Fret;
+        }
+
+        int above = HarmonicPitches.Above(note.HarmonicValue);
+        return note.HarmonicType == HarmonicType.Natural ? above : (int)note.Fret + above;
     }
 
     /// <summary>The note's own timing offset: how far its start is after the written start the caller names (0 when none is named).</summary>

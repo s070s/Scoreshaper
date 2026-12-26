@@ -217,6 +217,11 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        if (rulerDrag.IsActive || IsLaneActive || IsExtrasActive)
+        {
+            return PressDuringOtherDrag(button);
+        }
+
         if (!IsGestureActive && IsOnRuler(x, y))
         {
             lastModifiers = modifiers;
@@ -425,6 +430,21 @@ public sealed partial class PianoRollViewModel
         HandleFinished(finished);
     }
 
+    /// <summary>
+    /// A press while the box, the repeat button, the ruler, the lane or its splitter is dragged: the right button cancels the drag, any other is ignored.
+    /// It never starts a second gesture beside the first one.
+    /// </summary>
+    private bool PressDuringOtherDrag(RollButton button)
+    {
+        if (button != RollButton.Right)
+        {
+            return true;
+        }
+
+        CancelGesture();
+        return false;
+    }
+
     /// <summary>Esc, Ctrl+Z, a right-click during the drag, or the window losing the mouse or the keyboard: nothing is done (BR-GE43, GE44, GL49).</summary>
     public void CancelGesture()
     {
@@ -457,7 +477,7 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>A key of the Editor pressed during a drag (Space plays and the drag goes on, BR-GE20).</summary>
-    public bool PressEditorKey(string keyName, bool ctrl, bool shift) => host.PressKey(keyName, ctrl, shift);
+    public bool PressEditorKey(string keyName, bool ctrl, bool shift) => host.PressKey(keyName, ctrl, shift, alt: false);
 
     /// <summary>A key of the Editor passed on by the roll (<see cref="RollEditorKeys"/>): after a move in the song the roll follows the cursor.</summary>
     public bool PressEditorKey(EditorAction action, string keyName, bool ctrl, bool shift, bool alt)

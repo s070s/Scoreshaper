@@ -110,7 +110,7 @@ public sealed partial class PianoRollViewModel
 
         if (SelectedNotes().Count == 0)
         {
-            host.PressKey(direction > 0 ? "Up" : "Down", ctrl: true, shift: false);
+            host.RunEditorAction(RollEditorKeys.OctaveActionFor(direction));
             RevealCursor(includePitch: true);
             return true;
         }
@@ -216,7 +216,7 @@ public sealed partial class PianoRollViewModel
             return ApplyKeyEdit(moveNotes());
         }
 
-        host.PressKey(EditorKeys.KeysOf(row).First(), ctrl: false, shift: false);
+        host.RunEditorAction(RollEditorKeys.CursorActionFor(row.Action));
         bool movesUpOrDown = row.Action is EditorAction.RollUp or EditorAction.RollDown;
         RevealCursor(includePitch: movesUpOrDown);
         return true;

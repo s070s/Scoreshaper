@@ -184,6 +184,80 @@ public class PianoRollCutBrushTests
         Assert.Null(rig.Stroke(RollModifiers.None, (2400, 60), (3400, 60)));
     }
 
+    // ----- The path of a drag while the roll scrolls (SS-QB-C13-B17) -----
+
+    private const int Scrolled = 480;
+
+    /// <summary>Presses at the tick, moves to the right edge, scrolls the view on and moves again with the pointer where it was, as auto-scroll does.</summary>
+    private static RollAction? StrokeWhileScrolling(Rig rig, double fromX, double toX, double y)
+    {
+        rig.Gestures.Press(fromX, y, RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(toX, y, RollModifiers.None);
+        for (int step = 0; step < 3; step++)
+        {
+            rig.View.ScrollTick += Scrolled;
+            rig.Gestures.Move(toX, y, RollModifiers.None);
+        }
+
+        rig.Gestures.Release(toX, y);
+        return rig.Gestures.Finished;
+    }
+
+    [Fact]
+    public void Brush_PaintsEveryCellThatScrollsByUnderAStillPointer()
+    {
+        var rig = new Rig(Empty, RollTool.Brush);
+        rig.Gestures.GridStepTicks = Eighth / 2;
+        double edge = rig.View.Width - 2;
+        long lastTick = rig.View.TickAt(edge) + (3 * Scrolled);
+
+        var edit = Assert.IsType<RollEdit>(StrokeWhileScrolling(rig, rig.X(0), edge, rig.Y(A3)));
+
+        Assert.Equal((int)(lastTick / (Eighth / 2)) + 1, edit.Command.Additions.Count);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(60)]
+    public void Erase_TakesTheNoteThatScrolledBy_AlsoWithThePointerOutsideTheGrid(int beyondTheEdge)
+    {
+        // A sixteenth that is right of the view at the press and left of the pointer after one scroll step.
+        var rig = new Rig(Header + ":1 r | r | :16 r r r r r r r r r r 3.5 r r r r r |" + RestBars, RollTool.Erase);
+        double edge = rig.View.Width - 2;
+        long noteStart = (2 * 3840) + (10 * 240);
+        rig.View.ScrollTick = noteStart - rig.View.TickAt(edge) - 100;
+
+        rig.Apply(StrokeWhileScrolling(rig, edge - 200, rig.View.Width - 1 + beyondTheEdge, rig.Y(A3)));
+
+        Assert.Equal("", rig.Notes());
+    }
+
+    [Theory]
+    [InlineData(RollTool.Cut, 0)]
+    [InlineData(RollTool.Cut, 60)]
+    [InlineData(RollTool.Erase, 60)]
+    public void CutAndErase_TakeTheNoteOnARowThatScrolledBy(RollTool tool, int beyondTheEdge)
+    {
+        var rig = new Rig(HalfNote, tool);
+        rig.View.TopPitch = 90;
+        double x = rig.X(Quarter);
+        double below = rig.View.Height - 1 + beyondTheEdge;
+
+        rig.Gestures.Press(x, rig.Y(80), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x, below, RollModifiers.None);
+        for (int step = 0; step < 3; step++)
+        {
+            rig.View.TopPitch -= 10;
+            rig.Gestures.Move(x, below, RollModifiers.None);
+        }
+
+        rig.Gestures.Release(x, below);
+        rig.Apply(rig.Gestures.Finished);
+
+        // Cut leaves the two halves, Erase nothing.
+        Assert.Equal(tool == RollTool.Cut ? 2 : 0, rig.Notes().Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+
     // ----- Cut: keep one half (FR-B10) -----
 
     [Fact]

@@ -111,6 +111,131 @@ public class PianoRollGuitarTests
         Assert.Contains("higher than fret 24", RollStrings.WhyUnplayable(strings, 100));
     }
 
+    // ----- Harmonics: move, paste (SS-QB5-C11-B01) -----
+
+    private const string PitchChangedNotice = "1 harmonic became a plain note, because its pitch changed.";
+    private const string OtherPlaceNotice = "1 harmonic became a plain note, because it does not ring from the same fret here.";
+
+    private static EditorScreen WithHarmonic(int fret, HarmonicType kind, double value, string bars = " r r r | r r r r |")
+    {
+        var screen = Guitar($"{fret}.6{bars}");
+        var note = NoteOf(screen.Score, 0, 0, LowestString);
+        note.HarmonicType = kind;
+        note.HarmonicValue = value;
+        return screen;
+    }
+
+    private static RollNote FirstNote(Score score, int track = 0) => RollModel.Build(score, track, 0).NotesInBar(0)[0];
+
+    private static string Harmonic(Note note) => $"{note.String}/{note.Fret}/{note.HarmonicType}/{note.HarmonicValue}";
+
+    [Theory]
+    [InlineData(12, HarmonicType.Natural, 12)]
+    [InlineData(7, HarmonicType.Natural, 7)]
+    [InlineData(5, HarmonicType.Natural, 5)]
+    [InlineData(5, HarmonicType.Pinch, 12)]
+    public void Move_AHarmonicToAnotherPitchIsAPlainNoteThereAndSaysSo(int fret, HarmonicType kind, double value)
+    {
+        foreach (int semitones in new[] { 1, -1, 12, -12 })
+        {
+            var screen = WithHarmonic(fret, kind, value);
+            var note = FirstNote(screen.Score);
+            var edit = RollKeyEdits.MoveInPitch(ModelOf(screen), [note.Item], Context, semitones);
+            var command = Assert.IsType<RollChangeCommand>(edit.Command);
+            EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+            AssertDone(screen.Apply(command));
+
+            var moved = FirstNote(screen.Score);
+            Assert.Equal(note.Pitch + semitones, moved.Pitch);
+            Assert.False(moved.IsHarmonic);
+            Assert.Equal(PitchChangedNotice, command.Notice);
+        }
+    }
+
+    [Fact]
+    public void Move_AHarmonicInTimeStaysAHarmonicWithoutANotice()
+    {
+        var screen = WithHarmonic(7, HarmonicType.Natural, 7);
+        var edit = RollKeyEdits.MoveInTime(ModelOf(screen), [FirstNote(screen.Score).Item], Context, 1, byBeat: true);
+        var command = Assert.IsType<RollChangeCommand>(edit.Command);
+
+        AssertDone(screen.Apply(command));
+
+        Assert.Equal("1/7/Natural/7", Harmonic(NoteOf(screen.Score, 0, 1, LowestString)));
+        Assert.Equal("", command.Notice);
+    }
+
+    [Theory]
+    [InlineData(12, HarmonicType.Natural, 12, false)]
+    [InlineData(7, HarmonicType.Natural, 7, false)]
+    [InlineData(5, HarmonicType.Natural, 5, true)]
+    [InlineData(5, HarmonicType.Artificial, 12, false)]
+    [InlineData(5, HarmonicType.Pinch, 12, true)]
+    [InlineData(5, HarmonicType.Tap, 12, false)]
+    public void Paste_AHarmonicKeepsStringFretAndMarkOnTheSameTuning(int fret, HarmonicType kind, double value, bool isCut)
+    {
+        var screen = WithHarmonic(fret, kind, value);
+        var note = FirstNote(screen.Score);
+        var copied = RollOperations.Copy(screen.Score, ModelOf(screen), [note.Item]);
+        if (isCut)
+        {
+            AssertDone(screen.Apply(RollKeyEdits.Delete(ModelOf(screen), [note.Item], Context).Command!));
+        }
+
+        var command = RollOperations.PasteAt(ModelOf(screen), copied, BarTicks).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        AssertDone(screen.Apply(command));
+
+        Assert.Equal($"1/{fret}/{kind}/{value}", Harmonic(NoteOf(screen.Score, 1, 0, LowestString)));
+        Assert.Equal("", command.Notice);
+    }
+
+    private static EditorScreen TwoGuitars(string secondTuning)
+    {
+        var screen = Screen(Header + "\\track \"A\" :4 7.6 r r r | \\track \"B\" " + secondTuning + ":4 r r r r |");
+        var note = NoteOf(screen.Score, 0, 0, LowestString);
+        note.HarmonicType = HarmonicType.Natural;
+        note.HarmonicValue = 7;
+        return screen;
+    }
+
+    [Theory]
+    [InlineData("", "Natural", "")]
+    [InlineData(DropDTuning, "None", "Track 2: " + OtherPlaceNotice)]
+    public void CopyToTracks_AHarmonicStaysOnTheSameTuningAndSaysWhenItCannot(string secondTuning, string kind, string notice)
+    {
+        var screen = TwoGuitars(secondTuning);
+        var note = FirstNote(screen.Score);
+        var command = RollOperations.CopyToTracks(screen.Score, ModelOf(screen), [note.Item], [1]).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        var result = screen.Apply(command);
+
+        AssertDone(result);
+        Assert.Equal(notice, result.Message);
+        var copy = FirstNote(screen.Score, 1);
+        Assert.Equal(note.Pitch, copy.Pitch);
+        Assert.Equal(kind, screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].HarmonicType.ToString());
+    }
+
+    [Fact]
+    public void Paste_AHarmonicOnAnotherTuningKeepsThePitchAndSaysItBecameAPlainNote()
+    {
+        var screen = TwoGuitars(DropDTuning);
+        var note = FirstNote(screen.Score);
+        var copied = RollOperations.Copy(screen.Score, ModelOf(screen), [note.Item]);
+        var command = RollOperations.PasteAt(RollModel.Build(screen.Score, 1, 0), copied, 0).Command!;
+
+        AssertDone(screen.Apply(command));
+
+        var pasted = FirstNote(screen.Score, 1);
+        Assert.Equal(note.Pitch, pasted.Pitch);
+        Assert.False(pasted.IsHarmonic);
+        Assert.Equal(OtherPlaceNotice, command.Notice);
+    }
+
     // ----- Labels (FR-Q01) -----
 
     [Fact]

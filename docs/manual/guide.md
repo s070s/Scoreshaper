@@ -1936,7 +1936,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **scale** list lights the rows of a scale: **Off** (none), **Song key**, or one scale of the list (it holds the scales you made
   in **My scales…**). **My scales…** is a line of the roll's right-click menu, and a button of the **Fretboard** pane.
 - **Scale lock** makes new and moved notes snap to the lit scale; a drag sideways, in time only, changes no pitch. Hold **Ctrl** while you drag to place a note off the scale (Ctrl at the first click starts a box selection).
-- When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
+- When you open a song in the roll, the roll guesses the scale from the notes and lights it, as long as the lit scale came from a guess. In a new song the guess comes after you have written a few different notes; until then no guessed scale is lit. A scale you choose yourself in the **Scale** box (or from **Likeliest keys**) stays for every song. **Fold to scale** turns off when another song opens.
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
@@ -2047,7 +2047,7 @@ write a drum clip, is read as drum numbers. Any other track takes the other note
 **Export selection MIDI** (right-click menu or **Tools**, **Piano roll view**) writes part of the song as a **.mid** file; the song itself does not change.
 Its window has three choices, and it keeps them for the next time:
 
-- **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler).
+- **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler; a note that sounds a little early counts from its written place).
 - **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
 - **Leave out bends**: leaves out bends, whammy bars, vibrato, slides and pitch curves, and writes only the notes.
 

@@ -35,6 +35,12 @@ public sealed partial class PianoRollViewModel
     private RollScale? foldedBy;
     private bool mustGuessKey;
 
+    /// <summary>Whether the song had no notes when the roll first read it; null before that read.</summary>
+    private bool? songBeganEmpty;
+
+    /// <summary>The sentence of the last first guess, for the hidden line a screen reader announces; "" before one.</summary>
+    public string SpokenKeyGuess { get; private set; } = "";
+
     // ----- Key guessing (FR-I04 to FR-I06) -----
 
     /// <summary>The three likeliest keys with how sure the guess is, read when the list is opened.</summary>
@@ -63,14 +69,25 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     private void GuessKeyOfNewSong()
     {
-        var settings = editorSettings();
-        bool mayGuess = settings.RollScaleFromGuess || (!settings.RollKeyGuessed && settings.RollScaleMode == RollScaleMode.Off);
-        if (!mustGuessKey || !mayGuess || IsDrumTrack || screen is null || ModelTrack < 0)
+        if (!mustGuessKey || screen is null || ModelTrack < 0)
         {
             return;
         }
 
-        var best = RollKeyGuesser.Best(screen.Score, ModelTrack);
+        if (songBeganEmpty is null)
+        {
+            songBeganEmpty = RollLoopRules.IsEmptySong(screen.Score);
+            ForgetGuessOfAnotherSong();
+        }
+
+        var settings = editorSettings();
+        bool mayGuess = settings.RollScaleFromGuess || (!settings.RollKeyGuessed && settings.RollScaleMode == RollScaleMode.Off);
+        if (!mayGuess || IsDrumTrack)
+        {
+            return;
+        }
+
+        var best = RollKeyGuesser.FirstGuess(screen.Score, ModelTrack, songBeganEmpty == true);
         if (best is null)
         {
             return;
@@ -81,8 +98,29 @@ public sealed partial class PianoRollViewModel
         settings.RollKeyGuessed = true;
         settings.RollScaleFromGuess = true;
         saveSettings();
-        isScaleViewStale = true;
         editNotice = FirstGuessNoticeStart + best.Label + FirstGuessNoticeEnd;
+        SpokenKeyGuess = editNotice;
+        OnPropertyChanged(nameof(SpokenKeyGuess));
+        ShowScaleChanged();
+    }
+
+    /// <summary>A song with no notes yet has no key: a scale lit by the guess for the song before goes off (one the person chose stays).</summary>
+    private void ForgetGuessOfAnotherSong()
+    {
+        var settings = editorSettings();
+        if (songBeganEmpty != true || !settings.RollScaleFromGuess || settings.RollScaleMode == RollScaleMode.Off)
+        {
+            return;
+        }
+
+        settings.RollScaleMode = RollScaleMode.Off;
+        saveSettings();
+        ShowScaleChanged();
+    }
+
+    private void ShowScaleChanged()
+    {
+        isScaleViewStale = true;
         OnPropertyChanged(nameof(ScaleChoice));
         OnPropertyChanged(nameof(ScaleRoot));
         OnPropertyChanged(nameof(ShowsScaleRoot));
@@ -94,6 +132,9 @@ public sealed partial class PianoRollViewModel
     private void StartScaleOfNewSong()
     {
         mustGuessKey = true;
+        songBeganEmpty = null;
+        SpokenKeyGuess = "";
+        OnPropertyChanged(nameof(SpokenKeyGuess));
         var settings = editorSettings();
         if (!settings.RollFoldToScale)
         {
@@ -297,10 +338,9 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        ApplyToEditor(command);
-        if (made.Skipped.Length > 0)
+        if (ApplyToEditor(command))
         {
-            host.ShowMessage(made.Skipped);
+            ShowSkipped(command, made.Skipped);
         }
     }
 

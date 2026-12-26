@@ -71,12 +71,33 @@ public static class RollLoopRules
         return range.Start < end ? new RollTimeRange(range.Start, end) : null;
     }
 
+    /// <summary>
+    /// Where a note counts for a stretch of time: the later of its written start and its sounding start. A note that sounds a little early counts from
+    /// its written place; a late or swung one from where it is seen and heard. So each note belongs to exactly one of two stretches side by side.
+    /// </summary>
+    internal static long PlaceOf(RollNote note) => Math.Max(note.WrittenStart, note.Start);
+
     /// <summary>The notes of the edited voice that start inside the time selection (FR-D07); faint notes of other voices are left out.</summary>
     public static IReadOnlyList<SelectedItem> NotesIn(RollModel model, RollTimeRange selection)
     {
         var range = selection.Normalized();
-        return [.. model.NotesIn(range.Start, range.End, 0, RollViewport.MaxPitch)
-            .Where(note => !note.IsFaint && range.Contains(note.Start))
+        var time = model.Time;
+        if (time.BarCount == 0)
+        {
+            return [];
+        }
+
+        // NotesIn finds notes by their sound, and a short early hit can be over before the stretch begins: look a bar further on each side.
+        long from = range.Start - BarLengthAt(time, range.Start);
+        long to = range.End + BarLengthAt(time, range.End);
+        return [.. model.NotesIn(from, to, 0, RollViewport.MaxPitch)
+            .Where(note => !note.IsFaint && range.Contains(PlaceOf(note)))
             .Select(note => note.Item)];
+    }
+
+    private static long BarLengthAt(RollTimeMap time, long tick)
+    {
+        int bar = time.BarAt(tick);
+        return time.BarEnd(bar) - time.BarStart(bar);
     }
 }

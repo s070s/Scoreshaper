@@ -24,8 +24,6 @@ public sealed partial class RollGestures
     private readonly HashSet<(long Tick, int Pitch)> brushSeen = [];
 
     private int brushLastPitch;
-    private double pathFromX;
-    private double pathFromY;
 
     // ----- Cut -----
 
@@ -47,8 +45,7 @@ public sealed partial class RollGestures
         clickKind = ClickKind.Cut;
         dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Cut;
         cutPlaces.Clear();
-        pathFromX = pressX;
-        pathFromY = pressY;
+        pathFrom = boxAnchor;
         if (dragKind == DragKind.Cut)
         {
             MarkCuts(pressX, pressY);
@@ -58,20 +55,21 @@ public sealed partial class RollGestures
     /// <summary>Adds the notes under the straight path from the last point to this one (sampled like the Erase tool does).</summary>
     private void MarkCuts(double x, double y)
     {
-        double distance = Math.Sqrt(Math.Pow(x - pathFromX, 2) + Math.Pow(y - pathFromY, 2));
+        var (fromX, fromY) = PointOf(pathFrom);
+        (x, y) = HeldInGrid(x, y);
+        double distance = Math.Sqrt(Math.Pow(x - fromX, 2) + Math.Pow(y - fromY, 2));
         int samples = (int)Math.Ceiling(distance / EraseSamplePixels);
         for (int sample = 0; sample <= samples; sample++)
         {
             double part = samples == 0 ? 1 : sample / (double)samples;
-            var hit = RollHitTest.At(Model, View, pathFromX + ((x - pathFromX) * part), pathFromY + ((y - pathFromY) * part));
+            var hit = RollHitTest.At(Model, View, fromX + ((x - fromX) * part), fromY + ((y - fromY) * part));
             if (hit.Note is { IsFaint: false } note && cutPlaces.All(place => place.Note != note))
             {
                 cutPlaces.Add((note, hit.Tick));
             }
         }
 
-        pathFromX = x;
-        pathFromY = y;
+        pathFrom = TickAndPitchAt(x, y);
     }
 
     /// <summary>The cuts that can be made: the touched notes with the snapped tick of the cut. A cut that does not count (<see cref="RollOperations.CutCounts"/>), or in a tuplet or grace note, is left out (D-skip).</summary>
@@ -149,8 +147,7 @@ public sealed partial class RollGestures
         brushCells.Clear();
         brushSeen.Clear();
         brushLastPitch = -1;
-        pathFromX = pressX;
-        pathFromY = pressY;
+        pathFrom = boxAnchor;
         if (dragKind == DragKind.Brush)
         {
             PaintAlong(pressX, pressY);
@@ -163,21 +160,21 @@ public sealed partial class RollGestures
     /// <summary>Paints the cells under the straight path from the last point to this one. The path is sampled finely enough that no cell is missed.</summary>
     private void PaintAlong(double x, double y)
     {
-        double distance = Math.Sqrt(Math.Pow(x - pathFromX, 2) + Math.Pow(y - pathFromY, 2));
-        double ticksCrossed = Math.Abs(View.TickAt(x) - View.TickAt(pathFromX));
+        var (fromX, fromY) = PointOf(pathFrom);
+        double distance = Math.Sqrt(Math.Pow(x - fromX, 2) + Math.Pow(y - fromY, 2));
+        double ticksCrossed = Math.Abs(View.TickAt(x) - View.TickAt(fromX));
         int samplesBySize = (int)Math.Ceiling(distance / EraseSamplePixels);
         int samplesByCells = (int)Math.Ceiling(ticksCrossed / Math.Max(1, NewNoteTicks / 2));
         int samples = Math.Max(samplesBySize, samplesByCells);
         for (int sample = 0; sample <= samples; sample++)
         {
             double part = samples == 0 ? 1 : sample / (double)samples;
-            double sampleX = pathFromX + ((x - pathFromX) * part);
-            double sampleY = pathFromY + ((y - pathFromY) * part);
+            double sampleX = fromX + ((x - fromX) * part);
+            double sampleY = fromY + ((y - fromY) * part);
             AddBrushCell(View.TickAt(sampleX), BrushPitchAt(sampleY));
         }
 
-        pathFromX = x;
-        pathFromY = y;
+        pathFrom = TickAndPitchAt(x, y);
     }
 
     /// <summary>The pitch of the row under the pointer, kept inside the roll while the pointer is above or below it (Scale lock applies).</summary>

@@ -122,6 +122,6 @@ public sealed partial class EditorViewModel
         return "";
     }
 
-    /// <summary>The Previous beat and Next beat buttons of a pane: the Left and Right keys.</summary>
-    private void StepPane(int direction) => PressKey(direction < 0 ? "Left" : "Right", false, false);
+    /// <summary>The Previous beat and Next beat buttons of a pane: those actions, whatever their keys are.</summary>
+    private void StepPane(int direction) => RunAction(direction < 0 ? EditorAction.PreviousBeat : EditorAction.NextBeat);
 }

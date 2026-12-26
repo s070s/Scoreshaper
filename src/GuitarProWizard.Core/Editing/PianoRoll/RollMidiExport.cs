@@ -109,7 +109,7 @@ public static class RollMidiExport
         return items;
     }
 
-    /// <summary>Every note of every track that starts from the first selected note's start to the end of the longest selected note: the selected passage as all instruments play it.</summary>
+    /// <summary>Every note of every track that starts from the first selected note's written start to the last written end: the selected passage as all instruments play it.</summary>
     private static List<SelectedItem> NotesInTimeOfSelection(Score source, IReadOnlyList<SelectedItem> selection)
     {
         var chosen = selection.ToHashSet();
@@ -126,7 +126,8 @@ public static class RollMidiExport
             return [.. selection];
         }
 
-        var span = new RollTimeRange(chosenNotes.Min(note => note.Start), chosenNotes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks)));
+        // The written places, not the sounding ones: a note that sounds late or early would leave out the other tracks' notes on its beat.
+        var span = new RollTimeRange(chosenNotes.Min(note => note.WrittenStart), chosenNotes.Max(note => note.WrittenStart + note.WrittenTicks));
         return ItemsStartingIn(source, Enumerable.Range(0, source.Tracks.Count), span);
     }
 
@@ -146,7 +147,7 @@ public static class RollMidiExport
     private static List<SelectedItem> ItemsStartingIn(Score source, IEnumerable<int> tracks, RollTimeRange time)
     {
         var range = time.Normalized();
-        return [.. tracks.SelectMany(track => AllNotes(source, track)).Where(note => range.Contains(note.Start)).Select(note => note.Item)];
+        return [.. tracks.SelectMany(track => AllNotes(source, track)).Where(note => range.Contains(RollLoopRules.PlaceOf(note))).Select(note => note.Item)];
     }
 
     /// <summary>The items with every tied piece of their notes, also past the chosen time: the roll names a held note by its first piece only.</summary>

@@ -62,6 +62,7 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
     public EditResult Apply(Score score)
     {
         var changedBars = new SortedSet<int>();
+        var notices = new List<string>();
         for (int index = 0; index < additions.Count; index++)
         {
             var written = additions[index].Apply(score);
@@ -73,9 +74,14 @@ public sealed class CopyNotesToTracksCommand(IReadOnlyList<RollChangeCommand> ad
             }
 
             changedBars.UnionWith(written.ChangedBars);
+            if (additions[index].Notice.Length > 0)
+            {
+                notices.Add($"Track {tracks[index] + 1}: {additions[index].Notice}");
+            }
         }
 
-        return EditResult.Done([.. changedBars]);
+        // What the copies lost there, such as a harmonic that does not ring on another tuning.
+        return new EditResult(true, string.Join(" ", notices), [.. changedBars]);
     }
 
     public void Undo(Score score) => UndoFirst(score, additions.Count);

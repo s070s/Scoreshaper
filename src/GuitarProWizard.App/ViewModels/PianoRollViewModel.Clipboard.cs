@@ -88,7 +88,8 @@ public sealed partial class PianoRollViewModel
 
         if (host.EditorClipboard is { } scoreCopy && !ReferenceEquals(scoreCopy, editorCopyOfRoll))
         {
-            return host.PressKey("V", ctrl: true, shift: false);
+            host.RunEditorAction(EditorAction.Paste);
+            return true;
         }
 
         long tick = atTick ?? CursorTick();
@@ -100,8 +101,12 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
-        ApplyToEditor(command);
-        host.ShowMessage(made.Skipped);
+        if (!ApplyToEditor(command))
+        {
+            return true;
+        }
+
+        ShowSkipped(command, made.Skipped);
         RollFollow.RevealTicks(View, tick, tick);
         Repaint();
         return true;

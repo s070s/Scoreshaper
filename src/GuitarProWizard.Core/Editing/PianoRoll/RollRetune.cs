@@ -43,7 +43,7 @@ internal static class RollRetune
     /// Gives every written part of each changed note its new pitch, string and fret. "" when done, else the refusal sentence (nothing is changed then).
     /// <paramref name="beats"/> are the planned beats, which hold the string chosen for each note.
     /// </summary>
-    public static string Write(Staff staff, IReadOnlyList<(PlacedNote Note, Note First)> changes, IReadOnlyList<LayoutBeat> beats)
+    public static string Write(Staff staff, IReadOnlyList<(PlacedNote Note, Note First)> changes, IReadOnlyList<LayoutBeat> beats, HarmonicLosses harmonics)
     {
         var planned = beats.SelectMany(beat => beat.Notes).Where(entry => !entry.IsContinuation)
             .ToDictionary<BeatNote, Note>(entry => entry.Note.Template, ReferenceEqualityComparer.Instance);
@@ -61,14 +61,14 @@ internal static class RollRetune
 
         foreach (var inBeat in writes.GroupBy(write => write.Written.Beat))
         {
-            WriteBeat(staff, inBeat.Key, [.. inBeat]);
+            WriteBeat(staff, inBeat.Key, [.. inBeat], harmonics);
         }
 
         return "";
     }
 
     /// <summary>The beat finds notes by string and pitch, so every note is taken out before it changes and put back after.</summary>
-    private static void WriteBeat(Staff staff, Beat beat, List<(Note Written, BeatNote Place)> writes)
+    private static void WriteBeat(Staff staff, Beat beat, List<(Note Written, BeatNote Place)> writes, HarmonicLosses harmonics)
     {
         foreach (var write in writes)
         {
@@ -77,7 +77,11 @@ internal static class RollRetune
 
         foreach (var (written, place) in writes)
         {
-            LayoutWriter.PlaceNote(staff, written, place);
+            if (LayoutWriter.PlaceNote(staff, written, place))
+            {
+                harmonics.Count(place.Note);
+            }
+
             beat.AddNote(written);
         }
 

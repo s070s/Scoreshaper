@@ -95,7 +95,7 @@ public static class RollTrackTools
     }
 
     /// <summary>A success with the sentence that names the notes that stayed behind.</summary>
-    private static EditResult Naming(EditResult result, string skipped) => result.Success && skipped.Length > 0 ? result with { Message = skipped } : result;
+    private static EditResult Naming(EditResult result, string skipped) => result.Success && skipped.Length > 0 ? result with { Message = RollEditorKeys.JoinedMessage(result.Message, skipped) } : result;
 
     /// <summary>The sentence under the Move settings: how many notes go to which track.</summary>
     public static string PreviewMove(EditorScreen screen, ToolValues values)

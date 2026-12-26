@@ -71,3 +71,29 @@ internal static class RollTechniqueKeeper
         return parts.Count == 0 ? "" : $"Dropped {string.Join(" and ", parts)}: no note on the same string follows {where}.";
     }
 }
+
+/// <summary>Counts the notes that stopped being harmonics when they were written, each once, and says so with the reason.</summary>
+internal sealed class HarmonicLosses
+{
+    private readonly HashSet<PlacedNote> pitchChanged = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<PlacedNote> otherPlace = new(ReferenceEqualityComparer.Instance);
+
+    public void Count(PlacedNote note) => (note.TemplatePitch == note.Pitch ? otherPlace : pitchChanged).Add(note);
+
+    /// <summary>"" when no harmonic was lost.</summary>
+    public string Sentence => string.Join(" ", new[]
+    {
+        SentenceFor(pitchChanged.Count, "its pitch changed", "their pitch changed"),
+        SentenceFor(otherPlace.Count, "it does not ring from the same fret here", "they do not ring from the same frets here"),
+    }.Where(text => text.Length > 0));
+
+    private static string SentenceFor(int count, string reasonForOne, string reasonForMore)
+    {
+        if (count == 0)
+        {
+            return "";
+        }
+
+        return count == 1 ? $"1 harmonic became a plain note, because {reasonForOne}." : $"{count} harmonics became plain notes, because {reasonForMore}.";
+    }
+}

@@ -61,14 +61,26 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         return lines;
     }
 
-    /// <summary>Gives a roll edit to the Editor, then shows the sentence it left (FR-Q33) on the roll's status line.</summary>
-    private void ApplyToEditor(RollChangeCommand command)
+    /// <summary>Gives a roll edit to the Editor, then shows the sentence it left (FR-Q33) on the roll's status line. False when the edit was refused.</summary>
+    private bool ApplyToEditor(RollChangeCommand command)
     {
-        PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => host.ApplyRollEdit(command));
+        bool isDone = false;
+        PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => isDone = host.ApplyRollEdit(command));
         editNotice = command.Notice;
         if (editNotice.Length > 0)
         {
             StatusText = editNotice;
+        }
+
+        return isDone;
+    }
+
+    /// <summary>Says what an edit left out together with its notice; with nothing left out the Editor's message of the edit stays as it is.</summary>
+    private void ShowSkipped(RollChangeCommand command, string skipped)
+    {
+        if (skipped.Length > 0)
+        {
+            host.ShowMessage(RollEditorKeys.JoinedMessage(command.Notice, skipped));
         }
     }
 

@@ -25,6 +25,9 @@ public static class RollKeyGuesser
 {
     public const int MostGuesses = 3;
 
+    /// <summary>A song written from nothing is guessed only when its notes have this many different pitch classes: one note says nothing about the key.</summary>
+    public const int LeastPitchClassesForNewSong = 5;
+
     /// <summary>A minor key shares its seven notes with the major key 3 semitones above its first note (A minor and C major).</summary>
     private const int RelativeMajorAboveMinor = 3;
     private const double LeastFitShare = 0.7;
@@ -65,6 +68,20 @@ public static class RollKeyGuesser
     {
         var keys = TopKeys(score, trackIndex, 0, int.MaxValue);
         return keys.Count == 0 ? null : keys[0];
+    }
+
+    /// <summary>
+    /// The guess that lights the scale of a song on its own: <see cref="Best"/>, except that a song which had no notes when the roll first read it
+    /// (<paramref name="beganEmpty"/>) gives null until its notes have <see cref="LeastPitchClassesForNewSong"/> different pitch classes.
+    /// </summary>
+    public static RollKeyGuess? FirstGuess(Score score, int trackIndex, bool beganEmpty)
+    {
+        if (beganEmpty && KeyFinder.PitchClassTime(score, trackIndex, 0, int.MaxValue).Count(time => time > 0) < LeastPitchClassesForNewSong)
+        {
+            return null;
+        }
+
+        return Best(score, trackIndex);
     }
 
     private static (RollKeyGuess Guess, double Coverage) GuessFor(long[] timePerPitchClass, long totalTime, int root, bool isMinor, int fileSignature)

@@ -529,4 +529,31 @@ public class PianoRollKeysScalesTests
 
         Assert.False(view.ChangesKey);
     }
+
+    // ----- The first guess of a new song (SS-QB-C13-B19) -----
+
+    [Theory]
+    [InlineData(":4 r r r r |")]
+    [InlineData(":4 0.6 r r r |")]
+    [InlineData(":8 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 |")]
+    [InlineData(":4 0.6 3.6 0.5 2.5 |")]
+    public void FirstGuess_OfASongThatBeganEmpty_WaitsForFiveDifferentNotes(string bar) =>
+        Assert.Null(RollKeyGuesser.FirstGuess(TestSongs.FromAlphaTex(Header + bar), 0, beganEmpty: true));
+
+    [Fact]
+    public void FirstGuess_OfASongThatBeganEmpty_ComesWithAMelody()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":8 0.5 2.5 3.5 0.4 2.4 r r r |");
+
+        Assert.Equal(RollKeyGuesser.Best(score, 0), RollKeyGuesser.FirstGuess(score, 0, beganEmpty: true));
+        Assert.NotNull(RollKeyGuesser.FirstGuess(score, 0, beganEmpty: true));
+    }
+
+    [Fact]
+    public void FirstGuess_OfASongOpenedWithAThreeNoteRiff_IsMadeAtOnce()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6 3.6 0.5 r |");
+
+        Assert.Equal(RollKeyGuesser.Best(score, 0), RollKeyGuesser.FirstGuess(score, 0, beganEmpty: false));
+    }
 }

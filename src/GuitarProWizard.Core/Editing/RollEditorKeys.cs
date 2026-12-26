@@ -27,6 +27,22 @@ public static class RollEditorKeys
 
     public static bool PassesOn(EditorAction action) => PassedOn.Contains(action);
 
+    /// <summary>The sentences of one edit as one message, so a later one does not wipe an earlier one away; empty ones are left out.</summary>
+    public static string JoinedMessage(params string[] sentences) => string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
+
+    /// <summary>The Editor's action for an arrow of the roll with no note selected: it moves the cursor, whatever key the person gave that action.</summary>
+    public static EditorAction CursorActionFor(EditorAction rollArrow) => rollArrow switch
+    {
+        EditorAction.RollUp => EditorAction.Up,
+        EditorAction.RollDown => EditorAction.Down,
+        EditorAction.RollLeft => EditorAction.PreviousBeat,
+        EditorAction.RollRight => EditorAction.NextBeat,
+        _ => rollArrow,
+    };
+
+    /// <summary>The Editor's action for Ctrl+Up (direction above 0) or Ctrl+Down with no note selected: the cursor an octave.</summary>
+    public static EditorAction OctaveActionFor(int direction) => direction > 0 ? EditorAction.OctaveUp : EditorAction.OctaveDown;
+
     public static bool MovesCursor(EditorAction action) => CursorMoves.Contains(action);
 
     /// <summary>The actions the roll runs on its own notes with Ctrl (PianoRollView).</summary>

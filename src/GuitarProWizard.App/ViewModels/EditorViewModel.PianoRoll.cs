@@ -151,11 +151,11 @@ public sealed partial class EditorViewModel : IPianoRollHost
     public int PencilTicks => screen is null ? QuarterNoteTicks : RollChoices.PencilTicks(screen.Entry.Length);
 
     /// <summary>An edit of the roll runs like any other edit of the Editor; the notes it placed are selected afterwards (the same notes, in their new place).</summary>
-    public void ApplyRollEdit(RollChangeCommand command)
+    public bool ApplyRollEdit(RollChangeCommand command)
     {
         if (screen is null)
         {
-            return;
+            return false;
         }
 
         bool wasPlaying = transport?.IsPlaying == true;
@@ -165,7 +165,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         ShowRollResult(result, command.Notice);
         if (!result.Success)
         {
-            return;
+            return false;
         }
 
         screen.Selection.Clear();
@@ -176,6 +176,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         {
             ShowRollResult(result, command.Notice);
         }
+
+        return true;
     }
 
     /// <summary>A roll edit says its own notice and the warning of the edit, such as notes now outside the track's range.</summary>
