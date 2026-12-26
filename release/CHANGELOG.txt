@@ -279,6 +279,8 @@ Editing
 - Moving or refretting notes no longer puts two voices on one string at the same time.
 - When ScoreShaper itself fails or memory runs out while opening a song, the file is no longer called damaged.
 - Palm mute, staccato, dead note and let ring are now heard on notes from a MIDI file or a recording.
+- A bar that was already too long, too short or had a very high fret no longer stops Copy voice, Move to voice, Paste, Join bars, Split bar, New track, Quantize, Retrograde and other tools.
+- Keyboard, strings and choir parts can be pasted between tracks with and without strings.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
