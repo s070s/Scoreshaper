@@ -245,4 +245,47 @@ public sealed class RollNoteToolsTests
         Assert.False(result.Success);
         Assert.Equal("No other note lies under this one.", result.Message);
     }
+
+    [Theory]
+    [InlineData(":4 3.6 r r r | r.1 | \\voice :4 (5.5 0.4) r r r | r.1 |", 0, 1)]
+    [InlineData("\\track \"G\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 3.6 r r r | \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 (5.5 0.4) r r r |", 1, 0)]
+    public void RemoveDuplicates_WithNothingSelected_LooksAtEveryVoiceAndStaff_AsOneUndoStep(string song, int staff, int voice)
+    {
+        var screen = Open(song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var beat = screen.Score.Tracks[0].Staves[staff].Bars[0].Voices[voice].Beats[0];
+        Assert.Equal(2, beat.Notes.Count);
+
+        var result = Run(screen, "remove-duplicates");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(screen.Score.Tracks[0].Staves[staff].Bars[0].Voices[voice].Beats[0].Notes);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void RemoveDuplicates_WithNotesOfVoiceTwoSelected_WorksInVoiceTwo()
+    {
+        var screen = Open(":4 3.6 r r r | r.1 | \\voice :4 (5.5 0.4) r r r | r.1 |");
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0]);
+
+        var result = Run(screen, "remove-duplicates");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes);
+    }
+
+    [Fact]
+    public void RemoveDuplicates_TheSameNoteOnceInEachVoice_Stays()
+    {
+        var screen = Open(":4 5.5 r r r | r.1 | \\voice :4 0.4 r r r | r.1 |");
+
+        var result = Run(screen, "remove-duplicates");
+
+        Assert.False(result.Success);
+        Assert.StartsWith("No duplicate notes on this track", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

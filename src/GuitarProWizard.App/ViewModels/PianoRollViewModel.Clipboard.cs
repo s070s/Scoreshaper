@@ -152,6 +152,7 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
+        host.HoldForMenu();
         var selected = SelectedNotes();
         var first = selected.Select(Model.Find).OfType<RollNote>().OrderBy(note => note.Start).FirstOrDefault();
         MenuAnchor = first is null

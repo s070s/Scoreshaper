@@ -54,9 +54,39 @@ public static class RollEditorKeys
     public static bool HasOwnControlKey(EditorAction action) =>
         action is EditorAction.ZoomIn or EditorAction.ZoomOut or EditorAction.SelectAll or EditorAction.Copy or EditorAction.Cut or EditorAction.Paste;
 
-    /// <summary>The roll's own action of a pressed key, or null when the key has none.</summary>
-    public static EditorAction? OwnActionOf(IReadOnlyList<EditorKey> rows, string keyName, bool ctrl, bool shift, bool alt) =>
-        EditorKeys.Find(rows, keyName, ctrl, shift, alt: alt) is { } row && HasOwnControlKey(row.Action) ? row.Action : null;
+    /// <summary>
+    /// The roll's own action of a pressed key, or null when the key has none. Shift must be as the row says; only a plus or minus sign takes a Shift the
+    /// row does not name (a plus is Shift and the equals key), so Ctrl+Shift+C does not copy.
+    /// </summary>
+    public static EditorAction? OwnActionOf(IReadOnlyList<EditorKey> rows, string keyName, bool ctrl, bool shift, bool alt)
+    {
+        var row = EditorKeys.Find(rows, keyName, ctrl, shift, alt: alt);
+        if (row is null || !HasOwnControlKey(row.Action))
+        {
+            return null;
+        }
+
+        return row.Shift == shift || IsSign(keyName) ? row.Action : null;
+    }
+
+    /// <summary>
+    /// The row of the roll's scope for a key pressed without Ctrl, or null. Shift must be as the row says; with Keyboard piano on the octave signs
+    /// take Shift too, unless the key list has its own key for exactly this press.
+    /// </summary>
+    public static EditorKey? RollRowOf(IReadOnlyList<EditorKey> rows, string keyName, bool shift, bool isKeyboardPiano)
+    {
+        var row = EditorKeys.Find(rows, keyName, ctrl: false, shift, EditorKeyScope.Roll);
+        if (row is null || row.Shift == shift)
+        {
+            return row;
+        }
+
+        bool isOctaveSign = IsSign(keyName) && row.Action is EditorAction.RollOctaveDown or EditorAction.RollOctaveUp;
+        bool hasEditorKey = EditorKeys.Find(rows, keyName, ctrl: false, shift) is { } editorRow && editorRow.Shift == shift;
+        return isKeyboardPiano && isOctaveSign && !hasEditorKey ? row : null;
+    }
+
+    private static bool IsSign(string keyName) => EditorKeys.Normalize(keyName) is "+" or "-";
 
     /// <summary>With the roll alone on screen, the menu lines and buttons of Select all and Zoom act on it, as their keys do there.</summary>
     public static bool MenuActsOnRoll(MusicViewKind view, EditorAction action) =>

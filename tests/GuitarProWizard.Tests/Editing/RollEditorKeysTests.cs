@@ -156,4 +156,56 @@ public class RollEditorKeysTests
         Assert.Contains("ModifierKeys.Alt", roll);
         Assert.Contains("RenameOpenSong();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), "private bool RunKeyRow("));
     }
+
+    // ----- Shift in the roll (SS-QB15-C08-B01) -----
+
+    [Theory]
+    [InlineData("OemPlus", EditorAction.ZoomIn)]
+    [InlineData("OemMinus", EditorAction.ZoomOut)]
+    [InlineData("Add", EditorAction.ZoomIn)]
+    [InlineData("Subtract", EditorAction.ZoomOut)]
+    public void CtrlShiftAndASign_ZoomTheRoll(string key, EditorAction expected) =>
+        Assert.Equal(expected, RollEditorKeys.OwnActionOf(EditorKeys.Defaults, key, ctrl: true, shift: true, alt: false));
+
+    [Theory]
+    [InlineData("A")]
+    [InlineData("C")]
+    [InlineData("X")]
+    [InlineData("V")]
+    public void CtrlShiftAndALetter_DoesNotSelectCopyCutOrPaste(string key)
+    {
+        // Also after the Editor's own key there was moved away.
+        EditorKey[] withoutTheKey = [.. EditorKeys.Defaults.Where(row => !(row.Ctrl && row.Shift && row.Keys == key))];
+
+        Assert.Null(RollEditorKeys.OwnActionOf(EditorKeys.Defaults, key, ctrl: true, shift: true, alt: false));
+        Assert.Null(RollEditorKeys.OwnActionOf(withoutTheKey, key, ctrl: true, shift: true, alt: false));
+    }
+
+    [Theory]
+    [InlineData("OemPlus", EditorAction.RollOctaveUp)]
+    [InlineData("OemMinus", EditorAction.RollOctaveDown)]
+    public void ShiftAndASign_WithKeyboardPianoOn_MovesTheOctave(string key, EditorAction expected) =>
+        Assert.Equal(expected, RollEditorKeys.RollRowOf(EditorKeys.Defaults, key, shift: true, isKeyboardPiano: true)?.Action);
+
+    [Fact]
+    public void ShiftAndEquals_WithKeyboardPianoOff_StaysShorterNote()
+    {
+        Assert.Null(RollEditorKeys.RollRowOf(EditorKeys.Defaults, "OemPlus", shift: true, isKeyboardPiano: false));
+        Assert.Equal(EditorAction.ShorterNote, EditorKeys.Find(EditorKeys.Defaults, "OemPlus", ctrl: false, shift: true)?.Action);
+    }
+
+    [Theory]
+    [InlineData("B")]
+    [InlineData("S")]
+    public void ShiftAndALetter_DoesNotChangeTheTool(string key) =>
+        Assert.Null(RollEditorKeys.RollRowOf(EditorKeys.Defaults, key, shift: true, isKeyboardPiano: true));
+
+    [Fact]
+    public void AnOwnKeyWithCtrlShiftAndASign_WinsOverTheZoom()
+    {
+        IReadOnlyList<EditorKey> rows = [.. EditorKeys.Defaults, new EditorKey("+", true, true, EditorAction.ToggleLoop, "Play", "Loop")];
+
+        Assert.Null(RollEditorKeys.OwnActionOf(rows, "OemPlus", ctrl: true, shift: true, alt: false));
+        Assert.Equal(EditorAction.ToggleLoop, EditorKeys.Find(rows, "OemPlus", ctrl: true, shift: true)?.Action);
+    }
 }

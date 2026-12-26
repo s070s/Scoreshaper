@@ -470,7 +470,7 @@
             </Grid.RowDefinitions>
             <UserControl x:Name="MusicArea" Focusable="True" ClipToBounds="True" Background="Transparent" AutomationProperties.Name="Music"
                     SizeChanged="OnMusicAreaSizeChanged" MouseWheel="OnMusicWheel" MouseLeftButtonDown="OnMusicClick" MouseMove="OnMusicMove" MouseLeave="OnMusicLeave"
-                    MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" PreviewKeyDown="OnMusicKeyDown">
+                    MouseLeftButtonUp="OnMusicRelease" MouseRightButtonUp="OnMusicRightClick" LostMouseCapture="OnMusicLostCapture" PreviewKeyDown="OnMusicKeyDown">
               <Grid>
                 <Image Source="{Binding Picture}" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" />
                 <local:ScoreOverlay Shapes="{Binding OverlayShapes}" IsHitTestVisible="False" />

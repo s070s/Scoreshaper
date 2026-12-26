@@ -575,4 +575,14 @@ public class PianoRollInputTests
         Assert.False(result.Success);
         Assert.Equal("Show the piano roll first (F3).", result.Message);
     }
+
+    [Fact]
+    public void AMergeHandsBack_TheRefusalAsItIs_OrHowManyNotesWentIn()
+    {
+        var refused = EditMessage.Of(RollMidiImport.AddedResult(isDone: false, "That note is too high.", 0, "song.mid", ""));
+        var added = EditMessage.Of(RollMidiImport.AddedResult(isDone: true, "A note is out of range.", 3, "song.mid", ""));
+
+        Assert.Equal(("That note is too high.", true), (refused.Text, refused.IsError));
+        Assert.Equal(("A note is out of range. Added 3 notes from song.mid.", false), (added.Text, added.IsError));
+    }
 }

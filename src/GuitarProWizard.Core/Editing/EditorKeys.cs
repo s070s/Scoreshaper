@@ -555,7 +555,7 @@ public static class EditorKeys
         new("C", false, false, EditorAction.RollCut, RollGroup, "Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before)", EditorKeyScope.Roll),
         new("B", false, false, EditorAction.RollBrush, RollGroup, "Brush tool: drag across rows to paint notes of the grid step", EditorKeyScope.Roll),
         new("P", false, false, EditorAction.RollPoint, RollGroup, "Point tool: drag a point of a note's pitch curve (Shift snaps to semitones); double-click or Alt+click a note to add a point; right-click or double-click a point to delete it", EditorKeyScope.Roll),
-        new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: the selected notes, else all the notes of the track", EditorKeyScope.Roll),
+        new("Z", false, false, EditorAction.RollZoomFit, RollGroup, "Zoom to fit: the selected notes, else all the notes of the voice you edit", EditorKeyScope.Roll),
         new("Up", false, false, EditorAction.RollUp, RollGroup, "Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up", EditorKeyScope.Roll),
         new("Down", false, false, EditorAction.RollDown, RollGroup, "Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down", EditorKeyScope.Roll),
         new("Left", false, false, EditorAction.RollLeft, RollGroup, "Selected notes one grid step earlier; with none selected, the cursor one beat back", EditorKeyScope.Roll),

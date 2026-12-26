@@ -62,7 +62,6 @@ public sealed partial class EditorViewModel
         }
 
         screen.GoToMark(mark);
-        ActiveTrackIndex = screen.Cursor.Track;
         IsSidePanelShown = true;
     }
 

@@ -47,7 +47,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private EditorMouse? mouse;
     private EditorToolbar? toolbar;
     private EditorKeyActions? keys;
-    private bool isShowingTrack;
     private EditorSidePanel? sidePanel;
     private EditorTransport? transport;
     private EditorMenu? menu;
@@ -327,9 +326,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string zoomText = "100%";
-
-    [ObservableProperty]
-    private int activeTrackIndex;
 
     [ObservableProperty]
     private int scrollMaximum;
@@ -613,11 +609,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         int? track = screen?.TrackAt(x, y);
-        if (track is not null)
-        {
-            ShowActiveTrack(track.Value);
-        }
-
         pointer = null;
         var mark = screen?.FieldAt(x, y);
         if (mark is not null && TitleFrame.KeyOf(mark.Kind) is { } songInformationBox)
@@ -722,7 +713,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void ShowOverviewCursor()
     {
-        ShowActiveTrack(songOverview!.CursorTrack);
         pointer = null;
         ShowCursorMove();
         ScrollRollToCursor();
@@ -771,7 +761,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return [];
         }
 
-        ShowActiveTrack(track);
         pointer = null;
         int shownTracksBefore = screen!.ShownTracks.Count;
         menu.Select(null, track);
@@ -829,8 +818,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PianoRoll.ScrollToBar(screen.Cursor.Bar);
     }
 
-    /// <summary>After the cursor moved on its own (not by a key): scrolls to it when it is out of view.</summary>
+    /// <summary>After the cursor moved on its own (not by a key): the score and the roll scroll to it when it is out of view.</summary>
     private void ShowCursorMove()
+    {
+        ShowCursorMoveInScore();
+        RevealCursorInRoll();
+    }
+
+    /// <summary>The same for the score alone, for a move that was made in the roll.</summary>
+    private void ShowCursorMoveInScore()
     {
         if (screen!.ShowCursor())
         {
@@ -839,6 +835,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         UpdateOverlay();
+    }
+
+    /// <summary>The roll goes to the cursor when it is outside; while the play line scrolls the roll, the play line says where it is.</summary>
+    private void RevealCursorInRoll(bool includePitches = false)
+    {
+        if (screen is null || !ShowsRoll || transport?.FollowsNow(isHolding: false) == true)
+        {
+            return;
+        }
+
+        PianoRoll.RevealCursorInView(includePitches);
     }
 
     /// <summary>The Go to box's label: always "Bar number or section".</summary>
@@ -925,7 +932,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int shownTracksBefore = screen.ShownTracks.Count;
         var result = keys.Do(key, keyName);
         ShowResult(result);
-        ShowActiveTrack(screen.Cursor.Track);
         bool isTrackShownAgain = screen.ShownTracks.Count != shownTracksBefore;
         if (isTrackShownAgain)
         {
@@ -961,6 +967,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (result.Success && (isScrolled || isPaging || isTrackShownAgain || key.Action is EditorAction.Undo or EditorAction.Redo))
         {
             Redraw();
+            if (key.Action is EditorAction.Undo or EditorAction.Redo)
+            {
+                RevealCursorInRoll(includePitches: true);
+            }
+
             return true;
         }
 
@@ -983,11 +994,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         int? track = screen.TrackAt(x, y);
-        if (track is not null)
-        {
-            ShowActiveTrack(track.Value);
-        }
-
         pointer = null;
         HoldForMenu(); // before the cursor goes to what was hit
         var target = menu.Select(screen.HitAt(x, y), track);
@@ -1074,7 +1080,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The playing song leaves the cursor alone from now until the menu that opens next is closed.</summary>
-    private void HoldForMenu()
+    public void HoldForMenu()
     {
         menuHold?.Dispose();
         menuHold = transport?.HoldCursor();
@@ -1234,15 +1240,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var result = action(toolbar);
         ShowResult(result);
         ShowPartNotes();
-        if (screen is not null)
-        {
-            ShowActiveTrack(screen.Cursor.Track);
-        }
 
         if (redrawsAll && result.Success)
         {
             screen?.ShowCursor();
             Redraw();
+            // Only Undo and Redo draw all again.
+            RevealCursorInRoll(includePitches: true);
             return;
         }
 
@@ -1457,16 +1461,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
     }
 
-    /// <summary>The Active track box was changed by the user: the cursor goes to that track at the same bar and the music scrolls to it.</summary>
-    partial void OnActiveTrackIndexChanged(int value)
+    /// <summary>
+    /// A track was chosen by its name (the track strip, the status line, the roll): the cursor goes to it at the same bar and the music scrolls there.
+    /// The roll is not scrolled for a choice made in it (<paramref name="scrollsRoll"/> false), so it stays still under the mouse.
+    /// </summary>
+    private void GoToTrack(int track, bool scrollsRoll = true)
     {
-        if (screen is null || value < 0 || isShowingTrack || value == screen.Cursor.Track)
+        if (screen is null || track < 0 || track >= screen.Score.Tracks.Count || track == screen.Cursor.Track)
         {
             return;
         }
 
         int shownTracksBefore = screen.ShownTracks.Count;
-        screen.ActiveTrack = value;
+        screen.ActiveTrack = track;
         if (screen.ShownTracks.Count != shownTracksBefore)
         {
             // The cursor went to a hidden track: it is shown again.
@@ -1476,16 +1483,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         pointer = null;
-        ShowCursorMove();
-        RestartIfPlaying();
-    }
+        ShowCursorMoveInScore();
+        if (scrollsRoll)
+        {
+            RevealCursorInRoll();
+        }
 
-    /// <summary>The Active track box shows the track the cursor is in (a click, a key or an undo moved it); the cursor itself stays where it is.</summary>
-    private void ShowActiveTrack(int track)
-    {
-        isShowingTrack = true;
-        ActiveTrackIndex = track;
-        isShowingTrack = false;
+        RestartIfPlaying();
     }
 
     partial void OnScrollValueChanged(int value)
@@ -1615,7 +1619,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             UpdateSilentTracks();
         };
         screen.Mixer.LevelsChanged += SoundTrackLevels;
-        ShowActiveTrack(0);
         ShowSavedView();
         ShowFirstUnsureNote();
         ApplyRememberedView(result.Song.FilePath);
@@ -1772,7 +1775,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int track = TrackChoices.IndexOf(choice);
         if (track >= 0)
         {
-            ActiveTrackIndex = track;
+            GoToTrack(track);
         }
 
         ShowTrackStates();
@@ -1802,8 +1805,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             screen.SetTickedTracks(shown);
             if (screen.Cursor.Track != trackBefore)
             {
-                // The cursor's track was unticked: the Active track box and the strip follow the cursor.
-                ShowActiveTrack(screen.Cursor.Track);
+                // The cursor's track was unticked: the strip follows the cursor.
                 ShowTrackStates();
             }
         }
@@ -2077,7 +2079,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
         }
 
-        ShowActiveTrack(Math.Min(screen.ActiveTrack, tracks.Count - 1));
         screen.SetTracks(Enumerable.Range(0, tracks.Count));
         ShowTrackStates();
         Redraw();
@@ -2829,12 +2830,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bool isChanged = transport.Tick(milliseconds);
         ShowCounter(transport.CounterAt(milliseconds, trainer is null || !player.HasStarted ? PlaySpeedPercent : player.SpeedPercent));
         ShowTrainerSpeed();
+        // One value for both views, because in the split view the score turns the roll too.
+        bool isHolding = PianoRoll.IsGestureActive || mouse?.IsPressed == true;
         if (ShowsRoll)
         {
-            PianoRoll.ShowPlayLine(transport.WrittenTickAt(milliseconds), follows: !transport.IsFollowPaused);
+            PianoRoll.ShowPlayLine(transport.WrittenTickAt(milliseconds), follows: transport.FollowsNow(isHolding));
         }
 
-        if (transport.Follow())
+        if (transport.Follow(isHolding))
         {
             Redraw();
             return;

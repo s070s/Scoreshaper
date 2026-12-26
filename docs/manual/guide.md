@@ -1729,7 +1729,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `C` | Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before) |
 | `B` | Brush tool: drag across rows to paint notes of the grid step |
 | `P` | Point tool: drag a point of a note's pitch curve (Shift snaps to semitones); double-click or Alt+click a note to add a point; right-click or double-click a point to delete it |
-| `Z` | Zoom to fit: the selected notes, else all the notes of the track |
+| `Z` | Zoom to fit: the selected notes, else all the notes of the voice you edit |
 | `Up` | Selected notes a semitone higher (Ctrl+Up: an octave); with none selected, the cursor up |
 | `Down` | Selected notes a semitone lower (Ctrl+Down: an octave); with none selected, the cursor down |
 | `Left` | Selected notes one grid step earlier; with none selected, the cursor one beat back |
@@ -1755,7 +1755,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `R` | Ramp note: add a pitch glide at the start or end of the selected notes; the score's twin is Pitch bend ramp |
 | `L` | Vibrato quick key: add vibrato to the selected notes with the last vibrato settings |
 | `Shift+L` | Vibrato settings: choose the shape, depth, speed and fade of a vibrato; the score's twin is Bend and vibrato |
-| `Ctrl+A` | Select all the notes of the track |
+| `Ctrl+A` | Select all the notes of the voice you edit |
 | `Ctrl+C` | Copy the selected notes |
 | `Ctrl+X` | Cut the selected notes |
 | `Ctrl+V` | Paste the copied notes at the cursor |
@@ -1829,7 +1829,7 @@ the other way round. Nothing changes in a song file until you save.
   the last edit did or why it did not work.
 - The **keyboard** at the left names every C. Click a key to hear its note (it sounds even when **Hear notes while entering them** is off).
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
-  **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that the selected notes, else all the notes of the track, fit. Drag with the
+  **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that the selected notes, else all the notes of the voice you edit, fit. Drag with the
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
   **Taller rows** and **Lower rows** (**Tools**, **Piano roll view**) zoom the rows without the wheel.
 - The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
@@ -1882,7 +1882,7 @@ More ways to work:
 
 - Click one note; **Ctrl+click** adds or takes away one note.
 - Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool but **Cut**).
-- **Ctrl+A** selects all the notes of the track (on a piano with two staves, of the staff you are editing).
+- **Ctrl+A** selects all the notes of the voice you edit (on a piano with two staves, of the staff you are editing).
 - Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
 - **Enter** selects the note at the cursor, for example one note of a chord (while the **Stamp** tool is chosen it places the chord instead).
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two

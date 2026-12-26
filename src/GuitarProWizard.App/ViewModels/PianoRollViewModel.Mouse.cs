@@ -693,7 +693,15 @@ public sealed partial class PianoRollViewModel
     /// <summary>A right-click on a note: a note outside the selection becomes the selection first, so the menu acts on what was clicked.</summary>
     private void OpenNoteMenu(SelectedItem item)
     {
-        if (!SelectedNotes().Contains(item))
+        bool isChosen = SelectedNotes().Contains(item);
+        // Before the cursor is put on the note, so the playing song does not take it away again.
+        host.HoldForMenu();
+        sync?.PlaceCursorOn(item);
+        if (isChosen)
+        {
+            host.ShowCursorFromRoll();
+        }
+        else
         {
             host.SelectFromRoll([item], SelectionMode.New);
         }
@@ -722,6 +730,7 @@ public sealed partial class PianoRollViewModel
 
     private void OpenEmptyMenu()
     {
+        host.HoldForMenu();
         MenuAnchor = null;
         ShowEmptyMenu(MouseTick());
     }
@@ -742,6 +751,9 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>The roll's own menu line for Z (FR-A18); it shows its key (FR-P25).</summary>
     private RollMenuLine ZoomToFitLine() => new("Zoom to fit", EditorKeys.ShortcutOf(EditorAction.RollZoomFit), Run: () => ZoomToFit());
+
+    /// <summary>The hold the menu that is about to open took; the view gives it back when the menu is closed.</summary>
+    public IDisposable? TakeMenuHold() => host.TakeMenuHold();
 
     /// <summary>A line of a menu of the roll was chosen: the roll's own lines run here, the Editor's lines run in the Editor.</summary>
     public void RunMenuLine(RollMenuLine line)

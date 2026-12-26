@@ -954,4 +954,47 @@ public class EditorTransportTests : IDisposable
         Assert.Contains("PauseByPerson();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.PianoRoll.cs"), "public void StopAllSound("));
         Assert.DoesNotContain("LetGoOfOneBeat", AppSource.Method(editor, "private void EndSound("));
     }
+
+    [Fact]
+    public void Follow_WhileSomethingIsHeld_DoesNotTurnThePage_AndTheNextTickAfterLettingGoDoes()
+    {
+        var (screen, transport) = Open(string.Join(" | ", Enumerable.Repeat(":4 1.6 1.6 1.6 1.6", 45)) + " |");
+        transport.Begin();
+        transport.Tick(39 * 2000 + 10);
+
+        Assert.False(transport.Follow(isHolding: true));
+        Assert.Equal(0, screen.FirstBar);
+
+        Assert.True(transport.Follow(isHolding: false));
+        Assert.True(screen.FirstBar > 0);
+    }
+
+    [Fact]
+    public void FollowsNow_IsFalseWhileHeld_AndWhileFollowingIsPausedByHand()
+    {
+        var (_, transport) = Open();
+        transport.Begin();
+
+        Assert.True(transport.FollowsNow(isHolding: false));
+        Assert.False(transport.FollowsNow(isHolding: true));
+
+        transport.UserScrolled();
+        Assert.False(transport.FollowsNow(isHolding: false));
+    }
+
+    [Fact]
+    public void AHeldCursorPutOnBarThree_StaysThereWhileBarFourSounds_UntilTheHoldIsGivenBack()
+    {
+        var (screen, transport) = Open();
+        transport.Begin();
+        var hold = transport.HoldCursor();
+        screen.Cursor.GoToBar(2);
+
+        transport.Tick(2000 + 4000 + 4000 + 100);
+        Assert.Equal(2, screen.Cursor.Bar);
+
+        hold.Dispose();
+        transport.Tick(2000 + 4000 + 4000 + 100);
+        Assert.Equal(3, screen.Cursor.Bar);
+    }
 }

@@ -23,7 +23,7 @@ public static class RollHelp
         string KeyOf(EditorAction action) => EditorKeys.ShortcutOf(rows.First(row => row.Action == action));
         return
         [
-            new(EditorKeys.RollGroup, "Select all the notes of the track", KeyOf(EditorAction.SelectAll)),
+            new(EditorKeys.RollGroup, "Select all the notes of the voice you edit", KeyOf(EditorAction.SelectAll)),
             new(EditorKeys.RollGroup, "Copy the selected notes", KeyOf(EditorAction.Copy)),
             new(EditorKeys.RollGroup, "Cut the selected notes", KeyOf(EditorAction.Cut)),
             new(EditorKeys.RollGroup, "Paste the copied notes at the cursor", KeyOf(EditorAction.Paste)),

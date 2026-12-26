@@ -25,10 +25,14 @@ public sealed class EditorMouse(EditorScreen screen)
     /// <summary>The rectangle being dragged for a box selection, for drawing; null otherwise.</summary>
     public SpotBox? DragBox { get; private set; }
 
+    /// <summary>True from a press until the button is let go (or the mouse is taken away): the window does not turn the page meanwhile.</summary>
+    public bool IsPressed { get; private set; }
+
     /// <param name="extend">Shift: the selection runs from the beat the cursor was on to the clicked beat (as Shift and an arrow do).</param>
     /// <param name="isRepeat">The second press of a double-click: the cursor moves, the selection stays as the first press left it.</param>
     public void Press(double x, double y, bool add, bool box, bool extend = false, bool isRepeat = false)
     {
+        IsPressed = true;
         var cursorBeatBefore = screen.Cursor.CurrentBeat;
         selectedBefore = screen.Selection.Items.ToList();
         anchorBefore = screen.Selection.Anchor;
@@ -112,6 +116,7 @@ public sealed class EditorMouse(EditorScreen screen)
 
     public void Release()
     {
+        IsPressed = false;
         pressed = null;
         isDragging = false;
         DragBox = null;

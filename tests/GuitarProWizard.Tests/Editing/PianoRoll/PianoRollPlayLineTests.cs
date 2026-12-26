@@ -154,4 +154,42 @@ public class PianoRollPlayLineTests
 
         Assert.Equal(0, view.ScrollTick);
     }
+
+    // ----- The cursor moved by the Editor (Undo, the bar buttons, F8) -----
+
+    [Fact]
+    public void RevealCursor_ACursorOutOfView_BringsItIntoView()
+    {
+        var view = ViewOf(RollTimeMap.From(LongSong()), 14 * Bar);
+
+        bool moved = RollFollow.RevealCursor(view, Bar + Quarter, []);
+
+        Assert.True(moved);
+        Assert.InRange(Bar + Quarter, view.VisibleTicks.From, view.VisibleTicks.To - 1);
+    }
+
+    [Theory]
+    [InlineData(Bar)]
+    [InlineData(Bar + (2 * Quarter))]
+    public void RevealCursor_ACursorInView_MovesNothing(int cursorTick)
+    {
+        var view = ViewOf(RollTimeMap.From(LongSong()), Bar);
+
+        bool moved = RollFollow.RevealCursor(view, cursorTick, []);
+
+        Assert.False(moved);
+        Assert.Equal(Bar, view.ScrollTick);
+    }
+
+    [Fact]
+    public void RevealCursor_AChangedNoteBelowTheRows_IsBroughtIntoView()
+    {
+        var view = ViewOf(RollTimeMap.From(LongSong()), Bar);
+        int below = view.VisiblePitches.Low - 5;
+
+        bool moved = RollFollow.RevealCursor(view, Bar + (2 * Quarter), [below]);
+
+        Assert.True(moved);
+        Assert.InRange(below, view.VisiblePitches.Low, view.VisiblePitches.High);
+    }
 }

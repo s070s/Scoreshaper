@@ -551,4 +551,64 @@ public class PianoRollRhythmGraceTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    // ----- Groove and swing over every voice and staff -----
+
+    private const string TwoVoices = Header + "\\track \"G\" :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 5.6 | r.1 | \\voice :8 5.2 6.2 5.2 6.2 5.2 6.2 5.2 6.2 | r.1 |";
+    private const string PianoStaves = Header + "\\track \"P\" \\instrument piano \\staff {score} \\tuning piano :8 c4 d4 e4 f4 c4 d4 e4 f4 | \\staff {score} \\tuning piano :8 c2 d2 e2 f2 c2 d2 e2 f2 |";
+
+    private static int[] OffsetsIn(EditorScreen screen, int staff, int voice) =>
+        [.. RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, staff, voice)).OrderBy(note => note.Start).Select(note => (int)(note.Start - note.WrittenStart))];
+
+    [Theory]
+    [InlineData(TwoVoices, 0, 1)]
+    [InlineData(PianoStaves, 1, 0)]
+    public void Groove_WithNothingSelected_SwingsEveryVoiceAndStaff_AsOneUndoStep(string song, int otherStaff, int otherVoice)
+    {
+        var screen = Open(song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForId("groove-and-swing")!;
+        var values = ToolValues.Defaults(tool.Fields).With("swingAmount", "66");
+
+        Assert.StartsWith("16 notes of the whole track", RollRhythmTools.PreviewGroove(screen, values));
+        var result = tool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        int delay = TripletSwingDelayOfEighths;
+        int[] swung = [0, delay, 0, delay, 0, delay, 0, delay];
+        Assert.Equal(swung, OffsetsIn(screen, 0, 0));
+        Assert.Equal(swung, OffsetsIn(screen, otherStaff, otherVoice));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Groove_WithOneNoteOfVoiceTwoSelected_ChangesOnlyThatNote()
+    {
+        var screen = Open(TwoVoices);
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[1].Notes[0]);
+
+        var result = Run(screen, "groove-and-swing", ("swingAmount", "66"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0], OffsetsIn(screen, 0, 0));
+        Assert.Equal([0, TripletSwingDelayOfEighths, 0, 0, 0, 0, 0, 0], OffsetsIn(screen, 0, 1));
+    }
+
+    [Fact]
+    public void Groove_WithOnlyAGraceNoteSelected_SaysToSelectTheMainNotes()
+    {
+        const string sentence = "Select the main notes: a grace note follows its main note.";
+        var screen = Open(GraceBeforeSecondBeat);
+        SelectFirstBeatNote(screen, beatIndex: 1);
+        var tool = EditorTools.Registry.ForId("groove-and-swing")!;
+        var values = ToolValues.Defaults(tool.Fields).With("swingAmount", "66");
+
+        Assert.Equal(sentence, RollRhythmTools.PreviewGroove(screen, values));
+        var result = tool.Run(screen, values);
+
+        Assert.Equal((false, sentence), (result.Success, result.Message));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

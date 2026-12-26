@@ -130,8 +130,8 @@ public partial class PianoRollView : UserControl
             return false;
         }
 
-        var row = EditorKeys.Find(eventArgs.Key.ToString(), ctrl: false, shift: modifiers == ModifierKeys.Shift, EditorKeyScope.Roll);
-        return row is not null && row.Shift == (modifiers == ModifierKeys.Shift) && model.RunRollKey(row);
+        var row = RollEditorKeys.RollRowOf(EditorKeys.All, eventArgs.Key.ToString(), modifiers == ModifierKeys.Shift, model.IsKeyboardPiano);
+        return row is not null && model.RunRollKey(row);
     }
 
     /// <summary>Ctrl+Up and Ctrl+Down are the roll's own; zoom, Select all, Copy, Cut and Paste have the keys of the Editor's key list, so own keys work here too.</summary>
@@ -426,8 +426,10 @@ public partial class PianoRollView : UserControl
 
     private void ShowMenu(IReadOnlyList<RollMenuLine> lines)
     {
+        var hold = Model?.TakeMenuHold();
         if (lines.Count == 0)
         {
+            hold?.Dispose();
             return;
         }
 
@@ -440,6 +442,8 @@ public partial class PianoRollView : UserControl
         }
 
         lines.ToList().ForEach(line => menu.Items.Add(MenuItemOf(line)));
+        // Windows closes the menu before it raises the line's Click, so the hold is given back afterwards, not in Closed itself.
+        menu.Closed += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => hold?.Dispose());
         menu.IsOpen = true;
     }
 

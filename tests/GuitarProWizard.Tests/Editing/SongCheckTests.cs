@@ -301,4 +301,35 @@ public sealed class SongCheckTests
         Assert.Contains("fret 0 on string 1 has no note on the same string after it", details);
         Assert.Contains(details, detail => detail.StartsWith("fret 30 on string 5; ", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AfterAJumpToTrackThree_ChoosingTrackOne_AndItsMuteLine_MeanTrackOne(bool isFromSongCheck)
+    {
+        const string bar = ":4 3.6 5.6 7.6 8.6";
+        const string song = bar + " | " + bar + " | " + bar;
+        var screen = Open("\\title \"C\" . \\track \"One\" " + song + " | \\track \"Two\" " + song + " | \\track \"Three\" " + bar + " | :4 3.6 5.6 7.6 | " + bar + " |");
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar));
+        MenuEntry Line(string label) => menu.Items(MenuTarget.Track).Single(entry => entry.Label == label);
+        if (isFromSongCheck)
+        {
+            var state = new SongCheckWindowState(screen);
+            state.GoTo(state.Rows.First(row => row.Problem.TrackIndex == 2));
+        }
+        else
+        {
+            Line("Next track").Run!();
+            Line("Next track").Run!();
+        }
+
+        Assert.Equal(2, screen.Cursor.Track);
+        screen.ActiveTrack = 0;
+        Line("Mute track").Run!();
+
+        Assert.Equal(0, screen.Cursor.Track);
+        Assert.True(screen.Mixer.IsMuted(0));
+        Assert.False(screen.Mixer.IsMuted(2));
+    }
 }

@@ -52,6 +52,20 @@ public static class RollMidiImport
         return warning.Length == 0 ? added : $"{added} {warning}";
     }
 
+    /// <summary>
+    /// What Merge MIDI and a dropped file hand back for the message line: the refusal of the edit as it is, else what the edit said and how many notes went in.
+    /// </summary>
+    public static EditResult AddedResult(bool isDone, string editSentence, int count, string path, string warning)
+    {
+        if (!isDone)
+        {
+            return EditResult.Refused(editSentence);
+        }
+
+        string added = count == 0 ? "" : AddedLine(count, path, warning);
+        return EditResult.Done([]) with { Message = RollEditorKeys.JoinedMessage(editSentence, added) };
+    }
+
     /// <summary>FR-N22: the notes of every part of the file that fits the track (<see cref="PartsFor"/>) go in at the time the file has them.</summary>
     public static RollKeyEdit Merge(RollModel model, RollKeyContext context, MidiSong song) => Add(model, context, song, firstPartOnly: false, dropTick: null);
 

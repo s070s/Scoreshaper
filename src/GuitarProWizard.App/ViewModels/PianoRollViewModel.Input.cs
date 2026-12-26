@@ -260,6 +260,10 @@ public sealed partial class PianoRollViewModel
         {
             host.ShowMessage(result.Message);
         }
+        else if (result.Message.Length > 0)
+        {
+            host.ShowNotice(result.Message);
+        }
 
         return true;
     }
@@ -281,20 +285,15 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(edit.Message);
         }
 
-        ApplyToEditor(command);
-        if (command.Placed.Count == 0)
-        {
-            return EditResult.Done([]);
-        }
-
-        if (edit.Area is { } area)
+        bool isDone = ApplyToEditor(command);
+        if (isDone && command.Placed.Count > 0 && edit.Area is { } area)
         {
             RollFollow.Reveal(View, area);
             Repaint();
         }
 
-        host.ShowNotice(RollMidiImport.AddedLine(command.Placed.Count, path, read.Warning));
-        return EditResult.Done([]);
+        // Handed back, not shown here: the menu line shows the result it gets, over anything written before.
+        return RollMidiImport.AddedResult(isDone, host.RollEditSentence, command.Placed.Count, path, read.Warning);
     }
 
     // ----- Menu -----

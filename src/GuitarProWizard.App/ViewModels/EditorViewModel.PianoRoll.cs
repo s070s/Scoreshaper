@@ -206,9 +206,14 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
     }
 
+    public string RollEditSentence { get; private set; } = "";
+
     /// <summary>A roll edit says its own notice and the warning of the edit, such as notes now outside the track's range.</summary>
-    private void ShowRollResult(EditResult result, string notice) =>
-        ShowResult(result.Success ? $"{notice} {result.Message}".Trim() : result.Message, result.Success);
+    private void ShowRollResult(EditResult result, string notice)
+    {
+        RollEditSentence = result.Success ? $"{notice} {result.Message}".Trim() : result.Message;
+        ShowResult(RollEditSentence, result.Success);
+    }
 
     /// <summary>A finished take (FR-N06) runs like any other edit of the Editor: one undo step, redrawn, marked unsaved; the Demo records too, only saving is off (FR-N20).</summary>
     public bool ApplyRollTake(RollRecordTakeCommand command)
@@ -357,7 +362,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
         // The position comes from the roll's own model of this score, so the bar and beat exist.
         var bar = screen.Score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar];
         screen.Cursor.MoveTo(bar.Voices[position.Voice].Beats[position.Beat], screen.Cursor.Kind, null, null);
-        ShowCursorMove();
+        // A click on the roll's own ruler: the roll must not jump under the mouse.
+        ShowCursorMoveInScore();
         RestartIfPlaying();
     }
 
@@ -434,7 +440,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         UpdateOverlay();
     }
 
-    public void ActivateTrackFromRoll(int track) => ActiveTrackIndex = track;
+    public void ActivateTrackFromRoll(int track) => GoToTrack(track, scrollsRoll: false);
 
     public void ShowCursorFromRoll() => UpdateOverlay();
 

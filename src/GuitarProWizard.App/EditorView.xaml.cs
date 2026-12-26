@@ -1133,6 +1133,9 @@ public partial class EditorView : UserControl
         Model?.ReleaseClick();
     }
 
+    /// <summary>Another program, the lock screen or a menu took the mouse: the press on the music is over, so the page turns again.</summary>
+    private void OnMusicLostCapture(object sender, MouseEventArgs eventArgs) => Model?.ReleaseClick();
+
     /// <summary>A press on the overview strip jumps to that bar and track; the drag that follows selects bars; a double-click opens the Section window.</summary>
     private void OnOverviewPress(object sender, MouseButtonEventArgs eventArgs)
     {

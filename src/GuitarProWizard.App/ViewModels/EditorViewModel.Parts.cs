@@ -29,7 +29,6 @@ public sealed partial class EditorViewModel
 
         var part = SongParts.Of(screen.Score).FirstOrDefault(candidate => candidate.Name == name);
         screen.ShowPart(part);
-        ShowActiveTrack(screen.Cursor.Track);
         ShowTrackStates();
         UpdateSilentTracks();
         pointer = null;

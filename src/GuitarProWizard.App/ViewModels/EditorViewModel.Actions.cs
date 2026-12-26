@@ -434,7 +434,7 @@ public sealed partial class EditorViewModel
         {
             if (index >= 0 && index < TrackChoices.Count)
             {
-                ActiveTrackIndex = index;
+                GoToTrack(index);
                 ShowTrackStates();
             }
 

@@ -92,8 +92,68 @@ public static class RollNoteTools
     public static EditResult ShortenOverlaps(EditorScreen screen, ToolValues values) =>
         Run(screen, (model, selection) => RollOperations.ShortenOverlaps(screen.Score, model, selection));
 
-    public static EditResult RemoveDuplicates(EditorScreen screen, ToolValues values) =>
-        Run(screen, (model, selection) => RollOperations.RemoveDuplicates(screen.Score, model, selection));
+    /// <summary>
+    /// Remove duplicate notes: with nothing selected on the active track it looks at every voice of every staff, else at the voices and staves of the
+    /// selected notes. Each voice is looked at for itself; all of them undo as one step.
+    /// </summary>
+    public static EditResult RemoveDuplicates(EditorScreen screen, ToolValues values)
+    {
+        int track = screen.ActiveTrack;
+        var selected = screen.Selection.Items.Where(item => item.Position.Track == track).ToList();
+        bool isWholeTrack = selected.Count == 0;
+        var places = isWholeTrack
+            ? VoicesWithNotes(screen.Score.Tracks[track])
+            : selected.Select(item => (item.Position.Staff, item.Position.Voice)).Distinct().ToList();
+
+        var commands = new List<RollChangeCommand>();
+        var skipped = new List<string>();
+        var refusals = new List<string>();
+        foreach (var (staff, voice) in places)
+        {
+            var model = RollModel.Build(screen.Score, track, staff, voice);
+            List<SelectedItem> items = isWholeTrack ? [] : ItemsOfVoice(screen, model, staff, voice);
+            if (!isWholeTrack && items.Count == 0)
+            {
+                continue;
+            }
+
+            var made = RollOperations.RemoveDuplicates(screen.Score, model, items);
+            if (made.Command is { } command)
+            {
+                commands.Add(command);
+                skipped.Add(made.Skipped);
+            }
+            else
+            {
+                refusals.Add(made.Refusal);
+            }
+        }
+
+        if (commands.Count == 0)
+        {
+            // The longest sentence is the one that also names what was left out.
+            string nothing = isWholeTrack ? "This track has no notes." : RollOperationSupport.NoneSelected;
+            return EditResult.Refused(refusals.MaxBy(sentence => sentence.Length) ?? nothing);
+        }
+
+        var result = screen.Apply(new EntryCommand(commands));
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        var sentences = skipped.Concat(commands.Select(command => command.Notice)).Distinct().ToArray();
+        string message = RollEditorKeys.JoinedMessage(sentences);
+        return message.Length > 0 ? result with { Message = message } : result;
+    }
+
+    private static List<(int Staff, int Voice)> VoicesWithNotes(AlphaTab.Model.Track track) =>
+        [.. track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices)
+            .Where(voice => voice.Beats.Any(beat => beat.Notes.Count > 0))
+            .Select(voice => ((int)voice.Bar.Staff.Index, (int)voice.Index)).Distinct().Order()];
+
+    private static List<SelectedItem> ItemsOfVoice(EditorScreen screen, RollModel model, int staff, int voice) =>
+        [.. SelectedItems(screen, model).Where(item => item.Position.Track == model.TrackIndex && item.Position.Staff == staff && item.Position.Voice == voice)];
 
     public static EditResult SetLength(EditorScreen screen, ToolValues values)
     {

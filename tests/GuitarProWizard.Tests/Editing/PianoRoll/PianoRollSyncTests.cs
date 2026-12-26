@@ -677,4 +677,17 @@ public class PianoRollSyncTests
         var context = new RollKeyContext(0, 0, 0, false, 240, false);
         Assert.Equal("There is already a note here.", RollKeyEdits.Insert(rig.Model, context, tick, 45, 240).Message);
     }
+
+    [Fact]
+    public void ARightClickInsideASelectionOfThree_KeepsAllThree_AndPutsTheCursorOnTheClickedNote()
+    {
+        using var rig = new Rig();
+        SelectedItem[] three = [Rig.ItemAt(0, 0), Rig.ItemAt(0, 1), Rig.ItemAt(1, 2)];
+        rig.Screen.Selection.Combine(rig.Screen.Score, three, SelectionCombine.Add);
+
+        Assert.True(rig.Sync.PlaceCursorOn(Rig.ItemAt(1, 2)));
+
+        Assert.Equal((1, 2), (rig.Screen.Cursor.Bar, rig.Screen.Cursor.Beat));
+        Assert.Equal(3, rig.Screen.Selection.Items.Count);
+    }
 }

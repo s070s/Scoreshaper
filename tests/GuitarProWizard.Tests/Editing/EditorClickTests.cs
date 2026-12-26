@@ -158,4 +158,21 @@ public class EditorClickTests
 
         Assert.Equal([(0, (int?)1), (0, (int?)3)], Selected(screen));
     }
+
+    [Fact]
+    public void IsPressed_IsTrueFromThePressToTheRelease()
+    {
+        var screen = DrawnScreen();
+        var mouse = new EditorMouse(screen);
+        var note = TabNote(screen, 0, ChordString);
+        Assert.False(mouse.IsPressed);
+
+        mouse.Press(note.X, note.Y, false, false);
+        Assert.True(mouse.IsPressed);
+        mouse.Release();
+        Assert.False(mouse.IsPressed);
+        mouse.Release();
+
+        Assert.False(mouse.IsPressed);
+    }
 }

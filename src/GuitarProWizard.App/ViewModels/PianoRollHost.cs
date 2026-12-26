@@ -12,6 +12,15 @@ public interface IPianoRollHost
     /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. False when it was refused; the refusal is shown in the Editor's message line.</summary>
     bool ApplyRollEdit(RollChangeCommand command, bool cursorFollows = false);
 
+    /// <summary>What the last edit of the roll said in the message line: its notice or warning, or why it was refused.</summary>
+    string RollEditSentence { get; }
+
+    /// <summary>The playing song leaves the cursor alone from now until the menu that opens next is closed.</summary>
+    void HoldForMenu();
+
+    /// <summary>The menu that is about to open takes over the hold and gives it back when it is closed; null when none was taken.</summary>
+    IDisposable? TakeMenuHold();
+
     /// <summary>Runs an edit of another path of the Editor and, when it changed the song, tells the screen reader what it did to <paramref name="notes"/>.</summary>
     void SayEditedNotes(Action edit, Func<IReadOnlyList<SelectedItem>> notes, string did);
 

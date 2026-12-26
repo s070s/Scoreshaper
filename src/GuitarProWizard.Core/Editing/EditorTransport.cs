@@ -647,11 +647,11 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>
     /// Scrolls to the cursor when following is on, or to the bar of the play line while the cursor is held; true when the window moved
-    /// (it must be drawn again).
+    /// (it must be drawn again). Nothing scrolls while something is held with the mouse (<see cref="FollowsNow"/>).
     /// </summary>
-    public bool Follow()
+    public bool Follow(bool isHolding = false)
     {
-        if (!IsPlaying || IsFollowPaused)
+        if (!FollowsNow(isHolding))
         {
             return false;
         }
@@ -663,6 +663,12 @@ public sealed class EditorTransport : IDisposable
 
         return Highlight is not null && screen.ShowBar(Highlight.Bar);
     }
+
+    /// <summary>
+    /// True while the window scrolls with the play line: not when the user scrolled away, and not while a drag or the button holds something
+    /// (<paramref name="isHolding"/>), because a page turned under the mouse would carry it along.
+    /// </summary>
+    public bool FollowsNow(bool isHolding) => IsPlaying && !IsFollowPaused && !isHolding;
 
     /// <summary>The user scrolled the music: following stops while playing.</summary>
     public void UserScrolled() => IsFollowPaused = IsPlaying;

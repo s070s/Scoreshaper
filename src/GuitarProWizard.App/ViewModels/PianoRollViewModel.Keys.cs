@@ -335,6 +335,26 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
+    /// <summary>
+    /// The Editor moved its cursor by itself: the roll goes to it when it is outside. With <paramref name="includePitches"/> (Undo, Redo) the rows of the
+    /// selected notes of the cursor's bar, the changed ones that are back, come into view too.
+    /// </summary>
+    public void RevealCursorInView(bool includePitches)
+    {
+        if (!isShown || Model is null || screen is null || Model.Time.BarCount == 0 || View.Width < 1 || View.Height < 1)
+        {
+            return;
+        }
+
+        List<int> pitches = includePitches
+            ? [.. SelectedNotes().Select(Model.Find).OfType<RollNote>().Where(note => note.Position.Bar == screen.Cursor.Bar).Select(note => note.Pitch)]
+            : [];
+        if (RollFollow.RevealCursor(View, CursorTick(), pitches))
+        {
+            Repaint();
+        }
+    }
+
     /// <summary>After the Editor moved its cursor: scrolls so the cursor shows, and its pitch row too when it moved up or down.</summary>
     private void RevealCursor(bool includePitch)
     {
