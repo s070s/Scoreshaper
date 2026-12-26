@@ -330,6 +330,12 @@ Piano roll
 - Semi and feedback harmonics show as SH and FH and can be taken off.
 - With written pitch rows the status line names the written note; scrolling at strong zoom, removing a pedal and Tension curve are corrected.
 - The velocity lane no longer changes notes hidden under its name.
+- Notes recorded in a bar with a swing sign are no longer swung twice.
+- Triplet grids write real triplets from the keyboard, the pads and Record, also with Snap off.
+- "Tie to next" works everywhere in 7:4 and 9:8 groups, and "Stretch to tempo" stretches timing shifts too.
+- A key or pedal held across a repeat or a second ending is recorded with its right length.
+- New commands set the time selection, the row height and the height of the velocity lane without dragging.
+- Stamp chord names follow the key of the bar, moving a note to the string it is on is refused with a sentence, and the loudness band no longer jumps at rests.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
