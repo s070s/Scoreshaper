@@ -278,6 +278,7 @@ Editing
 - Making tuplets of a very long selection is much faster.
 - Moving or refretting notes no longer puts two voices on one string at the same time.
 - When ScoreShaper itself fails or memory runs out while opening a song, the file is no longer called damaged.
+- Palm mute, staccato, dead note and let ring are now heard on notes from a MIDI file or a recording.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -406,6 +407,10 @@ Piano roll
 - Tempo changes inside a bar show at their places, and the Tempo box, counter and tools use the tempo you hear there.
 - After a cut, Undo says Cut.
 - Tap tempo, Hide empty drum rows, the two keyboard tools and Merge MIDI now ask you to show the piano roll first.
+- Merge MIDI on a song with repeats or jumps puts the notes into the right bars and says when notes of later repeats were left out.
+- A drag taken back keeps the selection, a double-click behind the end leaves it alone, and a note out of reach names the string.
+- A guessed key, the first tip or a note about an edit leaves the status line once you move on.
+- A finished Repeat or stretch that leaves notes out says so as a normal message, not as an error.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -721,6 +726,7 @@ Sound
 - A typed or clicked note now takes the loudness, and in a chord the start, of the notes around it.
 - Sound changes and swing inside a MusicXML part are now played.
 - Arpeggio signs of MusicXML songs and of piano chords now play note after note, in the right direction.
+- Speed, mute, solo, metronome, volume and start place changed while the sounds load now apply when the song starts.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
