@@ -15,7 +15,8 @@ public sealed record TextTabResult(string Text, IReadOnlyList<string> Notices);
 /// the chord names above the bars that have them, and one line of dashes and fret numbers per string, the highest string first, starting with the string's letter. The notes
 /// stand where they fall in the bar, three columns for an eighth; the spacing is the only rhythm the text holds. Marks follow a fret: h hammer-on, p pull-off, b bend, r bend and release,
 /// ~ vibrato, / slide up and \ slide down (also in front of a fret: slide in); x is a dead note and (5) a ghost note. A beat of empty space is written as blanks. A note that is tied
-/// from the note before it has no text of its own: the note before it lasts until the next note. The text has CRLF line ends; <see cref="ToBytes"/> makes the file's bytes.
+/// from the note before it has no text of its own: the note before it lasts until the next note, and the marks of the tied parts stand with it. Of two voices on one string
+/// only the first is written. A track with several staves with strings has one tab for each staff that holds notes, under a line with its name. The text has CRLF line ends; <see cref="ToBytes"/> makes the file's bytes.
 /// <see cref="TextTabReader"/> reads the text back.
 /// </summary>
 public static class TextTabWriter
@@ -37,11 +38,22 @@ public static class TextTabWriter
     private const char Blank = ' ';
     private const int LeadingFillers = 1;
     private const int NoteGap = 1;
+    private const int BarsSearchedForSlideTarget = 3;
 
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    /// <summary>The staff of the track the tab is written from (the first one with strings); null for a drum, keyboard or other track without strings.</summary>
-    public static Staff? StringedStaff(Track track) => track.Staves.FirstOrDefault(staff => staff.IsStringed && staff.Tuning.Count > 0);
+    /// <summary>The first staff of the track with strings; null for a drum, keyboard or other track without strings, which has no text tab.</summary>
+    public static Staff? StringedStaff(Track track) => track.Staves.FirstOrDefault(HasStrings);
+
+    private static bool HasStrings(Staff staff) => staff.IsStringed && staff.Tuning.Count > 0;
+
+    /// <summary>The staves a tab is written from: those with strings that hold a note, or the first with strings when none does.</summary>
+    private static List<Staff> WrittenStaves(Track track)
+    {
+        var stringed = track.Staves.Where(HasStrings).ToList();
+        var withNotes = stringed.Where(staff => staff.Bars.Any(bar => bar.Voices.Any(voice => voice.Beats.Any(beat => beat.Notes.Count > 0)))).ToList();
+        return withNotes.Count > 0 ? withNotes : [.. stringed.Take(1)];
+    }
 
     /// <summary>The file's bytes: UTF-8 without a byte order mark.</summary>
     public static byte[] ToBytes(string text) => Utf8WithoutBom.GetBytes(text);
@@ -52,7 +64,16 @@ public static class TextTabWriter
     public static TextTabResult WriteAll(Score score)
     {
         var tracks = score.Tracks.Where(track => StringedStaff(track) is not null).ToList();
-        var sections = tracks.Select(track => HeadingOf(track) + LineEnd + TextOf(track));
+        var barsWithLostNotes = new List<int>();
+        var written = new List<Staff>();
+        var sections = new StringBuilder();
+        foreach (var track in tracks)
+        {
+            var staves = WrittenStaves(track);
+            written.AddRange(staves);
+            sections.Append(TabsOf(track, staves, HeadingOf(track) + LineEnd, barsWithLostNotes));
+        }
+
         var notices = new List<string>();
         var leftOut = score.Tracks.Where(track => StringedStaff(track) is null).Select(HeadingOf).ToList();
         if (leftOut.Count > 0)
@@ -60,8 +81,8 @@ public static class TextTabWriter
             notices.Add($"Tracks without strings are not in the text tab: {string.Join(", ", leftOut)}.");
         }
 
-        notices.AddRange(TextTabNotices.For(score, tracks.Select(track => StringedStaff(track)!).ToList()));
-        return new TextTabResult(string.Concat(sections), notices);
+        notices.AddRange(TextTabNotices.For(score, written, barsWithLostNotes));
+        return new TextTabResult(sections.ToString(), notices);
     }
 
     private static string HeadingOf(Track track)
@@ -73,16 +94,33 @@ public static class TextTabWriter
     /// <summary>The text tab of the track: every bar, in rows. Throws <see cref="ArgumentException"/> for a track without strings (<see cref="StringedStaff"/> says which).</summary>
     public static TextTabResult Write(Track track)
     {
-        string text = TextOf(track);
-        return new TextTabResult(text, TextTabNotices.For(track.Score, [StringedStaff(track)!]));
+        var staves = WrittenStaves(track);
+        if (staves.Count == 0)
+        {
+            throw new ArgumentException("The track has no strings.", nameof(track));
+        }
+
+        var barsWithLostNotes = new List<int>();
+        string text = TabsOf(track, staves, "", barsWithLostNotes);
+        return new TextTabResult(text, TextTabNotices.For(track.Score, staves, barsWithLostNotes));
     }
 
-    private static string TextOf(Track track)
+    /// <summary>The track's tab under <paramref name="headingOfOneStaff"/>; with several staves each tab has a line with the track's name and its number.</summary>
+    private static string TabsOf(Track track, List<Staff> staves, string headingOfOneStaff, List<int> barsWithLostNotes)
     {
-        var staff = StringedStaff(track) ?? throw new ArgumentException("The track has no strings.", nameof(track));
+        if (staves.Count == 1)
+        {
+            return headingOfOneStaff + TextOf(staves[0], barsWithLostNotes);
+        }
+
+        return string.Concat(staves.Select((staff, index) => $"{HeadingOf(track)}, staff {index + 1}{LineEnd}{TextOf(staff, barsWithLostNotes)}"));
+    }
+
+    private static string TextOf(Staff staff, List<int> barsWithLostNotes)
+    {
         var labels = LabelsOf(staff);
         int labelWidth = labels.Max(label => label.Length);
-        var bars = staff.Bars.Select(WriteBar).ToList();
+        var bars = staff.Bars.Select(bar => WriteBar(bar, barsWithLostNotes)).ToList();
         var text = new StringBuilder();
         int next = 0;
         while (next < bars.Count)
@@ -164,7 +202,7 @@ public static class TextTabWriter
     /// <summary>One bar: its width, the characters of each string line and the chord names with their columns.</summary>
     private sealed record BarText(int Width, char[][] Lines, List<(int Column, string Text)> ChordNames);
 
-    private static BarText WriteBar(Bar bar)
+    private static BarText WriteBar(Bar bar, List<int> barsWithLostNotes)
     {
         int stringCount = bar.Staff.Tuning.Count;
         int nominalColumns = (int)Math.Round(bar.MasterBar.CalculateDuration() / TicksPerEighth * ColumnsPerEighth);
@@ -172,14 +210,14 @@ public static class TextTabWriter
         var played = SimileWriter.PlayedBar(bar);
         // A voice nobody plays in can hold a placeholder beat (Guitar Pro 7 and 8 files do), which is no empty space.
         var beats = played.Voices.Where(voice => !voice.IsEmpty).SelectMany(voice => voice.Beats).ToList();
-        var groups = NoteGroups(bar, beats, stringCount);
+        var groups = NoteGroups(bar, beats, stringCount, barsWithLostNotes);
         var placed = Place(groups);
         int width = LeadingFillers + Math.Max(nominalColumns, placed.Count == 0 ? 0 : placed[^1].Column + placed[^1].Width + NoteGap);
         var lines = Enumerable.Range(0, stringCount).Select(_ => Enumerable.Repeat(Filler, width).ToArray()).ToArray();
         BlankEmptySpace(lines, played, beats);
         foreach (var (column, _, tokens) in placed)
         {
-            foreach (var (line, token) in tokens)
+            foreach (var (line, token, _) in tokens)
             {
                 token.CopyTo(0, lines[line], LeadingFillers + column, token.Length);
             }
@@ -188,12 +226,15 @@ public static class TextTabWriter
         return new BarText(width, lines, ChordNamesOf(beats));
     }
 
-    private sealed record Placed(int Column, int Width, List<(int Line, string Token)> Tokens);
+    private sealed record Placed(int Column, int Width, List<(int Line, string Token, int Fret)> Tokens);
 
-    /// <summary>The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text).</summary>
-    private static SortedDictionary<long, List<(int Line, string Token)>> NoteGroups(Bar bar, List<Beat> beats, int stringCount)
+    /// <summary>
+    /// The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text). A note whose line
+    /// another fret has taken is left out, and its bar's number is added to <paramref name="barsWithLostNotes"/>.
+    /// </summary>
+    private static SortedDictionary<long, List<(int Line, string Token, int Fret)>> NoteGroups(Bar bar, List<Beat> beats, int stringCount, List<int> barsWithLostNotes)
     {
-        var groups = new SortedDictionary<long, List<(int Line, string Token)>>();
+        var groups = new SortedDictionary<long, List<(int Line, string Token, int Fret)>>();
         foreach (var beat in beats.Where(beat => !beat.IsEmpty))
         {
             // By time, not by column: in a fast run two beats can fall on the same column and would pass for a chord.
@@ -202,9 +243,19 @@ public static class TextTabWriter
             {
                 int line = stringCount - (int)note.String;
                 var group = groups.TryGetValue(start, out var found) ? found : groups[start] = [];
-                if (line >= 0 && line < stringCount && group.All(item => item.Line != line))
+                if (line < 0 || line >= stringCount)
                 {
-                    group.Add((line, TokenOf(note)));
+                    continue;
+                }
+
+                int fret = (int)note.Fret;
+                if (group.All(item => item.Line != line))
+                {
+                    group.Add((line, TokenOf(bar, note), fret));
+                }
+                else if (group.Any(item => item.Line == line && item.Fret != fret))
+                {
+                    barsWithLostNotes.Add((int)bar.Index + 1);
                 }
             }
         }
@@ -213,7 +264,7 @@ public static class TextTabWriter
     }
 
     /// <summary>Gives each group its column: where its beat falls, or further right when the notes before it need the room (a dash always stays between two notes).</summary>
-    private static List<Placed> Place(SortedDictionary<long, List<(int Line, string Token)>> groups)
+    private static List<Placed> Place(SortedDictionary<long, List<(int Line, string Token, int Fret)>> groups)
     {
         var placed = new List<Placed>();
         int free = 0;
@@ -265,38 +316,86 @@ public static class TextTabWriter
         [.. beats.Where(beat => !string.IsNullOrWhiteSpace(beat.Chord?.Name))
             .Select(beat => (LeadingFillers + ColumnOf(beat.PlaybackStart), beat.Chord!.Name.Trim()))];
 
-    /// <summary>The text of one note: a slide-in sign, the fret (x for a dead note, (5) for a ghost note), then its marks.</summary>
-    private static string TokenOf(Note note)
+    /// <summary>The note and the notes tied to it, which have no text of their own. In a bar with the percent sign the chain ends with the repeated bar.</summary>
+    private static List<Note> HeldParts(Bar writtenBar, Note first)
     {
+        var parts = new List<Note> { first };
+        var firstBar = first.Beat.Voice.Bar;
+        var next = first.TieDestination;
+        while (next is not null && !parts.Contains(next) && (firstBar == writtenBar || next.Beat.Voice.Bar == firstBar)
+            && PlayedTies.IsHeldFromBefore(next.Beat.Voice.Bar, next))
+        {
+            parts.Add(next);
+            next = next.TieDestination;
+        }
+
+        return parts;
+    }
+
+    /// <summary>
+    /// The text of one note: a slide-in sign, the fret (x for a dead note, (5) for a ghost note), then the marks of the whole held note: a mark often stands on
+    /// a tied part, where it is played.
+    /// </summary>
+    private static string TokenOf(Bar bar, Note note)
+    {
+        var parts = HeldParts(bar, note);
         var token = new StringBuilder();
         token.Append(note.SlideInType switch { SlideInType.IntoFromBelow => "/", SlideInType.IntoFromAbove => "\\", _ => "" });
         string fret = note.IsDead ? "x" : ((int)note.Fret).ToString(CultureInfo.InvariantCulture);
         token.Append(note.IsGhost ? $"({fret})" : fret);
-        if (note.IsHammerPullOrigin)
+        if (parts.LastOrDefault(part => part.IsHammerPullOrigin) is { } hammered)
         {
-            bool goesDown = note.HammerPullDestination is { } target && target.Fret < note.Fret;
-            token.Append(goesDown ? 'p' : 'h');
+            var target = TargetAfter(parts, hammered.HammerPullDestination);
+            token.Append(target is not null && target.Fret < note.Fret ? 'p' : 'h');
         }
 
-        if (note.BendPoints is { Count: > 0 } bend)
+        var bend = parts.SelectMany(part => part.BendPoints ?? []).ToList();
+        if (bend.Count > 0)
         {
             token.Append(bend[^1].Value < bend.Max(point => point.Value) ? 'r' : 'b');
         }
 
-        if (note.Vibrato != VibratoType.None || note.Beat.Vibrato != VibratoType.None)
+        if (parts.Any(part => part.Vibrato != VibratoType.None || part.Beat.Vibrato != VibratoType.None))
         {
             token.Append('~');
         }
 
-        token.Append(SlideOutSign(note));
+        token.Append(SlideOutSign(parts));
         return token.ToString();
     }
 
-    private static string SlideOutSign(Note note) => note.SlideOutType switch
+    /// <summary>The note a hammer-on or slide of the held note goes to: never one of its own tied parts.</summary>
+    private static Note? TargetAfter(List<Note> parts, Note? marked)
     {
-        SlideOutType.OutUp => "/",
-        SlideOutType.OutDown => "\\",
-        SlideOutType.Shift or SlideOutType.Legato => note.SlideTarget is { } target && target.Fret < note.Fret ? "\\" : "/",
-        _ => "",
-    };
+        if (marked is not null && !parts.Contains(marked))
+        {
+            return marked;
+        }
+
+        var last = parts[^1];
+        int lastSearchedBar = (int)last.Beat.Voice.Bar.Index + BarsSearchedForSlideTarget;
+        for (var beat = last.Beat.NextBeat; beat is not null && (int)beat.Voice.Bar.Index <= lastSearchedBar; beat = beat.NextBeat)
+        {
+            var found = beat.Notes.FirstOrDefault(other => other.String == last.String);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The sign of the slide out of the last part that has one; the direction is measured from the held fret.</summary>
+    private static string SlideOutSign(List<Note> parts)
+    {
+        var slid = parts.LastOrDefault(part => part.SlideOutType is SlideOutType.OutUp or SlideOutType.OutDown or SlideOutType.Shift or SlideOutType.Legato);
+        return slid?.SlideOutType switch
+        {
+            null => "",
+            SlideOutType.OutUp => "/",
+            SlideOutType.OutDown => "\\",
+            _ => TargetAfter(parts, slid.SlideTarget) is { } target && target.Fret < parts[0].Fret ? "\\" : "/",
+        };
+    }
 }

@@ -318,10 +318,11 @@ public sealed class TextTabReaderTests : IDisposable
     [InlineData("A E B G D A E B", "69 64 59 55 50 45 40 35")]
     [InlineData("Bb F# Db Ab Eb Bb F", "58 54 49 44 39 34 29")]
     [InlineData("Bb F Db Ab Eb Bb F", "58 53 49 44 39 34 29")]
-    // Ukulele, banjo and mandolin come out as before: their last string is not their lowest.
-    [InlineData("A E C G", "45 40 36 31")]
-    [InlineData("D B G D G", "38 35 31 26 19")]
-    [InlineData("E A D G", "40 33 38 31")]
+    // Ukulele, banjo and mandolin are known by their letters and take their own tuning.
+    [InlineData("A E C G", "69 64 60 67")]
+    [InlineData("D B G D G", "62 59 55 50 67")]
+    [InlineData("D B G D g", "62 59 55 50 67")]
+    [InlineData("E A D G", "76 69 62 55")]
     public void Read_TheStringLetters_PutEveryStringInItsOctave(string letters, string pitches)
     {
         Assert.Equal(pitches, string.Join(" ", TuningOfLetters(letters)));
@@ -337,5 +338,132 @@ public sealed class TextTabReaderTests : IDisposable
 
         Assert.Equal(Tuning(score), Tuning(read));
         Assert.Equal(StringsAndFrets(score, 0), StringsAndFrets(read, 0));
+    }
+
+    private static List<int> Pitches(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)];
+
+    [Theory]
+    [InlineData(24, "A4 E4 C4 G4")]
+    [InlineData(105, "D4 B3 G3 D3 G4")]
+    [InlineData(25, "E5 A4 D4 G3")]
+    public void Read_AUkuleleBanjoOrMandolinThatScoreShaperWrote_IsThatInstrumentAgain(int program, string tuning)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"I\" . \\track \"I\" \\instrument {program} \\tuning {tuning} :4 0.4 0.3 0.2 0.1 | 2.1 3.4 5.2 r |");
+        string text = GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]).Text;
+
+        var read = Open(text);
+
+        Assert.Equal(program, (int)read.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(Tuning(score), Tuning(read));
+        Assert.Equal(Pitches(score), Pitches(read));
+    }
+
+    [Theory]
+    [InlineData("G D A E", "43 38 33 28")]
+    [InlineData("G D A D", "43 38 33 26")]
+    [InlineData("A D G C", "45 38 31 24")]
+    [InlineData("G D A E B", "43 38 33 28 23")]
+    public void Read_TheLettersOfABass_StayABass(string letters, string pitches)
+    {
+        var score = Open(string.Join("\n", letters.Split(' ').Select(letter => $"{letter}|-0-|")) + "\n");
+
+        Assert.Equal(33, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(pitches, string.Join(" ", Tuning(score)));
+    }
+
+    [Theory]
+    [InlineData("-8\\", "-14", "", SlideOutType.OutDown)]
+    [InlineData("-5/", "", "-7", SlideOutType.OutUp)]
+    [InlineData("-5/", "----7", "", SlideOutType.OutUp)]
+    [InlineData("-7/-5", "", "", SlideOutType.OutUp)]
+    [InlineData("-5/-7", "", "", SlideOutType.Shift)]
+    [InlineData("-5/-5", "", "", SlideOutType.Shift)]
+    [InlineData("-7\\-5", "", "", SlideOutType.Shift)]
+    [InlineData("-7/-x", "", "", SlideOutType.Shift)]
+    [InlineData("---------------------5/", "-7", "", SlideOutType.Shift)]
+    [InlineData("---------------------7\\", "-5", "", SlideOutType.Shift)]
+    public void Read_ASlide_GoesOnlyToTheVeryNextNoteInItsDirection(string first, string second, string third, SlideOutType expected)
+    {
+        var score = Open(Tab(Bar(first), Bar(second), Bar(third)));
+
+        Assert.Equal(expected, NoteBeats(score, 0)[0].Notes[0].SlideOutType);
+    }
+
+    [Fact]
+    public void Read_ASlideWithANoteOfAnotherStringBeforeTheTarget_SlidesOut()
+    {
+        string empty = "-----------------";
+        var score = Open($"e|-7\\---------5----|\nB|-------3---------|\nG|{empty}|\nD|{empty}|\nA|{empty}|\nE|{empty}|\n");
+
+        Assert.Equal(SlideOutType.OutDown, NoteBeats(score, 0)[0].Notes[0].SlideOutType);
+    }
+
+    [Theory]
+    [InlineData("-7b8--5", "0 2")]
+    [InlineData("-7b9--5", "0 4")]
+    [InlineData("-7b(9)-5", "0 4")]
+    [InlineData("-7b10-5", "0 6")]
+    // alphaTab keeps a bend with release, "b (0 4 0)", as four points.
+    [InlineData("-7b9r7--5", "0 4 4 0")]
+    [InlineData("-7b9r---5", "0 4 4 0")]
+    public void Read_ABendWithTheFretItGoesTo_IsOneNote_AndTheNextKeepsItsColumn(string content, string points)
+    {
+        var score = Open(Tab(Bar(content)));
+
+        var beats = NoteBeats(score, 0);
+        Assert.Equal(["6.7", "6.5"], StringsAndFrets(score, 0));
+        Assert.Equal(points, string.Join(" ", beats[0].Notes[0].BendPoints!.Select(point => (int)point.Value)));
+        Assert.Equal(2 * Eighth, beats[1].PlaybackStart);
+    }
+
+    [Fact]
+    public void Read_ABendTargetBeforeMoreNotes_AddsNoNote()
+    {
+        var score = Open(Tab(Bar("-7b9--7--5")));
+
+        Assert.Equal(["6.7", "6.7", "6.5"], StringsAndFrets(score, 0));
+    }
+
+    [Theory]
+    [InlineData("-7b5")]
+    [InlineData("-7b14")]
+    [InlineData("-7b(9-")]
+    public void Read_ABendThatCannotBe_IsRefusedWithTheLine(string content)
+    {
+        var result = Read(Tab(Bar(content)));
+
+        Assert.Null(result.Score);
+        Assert.StartsWith("Line 1 of the text cannot be read as a tab:", result.Message);
+    }
+
+    [Fact]
+    public void Read_ABendWithoutANumber_KeepsTheNoteBehindADash()
+    {
+        var score = Open(Tab(Bar("-7b-9")));
+
+        Assert.Equal(["6.7", "6.9"], StringsAndFrets(score, 0));
+        Assert.Equal(4, NoteBeats(score, 0)[0].Notes[0].BendPoints!.Max(point => point.Value));
+    }
+
+    [Fact]
+    public void Read_ANineUnderTheZeroOfATen_IsOneChord()
+    {
+        string empty = "----------------";
+        var score = Open($"e|{empty}|\nB|{empty}|\nG|--9-----------9-|\nD|--9-----------9-|\nA|-10----------10-|\nE|{empty}|\n");
+
+        Assert.Equal(["2.10+3.9+4.9", "2.10+3.9+4.9"], StringsAndFrets(score, 0));
+    }
+
+    [Theory]
+    [InlineData("-10h12---", "--8h10---", "5.8+6.10 5.10+6.12")]
+    [InlineData("-(5)-----", "--5------", "5.5+6.5")]
+    [InlineData("-5-------", "---7-----", "6.5 5.7")]
+    public void Read_NumbersThatStandUnderEachOther_AreAChord(string top, string second, string chords)
+    {
+        string empty = "---------";
+        var score = Open($"e|{top}|\nB|{second}|\nG|{empty}|\nD|{empty}|\nA|{empty}|\nE|{empty}|\n");
+
+        Assert.Equal(chords, string.Join(" ", StringsAndFrets(score, 0)));
     }
 }

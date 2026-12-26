@@ -8,7 +8,8 @@ internal static class TextTabNotices
 {
     private const string GraceNotesSentence = "Grace notes stand in the text like ordinary notes.";
 
-    public static List<string> For(Score score, IReadOnlyList<Staff> staves)
+    /// <summary><paramref name="barsWithLostNotes"/> holds, for each note that found its line taken by another voice's fret, the number of its bar.</summary>
+    public static List<string> For(Score score, IReadOnlyList<Staff> staves, IReadOnlyList<int> barsWithLostNotes)
     {
         if (staves.Count == 0)
         {
@@ -35,7 +36,19 @@ internal static class TextTabNotices
             notices.Add(GraceNotesSentence);
         }
 
+        if (barsWithLostNotes.Count > 0)
+        {
+            notices.Add(SecondVoiceSentence(barsWithLostNotes));
+        }
+
         return notices;
+    }
+
+    private static string SecondVoiceSentence(IReadOnlyList<int> barsWithLostNotes)
+    {
+        int count = barsWithLostNotes.Count;
+        string notes = count == 1 ? "1 note of a second voice is" : $"{count} notes of a second voice are";
+        return $"{notes} not in the text tab, because another note stands on the same string at the same time (first in bar {barsWithLostNotes.Min()}).";
     }
 
     /// <summary>The repeat signs, endings and jump marks of one bar.</summary>

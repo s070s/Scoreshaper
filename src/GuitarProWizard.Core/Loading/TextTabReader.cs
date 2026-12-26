@@ -18,11 +18,11 @@ public sealed record TextTabResult(Score? Score, string Message, int IgnoredLine
 /// <summary>
 /// Reads a text tab (a .txt file) as a song, strictly. A tab is four to eight lines in a row that each start with an optional string letter and a bar line | and hold only dashes,
 /// spaces, bar lines, fret numbers, x (a dead note), (5) (a ghost note) and the marks h p b r ~ / and \ (see <see cref="TextTabWriter"/>); the bar lines stand in the same
-/// columns on every line. Notes that start in one column are one chord. The text has no rhythm: three columns are an eighth, so a note lasts until the next note, rounded to the nearest
+/// columns on every line. Notes that stand under each other are one chord. A b may name the fret the bend goes to (7b9, 7b9r7). The text has no rhythm: three columns are an eighth, so a note lasts until the next note, rounded to the nearest
 /// eighth (a gap of five eighths is a half note and an eighth rest), and the song has the bar length most bars have (the shorter one when two are equally common: a crowded bar is wider than its length).
 /// A row (one tab) with bar numbers above it goes on in the track whose numbers it carries on; a row without them goes on in a track with the same string letters.
-/// Instrument names above the rows keep the tracks apart (<see cref="TextTabRowName"/>). The string letters give the tuning, else it is the standard tuning of the number of
-/// lines. A line that is meant as a string but has a fault is refused with its number (<see cref="TextTabFaultyLines"/>); every other line of the text is ignored and
+/// Instrument names above the rows keep the tracks apart (<see cref="TextTabRowName"/>). The string letters give the tuning (those of a mandolin, ukulele or banjo also the
+/// instrument), else it is the standard tuning of the number of lines. A line that is meant as a string but has a fault is refused with its number (<see cref="TextTabFaultyLines"/>); every other line of the text is ignored and
 /// counted. A fret above the highest fret cannot be played: the song is not opened.
 /// </summary>
 public static class TextTabReader
@@ -39,6 +39,9 @@ public static class TextTabReader
     private const int FewestBassLines = 4;
     private const int MostBassLines = 5;
     private const int Tempo = 120;
+    private const int PlainBendHalfTones = 2;
+    private const int MostBendHalfTones = 6;
+    private const int BendStepsPerHalfTone = 2;
     private const int HalfOctave = MusicLimits.SemitonesPerOctave / 2;
     private const int FourthUp = 5;
 
@@ -65,7 +68,10 @@ public static class TextTabReader
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    private sealed record TabNote(int Line, int Column, int Fret, bool IsDead, bool IsGhost, bool IsHammer, char Bend, bool IsVibrato, char SlideIn, char SlideOut, bool SlidesToNote = false);
+    // LastColumn: where the note's own text ends (slide-in sign, brackets, fret digits; not the marks behind them).
+    private sealed record TabNote(
+        int Line, int Column, int LastColumn, int Fret, bool IsDead, bool IsGhost, bool IsHammer, char Bend, int BendHalfTones, bool IsVibrato, char SlideIn, char SlideOut,
+        bool SlidesToNote = false);
 
     private sealed record Onset(int Eighth, List<TabNote> Notes);
 
@@ -252,16 +258,39 @@ public static class TextTabReader
         int eighths = Math.Max(1, (int)Math.Round((length - 1) / (double)TextTabWriter.ColumnsPerEighth));
         var onsets = new List<Onset>();
         int previous = -1;
-        foreach (var group in notes.GroupBy(note => note.Column).OrderBy(group => group.Key))
+        foreach (var chord in ChordsOf(notes))
         {
             // Two columns that round to the same eighth are two notes: the later one is moved to the next eighth.
-            int eighth = Math.Max(previous + 1, (int)Math.Round((group.Key - 1) / (double)TextTabWriter.ColumnsPerEighth));
-            onsets.Add(new Onset(eighth, [.. group]));
+            int eighth = Math.Max(previous + 1, (int)Math.Round((chord[0].Column - 1) / (double)TextTabWriter.ColumnsPerEighth));
+            onsets.Add(new Onset(eighth, chord));
             previous = eighth;
         }
 
         return new TabBar(eighths, onsets);
     }
+
+    /// <summary>The notes from left to right as chords. Numbers are often lined up on the right, so that a 9 stands under the 0 of a 10.</summary>
+    private static List<List<TabNote>> ChordsOf(List<TabNote> notes)
+    {
+        var chords = new List<List<TabNote>>();
+        foreach (var note in notes.OrderBy(note => note.Column))
+        {
+            var chord = chords.LastOrDefault();
+            if (chord is not null && StandsUnder(note, chord))
+            {
+                chord.Add(note);
+            }
+            else
+            {
+                chords.Add([note]);
+            }
+        }
+
+        return chords;
+    }
+
+    private static bool StandsUnder(TabNote note, List<TabNote> chord) =>
+        chord.All(other => other.Line != note.Line) && chord.Any(other => note.Column <= other.LastColumn && other.Column <= note.LastColumn);
 
     // ----- Reading the notes of one line of one bar -----
 
@@ -319,6 +348,8 @@ public static class TextTabReader
             at++;
         }
 
+        int lastColumn = at - 1;
+        int bendHalfTones = PlainBendHalfTones;
         bool isHammer = false;
         bool isVibrato = false;
         char bend = '\0';
@@ -351,9 +382,68 @@ public static class TextTabReader
             {
                 throw Problem(fileLine, $"a note has two marks of one kind (the {mark})");
             }
+
+            if (mark == 'b' && !isDead && HasBendTarget(segment, at))
+            {
+                bendHalfTones = ReadBendTarget(segment, ref at, fret, fileLine);
+                bend = ReadRelease(segment, ref at, fileLine) ? 'r' : bend;
+            }
         }
 
-        return new TabNote(line, column, fret, isDead, isGhost, isHammer, bend, isVibrato, slideIn, slideOut);
+        return new TabNote(line, column, lastColumn, fret, isDead, isGhost, isHammer, bend, bendHalfTones, isVibrato, slideIn, slideOut);
+    }
+
+    /// <summary>True when a fret number, or one in round brackets, follows: in "7b9" it is the fret the bend goes to, not a note.</summary>
+    private static bool HasBendTarget(string segment, int at)
+    {
+        int digit = at < segment.Length && segment[at] == '(' ? at + 1 : at;
+        return digit < segment.Length && char.IsAsciiDigit(segment[digit]);
+    }
+
+    /// <summary>The half tones the bend goes up, from the fret it goes to.</summary>
+    private static int ReadBendTarget(string segment, ref int at, int fret, int fileLine)
+    {
+        bool isInBrackets = segment[at] == '(';
+        if (isInBrackets)
+        {
+            at++;
+        }
+
+        int target = ReadFret(segment, ref at, fileLine);
+        if (isInBrackets)
+        {
+            if (at >= segment.Length || segment[at] != ')')
+            {
+                throw Problem(fileLine, "the fret a bend goes to is not closed with a )");
+            }
+
+            at++;
+        }
+
+        int halfTones = target - fret;
+        if (halfTones < 1 || halfTones > MostBendHalfTones)
+        {
+            throw Problem(fileLine, $"a bend from fret {fret} cannot go to fret {target} (it goes 1 to {MostBendHalfTones} frets up)");
+        }
+
+        return halfTones;
+    }
+
+    /// <summary>True when an r behind the bend's fret lets it down again; a fret behind the r only says where it comes back to.</summary>
+    private static bool ReadRelease(string segment, ref int at, int fileLine)
+    {
+        if (at >= segment.Length || segment[at] != 'r')
+        {
+            return false;
+        }
+
+        at++;
+        if (at < segment.Length && char.IsAsciiDigit(segment[at]))
+        {
+            ReadFret(segment, ref at, fileLine);
+        }
+
+        return true;
     }
 
     private static int ReadFret(string segment, ref int at, int fileLine)
@@ -470,22 +560,57 @@ public static class TextTabReader
     /// <summary>A string letter as a note of the fourth octave; H is the German name of B.</summary>
     private static bool TryReadLetter(string label, out int pitch) => NoteNames.TryParse(label.Replace('H', 'B').Replace('h', 'b') + "4", out pitch);
 
-    /// <summary>A slide mark on a note that has another note after it on its line slides to that note.</summary>
+    /// <summary>A slide mark slides to a note only when the very next onset has one on its line, in the direction of the sign.</summary>
     private static void LinkSlides(TabTrack track)
     {
-        var onsets = track.Bars.SelectMany(bar => bar.Onsets).ToList();
-        for (int ordinal = 0; ordinal < onsets.Count; ordinal++)
+        for (int bar = 0; bar < track.Bars.Count; bar++)
         {
-            var notes = onsets[ordinal].Notes;
-            for (int index = 0; index < notes.Count; index++)
+            var onsets = track.Bars[bar].Onsets;
+            for (int index = 0; index < onsets.Count; index++)
             {
-                int line = notes[index].Line;
-                if (notes[index].SlideOut != '\0' && onsets.Skip(ordinal + 1).Any(later => later.Notes.Any(note => note.Line == line)))
+                var next = NextOnset(track, bar, index);
+                if (next is not null)
                 {
-                    notes[index] = notes[index] with { SlidesToNote = true };
+                    MarkSlidesTo(onsets[index].Notes, next.Notes);
                 }
             }
         }
+    }
+
+    /// <summary>The next onset of the bar, else the first of the next bar when it stands at the bar's beginning.</summary>
+    private static Onset? NextOnset(TabTrack track, int bar, int index)
+    {
+        var onsets = track.Bars[bar].Onsets;
+        if (index + 1 < onsets.Count)
+        {
+            return onsets[index + 1];
+        }
+
+        var first = bar + 1 < track.Bars.Count ? track.Bars[bar + 1].Onsets.FirstOrDefault() : null;
+        return first is { Eighth: 0 } ? first : null;
+    }
+
+    private static void MarkSlidesTo(List<TabNote> notes, List<TabNote> targets)
+    {
+        for (int index = 0; index < notes.Count; index++)
+        {
+            var note = notes[index];
+            if (note.SlideOut != '\0' && targets.Any(target => target.Line == note.Line && FitsSlide(note, target)))
+            {
+                notes[index] = note with { SlidesToNote = true };
+            }
+        }
+    }
+
+    /// <summary>\ goes to a lower fret, / to a higher or the same one; a dead note fits both.</summary>
+    private static bool FitsSlide(TabNote note, TabNote target)
+    {
+        if (note.IsDead || target.IsDead)
+        {
+            return true;
+        }
+
+        return note.SlideOut == '\\' ? target.Fret < note.Fret : target.Fret >= note.Fret;
     }
 
     // ----- The song, as alphaTex -----
@@ -499,9 +624,11 @@ public static class TextTabReader
         for (int index = 0; index < tracks.Count; index++)
         {
             var track = tracks[index];
-            int[] tuning = TuningOf(track.Labels);
-            bool isBass = track.Labels.Length is >= FewestBassLines and <= MostBassLines;
-            text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(track.Name?.Text ?? $"Tab {index + 1}")} \\instrument {(isBass ? BassGuitar : AcousticGuitar)} ");
+            var instrument = InstrumentOf(track.Labels);
+            int[] tuning = instrument is null ? TuningOf(track.Labels) : [.. instrument.LowToHigh.Reverse()];
+            bool isBass = instrument is null && track.Labels.Length is >= FewestBassLines and <= MostBassLines;
+            int program = instrument?.Program ?? (isBass ? BassGuitar : AcousticGuitar);
+            text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(track.Name?.Text ?? $"Tab {index + 1}")} \\instrument {program} ");
             text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.Select(NoteNames.ToName))} ");
             for (int bar = 0; bar < barCount; bar++)
             {
@@ -538,11 +665,7 @@ public static class TextTabReader
         }
 
         int[] tuning = [.. standard.Zip(distances, (pitch, distance) => pitch + distance)];
-        if (!IsUkuleleBanjoOrMandolin(tuning))
-        {
-            LowerUntilEachIsBelowTheOneAbove(tuning);
-        }
-
+        LowerUntilEachIsBelowTheOneAbove(tuning);
         return tuning;
     }
 
@@ -583,10 +706,13 @@ public static class TextTabReader
         }
     }
 
-    /// <summary>These have letters of their own whose strings do not fall from line to line, so their octaves are left alone.</summary>
-    private static bool IsUkuleleBanjoOrMandolin(int[] tuning) =>
-        InstrumentSetups.All.Where(setup => setup.Name is "Ukulele" or "Banjo" or "Mandolin")
-            .Any(setup => setup.LowToHigh.Reverse().Select(NoteClassOf).SequenceEqual(tuning.Select(NoteClassOf)));
+    /// <summary>The mandolin, ukulele or banjo whose string letters these are; null for any other tab.</summary>
+    private static InstrumentSetup? InstrumentOf(string?[] labels)
+    {
+        var letters = NoteClassesOf(labels).ToList();
+        return InstrumentSetups.All.Where(setup => setup.Name is "Ukulele" or "Banjo" or "Mandolin")
+            .FirstOrDefault(setup => setup.LowToHigh.Reverse().Select(NoteClassOf).SequenceEqual(letters));
+    }
 
     private static int NoteClassOf(int pitch) => KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
 
@@ -660,7 +786,8 @@ public static class TextTabReader
         AddIf(effects, note.IsGhost, "g");
         AddIf(effects, note.IsHammer, "h");
         AddIf(effects, note.IsVibrato, "v");
-        effects.Add(note.Bend switch { 'b' => "b (0 4)", 'r' => "b (0 4 0)", _ => "" });
+        int bendSteps = note.BendHalfTones * BendStepsPerHalfTone;
+        effects.Add(note.Bend switch { 'b' => $"b (0 {bendSteps})", 'r' => $"b (0 {bendSteps} 0)", _ => "" });
         effects.Add(note.SlideIn switch { '/' => "sib", '\\' => "sia", _ => "" });
         effects.Add(SlideOutEffect(note));
         string braces = string.Join(" ", effects.Where(effect => effect.Length > 0));
@@ -668,7 +795,7 @@ public static class TextTabReader
         return $"{fret}.{note.Line + 1}{(braces.Length > 0 ? "{" + braces + "}" : "")}";
     }
 
-    /// <summary>A slide to the next note on the line is a shift slide (its direction is the notes' own); one with no note after it slides out up or down.</summary>
+    /// <summary>A slide to the next note on the line is a shift slide (its direction is the notes' own); any other slides out up or down (<see cref="LinkSlides"/>).</summary>
     private static string SlideOutEffect(TabNote note) => note.SlideOut switch
     {
         '\0' => "",

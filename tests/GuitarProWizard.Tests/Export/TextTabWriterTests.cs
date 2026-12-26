@@ -287,6 +287,93 @@ public sealed class TextTabWriterTests : IDisposable
     }
 
     [Theory]
+    [InlineData(":4 11.6 -.6{ss} 9.6 r |", "-11\\---------9-")]
+    [InlineData(":4 11.6{ss} -.6 9.6 r |", "-11\\---------9-")]
+    [InlineData(":4 5.6 -.6{h} 7.6 r |", "-5h----------7-")]
+    [InlineData(":4 5.6{h} -.6 3.6 r |", "-5p----------3-")]
+    [InlineData(":4 5.6 -.6{sod} r r |", "-5\\-")]
+    [InlineData(":4 7.6{b (0 4)} -.6{b (4 0)} r r |", "-7r-")]
+    [InlineData(":4 7.6 -.6{b (0 4)} r r |", "-7b-")]
+    [InlineData(":4 5.6 -.6{v} r r |", "-5~-")]
+    [InlineData(":4 r r r 11.6 | -.6{ss} 9.6 r r |", "-11\\-")]
+    [InlineData(":4 5.6 -.6 7.6 r |", "-5-----------7-")]
+    public void Write_TheMarksOfAHeldNote_StandWhereItStarts(string bars, string expected)
+    {
+        Assert.Contains(expected, TabOf(Song(bars)));
+    }
+
+    private static string WarningOf(Score score) => EditorTextTab.Make(score, 0, isDemo: false).Warning;
+
+    [Fact]
+    public void Make_ASecondVoiceOnATakenString_IsCountedWithItsFirstBar()
+    {
+        var score = Song("\\voice :4 r r r r | 7.6 8.6 r r | \\voice :4 r r r r | 5.6 5.6 r r |");
+
+        Assert.Equal(
+            "2 notes of a second voice are not in the text tab, because another note stands on the same string at the same time (first in bar 2).",
+            WarningOf(score));
+    }
+
+    [Fact]
+    public void Make_OneNoteOfASecondVoiceOnATakenString_IsSaidInTheSingular()
+    {
+        var score = Song("\\voice :4 7.6 r r r | \\voice :4 5.6 r r r |");
+
+        Assert.Equal(
+            "1 note of a second voice is not in the text tab, because another note stands on the same string at the same time (first in bar 1).",
+            WarningOf(score));
+    }
+
+    [Theory]
+    [InlineData("\\voice :4 7.6 r r r | \\voice :4 7.6 r r r |")]
+    [InlineData("\\voice :4 7.6 r r r | \\voice :4 5.5 r r r |")]
+    public void Make_ASecondVoiceThatLosesNothing_GivesNoNotice(string bars)
+    {
+        Assert.Equal("", WarningOf(Song(bars)));
+    }
+
+    private const string UpperStaff = "\\title \"T\" . \\track \"Synthesizer\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 5.6 r r r | ";
+
+    private static Score TwoStaves(string lowerBars) => TestSongs.FromAlphaTex(UpperStaff + "\\staff{tabs} \\tuning G2 D2 A1 E1 " + lowerBars);
+
+    [Fact]
+    public void Write_TwoStavesWithStrings_AreTwoTabsUnderTheirNames_AndReadBackAsTwoTracks()
+    {
+        var score = TwoStaves(":4 3.4 r r r |");
+
+        string text = TabOf(score);
+
+        Assert.StartsWith("Synthesizer, staff 1\r\n", text);
+        Assert.Contains("\r\nSynthesizer, staff 2\r\n", text);
+        Assert.Equal(text, TextTabWriter.WriteAll(score).Text);
+        var read = GuitarProWizard.Core.Loading.TextTabReader.Read(TextTabWriter.ToBytes(text), "T").Score!;
+        Assert.Equal(2, read.Tracks.Count);
+        Assert.All(read.Tracks, track => Assert.Single(track.Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes)));
+    }
+
+    [Fact]
+    public void Write_ASecondStaffWithoutANote_IsNotWritten()
+    {
+        Assert.Equal(TabOf(Song(":4 5.6 r r r |")), TabOf(TwoStaves(":4 r r r r |")));
+    }
+
+    [Fact]
+    public void Write_AStaffWithoutStringsBesideOneWithStrings_GivesOneTab()
+    {
+        var score = TestSongs.FromAlphaTex(UpperStaff + "\\staff{score} \\tuning piano :4 c4 r r r |");
+
+        Assert.Equal(TabOf(Song(":4 5.6 r r r |")), TabOf(score));
+    }
+
+    [Fact]
+    public void Make_AGraceNoteOnTheSecondStaff_IsNamedInTheNotice()
+    {
+        var score = TwoStaves(":8 3.4{gr} :4 5.4 r r r |");
+
+        Assert.Equal("Grace notes stand in the text like ordinary notes.", WarningOf(score));
+    }
+
+    [Theory]
     [MemberData(nameof(PercentBarSongs.Cases), MemberType = typeof(PercentBarSongs))]
     public void Write_PercentBars_AsTheSongWrittenOutInFull(string marked, int[] marks, string full)
     {
